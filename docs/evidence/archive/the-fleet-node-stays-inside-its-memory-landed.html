@@ -24,6 +24,17 @@
     <p>Run <code>r-20261122T173004854496-review-of-tfnsim-a-batch-dispatch-memory-ignores-store-size-0e368058cdbc-figure</code> landed after the landing pass measured its suite at base and head.</p>
   </section>
 
+   <section id="s11">
+    <h2>§11 — Shown on the fleet: three days without a kill</h2>
+    <p>The latest 72 hours of job <code>1319168</code>'s health series (<code>2026-11-19T18:40:11Z</code> to <code>2026-11-22T18:39:34Z</code>, 3,523 samples at a 144 GiB limit) carry <strong>23 OOM kills, all dated <time>2026-11-20T08:06:56Z</time></strong>, so the closure condition — a kill count of zero — is not met and the section stays open. The whole job carries 41 kills (18 at <time>2026-11-19T07:54:01Z</time> and 23 at <time>2026-11-20T08:06:56Z</time>); the processes retained at each are a 13.24 GiB <code>nova</code> run and a 40.91 GiB <code>pytest</code> respectively.
+    Beside the baseline job <code>1313886</code> (3,806 samples, 64.35 h, 96 GiB): hours at or above 80 % of limit fell from 37.79 to 0.551; at or above 90 % from 23.23 to 0.043 (the second closure condition is met, under one hour). Samples carrying a test process on the node were 191 of 3,200 in the window (430 of 5,159 over the whole job). Sessions' bytes under <code>/dev/shm</code> fell from 1.60 GB in the incident's count to a 564 KiB maximum (340 KiB mean). The node-local disk's lowest free space was 3.54 GiB in the window (<time>2026-11-22T00:03:11Z</time>) and 0.21 GiB over the whole job (<time>2026-11-19T10:19:55Z</time>), both under the 8 GiB reserve. The largest resident sizes over the window were dispatch 4.47 GiB, admission 15.51 GiB and station 10.13 GiB (whole-job maxima 4.47, 18.01 and 11.73 GiB).
+    Two caveats are recorded rather than smoothed: no 72-hour window after §8, §9 and §14 landed exists yet (they landed on 22 November, after both kills), so the section must be re-read once 72 clean hours follow the landings; and a strict 72-hour window holds about 3,523 samples, under the 4,000-sample floor, because the sampler's median interval is 72 s rather than 60 s — the full job's 5,000-plus samples clear the floor. The first figure of §1 is redrawn with both jobs on one axis below. <a href="/reckon/evidence/fragments/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s11.html">fragment</a></p>
+    <figure>
+      <img src="/reckon/figures/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s11/job-memory-two-jobs.svg" alt="Job memory as a percentage of each job's own limit against hours since job start, for the 96 GiB baseline job 1313886 and the 144 GiB job 1319168, with the two OOM kill events marked.">
+      <figcaption>Job memory as a percentage of each job's own limit against hours since job start: the 96 GiB baseline job 1313886 sits at its ceiling for most of its 64 hours; the 144 GiB job 1319168 sits near half its limit and touches it only at the two dated kill events.</figcaption>
+    </figure>
+   </section>
+
 </main>
 </body>
 </html>

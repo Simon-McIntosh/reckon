@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="the-fleet-node-stays-inside-its-memory">
+  <meta name="plan-title" content="Shown on the fleet: three days without a kill">
+  <meta name="plan-summary" content="The latest 72 hours of fleet job 1319168's health series carry 23 OOM kills, all dated to 2026-11-20T08:06:56Z, so the section's closure condition (a kill count of zero) is not met and the section stays open. The job spent 0.043 h at or above 90 % of its 144 GiB limit in that window against 23.23 h of 64.35 h for the baseline job; 191 of 3,200 samples carried a test process on the node; sessions' /dev/shm use fell from 1.60 GB to a 564 KiB maximum; the local disk's lowest free space was 3.54 GiB; and the largest resident sizes were dispatch 4.47 GiB, admission 15.51 GiB and station 10.13 GiB. No 72-hour window after the memory fixes landed exists yet, because they landed on 2026-11-22.">
+  <meta name="plan-evidence-for" content="reckon:the-fleet-node-stays-inside-its-memory">
+  <meta name="plan-verifies" content="reckon:the-fleet-node-stays-inside-its-memory#s11">
+  <meta name="plan-recorded-at" content="2026-11-22">
+  <meta name="plan-verdict" content="fail">
+  <meta name="plan-tags" content="fleet,memory,health-series,oom-kill,disk,dispatch,admission,station">
+  <title>Shown on the fleet: three days without a kill — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="the-fleet-node-stays-inside-its-memory-s11-record" data-node="the-fleet-node-stays-inside-its-memory-s11" data-reckon="landed" data-when="2026-11-22">
+  <h2>Shown on the fleet: three days without a kill</h2>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s11-what">The health series of fleet job <code>1319168</code> (node <code>98dci4-clu-3026</code>, 144 GiB limit) was read for the latest 72 hours, <code>2026-11-19T18:40:11Z</code> to <code>2026-11-22T18:39:34Z</code> (<code>logs/series-metrics.log</code> in the run directory). It was read beside job <code>1313886</code>'s series, 3,806 samples over 64.35 hours at a 96 GiB limit, which §1 rests on. Each figure below is the series' own reading; the positive control is the kill counter, which is a constant 0 before <time>2026-11-19T07:54:01Z</time>, moves to 18 exactly at that minute, to 41 exactly at <time>2026-11-20T08:06:56Z</time>, and stays flat after — so the counter tracks a real cgroup <code>oom_kill</code> and is not a column that never fires.</p>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s11-verdict"><strong>The section stays open.</strong> Its closure condition needs a kill count of zero; the latest 72 hours carry 23 kills, all dated to <time>2026-11-20T08:06:56Z</time>. The second half of the condition — under one hour at or above 90 % of the limit — is met: 0.043 h in the 72-hour window. The kills are not spread across the window: the last one is 58 hours before the window's end, and no sample after it reaches 80 % of the limit for longer than the excursions below.</p>
+
+  <table id="the-fleet-node-stays-inside-its-memory-s11-table">
+    <caption>Job <code>1319168</code> over the latest 72 hours beside its whole run and the 96 GiB baseline job.</caption>
+    <thead>
+      <tr><th>Reading</th><th>Latest 72 h</th><th>Whole job (116.8 h)</th><th>Job 1313886 (64.4 h)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Health samples</td><td>3,523</td><td>5,786</td><td>3,806</td></tr>
+      <tr><td>Job memory limit</td><td>144 GiB</td><td>144 GiB</td><td>96 GiB</td></tr>
+      <tr><td>OOM kill count</td><td>23, dated <time>2026-11-20T08:06:56Z</time></td><td>41: 18 at <time>2026-11-19T07:54:01Z</time> and 23 at <time>2026-11-20T08:06:56Z</time></td><td>not in the series; §1's 125 kills are undatable</td></tr>
+      <tr><td>Hours at or above 80 % of limit</td><td>0.551</td><td>0.658</td><td>37.79</td></tr>
+      <tr><td>Hours at or above 90 % of limit</td><td>0.043</td><td>0.090</td><td>23.23</td></tr>
+      <tr><td>Samples with a test process on the node</td><td>191 of 3,200</td><td>430 of 5,159</td><td>not instrumented</td></tr>
+      <tr><td>Sessions' bytes under <code>/dev/shm</code> (max / mean)</td><td>564 KiB / 340 KiB</td><td>564 KiB / 256 KiB</td><td>not instrumented; 1.60 GB over 32 sessions in the incident's count</td></tr>
+      <tr><td>Node-local disk, lowest free</td><td>3.54 GiB at <time>2026-11-22T00:03:11Z</time></td><td>0.21 GiB at <time>2026-11-19T10:19:55Z</time></td><td>not instrumented</td></tr>
+      <tr><td>Largest resident dispatch</td><td>4.47 GiB at <time>2026-11-21T02:45:22Z</time></td><td>4.47 GiB at <time>2026-11-21T02:45:22Z</time></td><td>47.4 GB in the saved tables</td></tr>
+      <tr><td>Largest resident admission</td><td>15.51 GiB at <time>2026-11-20T05:35:28Z</time></td><td>18.01 GiB at <time>2026-11-19T06:58:04Z</time></td><td>35.3 GB in the saved tables</td></tr>
+      <tr><td>Largest resident station</td><td>10.13 GiB at <time>2026-11-21T15:45:02Z</time></td><td>11.73 GiB at <time>2026-11-19T10:18:35Z</time></td><td>15.8 GB in the saved tables</td></tr>
+    </tbody>
+  </table>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s11-kill1">The processes at the first kill, from the table retained at <code>20261119T075404Z</code>: a <code>nova</code> <code>smoke_laxmap.py</code> run at 13.24 GiB, a <code>crew</code> process at 8.33 GiB, the station at 7.34 GiB and two <code>mcp</code> processes at 6.10 and 4.38 GiB. Job memory reached 147,433 MB (99.98 % of limit) at <time>2026-11-19T07:52:26Z</time>, two minutes before the counter moved.</p>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s11-kill2">The processes at the second kill, from the table retained at <code>20261120T080657Z</code>: a <code>nova</code> <code>pytest</code> at <strong>40.91 GiB</strong> — one test process on the fleet node, the §3 defect itself — a <code>crew</code> process at 9.50 GiB, the station at 8.96 GiB and two <code>mcp</code> processes. Job memory reached 147,413 MB (99.97 %) at <time>2026-11-20T08:04:21Z</time>. This is the clearest single datum in the series: a non-focused test run held most of the headroom, the job reached its limit, and the kernel killed 23 processes.</p>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s11-limits">Two limits of the measurement are recorded rather than smoothed over. <strong>First, the window cannot yet be the one the section asks for.</strong> The measure is the 72 hours <em>after the other sections have landed</em>; §8 and §9 landed on 22 November and §14 landed within the hour before this node started, so no 72-hour post-landing window exists yet, and the kills at 19 and 20 November predate those fixes. The window recorded here is the latest 72 hours available, and the section must be re-read once 72 clean hours follow the landings. <strong>Second, a strict 72-hour window holds under the 4,000-sample floor.</strong> The sampler's median interval is 72 s (a 60 s sleep plus a ~12 s pass), so 72 hours yields about 3,523 samples, and the section's "fewer than 4,000 fails as unread" rule would reject a correctly-sampled 72-hour window on cadence alone. The full job's 5,786 samples clear the floor. Either the floor assumes a 60 s cadence the sampler does not achieve, or the window must be about 80 hours; that is a defect in the section's arithmetic, not in the data.</p>
+
+  <figure id="the-fleet-node-stays-inside-its-memory-s11-figure">
+    <img src="/reckon/figures/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s11/job-memory-two-jobs.svg" alt="Job memory as a percentage of each job's own limit against hours since job start, for the 96 GiB baseline job 1313886 and the 144 GiB job 1319168, with the two OOM kill events marked.">
+    <figcaption>The first figure of §1 redrawn with both jobs on one axis: job memory as a percentage of each job's own limit against hours since start. Baseline job <code>1313886</code> (96 GiB, grey) sits at its ceiling for most of its 64 hours; job <code>1319168</code> (144 GiB, blue) sits near half its limit and touches it only at the two dated kill events (red). The figures behind the plot are in the run's <code>logs/series-metrics.log</code>; the series are read from <code>~/.local/state/fleet/health/</code>.</figcaption>
+  </figure>
+  <p id="the-fleet-node-stays-inside-its-memory-s11-caption-note">A series with fewer than 4,000 samples fails as unread. The full job clears it at 5,786; the 72-hour window alone does not, for the cadence reason stated above.</p>
+</article>
+</body>
+</html>
