@@ -25,4 +25,12 @@
   swept by the producer; and a project with no station record is swept as before.
   With the station-swept check disabled, the fresh-record case fails because the
   producer sweeps the session the station had just swept.</p>
+  <p>Both arms ran the same 407 test files that import the changed modules, on a
+  compute partition, each with its own temporary directory. At
+  <code>0629b3a9c50a</code> the run reports
+  <code>67 failed, 2753 passed, 9 warnings in 855.11s (0:14:15)</code>. At the
+  base revision <code>016348b8860d</code> it reports
+  <code>68 failed, 2749 passed, 9 warnings, 3 errors in 1107.49s (0:18:27)</code>.
+  Its failing set includes the new file's fresh-record case, which is the
+  declared negative control; the head run does not fail that case.</p>
 </article>
