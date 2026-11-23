@@ -1,0 +1,84 @@
+<section id="a-small-change-is-a-small-node-s6-landing">
+  <h2>§6 — the small-change repair path, measured</h2>
+
+  <p><strong>What was measured.</strong> The elapsed time from the moment a stored
+  run review was recorded to the promotion of the small-change repair that answered
+  it, for repairs of at most 50 changed lines (added plus removed), against a
+  30-minute target.</p>
+
+  <p><strong>How a repair is identified.</strong> The repair-dispatch link written
+  when a review composes its repair lives only on the reviewed run's live pointer,
+  and promotion deletes that pointer, so the durable record does not name the
+  repair a review produced. Two independent readings were taken, and they agree:</p>
+
+  <ul>
+    <li><strong>Operational reading.</strong> A repair is the next implement-class
+    run of at most 50 changed lines in the reviewed run's own plan and section,
+    recorded after the latest finding-bearing stored review in that section. This
+    captures what the fleet actually does: coordinators absorb a review into the
+    section's next small node rather than dispatching a composed
+    <code>repair-of-</code> node.</li>
+    <li><strong>Strict reading.</strong> A repair is a run explicitly named as one
+    (<code>&lt;base&gt;-repair|retry|fix|resume|redispatch</code>,
+    <code>repair-of-&lt;base&gt;</code>) whose base run has a stored review
+    recorded before the repair was dispatched.</li>
+  </ul>
+
+  <p><strong>Clocks.</strong> The start is the review record's own
+  <code>completed_at</code>, read from the committed review under
+  <code>docs/state/&lt;project&gt;/reviews/run/&lt;reviewed_run_id&gt;/*.json</code>.
+  The end is the repair run's promotion commit epoch — the
+  <code>promote/release/record(&lt;run_id&gt;)</code> commit on the project's
+  primary branch, the same clock source <code>reckon/velocity.py</code> uses.
+  Together these are the two events the section names: the review stored, the
+  repair promoted.</p>
+
+  <h3 id="a-small-change-is-a-small-node-s6-windows">Samples, by window</h3>
+
+  <table>
+    <thead><tr><th>window</th><th>sample size</th><th>median</th><th>p25</th><th>p75</th></tr></thead>
+    <tbody>
+      <tr><td>the week after §2 landed<br><small>2026-09-28T07:51Z → 2026-10-05T07:51Z</small></td>
+        <td>29</td><td><strong>103.5 min</strong></td><td>54.9 min</td><td>1315.1 min</td></tr>
+      <tr><td>all stored history</td>
+        <td>87</td><td><strong>105.9 min</strong></td><td>54.6 min</td><td>354.0 min</td></tr>
+      <tr><td>strict named repairs, all history</td>
+        <td>29 → 2 small</td><td><strong>109.1 min</strong></td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>Verdict against the target.</strong> The median repair path is about
+  <strong>104 minutes</strong>, roughly 3.5 times the 30-minute target, so the
+  section's target is <strong>not met</strong> on either reading. The first-week
+  window (the section's own window) and the all-history window agree to within two
+  minutes, and the strict named-repair subset — only two such small repairs exist
+  in the whole stored history, at 61.0 and 157.3 minutes — is consistent with the
+  same order of magnitude. The finding is therefore robust to how a repair is
+  identified: what is scarce is not the definition but the composed-repair node
+  itself.</p>
+
+  <p><strong>Representative pairs</strong> from the first-week window, fastest first:
+  <code>srw-estimated-cost-claims-are-checkable</code> (9 lines, 32.2 min),
+  <code>llac-worker-slots-withhold-a-zero-ratio</code> (26 lines, 36.8 min),
+  <code>cco-first-moment-test-stubs</code> (9 lines, 103.5 min — the median),
+  <code>srw-retire-raw-lists-then-applies-a-frozen-manifest</code> (58.7 h, the
+  slow tail). All are in the plan sections their reviews read.</p>
+
+  <h3 id="a-small-change-is-a-small-node-s6-method">Method and artifacts</h3>
+
+  <p>The measurement reads the crew run store (current and archive) for the run
+  rows and changed-line counts, the mounted projects' committed review records for
+  the stored-review times, and each project's primary-branch history for the
+  promotion commits. Scripts and raw outputs are in the node's run directory
+  <code>~/.config/reckon/crew/runs/r-20261123T164415556682-a-small-change-is-a-small-node-s6/</code>:
+  <code>measure.py</code> (run loader and promotion clock),
+  <code>measure_section.py</code> (operational reading),
+  <code>measure_final.py</code> (strict reading), and
+  <code>sec_week.json</code>, <code>sec_post.json</code>, <code>sec_all.json</code>,
+  <code>final_all.json</code>. Each output carries its window and its sample.</p>
+
+  <p><strong>Limitations.</strong> The operational reading includes a section's next
+  planned node as well as a pure repair, so it is a proxy for the path rather than a
+  census of composed repair nodes. That proxy is what the fleet's practice makes
+  observable; the strict reading, which is literal but nearly empty, agrees with it.</p>
+</section>
