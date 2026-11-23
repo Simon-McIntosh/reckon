@@ -118,6 +118,7 @@ _SCHEDULER_JOB = re.compile(r"\b(?:JOB|STEP) (\d+)\b")
 #: failed in its own setup reaches the trap without ever printing the command
 #: header, which is what separates that failure from a suite that ran and exited
 #: non-zero.
+_ARM_REVISION_HEADER = re.compile(r"^# revision: ", re.MULTILINE)
 _ARM_HOST_HEADER = re.compile(r"^# host: (\S+)", re.MULTILINE)
 _ARM_COMMAND_HEADER = re.compile(r"^# command: ", re.MULTILINE)
 _ARM_HEADER_LINE = re.compile(r"^# (?:revision|host|tree|command):")
@@ -1432,6 +1433,7 @@ exit "$status"
             not timed_out
             and bool(receipts)
             and int(receipts[-1]) != 0
+            and bool(_ARM_REVISION_HEADER.search(output))
             and not _ARM_COMMAND_HEADER.search(output)
         )
         setup_detail = ""
