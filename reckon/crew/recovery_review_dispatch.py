@@ -1,8 +1,11 @@
 # ruff: noqa: I001, UP035
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import importlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -36,6 +39,7 @@ from reckon.crew.runs import (
     _list_live_records,
     _mutate_pointer,
     _utc_now,
+    crew_home,
     list_live,
     node_field,
     read_pointer,
@@ -4364,6 +4368,342 @@ def _list_write_grants_in_brief(
 
 
 def _dispatch_composed_review(
+    record: Mapping[str, Any],
+    fields: Mapping[str, Any],
+    *,
+    config: Mapping[str, Any] | None,
+    launcher: Callable[..., Any] | None,
+    allow_unreconciled_runs: bool,
+    prefer_local: bool,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Compose and launch one review under the claim on the head it reads.
+
+    A run's review is dispatched from three surfaces — a session's reflex, the
+    station's sweep and a coordinator's command — and every one of them decides
+    whether a review is in flight by reading the live pointers. That decision is
+    a check followed by an act, so two dispatchers that read before either
+    publishes both find nothing and both launch, and the delivered head receives
+    two reviews where the endpoint asks for one. The claim taken here is what
+    the check cannot be: it is keyed on exactly what a review stands for — the
+    reviewed run, the head it read and the review kind — so one dispatcher
+    composes and the rest refuse naming it, while a code review and a figure
+    review of one head take different claims and do not refuse each other.
+
+    A plan review is left to its own dispatch lock, and a preview launches
+    nothing, so neither takes a claim.
+    """
+    if dry_run or record.get("subject") == "plan":
+        return _launch_composed_review(
+            record,
+            fields,
+            config=config,
+            launcher=launcher,
+            allow_unreconciled_runs=allow_unreconciled_runs,
+            prefer_local=prefer_local,
+            dry_run=dry_run,
+        )
+    claim, refusal = _take_review_head_claim(
+        record, rubric=str(fields.get("rubric") or "")
+    )
+    if refusal is not None:
+        return refusal
+    try:
+        report = _launch_composed_review(
+            record,
+            fields,
+            config=config,
+            launcher=launcher,
+            allow_unreconciled_runs=allow_unreconciled_runs,
+            prefer_local=prefer_local,
+            dry_run=dry_run,
+        )
+        if claim is not None:
+            claim.note(report)
+        return report
+    finally:
+        if claim is not None:
+            claim.release()
+
+
+# ── The claim one review of one head is composed under ──────────────────────
+#
+# The claim is an exclusive create keyed on the pair a review stands for — the
+# run it reviews and the head it read — plus the review kind, so the kernel
+# decides which dispatcher launches the review and every other dispatcher reads
+# the holder's record and refuses naming it. It is released once the review's
+# pointer exists, and a holder that dies leaves a record whose pid and start
+# time no longer name a process, so a later dispatch moves that claim aside and
+# takes the head rather than leaving a killed dispatcher fencing it for ever.
+
+REVIEW_HEAD_CLAIM_DIRECTORY = "review-head-claims"
+
+# How long a refused dispatch waits for the holder to publish the review run it
+# launched, so the refusal can name it. The holder writes its record at the
+# exclusive create and names the review run once its dispatch returns, so this
+# bound is the launch it is waiting on.
+_REVIEW_CLAIM_READS = 100
+_REVIEW_CLAIM_INTERVAL_SECONDS = 0.02
+
+# How many times a refused dispatch re-reads the holder's record before naming
+# it without a review run id.
+_REVIEW_CLAIM_RECORD_ATTEMPTS = 20
+
+# A claim record naming no holder is left alone for this long before a later
+# dispatch may reclaim it: a dispatcher killed between the exclusive create and
+# its record write leaves an empty file with no pid to interrogate.
+_REVIEW_CLAIM_EMPTY_RECORD_STALE_SECONDS = 5.0
+
+# How many times a dispatch re-runs the reclaim-or-refuse decision before it
+# gives up, so a storm of reclaimers cannot spin.
+_REVIEW_CLAIM_ATTEMPTS = 8
+
+
+def _review_head_claim_path(project: str, run_id: str, head: str, rubric: str) -> Path:
+    """The file whose exclusive creation gates one review of one head."""
+    kind = rubric or "text"
+    identity = f"{project}\x00{run_id}\x00{head}\x00{kind}"
+    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:16]
+    label = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{run_id}-{kind}").strip("-")[:64]
+    return (
+        crew_home() / REVIEW_HEAD_CLAIM_DIRECTORY / f"{label or 'review'}-{digest}.json"
+    )
+
+
+def _read_review_head_claim(path: Path) -> Mapping[str, Any]:
+    """Read a holder's record, waiting briefly for its write to land."""
+    for attempt in range(_REVIEW_CLAIM_RECORD_ATTEMPTS):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8") or "{}")
+        except (OSError, ValueError):
+            payload = {}
+        if isinstance(payload, dict) and payload.get("run_id"):
+            return payload
+        if attempt + 1 < _REVIEW_CLAIM_RECORD_ATTEMPTS:
+            time.sleep(_REVIEW_CLAIM_INTERVAL_SECONDS)
+    return {}
+
+
+def _empty_review_claim_is_stale(path: Path, holder: Mapping[str, Any]) -> bool:
+    """Whether a claim record naming no holder is old enough to reclaim."""
+    if holder:
+        return False
+    try:
+        age = time.time() - path.stat().st_mtime
+    except OSError:
+        return False
+    return age >= _REVIEW_CLAIM_EMPTY_RECORD_STALE_SECONDS
+
+
+def _reclaim_stale_review_claim(path: Path, holder: Mapping[str, Any]) -> str:
+    """Move a dead holder's claim aside so a newcomer can take it.
+
+    The rename is atomic, so of two reclaimers only one moves the file and the
+    other finds nothing, then races the exclusive create that only one wins.
+    """
+    stale = path.with_name(f"{path.name}.reclaimed-{holder.get('pid') or 'unknown'}")
+    with contextlib.suppress(FileNotFoundError):
+        os.rename(path, stale)
+    return str(stale)
+
+
+def _fresh_review_record(record: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The reviewed run's pointer as it stands now, or ``record`` if unreadable."""
+    try:
+        fresh = read_pointer(str(record.get("run_id") or ""))
+    except (CrewError, OSError):
+        return record
+    return fresh or record
+
+
+def _review_head_claim_refusal(
+    record: Mapping[str, Any],
+    *,
+    head: str,
+    rubric: str,
+    winner: str,
+    claim_path: Path,
+    holder: Mapping[str, Any],
+) -> dict[str, Any]:
+    """The refusal a dispatch answers when another dispatcher owns the head."""
+    run_id = str(record.get("run_id") or "")
+    kind = "figure review" if rubric == review_module.FIGURE_REVIEW_RUBRIC else "review"
+    at_head = f" at head {head[:12]}" if head else ""
+    if winner:
+        reason = (
+            f"a {kind} of run {run_id!r}{at_head} is already in flight as run "
+            f"{winner!r}, so this dispatch was refused and the head receives "
+            f"one review"
+        )
+    else:
+        reason = (
+            f"a {kind} of run {run_id!r}{at_head} is being composed by another "
+            f"dispatcher (pid {holder.get('pid') or 'unknown'}), so this "
+            f"dispatch was refused and the head receives one review"
+        )
+    return {
+        "run_id": run_id,
+        "dispatched": False,
+        "refused": True,
+        "review_run_id": winner or None,
+        "reason": reason,
+        "review_head_claim": str(claim_path),
+    }
+
+
+def _await_named_winner(
+    record: Mapping[str, Any],
+    *,
+    head: str,
+    rubric: str,
+    claim_path: Path,
+    holder: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Name the review the claim's holder launched, waiting briefly for it.
+
+    The holder names its review run on the claim once its dispatch returns, and
+    publishes the review's own pointer before that. Either read names it; the
+    wait is bounded because a refusal that named only the holder's pid would
+    leave a coordinator unable to tell which review won.
+    """
+    for _attempt in range(_REVIEW_CLAIM_READS):
+        named = str(_read_review_head_claim(claim_path).get("review_run_id") or "")
+        if named:
+            return _review_head_claim_refusal(
+                record,
+                head=head,
+                rubric=rubric,
+                winner=named,
+                claim_path=claim_path,
+                holder=holder,
+            )
+        standing = _review_in_flight(
+            _fresh_review_record(record), rubric=rubric or None
+        )
+        if standing:
+            return _review_head_claim_refusal(
+                record,
+                head=head,
+                rubric=rubric,
+                winner=standing,
+                claim_path=claim_path,
+                holder=holder,
+            )
+        time.sleep(_REVIEW_CLAIM_INTERVAL_SECONDS)
+    return _review_head_claim_refusal(
+        record,
+        head=head,
+        rubric=rubric,
+        winner="",
+        claim_path=claim_path,
+        holder=holder,
+    )
+
+
+class _ReviewHeadClaim:
+    """The held exclusive claim over one review of one delivered head."""
+
+    def __init__(self, path: Path, record: Mapping[str, Any]) -> None:
+        self.path = path
+        self.record = dict(record)
+
+    def note(self, report: Mapping[str, Any] | None) -> None:
+        """Name the review run this claim launched, so a refusal can name it."""
+        review_run_id = str((report or {}).get("review_run_id") or "")
+        if not report or not report.get("dispatched") or not review_run_id:
+            return
+        updated = {
+            **self.record,
+            "review_run_id": review_run_id,
+            "status": str(report.get("status") or "dispatched"),
+        }
+        staged = self.path.with_name(f"{self.path.name}.next")
+        try:
+            staged.write_text(json.dumps(updated), encoding="utf-8")
+            os.replace(staged, self.path)
+        except OSError:
+            staged.unlink(missing_ok=True)
+
+    def release(self) -> None:
+        """Give the head up, so a later dispatch may review it."""
+        self.path.unlink(missing_ok=True)
+
+
+def _take_review_head_claim(
+    record: Mapping[str, Any], *, rubric: str
+) -> tuple[_ReviewHeadClaim | None, dict[str, Any] | None]:
+    """Take the one claim that lets a dispatch compose this head's review.
+
+    A dispatch that loses the exclusive create reads the holder's record and
+    refuses naming the review it launched. A holder whose process is gone, or
+    whose pid now names another process, no longer owns the head, and its claim
+    is moved aside so one dead dispatcher cannot fence the run for ever; a claim
+    that names no holder at all gets a short grace period for its writer's
+    record to land before it is reclaimed.
+    """
+    head, project = _review_query_fields(record)
+    run_id = str(record.get("run_id") or "")
+    if not run_id or not project:
+        # Nothing to key a claim on: the rest of the dispatch answers why.
+        return None, None
+    from reckon.crew.dispatch_claims import _process_start_time, _claim_holder_is_alive
+
+    path = _review_head_claim_path(project, run_id, head, rubric)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    holder_record = {
+        "run_id": run_id,
+        "project": project,
+        "head": head,
+        "rubric": rubric,
+        "review_run_id": None,
+        "pid": os.getpid(),
+        "process_start_time": _process_start_time(os.getpid()),
+        "created_at": _utc_now(),
+    }
+    for _attempt in range(_REVIEW_CLAIM_ATTEMPTS):
+        try:
+            descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            holder = _read_review_head_claim(path)
+            if _claim_holder_is_alive(holder) and not _empty_review_claim_is_stale(
+                path, holder
+            ):
+                return None, _await_named_winner(
+                    record, head=head, rubric=rubric, claim_path=path, holder=holder
+                )
+            # Another dispatch may have reclaimed and republished between the
+            # read and the move; moving that claim aside would leave two owners,
+            # so this dispatch re-reads rather than displacing a claim it did
+            # not judge stale.
+            if _read_review_head_claim(path) != holder:
+                continue
+            _reclaim_stale_review_claim(path, holder)
+            continue
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                json.dump(holder_record, handle)
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+        # The head has one claim at a time; a dispatch that takes it composes.
+        # Whether a review already stands for the pair is the caller's
+        # question, answered before composition from the run's own record, so
+        # taking the claim neither re-reads it nor refuses on it: a caller that
+        # asks twice — a re-review after the first finished — is entitled to a
+        # second review, and the claim only decides which dispatcher acts at
+        # once.
+        return _ReviewHeadClaim(path, holder_record), None
+    return None, _review_head_claim_refusal(
+        record,
+        head=head,
+        rubric=rubric,
+        winner="",
+        claim_path=path,
+        holder={"pid": "another dispatcher"},
+    )
+
+
+def _launch_composed_review(
     record: Mapping[str, Any],
     fields: Mapping[str, Any],
     *,
