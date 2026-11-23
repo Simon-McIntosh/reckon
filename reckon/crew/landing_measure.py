@@ -113,6 +113,15 @@ _TIME_LIMIT_CANCEL = re.compile(
 #: ``STEP <job>.<step>``, and the STEP id's integer part is the job.
 _SCHEDULER_JOB = re.compile(r"\b(?:JOB|STEP) (\d+)\b")
 
+#: The header a partitioned arm prints before it builds its tree, and the one it
+#: prints once the tree exists and its test command is about to run. A job that
+#: failed in its own setup reaches the trap without ever printing the command
+#: header, which is what separates that failure from a suite that ran and exited
+#: non-zero.
+_ARM_HOST_HEADER = re.compile(r"^# host: (\S+)", re.MULTILINE)
+_ARM_COMMAND_HEADER = re.compile(r"^# command: ", re.MULTILINE)
+_ARM_HEADER_LINE = re.compile(r"^# (?:revision|host|tree|command):")
+
 #: The token an armed command carries in place of the node's own test files.
 _SCOPED_PLACEHOLDER = "{node_test_files}"
 
@@ -377,6 +386,11 @@ class Arm:
     #: submission command, its status and its own output, which is what the
     #: landing's refusal quotes rather than reporting a silent absence.
     submission_failed: bool = False
+    #: Whether the arm's job started but failed in its own setup — unpacking
+    #: the revision, carrying a test file — so its command never ran. The
+    #: reason names the node and the setup's own error text, which is what a
+    #: reader needs instead of a bare "did not run".
+    setup_failed: bool = False
     #: Wall-clock seconds the arm took, and how many files its population
     #: read. The pair is what a later arm's bound is sized from, so an arm
     #: that took 900 s is not judged again under a bound that ignores it.
@@ -411,6 +425,7 @@ class Arm:
             "timed_out": self.timed_out,
             "unreadable_reason": self.unreadable_reason,
             "submission_failed": self.submission_failed,
+            "setup_failed": self.setup_failed,
             "elapsed_seconds": self.elapsed_seconds,
             "file_count": self.file_count,
             "job_id": self.job_id,
@@ -781,6 +796,48 @@ def _link_environment(repo: Path, tree: Path) -> None:
         link.symlink_to(environment)
 
 
+def arm_excluded_paths(config: Mapping[str, Any] | None) -> tuple[str, ...]:
+    """The paths a partitioned arm's tree omits, as its project declares them.
+
+    A project names the directories its tests never read — figures, media,
+    large fixtures — at ``landing.arm_excluded_paths``. An arm's job otherwise
+    unpacks the whole revision into the compute node's local disk, which is
+    what filled a node's ``/tmp`` and ended one base arm mid-extraction. A
+    configuration that declares nothing leaves the arm unpacking the whole
+    revision, which is what every project did before the key existed.
+    """
+    landing = (config or {}).get("landing")
+    if not isinstance(landing, Mapping):
+        return ()
+    declared = landing.get("arm_excluded_paths")
+    if not isinstance(declared, (list, tuple)):
+        return ()
+    paths: list[str] = []
+    for entry in declared:
+        if not isinstance(entry, str):
+            continue
+        path = entry.strip().strip("/").removeprefix("./")
+        if path:
+            paths.append(path)
+    return tuple(dict.fromkeys(paths))
+
+
+def _archive_step(git: str, revision: str, excluded: Iterable[str]) -> str:
+    """The shell step that unpacks one revision into the arm's local tree.
+
+    An exclusion travels as a git pathspec so the archive never writes the
+    path in the first place, rather than extracting it and deleting it after:
+    what fills a node's disk is the write itself. With nothing excluded the
+    step is the one every partitioned arm has always run.
+    """
+    quote = shlex.quote
+    paths = tuple(excluded)
+    if not paths:
+        return f'{git} archive {quote(revision)} | tar -x -C "$scratch/tree"'
+    spec = " ".join(quote(f":(exclude){path}") for path in paths)
+    return f'{git} archive {quote(revision)} -- . {spec} | tar -x -C "$scratch/tree"'
+
+
 def measure_timeout(config: Mapping[str, Any] | None) -> float:
     """The wall-clock bound for one measurement subprocess, in seconds.
 
@@ -1064,6 +1121,7 @@ def _arm(
             str(log_path),
             unreadable_reason=str(getattr(finished, "unreadable_reason", "") or ""),
             submission_failed=bool(getattr(finished, "submission_failed", False)),
+            setup_failed=bool(getattr(finished, "setup_failed", False)),
             elapsed_seconds=elapsed,
             file_count=file_count,
             # A partitioned runner that read the scheduler's own cancel line
@@ -1253,6 +1311,7 @@ def _partition_runner(
 
     environment = resolved_environment(repo)
     carried = tuple(test_files)
+    excluded = arm_excluded_paths(config)
 
     def run(command, **options):
         revision = base_sha if Path(options["cwd"]) == base_tree else head_sha
@@ -1266,6 +1325,7 @@ def _partition_runner(
         invocation = shlex.join(
             ["env", *[f"{k}={v}" for k, v in assignments.items()], *command]
         )
+        archive = _archive_step(git, revision, excluded)
         script = f"""set -euo pipefail
 scratch=
 trap 'status=$?; if [ -n "$scratch" ]; then rm -rvf "$scratch"; fi; printf "EXIT=%s\n" "$status"' EXIT
@@ -1276,7 +1336,12 @@ scratch=$(mktemp -d "{NODE_LOCAL_TEMP_ROOT}/$USER-landing-{scratch_id}-XXXXXX")
 trap 'exit 143' TERM INT
 export TMPDIR="$scratch"
 mkdir "$scratch/tree"
-{git} archive {quote(revision)} | tar -x -C "$scratch/tree"
+# The header is written before the tree is built so a setup failure is still
+# reported with the node it happened on; the command header is written after,
+# so its absence is what tells a setup failure from a suite that ran and exited
+# non-zero.
+printf '# revision: %s\n# host: %s\n# tree: %s\n' {quote(revision)} "$(hostname)" "$scratch/tree"
+{archive}
 git init -q "$scratch/tree"
 printf '%s\n' {quote(str(git_dir / "objects"))} > "$scratch/tree/.git/objects/info/alternates"
 git -C "$scratch/tree" update-ref HEAD {quote(revision)}
@@ -1284,7 +1349,6 @@ git -C "$scratch/tree" read-tree {quote(revision)}
 {carry}
 ln -s {quote(str(environment))} "$scratch/tree/.venv"
 cd "$scratch/tree"
-printf '# revision: %s\n# host: %s\n# tree: %s\n' {quote(revision)} "$(hostname)" "$PWD"
 printf '# command: %s\n' {quote(invocation)}
 set +e
 {invocation}
@@ -1360,6 +1424,29 @@ exit "$status"
         receipts = _EXIT_RECEIPT.findall(output)
         reason = ""
         refusal = _TREE_BUILD_REFUSAL.search(output)
+        # A job that ran but whose tree was never built reaches the trap with a
+        # non-zero receipt and no command header. The setup's own stderr is the
+        # only account of what stopped it, and the node it happened on is what
+        # lets a reader ask about that node rather than the one they are on.
+        setup_failed = (
+            not timed_out
+            and bool(receipts)
+            and int(receipts[-1]) != 0
+            and not _ARM_COMMAND_HEADER.search(output)
+        )
+        setup_detail = ""
+        setup_node = ""
+        if setup_failed:
+            named = _ARM_HOST_HEADER.search(output)
+            setup_node = named.group(1) if named else "unknown"
+            detail = [
+                line.strip()
+                for line in output.splitlines()
+                if line.strip()
+                and not _ARM_HEADER_LINE.match(line)
+                and not _EXIT_RECEIPT.match(line)
+            ]
+            setup_detail = " | ".join(detail)[:500]
         # An arm whose submission never started a job leaves its log empty: the
         # job writes the log, so anything in it is evidence a job ran, whether
         # or not its trap printed a receipt. Without that evidence, and with no
@@ -1392,6 +1479,12 @@ exit "$status"
             # The arm's own sentence names the path and the revision, so it is
             # the reason a reader is given rather than a log excerpt.
             reason = refusal.group(0).strip()
+        elif setup_failed:
+            detail_text = setup_detail or "its log names no error sentence"
+            reason = (
+                f"failed in its setup on node {setup_node} before its test "
+                f"command ran: {detail_text}"
+            )
         elif not receipts:
             reason = "carries no exit receipt"
         elif status != finished.returncode:
@@ -1408,6 +1501,7 @@ exit "$status"
         )
         returned.unreadable_reason = reason
         returned.submission_failed = submission_failed
+        returned.setup_failed = setup_failed
         returned.job_id = job_id
         returned.timed_out = timed_out
         returned.time_limit = limit
@@ -1670,6 +1764,11 @@ def measure_run(
                     f"the {name} arm{scheduler} exceeded its "
                     f"{arm_bound_seconds:g}s bound"
                 )
+            elif arm.setup_failed:
+                # The job ran and failed before its test command: the setup's
+                # own error text and the node it happened on are the reading,
+                # not the bare absence "did not run" reports.
+                unreadable = f"the {name} arm {arm.unreadable_reason}"
             elif arm.submission_failed:
                 # The arm never reached the scheduler, so the reason is the
                 # submission's own, not a bare absence: an arm that ends in

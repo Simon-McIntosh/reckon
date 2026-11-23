@@ -1737,6 +1737,35 @@ def placement_scheduler_queries(
     return declared
 
 
+def _validate_arm_excluded_paths(value: Any, source: str | Path) -> None:
+    """Check the paths a partitioned arm's tree may omit.
+
+    A path is relative to the revision's root and names a directory or a file
+    the project's tests never read; an absolute path or one climbing out of the
+    tree would make the exclusion depend on where the arm runs, so both are
+    refused rather than silently dropping nothing.
+    """
+    if not isinstance(value, list):
+        raise FlightConfigError(
+            source, "landing.arm_excluded_paths", "must be a list of relative paths"
+        )
+    for entry in value:
+        if not isinstance(entry, str) or not entry.strip():
+            raise FlightConfigError(
+                source,
+                "landing.arm_excluded_paths",
+                "must be a list of relative paths",
+            )
+        path = entry.strip()
+        parts = path.replace("\\", "/").split("/")
+        if path.startswith("/") or ".." in parts:
+            raise FlightConfigError(
+                source,
+                "landing.arm_excluded_paths",
+                f"'{entry}' must be relative to the revision root",
+            )
+
+
 def _validate_landing(data: Mapping[str, Any], source: str | Path) -> None:
     """Validate the scheduler settings owned by the landing service."""
     if "landing" not in data:
@@ -1760,6 +1789,8 @@ def _validate_landing(data: Mapping[str, Any], source: str | Path) -> None:
                 raise FlightConfigError(
                     source, f"landing.{key}", "must be positive and finite"
                 )
+        elif key == "arm_excluded_paths":
+            _validate_arm_excluded_paths(value, source)
         else:
             raise FlightConfigError(source, f"landing.{key}", UNKNOWN_KEY_CONSTRAINT)
 
