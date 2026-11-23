@@ -32,17 +32,17 @@ FULL_NODE = "98dci4-clu-3142"
 HEALTHY_NODE = "98dci4-clu-3000"
 
 #: The node's own words when its temporary directory cannot be created; pytest
-#: names every test file it found, which is what a naive reader counts as
-#: failures.
+#: names every test file it found, one error line each, which is what a naive
+#: reader counts as that many test failures.
 STORAGE_LOG = (
     f"# revision: {HEAD}\n"
     f"# host: {FULL_NODE}\n"
     "# tree: /tmp/scratch/tree\n"
-    "# command: python -m pytest -q tests/test_sample.py\n"
+    "# command: python -m pytest -q tests/test_sample_00.py tests/test_sample_01.py\n"
     + "".join(
-        f"ERROR {TEST_FILE} - OSError: could not create numbered dir with "
-        f"prefix reckon-home in /tmp/pytest-of-worker/pytest-{number} after "
-        "10 tries\n"
+        f"ERROR tests/test_sample_{number:02d}.py - OSError: could not create "
+        f"numbered dir with prefix reckon-home in /tmp/pytest-of-worker/"
+        f"pytest-{number} after 10 tries\n"
         for number in range(18)
     )
     + "EXIT=2\n"
