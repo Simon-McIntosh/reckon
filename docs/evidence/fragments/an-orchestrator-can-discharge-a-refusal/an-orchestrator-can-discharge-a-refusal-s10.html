@@ -1,0 +1,54 @@
+<section id="an-orchestrator-can-discharge-a-refusal-s10">
+  <h2 id="an-orchestrator-can-discharge-a-refusal-s10-title">An ordinary resume finds the session a lane change started</h2>
+  <p id="an-orchestrator-can-discharge-a-refusal-s10-done-when">
+    <strong>Done when an ordinary <code>crew resume --advice</code> finds the
+    session id after a lane-changing resume.</strong> The section's defect was
+    that a run moved onto a lane on a different harness started a fresh
+    conversation there and nothing ever wrote its new session id down, so the
+    next plain resume consulted the live pointer, the run's stream and the
+    ledger, found none, and refused. The only continuation left was another lane
+    change, and there are finitely many backend names.
+  </p>
+  <h3 id="an-orchestrator-can-discharge-a-refusal-s10-verified">Verified end to end</h3>
+  <p id="an-orchestrator-can-discharge-a-refusal-s10-method">
+    The read path was repaired before this node ran: the harness-aware
+    resolution in <code>_current_harness_session</code> withholds a session that
+    belongs to another harness, and <code>_backend_for_stream</code> folds each
+    attempt's stream by the harness that wrote it. The regression that performs
+    the whole move is already on the branch
+    (<code>tests/test_lane_change_keeps_resume_identity.py</code>): a run on a
+    claude-family lane is moved to a codex lane by <code>change_lane</code>, the
+    launcher writes the stream that lane really emits &mdash; whose id arrives on
+    <code>thread.started</code> &mdash; and the case then asks for an ordinary
+    resume. This node changes no product source; the behaviour is already
+    correct, so the contract is to verify it and show the guard fires rather
+    than to reimplement a working guard.
+  </p>
+  <table id="an-orchestrator-can-discharge-a-refusal-s10-results">
+    <thead>
+      <tr><th>Arm</th><th>Command</th><th>Result</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>head (restored tree)</td>
+        <td><code>pytest tests/test_lane_change_keeps_resume_identity.py tests/test_a_refused_lane_change_leaves_the_pointer.py</code></td>
+        <td>6 passed, <code>EXIT=0</code></td>
+      </tr>
+      <tr>
+        <td>negative control</td>
+        <td>same lane-change test, with <code>_backend_for_stream</code> folding the destination stream by the source harness</td>
+        <td>2 failed, <code>EXIT=1</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <p id="an-orchestrator-can-discharge-a-refusal-s10-control">
+    The declared mutation restores the old first-harness lookup: it folds a
+    lane-change stream with the harness the run started on rather than the one
+    that wrote it. Under it the ordinary-resume case composes a fresh
+    <code>codex exec</code> with no <code>resume</code> step, and the
+    first-observed-turn case records the source harness's id
+    (<code>clive-session-from-the-first-lane</code>) instead of the codex
+    thread id (<code>019ff509-&hellip;</code>). That is precisely the stranding the
+    section records.
+  </p>
+</section>
