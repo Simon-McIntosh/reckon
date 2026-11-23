@@ -330,9 +330,9 @@ _SUBJECTIVE_PREDICATE = re.compile(
 #: accepted by every reader: one or more integer-plus-unit runs written
 #: together (``1h30m``, summed), a scheduler clock (``01:15:00``), or a bare
 #: count of seconds (``4500``).
-_DURATION = re.compile(r"^(?:\d+[smh])+$")
-_DURATION_TERM = re.compile(r"(\d+)([smh])")
-_DURATION_SECONDS = {"s": 1, "m": 60, "h": 3600}
+_DURATION = re.compile(r"^(?:\d+[smhd])+$")
+_DURATION_TERM = re.compile(r"(\d+)([smhd])")
+_DURATION_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 _DURATION_CLOCK = re.compile(r"^(\d+):([0-5]\d)(?::([0-5]\d))?$")
 
 
@@ -340,7 +340,7 @@ def duration_refusal(value: object) -> str:
     """The one message every caller gives a duration it cannot read."""
     return (
         f"duration {value!r} is not readable; write one or more integers each "
-        "followed by s, m or h (such as 25m or 1h30m), a clock (01:15:00), or "
+        "followed by s, m, h or d (such as 25m or 1h30m), a clock (01:15:00), or "
         "a number of seconds (4500)"
     )
 

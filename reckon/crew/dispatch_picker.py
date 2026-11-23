@@ -27,6 +27,7 @@ from reckon.crew.node import (
     CrewError,
     PlanVisibilityError,
     TaskNode,
+    parse_duration,
 )
 from reckon.crew.routing import (
     resolve_dispatch_authority,
@@ -125,16 +126,22 @@ RESERVED_LANE_PICKS_LOG = "reserved-lane-picks.jsonl"
 
 
 def parse_dispatch_due(value: str | None) -> str | None:
-    """Resolve a dispatch deadline to one UTC instant."""
+    """Resolve a dispatch deadline to one UTC instant.
+
+    A deadline is written either as an instant or as an offset from now, and
+    the offset is a duration in the crew's one notation, so it is read by the
+    crew's one parser: ``4h``, ``1h30m``, ``4500`` and ``01:15:00`` all name the
+    same allowance every other duration reader would. A value the parser refuses
+    falls through to the instant form.
+    """
     if not value:
         return None
     raw = value.strip()
-    duration = re.fullmatch(r"(\d+)([smhd])", raw, re.IGNORECASE)
-    if duration:
-        seconds = (
-            int(duration.group(1))
-            * {"s": 1, "m": 60, "h": 3600, "d": 86400}[duration.group(2).lower()]
-        )
+    try:
+        seconds: int | None = parse_duration(raw)
+    except CrewError:
+        seconds = None
+    if seconds is not None:
         return (datetime.now(UTC) + timedelta(seconds=seconds)).isoformat()
     if not re.match(r"^\d{4}-\d\d-\d\d[Tt ]\d\d:\d\d", raw):
         raise ValueError("--due must be an ISO instant or a duration such as 4h")
