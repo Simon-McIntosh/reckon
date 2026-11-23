@@ -44,4 +44,20 @@
     <code>assert ['committed p…er_module.py'] == []</code>. No figure is needed:
     the change is a rule over path classes and its evidence is the test arms.
   </p>
+  <p id="arcaf-no-fence-inside-the-repository-population">
+    The population of test files that import the changed modules — 74 files at
+    the base revision — was run on <code>all_debug</code> at both revisions. At
+    head it reports <code>17 failed, 938 passed, 2 warnings in 1123.11s
+    (0:18:43)</code>; at the base revision
+    <code>17 failed, 906 passed, 1 warning, 27 errors in 1120.65s (0:18:40)</code>.
+    The base arm's setup errors are its own fixture failure, raised because the
+    two arms shared a pytest basetemp, so the counts are compared by failing
+    test id rather than by total: every one of the head arm's 17 failures also
+    fails at the base revision, and the two ids that arm did not list were run
+    as their own files against the base tree and fail identically — <code>2
+    failed, 5 passed in 6.94s</code> at head for those two files against
+    <code>3 failed, 4 passed in 308.31s (0:05:08)</code> at base, whose third
+    failure passes at head. No failure is added by making the write-time audit
+    judge path class instead of declared path.
+  </p>
 </section>
