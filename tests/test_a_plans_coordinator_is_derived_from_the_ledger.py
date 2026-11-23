@@ -489,7 +489,9 @@ def test_an_all_unowned_resolver_fails_the_fixture(
     are read by the real code path and the assertion turns on the match having
     happened, not on an answer assembled by the case.
     """
-    monkeypatch.setattr(plan_coordinator, "_plan_of_run", lambda row, *, rows: ("", ""))
+    monkeypatch.setattr(
+        plan_coordinator, "_plan_of_run", lambda row, **_kwargs: ("", "")
+    )
     with pytest.raises(AssertionError):
         _assert_pinned(_resolve(project_root))
 
