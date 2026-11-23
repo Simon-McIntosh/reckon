@@ -41,7 +41,6 @@ from __future__ import annotations
 
 import json
 import math
-import re
 import statistics
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -52,6 +51,7 @@ from reckon import ledger
 from reckon._timestamps import parse_utc
 from reckon.crew import lane_document
 from reckon.crew.dispatch import _lane_worker_allowance
+from reckon.crew.node import CrewError, parse_duration
 from reckon.crew.paid_lanes import local_lane_path
 
 #: Bucket labels for a run classified by its declared time budget, ascending.
@@ -70,10 +70,6 @@ MIXED_KEY = "mixed"
 #: verdict and is excluded from the pass fraction rather than counted as a fail.
 PASSED = "passed"
 FAILED = "failed"
-
-_MINUTES_RE = re.compile(
-    r"^(?P<value>\d+(?:\.\d+)?)\s*(?P<unit>m|min|minute|minutes|h|hr|hour|hours)?$"
-)
 
 
 def _number(value: object) -> int | float | None:
@@ -151,29 +147,18 @@ def _output_tokens(row: Mapping[str, Any]) -> int | float | None:
 
 
 def _budget_minutes(value: object) -> float | None:
-    """Parse a declared time budget into minutes, or ``None``.
+    """Read a row's declared time budget into minutes, or ``None``.
 
-    The ledger records budgets as strings such as ``"60m"`` or ``"45m"``; an
-    ``"h"`` suffix is honoured too, and a bare number is read as minutes. A
-    value with no usable magnitude resolves to ``None`` so it falls through to
-    the token key rather than landing in the smallest band by default.
+    The budget is a duration in the crew's one notation, so it is read by the
+    crew's one parser and converted here into minutes for the bands. A value
+    the parser refuses resolves to ``None``, which falls through to the token
+    key rather than landing in the smallest band by default.
     """
 
-    if isinstance(value, bool):
+    try:
+        return parse_duration(value) / 60.0
+    except CrewError:
         return None
-    if isinstance(value, (int, float)):
-        return float(value)
-    text = _text(value)
-    if text is None:
-        return None
-    match = _MINUTES_RE.match(text.lower())
-    if match is None:
-        return None
-    magnitude = float(match.group("value"))
-    unit = match.group("unit") or "m"
-    if unit.startswith("h"):
-        return magnitude * 60.0
-    return magnitude
 
 
 def _size_class(row: Mapping[str, Any]) -> tuple[str | None, str | None]:
