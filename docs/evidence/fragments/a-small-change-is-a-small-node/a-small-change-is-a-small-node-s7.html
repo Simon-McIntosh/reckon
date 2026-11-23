@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-small-change-is-a-small-node-s7">
+  <meta name="plan-title" content="§7's five clauses: one landed, two partial, two not yet">
+  <meta name="plan-evidence-for" content="reckon:a-small-change-is-a-small-node">
+  <meta name="plan-verifies" content="reckon:a-small-change-is-a-small-node#s7">
+  <meta name="plan-recorded-at" content="2026-11-23">
+  <meta name="plan-verdict" content="blocked">
+  <meta name="plan-tags" content="crew,small-nodes,measurement">
+  <title>§7's five clauses &mdash; evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <h1 id="a-small-change-is-a-small-node-s7-title">&sect;7 does not close yet: one clause landed, two are half-landed, two have not started</h1>
+
+    <section id="a-small-change-is-a-small-node-s7-record">
+      <h2 id="a-small-change-is-a-small-node-s7-record-what">What this node did</h2>
+      <p id="a-small-change-is-a-small-node-s7-record-method">The node verified each clause of &sect;7's done-when against the tree at
+      revision <code>4fa07b80a8d5</code> rather than against the plan's prose. The
+      instrument is one script, <code>verify-s7.sh</code>, whose log sits in the run
+      directory (<code>verify-s7.log</code>). Presence checks assert a mechanism
+      exists; measure checks assert a recorded result exists outside the plan that
+      asks for it. Every absence is read only after a positive control proved the
+      same instrument sees a string known to be present, so a zero is a fact about
+      the tree and not about the grep. The log opens with the revision and the
+      literal command and closes in <code>EXIT=0</code>.</p>
+      <p id="a-small-change-is-a-small-node-s7-record-controls">Three controls ran:
+      the pattern
+      <code>plan-title</code> is found in this plan; <code>run_id</code> occurs 123
+      times in <code>reckon/ledger.py</code> while <code>finding</code> occurs 0
+      times there; and the landed &sect;5 guard is exercised, not merely located &mdash;
+      <code>tests/test_directory_claim_asks_first.py</code> passes 14 tests.</p>
+    </section>
+
+    <section id="a-small-change-is-a-small-node-s7-clauses">
+      <h2 id="a-small-change-is-a-small-node-s7-clauses-table">The five clauses</h2>
+      <table id="a-small-change-is-a-small-node-s7-clauses-rows">
+        <thead><tr><th>Clause</th><th>State</th><th>Evidence at <code>4fa07b80a8d5</code></th></tr></thead>
+        <tbody>
+          <tr id="a-small-change-is-a-small-node-s7-clause-s3">
+            <td>&sect;3 &mdash; a small node records one landing line</td>
+            <td>partial: the rule landed, its week measure failed</td>
+            <td><code>SMALL_NODE_RULE</code> (<code>reckon/crew/prompts.py:211</code>) states
+            both size arms and the 300,000-byte data-file rule, and
+            <code>tests/test_small_node_prompt.py</code> asserts it. But the measure over
+            the week after the rule landed reads <strong>7,093 record lines against 1,574
+            product lines, a ratio of 4.51</strong> (<code>docs/research/small-node-census.html</code>),
+            or 3.97 by the net-tree reading; the clause asks for at most one.</td>
+          </tr>
+          <tr id="a-small-change-is-a-small-node-s7-clause-s4">
+            <td>&sect;4 &mdash; what a coordinator may commit directly</td>
+            <td>partial: the table landed, its census clause is unrecorded</td>
+            <td>The closed table is stated once at
+            <code>skills/reckon-build/references/coordinator-reference.md:1281</code>, with the
+            never-inlined sentence at :1294. No census re-run classifying coordinator
+            commits by table entry is recorded anywhere under <code>docs/research</code> or
+            <code>docs/evidence</code>: &ldquo;by table entry&rdquo; appears only in the plan text
+            that asks for it.</td>
+          </tr>
+          <tr id="a-small-change-is-a-small-node-s7-clause-s5">
+            <td>&sect;5 &mdash; a directory claim that overlaps a peer asks first</td>
+            <td>landed</td>
+            <td>The suffix-aware classifier at
+            <code>reckon/crew/dispatch_claims.py:1732</code>, reviewed with no findings, merged at
+            <code>4af67bd</code>; its test file passes 14 tests. The plan records the landing on
+            2026-10-02.</td>
+          </tr>
+          <tr id="a-small-change-is-a-small-node-s7-clause-s2">
+            <td>&sect;2 &mdash; a finding or a followup is a brief</td>
+            <td>not met: the carrier landed, the answer record has not</td>
+            <td>Dispatch accepts <code>--brief</code>
+            (<code>reckon/crew_dispatch_commands.py:1286</code>) and a stored run review's finding
+            composes a repair node (<code>reckon/crew/repair.py:967</code>), so the no-plan-write
+            dispatch exists. The half that has not landed is the answer record: &sect;2 requires
+            promotion to write the repair's answering commit, or its declined reason, onto the
+            <em>reviewed run's ledger row</em>. <code>reckon/ledger.py</code> carries no finding field
+            at all (0 occurrences, against 123 for <code>run_id</code>), so no such write is
+            possible. The answer exists today only on the review record, through
+            <code>reckon/ledger.py</code>'s neighbour <code>reckon/crew/review_dispositions.py</code>.</td>
+          </tr>
+          <tr id="a-small-change-is-a-small-node-s7-clause-s6">
+            <td>&sect;6 &mdash; measure the small-change path end to end</td>
+            <td>not met, and not yet due</td>
+            <td>No recorded median from a stored review's record time to the repair's promotion
+            exists under <code>docs/research</code> or <code>docs/evidence</code>. &sect;6's own text
+            defers the measure to one week after &sect;2 lands, so it cannot be measured before the
+            &sect;2 answer record above.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="a-small-change-is-a-small-node-s7-remaining">
+      <h2 id="a-small-change-is-a-small-node-s7-remaining-what">Why this node cannot close &sect;7, and what would</h2>
+      <p id="a-small-change-is-a-small-node-s7-remaining-order">The clauses form a chain, and the chain's
+      gate is &sect;2's answer record. Two of the four remaining pieces are nodes already in flight
+      (&sect;3's rule is being extended under the &sect;3 node, &sect;6 is measured by the &sect;6 node);
+      one is scheduling (&sect;2 has no node dispatched at this revision); one is analytics
+      (&sect;4's census re-run).</p>
+      <ol id="a-small-change-is-a-small-node-s7-remaining-steps">
+        <li id="a-small-change-is-a-small-node-s7-remaining-s2">Build the &sect;2 answer record: a
+        finding-answer field on the run's ledger row, written at promotion with the repair's commit or
+        its declined reason, and projected from the dispositions the repair round already records.
+        Every remaining clause waits on this one.</li>
+        <li id="a-small-change-is-a-small-node-s7-remaining-s3">Land a &sect;3 rule or node shape that
+        brings the record-to-product ratio to at most one; the census points at the 105 no-product
+        nodes carrying 6,698 of the 7,093 record lines, almost all of it one evidence fragment per
+        node.</li>
+        <li id="a-small-change-is-a-small-node-s7-remaining-s4">Re-run the coordinator-overhead census
+        over the week after the table landed (2026-09-29 onward), classify each coordinator commit that
+        carries a worker's diff by table entry, and record it beside the original census.</li>
+        <li id="a-small-change-is-a-small-node-s7-remaining-s6">Then, a week after the answer record
+        lands, measure the median from the stored review's record time to the repair's promotion,
+        with its sample size, against the 30-minute target.</li>
+      </ol>
+      <p id="a-small-change-is-a-small-node-s7-remaining-closing">&sect;5 is the only clause that is
+      finished. &sect;7's done-when is therefore upstream work, not more verification.
+      A worker does not close its own section, so this record states the facts and leaves the
+      declaration to the coordinator.</p>
+    </section>
+  </main>
+</body>
+</html>
