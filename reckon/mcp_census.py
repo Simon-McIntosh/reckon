@@ -91,6 +91,40 @@ _SLOW_ERROR = re.compile(
     r'"error":\s*"?(?:' + "|".join(re.escape(each) for each in SLOW_ERRORS) + r')"?'
 )
 _TOOL_PREFIX = re.compile(r"^mcp__[^_]+__")
+# The census measures reckon's surface, so other servers' tools (imas-cx and the
+# hosted integrations) are not counted as calls or outcomes here.
+RECKON_TOOL_PREFIX = "mcp__reckon__"
+
+# The Bash command classes that read reckon's state around the MCP surface. A
+# command is counted once per class whose pattern it matches, so a command that
+# both greps a plan file and reads a run manifest counts in two classes. The
+# patterns are the baseline's own, kept unchanged so the before and after
+# figures are the same instrument's, and they are regex matches on the command
+# text, so the counts are upper bounds: a command that merely stages a
+# ``crew.json`` while writing it is counted as a read.
+FALLBACK_CLASSES: tuple[tuple[str, str], ...] = (
+    ("read crew json/pointers", r"(crew\.json|crew/live/|crew/runs/[^ ]*/manifest)"),
+    (
+        "parse plan html",
+        r"(python|grep|sed|awk|rg)[^\n]*docs/(plans|sprints)/[^\s]*\.html",
+    ),
+    ("cli roadmap/status", r"reckon (roadmap|status|audit)\b"),
+    (
+        "cli crew read",
+        r"reckon crew (list|live|runs|show|observe|scopes|obligations|status)\b",
+    ),
+)
+
+# The two classes the plan's own measure exists to remove: a coordinator that
+# reads plan HTML or a run's pointer files by hand instead of asking the MCP.
+PLAN_HTML_AND_POINTER = ("read crew json/pointers", "parse plan html")
+
+# The error code a reckon MCP tool result carries in its first characters. The
+# quoted forms are the plain JSON payload and the doubly-escaped payload a
+# nested tool result carries.
+RESULT_ERROR = re.compile(
+    r'"error"\s*:\s*"([a-z_\-]+)"|\\"error\\"\s*:\s*\\"([a-z_\-]+)\\"'
+)
 
 
 def _iso(epoch: float) -> str:
@@ -220,6 +254,219 @@ def _stamp(name: str) -> float | None:
     return parsed.timestamp() if parsed is not None else None
 
 
+def _day(epoch: float) -> str:
+    return dt.datetime.fromtimestamp(epoch, dt.UTC).date().isoformat()
+
+
+def _result_text(block: dict) -> str:
+    """The first 4,000 characters of a tool result, as one string."""
+
+    return json.dumps(block.get("content"))[:4000]
+
+
+def _transcripts(transcript_root: Path, start: float, end: float) -> dict:
+    """Count reckon MCP calls, their outcomes and the Bash fallbacks they replace.
+
+    One pass over every transcript under ``transcript_root`` yields four things
+    the plan's measure needs, all over the same window: each reckon tool call
+    with its view, each of those calls' outcomes paired by ``tool_use_id``, the
+    Bash commands that reach around the MCP surface by class, and the
+    coordinator session-day each of the first two happened in. A coordinator
+    session-day is one distinct pair of a session id and a calendar day (UTC) on
+    which that session made at least one reckon MCP call or one fallback
+    command, so a session that spent a day editing without asking reckon
+    anything does not dilute the rate.
+
+    A session's transcript is appended to as it runs, so one whose modification
+    time predates ``start`` cannot hold a record inside the window and is never
+    opened. Sidechain records are skipped, the same rule the rest of the
+    transcript readers apply. Tool names are collected from the whole file
+    rather than the window, so a call just before ``start`` whose result landed
+    inside it still pairs.
+    """
+
+    index = transcript_index(transcript_root)
+    patterns = {label: re.compile(pattern) for label, pattern in FALLBACK_CLASSES}
+    sessions: set[str] = set()
+    session_days: set[tuple[str, str]] = set()
+    calls: collections.Counter = collections.Counter()
+    results: collections.Counter = collections.Counter()
+    not_ok: collections.Counter = collections.Counter()
+    outcomes: collections.Counter = collections.Counter()
+    not_ok_by_tool: collections.Counter = collections.Counter()
+    results_by_tool: collections.Counter = collections.Counter()
+    fallbacks: collections.Counter = collections.Counter()
+    days_with_call: set[tuple[str, str]] = set()
+    days_with_bash: set[tuple[str, str]] = set()
+
+    for session in sorted(index):
+        for path in index[session]:
+            try:
+                if path.stat().st_mtime < start:
+                    continue
+            except OSError:
+                continue
+            names: dict = {}
+            views: dict = {}
+            with path.open("r", errors="replace") as stream:
+                for line in stream:
+                    if '"tool_use"' not in line and '"tool_result"' not in line:
+                        continue
+                    try:
+                        record = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    sidechain = bool(record.get("isSidechain"))
+                    content = (record.get("message") or {}).get("content")
+                    if not isinstance(content, list):
+                        continue
+                    stamp = record.get("timestamp")
+                    when = (
+                        parse_utc(stamp).timestamp() if isinstance(stamp, str) else None
+                    )
+                    inside = when is not None and start <= when <= end
+                    for block in content:
+                        if not isinstance(block, dict):
+                            continue
+                        kind = block.get("type")
+                        if kind == "tool_use":
+                            name = str(block.get("name") or "")
+                            uid = block.get("id")
+                            payload = block.get("input")
+                            payload = payload if isinstance(payload, dict) else {}
+                            view = str(
+                                payload.get("view") or payload.get("action") or "-"
+                            )
+                            # The pair maps are built from every record, so a
+                            # result inside the window can name a call outside it.
+                            if uid is not None and not sidechain:
+                                names[uid] = name
+                                views[uid] = view
+                            if sidechain or not inside:
+                                continue
+                            if not name.startswith(RECKON_TOOL_PREFIX):
+                                if name != "Bash":
+                                    continue
+                                days_with_bash.add((session, _day(when)))
+                                command = str(payload.get("command") or "")
+                                hit = False
+                                for label, pattern in patterns.items():
+                                    if pattern.search(command):
+                                        fallbacks[label] += 1
+                                        hit = True
+                                if hit:
+                                    sessions.add(session)
+                                    session_days.add((session, _day(when)))
+                                continue
+                            tool = _TOOL_PREFIX.sub("", name) or name
+                            calls[(tool, view)] += 1
+                            days_with_call.add((session, _day(when)))
+                            sessions.add(session)
+                            session_days.add((session, _day(when)))
+                        elif kind == "tool_result":
+                            if sidechain or not inside:
+                                continue
+                            uid = block.get("tool_use_id")
+                            name = names.get(uid, "")
+                            if not name.startswith(RECKON_TOOL_PREFIX):
+                                continue
+                            tool = _TOOL_PREFIX.sub("", name) or name
+                            view = views.get(uid, "-")
+                            matched = RESULT_ERROR.search(_result_text(block))
+                            if matched is not None:
+                                code = matched.group(1) or matched.group(2)
+                            elif block.get("is_error"):
+                                code = "is_error"
+                            else:
+                                code = "ok"
+                            results[(tool, view)] += 1
+                            results_by_tool[tool] += 1
+                            outcomes[code] += 1
+                            if code != "ok":
+                                not_ok[(tool, view)] += 1
+                                not_ok_by_tool[(tool, code)] += 1
+
+    days = len(session_days)
+    divisor = days or None
+
+    def rate(count: int) -> float | None:
+        return round(count / divisor, 2) if divisor else None
+
+    rows = []
+    for tool, view in sorted(set(calls) | set(results)):
+        rows.append(
+            {
+                "tool": tool,
+                "view": view,
+                "calls": calls[(tool, view)],
+                "results": results[(tool, view)],
+                "not_ok": not_ok[(tool, view)],
+            }
+        )
+    classes = [
+        {
+            "class": label,
+            "count": fallbacks[label],
+            "per_session_day": rate(fallbacks[label]),
+        }
+        for label, _pattern in FALLBACK_CLASSES
+    ]
+    pointer_and_html = sum(fallbacks[label] for label in PLAN_HTML_AND_POINTER)
+    roadmap_results = results_by_tool["roadmap"]
+    roadmap_not_ok = sum(
+        count for (tool, _code), count in not_ok_by_tool.items() if tool == "roadmap"
+    )
+    return {
+        "sessions": len(sessions),
+        "session_days": days,
+        "mcp": {
+            "calls": sum(calls.values()),
+            "results": sum(results.values()),
+            "outcomes": [
+                {"outcome": name, "count": count}
+                for name, count in sorted(
+                    outcomes.items(), key=lambda pair: (-pair[1], pair[0])
+                )
+            ],
+            "by_tool_view": rows,
+            "not_ok_by_tool": [
+                {"tool": tool, "outcome": code, "count": count}
+                for (tool, code), count in sorted(
+                    not_ok_by_tool.items(), key=lambda pair: (-pair[1], pair[0])
+                )
+            ],
+        },
+        "fallbacks": {
+            "classes": classes,
+            "total": sum(fallbacks.values()),
+            "pointer_and_plan_html": {
+                "count": pointer_and_html,
+                "per_session_day": rate(pointer_and_html),
+            },
+        },
+        "roadmap": {
+            "results": roadmap_results,
+            "not_ok": roadmap_not_ok,
+            "not_ok_fraction": (
+                round(roadmap_not_ok / roadmap_results, 4) if roadmap_results else None
+            ),
+        },
+        # Every session-day the rates divide by must itself carry a reckon MCP
+        # call and a Bash command; a pair missing either is listed so the
+        # divisor can be checked rather than assumed.
+        "controls": {
+            "session_days_without_mcp_call": [
+                {"session": session, "day": day}
+                for session, day in sorted(session_days - days_with_call)
+            ],
+            "session_days_without_bash": [
+                {"session": session, "day": day}
+                for session, day in sorted(session_days - days_with_bash)
+            ],
+        },
+    }
+
+
 def census(
     *,
     window_start: str,
@@ -228,13 +475,21 @@ def census(
     transcript_root: Path = TRANSCRIPT_ROOT,
     temp_root: Path | None = None,
 ) -> dict:
-    """Report MCP connections and ``storage-slow`` results over one window.
+    """Report the MCP surface over one window, from both logs and transcripts.
 
     ``window_start`` and ``window_end`` are ISO instants; ``log_root`` and
-    ``transcript_root`` name the trees walked, and ``temp_root`` names the
-    system temporary directory the directory-kind rule reads, defaulting to
+    ``transcript_root`` name the trees walked, and ``temp_root`` names the system
+    temporary directory the directory-kind rule reads, defaulting to
     :func:`tempfile.gettempdir`. The return is a plain dict so an agent can
     serialise it and the doctor block can print it.
+
+    Three blocks answer three questions. ``servers`` counts connections and
+    their failure causes from Claude Code's per-server connection logs.
+    ``storage_slow`` counts the tool results that missed their deadline.
+    ``transcripts`` counts what a window's sessions asked reckon and what they
+    read by hand instead: each reckon tool call by tool and view with its
+    outcome, the Bash commands that read plan HTML, crew pointer files or the
+    CLI, and the coordinator session-days both divide by.
     """
 
     start = _stamp(window_start)
@@ -306,6 +561,7 @@ def census(
         "window": {"start": window_start, "end": window_end},
         "servers": servers,
         "storage_slow": _storage_slow(Path(transcript_root).expanduser(), start, end),
+        "transcripts": _transcripts(Path(transcript_root).expanduser(), start, end),
     }
 
 
