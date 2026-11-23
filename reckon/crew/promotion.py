@@ -4148,16 +4148,10 @@ def _commits_not_in_head(
     that was not merged. Both are reported rather than folded into a single
     absent answer, because a broken citation read as unmerged work sends a
     coordinator looking for a merge that could never have carried it.
-
-    An empty citation is dropped rather than reported: a row that lists a blank
-    entry cites nothing, and counting it as missing would make a run's outcome
-    depend on a stray separator.
     """
     missing: list[str] = []
     unreadable: list[str] = []
     for commit in commits:
-        if not commit.strip():
-            continue
         if not _commit_resolves_in(checkout, commit):
             unreadable.append(commit)
         elif not _revision_is_ancestor(checkout, commit, target):
