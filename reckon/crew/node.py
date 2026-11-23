@@ -326,13 +326,25 @@ _SUBJECTIVE_PREDICATE = re.compile(
     re.IGNORECASE,
 )
 
-#: A duration is one or more integer-plus-unit runs written together, so a
-#: budget that reads naturally as hours and minutes (``1h30m``) is accepted
-#: wherever a single run (``25m``) is. Each run's unit is a second, a minute or
-#: an hour, summed.
+#: A duration is read in one notation, so a value declared for one reader is
+#: accepted by every reader: one or more integer-plus-unit runs written
+#: together (``1h30m``, summed), a scheduler clock (``01:15:00``), or a bare
+#: count of seconds (``4500``).
 _DURATION = re.compile(r"^(?:\d+[smh])+$")
 _DURATION_TERM = re.compile(r"(\d+)([smh])")
 _DURATION_SECONDS = {"s": 1, "m": 60, "h": 3600}
+_DURATION_CLOCK = re.compile(r"^(\d+):([0-5]\d)(?::([0-5]\d))?$")
+
+
+def duration_refusal(value: object) -> str:
+    """The one message every caller gives a duration it cannot read."""
+    return (
+        f"duration {value!r} is not readable; write one or more integers each "
+        "followed by s, m or h (such as 25m or 1h30m), a clock (01:15:00), or "
+        "a number of seconds (4500)"
+    )
+
+
 STALL_BUDGET_MULTIPLE = 2
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -958,22 +970,37 @@ class NodeValidation:
         }
 
 
-def parse_duration(value: str) -> int:
-    """Return a duration in seconds, or raise naming the accepted form.
+def parse_duration(value: object) -> int:
+    """Return a duration in seconds, or raise naming the accepted notation.
 
     One or more integer-plus-unit runs may be written together and are summed,
-    so ``1h30m`` is the same ninety minutes as ``90m``.
+    so ``1h30m`` is the same ninety minutes as ``90m``. A scheduler clock
+    (``01:15:00``) and a bare count of seconds (``4500``) read to the same
+    figure, so every caller accepts exactly the forms every other caller does.
     """
-    text = str(value).strip()
-    if not _DURATION.match(text):
-        raise CrewError(
-            f"duration {value!r} must be one or more integers each followed by "
-            "s, m or h, such as 25m or 1h30m"
-        )
-    return sum(
-        int(count) * _DURATION_SECONDS[unit]
-        for count, unit in _DURATION_TERM.findall(text)
-    )
+    if isinstance(value, bool):
+        raise CrewError(duration_refusal(value))
+    if isinstance(value, (int, float)):
+        seconds = int(value) if value > 0 else 0
+    else:
+        text = str(value).strip()
+        if _DURATION.match(text):
+            seconds = sum(
+                int(count) * _DURATION_SECONDS[unit]
+                for count, unit in _DURATION_TERM.findall(text)
+            )
+        elif _DURATION_CLOCK.match(text):
+            clock = _DURATION_CLOCK.match(text)
+            seconds = (
+                int(clock.group(1)) * 3600
+                + int(clock.group(2)) * 60
+                + int(clock.group(3) or 0)
+            )
+        else:
+            seconds = int(text) if text.isdigit() else 0
+    if not seconds:
+        raise CrewError(duration_refusal(value))
+    return seconds
 
 
 # A role that may not write repository source is refused the moment it declares

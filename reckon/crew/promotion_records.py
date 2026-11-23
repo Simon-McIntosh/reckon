@@ -613,9 +613,12 @@ def declared_gate_seconds(record: Mapping[str, Any]) -> float | None:
     A declaration carrying no duration, or one that cannot be read, is
     ``None``, which leaves the project's own floor to bound the arms.
     """
-    from reckon.crew.landing_measure import parse_gate_duration
+    from reckon.crew.node import CrewError, parse_duration
 
-    return parse_gate_duration(gate_declaration(record).get("duration") or "")
+    try:
+        return float(parse_duration(gate_declaration(record).get("duration") or ""))
+    except CrewError:
+        return None
 
 
 def _declared_command_text(record: Mapping[str, Any]) -> str:
