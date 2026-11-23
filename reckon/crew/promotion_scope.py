@@ -531,28 +531,41 @@ def _descendant_commit(run_tree: Path, presented: Sequence[str]) -> str:
     )
 
 
+def _repository_relative_path(
+    path: str, *, worktree: Path, repository: Path
+) -> Path | None:
+    """A path's repository-relative form when it resolves under the run's roots.
+
+    One containment rule for every reader: a declaration is mapped onto a
+    repository-relative root by the claim and the fence, and a changed path is
+    asked the same question by promotion and the write-time audit, so the two
+    surfaces cannot disagree about what lies inside the repository. An absolute
+    path is the location itself and is inside when the recorded worktree or the
+    repository contains it; a relative path is repository-relative unless it
+    climbs out with ``..``. ``None`` means the path names no location inside.
+    """
+    raw = Path(str(path)).expanduser()
+    if not raw.is_absolute():
+        return None if ".." in raw.parts else raw
+    for base in (worktree, repository):
+        try:
+            return raw.resolve().relative_to(base.resolve())
+        except (OSError, RuntimeError, ValueError):
+            continue
+    return None
+
+
 def _repository_scope_paths(
     declared_paths: Iterable[str], *, worktree: Path, repository: Path
 ) -> tuple[Path, ...]:
     """Map declared paths into repository-relative roots when possible."""
     roots: list[Path] = []
     for declared in declared_paths:
-        raw = Path(str(declared)).expanduser()
-        if raw.is_absolute():
-            relative = None
-            for base in (worktree, repository):
-                try:
-                    relative = raw.resolve().relative_to(base.resolve())
-                    break
-                except ValueError:
-                    continue
-            if relative is None:
-                continue
-        else:
-            relative = raw
-        if relative.is_absolute() or ".." in relative.parts:
-            continue
-        roots.append(relative)
+        relative = _repository_relative_path(
+            str(declared), worktree=worktree, repository=repository
+        )
+        if relative is not None:
+            roots.append(relative)
     return tuple(roots)
 
 
@@ -662,36 +675,16 @@ def _declaration_needed_kind(
     kind = _exclusive_kind(path, record=record, tree=tree)
     if kind:
         return kind
-    if not _resolves_inside_repository(
-        path,
-        worktree=_scope_worktree(record, tree),
-        repository=Path(str(record.get("repo") or tree)),
+    if (
+        _repository_relative_path(
+            path,
+            worktree=_scope_worktree(record, tree),
+            repository=Path(str(record.get("repo") or tree)),
+        )
+        is None
     ):
         return "a path outside the run's repository"
     return ""
-
-
-def _resolves_inside_repository(path: str, *, worktree: Path, repository: Path) -> bool:
-    """Whether a changed path names a location under the run's repository.
-
-    A relative path is repository-relative unless it climbs out with ``..``, so
-    the worktree is not consulted for it: git reports a repository-relative
-    path, and resolving it against the worktree would only restate that. An
-    absolute path is the location itself, and is inside when the repository
-    contains it, whether that path was written for a worktree or the checkout.
-    """
-    raw = Path(str(path)).expanduser()
-    if ".." in raw.parts:
-        return False
-    if not raw.is_absolute():
-        return True
-    for root in (repository, worktree):
-        try:
-            raw.resolve().relative_to(root.resolve())
-        except (OSError, RuntimeError, ValueError):
-            continue
-        return True
-    return False
 
 
 def _declaration_needed_paths(
