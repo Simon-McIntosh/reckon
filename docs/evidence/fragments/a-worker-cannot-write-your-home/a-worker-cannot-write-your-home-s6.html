@@ -150,6 +150,18 @@ not commit; run it in your own worktree instead.</code></pre>
     node's write scope.</p>
   </section>
 
+  <section id="a-worker-cannot-write-your-home-s6-checks">
+    <h3>The node's own checks</h3>
+    <p>Run at revision <code>090ddd723e6e</code>:
+    <code>pytest tests/test_fragment_ids_are_checked.py
+    tests/test_an_evidence_only_node_lands_on_its_declared_check.py</code>
+    reported <strong>8 passed in 2.75s</strong> (EXIT=0), and the fragment's own
+    parse check at the same revision reported
+    <em>parse ok; 5 ids, all prefixed; no banned labels</em> (EXIT=0). The
+    fragment adds no code, so those are the checks that cover the change; the
+    count measurements above are the qualification, not a suite result.</p>
+  </section>
+
   <section id="a-worker-cannot-write-your-home-s6-remaining">
     <h3>What this node could not do</h3>
     <ul>
