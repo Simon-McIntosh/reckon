@@ -1,9 +1,8 @@
 <section id="delivered-work-lands-without-a-coordinator-s67-landing">
   <h2>A full disk on the arm's node is not a test failure</h2>
 
-  <p>At the pinned base <code>d7f54a14d1dcf7ae8054acd61fbf1a2e20d0425e</code>,
-  an arm log carrying eighteen pytest setup errors reads as eighteen failing
-  test files. The probe recorded in
+  <p>At the pinned base revision, an arm log carrying eighteen pytest setup
+  errors reads as eighteen failing test files. The probe recorded in
   <code>logs/negative-control-counted-at-base.log</code> shows the base parser
   returning <code>18</code> ids from a log whose only content is
   <code>ERROR tests/test_sample_NN.py - OSError: could not create numbered dir
@@ -49,8 +48,9 @@
   <p><strong>Measure.</strong> The importer population of the two changed
   modules — 67 test files, the node's own test excluded — was run on
   <code>all_debug</code> at both revisions. Base
-  <code>d7f54a14d1</code>: <code>11 failed, 597 passed in 509.23s</code>.
-  Head <code>5b013e015a</code>: <code>11 failed, 597 passed in 485.20s</code>.
+  <code>d7f54a14d1</code>: <code>11 failed, 597 passed in 509.23s (0:08:29)</code>.
+  Head <code>5b013e015a</code>: <code>11 failed, 597 passed in 485.20s
+  (0:08:05)</code>.
   The two failing sets are identical — the same 11 ids, one of which is the
   one test that also fails on the base revision — so the change adds none.</p>
 
