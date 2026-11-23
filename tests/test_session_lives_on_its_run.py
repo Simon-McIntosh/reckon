@@ -232,6 +232,22 @@ def test_redispatch_resume_uses_the_new_harness_session(repo):
     assert SECOND_SESSION not in returned["argv"]
 
 
+def _launcher_without_a_session(plan, *, log_path, stderr_path, prompt_path):
+    """Start a worker on the destination harness that announces no session.
+
+    The move has to land for this case to be about a moved run: a launcher that
+    writes no stream at all is refused as a lane change started no worker, and
+    the run stays on its first harness, so the resume below would test the
+    source harness rather than the empty destination it is named for.
+    """
+    events = [
+        {"type": "system", "subtype": "init"},
+        {"type": "result", "subtype": "success", "result": "done", "is_error": False},
+    ]
+    Path(log_path).write_text("".join(json.dumps(event) + "\n" for event in events))
+    return 999999999
+
+
 def test_resume_starts_fresh_when_the_current_harness_has_no_session(repo):
     dispatched = _dispatch(repo)
     crew.observe(dispatched["run_id"], config=CONFIG)
@@ -240,8 +256,13 @@ def test_resume_starts_fresh_when_the_current_harness_has_no_session(repo):
         "beta",
         "continue on another harness",
         config=CONFIG,
-        launcher=lambda *args, **kwargs: 999999999,
+        launcher=_launcher_without_a_session,
     )
+    # The move landed on the destination harness; a resume that composed the
+    # source harness instead would be reading a run that never moved. Asserting
+    # the receipt is what keeps the rest of this case measuring the move.
+    assert moved["backend"] == "beta", moved
+    assert moved["lane_change"]["session"] == "fresh", moved["lane_change"]
     # The supervisor recorded the run's end, the observation a resume rests on.
     liveness._write_exit_record(dispatched["run_id"])
     plan = resume_plan(dispatched["run_id"], "continue the same task", config=CONFIG)
