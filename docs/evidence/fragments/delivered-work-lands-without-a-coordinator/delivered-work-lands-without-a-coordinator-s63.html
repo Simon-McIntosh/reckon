@@ -1,0 +1,31 @@
+<section id="delivered-work-lands-without-a-coordinator-s63-landing">
+  <h2>A partitioned arm unpacks only what its tests need, and a setup failure is named</h2>
+
+  <p>Each partitioned landing arm unpacks its whole revision into the compute
+  each job runs on. Nova's revision is about 1.3 GB and mostly
+  <code>docs/figures</code>, which its tests never open. On 23 November a node
+  filled and run <code>r-20261123T124549906648-icm-brick-evaluator-scale</code>
+  ended mid-extraction with <code>tar: ...: Cannot write: No space left on
+  device</code> and <code>EXIT=2</code>, and the landing refused it as
+  <em>the base arm did not run</em> — the same sentence a job that never
+  started produces.</p>
+
+  <p><strong>What changed.</strong> A project declares the paths its tests
+  never read at <code>landing.arm_excluded_paths</code> in its flight layer.
+  The arm's archive step carries each declaration as a git exclude pathspec,
+  so the write never happens: the tree is unpacked without the declared paths
+  and the tests run in it unchanged. A project that declares nothing gets the
+  archive step every arm has always run. <code>reckon/flight.py</code> refuses
+  an absolute path or one climbing out of the tree, because either would make
+  the exclusion depend on where the arm runs.</p>
+
+  <p><strong>A setup failure is quoted.</strong> The arm's header is now
+  written before the tree is built, so a job that fails in its own setup still
+  reports the node it ran on; the command header is written only once the tree
+  exists. An arm with a non-zero receipt and no command header is recorded as
+  <code>setup_failed</code>, with the setup's own error text
+  (<code>No space left on device</code>) and the node, and the refusal reads
+  <em>the base arm failed in its setup on node 98dci4-clu-3142 before its test
+  command ran: tar: docs/figures/figure.png: Cannot write: No space left on
+  device</em>.</p>
+</section>
