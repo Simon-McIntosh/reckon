@@ -78,13 +78,13 @@
     <tbody>
       <tr><td>the node's three cases, three consecutive runs</td>
         <td><code>b5bbeead70</code>, working tree</td>
-        <td>3 passed each run, <code>EXIT=0</code></td></tr>
+        <td><code>3 passed in 4.79s</code> on the last run, <code>EXIT=0</code></td></tr>
       <tr><td>the gate, head arm</td>
         <td><code>b5bbeead70</code>, working tree</td>
-        <td>281 passed, 1 failed, 8 errors, <code>EXIT=1</code></td></tr>
+        <td><code>1 failed, 281 passed, 8 errors in 134.90s (0:02:14)</code>, <code>EXIT=1</code></td></tr>
       <tr><td>the gate, base arm</td>
         <td><code>6223efd28c</code>, extraction</td>
-        <td>279 passed, 1 failed, <code>EXIT=1</code></td></tr>
+        <td><code>1 failed, 279 passed in 233.92s (0:03:53)</code>, <code>EXIT=1</code></td></tr>
       <tr><td>the gate, delta</td>
         <td>base arm against head arm</td>
         <td>0 added failures; the head arm adds this node's three cases and the
@@ -105,7 +105,9 @@
   <code>assert 8 == 1</code>, with eight distinct review run ids in the failure
   report. The base extraction carries only this node's test file added to the
   unmodified revision, so the eight launches are the unchanged composition and
-  nothing else. The log's last line reads <code>EXIT=1</code>.</p>
+  nothing else; the runner's summary is
+  <code>1 failed, 2 deselected in 3.03s</code> and the log's last line reads
+  <code>EXIT=1</code>.</p>
 
   <h3 id="qwnw-one-delivered-head-gets-one-review-outside">Outside scope</h3>
 
