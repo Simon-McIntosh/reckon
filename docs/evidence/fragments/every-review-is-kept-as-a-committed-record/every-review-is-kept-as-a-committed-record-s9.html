@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="every-review-is-kept-as-a-committed-record">
+  <meta name="plan-title" content="One owner per mechanism, and the recurrence re-measure">
+  <meta name="plan-summary" content="Section 9's five sub-nodes are present at head and each is falsifiable by a reverted mutation; the 7-13 October duplicate_owner shares read 54.7% recurring and 37.5% after an acted instance, beside 83.3% and 41.9%.">
+  <meta name="plan-evidence-for" content="every-review-is-kept-as-a-committed-record">
+  <meta name="plan-recorded-at" content="2026-11-23">
+  <meta name="plan-verdict" content="passed">
+  <meta name="plan-impl" content="1.0">
+  <title>One owner per mechanism, and the recurrence re-measure | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <h1>One owner per mechanism, and the recurrence re-measure</h1>
+
+    <section id="every-review-is-kept-as-a-committed-record-s9-measure">
+      <h2>Measure</h2>
+      <p>The five sub-nodes of section 9 landed in October. This node verified each against head
+        and recorded the week that node (d) was waiting for. Every mutation below was made in this
+        worktree, run against its focused test files, and reverted. The head arm passes the same
+        test each mutation fails, so each check is falsifiable rather than merely green.</p>
+      <table>
+        <thead>
+          <tr><th>part</th><th>fact at head</th><th>head arm</th><th>mutation, and the test that went red</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>(a) one blob reader</td>
+            <td><code>read_blobs</code> answers a bare object name,
+              <code>plan_review._read_reviewed_blob_texts</code> calls it, and the only
+              <code>cat-file --batch</code> payload in <code>reckon/</code> is built in
+              <code>reckon/velocity.py</code></td>
+            <td>6 passed</td>
+            <td>the bare-object entry dropped: 3 failed,
+              <code>test_read_blobs_answers_a_bare_object_name</code> among them</td>
+          </tr>
+          <tr>
+            <td>(b) the times pair</td>
+            <td><code>run_record_times</code> returns two stamps; no <code>found</code> flag is
+              left in <code>reckon/crew/review.py</code></td>
+            <td>4 passed</td>
+            <td>the <code>found</code> flag restored on every return: 4 failed,
+              <code>test_the_resolver_returns_only_the_pair</code> among them</td>
+          </tr>
+          <tr>
+            <td>(c) content hot guard</td>
+            <td><code>require_plan_reviewed</code> gates the content record through
+              <code>review_lifecycle.is_hot</code></td>
+            <td>10 passed</td>
+            <td>the guard replaced by <code>if True</code>: 1 failed, 9 passed —
+              <code>test_the_gate_admits_a_landed_content_review_with_an_unanswered_finding</code></td>
+          </tr>
+          <tr>
+            <td>(d) recurrence fold</td>
+            <td><code>_finding_type_recurrence</code> reports <code>any_share</code> and
+              <code>acted_share</code> per type in <code>review_day_summary</code></td>
+            <td>4 passed</td>
+            <td>the fold ignores the stored response's action: 2 failed, including
+              <code>test_a_declined_same_type_is_not_counted_as_acted</code></td>
+          </tr>
+          <tr>
+            <td>(e) one response reader</td>
+            <td>every reader of a finding's response in <code>plan_review.py</code> calls
+              <code>_stored_response</code>; <code>declined_recurrence</code>,
+              <code>_acted_finding_types</code> and <code>review_scope</code> among them</td>
+            <td>3 passed</td>
+            <td><code>declined_recurrence</code> looks the response up inline: 1 failed,
+              <code>test_declined_recurrence_counts_through_the_accessor</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="every-review-is-kept-as-a-committed-record-s9-week">
+      <h2>The week of 7&ndash;13 October</h2>
+      <p>Node (d) waited on this week passing before its real figures could be recorded. The fold
+        was read with <code>review_day_summary(project, since="2026-10-07T00:00:00+00:00",
+        until="2026-10-14T00:00:00+00:00)</code> for each of the six projects that hold committed
+        plan reviews: 503 re-reviews in all: reckon 289, imas-ambix 106, imas-codex 88, nova 14,
+        imas-efit 6, imas-ink 0.</p>
+      <table>
+        <thead>
+          <tr><th>finding type</th><th>findings</th><th>acted</th><th>% acted</th><th>recurring</th><th>% recurring</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>duplicate_owner</td><td>128</td><td>48</td><td>37.5</td><td>70</td><td>54.7</td></tr>
+          <tr><td>reuse_search</td><td>92</td><td>27</td><td>29.3</td><td>34</td><td>37.0</td></tr>
+          <tr><td>interface_budget</td><td>51</td><td>7</td><td>13.7</td><td>9</td><td>17.6</td></tr>
+          <tr><td>deep_module</td><td>18</td><td>4</td><td>22.2</td><td>6</td><td>33.3</td></tr>
+          <tr><td>thin_wrapper</td><td>22</td><td>2</td><td>9.1</td><td>3</td><td>13.6</td></tr>
+        </tbody>
+      </table>
+      <p><code>duplicate_owner</code>'s two shares for the week are 54.7&nbsp;% after any
+        same-type instance and 37.5&nbsp;% after an acted one, beside the 83.3&nbsp;% and
+        41.9&nbsp;% measured over the whole history in
+        <a href="/reckon/research/plan-review-cycles">plan-review cycles</a>. A second walk that
+        does not go through the fold &mdash; grouping each plan's records by dispatch instant and
+        reading the record's own <code>responses</code> map &mdash; counted the same 128, 70 and
+        48, so the fold was reading a real population rather than an empty one.</p>
+    </section>
+
+    <section id="every-review-is-kept-as-a-committed-record-s9-changed">
+      <h2>Changed paths</h2>
+      <ul>
+        <li><code>docs/research/plan-review-cycles.html</code> &mdash; the one-week re-measure
+          paragraph and table in section 4, recording the 7&ndash;13 October shares beside the
+          historical pair</li>
+        <li><code>docs/evidence/fragments/every-review-is-kept-as-a-committed-record/every-review-is-kept-as-a-committed-record-s9.html</code>
+          &mdash; this record</li>
+      </ul>
+      <p>The five sub-nodes' source and test files were verified at head and are unchanged by this
+        node; each mutation was reverted and the worktree left clean.</p>
+    </section>
+  </main>
+</body>
+</html>
