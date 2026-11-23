@@ -26,7 +26,6 @@ from reckon.crew.dispatch_sessions import (
     _apply_orientation_check,
     _orientation_substance,
 )
-from reckon.crew.promotion_scope import _declaration_needed_paths
 
 DECLARED = "reckon/crew/delivered_module.py"
 PLAN_DOCUMENT = "docs/plans/another-plan.html"
@@ -156,6 +155,8 @@ def test_a_changed_path_outside_the_repository_is_blocked_naming_it(
     repository: Path,
 ) -> None:
     """The rule the audit applies, over a path the run's repository cannot hold."""
+    from reckon.crew.promotion_scope import _declaration_needed_paths
+
     record = _record(repository, "0" * 40)
     outside = "/elsewhere/another-repository/module.py"
 
