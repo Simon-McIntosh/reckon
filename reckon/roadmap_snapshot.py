@@ -601,6 +601,62 @@ def roadmap_snapshot_last(
     return newest
 
 
+def roadmap_snapshot_coverage(project: str, docs_dir: Path | None) -> int | None:
+    """The critical-path coverage the freshest stored composition derived.
+
+    A composition is stored per request shape, and only a full roadmap
+    composition derives the path's coverage; a summary projection carries none.
+    The figure a reader of the plan graph wants is a fact about the graph rather
+    than about the request that happened to ask for it, so it is taken from the
+    newest stored composition across every shape that actually derived it,
+    rather than from the newest record of one shape, which may be a projection.
+
+    ``None`` means no stored composition has derived it: nobody measured the
+    figure, and a renderer draws that as absent rather than reporting a zero it
+    never took. The store keeps a bounded handful of files per project, so the
+    read is a directory listing and a few small decodes.
+    """
+    from reckon.crew.review_records import node_local_cache_dir
+
+    identity = roadmap_docs_identity(docs_dir)
+    candidates: list[Any] = []
+    with _ROADMAP_SNAPSHOT_LOCK:
+        candidates.extend(
+            record
+            for key, record in _ROADMAP_SNAPSHOTS.items()
+            if key[:3] == (project, identity, crew_home_identity())
+        )
+    try:
+        stored_paths = sorted(
+            node_local_cache_dir(project).glob(f"roadmap-snapshot-{identity}-*.json")
+        )
+    except OSError:
+        stored_paths = []
+    for path in stored_paths:
+        try:
+            decoded = json.loads(path.read_text())
+        except (OSError, ValueError, UnicodeDecodeError):
+            continue
+        if isinstance(decoded, dict):
+            candidates.append(decoded)
+    newest: tuple[float, int] | None = None
+    for record in candidates:
+        if record.get("version") != _ROADMAP_SNAPSHOT_VERSION:
+            continue
+        stored_at = record.get("stored_at")
+        if not isinstance(stored_at, (int, float)) or isinstance(stored_at, bool):
+            continue
+        payload = record.get("payload")
+        critical = payload.get("critical_path") if isinstance(payload, dict) else None
+        coverage = critical.get("coverage") if isinstance(critical, dict) else None
+        live = coverage.get("live_runs") if isinstance(coverage, dict) else None
+        if isinstance(live, bool) or not isinstance(live, int):
+            continue
+        if newest is None or float(stored_at) > newest[0]:
+            newest = (float(stored_at), live)
+    return None if newest is None else newest[1]
+
+
 def roadmap_stale_answer(
     record: Mapping[str, Any], reason: str, *, now: float | None = None
 ) -> dict[str, Any]:

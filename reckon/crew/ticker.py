@@ -736,6 +736,13 @@ _HELP_CELL = "help"
 # so a reader sees the alarm beside the queue it belongs to.
 _STUCK_CELL = "stuck"
 _PROMOTION_CELL = "promotion queue"
+# The critical path's coverage, a figure beside the buckets rather than one of
+# them. It counts the live runs standing on the roadmap's critical path, which
+# can be zero while the fleet is full: work on plans the path does not run
+# through fills every bucket and advances nothing. The figure is the roadmap's
+# own derivation, carried on the transition event, and never a count this
+# renderer takes from the buckets beside it.
+_CRITICAL_PATH_CELL = "critical path"
 
 # The event still carries the historical count-field keys. The visible buckets
 # use pane words; a waiting count includes queued and externally waiting runs.
@@ -746,6 +753,7 @@ _COUNT_FIELD = {
     "waiting": "waiting",
     "stuck": "stuck",
     "promotion queue": "promotion_queued",
+    "critical path": "critical_path_coverage",
 }
 
 # Each counter is labelled with the lower-case initial of a pane word. The
@@ -763,6 +771,11 @@ STAT_LETTER = {
     "waiting": "q",
     "stuck": "s",
     "promotion queue": "p",
+    # Two characters, unlike every other label: ``c`` alone reads as a count of
+    # commits or of coordinators on a pane this pane already carries, while
+    # ``cp`` names the critical path and costs the row one column that
+    # :data:`STATS` accounts for.
+    "critical path": "cp",
 }
 
 # Each counter is its count right-aligned to a fixed digit width followed by the
@@ -777,18 +790,22 @@ STAT_LETTER = {
 # `10w 12r` is two tokens and `10w12r` is not a shape this block prints. A count
 # above the fixed width carries its extra digits and widens its own cell, and so
 # its row's block, rather than eliding the figure a reader came for.
-# Each label takes one character. The block's width includes the four spaces
-# between its five cells, leaving the reason on the same column on every row.
+# A label is its bucket's own letters, two for the critical path, so the block
+# measures itself from those labels rather than from a hand-counted constant and
+# the reason after it stays on the same column on every row.
 STAT_DIGITS = 2
-_MAX_CELLS = (*_CELLS, _WAIT_CELL, _PROMOTION_CELL, _STUCK_CELL)
+_MAX_CELLS = (*_CELLS, _WAIT_CELL, _PROMOTION_CELL, _STUCK_CELL, _CRITICAL_PATH_CELL)
 # The stuck cell's hue is the alarm the pane already paints a blocked word
 # in, read from the verdict palette so the two cannot drift apart. A count
 # of zero dims like every other empty counter; a count above zero is
 # painted in the alarm hue rather than left as text a busy pane scans past.
 STUCK_HUE = {theme: STATE_HUE[theme]["blocked"] for theme in STATE_HUE}
-STATS = sum(STAT_DIGITS + len(STAT_LETTER[label]) for label in _MAX_CELLS) + (
-    len(_MAX_CELLS) - 1
-) + 1 + STAT_DIGITS
+STATS = (
+    sum(STAT_DIGITS + len(STAT_LETTER[label]) for label in _MAX_CELLS)
+    + (len(_MAX_CELLS) - 1)
+    + 1
+    + STAT_DIGITS
+)
 
 # The fixed head every row carries: time, stage, job, transition, elapsed and
 # the five counters, each separated by the two-column gutter. A width below this
@@ -3939,6 +3956,28 @@ class Ticker:
             (f"{wall:>{WALL}}", wall_style),
         ]
 
+    def _coverage_cell(self, event: Mapping[str, Any]) -> tuple[str, Any]:
+        """The critical path's coverage, as the roadmap derived it.
+
+        The figure is the count of live runs standing on the project's critical
+        path, read from the roadmap's own coverage field. It is never taken from
+        the bucket counters beside it: the fleet's working count and the path's
+        coverage answer different questions, so a busy fleet whose work lies off
+        the path is exactly the case the cell exists to show.
+
+        An unmeasured reading is a dash and never a zero. A reading nobody took
+        would be restated as a measured "nobody stands on the path", which is
+        the one claim the cell must not fabricate. A measured zero is the figure
+        a reader has to act on — the fleet is working and the path is bare — so
+        it is painted in the alarm hue rather than dimmed like an empty bucket.
+        """
+        count = event.get("critical_path_coverage")
+        label = STAT_LETTER[_CRITICAL_PATH_CELL]
+        if isinstance(count, bool) or not isinstance(count, int):
+            return (f"{DIM_MARKER:>{STAT_DIGITS}}{label}", "dim")
+        style: Any = STUCK_HUE[self.theme] if not count else None
+        return (f"{count:>{STAT_DIGITS}}{label}", style)
+
     def _stats(self, event: Mapping[str, Any]) -> list[tuple[str, Any]]:
         """The fleet after this transition, as a grid whose digits line up.
 
@@ -3979,6 +4018,9 @@ class Ticker:
         for label in _MAX_CELLS:
             if cells:
                 cells.append((" ", None))
+            if label == _CRITICAL_PATH_CELL:
+                cells.append(self._coverage_cell(event))
+                continue
             count = int(event.get(_COUNT_FIELD.get(label, label)) or 0)
             if label == _STUCK_CELL and count:
                 # A stuck request is the one counter a reader must act on, so

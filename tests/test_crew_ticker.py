@@ -242,20 +242,22 @@ def test_counter_cells_stay_apart_at_every_digit_width() -> None:
     # the same fixed digit width and dimmed to the marker when nothing waits.
     counters = re.compile(
         r"(\d+)w\s+(\d+)r\s+(\d+)h\s+(\d+)d\s+(\d+)q\s+(\d+)p@\s*\S+\s+(\d+)s"
+        r"\s+(\d+)cp"
     )
 
     block_ends: set[int] = set()
     row_ends: set[int] = set()
     # (working, in review, help, delivered, waiting, promotion queue, stuck,
-    # oldest promotion position). The last case carries a queued promotion so
-    # the promotion cell is read for its own count and position rather than
-    # only for the space it takes between the waiting and stuck cells.
+    # oldest promotion position, critical-path coverage). The last case carries
+    # a queued promotion so the promotion cell is read for its own count and
+    # position rather than only for the space it takes between the waiting and
+    # stuck cells.
     cases = (
-        (10, 12, 0, 0, 0, 0, 0, None),
-        (99, 0, 99, 0, 0, 0, 1, None),
-        (99, 99, 99, 99, 0, 0, 12, None),
-        (1, 0, 0, 0, 0, 0, 0, None),
-        (3, 4, 1, 0, 2, 3, 99, 7),
+        (10, 12, 0, 0, 0, 0, 0, None, 0),
+        (99, 0, 99, 0, 0, 0, 1, None, 2),
+        (99, 99, 99, 99, 0, 0, 12, None, 0),
+        (1, 0, 0, 0, 0, 0, 0, None, 0),
+        (3, 4, 1, 0, 2, 3, 99, 7, 12),
     )
     for index, (
         working,
@@ -266,6 +268,7 @@ def test_counter_cells_stay_apart_at_every_digit_width() -> None:
         promotion,
         stuck,
         position,
+        coverage,
     ) in enumerate(cases):
         # A grid per case: the renderer remembers the last destination state of
         # a run, so reusing one run id would suppress the rows after the first.
@@ -283,6 +286,7 @@ def test_counter_cells_stay_apart_at_every_digit_width() -> None:
                     promotion_queued=promotion,
                     oldest_promotion_position=position,
                     stuck=stuck,
+                    critical_path_coverage=coverage,
                 )
             ),
         )
@@ -304,11 +308,12 @@ def test_counter_cells_stay_apart_at_every_digit_width() -> None:
             str(queued),
             str(promotion),
             str(stuck),
+            str(coverage),
         ), row
         # Each count is its own whitespace-separated token, the promotion
         # cell's position rides a token of its own, and no bucket's letter is
         # followed straight away by the next count's digits.
-        assert len(match.group(0).split()) == 8, row
+        assert len(match.group(0).split()) == 9, row
         for left, right, letter in (
             (working, reviewing, "w"),
             (reviewing, blocked, "r"),
@@ -316,6 +321,7 @@ def test_counter_cells_stay_apart_at_every_digit_width() -> None:
             (unpromoted, queued, "d"),
             (queued, promotion, "q"),
             (promotion, stuck, "p"),
+            (stuck, coverage, "s"),
         ):
             assert f"{left}{letter}{right}" not in row, row
         # Both ends of the block come off the rendered row itself. The block's
