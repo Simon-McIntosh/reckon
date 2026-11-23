@@ -25,8 +25,8 @@
 
     <h3 id="new-work-gets-a-new-worker-s9-repro">Reproduction</h3>
     <p id="new-work-gets-a-new-worker-s9-repro-body">At base
-    <code>78972b6f60</code>, <code>tests/test_session_lives_on_its_run.py</code>
-    reported <code>1 failed, 6 passed</code>:
+    <code>78972b6f60</code>, the three-file gate reported <code>1 failed,
+    19 passed in 51.47s</code>:
     <code>test_resume_starts_fresh_when_the_current_harness_has_no_session</code>
     failed at <code>assert plan.dialect == "claude"</code> with
     <code>'codex' == 'claude'</code>. The cause was the case, not the code: its
@@ -57,10 +57,10 @@
             <td><code>20 passed in 49.20s</code>, <code>EXIT=0</code></td></tr>
         <tr><td>Negative control: plan-review slug read through the run-review prefix</td>
             <td>the new case alone</td>
-            <td><code>1 failed, 10 deselected</code>, <code>EXIT=1</code></td></tr>
+            <td><code>1 failed, 10 deselected in 6.75s</code>, <code>EXIT=1</code></td></tr>
         <tr><td>Negative control: harness boundary ignored on a fresh move</td>
             <td>the repaired case alone</td>
-            <td><code>1 failed</code>, <code>EXIT=1</code></td></tr>
+            <td><code>1 failed in 4.94s</code>, <code>EXIT=1</code></td></tr>
       </tbody>
     </table>
 
