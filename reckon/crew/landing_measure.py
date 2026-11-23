@@ -45,6 +45,7 @@ import os
 import re
 import shlex
 import shutil
+import socket
 import statistics
 import subprocess
 import sys
@@ -53,7 +54,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import wraps
 from pathlib import Path
 from typing import Any
@@ -112,6 +113,24 @@ _TIME_LIMIT_CANCEL = re.compile(
 #: printed id cannot be read. A step cancelled by the time limit is named by
 #: ``STEP <job>.<step>``, and the STEP id's integer part is the job.
 _SCHEDULER_JOB = re.compile(r"\b(?:JOB|STEP) (\d+)\b")
+
+#: A line an arm's log carries when the node it ran on could not supply the
+#: storage a suite needs, rather than the suite reporting on the code. A full
+#: ``/tmp`` makes pytest's temporary-directory factory fail before a single
+#: test is collected, and the ``ERROR`` lines then name every file as a setup
+#: failure; those are the node's storage, not regressions in the delivery.
+_STORAGE_FAILURE = re.compile(
+    r"no space left on device"
+    r"|disk quota exceeded"
+    r"|\bENOSPC\b"
+    r"|could not create numbered dir with prefix .* after \d+ tries",
+    re.IGNORECASE,
+)
+
+#: The host header a partitioned arm's log carries, written by the submitted
+#: script before the suite starts. A storage failure read from that log is
+#: attributed to the node the job ran from.
+_ARM_HOST = re.compile(r"^# host:\s*(\S+)\s*$", re.MULTILINE)
 
 #: The token an armed command carries in place of the node's own test files.
 _SCOPED_PLACEHOLDER = "{node_test_files}"
@@ -386,6 +405,13 @@ class Arm:
     #: submission carried. Both are empty for an arm that ran in place.
     job_id: str = ""
     time_limit: str = ""
+    #: The node the arm ran on. Read from a partitioned log's own header, and
+    #: the measuring host's name for an arm that ran in place.
+    node: str = ""
+    #: The storage error an arm's node raised, when its log carries one. Such
+    #: an arm never measured the code: the errors its runner reported are the
+    #: node's, so they are not read as test failures and the arm is unrunnable.
+    storage_failure: str = ""
 
     @property
     def readable(self) -> bool:
@@ -415,6 +441,8 @@ class Arm:
             "file_count": self.file_count,
             "job_id": self.job_id,
             "time_limit": self.time_limit,
+            "node": self.node,
+            "storage_failure": self.storage_failure,
         }
 
 
@@ -439,6 +467,14 @@ class Measurement:
     #: seconds per file it contributes to.
     project: str = ""
     execution: str = "in-place"
+    #: The node an arm could not run on because its storage was exhausted.
+    #: Empty when every arm ran. A non-empty value is the node a re-measurement
+    #: excludes, so the delivery is not charged for one node's disk.
+    storage_node: str = ""
+    #: What the re-measurement recorded when it had to avoid a node: the node
+    #: it excluded and the refusal the first attempt raised. Empty when no arm
+    #: met a storage failure.
+    storage_retry: dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -446,6 +482,8 @@ class Measurement:
             "head": self.head,
             "project": self.project,
             "execution": self.execution,
+            "storage_node": self.storage_node,
+            "storage_retry": dict(self.storage_retry),
             "suite": self.suite,
             "population": self.population,
             "scope": self.scope,
@@ -497,6 +535,8 @@ class Measurement:
             head=str(record.get("head") or ""),
             project=str(record.get("project") or ""),
             execution=str(record.get("execution") or "in-place"),
+            storage_node=str(record.get("storage_node") or ""),
+            storage_retry=dict(record.get("storage_retry") or {}),
         )
 
 
@@ -506,6 +546,27 @@ def failing_ids(output: str) -> tuple[str, ...]:
     for match in _FAILED_ID.finditer(output or ""):
         seen.setdefault(match.group(1), None)
     return tuple(seen)
+
+
+def storage_failure(output: str) -> str:
+    """The first line of *output* reporting a storage error, or "".
+
+    A runner whose temporary directory could not be created, or whose node ran
+    out of space, reports its ``ERROR`` lines against every test file it found.
+    Reading those as failures charges the delivery for the node's disk, so the
+    line that names the storage error is extracted first and the arm is read as
+    one that could not run.
+    """
+    for line in (output or "").splitlines():
+        if _STORAGE_FAILURE.search(line):
+            return line.strip()
+    return ""
+
+
+def arm_node(output: str) -> str:
+    """The node an arm's log says it ran on, or this host when it names none."""
+    match = _ARM_HOST.search(output or "")
+    return match.group(1) if match else socket.gethostname()
 
 
 def _is_real(base_failures: int, head_failures: int) -> bool:
@@ -1135,15 +1196,25 @@ def _arm(
             if output and not output.endswith("\n"):
                 stream.write("\n")
             stream.write(f"EXIT={finished.returncode}\n")
+        # A node that could not create its temporary directory, or ran out of
+        # space, makes the runner report every file as a setup error. Those
+        # errors are the node's, not the code's, so the arm records them as its
+        # own failure and reports no test ids: a reader sees an arm that could
+        # not run, naming the node, rather than a suite that failed.
+        failed_storage = storage_failure(output)
         return Arm(
             tuple(argv),
             int(finished.returncode),
-            failing_ids(output),
+            () if failed_storage else failing_ids(output),
             str(log_path),
             unreadable_reason=str(getattr(finished, "unreadable_reason", "") or ""),
             submission_failed=bool(getattr(finished, "submission_failed", False)),
             elapsed_seconds=elapsed,
             file_count=file_count,
+            # A partitioned arm's log carries the node it ran on; an in-place
+            # arm ran here, which is the node a storage failure is charged to.
+            node=arm_node(output),
+            storage_failure=failed_storage,
             # A partitioned runner that read the scheduler's own cancel line
             # reports the timeout here; an arm that simply exceeded the
             # client-side ceiling is reported by the branch above.
@@ -1194,6 +1265,7 @@ def partition_submission(
     chdir: Path,
     log_path: Path,
     config: Mapping[str, Any] | None = None,
+    exclude_nodes: Iterable[str] = (),
 ) -> tuple[str, list[str], dict[str, str]]:
     """The one batch submission form every partitioned measure uses.
 
@@ -1213,6 +1285,9 @@ def partition_submission(
     than the one that was declared for short bounds.
     """
     log_path = Path(log_path).absolute()
+    excluded = sorted(
+        {str(node).strip() for node in exclude_nodes if str(node).strip()}
+    )
     log_path.parent.mkdir(parents=True, exist_ok=True)
     # Reserve both outputs before submission; the task appends only to this run's files.
     with log_path.open("x", encoding="utf-8"):
@@ -1246,6 +1321,7 @@ def partition_submission(
         f"--time={bound}",
         "--nodes=1",
         "--ntasks=1",
+        *([f"--exclude={','.join(excluded)}"] if excluded else []),
         f"--cpus-per-task={POPULATION_WORKERS}",
         "--mem=32G",
         f"--output={log_path}.scheduler",
@@ -1314,8 +1390,14 @@ def _partition_runner(
     long_partition: str,
     test_files: Iterable[str],
     config: Mapping[str, Any] | None = None,
+    exclude_nodes: Iterable[str] = (),
 ):
-    """Submit each arm as an independent job with its own revision checkout."""
+    """Submit each arm as an independent job with its own revision checkout.
+
+    ``exclude_nodes`` names nodes the scheduler must not place the job on. A
+    re-measurement whose first attempt met a node's exhausted storage excludes
+    that node, so the arm is measured somewhere it can run.
+    """
     common = _git(
         repo,
         "rev-parse",
@@ -1377,6 +1459,7 @@ exit "$status"
             chdir=shared_repo,
             log_path=log,
             config=config,
+            exclude_nodes=exclude_nodes,
         )
         try:
             finished = runner(
@@ -1516,6 +1599,7 @@ def measure_run(
     declared_partition: str = "",
     declared_long_partition: str = "",
     done_when: str = "",
+    exclude_nodes: Iterable[str] = (),
 ) -> Measurement:
     """Run the three readings for one delivered run and return the verdict.
 
@@ -1537,6 +1621,9 @@ def measure_run(
     under a bound that admits it, while every other run in the project keeps
     the project's floor. ``declared_partition`` and ``declared_long_partition``
     let a run whose arms are only comparable on one partition measure there.
+    ``exclude_nodes`` names nodes the submitted arms must avoid: a measurement
+    whose arm met a node's exhausted storage is taken again with that node
+    excluded, once, and the retry is recorded on the result.
     """
     runner = run or _RUN
     if config is None:
@@ -1623,6 +1710,7 @@ def measure_run(
             # file its own revision does not have.
             test_files=[],
             config=config,
+            exclude_nodes=exclude_nodes,
         )
         runner.partitioned = True
     scoped = _SCOPED_PLACEHOLDER in (command or "")
@@ -1744,7 +1832,20 @@ def measure_run(
             judged.append(("population base", population_base, population_base_bound))
         if population_head_runs:
             judged.append(("population head", population_head, population_head_bound))
+    storage_node = ""
     for name, arm, arm_bound_seconds in judged:
+        if arm.storage_failure:
+            # The node could not supply the storage the suite needs, so the
+            # errors it reported name every file and say nothing about the
+            # code. Charge the node, not the delivery: the arm is unrunnable
+            # there, and the measurement is taken again with that node
+            # excluded.
+            storage_node = arm.node
+            unreadable = (
+                f"the {name} arm could not run on {arm.node or 'its node'}: "
+                f"{arm.storage_failure}"
+            )
+            break
         if not arm.readable:
             if arm.timed_out:
                 # The job and its limit are named inside the guard so a reader
@@ -1809,7 +1910,7 @@ def measure_run(
             file_count=1,
         )
 
-    for test_id in added:
+    for test_id in () if unreadable else added:
         results = {"base": [], "head": []}
         for arm, arm_tree in (("base", base_tree), ("head", tree)):
             for n in range(1, repeats + 1):
@@ -1823,7 +1924,7 @@ def measure_run(
         for test_id, results in isolated.items()
         if _is_real(sum(results["base"]), sum(results["head"]))
     )
-    return Measurement(
+    measured = Measurement(
         command=command,
         suite=suite,
         population=population,
@@ -1833,7 +1934,52 @@ def measure_run(
         unreadable=unreadable,
         head=head_sha,
         project=project,
+        storage_node=storage_node,
     )
+    # A storage failure on a partitioned measure is the node's, not the
+    # delivery's, so the arm is taken again with that node excluded. A measure
+    # that runs in place has no other node to offer, so excluding this host
+    # would only repeat the same failure; it is left to the landing pass, which
+    # re-measures the delivery later on whatever node it runs on then.
+    excluded = {str(node).strip() for node in exclude_nodes if str(node).strip()}
+    if storage_node and partition and storage_node not in excluded:
+        retried = measure_run(
+            command=command,
+            tree=tree,
+            base_sha=base_sha,
+            head_sha=head_sha,
+            base_tree=base_tree,
+            logs_dir=logs_dir,
+            test_files=test_files,
+            run=run,
+            repeats=repeats,
+            timeout=timeout,
+            stored=stored,
+            project=project,
+            changed=changed,
+            config=config,
+            population_files=population_files,
+            repo=repo,
+            declared_duration=declared_duration,
+            declared_partition=declared_partition,
+            declared_long_partition=declared_long_partition,
+            done_when=done_when,
+            exclude_nodes=(*excluded, storage_node),
+        )
+        earlier = dict(retried.storage_retry)
+        return replace(
+            retried,
+            storage_retry={
+                **earlier,
+                "excluded_nodes": [
+                    *earlier.get("excluded_nodes", []),
+                    storage_node,
+                ],
+                "storage_node": storage_node,
+                "refusal": measured.unreadable,
+            },
+        )
+    return measured
 
 
 def arm_observation(
@@ -1862,6 +2008,8 @@ def arm_observation(
         "log_path": arm.log_path,
         "measured_by": measured_by,
     }
+    if arm.node:
+        observation["node"] = arm.node
     named = list(left_out)
     if named:
         observation["left_out"] = named
@@ -1886,6 +2034,7 @@ def armed_observations(
     long_partition: str = "",
     declared_duration: float | None = None,
     done_when: str = "",
+    exclude_nodes: Iterable[str] = (),
 ) -> dict[str, Any]:
     """Run the armed command at both revisions and return each as an observation.
 
@@ -1953,6 +2102,7 @@ def armed_observations(
             # file its own revision does not have.
             test_files=[],
             config=config,
+            exclude_nodes=exclude_nodes,
         )
         runner.partitioned = True
     scoped = _SCOPED_PLACEHOLDER in (command or "")
@@ -1992,7 +2142,12 @@ def armed_observations(
     )
     unreadable = ""
     for name, arm in (("baseline", base_arm), ("after", head_arm)):
-        if not arm.readable and not unreadable:
+        if arm.storage_failure and not unreadable:
+            unreadable = (
+                f"the measured {name} arm could not run on "
+                f"{arm.node or 'its node'}: {arm.storage_failure}"
+            )
+        elif not arm.readable and not unreadable:
             unreadable = (
                 f"the measured {name} arm exceeded its {timeout:g}s bound"
                 if arm.timed_out
