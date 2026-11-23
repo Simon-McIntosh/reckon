@@ -27,7 +27,8 @@
         worktree, run against its focused test files, and reverted. The head arm passes the same
         test each mutation fails, so each check is falsifiable rather than merely green. The head
         arm and every mutation ran at revision <code>4fa07b80a8d5</code>; the gate logs named in the
-        node's manifest carry this revision on their first line.</p>
+        node's manifest carry this revision on their first line. The head arm's own summary line is
+        <code>52 passed in 27.92s</code>.</p>
       <table>
         <thead>
           <tr><th>part</th><th>fact at head</th><th>head arm</th><th>mutation, and the test that went red</th></tr>
@@ -40,7 +41,7 @@
               <code>cat-file --batch</code> payload in <code>reckon/</code> is built in
               <code>reckon/velocity.py</code></td>
             <td>6 passed</td>
-            <td>the bare-object entry dropped: 3 failed,
+            <td>the bare-object entry dropped: <code>3 failed, 3 passed in 5.96s</code>,
               <code>test_read_blobs_answers_a_bare_object_name</code> among them</td>
           </tr>
           <tr>
@@ -56,7 +57,7 @@
             <td><code>require_plan_reviewed</code> gates the content record through
               <code>review_lifecycle.is_hot</code></td>
             <td>10 passed</td>
-            <td>the guard replaced by <code>if True</code>: 1 failed, 9 passed —
+            <td>the guard replaced by <code>if True</code>: <code>1 failed, 9 passed in 2.66s</code> —
               <code>test_the_gate_admits_a_landed_content_review_with_an_unanswered_finding</code></td>
           </tr>
           <tr>
