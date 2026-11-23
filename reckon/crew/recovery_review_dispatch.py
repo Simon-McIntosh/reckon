@@ -27,6 +27,7 @@ from reckon.crew import plan_review, runs
 from reckon.crew import review as review_module
 from reckon.crew import review_need
 from reckon.crew.node import (
+    _TERMINAL_RUN_PHASES,
     CrewError,
     WatcherRequired,
 )
@@ -4507,6 +4508,22 @@ def _reclaim_stale_review_claim(path: Path, holder: Mapping[str, Any]) -> str:
     return str(stale)
 
 
+def _review_still_running(review_run_id: str) -> bool:
+    """Whether a standing review's run has not reached a terminal phase.
+
+    A dispatch that takes the claim after a predecessor released it is either
+    racing a review that is still running — the case the released claim cannot
+    see — or following one that has finished, which a caller is entitled to
+    re-review. A pointer that is gone names no running review, so a promoted or
+    abandoned one does not hold the head.
+    """
+    try:
+        pointer = read_pointer(review_run_id)
+    except (CrewError, OSError):
+        return False
+    return str(pointer.get("phase") or "") not in _TERMINAL_RUN_PHASES
+
+
 def _fresh_review_record(record: Mapping[str, Any]) -> Mapping[str, Any]:
     """The reviewed run's pointer as it stands now, or ``record`` if unreadable."""
     try:
@@ -4685,13 +4702,26 @@ def _take_review_head_claim(
         except BaseException:
             path.unlink(missing_ok=True)
             raise
-        # The head has one claim at a time; a dispatch that takes it composes.
-        # Whether a review already stands for the pair is the caller's
-        # question, answered before composition from the run's own record, so
-        # taking the claim neither re-reads it nor refuses on it: a caller that
-        # asks twice — a re-review after the first finished — is entitled to a
-        # second review, and the claim only decides which dispatcher acts at
-        # once.
+        # A predecessor may have published its review and released between this
+        # dispatch's read and its exclusive create, so the new holder asks once
+        # whether a review is still running for the pair before it composes a
+        # second one. A review that has reached a terminal phase is not
+        # running: a later dispatch is entitled to compose a re-review of a
+        # head whose review finished, which is how a run is reviewed again
+        # after a repair.
+        standing = _review_in_flight(
+            _fresh_review_record(record), rubric=rubric or None
+        )
+        if standing and _review_still_running(standing):
+            path.unlink(missing_ok=True)
+            return None, _review_head_claim_refusal(
+                record,
+                head=head,
+                rubric=rubric,
+                winner=standing,
+                claim_path=path,
+                holder=holder_record,
+            )
         return _ReviewHeadClaim(path, holder_record), None
     return None, _review_head_claim_refusal(
         record,
