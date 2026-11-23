@@ -72,7 +72,11 @@
     tree, the exact command, the module path and the <code>EXIT</code> line, so
     a later reader can re-run it and tell which tree produced the figures. Both
     runs go through the public <code>census()</code> entry point rather than the
-    private reader directly.
+    private reader directly. The running script returns exit 0 only when both
+    bars are met and at least ten session-days sit in each window, so the
+    log's <code>EXIT=1</code> with <code>VERDICT: shortfall</code> is the
+    measure failing its own target rather than a crash; a gate that always
+    exits 0 would report a shortfall as a pass.
   </p>
 
   <p id="the-mcp-answers-the-question-asked-s8-cause-pointer">
@@ -165,7 +169,9 @@
     one command counted once in each of two matching classes and one counted
     nowhere, the other MCP server excluded, sidechain and out-of-window records
     excluded, session-day counting and the rate, the empty-window null rate, and
-    the control that lists a session-day missing a call or a Bash command. On
+    the control that lists a session-day missing a call or a Bash command. All
+    four gate logs were captured at revision <code>b444c3900b2b</code>, the
+    revision their own header lines name. On
     the base revision the same file answers <strong>8 failed</strong>
     (<code>logs/base-arm-new-test.log</code>, <code>EXIT=1</code>), because
     <code>_transcripts</code> does not exist there; at the head it answers
