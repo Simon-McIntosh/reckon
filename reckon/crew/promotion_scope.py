@@ -630,12 +630,15 @@ def _changed_artifacts_needing_acceptance(
     with nothing left over: no commit to rebase, no conflict to resolve.
 
     The classes are read through the module that decides them for a claim and a
-    fence, so the three surfaces cannot disagree about which paths still fence.
+    fence, so the three surfaces cannot disagree about which paths still fence:
+    a path outside the run's repository needs a declaration here for the same
+    reason the write-time audit refuses it, rather than reading as a mergeable
+    file and being accepted without one.
     """
     return tuple(
         str(path)
         for path in changed_paths
-        if _exclusive_kind(str(path), record=record, tree=tree)
+        if _declaration_needed_kind(str(path), record=record, tree=tree)
     )
 
 

@@ -151,19 +151,48 @@ def test_an_undeclared_exclusive_artifact_is_blocked_naming_the_kind(
     assert kind in "\n".join(blocking)
 
 
-def test_a_changed_path_outside_the_repository_is_blocked_naming_it(
+def test_promotion_requires_acceptance_for_a_path_outside_the_repository(
     repository: Path,
 ) -> None:
-    """The rule the audit applies, over a path the run's repository cannot hold."""
-    from reckon.crew.promotion_scope import _declaration_needed_paths
+    """Promotion's acceptance filter reads the same two classes as the audit."""
+    from reckon.crew.promotion_scope import _changed_artifacts_needing_acceptance
 
     record = _record(repository, "0" * 40)
-    outside = "/elsewhere/another-repository/module.py"
 
-    needed = _declaration_needed_paths([outside], record=record, tree=repository)
+    assert _changed_artifacts_needing_acceptance(
+        [PLAN_DOCUMENT, "reckon/crew/other.py"], record=record, tree=repository
+    ) == (PLAN_DOCUMENT,)
+    assert _changed_artifacts_needing_acceptance(
+        ["/elsewhere/another-repository/module.py"], record=record, tree=repository
+    ) == ("/elsewhere/another-repository/module.py",)
 
-    assert needed == ((outside, "a path outside the run's repository"),)
-    assert _declaration_needed_paths(
-        ["../escaped.py"], record=record, tree=repository
-    ) == (("../escaped.py", "a path outside the run's repository"),)
-    assert _declaration_needed_paths([DECLARED], record=record, tree=repository) == ()
+
+@pytest.mark.parametrize(
+    "path",
+    ["/elsewhere/another-repository/module.py", "../escaped.py"],
+)
+def test_the_audit_refuses_a_committed_path_outside_the_repository(
+    repository: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    """The audit itself must refuse the path, not only the helper it delegates to."""
+    from types import SimpleNamespace
+
+    from reckon.crew import promotion_evidence
+
+    base = _git(repository, "rev-parse", "HEAD")
+    record = _record(repository, base)
+    _commit(repository, "reckon/crew/mergeable.py", "ok = 1\n")
+    monkeypatch.setattr(
+        promotion_evidence,
+        "_committed_scope",
+        lambda **kwargs: SimpleNamespace(
+            paths=(path, "reckon/crew/mergeable.py"),
+            changed_lines={"available": True},
+        ),
+    )
+
+    findings = _findings(record, [])
+
+    blocking = [item for item in findings if path in item]
+    assert blocking, findings
+    assert "a path outside the run's repository" in "\n".join(blocking)
