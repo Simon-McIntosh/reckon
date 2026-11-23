@@ -176,6 +176,177 @@ def promoted_pace_row(run_id: str) -> dict[str, Any] | None:
     return dict(pace)
 
 
+#: The row field carrying the steering a run launched under. A queued request's
+#: priority override, its hold and the digest of its text live on the live
+#: pointer, which promotion removes; this block is where they survive it.
+STEERING_KEY = "steering"
+
+
+def _hold_spans(request: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Every hold a request recorded, each with the instant it began and ended.
+
+    A released hold is retained under ``queue_hold_history`` because the release
+    removes the live ``queue_hold`` block; an open hold — which a cautious
+    caller may still pass — is read from ``queue_hold`` with no end. The start is
+    the field the release would otherwise lose, so this is where a launched row
+    recovers it.
+    """
+    spans: list[dict[str, Any]] = []
+    history = request.get("queue_hold_history")
+    if isinstance(history, (list, tuple)):
+        for entry in history:
+            if not isinstance(entry, Mapping) or not entry.get("started_at"):
+                continue
+            spans.append(
+                {
+                    "started_at": str(entry.get("started_at")),
+                    "ended_at": (
+                        str(entry["ended_at"]) if entry.get("ended_at") else None
+                    ),
+                    "reason": str(entry.get("reason") or ""),
+                    "awaits": str(entry.get("awaits") or ""),
+                    "decision_id": str(entry.get("decision_id") or ""),
+                }
+            )
+    open_hold = request.get("queue_hold")
+    if isinstance(open_hold, Mapping) and open_hold.get("started_at"):
+        spans.append(
+            {
+                "started_at": str(open_hold.get("started_at")),
+                "ended_at": None,
+                "reason": str(open_hold.get("reason") or ""),
+                "awaits": str(open_hold.get("awaits") or ""),
+                "decision_id": str(open_hold.get("decision_id") or ""),
+            }
+        )
+    return spans
+
+
+def _steering_digest(
+    request: Mapping[str, Any],
+    node_definition: Mapping[str, Any] | None,
+) -> str:
+    """The digest of the request text the run launched on, or the empty string.
+
+    The node definition is where the composed brief's digest is kept, whether it
+    was taken at dispatch or rewritten by an edit; the request is read as a
+    fallback so a caller that has no node block still records the digest it
+    holds. An empty result is a request that carried no text to digest.
+    """
+    candidates: list[Any] = []
+    if isinstance(node_definition, Mapping):
+        candidates.append(node_definition.get("brief_sha256"))
+    node = request.get("node")
+    if isinstance(node, Mapping):
+        candidates.append(node.get("brief_sha256"))
+    candidates.append(request.get("launch_text_sha256"))
+    for value in candidates:
+        text = str(value or "").strip()
+        if text:
+            return text
+    return ""
+
+
+def steering_from_request(
+    request: Mapping[str, Any] | None,
+    *,
+    node_definition: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The steering a request carried when it launched, or that it carried none.
+
+    A queued request is steered by three verbs — a bump of its priority, a hold
+    and an edit of its text — and each records its effect on the live pointer the
+    launch retires. This composes those facts into the one block a durable row
+    keeps, so the bump, the hold and the edit are measurable from the run's own
+    record rather than only while the request waits.
+
+    Every key is present on every block. A run that was never queued, or queued
+    and left alone, carries ``steered`` false with the measures null, which is a
+    different claim from a request that was bumped, held or edited before it
+    launched.
+    """
+    source = dict(request) if isinstance(request, Mapping) else {}
+    override_value = source.get("priority_override")
+    override = (
+        int(override_value)
+        if isinstance(override_value, int) and not isinstance(override_value, bool)
+        else None
+    )
+    set_at = (
+        str(
+            source.get("priority_override_set_at")
+            or source.get("priority_set_at")
+            or ""
+        ).strip()
+        or None
+    )
+    reason = str(source.get("priority_override_reason") or "").strip() or None
+
+    spans = _hold_spans(source)
+    started = [span["started_at"] for span in spans if span.get("started_at")]
+    ended = [span["ended_at"] for span in spans if span.get("ended_at")]
+    held_seconds: int | None = None
+    if spans:
+        from reckon._timestamps import parse_utc
+
+        total = 0.0
+        complete = True
+        for span in spans:
+            begin = parse_utc(span.get("started_at"))
+            finish = parse_utc(span.get("ended_at"))
+            if begin is None or finish is None:
+                complete = False
+                continue
+            total += max(0, (finish - begin).total_seconds())
+        if complete and spans:
+            held_seconds = int(total)
+
+    edited_at = str(source.get("edited_at") or "").strip() or None
+    digest = _steering_digest(source, node_definition)
+    steered = override is not None or bool(spans) or edited_at is not None
+    return {
+        "steered": steered,
+        "priority_override": override,
+        "priority_override_set_at": set_at,
+        "priority_override_reason": reason,
+        "held": bool(spans),
+        "hold_started_at": min(started) if started else None,
+        "hold_ended_at": max(ended) if ended else None,
+        "held_seconds": held_seconds,
+        "holds": spans,
+        "edited": edited_at is not None,
+        "edited_at": edited_at,
+        "launch_text_sha256": digest or None,
+    }
+
+
+def promoted_steering(run_id: str) -> dict[str, Any]:
+    """Read the launch steering a run recorded, before promotion removes its pointer.
+
+    A launch snapshots the steering onto the pointer in the same write that
+    records the run's identity, so the block is read back here as it was at the
+    launch rather than recomposed from fields that later writes may have moved.
+    A pointer that carries no snapshot — one written before the launch recorded
+    it, or a run that never came through the queue — is composed from the admitted
+    request or the pointer itself, so an unsteered run still records that it was
+    not steered. A pointer that cannot be read yields the same unsteered block,
+    which is the honest answer when nothing is left to read.
+    """
+    from reckon.crew import runs
+
+    try:
+        pointer = runs.read_pointer(run_id)
+    except runs.CrewError:
+        return steering_from_request(None)
+    snapshot = pointer.get(STEERING_KEY)
+    if isinstance(snapshot, Mapping):
+        return dict(snapshot)
+    request = pointer.get("admit_request")
+    if not isinstance(request, Mapping) or not request:
+        request = pointer
+    return steering_from_request(request)
+
+
 def promoted_picker_selection(run_id: str) -> dict[str, Any] | None:
     """Read the dispatch-time picker answer before promotion removes its pointer."""
     from reckon.crew import runs
@@ -608,6 +779,11 @@ def build_record(
         "promoted_by": str(promoted_by).strip() or None,
         "picker_selection": promoted_picker_selection(run_id),
         "route_mode": promoted_route_mode(run_id),
+        # The priority bump, hold and edit a queued request carried at launch,
+        # read from the pointer promotion is about to delete. Present on every
+        # row: an unsteered run carries the block with ``steered`` false, so a
+        # reader tells it from a run whose steering was never recorded.
+        STEERING_KEY: promoted_steering(run_id),
     }
     # Both of these are absent from a record that has nothing to say about them,
     # which is why they are set after the literal rather than in it. The rate a
