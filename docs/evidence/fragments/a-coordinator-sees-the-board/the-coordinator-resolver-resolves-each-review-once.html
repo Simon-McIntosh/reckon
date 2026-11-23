@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The coordinator resolver resolves each review once</title>
+</head>
+<body>
+<h1 id="the-coordinator-resolver-resolves-each-review-once-title">The coordinator resolver resolves each review once</h1>
+
+<p id="the-coordinator-resolver-resolves-each-review-once-what">A run review names
+its subject in its node id (<code>review-of-&lt;node&gt;</code>), and the resolver turns that
+source into the reviewed run's id with the rule <code>reckon/crew/dispatch_sessions.py</code>
+owns. Applying the rule once per review row scans the whole row set for each review, so a
+project holding thousands of ledger rows pays a cost quadratic in those rows for an answer
+that one pass can give. The head revision builds the subject index once per read
+(<code>_reviewed_run_index</code>) and hands it to every row's plan resolution, and it checks
+the dispatch window before resolving a row's plan at all, so a row the window discards never
+reaches the plan reader.</p>
+
+<table id="the-coordinator-resolver-resolves-each-review-once-served">
+<caption>One served roadmap read for <code>reckon</code>, fleet node 98dci4-clu-3026,
+job 1319168, read root <code>/home/ITER/mcintos/Code/reckon</code>, each arm run from its own
+tree with <code>PYTHONPATH</code> pointing at it, 160–161 live pointers, module path printed by
+the probe. "read" is the MCP roadmap tool called twice, the first call warming the in-process
+caches; "profiled" is the same read under <code>cProfile</code>, which inflates it. Base
+<code>3a81cbdd00</code>, head <code>3a81cbdd00</code> plus this node's two commits.</caption>
+<thead><tr><th>arm</th><th>first call [s]</th><th>second call [s]</th><th>resolver calls</th><th>critical-path sections</th></tr></thead>
+<tbody>
+<tr><td>base, read</td><td>16.09</td><td>5.59</td><td>—</td><td>—</td></tr>
+<tr><td>head, read</td><td>16.08</td><td>5.24</td><td>—</td><td>—</td></tr>
+<tr><td>base, profiled</td><td>63.41</td><td>19.14</td><td>0</td><td>0</td></tr>
+<tr><td>head, profiled</td><td>56.13</td><td>14.61</td><td>0</td><td>0</td></tr>
+</tbody>
+</table>
+
+<p id="the-coordinator-resolver-resolves-each-review-once-none">Both arms answer well
+inside the 30 s read deadline, and neither arm reaches the resolver. That is the finding this
+fragment has to state before anything else: <strong>the served read for <code>reckon</code> does
+not call <code>resolve_plan_coordinators</code> at all today.</strong> The roadmap asks for
+coordinators only from the idle links of a critical path that carries sections, and this
+project's path carries none, so the stage this section repairs has no share in the base
+figure.</p>
+
+<table id="the-coordinator-resolver-resolves-each-review-once-stages">
+<caption>Where the base profiled call spends its time, from the same
+<code>cProfile</code> run: every repository frame above 1 s cumulative, top of the list. The
+dominant stage is the roadmap build, and inside it the unlanded-run findings read.</caption>
+<thead><tr><th>stage</th><th>base [s]</th><th>head [s]</th></tr></thead>
+<tbody>
+<tr><td><code>_roadmap_tool</code>, whole measured read</td><td>19.14</td><td>14.61</td></tr>
+<tr><td><code>build_roadmap</code></td><td>11.73</td><td>8.37</td></tr>
+<tr><td><code>_unlanded_run_findings</code></td><td>6.74</td><td>2.59</td></tr>
+<tr><td><code>_discover_project</code></td><td>4.74</td><td>2.63</td></tr>
+<tr><td><code>list_followups_across</code></td><td>2.81</td><td>2.76</td></tr>
+<tr><td><code>ledger.read_records</code>, 9 reads</td><td>1.42</td><td>1.48</td></tr>
+</tbody>
+</table>
+
+<p id="the-coordinator-resolver-resolves-each-review-once-control">A zero call count is a
+claim about an instrument, so it is read against a run where the same counter fires.
+The link builder the roadmap uses (<code>_critical_path_links</code>) was driven over
+<code>imas-codex</code>, whose path carries four sections across two plans, with those sections
+declared idle and the real resolver behind it:</p>
+
+<pre id="the-coordinator-resolver-resolves-each-review-once-control-log">imas-codex: sections=4 plans=2 resolver_calls=1 seconds=[3.42] links=4
+  head_state={'ref': 'sn-case-file-generation#s7', 'primary_state': 'ready-idle',
+  'coordinator': '8e101d1f-e306-47cb-a56a-48cba5e5c742'}
+reckon: sections=0 plans=0 resolver_calls=0 seconds=[] links=0</pre>
+
+<p id="the-coordinator-resolver-resolves-each-review-once-control-read">The counter fires,
+the link reports <code>ready-idle</code> and names a coordinator, and the resolver costs 3.42 s
+on that project's live ledger. The same wrapper over <code>reckon</code>'s served read sees
+nothing, because there is no section for a link to be built from. On this workstation the
+served read would have to be asked about a project whose critical path holds an idle section
+for the review-subject cost to appear at all — which is why the cost is proven at fixture
+scale below rather than from the served figure.</p>
+
+<p id="the-coordinator-resolver-resolves-each-review-once-fixture">The test fixture is shaped
+to reach the stage the served read cannot: 2,100 rows' worth of records (1,700 ledger documents
+outside the dispatch window written with recent modification times, 300 inside it, and 100 live
+pointers), every third row a review naming the row before it, four plans, and counts taken
+through the readers the code itself uses — <code>dispatch_sessions._record_node_id</code> inside
+the subject rule and <code>plan_coordinator._plan_of_run</code> for plan resolution. Run at each
+tree, the same fixture reports:</p>
+
+<table id="the-coordinator-resolver-resolves-each-review-once-counts">
+<caption>Row population 2,100. Counted by wrapping the readers, at the tree named; the base
+arm is a <code>git archive</code> of <code>3a81cbdd00</code> with this node's test file added,
+run through the same interpreter and the same file.</caption>
+<thead><tr><th>measure</th><th>base</th><th>head</th><th>head bound</th></tr></thead>
+<tbody>
+<tr><td>node-id reads by the subject rule</td><td>1,505,700</td><td>2,100</td><td>≤ 3 × population = 6,300</td></tr>
+<tr><td>rows whose plan is resolved</td><td>2,817</td><td>550</td><td>≤ in-window rows + their reviews = 550</td></tr>
+</tbody>
+</table>
+
+<p><img src="/reckon/figures/a-coordinator-sees-the-board/a-coordinator-sees-the-board-s13/resolution_cost.svg" alt="node-id reads and plan lookups the resolver makes on a 2,100-row fixture, base against head, log scale"></p>
+
+<p id="the-coordinator-resolver-resolves-each-review-once-failed">The base arm fails exactly
+the two guard cases, which is what the guards are for — a passing suite never shows a guard
+fires:</p>
+
+<pre id="the-coordinator-resolver-resolves-each-review-once-base-log">E       assert 1505700 &lt;= (3 * 2100)
+E       assert 2817 &lt;= (400 + 150)
+2 failed, 2 passed in 7.30s
+EXIT=1</pre>
+
+<p id="the-coordinator-resolver-resolves-each-review-once-equal">The answer is unchanged: on
+the same fixture the resolver's plans equal those the base per-source rule returns, compared by
+calling the base rule through the same lookup rather than against a written-down expectation,
+and the review rows resolve to their subjects' plans (four plans, every one coordinator tier,
+at least one matched through its node id). That case passes on both arms, as it must — the
+per-source rule is the definition the head index reproduces.</p>
+
+<table id="the-coordinator-resolver-resolves-each-review-once-gates">
+<caption>Gate results. Each log names its revision, tree and literal command and ends on a
+bare <code>EXIT=</code> line.</caption>
+<thead><tr><th>gate</th><th>base</th><th>head</th></tr></thead>
+<tbody>
+<tr><td>this node's test file, 4 cases</td><td>2 failed, 2 passed (EXIT=1)</td><td>4 passed (EXIT=0)</td></tr>
+<tr><td>coordinator tests, 6 files, 35 cases</td><td>—</td><td>35 passed (EXIT=0)</td></tr>
+<tr><td>files importing the resolver or session planner, 65 files</td><td>21 failed on the 12 files that hold them</td><td>761 passed, 21 failed (EXIT=1)</td></tr>
+</tbody>
+</table>
+
+<p id="the-coordinator-resolver-resolves-each-review-once-delta">The 21 failures in the wider
+arm are the same 21 test ids at both revisions — the two failure lists compare equal — and every
+one of them is a dispatch, lane-change, recovery or stream test whose subject is live-run state
+rather than the resolver. This node adds none.</p>
+
+<p id="the-coordinator-resolver-resolves-each-review-once-dominant">The stage that dominates
+the served read is the roadmap build, and inside it the unlanded-run findings and the plan and
+followup reads. The review-subject rule is not on that path in this project's served read at
+all, so the figures above show the rule's cost at fixture scale rather than a served-read
+saving; any read that does reach it now pays one pass over the rows and resolves plans for the
+in-window rows only.</p>
+</body>
+</html>
