@@ -142,10 +142,12 @@ def crew_census(apply, pretty) -> None:
     """List local processes whose recorded owner is dead, and duplicate followers.
 
     Ownership comes from follower registrations, producer leases, live run
-    pointers or explicit environment stamps. Unrecorded and live-owned
-    processes are spared. The first report names the signal targets and the
-    spared processes before --apply prints one result per target. Live run
-    pointers remain available for completion with a failure classification.
+    pointers or explicit environment stamps. Unrecorded and
+    live-owned processes are spared. The first report names the signal targets
+    and the spared processes before --apply prints one result per target. A
+    stopped process that was still holding a run completes that run with an
+    infrastructure failure classification, so the sweep records what ended the
+    run and never discards it.
     """
     from reckon.crew.census import apply_census, census
 
