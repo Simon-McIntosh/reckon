@@ -47,6 +47,27 @@ def test_the_debug_limit_states_every_form_identically_below_its_window() -> Non
     assert placement.debug_job_time_limit("15m") == "00:15:00"
 
 
+def test_a_zero_duration_reads_as_zero_and_is_not_refused() -> None:
+    """A zero budget is a real declaration, so it reads as zero everywhere."""
+    assert node.parse_duration("0s") == 0
+    assert node.parse_duration("0") == 0
+    assert node.parse_duration(0) == 0
+    assert (
+        int(
+            landing_measure.partition_max_seconds(
+                "pool", {"landing": {"partition_max_seconds": {"pool": "0s"}}}
+            )
+        )
+        == 0
+    )
+    assert (
+        promotion_records.declared_gate_seconds(
+            {"gate_declaration": {"duration": "0s"}}
+        )
+        == 0.0
+    )
+
+
 def test_a_malformed_duration_is_refused_with_one_message() -> None:
     """Every reader that refuses gives the one canonical sentence."""
     malformed = "half an hour"

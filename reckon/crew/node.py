@@ -981,7 +981,7 @@ def parse_duration(value: object) -> int:
     if isinstance(value, bool):
         raise CrewError(duration_refusal(value))
     if isinstance(value, (int, float)):
-        seconds = int(value) if value > 0 else 0
+        seconds = int(value) if value >= 0 else None
     else:
         text = str(value).strip()
         if _DURATION.match(text):
@@ -997,8 +997,8 @@ def parse_duration(value: object) -> int:
                 + int(clock.group(3) or 0)
             )
         else:
-            seconds = int(text) if text.isdigit() else 0
-    if not seconds:
+            seconds = int(text) if text.isdigit() else None
+    if seconds is None:
         raise CrewError(duration_refusal(value))
     return seconds
 
