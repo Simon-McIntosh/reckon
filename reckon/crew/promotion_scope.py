@@ -619,13 +619,100 @@ def _changed_artifacts_needing_acceptance(
     The classes are read through the module that decides them for a claim and a
     fence, so the three surfaces cannot disagree about which paths still fence.
     """
-    from reckon.crew.runs import _shared_write_paths
+    return tuple(
+        str(path)
+        for path in changed_paths
+        if _exclusive_kind(str(path), record=record, tree=tree)
+    )
+
+
+def _exclusive_kind(path: str, *, record: Mapping[str, Any], tree: Path) -> str:
+    """The kind of artifact that makes an undeclared path refuse, or ``""``.
+
+    Read through the module that decides the same question for a claim and a
+    fence, so promotion, the write-time audit and the dispatch fence cannot
+    disagree about which paths still fence.
+    """
+    from reckon.crew.runs import EXCLUSIVE_PATH_KINDS, _shared_write_paths
 
     repository = Path(str(record.get("repo") or tree))
     shared = _shared_write_paths(str(record.get("project") or ""), repository)
-    return tuple(
-        str(path) for path in changed_paths if shared.exclusive_pattern(str(path))
-    )
+    pattern = shared.exclusive_pattern(str(path))
+    if not pattern:
+        return ""
+    return dict(EXCLUSIVE_PATH_KINDS).get(pattern, pattern)
+
+
+def _declaration_needed_kind(
+    path: str, *, record: Mapping[str, Any], tree: Path
+) -> str:
+    """Why one changed path needs a declaration of its own, or ``""`` when none.
+
+    A run works in its own worktree, so the merge reconciles an edit to any file
+    and a run may change anything in its repository without naming it. Two
+    classes are exceptions, and both are properties of a path rather than of the
+    dispatch that delivered it: the artifacts a project declares exclusive,
+    because a second writer replaces the first with nothing left over, and a
+    location outside the run's repository, because the landing cannot carry a
+    path its own history does not contain.
+
+    The returned string is the sentence a refusal adds after the path, so the
+    reader learns what the path is rather than only which glob matched it.
+    """
+    kind = _exclusive_kind(path, record=record, tree=tree)
+    if kind:
+        return kind
+    if not _resolves_inside_repository(
+        path,
+        worktree=_scope_worktree(record, tree),
+        repository=Path(str(record.get("repo") or tree)),
+    ):
+        return "a path outside the run's repository"
+    return ""
+
+
+def _resolves_inside_repository(path: str, *, worktree: Path, repository: Path) -> bool:
+    """Whether a changed path names a location under the run's repository.
+
+    A relative path is repository-relative unless it climbs out with ``..``, so
+    the worktree is not consulted for it: git reports a repository-relative
+    path, and resolving it against the worktree would only restate that. An
+    absolute path is the location itself, and is inside when the repository
+    contains it, whether that path was written for a worktree or the checkout.
+    """
+    raw = Path(str(path)).expanduser()
+    if ".." in raw.parts:
+        return False
+    if not raw.is_absolute():
+        return True
+    for root in (repository, worktree):
+        try:
+            raw.resolve().relative_to(root.resolve())
+        except (OSError, RuntimeError, ValueError):
+            continue
+        return True
+    return False
+
+
+def _declaration_needed_paths(
+    changed_paths: Iterable[str],
+    *,
+    record: Mapping[str, Any],
+    tree: Path,
+) -> tuple[tuple[str, str], ...]:
+    """The changed paths a landing cannot proceed without a declaration for.
+
+    Each entry pairs the path with the kind a refusal names, so the write-time
+    audit and promotion refuse the same set of paths for the same stated reason
+    rather than each deciding it separately.
+    """
+    needed: list[tuple[str, str]] = []
+    for path in changed_paths:
+        text = str(path)
+        kind = _declaration_needed_kind(text, record=record, tree=tree)
+        if kind:
+            needed.append((text, kind))
+    return tuple(needed)
 
 
 def _outside_declared_scope(
