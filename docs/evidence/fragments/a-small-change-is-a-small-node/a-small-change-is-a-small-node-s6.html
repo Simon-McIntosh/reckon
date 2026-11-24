@@ -80,6 +80,53 @@
   <code>sec_week.json</code>, <code>sec_post.json</code>, <code>sec_all.json</code>,
   <code>final_all.json</code>. Each output carries its window and its sample.</p>
 
+  <p>The figures above are legible without the run directory, because the
+  first-week sample is recorded here in full. Each row is one repair: its node, its
+  changed-line count, and the minutes from the stored review record to its
+  promotion. The rows are the sample the median and quartiles are computed from.</p>
+
+  <table>
+    <thead><tr><th>repair node</th><th>changed lines</th><th>minutes</th></tr></thead>
+    <tbody>
+      <tr><td><code>srw-estimated-cost-claims-are-checkable</code></td><td>9</td><td>32.23</td></tr>
+      <tr><td><code>llac-worker-slots-withhold-a-zero-ratio</code></td><td>26</td><td>36.78</td></tr>
+      <tr><td><code>cco-first-moment-centroid-consumers</code></td><td>50</td><td>38.93</td></tr>
+      <tr><td><code>fsa-wall-mask-centroid-drivers</code></td><td>35</td><td>52.13</td></tr>
+      <tr><td><code>srw-live-panel-carries-unkeyed-share</code></td><td>43</td><td>53.64</td></tr>
+      <tr><td><code>fsa-wall-mask-plasma-cell</code></td><td>19</td><td>53.73</td></tr>
+      <tr><td><code>srw-retire-raw-checks-tiers-without-building-indexes</code></td><td>2</td><td>54.86</td></tr>
+      <tr><td><code>fsa-wall-mask-efit-parity</code></td><td>31</td><td>55.01</td></tr>
+      <tr><td><code>srw-estimated-cost-refuses-an-out-of-range-rate</code></td><td>2</td><td>56.9</td></tr>
+      <tr><td><code>llac-occupancy-override-shared</code></td><td>48</td><td>60.23</td></tr>
+      <tr><td><code>fsa-wall-mask-program-chord-frozen</code></td><td>40</td><td>65.59</td></tr>
+      <tr><td><code>llac-live-panel-leaves-unpublished-slot-fields-absent</code></td><td>35</td><td>67.59</td></tr>
+      <tr><td><code>arf-absent-record-carries-no-reading</code></td><td>37</td><td>94.06</td></tr>
+      <tr><td><code>srw-gpu-watch-live-panel</code></td><td>45</td><td>96.22</td></tr>
+      <tr><td><code>cco-first-moment-test-stubs</code></td><td>9</td><td>103.52</td></tr>
+      <tr><td><code>llac-worker-slots-publish-consistently</code></td><td>2</td><td>113.61</td></tr>
+      <tr><td><code>srw-rebuild-tiers-from-raw-staged</code></td><td>27</td><td>131.99</td></tr>
+      <tr><td><code>fsa-ledger-rows-in-schema-fields</code></td><td>50</td><td>135.33</td></tr>
+      <tr><td><code>fsri-moment-identity-test-arm</code></td><td>16</td><td>175.23</td></tr>
+      <tr><td><code>ecq-seed-bracket-test-timeout</code></td><td>1</td><td>276.4</td></tr>
+      <tr><td><code>fsapi-clip-mode-certificate-hub-gate</code></td><td>28</td><td>341.77</td></tr>
+      <tr><td><code>srw-agent-publishes-the-watch-document</code></td><td>9</td><td>354.03</td></tr>
+      <tr><td><code>srw-record-help-names-its-variable</code></td><td>2</td><td>2276.14</td></tr>
+      <tr><td><code>llac-worker-slots-average-over-observed-span</code></td><td>3</td><td>2306.42</td></tr>
+      <tr><td><code>repair-of-srw-record-help-names-its-variable-2df2b97fc510</code></td><td>34</td><td>2329.56</td></tr>
+      <tr><td><code>srw-gpu-watch-marks-a-stale-lane</code></td><td>4</td><td>2337.58</td></tr>
+      <tr><td><code>srw-gpu-watch-reads-nested-worker-slots</code></td><td>4</td><td>2341.93</td></tr>
+      <tr><td><code>llac-observed-span-reaches-the-live-panel</code></td><td>50</td><td>2359.62</td></tr>
+      <tr><td><code>srw-retire-raw-lists-then-applies-a-frozen-manifest</code></td><td>21</td><td>3580.5</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>Reproducing commands.</strong> From a checkout at this run's head,
+  with <code>measure.py</code>, <code>measure_section.py</code> and
+  <code>measure_final.py</code> present:</p>
+  <pre><code>python3 measure_section.py 1790581873 1791186673   # first week after §2
+python3 measure_section.py                          # all stored history
+python3 measure_final.py                            # strict named repairs</code></pre>
+
   <p><strong>Limitations.</strong> The operational reading includes a section's next
   planned node as well as a pure repair, so it is a proxy for the path rather than a
   census of composed repair nodes. That proxy is what the fleet's practice makes
