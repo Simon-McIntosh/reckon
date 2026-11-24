@@ -234,6 +234,14 @@
     scope.</li>
     <li><code>test_an_overdue_review_names_why_it_is_held.py::test_an_overdue_review_names_the_undisposed_finding</code>:
     fails identically in the base arm and at the head.</li>
+    <li>Nine more tests failed once, across six files, in a forty-five-file
+    gate run at this head on a compute node — <code>10 failed, 272 passed, 8 errors in 271.69s
+    (0:04:31)</code> — and every one of them passes when the same files are
+    re-run on the login node: <code>12 passed in 3.85s</code> for the plan
+    review, review-duty ledger and producer-row files, and <code>1 failed, 10
+    passed in 23.41s</code> for the refused-reflex, review-waits and overdue
+    files, whose single failure is the base failure above. The failures are
+    that node's environment, not this change; the arms above are the gate.</li>
   </ul>
 
   <p>This gate measures only this node's own change. Verifying the merged
