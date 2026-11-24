@@ -313,12 +313,15 @@ def test_a_current_scope_violation_keeps_the_worktree_refusal(run: dict) -> None
     _record_an_unavailable_worktree(run)
     _finish_resume(run)
     tree = Path(run["worktree"])
-    (tree / "outside.py").write_text("ungranted = True\n")
-    _git(tree, "add", "outside.py")
+    plan = tree / "docs" / "plans" / "scope.html"
+    plan.parent.mkdir(parents=True)
+    plan.write_text("<section>ungranted</section>\n")
+    _git(tree, "add", "docs/plans/scope.html")
     _git(tree, "commit", "-m", "test: write outside scope\n\nExercise the refusal.")
 
     row = recovery.classify_pointer(run)
 
     assert row["classification"] == "blocked", row
     assert row["orientation_check"]["matched"] is False
-    assert "outside.py" in row["detail"], row
+    assert "docs/plans/scope.html" in row["detail"], row
+    assert "a plan document" in row["detail"], row
