@@ -76,7 +76,8 @@
   <code>-n 8</code> — twenty independent pytest invocations, each with eight
   workers — and all twenty pass: <code>passes=20 fails=0 of 20 runs</code>,
   <code>EXIT=0</code>. Each repetition's own summary line is in the log, so a
-  reader can see the count rather than take it.</p>
+  reader can see the count rather than take it; at <code>077c29178e</code> the
+  last of them reads <code>3 passed in 3.69s</code>.</p>
 
   <p>Plan reviews and dry runs take no claim. A plan review already holds its
   own dispatch lock across the pointer check and the launch, and a preview
@@ -123,6 +124,9 @@
       <tr><td>the node's three cases, twenty repetitions under <code>-n 8</code></td>
         <td><code>077c29178e</code>, working tree</td>
         <td><code>passes=20 fails=0 of 20 runs</code>, <code>EXIT=0</code></td></tr>
+      <tr><td>the node's three cases, one run</td>
+        <td><code>aaa12aa153</code>, working tree</td>
+        <td><code>3 passed in 7.26s</code>, <code>EXIT=0</code></td></tr>
       <tr><td>the fence's head arm (three files)</td>
         <td><code>077c29178e</code>, working tree</td>
         <td><code>61 passed in 48.01s</code>, <code>EXIT=0</code></td></tr>
@@ -175,7 +179,8 @@
   private temporary-and-rename in place of the shared writer makes
   <code>tests/test_staged_write_inventory.py</code> fail on
   <code>('reckon/crew/recovery_review_dispatch.py', '_ReviewHeadClaim.note')</code>,
-  the extra staged write the census could not account for; the runner reports
+  the extra staged write the census could not account for; at
+  <code>aaa12aa153</code> the runner reports
   <code>1 failed, 50 passed in 17.37s</code>. And a launcher that creates a
   second run directory without publishing a pointer and without reporting the
   launch passes the assertion this run replaced —
