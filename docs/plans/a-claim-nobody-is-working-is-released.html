@@ -20,13 +20,13 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="reckon-tooling,crew">
   <meta name="plan-after" content="delivered-work-lands-without-a-coordinator">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-claim-nobody-is-working-is-released#s2&quot;,&quot;a-claim-nobody-is-working-is-released#s3&quot;,&quot;a-claim-nobody-is-working-is-released#s4&quot;,&quot;a-claim-nobody-is-working-is-released#s5&quot;,&quot;a-claim-nobody-is-working-is-released#s7&quot;,&quot;a-claim-nobody-is-working-is-released#s8&quot;,&quot;a-claim-nobody-is-working-is-released#s9&quot;]}">
   <title>A Claim Nobody Is Working Is Released | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="32">
-<meta name="plan-modified" content="2026-11-23">
+<meta name="plan-version" content="38">
+<meta name="plan-modified" content="2026-11-24">
 </head>
 <body>
   <main class="plan-doc">
@@ -81,14 +81,14 @@
     <p><strong>Negative control.</strong> At the base revision, the first case must fail, with the request held on the delivered run's claim.</p>
 
     <h2 id="s8">§8 — A release pass retires a promoted pointer whatever shape it was listed in</h2>
-<section data-reckon="section" data-id="s8" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s8" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p>§6's census on 22 November 2026 found that the two passes that retire a promoted pointer retire almost none. Both hand a slim listing record to the compare-under-lock retirement, which compares it against a read by id that re-hydrates the node body from the run's own file; the two shapes differ, so the comparison failed on 76 of 76 pointers at 09:38Z and 93 of 94 at 15:21Z, and a promoted pointer whose node body has been moved out is held whatever its liveness reads. <code>r-20261120T074437034953-cym-s5</code> in imas-efit, promoted 2.2 days earlier, with no workspace and liveness reading dead, was still held. The record is <code>docs/evidence/archive/a-claim-nobody-is-working-is-released-landed.html</code> and the run directory of <code>r-20261122T071220426634-a-claim-nobody-is-working-is-released-s6</code> (<code>census-a.json</code>, <code>census-b.json</code>).</p>
     <p><strong>Deliverable.</strong> A promoted pointer whose worker is dead is retired by the release passes whether it was listed slim or read whole, and a pointer that changed between the listing and the retirement is still kept. The comparison judges the fields that decide ownership, not the record's shape.</p>
     <p><strong>Done when.</strong> <code>tests/test_a_release_pass_ignores_the_listing_shape.py</code> passes, covering: a promoted pointer with a dead worker, listed slim while its node body lives in the run's file, is retired by each of the two passes; the same pointer rewritten by another writer between listing and retirement is kept; and a pointer with a live worker is kept. The census instrument, run against a prepared pointer directory holding at least 20 promoted pointers with dead workers, half listed slim and half read whole, reports the comparison accepting all of them and the release passes retiring all of them. Each arm's log sits under the run directory and carries its revision, its literal command and a closing <code>EXIT=</code> line. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. Write paths: <code>reckon/crew/pending_landing.py</code>, <code>reckon/crew/runs.py</code> and the new test.</p>
     <p><strong>Negative control.</strong> At the base revision, the first case must fail, with the pointer held.</p>
 
     <h2 id="s9">§9 — A promoted pointer whose placement names no job is judged, not held as unknown</h2>
-<section data-reckon="section" data-id="s9" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s9" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p>§6's census record (<code>docs/evidence/archive/a-claim-nobody-is-working-is-released-landed.html</code>, "An own-node run was not proved dead at that census") reports a second reason a pointer can stay held: 47 of 76 live pointers carried a placement naming no readable job id, the scheduler arm answered nothing, and a liveness that reads unknown is held. 75 of the 76 were dispatched runs, and the one promoted pointer at that census is the run §8 repairs, so no other promoted run was measured in this state. This section is the guard for that path: a promoted run whose placement names no job would otherwise keep its claim however long its worker has been gone.</p>
     <p><strong>Deliverable.</strong> A promoted run whose placement names no readable job id has its liveness decided from what the node can read, its process table and its worker's last write, and is released when both show the worker gone. A run whose liveness still cannot be decided is reported once as an obligation naming what is missing, rather than held without a word.</p>
     <p><strong>Done when.</strong> <code>tests/test_a_placement_without_a_job_is_judged.py</code> passes, covering: a promoted pointer with no job id, no live process and a worker record untouched for more than an hour is released; the same pointer with a live process is kept; a pointer whose node cannot be read is reported as an obligation naming the missing fact; a second pass over the same unchanged pointer adds no second report; and a change to what is missing reports it again. Each arm's log sits under the run directory and carries its revision, its literal command and a closing <code>EXIT=</code> line. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>.</p>
@@ -182,6 +182,18 @@
 </div>
 <div class="r-comment" data-section="s7" data-id="c-close-s7" data-who="reckon-build" data-when="2026-11-23T01:19:23.928379+00:00">
     <div class="r-comment-body"><p>Landed r-20261122T142951537416-a-claim-nobody-is-working-is-released-s7 on the measured suite pair; <a href="/reckon/evidence/archive/a-claim-nobody-is-working-is-released-landed.html#a-claim-nobody-is-working-is-released-s7">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s8" data-id="c-run-r-20261123T202415027816-review-of-a-claim-nobody-is-working-is-released-s8-7ef523e33fad" data-who="reckon-build" data-when="2026-11-23T22:13:20.583Z">
+    <div class="r-comment-body"><p>review of r-20261122T191524103010-a-claim-nobody-is-working-is-released-s8 at head 7ef523e33fadd2a78e2f3507c3e4e4f278784340 from base 4fa07b80a8d5335def32b0297d595958115ae7e4; scores goal_fidelity 19, evidence 15, scope_discipline 19, durability 18, fit 18, reuse 13; added_failure_count 0, added_failure_ids []; two non-blocking findings (a parallel pointer-comparison normaliser; a base arm that does not import the changed modules); status parsed</p></div>
+</div>
+<div class="r-comment" data-section="s8" data-id="c-run-r-20261122T191524103010-a-claim-nobody-is-working-is-released-s8" data-who="reckon-build" data-when="2026-11-23T20:22:33.986Z">
+    <div class="r-comment-body"><p>A promoted pointer with a dead worker is now retired by both release passes whatever shape it was listed in: both comparisons take each record through the by-id reader and drop the observation stamp, and the ownerless pass keeps a pointer whose worker this host still sees alive; the prepared census population of 22 promoted pointers (11 listed slim, 11 whole) is accepted by the comparison and fully retired, and at base 4fa07b80a8 the same first case fails with the pointer held.</p></div>
+</div>
+<div class="r-comment" data-section="s9" data-id="c-run-r-20261123T203216179566-review-of-a-claim-nobody-is-working-is-released-s9-876478778ea9" data-who="reckon-build" data-when="2026-11-23T22:18:18.782Z">
+    <div class="r-comment-body"><p>review of r-20261122T214920617242-a-claim-nobody-is-working-is-released-s9 scores 16 goal_fidelity, 18 evidence, 18 scope_discipline, 17 durability, 17 fit, 11 reuse (97/120) at head 876478778e (base 4fa07b80), with 0 added failures and three non-blocking findings (foreign-host jobless pointer still held silently; worker-record mtime re-implemented; docstring typo); no blocking finding.</p></div>
+</div>
+<div class="r-comment" data-section="s9" data-id="c-run-r-20261122T214920617242-a-claim-nobody-is-working-is-released-s9" data-who="reckon-build" data-when="2026-11-23T20:25:35.418Z">
+    <div class="r-comment-body"><p>a promoted pointer whose placement names no job id is judged from the pid on this host&#x27;s process table and the run&#x27;s own worker record instead of being held as unknown; a pointer whose facts cannot be read is reported once as an obligation naming the missing fact, and the same unchanged pointer is silent on the next pass.</p></div>
 </div>
 </section>
   </main>

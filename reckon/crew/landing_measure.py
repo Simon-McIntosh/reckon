@@ -825,8 +825,42 @@ def _tree_holds(tree: Path, relative: str) -> bool:
         return True
 
 
+def revision_holds(repo: Path, revision: str, relative: str) -> bool:
+    """Whether a revision's own tree holds the file this path names.
+
+    A partitioned arm builds its tree on the node that runs it and has no local
+    checkout to read presence from, and a path that is not there locally is not
+    evidence the revision lacks it. The revision is asked directly, so a file
+    the base revision does not hold is left out of the base arm exactly as a
+    local base tree would have left it out.
+
+    A revision that cannot be read is not evidence of absence either: the file
+    is kept and the arm reports its own failure, rather than the measurement
+    reading as a clean empty scope.
+    """
+    timeout = DEFAULT_MEASURE_TIMEOUT_SECONDS
+    resolved = _git(
+        Path(repo),
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        f"{revision}^{{commit}}",
+        timeout=timeout,
+    )
+    if resolved.returncode:
+        return True
+    held = _git(Path(repo), "cat-file", "-e", f"{revision}:{relative}", timeout=timeout)
+    return held.returncode == 0
+
+
 def arm_test_files(
-    test_files: Iterable[str], *, base_tree: Path, tree: Path
+    test_files: Iterable[str],
+    *,
+    base_tree: Path,
+    tree: Path,
+    base_revision: str = "",
+    head_revision: str = "",
+    repo: Path | None = None,
 ) -> tuple[list[str], list[str], dict[str, list[str]]]:
     """The test files each landing arm runs, and every file left out.
 
@@ -838,15 +872,25 @@ def arm_test_files(
     arm on pytest's unmatched-pathspec error, which reads as an unreadable
     measurement rather than as the file's absence.
 
+    A partitioned arm has no local tree, so its presence is judged against the
+    revision it builds. Naming ``base_revision`` and ``head_revision`` with the
+    ``repo`` they resolve in reads each arm's own revision instead of a tree
+    that is not there, which would otherwise keep every file.
+
     Every file left out is returned with the arms it was left out of, so a
     reader sees what the pair did not measure.
     """
+    by_revision = bool(base_revision and head_revision and repo is not None)
     base: list[str] = []
     head: list[str] = []
     left_out: dict[str, list[str]] = {}
     for relative in test_files:
-        in_base = _tree_holds(base_tree, relative)
-        in_head = _tree_holds(tree, relative)
+        if by_revision:
+            in_base = revision_holds(repo, base_revision, relative)
+            in_head = revision_holds(repo, head_revision, relative)
+        else:
+            in_base = _tree_holds(base_tree, relative)
+            in_head = _tree_holds(tree, relative)
         if in_head:
             head.append(relative)
         if in_base and in_head:
@@ -1256,6 +1300,86 @@ def time_limit_text(bound_seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
 
+def gate_profiles(config: Mapping[str, Any] | None) -> Mapping[str, Mapping[str, Any]]:
+    """The named gate profiles a project's flight layer declares.
+
+    A profile lives under ``landing.gate_profiles`` in the resolved config, keyed
+    by the name a caller writes on ``--partition``. An absent or malformed
+    section declares none, which is the shape every project had before the
+    section existed: a bare partition name keeps submitting exactly as before.
+    """
+    landing = (config or {}).get("landing")
+    if not isinstance(landing, Mapping):
+        return {}
+    profiles = landing.get("gate_profiles")
+    if not isinstance(profiles, Mapping):
+        return {}
+    return {
+        str(name): profile
+        for name, profile in profiles.items()
+        if isinstance(profile, Mapping)
+    }
+
+
+def gate_profile(
+    config: Mapping[str, Any] | None, name: str
+) -> Mapping[str, Any] | None:
+    """The gate profile ``name`` selects, or ``None`` when no profile carries it."""
+    return gate_profiles(config).get(str(name))
+
+
+def gate_profile_time_seconds(profile: Mapping[str, Any]) -> float | None:
+    """A profile's default time limit in seconds, or None when it declares none."""
+    return parse_gate_duration(profile.get("time"))
+
+
+def gate_bound_seconds(
+    config: Mapping[str, Any] | None, partition: str, bound_seconds: float
+) -> float:
+    """The bound a submission to ``partition`` actually executes under.
+
+    A profile's default time is the shortest bound its job may carry, so it
+    raises a caller's shorter bound and never shortens a longer one. A caller
+    that waits on the submission needs this figure rather than the one it
+    passed in: waiting for the shorter bound would kill a job the scheduler
+    was still running and read the kill as the gate's own timeout.
+    """
+    profile = gate_profile(config, partition)
+    if profile is not None:
+        profile_time = gate_profile_time_seconds(profile)
+        if profile_time is not None:
+            return max(float(bound_seconds), profile_time)
+    return float(bound_seconds)
+
+
+def _gate_profile_resource_options(profile: Mapping[str, Any]) -> list[str]:
+    """The scheduler resource options a profile's submission carries.
+
+    These are exactly the resources a profile can demand beyond its partition:
+    a reservation, a gres request, a CPU count and a reservation of memory.
+    ``memory`` is always present on a loaded profile, so the job always states
+    the memory it requests rather than falling back to the shipped default. A
+    profile that names no CPU count keeps the shipped population's, so a
+    profile that omits it does not silently run its arms one CPU at a time.
+    """
+    options: list[str] = []
+    reservation = str(profile.get("reservation") or "").strip()
+    if reservation:
+        options.append(f"--reservation={reservation}")
+    gres = str(profile.get("gres") or "").strip()
+    if gres:
+        options.append(f"--gres={gres}")
+    cpus = profile.get("cpus")
+    if cpus:
+        options.append(f"--cpus-per-task={int(cpus)}")
+    else:
+        options.append(f"--cpus-per-task={POPULATION_WORKERS}")
+    memory = profile.get("memory")
+    if memory is not None and str(memory).strip():
+        options.append(f"--mem={str(memory).strip()}")
+    return options
+
+
 def partition_submission(
     *,
     script: str,
@@ -1280,6 +1404,13 @@ def partition_submission(
     scheduler variables are removed so the job is not attached to whatever
     allocation the submission came from.
 
+    ``partition`` may name a gate profile the project's flight layer declares.
+    A profile fixes the partition, reservation, gres, memory, CPU count and a
+    default time, and every one of them is passed to the submission; its
+    default time raises the bound but never shortens a caller's longer one.
+    A name no profile carries is submitted exactly as a bare partition always
+    was.
+
     The selected partition is returned beside them, because a caller that
     reports where its measure ran needs the partition the bound chose rather
     than the one that was declared for short bounds.
@@ -1294,24 +1425,22 @@ def partition_submission(
         pass
     with Path(f"{log_path}.scheduler").open("x", encoding="utf-8"):
         pass
-    selected = partition_for_bound(partition, long_partition, bound_seconds, config)
+    profile = gate_profile(config, partition)
+    if profile is not None:
+        selected = str(profile["partition"])
+        bound_seconds = gate_bound_seconds(config, partition, bound_seconds)
+        resource_options = _gate_profile_resource_options(profile)
+    else:
+        selected = partition_for_bound(partition, long_partition, bound_seconds, config)
+        resource_options = [
+            f"--cpus-per-task={POPULATION_WORKERS}",
+            "--mem=32G",
+        ]
     bound = time_limit_text(bound_seconds)
-    step = (
-        shlex.join(
-            [
-                "srun",
-                f"--partition={selected}",
-                f"--time={bound}",
-                "--ntasks=1",
-                "bash",
-                "-c",
-                script,
-            ]
-        )
-        + " >> "
-        + shlex.quote(str(log_path))
-        + " 2>&1"
-    )
+    step_argv = ["srun", f"--partition={selected}", f"--time={bound}", "--ntasks=1"]
+    step_argv.extend(resource_options)
+    step_argv.extend(["bash", "-c", script])
+    step = shlex.join(step_argv) + " >> " + shlex.quote(str(log_path)) + " 2>&1"
     argv = [
         "sbatch",
         "--wait",
@@ -1322,8 +1451,7 @@ def partition_submission(
         "--nodes=1",
         "--ntasks=1",
         *([f"--exclude={','.join(excluded)}"] if excluded else []),
-        f"--cpus-per-task={POPULATION_WORKERS}",
-        "--mem=32G",
+        *resource_options,
         f"--output={log_path}.scheduler",
         f"--error={log_path}.scheduler",
         f"--chdir={chdir}",
@@ -1417,6 +1545,14 @@ def _partition_runner(
     def run(command, **options):
         revision = base_sha if Path(options["cwd"]) == base_tree else head_sha
         timeout = options["timeout"]
+        # A gate profile's default time is the shortest bound its job may carry.
+        # The submission's own ``--time`` is raised the same way below, so the
+        # client wait and the scheduler limit the arm runs under agree.
+        profile = gate_profile(config, partition)
+        if profile is not None:
+            profile_time = gate_profile_time_seconds(profile)
+            if profile_time is not None:
+                timeout = max(float(timeout), profile_time)
         log = Path(options.pop("arm_log_path")).absolute()
         scratch_id = hashlib.sha256(str(log).encode()).hexdigest()[:12]
         quote = shlex.quote
@@ -1715,7 +1851,12 @@ def measure_run(
         runner.partitioned = True
     scoped = _SCOPED_PLACEHOLDER in (command or "")
     base_tests, head_tests, left_out = arm_test_files(
-        node_tests, base_tree=base_tree, tree=tree
+        node_tests,
+        base_tree=base_tree,
+        tree=tree,
+        base_revision=base_sha if partition else "",
+        head_revision=head_sha if partition else "",
+        repo=(repo or tree) if partition else None,
     )
     base_argv = _scoped_arm_argv(command, base_tests, node_tests)
     head_argv = _scoped_arm_argv(command, head_tests, node_tests)
@@ -1755,7 +1896,12 @@ def measure_run(
     # twice reads the same tests twice under one bound. Each arm's own tree
     # decides which importers it runs, exactly as for the node's own files.
     pop_base_tests, pop_head_tests, _population_left_out = arm_test_files(
-        files, base_tree=base_tree, tree=tree
+        files,
+        base_tree=base_tree,
+        tree=tree,
+        base_revision=base_sha if partition else "",
+        head_revision=head_sha if partition else "",
+        repo=(repo or tree) if partition else None,
     )
     pop_base_files = _distinct_files(pop_base_tests, exclude=base_argv)
     pop_head_files = _distinct_files(pop_head_tests, exclude=head_argv)
@@ -2107,7 +2253,12 @@ def armed_observations(
         runner.partitioned = True
     scoped = _SCOPED_PLACEHOLDER in (command or "")
     base_tests, head_tests, left_out = arm_test_files(
-        node_tests, base_tree=base_tree, tree=tree
+        node_tests,
+        base_tree=base_tree,
+        tree=tree,
+        base_revision=base_sha if partition else "",
+        head_revision=head_sha if partition else "",
+        repo=tree if partition else None,
     )
     base_argv = _scoped_arm_argv(command, base_tests, node_tests)
     head_argv = _scoped_arm_argv(command, head_tests, node_tests)
