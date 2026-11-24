@@ -43,7 +43,7 @@
       <tr><td>all stored history</td>
         <td>87</td><td><strong>105.9 min</strong></td><td>54.6 min</td><td>354.0 min</td></tr>
       <tr><td>strict named repairs, all history</td>
-        <td>29 → 2 small</td><td><strong>109.1 min</strong></td><td>—</td><td>—</td></tr>
+        <td>2 of 145</td><td><strong>109.1 min</strong></td><td>—</td><td>—</td></tr>
     </tbody>
   </table>
 
@@ -51,9 +51,11 @@
   <strong>104 minutes</strong>, roughly 3.5 times the 30-minute target, so the
   section's target is <strong>not met</strong> on either reading. The first-week
   window (the section's own window) and the all-history window agree to within two
-  minutes, and the strict named-repair subset — only two such small repairs exist
-  in the whole stored history, at 61.0 and 157.3 minutes — is consistent with the
-  same order of magnitude. The finding is therefore robust to how a repair is
+  minutes, and the strict named-repair subset is consistent with the same order of
+  magnitude: of 145 named repair nodes in the whole stored history, 17 have a
+  stored review of their base run, 11 of those exceed 50 changed lines, and 2 were
+  used (61.0 and 157.3 minutes), so the strict reading is nearly empty on the
+  script's own counters. The finding is therefore robust to how a repair is
   identified: what is scarce is not the definition but the composed-repair node
   itself.</p>
 
@@ -61,7 +63,7 @@
   <code>srw-estimated-cost-claims-are-checkable</code> (9 lines, 32.2 min),
   <code>llac-worker-slots-withhold-a-zero-ratio</code> (26 lines, 36.8 min),
   <code>cco-first-moment-test-stubs</code> (9 lines, 103.5 min — the median),
-  <code>srw-retire-raw-lists-then-applies-a-frozen-manifest</code> (58.7 h, the
+  <code>srw-retire-raw-lists-then-applies-a-frozen-manifest</code> (59.7 h, the
   slow tail). All are in the plan sections their reviews read.</p>
 
   <h3 id="a-small-change-is-a-small-node-s6-method">Method and artifacts</h3>
