@@ -48,6 +48,19 @@
   <code>58 passed in 37.94s</code> at <code>bf5ff985a74a</code>. The importer
   population adds no id over <code>4bd2beb1dc</code>: 20 failed, 1303 passed, 2
   skipped in 204.08s at the head against 20 failed, 1300 passed, 2 skipped in
-  203.09s at the base, on <code>98dci4-clu-3144</code> with 18 GB free in its
-  temporary space, which each log records beside its own figures.</p>
+  203.09s at the base, on <code>98dci4-clu-3144</code>, where the importer logs
+  record 19 GB free before the base arm and 17 GB before the head arm, and the
+  two suite arms record 18 GB and 17 GB; each log states its own figure beside
+  its results.</p>
+
+  <p><strong>One removal loop.</strong> The base-tree sweep and the arm-tree
+  sweep had each written the same loop — walk the scratch root by name prefix,
+  keep any tree a live process holds, size it, remove it, print it — and a
+  third helper wrapped one of them without a caller. They now share
+  <code>_sweep_unheld_trees</code>, which takes the directory, the prefix and
+  an optional age bound, so the rule that decides a removal exists once and the
+  unused helper is gone. A test asserts each of the three places a job script
+  carries the sweep in — the measurement job, the per-arm script and the
+  delayed sweep — because the functions were tested but no test read the
+  scripts they are inserted into.</p>
 </section>
