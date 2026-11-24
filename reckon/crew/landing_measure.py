@@ -2599,6 +2599,76 @@ def measures_on_partition(config: Mapping[str, Any] | None) -> bool:
 BASE_TREE_PREFIX = "landing-base-"
 
 
+def _sweep_unheld_trees(
+    directory: Path,
+    prefix: str,
+    *,
+    label: str,
+    limit_seconds: float | None = None,
+    now: float | None = None,
+) -> list[dict[str, Any]]:
+    """Remove the trees under ``directory`` named with ``prefix`` that nothing holds.
+
+    This is the one loop both sweeps run, so the rule that decides a removal
+    exists once: a tree a live process holds is kept, and a tree is only
+    considered removable once it carries the caller's prefix. A caller that
+    names a ``limit_seconds`` also requires the tree's last activity to be
+    older than it; every tree this sweep family deletes is read from the
+    process table the orphan sweep reads, so a concurrent job's tree is never
+    touched.
+
+    Each removal is printed to stderr with the caller's label, the tree's path,
+    its bytes and, when the caller bounded it, its age, so a job log carries the
+    account even when the return value is discarded.
+    """
+    from reckon.crew.dispatch import tree_size_bytes
+    from reckon.crew.gc import _scratch_process_holders
+
+    try:
+        candidates = sorted(
+            child
+            for child in directory.iterdir()
+            if child.is_dir()
+            and not child.is_symlink()
+            and child.name.startswith(prefix)
+        )
+    except OSError:
+        return []
+    if not candidates:
+        return []
+
+    holders = _scratch_process_holders(directory)
+    stamp = time.time() if now is None else float(now)
+    removed: list[dict[str, Any]] = []
+    for child in candidates:
+        if holders.get(child.name):
+            continue
+        age: int | None = None
+        if limit_seconds is not None:
+            try:
+                seconds = stamp - child.stat().st_mtime
+            except OSError:
+                continue
+            if seconds < limit_seconds:
+                continue
+            age = int(seconds)
+        try:
+            size = tree_size_bytes(child)
+        except OSError:
+            size = 0
+        shutil_rmtree(child)
+        if child.exists():
+            continue
+        removed.append({"path": str(child), "bytes": size, "age_seconds": age})
+        aged = "" if age is None else f", {age}s old"
+        print(
+            f"{label}: removed {child} ({size} bytes{aged})",
+            file=sys.stderr,
+            flush=True,
+        )
+    return removed
+
+
 def sweep_abandoned_base_trees(root: Path | None = None) -> list[dict[str, Any]]:
     """Remove a measure's trees that no live process holds, and report each one.
 
@@ -2615,44 +2685,15 @@ def sweep_abandoned_base_trees(root: Path | None = None) -> list[dict[str, Any]]
     removed. Every removal is printed to stderr with the tree's path and bytes
     so a reader can account for the space the pass reclaimed.
     """
-    from reckon.crew.dispatch import tree_size_bytes
-
     scratch_root = worker_scratch_root() if root is None else Path(root)
     if not scratch_root.is_dir():
         return []
-    candidates = sorted(
-        child
-        for child in scratch_root.iterdir()
-        if child.name.startswith(BASE_TREE_PREFIX)
-    )
-    if not candidates:
-        return []
-    # Imported here rather than at module load: the sweep shares the process
-    # table reader the orphan sweep uses, and gc reaches back into other crew
-    # modules that import this one.
-    from reckon.crew.gc import _scratch_process_holders
-
-    holders = _scratch_process_holders(scratch_root)
-    removed: list[dict[str, Any]] = []
-    for child in candidates:
-        if child.is_symlink() or not child.is_dir():
-            continue
-        if holders.get(child.name):
-            continue
-        try:
-            size = tree_size_bytes(child)
-        except OSError:
-            size = 0
-        shutil_rmtree(child)
-        if child.exists():
-            continue
-        removed.append({"path": str(child), "bytes": size})
-        print(
-            f"landing-base sweep: removed {child} ({size} bytes)",
-            file=sys.stderr,
-            flush=True,
+    return [
+        {"path": record["path"], "bytes": record["bytes"]}
+        for record in _sweep_unheld_trees(
+            scratch_root, BASE_TREE_PREFIX, label="landing-base sweep"
         )
-    return removed
+    ]
 
 
 #: The infix every landing tree carries under the node's own tmp. A partitioned
@@ -2723,75 +2764,22 @@ def sweep_stale_arm_trees(
     directory = Path(root) if root is not None else arm_tree_root()
     if not directory.is_dir():
         return []
-    prefix = arm_tree_prefix(user)
-    stamp = time.time() if now is None else float(now)
     node_name = node or local_node_name()
-
-    try:
-        candidates = [
-            child
-            for child in sorted(directory.iterdir())
-            if child.is_dir()
-            and not child.is_symlink()
-            and child.name.startswith(prefix)
-        ]
-    except OSError:
-        return []
-    if not candidates:
-        return []
-
-    # Imported here rather than at module load: the sweep shares the process
-    # table reader the orphan sweep uses, and gc reaches back into crew modules
-    # that import this one.
-    from reckon.crew.dispatch import tree_size_bytes
-    from reckon.crew.gc import _scratch_process_holders
-
-    holders = _scratch_process_holders(directory)
-    removed: list[dict[str, Any]] = []
-    for child in candidates:
-        if holders.get(child.name):
-            continue
-        try:
-            age = stamp - child.stat().st_mtime
-        except OSError:
-            continue
-        if age < limit_seconds:
-            continue
-        try:
-            size = tree_size_bytes(child)
-        except OSError:
-            size = 0
-        shutil.rmtree(child, ignore_errors=True)
-        if child.exists():
-            continue
-        record = {
+    return [
+        {
             "node": node_name,
-            "path": str(child),
-            "bytes": size,
-            "age_seconds": int(age),
+            "path": record["path"],
+            "bytes": record["bytes"],
+            "age_seconds": record["age_seconds"],
         }
-        removed.append(record)
-        print(
-            f"landing-arm sweep on {node_name}: removed {child} "
-            f"({size} bytes, {int(age)}s old)",
-            file=sys.stderr,
-            flush=True,
+        for record in _sweep_unheld_trees(
+            directory,
+            arm_tree_prefix(user),
+            label=f"landing-arm sweep on {node_name}",
+            limit_seconds=limit_seconds,
+            now=now,
         )
-    return removed
-
-
-def sweep_this_node_arm_trees(
-    partition: str, config: Mapping[str, Any] | None = None
-) -> list[dict[str, Any]]:
-    """Sweep the arm trees a previous job left on the node this runs on.
-
-    An unbounded partition has no age after which a tree cannot belong to a
-    live job, so it licenses no removal and the sweep does nothing for it.
-    """
-    limit = partition_max_seconds(partition, config)
-    if limit is None:
-        return []
-    return sweep_stale_arm_trees(limit_seconds=limit, node=local_node_name())
+    ]
 
 
 def sweep_arm_trees_entry(limit: str, node: str) -> None:

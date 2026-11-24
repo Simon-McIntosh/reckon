@@ -18,6 +18,7 @@ here is built from the script the measurement actually submits.
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -230,3 +231,125 @@ def test_a_project_that_declares_nothing_unpacks_the_whole_revision(
     tree = _unpack(line, tmp_path / "unpacked")
     assert (tree / FIGURE).exists()
     assert (tree / "tests" / "test_subject.py").exists()
+
+
+BOUNDED = {
+    "landing": {
+        "measure_partition": "all_debug",
+        "partition_max_seconds": {"all_debug": "1h", "rigel": "1h"},
+    }
+}
+
+
+def test_the_arm_script_sweeps_its_node_before_it_unpacks(
+    project, tmp_path, monkeypatch
+):
+    """A job removes the tree an earlier job left on its node before it builds its own."""
+    scheduled = _scheduler(
+        monkeypatch,
+        [(GREEN, 0, JOB + "\n", ""), (GREEN, 0, JOB + "\n", "")],
+    )
+    _measure(project, tmp_path, BOUNDED)
+
+    script = scheduled["scripts"][0]
+    sweep = script.find("sweep_arm_trees_entry")
+    unpack = script.find('mkdir "$scratch/tree"')
+    assert sweep != -1, script
+    assert -1 < sweep < unpack, script
+
+
+def test_the_measurement_job_sweeps_its_node_before_it_runs(
+    project, tmp_path, monkeypatch
+):
+    """The script that drives a whole measurement sweeps before it reads the request."""
+    repo, base, head = project
+    request_path = tmp_path / "request" / "request.json"
+    request_path.parent.mkdir()
+    request_path.write_text(
+        json.dumps(
+            {
+                "pointer": {"repo": str(repo), "suite_command": COMMAND},
+                "head": head,
+                "primary": base,
+            }
+        ),
+        encoding="utf-8",
+    )
+    captured: dict[str, Any] = {}
+
+    def run(argv, **options):
+        captured["argv"] = argv
+        return subprocess.CompletedProcess(argv, 0, JOB + "\n", "")
+
+    monkeypatch.setattr(landing_measure, "_SCHEDULER_RUN", run)
+
+    submitted = landing_measure.submit_measurement(
+        request_path, config=BOUNDED, bound=600
+    )
+
+    assert submitted["job_id"] == JOB
+    argv = captured["argv"]
+    wrap = argv[argv.index("--wrap") + 1]
+    sweep = wrap.find("sweep_arm_trees_entry")
+    assert sweep != -1, wrap
+    assert -1 < sweep < wrap.find("run_measurement_request"), wrap
+
+
+def test_a_delayed_sweep_is_sent_to_the_arms_node(tmp_path):
+    """An arm that left a tree and named its node gets a sweep there once the limit passes."""
+    seen: dict[str, Any] = {}
+
+    def runner(argv, **options):
+        seen["argv"] = argv
+        return subprocess.CompletedProcess(argv, 0, JOB + "\n", "")
+
+    log_path = tmp_path / "landing-measure" / "base.log"
+    log_path.parent.mkdir(parents=True)
+    named = landing_measure._submit_delayed_sweep(
+        NODE,
+        limit_seconds=3600.0,
+        partition="all_debug",
+        source=Path("/home/example/reckon"),
+        log_path=log_path,
+        runner=runner,
+        env={},
+    )
+
+    assert named == JOB
+    argv = seen["argv"]
+    assert f"--nodelist={NODE}" in argv
+    assert "--begin=now+60" in argv
+    assert argv[argv.index("--wrap") + 1] == landing_measure.arm_sweep_command(
+        3600.0, Path("/home/example/reckon")
+    )
+    assert f"arm sweep on {NODE} scheduled as job {JOB}" in log_path.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_both_sweeps_run_the_one_removal_loop(tmp_path, monkeypatch):
+    """The abandoned-tree sweep and the stale-arm sweep differ only in what they are given."""
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    node_root = tmp_path / "node"
+    node_root.mkdir()
+    calls: list[tuple[Path, str, dict[str, Any]]] = []
+
+    def shared(directory, prefix, **options):
+        calls.append((Path(directory), prefix, options))
+        return []
+
+    monkeypatch.setattr(landing_measure, "_sweep_unheld_trees", shared)
+
+    landing_measure.sweep_abandoned_base_trees(scratch)
+    landing_measure.sweep_stale_arm_trees(
+        node_root, limit_seconds=60.0, node=NODE, now=1.0
+    )
+
+    assert [call[1] for call in calls] == [
+        landing_measure.BASE_TREE_PREFIX,
+        landing_measure.arm_tree_prefix(),
+    ]
+    assert calls[0][2].get("limit_seconds") is None
+    assert calls[1][2]["limit_seconds"] == 60.0
+    assert not hasattr(landing_measure, "sweep_this_node_arm_trees")
