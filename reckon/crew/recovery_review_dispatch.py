@@ -3123,7 +3123,12 @@ def _standing_review_report(
         return {
             "run_id": run_id,
             "dispatched": False,
-            "reason": "a review is already in flight as a live run",
+            "refused": True,
+            "reason": (
+                f"a review of run {run_id!r} is already in flight as the live "
+                f"run {in_flight!r}, so this dispatch was refused and the head "
+                f"receives one review"
+            ),
             "review_run_id": in_flight,
         }
     # The standing claim is stranded: it never spawned a worker, so nothing is
@@ -3421,7 +3426,12 @@ def _dispatch_figure_review_for_run(
         return {
             "run_id": run_id,
             "dispatched": False,
-            "reason": "a figure review is already in flight for this run and head",
+            "refused": True,
+            "reason": (
+                f"a figure review of run {run_id!r} is already in flight as the "
+                f"live run {in_flight!r}, so this dispatch was refused and the "
+                f"head receives one review"
+            ),
             "review_run_id": in_flight,
         }
     return _dispatch_composed_review(

@@ -118,11 +118,16 @@ def test_the_reflex_releases_a_stranded_review_and_composes_again(
     # The composed review is refused where it would dispatch from a fixture
     # home; what this test measures is that the refusal is reached at all,
     # because the standing stranded claim no longer returns in flight.
-    monkeypatch.setattr(recovery_review_dispatch, "carry_review_forward", lambda *a, **k: None)
+    monkeypatch.setattr(
+        recovery_review_dispatch, "carry_review_forward", lambda *a, **k: None
+    )
 
     report = recovery.dispatch_review_for_run(runs.read_pointer(SOURCE_RUN))
 
-    assert report["reason"] != "a review is already in flight as a live run"
+    # The released claim is not the reason this dispatch was refused: whatever
+    # it answered with, it did not name the review whose claim was just given
+    # back.
+    assert report.get("review_run_id") != review
     assert not runs.pointer_path(review).exists()
     assert recovery._review_in_flight(runs.read_pointer(SOURCE_RUN)) == ""
     marker = json.loads(
@@ -140,11 +145,11 @@ def test_the_reflex_leaves_a_young_review_in_flight(crew_home: Path) -> None:
 
     report = recovery.dispatch_review_for_run(runs.read_pointer(SOURCE_RUN))
 
-    assert report == {
-        "run_id": SOURCE_RUN,
-        "dispatched": False,
-        "reason": "a review is already in flight as a live run",
-        "review_run_id": review,
-    }
+    assert report["run_id"] == SOURCE_RUN
+    assert report["dispatched"] is False
+    assert report["review_run_id"] == review
+    # The refusal names the review that stands, so a coordinator holding it can
+    # read the review rather than guess which one won.
+    assert review in report["reason"]
     assert runs.pointer_path(review).exists()
     assert recovery._review_in_flight(runs.read_pointer(SOURCE_RUN)) == review
