@@ -41,12 +41,20 @@
   before the archive step and the command header after it, so main's header
   parse and sweep both read it while a setup failure is still told from a suite
   that exited non-zero. Every arm below runs from a node-local archive of its
-  own revision on <code>all_debug</code>. The merged head
-  <code>99cf9f0195</code> passes <code>61 passed in 40.04s</code> on this node's
-  suite arm and <code>25 passed in 5.94s</code> on the focused arm covering the
-  sweep and the header cases, against <code>58 passed in 39.77s</code> at
-  <code>bf5ff985a74a</code>. The 123-file importer population fails 20 ids at
-  the head and 20 at <code>2f23b05ef2</code>: 20 failed, 1299 passed, 2 skipped
-  in 263.61s at the head against 20 failed, 1296 passed, 2 skipped in 213.68s at
-  the base, with no id added.</p>
+  own revision on <code>all_debug</code>, one tree on the node at a time. The
+  merged head <code>929954a504</code> passes <code>61 passed in 38.00s</code> on
+  this node's suite arm and <code>25 passed in 7.43s</code> on the focused arm
+  covering the sweep and the header cases, against
+  <code>58 passed in 37.94s</code> at <code>bf5ff985a74a</code>. The importer
+  population adds no id over <code>4bd2beb1dc</code>: 20 failed, 1303 passed, 2
+  skipped in 204.08s at the head against 20 failed, 1300 passed, 2 skipped in
+  203.09s at the base, on a node whose temporary space held 18 GB free. An
+  earlier pass of the same pair ran on a node with 70 MB free and died in its
+  own scratch: its base arm carried ENOSPC setup errors the head arm did not,
+  and <code>test_the_real_crew_home_is_untouched</code> moved between the two
+  arms. That id compares two listings of the real crew home, and its failure
+  named another session's live pointer appearing and leaving in the interval
+  while its own records went to a temporary home; it passes at both revisions
+  on the clean node, and the head-only code it reaches is an inert flight
+  validator.</p>
 </section>
