@@ -35,10 +35,10 @@
     tests/test_a_run_changes_any_file_in_its_repository.py
     tests/test_staged_write_inventory.py
     tests/test_every_shared_home_lock_holds_across_nodes.py</code> reports
-    <strong>83 passed in 55.78s</strong> at the repair head
-    <code>7c6cdc54ba</code>, and <strong>75 passed in 53.75s</strong> at the base
-    <code>78972b6f60</code> over the three files that exist there — zero
-    failures in either arm, on <code>rigel</code>. The scoped gate over the
+    <strong>83 passed in 44.14s</strong> at the repair head
+    <code>d74d1a193a</code>, and <strong>75 passed in 47.20s</strong> at the
+    base <code>78972b6f60</code> over the three files that exist there — zero
+    failures in either arm, on <code>all_debug</code>. The scoped gate over the
     change's own test files reported <strong>63 passed in 42.27s</strong> at
     <code>a1a877517d</code>.
     The negative control runs the same new test against a scratch tree extracted
@@ -49,19 +49,17 @@
     the change is a rule over path classes and its evidence is the test arms.
   </p>
   <p id="arcaf-no-fence-inside-the-repository-population">
-    The population of test files that import the changed modules — 74 files at
-    the base revision — was run on <code>all_debug</code> at both revisions. At
-    head it reports <code>17 failed, 938 passed, 2 warnings in 1123.11s
-    (0:18:43)</code>; at the base revision
-    <code>17 failed, 906 passed, 1 warning, 27 errors in 1120.65s (0:18:40)</code>.
-    The base arm's setup errors are its own fixture failure, raised because the
-    two arms shared a pytest basetemp, so the counts are compared by failing
-    test id rather than by total: every one of the head arm's 17 failures also
-    fails at the base revision, and the two ids that arm did not list were run
-    as their own files against the base tree and fail identically — <code>2
-    failed, 5 passed in 6.94s</code> at head for those two files against
-    <code>3 failed, 4 passed in 308.31s (0:05:08)</code> at base, whose third
-    failure passes at head. No failure is added by making the write-time audit
-    judge path class instead of declared path.
+    The population of test files that import the changed modules was run on
+    <code>all_debug</code> at both revisions, each from a node-local archive of
+    its own tree. At head — 75 files — it reports <code>18 failed, 939 passed,
+    1 warning in 1221.50s (0:20:21)</code>; at the base revision — the 74 files
+    that exist there — <code>18 failed, 931 passed, 1 warning in 1224.34s
+    (0:20:24)</code>. The counts are compared by failing test id rather than by
+    total: the two arms report the same 18 ids, so the change adds no failure.
+    A resumed run whose earlier attempt recorded an unavailable worktree keeps
+    its refusal when a current violation exists, and the case now names a plan
+    document — an exclusive artifact the audit still refuses by kind — because
+    an in-repository module no longer blocks; it passes at head, and its
+    expectation at base was the older rule that refused every undeclared path.
   </p>
 </section>
