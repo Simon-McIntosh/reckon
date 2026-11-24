@@ -1,7 +1,6 @@
 # ruff: noqa: I001, UP035
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import importlib
 import json
@@ -4437,7 +4436,7 @@ def _dispatch_composed_review(
 # time no longer name a process, so a later dispatch moves that claim aside and
 # takes the head rather than leaving a killed dispatcher fencing it for ever.
 
-REVIEW_HEAD_CLAIM_DIRECTORY = "review-head-claims"
+REVIEW_CLAIM_LABEL_PREFIX = "review"
 
 # How long a refused dispatch waits for the holder to publish the review run it
 # launched, so the refusal can name it. The holder writes its record at the
@@ -4446,66 +4445,25 @@ REVIEW_HEAD_CLAIM_DIRECTORY = "review-head-claims"
 _REVIEW_CLAIM_READS = 100
 _REVIEW_CLAIM_INTERVAL_SECONDS = 0.02
 
-# How many times a refused dispatch re-reads the holder's record before naming
-# it without a review run id.
-_REVIEW_CLAIM_RECORD_ATTEMPTS = 20
-
-# A claim record naming no holder is left alone for this long before a later
-# dispatch may reclaim it: a dispatcher killed between the exclusive create and
-# its record write leaves an empty file with no pid to interrogate.
-_REVIEW_CLAIM_EMPTY_RECORD_STALE_SECONDS = 5.0
-
-# How many times a dispatch re-runs the reclaim-or-refuse decision before it
-# gives up, so a storm of reclaimers cannot spin.
-_REVIEW_CLAIM_ATTEMPTS = 8
-
 
 def _review_head_claim_path(project: str, run_id: str, head: str, rubric: str) -> Path:
-    """The file whose exclusive creation gates one review of one head."""
+    """The file whose exclusive creation gates one review of one head.
+
+    The claim sits in the node-dispatch claim directory under a prefix of its
+    own, so one sweep of that directory covers a review claim left by a dead
+    dispatcher exactly as it covers a node claim left by one.
+    """
+    from reckon.crew.dispatch_claims import NODE_DISPATCH_CLAIM_DIRECTORY
+
     kind = rubric or "text"
     identity = f"{project}\x00{run_id}\x00{head}\x00{kind}"
     digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:16]
-    label = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{run_id}-{kind}").strip("-")[:64]
+    label = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{run_id}-{kind}").strip("-")[:52]
     return (
-        crew_home() / REVIEW_HEAD_CLAIM_DIRECTORY / f"{label or 'review'}-{digest}.json"
+        crew_home()
+        / NODE_DISPATCH_CLAIM_DIRECTORY
+        / f"{REVIEW_CLAIM_LABEL_PREFIX}-{label or 'head'}-{digest}.json"
     )
-
-
-def _read_review_head_claim(path: Path) -> Mapping[str, Any]:
-    """Read a holder's record, waiting briefly for its write to land."""
-    for attempt in range(_REVIEW_CLAIM_RECORD_ATTEMPTS):
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8") or "{}")
-        except (OSError, ValueError):
-            payload = {}
-        if isinstance(payload, dict) and payload.get("run_id"):
-            return payload
-        if attempt + 1 < _REVIEW_CLAIM_RECORD_ATTEMPTS:
-            time.sleep(_REVIEW_CLAIM_INTERVAL_SECONDS)
-    return {}
-
-
-def _empty_review_claim_is_stale(path: Path, holder: Mapping[str, Any]) -> bool:
-    """Whether a claim record naming no holder is old enough to reclaim."""
-    if holder:
-        return False
-    try:
-        age = time.time() - path.stat().st_mtime
-    except OSError:
-        return False
-    return age >= _REVIEW_CLAIM_EMPTY_RECORD_STALE_SECONDS
-
-
-def _reclaim_stale_review_claim(path: Path, holder: Mapping[str, Any]) -> str:
-    """Move a dead holder's claim aside so a newcomer can take it.
-
-    The rename is atomic, so of two reclaimers only one moves the file and the
-    other finds nothing, then races the exclusive create that only one wins.
-    """
-    stale = path.with_name(f"{path.name}.reclaimed-{holder.get('pid') or 'unknown'}")
-    with contextlib.suppress(FileNotFoundError):
-        os.rename(path, stale)
-    return str(stale)
 
 
 def _review_still_running(review_run_id: str) -> bool:
@@ -4583,8 +4541,10 @@ def _await_named_winner(
     wait is bounded because a refusal that named only the holder's pid would
     leave a coordinator unable to tell which review won.
     """
+    from reckon.crew.dispatch_claims import _read_node_dispatch_claim
+
     for _attempt in range(_REVIEW_CLAIM_READS):
-        named = str(_read_review_head_claim(claim_path).get("review_run_id") or "")
+        named = str(_read_node_dispatch_claim(claim_path).get("review_run_id") or "")
         if named:
             return _review_head_claim_refusal(
                 record,
@@ -4634,12 +4594,14 @@ class _ReviewHeadClaim:
             "review_run_id": review_run_id,
             "status": str(report.get("status") or "dispatched"),
         }
-        staged = self.path.with_name(f"{self.path.name}.next")
+        from reckon._store import write_json_atomically
+
         try:
-            staged.write_text(json.dumps(updated), encoding="utf-8")
-            os.replace(staged, self.path)
+            write_json_atomically(self.path, updated, mode=0o644)
         except OSError:
-            staged.unlink(missing_ok=True)
+            # A refusal that cannot name the review still names its holder, so a
+            # failed note degrades the refusal rather than the claim.
+            return
 
     def release(self) -> None:
         """Give the head up, so a later dispatch may review it."""
@@ -4663,7 +4625,14 @@ def _take_review_head_claim(
     if not run_id or not project:
         # Nothing to key a claim on: the rest of the dispatch answers why.
         return None, None
-    from reckon.crew.dispatch_claims import _process_start_time, _claim_holder_is_alive
+    from reckon.crew.dispatch_claims import (
+        _NODE_CLAIM_ATTEMPTS,
+        _claim_holder_is_alive,
+        _empty_claim_is_stale,
+        _process_start_time,
+        _read_node_dispatch_claim,
+        _reclaim_stale_node_dispatch_claim,
+    )
 
     path = _review_head_claim_path(project, run_id, head, rubric)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -4677,12 +4646,12 @@ def _take_review_head_claim(
         "process_start_time": _process_start_time(os.getpid()),
         "created_at": _utc_now(),
     }
-    for _attempt in range(_REVIEW_CLAIM_ATTEMPTS):
+    for _attempt in range(_NODE_CLAIM_ATTEMPTS):
         try:
             descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
         except FileExistsError:
-            holder = _read_review_head_claim(path)
-            if _claim_holder_is_alive(holder) and not _empty_review_claim_is_stale(
+            holder = _read_node_dispatch_claim(path)
+            if _claim_holder_is_alive(holder) and not _empty_claim_is_stale(
                 path, holder
             ):
                 return None, _await_named_winner(
@@ -4692,9 +4661,9 @@ def _take_review_head_claim(
             # read and the move; moving that claim aside would leave two owners,
             # so this dispatch re-reads rather than displacing a claim it did
             # not judge stale.
-            if _read_review_head_claim(path) != holder:
+            if _read_node_dispatch_claim(path) != holder:
                 continue
-            _reclaim_stale_review_claim(path, holder)
+            _reclaim_stale_node_dispatch_claim(path, holder)
             continue
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
