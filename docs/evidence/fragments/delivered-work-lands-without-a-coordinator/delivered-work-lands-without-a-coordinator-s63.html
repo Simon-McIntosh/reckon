@@ -34,4 +34,19 @@
   <code>bf5ff985a74a</code> the run reads <code>2 failed, 1 passed in 0.54s</code>,
   <code>EXIT=1</code>: the second case fails reading <em>the base arm did not
   run</em>, and the first fails on the undeclared config key.</p>
+
+  <p><strong>The merge with main.</strong> Main had meanwhile given the arm one
+  header naming the revision, the node and the tree, and a sweep that clears a
+  tree its job left behind. This branch prints that same three-line header
+  before the archive step and the command header after it, so main's header
+  parse and sweep both read it while a setup failure is still told from a suite
+  that exited non-zero. Every arm below runs from a node-local archive of its
+  own revision on <code>all_debug</code>. The merged head
+  <code>99cf9f0195</code> passes <code>61 passed in 40.04s</code> on this node's
+  suite arm and <code>25 passed in 5.94s</code> on the focused arm covering the
+  sweep and the header cases, against <code>58 passed in 39.77s</code> at
+  <code>bf5ff985a74a</code>. The 123-file importer population fails 20 ids at
+  the head and 20 at <code>2f23b05ef2</code>: 20 failed, 1299 passed, 2 skipped
+  in 263.61s at the head against 20 failed, 1296 passed, 2 skipped in 213.68s at
+  the base, with no id added.</p>
 </section>
