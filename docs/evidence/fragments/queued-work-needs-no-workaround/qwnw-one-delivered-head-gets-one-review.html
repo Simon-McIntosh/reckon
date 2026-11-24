@@ -145,12 +145,16 @@
   private temporary-and-rename in place of the shared writer makes
   <code>tests/test_staged_write_inventory.py</code> fail on
   <code>('reckon/crew/recovery_review_dispatch.py', '_ReviewHeadClaim.note')</code>,
-  the extra staged write the census could not account for. And a launcher that
-  creates a second run directory without publishing a pointer and without
-  reporting the launch passes the assertion this run replaced
-  (<code>_review_pointers() == [winner]</code>) and fails the one it now makes:
-  the recorded variant's eight-at-once case passes, the counting variant's
-  fails on the run-directory count. Both controls are logged beside the arms.</p>
+  the extra staged write the census could not account for; the runner reports
+  <code>1 failed, 50 passed in 17.37s</code>. And a launcher that creates a
+  second run directory without publishing a pointer and without reporting the
+  launch passes the assertion this run replaced —
+  <code>_review_pointers() == [winner]</code> gives
+  <code>2 failed, 1 passed in 8.71s</code> with the eight-at-once case green —
+  while the counting assertion fails it on the run-directory count,
+  <code>3 failed in 6.56s</code>. The first is logged beside the arms; the two
+  assertion variants were run from copies of the test placed in the repository
+  so that the file resolves its own root, and were removed afterwards.</p>
 
   <h3 id="qwnw-one-delivered-head-gets-one-review-outside">Outside scope</h3>
 
