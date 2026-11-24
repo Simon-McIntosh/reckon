@@ -69,6 +69,17 @@
   review's own in-flight refusal. The endpoint is that every refusal names the
   review that won, whichever check refuses it.</p>
 
+  <p>Naming the winner is all those answers do. A review that is running is
+  awaited, not refused, and the lander reads a dispatch's answer to decide
+  which of the two a delivered run is in. Marking the in-flight answers as
+  refusals made the lander record a refused landing attempt for a run whose
+  review was running normally, and the obligations view turned that record into
+  a duty telling a coordinator to repair a healthy review. The in-flight
+  answers now carry the winner's id and nothing else, and a test drives the
+  lander's own review-wait reader over a delivered run whose review is live and
+  requires the awaiting status. Reinstating the marker in either answer fails
+  that test.</p>
+
   <p>That path is narrow enough to escape a single run of the eight-at-once
   case: most of the seven refusals reach the claim, and the one that matters
   reaches the older reading only when the winner has already published its
@@ -127,6 +138,12 @@
       <tr><td>the node's three cases, one run</td>
         <td><code>aaa12aa153</code>, working tree</td>
         <td><code>3 passed in 7.26s</code>, <code>EXIT=0</code></td></tr>
+      <tr><td>the fence's after arm (four files)</td>
+        <td><code>78c809b0ef</code>, working tree</td>
+        <td><code>66 passed in 43.00s</code>, <code>EXIT=0</code></td></tr>
+      <tr><td>the fence's base arm (three files)</td>
+        <td><code>6223efd28c</code>, modules read from that revision</td>
+        <td><code>63 passed in 48.44s</code>, <code>EXIT=0</code></td></tr>
       <tr><td>the fence's head arm (three files)</td>
         <td><code>077c29178e</code>, working tree</td>
         <td><code>61 passed in 48.01s</code>, <code>EXIT=0</code></td></tr>
@@ -190,6 +207,14 @@
   <code>3 failed in 6.56s</code>. The first is logged beside the arms; the two
   assertion variants were run from copies of the test placed in the repository
   so that the file resolves its own root, and were removed afterwards.</p>
+
+  <p>Restoring the refusal marker to the in-flight answers — the state the
+  winner-naming change first shipped with — makes the lander test fail on
+  <code>assert 'review-refused' == 'awaiting-review'</code>: <code>1 failed in
+  1.06s</code>, <code>EXIT=1</code>. The marker was put back by hand on the
+  committed code, the test run, and the code restored, so the control measures
+  the marker and nothing else; the worktree is clean at
+  <code>78c809b0ef</code>.</p>
 
   <h3 id="qwnw-one-delivered-head-gets-one-review-outside">Outside scope</h3>
 
