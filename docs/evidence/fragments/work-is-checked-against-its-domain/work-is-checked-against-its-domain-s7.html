@@ -77,9 +77,15 @@ disposition. The production <code>review_dispatch_refusal</code> refuses the dis
 <p id="work-is-checked-against-its-domain-s7-c-refusal"><code>run &#x27;r-20261019T183530569305-fdu-commutation-circuit&#x27; cannot be reviewed: its newest review carries 1 blocking finding(s) with no disposition, so a review dispatched now would repeat them: docs/evidence/fragments/coil-circuit-playback-figures/fdu-commutation-circuit.html:64 — dispose it with `reckon crew dispose --project power_convertor --run r-20261019T183530569305-fdu-commutation-circuit --review r-20261019T230558980003-review-of-fdu-commutation-circuit-eaac126e7cf8 --finding 0 --kind folded --node &#x27;&lt;the node the finding went into&gt;&#x27;` or `reckon crew dispose --project power_convertor --run r-20261019T183530569305-fdu-commutation-circuit --review r-20261019T230558980003-review-of-fdu-commutation-circuit-eaac126e7cf8 --finding 0 --kind exempted --reason &#x27;&lt;why this finding is not being acted on&gt;&#x27;`</code></p>
 <p id="work-is-checked-against-its-domain-s7-c-lift">With <code>--kind exempted</code> and the replay's reason
 recorded, the same call returns no refusal: the finding carries a disposition, and the dispatch is no longer
-refused. The refusal and the lift are both the production paths, exercised on a scratch-mounted copy of the real
-run row with its real review records; the disposition itself landed on the record
-(<code>finding_dispositions["0"] = {"kind": "exempted", "reason": "…", "recorded_at": "…"}</code>).</p>
+refused. The retained report states exactly what the replay could and could not show:
+<code>refused_before: true</code> with the undisposed finding set <code>[0]</code>, then
+<code>lifted_after: true</code>. The post-disposition call returned <code>None</code> — the refusal's own
+no-refusal result — so the report records it as <code>after: null</code>, not as a payload. The disposition file
+itself was written: <code>finding_dispositions["0"]</code> carries the kind, reason and timestamp, read back from
+the file on disk. Its commit step raised <code>LedgerError: … is not in a git checkout</code>, because the scratch
+store is not a git checkout; the reader merges the written file, which is why the post-disposition call sees it, and
+the real store commits it. So the replay evidences the refusal and the replay's own lift reading, not the commit
+path — as the miss note below also records.</p>
 
 <h3 id="work-is-checked-against-its-domain-s7-misses">Misses and limits, recorded</h3>
 <ul id="work-is-checked-against-its-domain-s7-misses-list">
@@ -271,9 +277,15 @@ if __name__ == &quot;__main__&quot;:
     sys.exit(main())</code></pre>
 
 <h3 id="work-is-checked-against-its-domain-s7-gate">Gate</h3>
-<p id="work-is-checked-against-its-domain-s7-gate-note">At revision <code>dd5c5fc9349620904214185378761f4937fe7db6</code>,
-<code>tests/test_a_review_answers_the_domain_checks.py</code> — the mechanism this replay exercises — reports
-<strong>13 passed in 1.14s</strong>, EXIT=0 (<code>gate-domain-checks.log</code>).</p>
+<p id="work-is-checked-against-its-domain-s7-gate-note"><code>tests/test_a_review_answers_the_domain_checks.py</code>
+is the mechanism this replay exercises. The baseline arm at revision
+<code>bf5ff985a74aa4a5e3634a1423d646553740edaf</code> reports <strong>13 passed in 0.88s</strong>, EXIT=0
+(<code>gate-base-bf5ff985.log</code>). The head arm at revision
+<code>da4b78563a7be45c4bb6c62def1724bc598241ed</code> reports <strong>13 passed in 1.67s</strong>, EXIT=0
+(<code>gate-after-da4b7856.log</code>). The earlier focused run at revision
+<code>dd5c5fc9349620904214185378761f4937fe7db6</code> reports <strong>13 passed in 1.14s</strong>, EXIT=0
+(<code>gate-domain-checks.log</code>). The two arms differ in no path the suite reads: over
+<code>bf5ff985..da4b78563a</code> the only changed file is this evidence fragment.</p>
 
 <h3 id="work-is-checked-against-its-domain-s7-measure">Measure and artefacts</h3>
 <p id="work-is-checked-against-its-domain-s7-measure-note">No library path is changed by this node; the measure is
