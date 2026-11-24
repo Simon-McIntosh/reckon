@@ -281,11 +281,38 @@ if __name__ == &quot;__main__&quot;:
 is the mechanism this replay exercises. The baseline arm at revision
 <code>bf5ff985a74aa4a5e3634a1423d646553740edaf</code> reports <strong>13 passed in 0.88s</strong>, EXIT=0
 (<code>gate-base-bf5ff985.log</code>). The head arm at revision
-<code>da4b78563a7be45c4bb6c62def1724bc598241ed</code> reports <strong>13 passed in 1.67s</strong>, EXIT=0
-(<code>gate-after-da4b7856.log</code>). The earlier focused run at revision
+<code>816661a61479f9f5f1de046a47d1e9717e57f527</code> reports <strong>13 passed in 0.72s</strong>, EXIT=0
+(<code>gate-after-816661a6.log</code>). The earlier focused run at revision
 <code>dd5c5fc9349620904214185378761f4937fe7db6</code> reports <strong>13 passed in 1.14s</strong>, EXIT=0
 (<code>gate-domain-checks.log</code>). The two arms differ in no path the suite reads: over
 <code>bf5ff985..da4b78563a</code> the only changed file is this evidence fragment.</p>
+
+<h3 id="work-is-checked-against-its-domain-s7-guard">Guard</h3>
+<p id="work-is-checked-against-its-domain-s7-guard-note">The paragraph above is guarded by an assertion on the
+committed record, kept here so it is reproducible from the record rather than from this run's scratch. It reads
+the fragment at two revisions: the paragraph must carry the landing claim at <code>da4b78563a</code> and the
+report's own fields (<code>after: null</code>, <code>LedgerError</code>) at <code>816661a614</code>.</p>
+<pre id="work-is-checked-against-its-domain-s7-guard-body"><code>import subprocess
+
+PATH = &quot;docs/evidence/fragments/work-is-checked-against-its-domain/work-is-checked-against-its-domain-s7.html&quot;
+CLAIM = &quot;the disposition itself landed on the record&quot;
+PARENT = &quot;da4b78563a7be45c4bb6c62def1724bc598241ed&quot;
+REPAIRED = &quot;816661a61479f9f5f1de046a47d1e9717e57f527&quot;
+
+
+def at(revision):
+    return subprocess.run(
+        [&quot;git&quot;, &quot;show&quot;, revision + &quot;:&quot; + PATH], capture_output=True, text=True, check=True
+    ).stdout
+
+
+assert CLAIM in at(PARENT)
+assert CLAIM not in at(REPAIRED)
+assert &quot;after: null&quot; in at(REPAIRED) and &quot;LedgerError&quot; in at(REPAIRED)
+print(&quot;ok&quot;)</code></pre>
+<p id="work-is-checked-against-its-domain-s7-guard-limit">The guard is committed in this record but is not wired
+to promotion: a promotion-time test lives under <code>tests/</code>, outside this node's write grant, so a later
+edit can still reintroduce the overstatement unless that test is added.</p>
 
 <h3 id="work-is-checked-against-its-domain-s7-measure">Measure and artefacts</h3>
 <p id="work-is-checked-against-its-domain-s7-measure-note">No library path is changed by this node; the measure is
