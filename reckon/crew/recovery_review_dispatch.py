@@ -3123,11 +3123,12 @@ def _standing_review_report(
         return {
             "run_id": run_id,
             "dispatched": False,
-            "refused": True,
+            # An in-flight review is awaited, not refused: the lander reads a
+            # refusal off this report and would otherwise record a duty telling
+            # a coordinator to repair a review that is running normally.
             "reason": (
                 f"a review of run {run_id!r} is already in flight as the live "
-                f"run {in_flight!r}, so this dispatch was refused and the head "
-                f"receives one review"
+                f"run {in_flight!r}, so the head receives its one review"
             ),
             "review_run_id": in_flight,
         }
@@ -3426,11 +3427,9 @@ def _dispatch_figure_review_for_run(
         return {
             "run_id": run_id,
             "dispatched": False,
-            "refused": True,
             "reason": (
                 f"a figure review of run {run_id!r} is already in flight as the "
-                f"live run {in_flight!r}, so this dispatch was refused and the "
-                f"head receives one review"
+                f"live run {in_flight!r}, so the head receives its one review"
             ),
             "review_run_id": in_flight,
         }

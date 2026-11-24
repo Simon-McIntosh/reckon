@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from reckon.crew import recovery, recovery_review_dispatch, runs
+from reckon.crew import pending_landing, recovery, recovery_review_dispatch, runs
 
 PROJECT = "stranded-fixture"
 SESSION = "coordinator-fixture"
@@ -68,6 +68,7 @@ def _scoring_pointer(crew_home: Path, review_run_id: str) -> dict:
         "phase": "starting",
         "process_alive": False,
         "manifest_path": str(manifest),
+        "repo": str(Path(__file__).resolve().parents[1]),
         "node": {
             "id": "source-node",
             "plan": "fixture-plan",
@@ -153,3 +154,24 @@ def test_the_reflex_leaves_a_young_review_in_flight(crew_home: Path) -> None:
     assert review in report["reason"]
     assert runs.pointer_path(review).exists()
     assert recovery._review_in_flight(runs.read_pointer(SOURCE_RUN)) == review
+
+
+def test_a_review_in_flight_leaves_the_landing_awaiting_review(
+    crew_home: Path,
+) -> None:
+    """A review that is merely running is awaited, never reported as refused.
+
+    The lander reads a dispatch's refusal off the report it answered with. An
+    in-flight review answers that the head already has its review, which is the
+    awaiting case: recording it as a refusal tells a coordinator to repair a
+    review that is running normally.
+    """
+    review = "r-review-young"
+    _scoring_pointer(crew_home, review)
+    _review_pointer(review, started_at=_at(time.time() - 60))
+
+    wait = pending_landing._repair_review_wait(runs.read_pointer(SOURCE_RUN), "a" * 40)
+
+    assert wait is not None
+    assert wait["status"] == "awaiting-review", wait
+    assert review in wait["guard"]
