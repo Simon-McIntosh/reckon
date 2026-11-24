@@ -299,6 +299,17 @@ def _review_pointers() -> list[str]:
     )
 
 
+def _review_run_directories() -> list[str]:
+    """The run directories on disk, apart from the delivered run's own.
+
+    The directories are the launcher's own footprint, so a review that was
+    launched without a child reporting it still shows here. Counting only what
+    the children returned would let a review that published and then failed to
+    report pass as a single review.
+    """
+    return sorted(path.name for path in runs.runs_dir().iterdir() if path.name != RUN)
+
+
 def test_eight_concurrent_dispatches_make_one_review(
     world: dict[str, Any],
 ) -> None:
@@ -312,9 +323,19 @@ def test_eight_concurrent_dispatches_make_one_review(
     winner = launched[0]
     assert winner
 
-    # The delivered head has one review: one live pointer and one run directory.
-    assert _review_pointers() == [winner]
+    # The delivered head has one review: one run directory on disk, one live
+    # pointer naming it, and that pointer belongs to the delivered run.
+    directories = _review_run_directories()
+    assert len(directories) == 1, (directories, reports)
+    assert _review_pointers() == directories
+    assert winner in directories
     assert runs.run_dir(winner).is_dir()
+    reviewed = {
+        str(record.get("reviewed_run_id"))
+        for record in runs.list_live(project=PROJECT)
+        if str(record["run_id"]) == winner
+    }
+    assert reviewed == {RUN}, reviewed
 
     # The seven that launched nothing refused, and each names the review that won.
     refusals = _refusals(reports)
@@ -345,6 +366,7 @@ def test_a_dead_winners_claim_does_not_hold_the_head(
 
     launched = _dispatched(reports)
     assert len(launched) == 1, reports
+    assert _review_run_directories() == launched
     assert _review_pointers() == launched
     assert not claim.exists(), "the reclaimed claim was left behind"
 
@@ -387,4 +409,6 @@ def test_a_code_review_and_a_figure_review_each_get_one(
     assert len(launched["text"]) == 1, reports
     assert len(launched["figure"]) == 1, reports
     assert launched["text"] != launched["figure"]
-    assert _review_pointers() == sorted(launched["text"] + launched["figure"])
+    expected = sorted(launched["text"] + launched["figure"])
+    assert _review_run_directories() == expected
+    assert _review_pointers() == expected
