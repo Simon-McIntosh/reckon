@@ -301,17 +301,27 @@ def _carry_answer_to_store_copies(
     without the reviewed head in their name, are therefore given the answer
     too, merged entry by entry as the delivered copies are, and their index
     entries are advanced so a reader of the index sees the new body.
+
+    A write the writer already made inside the staging store is the copy the
+    reader takes, so no other staging file is touched then: the answer stays in
+    exactly the file a staging reader selected.
     """
     from reckon.crew.review import (
         _review_record_rubric,
         _write_record,
         review_path,
+        review_store_root,
     )
     from reckon.crew.review_records import _answer_stamp, _index_stored_record
 
     entries = record.get(key)
     if not isinstance(entries, Mapping):
         return []
+    try:
+        written.resolve().relative_to((review_store_root(base_dir) / project).resolve())
+        return []
+    except (OSError, ValueError):
+        pass
     rubric = _review_record_rubric(record) or None
     head = str(record.get("reviewed_head_sha") or "").strip() or None
     review_run = str(record.get("review_run_id") or "").strip()
