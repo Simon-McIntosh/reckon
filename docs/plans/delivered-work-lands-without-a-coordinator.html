@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="239">
+<meta name="plan-version" content="240">
 <meta name="plan-modified" content="2026-11-29">
 </head>
 <body>
@@ -1133,6 +1133,9 @@
 </div>
 <div class="r-comment" data-section="s63" data-id="c-run-r-20261124T093142019896-review-of-delivered-work-lands-without-a-coordinator-s63-c48f8e429261" data-who="reckon-build" data-when="2026-11-24T09:38:02.631Z">
     <div class="r-comment-body"><p>Independent re-review of the s63 repair: the two tree sweeps now share one _sweep_unheld_trees loop, the uncalled sweep_this_node_arm_trees is gone, three wiring tests read the generated scripts, and the fragment's free-space sentence now matches its logs; four non-blocking findings, no blocking finding.</p></div>
+</div>
+<div class="r-comment" data-section="s63" data-id="c-run-r-20261123T173056929818-delivered-work-lands-without-a-coordinator-s63" data-who="reckon-build" data-when="2026-11-24T09:30:33Z">
+    <div class="r-comment-body"><p>A partitioned landing arm now unpacks only the paths its project declares its tests never read (landing.arm_excluded_paths, carried as git exclude pathspecs and refused when absolute or climbing out), and an arm whose setup fails is recorded with the node it ran on and the setup&#x27;s own error text, so the refusal quotes &quot;failed in its setup on node 98dci4-clu-3142 before its test command ran: tar: docs/figures/figure.png: Cannot write: No space left on device&quot; instead of &quot;the base arm did not run&quot;; the arm prints main&#x27;s single header (revision, host, tree) before the archive step and the command header after it, so main&#x27;s header parse and delayed sweep both read it. Both tree sweeps now run one removal loop, so the rule that decides a removal exists once, and the three scripts a job runs are asserted to carry the sweep before they unpack.</p></div>
 </div>
 <div class="r-comment" data-section="s64" data-id="c-run-r-20261123T230747449116-review-of-delivered-work-lands-without-a-coordinator-s64-7126b33f3e3b" data-who="reckon-build" data-when="2026-11-23T23:21:18.973Z">
     <div class="r-comment-body"><p>review of r-20261123T190227066459-delivered-work-lands-without-a-coordinator-s64 at head 7126b33f3e, base d7f54a14d1; scores goal_fidelity 19, evidence 17, scope_discipline 19, durability 16, fit 18, reuse 12; four non-blocking findings, no blocking finding, added_failure_count 0</p></div>
