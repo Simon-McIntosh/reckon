@@ -38,7 +38,7 @@ def test_a_script_past_the_argument_limit_submits_small_arguments(
     assert Path(f"{log}.sh").read_text(encoding="utf-8") == script
 
 
-def test_the_script_file_is_what_the_step_runs(tmp_path: Path) -> None:
+def test_a_large_script_file_is_what_the_step_runs(tmp_path: Path) -> None:
     log = tmp_path / "job.log"
     shim = tmp_path / "bin"
     shim.mkdir()
@@ -46,7 +46,7 @@ def test_the_script_file_is_what_the_step_runs(tmp_path: Path) -> None:
     srun.write_text('#!/bin/sh\nwhile [ "$1" != bash ]; do shift; done\nexec "$@"\n')
     srun.chmod(0o700)
     _, argv, environment = landing_measure.partition_submission(
-        script="printf 'from-the-file\\nEXIT=3\\n'; exit 3",
+        script="printf 'from-the-file\\nEXIT=3\\n'; exit 3\n# " + "x" * 140_000 + "\n",
         partition="all_debug",
         long_partition="rigel",
         bound_seconds=10,
@@ -59,3 +59,18 @@ def test_the_script_file_is_what_the_step_runs(tmp_path: Path) -> None:
     )
     assert finished.returncode == 3
     assert log.read_text() == "from-the-file\nEXIT=3\n"
+    assert Path(f"{log}.sh").is_file()
+
+
+def test_a_small_script_is_still_passed_as_an_argument(tmp_path: Path) -> None:
+    log = tmp_path / "small.log"
+    _, argv, _ = landing_measure.partition_submission(
+        script="echo small",
+        partition="all_debug",
+        long_partition="rigel",
+        bound_seconds=10,
+        chdir=tmp_path,
+        log_path=log,
+    )
+    assert "echo small" in argv[-1]
+    assert not Path(f"{log}.sh").exists()
