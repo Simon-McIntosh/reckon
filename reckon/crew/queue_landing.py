@@ -1245,7 +1245,7 @@ def _measure_delivery(
         _record_suite_evidence(run_id, measured, promoted=promoted)
         return measured
     try:
-        changed = landing_measure.delivered_paths(repo, base_sha, head)
+        changed = landing_measure.delivered_paths(repo, base_sha, head, primary=primary)
         # Only the checkout is inside this except: an error raised by the
         # measurement itself is a different failure and is reported as one.
         partitioned = landing_measure.measures_on_partition(config) or bool(

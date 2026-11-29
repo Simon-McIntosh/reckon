@@ -1503,11 +1503,15 @@ def _submit_delayed_sweep(
     """
     minutes = max(1, math.ceil(limit_seconds / 60))
     sweep_log = log_path.parent / f"{log_path.stem}-arm-sweep.log"
+    # The arm prints its host as hostname(1) gives it, with the domain; the
+    # scheduler knows its nodes by the short name and refuses the qualified one
+    # as an invalid node name.
+    node = host.split(".", 1)[0]
     argv = [
         "sbatch",
         "--parsable",
         f"--partition={partition}",
-        f"--nodelist={host}",
+        f"--nodelist={node}",
         "--time=00:15:00",
         f"--begin=now+{minutes}",
         "--nodes=1",
@@ -2462,12 +2466,28 @@ class BaseCheckoutError(ValueError):
     """The base checkout could not be built, so there is nothing to measure."""
 
 
-def delivered_paths(repo: Path, base: str, head: str) -> list[str]:
-    """Use the merge reader's strict diff and preserve its path boundaries."""
+def delivered_paths(
+    repo: Path, base: str, head: str, *, primary: str = ""
+) -> list[str]:
+    """Use the merge reader's strict diff and preserve its path boundaries.
+
+    A run that merged the primary branch into its worktree carries the primary
+    commits it took in, and a diff from the revision it was dispatched at
+    charges every one of them to the run: a delivery that changed four paths
+    read as two hundred, and its importer population grew to the whole suite.
+    Given the primary revision, the diff starts at the head's common ancestor
+    with it whenever the run's own base lies behind that ancestor, so what is
+    measured is what the run itself changed, merge resolutions included.
+    """
     from reckon.crew import merge
 
+    start = base
+    if primary:
+        common = merge._merge_base(repo, primary, head)
+        if common != base and merge._is_ancestor(repo, base, common):
+            start = common
     try:
-        return [path for _status, path in merge._changed_paths(repo, base, head)]
+        return [path for _status, path in merge._changed_paths(repo, start, head)]
     except (OSError, merge.MergeError) as exc:
         raise BaseCheckoutError(
             f"the delivered changes could not be read: {exc}"
