@@ -128,11 +128,6 @@ _STORAGE_FAILURE = re.compile(
     re.IGNORECASE,
 )
 
-#: The host header a partitioned arm's log carries, written by the submitted
-#: script before the suite starts. A storage failure read from that log is
-#: attributed to the node the job ran from.
-_ARM_HOST = re.compile(r"^# host:\s*(\S+)\s*$", re.MULTILINE)
-
 #: The header a partitioned arm prints before it runs: the revision it is
 #: measuring, the node it was placed on and the tree it unpacked there. The
 #: node is what a sweep after the arm needs, because the lander cannot see a
@@ -586,9 +581,13 @@ def storage_failure(output: str) -> str:
 
 
 def arm_node(output: str) -> str:
-    """The node an arm's log says it ran on, or this host when it names none."""
-    match = _ARM_HOST.search(output or "")
-    return match.group(1) if match else socket.gethostname()
+    """The node an arm's log says it ran on, or this host when it names none.
+
+    The header the submitted script prints is the one reader of an arm's node,
+    so the attribution and the sweep that finds the arm's leftover tree cannot
+    disagree about which node ran it.
+    """
+    return _arm_host(output) or socket.gethostname()
 
 
 def _is_real(base_failures: int, head_failures: int) -> bool:

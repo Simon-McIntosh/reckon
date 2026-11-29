@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import re
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -262,3 +263,24 @@ def test_the_retry_submission_excludes_the_node_it_could_not_run_on(
         exclude_nodes=[FULL_NODE],
     )
     assert f"--exclude={FULL_NODE}" in argv, argv
+
+
+def test_an_arm_is_attributed_to_the_node_its_own_header_names() -> None:
+    """The attribution reads the header the arm's script prints first."""
+    header = (
+        f"# revision: {HEAD}\n"
+        f"# host: {FULL_NODE}\n"
+        "# tree: /tmp/scratch/tree\n"
+        "# command: python -m pytest -q tests/test_sample.py\n"
+        "ERROR tests/test_sample.py - OSError: no space left on device\n"
+    )
+    assert landing_measure.arm_node(header) == FULL_NODE
+
+
+def test_a_log_without_an_arm_header_names_the_host_it_was_measured_on() -> None:
+    """A suite line that merely looks like a header does not name the node."""
+    body = (
+        f"# host: {FULL_NODE}\n"
+        "ERROR tests/test_sample.py - OSError: no space left on device\n"
+    )
+    assert landing_measure.arm_node(body) == socket.gethostname()
