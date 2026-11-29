@@ -49,24 +49,29 @@
   while this node waited, and they touch the same module: a gate profile that
   names the partition and resources a submission carries, an arm header that
   prints revision, host and tree so a sweep can find a partitioned arm's
-  leftover tree, and that delayed sweep. The merge keeps both header readers —
+  leftover tree, and that delayed sweep. A later revision hands a partitioned
+  arm's script to its job as a file once the argument list would exceed the
+  scheduler's limit; the node exclusion is one more token on the outer
+  submission, so it is carried unchanged whether the script is inline or a
+  file, and the storage classification reads the arm's log either way. The
+  merge keeps both header readers —
   the three-line block the sweep reads and the host line a storage failure is
   attributed from — and threads the node exclusion through the one submission
   form, so a retry excludes the failed node and still carries the profile's
   partition, reservation, gres, memory and CPU count.</p>
 
-  <p><strong>Measure.</strong> After the merge, every test that imports the
-  module was run on <code>all_debug</code>, each from a node-local archive of
-  its own revision. At <code>origin/main e5da064d21</code>, 46 files:
-  <code>9 failed, 428 passed in 279.64s (0:04:39)</code>. At the merged head
-  <code>9390dbe211</code>, the same population plus this node's own test, 47
-  files: <code>9 failed, 432 passed in 302.34s (0:05:02)</code>. The nine
+  <p><strong>Measure.</strong> At the delivered head, every test that imports
+  the module was run on <code>all_debug</code>, each from a node-local archive
+  of its own revision. At <code>origin/main bf4010a572</code>, 47 files:
+  <code>9 failed, 431 passed in 450.17s (0:07:30)</code>. At the merged head
+  <code>1f7e3575c5</code>, the same population plus this node's own test, 48
+  files: <code>9 failed, 435 passed in 399.89s (0:06:39)</code>. The nine
   failing ids are identical at both revisions, so the change adds none, and
   the four extra passes are this node's four cases.</p>
 
   <p>The suite pair the dispatch names ran over its own trees as well. At
-  <code>d7f54a14d1</code>: <code>56 passed, 2 errors in 18.58s</code>; at
-  <code>9390dbe211</code>: <code>60 passed, 2 errors in 20.23s</code>. Both
+  <code>d7f54a14d1</code>: <code>56 passed, 2 errors in 24.32s</code>; at
+  <code>1f7e3575c5</code>: <code>60 passed, 2 errors in 25.97s</code>. Both
   arms carry the same two <code>test_staged_write_inventory</code> setup
   errors: that test asks git for its tree's file list, and a tree unpacked from
   an archive is not a repository. The four extra passes are again this node's
