@@ -109,3 +109,28 @@ def test_an_answer_already_present_writes_nothing(tmp_path: Path) -> None:
         tmp_path / "elsewhere.json",
     )
     assert updated == []
+
+
+def test_disposing_again_brings_a_stale_staging_copy_level(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    staging = _staging()
+    committed = tmp_path / "committed" / f"{REVIEW_RUN}.json"
+    committed.parent.mkdir(parents=True)
+    record = _answered()
+    committed.write_text(json.dumps(record), encoding="utf-8")
+    monkeypatch.setattr(
+        review_dispositions,
+        "stored_record",
+        lambda *args, **kwargs: (committed, json.loads(committed.read_text())),
+    )
+
+    review_dispositions._write_disposition_against_finding(
+        PROJECT,
+        RUN,
+        0,
+        record[review.FINDING_DISPOSITIONS_KEY]["0"],
+    )
+
+    stored = json.loads(staging.read_text(encoding="utf-8"))
+    assert stored[review.FINDING_DISPOSITIONS_KEY]["0"]["kind"] == "exempted"
