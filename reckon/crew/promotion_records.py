@@ -782,6 +782,23 @@ def _scope_tree(record: Mapping[str, Any]) -> Path | None:
     return None
 
 
+def _primary_head(record: Mapping[str, Any]) -> str:
+    """The primary checkout's ``HEAD``, which a landing would merge into.
+
+    Empty when the run names no repository or its ``HEAD`` cannot be read; the
+    caller then diffs from the run's own base.
+    """
+    from reckon.crew import merge
+
+    text = str(record.get("repo") or "").strip()
+    if not text:
+        return ""
+    try:
+        return merge._rev_parse(Path(text).expanduser(), "HEAD")
+    except (OSError, merge.MergeError):
+        return ""
+
+
 def _run_head(record: Mapping[str, Any]) -> str:
     """The revision the run's work is delivered at, or empty when unreadable.
 
@@ -1017,7 +1034,10 @@ def _landing_test_files(record: Mapping[str, Any]) -> list[str]:
     if tree is not None and base:
         try:
             head = landing_measure._delivered_head(tree) or base
-            changed = landing_measure.delivered_paths(tree, base, head)
+            # The landing diffs from the head's common ancestor with the
+            # primary revision, so promotion resolves its tests the same way.
+            primary = _primary_head(record)
+            changed = landing_measure.delivered_paths(tree, base, head, primary=primary)
         except (OSError, ValueError):
             changed = []
     files, _refusal = landing_measure.resolve_landing_tests(
