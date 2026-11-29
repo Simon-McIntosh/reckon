@@ -3134,6 +3134,7 @@ def _clear_cached_obligation_inputs() -> None:
     with _HELD_READ_LOCK:
         _HELD_RECORD_READS.clear()
         _HELD_REGISTRY_READS.clear()
+        _HELD_RETRY_GENERATIONS.clear()
     file_memo.clear()
 
 
@@ -4063,11 +4064,21 @@ def _held_records_pass(project: str) -> _RecordedPass:
         signature = _held_records_signature(project, repository)
         if signature is None:
             return _held_worktree_records_read(project, repository)
+        cache_key = (project, str(repository))
         with _HELD_READ_LOCK:
-            previous = _HELD_RECORD_READS.get((project, str(repository)))
-        # A failed row lookup leaves the source signature unchanged, so the
-        # generation keeps its incomplete answer from answering the retry.
-        generation = previous[2].generation if previous is not None else 0
+            previous = _HELD_RECORD_READS.get(cache_key)
+            # A failed row lookup leaves the source signature unchanged, and
+            # the answer it produced is memoised under that signature, so the
+            # generation is what keeps that incomplete answer from answering
+            # the retry. It is held beside the parsed index rather than only
+            # inside it: this cache is bounded, and an entry evicted or cleared
+            # between the failure and the retry would otherwise reset the
+            # generation to the one the failed answer was stored under.
+            generation = (
+                previous[2].generation
+                if previous is not None
+                else _HELD_RETRY_GENERATIONS.get(cache_key, 0)
+            )
         key = (project, str(repository), signature, generation)
         # Source identity is stable when unrelated checkout files are created.
         return file_memo.memoized(
@@ -4342,6 +4353,13 @@ _HELD_SOURCE_SIGNATURE: ContextVar[tuple[Any, ...] | None] = ContextVar(
 _HELD_READ_LOCK = threading.RLock()
 _HELD_RECORD_READS: OrderedDict[tuple[str, str], Any] = OrderedDict()
 _HELD_REGISTRY_READS: OrderedDict[str, Any] = OrderedDict()
+# The generation that distinguishes a retry from the failed read whose
+# memoised answer it must not be served. It lives outside the bounded index
+# cache because an evicted or cleared entry would otherwise leave the retry
+# keyed as if no lookup had happened, which is the key the failed answer was
+# stored under. It advances only on a failed lookup and keeps one small integer
+# per project, so it needs no bound of its own.
+_HELD_RETRY_GENERATIONS: dict[tuple[str, str], int] = {}
 _HELD_READ_LIMIT = 64
 
 
@@ -4520,6 +4538,10 @@ def _held_worktree_records_read(
             except Exception:  # noqa: BLE001 - unreadable aggregates contribute no rows
                 aggregate_rows = []
             index = _HeldWorktreeState(aggregate_rows)
+            # Continue the generation the retry marker holds, so a rebuild
+            # after the parsed index was evicted neither restarts at the key a
+            # failed answer is stored under nor loses the need to retry.
+            index.generation = _HELD_RETRY_GENERATIONS.get(cache_key, 0)
             aggregate_order: dict[Any, deque[int]] = defaultdict(deque)
             for ordinal, row in enumerate(aggregate_rows):
                 aggregate_order[
@@ -4619,6 +4641,8 @@ def _held_worktree_records_read(
                     # aggregate rewrite.
                     uninspected = new_trees
                     index.generation += 1
+                    with _HELD_READ_LOCK:
+                        _HELD_RETRY_GENERATIONS[cache_key] = index.generation
                 else:
                     for row in rows:
                         run_id = str(row.get("run_id") or "")

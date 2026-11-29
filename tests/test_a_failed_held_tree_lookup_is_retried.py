@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from reckon import file_memo, ledger
+from reckon import ledger
 from reckon.crew import (
     obligation_snapshot,
     open_run_index,
@@ -81,7 +81,9 @@ def fleet(tmp_path, monkeypatch):
     monkeypatch.setattr(runs, "drain_unreconciled_by_session", lambda *a, **k: {})
     monkeypatch.setattr(station_obligations, "follower_rows", lambda *_: [])
     monkeypatch.setattr(station_obligations, "_station_producer", lambda *_: {})
-    file_memo.clear()
+    # Start from an empty record: the held-read index is process-wide, so an
+    # earlier test's entries would otherwise answer this one.
+    obligations._clear_cached_obligation_inputs()
     store = SimpleNamespace(root=str(tmp_path / "station"), obligation_rows=list)
     answers = []
     original_state = obligation_snapshot.fleet_state
@@ -102,12 +104,17 @@ def fleet(tmp_path, monkeypatch):
     return SimpleNamespace(repo=repository, trees=trees, add=add, refresh=refresh)
 
 
-def held_inspected():
-    """Every tree the shared held-tree index records as inspected."""
-    inspected = set()
-    for value in obligations._HELD_RECORD_READS.values():
-        inspected.update(tree.name for tree in value[2].inspected)
-    return inspected
+def held_inspected(fleet):
+    """Every tree this fixture's held-tree index records as inspected.
+
+    Scoped to the fixture's own record so a process-wide entry another test
+    left for a different repository, even one naming the same trees. Read
+    against every entry, the answer would depend on the order tests ran in.
+    """
+    value = obligations._HELD_RECORD_READS.get((PROJECT, str(fleet.repo.resolve())))
+    if value is None:
+        return set()
+    return {tree.name for tree in value[2].inspected}
 
 
 class Lookup:
@@ -145,11 +152,47 @@ def parked_tree(fleet):
     return tree, parked
 
 
+def test_a_leftover_record_for_the_same_trees_does_not_answer_the_retry(
+    fleet, monkeypatch
+):
+    """Reads another test left recorded cannot make this one pass or fail.
+
+    The held-read index is process-wide, so an earlier test's entry can name
+    the very trees this one inspects. The fixture clears it, and the assertion
+    reads only this fixture's own record, so the outcome no longer depends on
+    the order tests ran in.
+    """
+    stale = obligations._HeldWorktreeState([])
+    stale.inspected = set(fleet.trees) | {fleet.trees[0].with_name("held-3")}
+    obligations._HELD_RECORD_READS[("another-project", "/elsewhere")] = (
+        None,
+        {},
+        stale,
+    )
+
+    lookup = Lookup(monkeypatch)
+    tree, parked = parked_tree(fleet)
+    assert fleet.refresh() == {"held-run-0", "held-run-1", "held-run-2"}
+    assert tree.name not in held_inspected(fleet)
+
+    parked.rename(tree)
+    lookup.failing = {tree.name}
+    assert fleet.refresh() == {"held-run-0", "held-run-1", "held-run-2"}
+    lookup.failing = set()
+    assert fleet.refresh() == {
+        "held-run-0",
+        "held-run-1",
+        "held-run-2",
+        "held-run-3",
+    }
+    assert tree.name in held_inspected(fleet)
+
+
 def test_a_failed_lookup_leaves_the_tree_uninspected_and_retries(fleet, monkeypatch):
     lookup = Lookup(monkeypatch)
     tree, parked = parked_tree(fleet)
     assert fleet.refresh() == {"held-run-0", "held-run-1", "held-run-2"}
-    assert tree.name not in held_inspected()
+    assert tree.name not in held_inspected(fleet)
 
     parked.rename(tree)
     lookup.failing = {tree.name}
@@ -157,7 +200,7 @@ def test_a_failed_lookup_leaves_the_tree_uninspected_and_retries(fleet, monkeypa
     assert tree.name in lookup.looked_up()
     # The failed lookup must not record the tree: otherwise the duty is lost
     # until an unrelated rewrite of the aggregate rebuilds the index.
-    assert tree.name not in held_inspected()
+    assert tree.name not in held_inspected(fleet)
 
     lookup.failing = set()
     assert fleet.refresh() == {
@@ -166,7 +209,7 @@ def test_a_failed_lookup_leaves_the_tree_uninspected_and_retries(fleet, monkeypa
         "held-run-2",
         "held-run-3",
     }
-    assert tree.name in held_inspected()
+    assert tree.name in held_inspected(fleet)
 
 
 def test_a_successful_lookup_is_not_repeated_on_the_next_refresh(fleet, monkeypatch):
