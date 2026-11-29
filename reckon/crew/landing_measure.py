@@ -1373,6 +1373,14 @@ def partition_submission(
         pass
     with Path(f"{log_path}.scheduler").open("x", encoding="utf-8"):
         pass
+    # The script is handed to the job as a file beside its log rather than as
+    # an argument. An arm's script names every test file of its population,
+    # and a large population's script passed past the kernel's limit on one
+    # argument, so the submission failed before it started ("Argument list too
+    # long"). The log's directory is on shared storage the job's node reads.
+    script_path = Path(f"{log_path}.sh")
+    with script_path.open("x", encoding="utf-8") as handle:
+        handle.write(script)
     profile = gate_profile(config, partition)
     if profile is not None:
         selected = str(profile["partition"])
@@ -1387,7 +1395,7 @@ def partition_submission(
     bound = time_limit_text(bound_seconds)
     step_argv = ["srun", f"--partition={selected}", f"--time={bound}", "--ntasks=1"]
     step_argv.extend(resource_options)
-    step_argv.extend(["bash", "-c", script])
+    step_argv.extend(["bash", str(script_path)])
     step = shlex.join(step_argv) + " >> " + shlex.quote(str(log_path)) + " 2>&1"
     argv = [
         "sbatch",
