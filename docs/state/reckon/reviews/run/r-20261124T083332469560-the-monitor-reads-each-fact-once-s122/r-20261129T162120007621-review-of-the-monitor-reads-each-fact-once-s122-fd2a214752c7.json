@@ -1,0 +1,67 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "0c76bfba4753c56e5307a5034d5b837f1c9e6a79",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:2094 obligation-fleet state derivation",
+    "reckon/crew/obligations.py:5851 session obligation listing via _held_worktrees",
+    "reckon/crew/merge.py:1778 _named_worktree_records release view",
+    "reckon/crew/section_obligations.py:174 recorded_run_rows"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-29T16:21:41Z",
+  "findings": [
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261124T083332469560-the-monitor-reads-each-fact-once-s122/arms/arm-base.log",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the arm log header records revision, tree, module, cwd and command but not the partition the arm ran on, so the done_when's requirement of a base arm run on all_debug cannot be checked from the receipt and a reader must trust the worker's account."
+    }
+  ],
+  "head_log_revision": "fd2a214752c7cd45f9cf77ec339f7dc911fd30e0",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified the production paths that reach the changed pass: obligation_snapshot.py:2094 (fleet state derivation), obligations.py:5851 (session obligation listing), merge.py:1778 (_named_worktree_records release view) and section_obligations.py:174 (recorded_run_rows).",
+    "diff": "read the single commit fd2a214752 against base 0c76bfba \u2014 obligations.py adds _HELD_RETRY_GENERATIONS, reads it when the parsed entry is missing or rebuilt and writes it on a failed row lookup; the retried test scopes its fixture record and adds a leftover-record case; the new file adds eviction and clearing cases.",
+    "done_when": "the done_when names both test files, a base arm adding no failure and EXIT-terminated logs; arms/gate-head.log (7 passed, EXIT=0), arm-base.log and arm-head.log (26/26 identical failing ids) and negative-control-base.log (2 failed/1 passed, EXIT=1) record each measure.",
+    "goal": "the node's goal is that a failed held-tree lookup is retried even when the project's bounded index entry is evicted or cleared; reckon/crew/obligations.py:4353-4362 and :4064-4084 carry the retry generation outside that cache and brand the next read with it, so the remembered failed answer is not served.",
+    "manifest": "read; status complete, commits fd2a214752, changed_paths the three landed files, test_logs naming the gate, arm and negative-control logs, and artifacts quoting the 7-passed gate and 26-vs-26 arm result.",
+    "write_paths": "the declared write paths are obligations.py, the two test files, an evidence fragment and a figures directory; git diff 0c76bfba..fd2a214752 touches only the first three and nothing outside the fence."
+  },
+  "justifications": {
+    "durability": "arms/negative-control-base.log fails the eviction and clearing cases at base (EXIT=1) and arms/retry-removed.log fails 3 of 4 cases with the retry removed (EXIT=1), so tests/test_a_failed_held_tree_lookup_survives_eviction.py:161 and :181 redden if the generation carry or the retry regresses.",
+    "evidence": "arms/gate-head.log (rev fd2a214752) reads \"7 passed\" EXIT=0 over both named test files; arms/arm-base.log and arms/arm-head.log read 26 failed/1197 passed and 26 failed/1198 passed with byte-identical FAILED id sets, and arms/negative-control-base.log reads \"2 failed, 1 passed\" EXIT=1 at base 0c76bfba, matching the manifest.",
+    "fit": "the comment at reckon/crew/obligations.py:4356-4362 states the eviction mechanism with no plan, sprint or ticket identifier, and the new names follow the module's _HELD_* cache convention beside _HELD_RECORD_READS at :4353.",
+    "goal_fidelity": "reckon/crew/obligations.py:4353-4362 holds the retry generation in _HELD_RETRY_GENERATIONS outside the bounded index, and :4064-4084 and :4541-4544 read it when the parsed entry is absent or rebuilt, so an evicted or cleared entry no longer resets the memo key to the one the failed answer was stored under.",
+    "reuse": "the change extends the module's own memo-and-generation mechanism at reckon/crew/obligations.py:4064-4084 and _HELD_RECORD_READS rather than forking a second cache; a search over reckon/crew for a held-record cache found only this owner.",
+    "scope_discipline": "git diff 0c76bfba..fd2a214752 changes exactly reckon/crew/obligations.py, tests/test_a_failed_held_tree_lookup_is_retried.py and tests/test_a_failed_held_tree_lookup_survives_eviction.py, every one inside the declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a failed held-tree lookup is retried even when the project's bounded index entry is evicted or cleared; reckon/crew/obligations.py:4353-4362 and :4064-4084 carry the retry generation outside that cache and brand the next read with it, so the remembered failed answer is not served.\nVERDICT done_when: the done_when names both test files, a base arm adding no failure and EXIT-terminated logs; arms/gate-head.log (7 passed, EXIT=0), arm-base.log and arm-head.log (26/26 identical failing ids) and negative-control-base.log (2 failed/1 passed, EXIT=1) record each measure.\nVERDICT write_paths: the declared write paths are obligations.py, the two test files, an evidence fragment and a figures directory; git diff 0c76bfba..fd2a214752 touches only the first three and nothing outside the fence.\nVERDICT manifest: read; status complete, commits fd2a214752, changed_paths the three landed files, test_logs naming the gate, arm and negative-control logs, and artifacts quoting the 7-passed gate and 26-vs-26 arm result.\nVERDICT diff: read the single commit fd2a214752 against base 0c76bfba \u2014 obligations.py adds _HELD_RETRY_GENERATIONS, reads it when the parsed entry is missing or rebuilt and writes it on a failed row lookup; the retried test scopes its fixture record and adds a leftover-record case; the new file adds eviction and clearing cases.\nCALL_SITES: reckon/crew/obligation_snapshot.py:2094 obligation-fleet state derivation, reckon/crew/obligations.py:5851 session obligation listing via _held_worktrees, reckon/crew/merge.py:1778 _named_worktree_records release view, reckon/crew/section_obligations.py:174 recorded_run_rows\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:4353-4362 holds the retry generation in _HELD_RETRY_GENERATIONS outside the bounded index, and :4064-4084 and :4541-4545 read it when the parsed entry is absent or rebuilt, so an evicted or cleared entry no longer resets the memo key to the one the failed answer was stored under.\nSCORE evidence: 17\nJUSTIFICATION evidence: arms/gate-head.log (rev fd2a214752) reads \"7 passed\" EXIT=0 over both named test files; arms/arm-base.log and arms/arm-head.log read 26 failed/1197 passed and 26 failed/1198 passed with byte-identical FAILED id sets, and arms/negative-control-base.log reads \"2 failed, 1 passed\" EXIT=1 at base 0c76bfba, matching the manifest.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff 0c76bfba..fd2a214752 changes exactly reckon/crew/obligations.py, tests/test_a_failed_held_tree_lookup_is_retried.py and tests/test_a_failed_held_tree_lookup_survives_eviction.py, every one inside the declared write paths.\nSCORE durability: 19\nJUSTIFICATION durability: arms/negative-control-base.log fails the eviction and clearing cases at base (EXIT=1) and arms/retry-removed.log fails 3 of 4 cases with the retry removed (EXIT=1), so tests/test_a_failed_held_tree_lookup_survives_eviction.py:161 and :181 redden if the generation carry or the retry regresses.\nSCORE fit: 20\nJUSTIFICATION fit: the comment at reckon/crew/obligations.py:4356-4362 states the eviction mechanism with no plan, sprint or ticket identifier, and the new names follow the module's _HELD_* cache convention beside _HELD_RECORD_READS at :4353.\nSCORE reuse: 20\nJUSTIFICATION reuse: the change extends the module's own memo-and-generation mechanism at reckon/crew/obligations.py:4064-4084 and _HELD_RECORD_READS rather than forking a second cache; a search over reckon/crew for a held-record cache found only this owner.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261124T083332469560-the-monitor-reads-each-fact-once-s122/arms/arm-base.log:1 non-blocking: the arm log header records revision, tree, module, cwd and command but not the partition the arm ran on, so the done_when's requirement of a base arm run on all_debug cannot be checked from the receipt and a reader must trust the worker's account.",
+  "review_run_id": "r-20261129T162120007621-review-of-the-monitor-reads-each-fact-once-s122-fd2a214752c7",
+  "reviewed_base_sha": "0c76bfba4753c56e5307a5034d5b837f1c9e6a79",
+  "reviewed_head_sha": "fd2a214752c7cd45f9cf77ec339f7dc911fd30e0",
+  "reviewed_run_id": "r-20261124T083332469560-the-monitor-reads-each-fact-once-s122",
+  "reviewer": {
+    "backend": "clive",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261129T162120007621-review-of-the-monitor-reads-each-fact-once-s122-fd2a214752c7"
+  },
+  "reviewer_run_id": "r-20261129T162120007621-review-of-the-monitor-reads-each-fact-once-s122-fd2a214752c7",
+  "scores": {
+    "durability": 19,
+    "evidence": 17,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-29T16:29:26.852787+00:00",
+  "total": 116
+}
