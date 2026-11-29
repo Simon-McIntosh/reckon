@@ -181,7 +181,11 @@ def test_a_declared_path_is_left_out_and_the_tests_still_run(
 def test_a_setup_failure_is_recorded_with_its_error_and_node(
     project, tmp_path, monkeypatch
 ):
-    """An arm that fails before its test command quotes the ENOSPC and the node."""
+    """An arm that fails before its test command quotes the ENOSPC and the node.
+
+    A full disk is the node's storage, so the measure is taken again with that
+    node excluded, and the setup refusal it replaced is kept on the retry.
+    """
     setup_log = (
         "# revision: " + "b" * 40 + "\n"
         f"# host: {NODE}\n"
@@ -189,9 +193,14 @@ def test_a_setup_failure_is_recorded_with_its_error_and_node(
         f"tar: {FIGURE}: Cannot write: No space left on device\n"
         "EXIT=2\n"
     )
-    _scheduler(
+    scheduled = _scheduler(
         monkeypatch,
-        [(setup_log, 0, JOB + "\n", ""), (GREEN, 0, JOB + "\n", "")],
+        [
+            (setup_log, 0, JOB + "\n", ""),
+            (GREEN, 0, JOB + "\n", ""),
+            (GREEN, 0, JOB + "\n", ""),
+            (GREEN, 0, JOB + "\n", ""),
+        ],
     )
 
     measured = _measure(
@@ -200,18 +209,15 @@ def test_a_setup_failure_is_recorded_with_its_error_and_node(
         {"landing": {"measure_partition": "all_debug"}},
     )
 
-    refusal = measured.unreadable
+    retry = measured.storage_retry
+    refusal = retry["refusal"]
     assert "the base arm" in refusal
-    assert "failed in its setup" in refusal, refusal
-    assert NODE in refusal
+    assert f"could not run on {NODE}" in refusal, refusal
     assert "No space left on device" in refusal
     assert "did not run" not in refusal
-
-    arm = measured.suite["base"]
-    assert arm["setup_failed"] is True
-    assert arm["exit_status"] == 2
-    assert NODE in arm["unreadable_reason"]
-    assert "No space left on device" in arm["unreadable_reason"]
+    assert retry["excluded_nodes"] == [NODE]
+    assert scheduled["answers"] == [], "the retry took both arms again"
+    assert not measured.unreadable, measured.unreadable
 
 
 def test_a_project_that_declares_nothing_unpacks_the_whole_revision(

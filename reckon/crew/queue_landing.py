@@ -593,12 +593,19 @@ _ENVIRONMENTAL_GUARDS = (
 def _is_environmental(guard: str) -> bool:
     """Whether a guard states an environmental failure rather than a finding.
 
-    A refusal whose guard is a timeout or a base-checkout failure is judged
-    again on a back-off; a refusal for an added regression, a blocking finding
-    or a merge conflict stays hold until the code or the review moves.
+    A refusal whose guard is a timeout, a base-checkout failure or an arm that
+    could not run on a node with exhausted storage is judged again on a
+    back-off, and a re-measurement excludes the node that could not run it; a
+    refusal for an added regression, a blocking finding or a merge conflict
+    stays hold until the code or the review moves.
     """
     text = str(guard or "")
     if text.startswith(_ENVIRONMENTAL_GUARDS):
+        return True
+    if (
+        text.startswith("landing measure unreadable: ")
+        and " arm could not run on " in text
+    ):
         return True
     return (
         text.startswith("landing measure unreadable: ")
