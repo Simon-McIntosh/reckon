@@ -70,20 +70,28 @@
   the four extra passes are this node's four cases.</p>
 
   <p>The suite pair the dispatch names ran over its own trees as well. At
-  <code>d7f54a14d1</code>: <code>56 passed, 2 errors in 24.32s</code>; at
-  <code>1f7e3575c5</code>: <code>60 passed, 2 errors in 25.97s</code>. Both
+  <code>d7f54a14d1</code>: <code>56 passed, 2 errors in 22.16s</code>; at
+  <code>d3b638bcc4</code>: <code>62 passed, 2 errors in 24.92s</code>. Both
   arms carry the same two <code>test_staged_write_inventory</code> setup
   errors: that test asks git for its tree's file list, and a tree unpacked from
-  an archive is not a repository. The four extra passes are again this node's
-  cases. The importer population
-  measured before the merge over the same files reported the same result and
-  is superseded by these arms.</p>
+  an archive is not a repository. The six extra passes are this node's cases.
+  The importer population measured before the merge over the same files
+  reported the same result and is superseded by these arms.</p>
+
+  <p><strong>One reader for an arm's node.</strong> The storage attribution
+  reads the arm's node through the same header reader the delayed sweep uses,
+  so the two cannot disagree about which node ran an arm. Only when the arm
+  printed no header does the attribution fall back to this host, and a line in
+  the log's body shaped like a host header does not name a node.</p>
 
   <p><strong>Negative control.</strong> The node's own test, copied into the
   base tree, reports <code>4 failed in 0.45s</code> (<code>EXIT=1</code>): the
   four cases fail there on the attributes and the argument the change
   introduces. The counting probe above shows the reading that failure
-  replaces.</p>
+  replaces. The attribution case has the same control, filed under
+  <code>logs/negative-control-attribution.log</code>: against a bare host-line
+  search it reports <code>1 failed, 5 passed in 2.52s</code>, the failing case
+  being the one that requires a line in the log's body not to name a node.</p>
 
   <p><strong>What does not change.</strong> An arm log with ordinary
   <code>FAILED</code> lines is read exactly as before — the case that asserts
