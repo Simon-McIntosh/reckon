@@ -2552,15 +2552,21 @@ SHARED_WRITE_PATHS_FILENAME = "shared-write-paths.json"
 # The paths a textual merge cannot reconcile, listed once. The undeclared
 # default and every declared project read this one list. Sharing declarations
 # cannot turn these artifacts into concurrent textual edits.
-DEFAULT_EXCLUSIVE_PATHS = (
-    "docs/plans/*.html",  # a plan document
-    "docs/evidence/archive/",  # a cumulative evidence record
-    "docs/state/",  # generated state
-    "docs/figures/",  # a figure topic directory
-    "pyproject.toml",  # dependency manifest
-    "uv.lock",  # dependency lock
-    "*.receipt",  # a generated receipt
+#
+# Each pattern carries the kind a refusal names, so a worker that forgot to
+# declare one is told what the path is rather than only which glob matched it.
+# DEFAULT_EXCLUSIVE_PATHS is derived from these pairs, so the match set and the
+# vocabulary are one list that cannot drift.
+EXCLUSIVE_PATH_KINDS = (
+    ("docs/plans/*.html", "a plan document"),
+    ("docs/evidence/archive/", "a cumulative evidence record"),
+    ("docs/state/", "generated state"),
+    ("docs/figures/", "a figure topic directory"),
+    ("pyproject.toml", "a dependency manifest"),
+    ("uv.lock", "a dependency lock"),
+    ("*.receipt", "a generated receipt"),
 )
+DEFAULT_EXCLUSIVE_PATHS = tuple(pattern for pattern, _kind in EXCLUSIVE_PATH_KINDS)
 
 # A binary file is exclusive whoever claims it: git cannot merge two versions
 # of one, so a claim on it is refused rather than shared.

@@ -1,0 +1,65 @@
+<section id="arcaf-no-fence-inside-the-repository" class="evidence-fragment">
+  <h2>§1 — A run is never blocked for changing a file in its own repository</h2>
+  <p>
+    The write-time orientation audit refused a delivered run for every committed
+    path its dispatch had no record of, although the fence already leaves the
+    whole worktree writable and the lander measures and merges the run's commits.
+    A node that delivered a source module or a test beside the one its dispatch
+    named was held in <code>blocked</code> until a coordinator granted the path by
+    hand; the plan records at least seven such runs on 22 November 2026, none of
+    them over a resource git cannot merge.
+  </p>
+  <p>
+    <code>_orientation_substance</code> now judges a run's commits by the class of
+    each changed path rather than by whether the dispatch named it. Two kinds
+    still refuse, and both are properties of the path: the artifacts a repository
+    declares exclusive — a plan document, a cumulative evidence record, a figure
+    topic directory, generated state, a dependency manifest or lock, a generated
+    or binary receipt — because a second writer replaces the first with nothing
+    left over, and a location outside the run's own repository. The refusal keeps
+    its stable <code>committed path outside declared scope</code> prefix and now
+    names the kind, so <code>docs/plans/x.html (a plan document)</code> and
+    <code>(a figure topic directory)</code> are distinguishable sentences. The
+    pattern-to-kind vocabulary lives beside <code>DEFAULT_EXCLUSIVE_PATHS</code>
+    and that tuple is derived from it, so the match set and the words a refusal
+    uses are one list that cannot drift. Promotion's acceptance filter reads the
+    same predicate, including the outside-repository class, so the earlier and
+    later surfaces cannot disagree about which paths still fence. That predicate
+    asks one containment rule, shared with the claim's declared-path mapping, so
+    the two cannot drift about what lies inside the run's repository; the tests
+    drive the refusal through the audit itself rather than through the helper.
+  </p>
+  <p id="arcaf-no-fence-inside-the-repository-measure">
+    Measure: the declared suite
+    <code>python -m pytest -q tests/test_a_mistyped_echo_does_not_block_a_run.py
+    tests/test_a_run_changes_any_file_in_its_repository.py
+    tests/test_staged_write_inventory.py
+    tests/test_every_shared_home_lock_holds_across_nodes.py</code> reports
+    <strong>83 passed in 44.14s</strong> at the repair head
+    <code>d74d1a193a</code>, and <strong>75 passed in 47.20s</strong> at the
+    base <code>78972b6f60</code> over the three files that exist there — zero
+    failures in either arm, on <code>all_debug</code>. The scoped gate over the
+    change's own test files reported <strong>63 passed in 42.27s</strong> at
+    <code>a1a877517d</code>.
+    The negative control runs the same new test against a scratch tree extracted
+    from the base revision: all five cases fail, and the first fails exactly as
+    the section declares, with the run blocked for a committed path outside
+    declared scope —
+    <code>assert ['committed p…er_module.py'] == []</code>. No figure is needed:
+    the change is a rule over path classes and its evidence is the test arms.
+  </p>
+  <p id="arcaf-no-fence-inside-the-repository-population">
+    The population of test files that import the changed modules was run on
+    <code>all_debug</code> at both revisions, each from a node-local archive of
+    its own tree. At head — 75 files — it reports <code>18 failed, 939 passed,
+    1 warning in 1221.50s (0:20:21)</code>; at the base revision — the 74 files
+    that exist there — <code>18 failed, 931 passed, 1 warning in 1224.34s
+    (0:20:24)</code>. The counts are compared by failing test id rather than by
+    total: the two arms report the same 18 ids, so the change adds no failure.
+    A resumed run whose earlier attempt recorded an unavailable worktree keeps
+    its refusal when a current violation exists, and the case now names a plan
+    document — an exclusive artifact the audit still refuses by kind — because
+    an in-repository module no longer blocks; it passes at head, and its
+    expectation at base was the older rule that refused every undeclared path.
+  </p>
+</section>

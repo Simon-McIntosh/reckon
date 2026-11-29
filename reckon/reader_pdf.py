@@ -1,10 +1,11 @@
 """Print a document's reader view to PDF through headless Chromium.
 
 The PDF is a print of the SPA reader itself, not of a second composition of
-the document, so a reader saves what they were reading: the research or
-evidence banner, the authored body, the decisions and gates rendered from
-state, and every figure. The reader's print stylesheet removes the app chrome
-and unrolls the scrolling panes; this module only drives the browser.
+the document, so a reader saves what they were reading: the title, the
+authored body, the decisions and gates rendered from state, and every figure.
+The reader's print stylesheet removes the app chrome and the file metadata,
+caps figure size and unrolls the scrolling panes; this module only drives the
+browser.
 
 The browser is Playwright's Chromium headless shell. It is a separate install
 from the Python package, so an absent browser is reported as
@@ -15,7 +16,6 @@ render failure.
 from __future__ import annotations
 
 import base64
-import html
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -86,18 +86,21 @@ class FontFace:
         return f'{self.style} {self.weight} 16px "{self.family}"'
 
 
-def _footer_template(title: str) -> str:
+def _footer_template() -> str:
     # Chromium renders header and footer templates outside the page's own
-    # styles, at a default size of zero, so every rule here is explicit.
+    # styles, at a default size of zero, so every rule here is explicit. The
+    # footer carries the page number alone: the title is on the first page.
     return (
-        '<div style="width:100%; padding:0 14mm; box-sizing:border-box;'
-        " display:flex; justify-content:space-between; gap:12px;"
+        '<div style="width:100%; text-align:center;'
         " font:7.5px 'Geist', 'DejaVu Sans', sans-serif; color:#8a8a84;\">"
-        '<span style="overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">'
-        f"{html.escape(title)}</span>"
-        '<span><span class="pageNumber"></span> / <span class="totalPages"></span></span>'
+        '<span class="pageNumber"></span> / <span class="totalPages"></span>'
         "</div>"
     )
+
+
+# The browser names a printed file after the page's title, which for the
+# reader is the application's; the PDF's own title is the document's.
+_SET_TITLE = "title => { document.title = title; }"
 
 
 _LOAD_FACES = """
@@ -181,6 +184,7 @@ def render_reader_pdf(
                 'article.r-reading[data-reader-ready="true"]', state="attached"
             )
             missing = page.evaluate(_SETTLE_IMAGES)
+            page.evaluate(_SET_TITLE, title)
             pdf = page.pdf(
                 format="A4",
                 print_background=True,
@@ -193,7 +197,7 @@ def render_reader_pdf(
                 },
                 display_header_footer=True,
                 header_template="<span></span>",
-                footer_template=_footer_template(title),
+                footer_template=_footer_template(),
             )
         except PlaywrightError as exc:
             raise ReaderPdfError(f"could not print {url}: {exc}") from exc

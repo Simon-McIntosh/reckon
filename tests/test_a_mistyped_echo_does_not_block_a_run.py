@@ -24,6 +24,7 @@ def _git(tree: Path, *args: str) -> str:
 
 
 def _commit(tree: Path, path: str) -> str:
+    (tree / path).parent.mkdir(parents=True, exist_ok=True)
     (tree / path).write_text("delivered\n")
     _git(tree, "add", path)
     _git(tree, "commit", "-m", "fix: deliver content\n\nRecord the scoped content.")
@@ -108,17 +109,31 @@ def test_an_echo_difference_is_repaired_from_the_run(delivered, field):
     )
 
 
-def test_an_outside_commit_stays_blocked_and_names_its_path(delivered):
+def test_a_mergeable_commit_beside_the_declared_path_no_longer_blocks(delivered):
+    """A source file beside the declared one is reconciled by the merge."""
     record, manifest = delivered
     head = _commit(Path(record["worktree"]), "outside.txt")
     _report(record, manifest, commits=[head], orientation_write_paths=["allowed.txt"])
+    _apply_orientation_check(record, manifest)
+
+    assert record["orientation_check"]["matched"] is True, record["orientation_check"]
+    assert record.get("phase") != "blocked", record
+
+
+def test_an_undeclared_exclusive_commit_stays_blocked_and_names_its_kind(delivered):
+    """A class a merge cannot reconcile still needs the dispatch to name it."""
+    record, manifest = delivered
+    head = _commit(Path(record["worktree"]), "docs/plans/another-plan.html")
+    _report(record, manifest, commits=[head], orientation_write_paths=["allowed.txt"])
     original = copy.deepcopy(record)
     _apply_orientation_check(record, manifest)
+
     assert record["phase"] == "blocked", record
-    assert "outside.txt" in record["detail"]
+    assert "docs/plans/another-plan.html" in record["detail"]
+    assert "a plan document" in record["detail"]
     classified = classify_pointer(original)
     assert classified["classification"] == "blocked", classified
-    assert "outside.txt" in classified["detail"]
+    assert "docs/plans/another-plan.html" in classified["detail"]
 
 
 def test_a_nonancestor_pointer_base_stays_blocked(delivered):
@@ -174,21 +189,21 @@ def test_a_matching_echo_does_not_hide_a_later_scope_escape(delivered):
     record, manifest = delivered
     _apply_orientation_check(record, manifest)
     assert record["orientation_check"]["matched"] is True
-    _commit(Path(record["worktree"]), "outside.txt")
+    _commit(Path(record["worktree"]), "docs/plans/later-plan.html")
     _apply_orientation_check(record, manifest)
     assert record["phase"] == "blocked", record
-    assert "outside.txt" in record["detail"]
+    assert "docs/plans/later-plan.html" in record["detail"]
 
 
 def test_an_outside_path_added_then_deleted_still_counts(delivered):
     record, manifest = delivered
     tree = Path(record["worktree"])
-    _commit(tree, "outside.txt")
-    _git(tree, "rm", "outside.txt")
+    _commit(tree, "docs/plans/temporary.html")
+    _git(tree, "rm", "docs/plans/temporary.html")
     _git(tree, "commit", "-m", "fix: remove temporary content\n\nRemove the content.")
     _apply_orientation_check(record, manifest)
     assert record["phase"] == "blocked", record
-    assert "outside.txt" in record["detail"]
+    assert "docs/plans/temporary.html" in record["detail"]
 
 
 def test_an_empty_echo_of_the_scope_is_repaired(delivered):
@@ -223,10 +238,10 @@ def test_an_unchanged_classification_reuses_the_git_reading(delivered, monkeypat
 def test_a_classification_rechecks_scope_after_the_head_moves(delivered):
     record, _ = delivered
     assert classify_pointer(record)["classification"] == "promotable"
-    _commit(Path(record["worktree"]), "outside.txt")
+    _commit(Path(record["worktree"]), "docs/plans/moved-plan.html")
     classified = classify_pointer(record)
     assert classified["classification"] == "blocked", classified
-    assert "outside.txt" in classified["detail"]
+    assert "docs/plans/moved-plan.html" in classified["detail"]
 
 
 @pytest.mark.parametrize("form", ["absence", "comma-separated-absence", "described"])

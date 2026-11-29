@@ -21,13 +21,12 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-after" content="a-review-is-sized-to-its-risk,a-refusal-is-about-the-work,a-landing-record-never-conflicts">
   <meta name="plan-north-star" content="unattended-execution">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;}">
   <title>A Small Change Is A Small Node | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="29">
-<meta name="plan-modified" content="2026-11-03">
-<meta name="plan-impl" content="0.6">
+<meta name="plan-version" content="36">
+<meta name="plan-modified" content="2026-11-24">
 </head>
 <body>
   <main class="plan-doc">
@@ -159,6 +158,12 @@
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261103T081947319381-measure-the-smallnode-record-ratio-after-landingline" data-who="reckon-build" data-when="2026-11-03T10:14:19.516Z">
     <div class="r-comment-body"><p>Small nodes in the week after the small-node rule landed 7,093 record lines against 1,574 product lines, a ratio of 4.51 and not at most one; the 73 small nodes that change product landed 395 against those 1,574 (0.25), and the 105 that change no product carried 6,698 record lines, 54 of them admitted only by the 300-line no-product arm. docs/research/small-node-census.html</p></div>
 </div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261123T174142493237-review-of-a-small-change-is-a-small-node-s3-8f0684ab9229" data-who="reckon-build" data-when="2026-11-24T08:15:56.653Z">
+    <div class="r-comment-body"><p>Independent review of r-20261123T164410194536-a-small-change-is-a-small-node-s3 at head 8f0684ab92 against base 3a81cbdd00 — the delivered 36-line test proves every small-node rule clause reaches both the plan and brief landing carriers only through SMALL_NODE_RULE; six dimensions scored 110/120 with one non-blocking finding on the supplementary related-prompt.log revision header.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261123T164410194536-a-small-change-is-a-small-node-s3" data-who="reckon-build" data-when="2026-11-23T17:35:39.716Z">
+    <div class="r-comment-body"><p>tests/test_small_node_prompt.py proves the small-node prompt fixture carries both rules — masking SMALL_NODE_RULE out of both landing contracts removes every clause the fixture asserts (the size test, one landing line, no prose/figure outside the fragment, and the 300,000-byte data file) from the plan and brief carriers alike; the fixture runs 12 passed at EXIT=0 (was 11) and removing the data-file rule from the constant turns 3 tests red at EXIT=1, so the guard demonstrably fires.</p></div>
+</div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20260929T044411294539-coordinator-commit-table" data-who="reckon-build" data-when="2026-09-29T04:52:29.787Z">
     <div class="r-comment-body"><p>§4 landed at ce3ad682 — skills/reckon-build/SKILL.md now states, once in the delegation section, the closed table of edits a coordinator commits itself (correcting a recorded sha/heading/path string; the union of a plan/evidence/sprint-HTML conflict with both additions kept; the union of a JSON conflict confined to append-only arrays or disjoint keys passing audit-doc or a JSON parse before commit; correcting a path field inside a manifest; plan and sprint state) with the sentence that product source and tests, including test fixtures, are never edited inline and a .py conflict is resolved only in a scratch worktree; the existing skill-contract suites keep their 7 base failing ids and add none.</p></div>
 </div>
@@ -182,6 +187,18 @@
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20260930T203755534764-repair-of-directory-claim-sees-uncreated-dirs-3129f05e8a6d" data-who="reckon-build" data-when="2026-09-30T20:51:20.372Z">
     <div class="r-comment-body"><p>repair-of-directory-claim-sees-uncreated-dirs-3129f05e8a6d answers finding fbb06230e03 — acted fbb06230e03: 4af67bd34eaa249123ebd86779a4f9e9b3e3ff93 — the absent-path arm of _directory_claim_overlaps no longer keys on Path.suffix == ""; _absent_path_names_a_directory reads a final component as a leaf file only when its suffix carries a letter, so docs/evidence/2026.09 inside a live docs/evidence claim warns and requires --accept-directory-claim while notes.html keeps the plain file refusal; tests/test_directory_claim_asks_first.py 12 passed at EXIT=0, declared mutation red at EXIT=1.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261123T181351286577-review-of-a-small-change-is-a-small-node-s6-d30752534944" data-who="reckon-build" data-when="2026-11-24T08:20:09.596Z">
+    <div class="r-comment-body"><p>review of r-20261123T164415556682-a-small-change-is-a-small-node-s6 read at base 3a81cbdd00f90d500c7c468b54b44b236284ad5a..head d30752534944a4337357f4da2000c7732852eae4 is parsed, scoring goal_fidelity 16, evidence 15, scope_discipline 20, durability 6, fit 18, reuse 20, with two non-blocking findings</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261124T083458750666-review-of-a-small-change-is-a-small-node-s6-9daeb1d37321" data-who="reckon-build" data-when="2026-11-24T08:47:49.294Z">
+    <div class="r-comment-body"><p>independent review of r-20261123T164415556682-a-small-change-is-a-small-node-s6 at base 3a81cbdd..head 9daeb1d373 (re-reviewed delta d3075253..9daeb1d373) is parsed, scoring goal_fidelity 18, evidence 18, scope_discipline 20, durability 7, fit 18, reuse 20 (total 101) with one non-blocking finding; both prior review findings are repaired and every recorded figure now reconciles with sec_week.json, sec_all.json and final_all.json.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261124T085558558569-review-of-a-small-change-is-a-small-node-s6-3c208bc8ed82" data-who="reckon-build" data-when="2026-11-24T09:01:07.419Z">
+    <div class="r-comment-body"><p>review of r-20261123T164415556682-a-small-change-is-a-small-node-s6 at 3c208bc8ed82 scored goal_fidelity 18, evidence 19, scope_discipline 20, durability 8, fit 18, reuse 20; zero findings after the delta repaired the prior :53 prose-versus-raw mismatch and the reconcile guard was shown to fire; added_failure_count 0 (unarmed measurement node, no suite pair)</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261124T090703848875-review-of-a-small-change-is-a-small-node-s6-2537fccaf9af" data-who="reckon-build" data-when="2026-11-24T09:14:40.852Z">
+    <div class="r-comment-body"><p>Independent review of r-20261123T164415556682-a-small-change-is-a-small-node-s6 at base 3a81cbdd00f90d500c7c468b54b44b236284ad5a..head 2537fccaf9afa1994827a1c7762113961c4475cd, re-reading the delta 3c208bc8ed824c037b29130ddeb920182ac5df0c..2537fccaf9afa1994827a1c7762113961c4475cd, scored goal_fidelity 18, evidence 18, scope_discipline 20, durability 10, fit 18, reuse 20 (104/120) with two non-blocking findings and added_failure_count 0.</p></div>
 </div>
 <div class="r-comment" data-section="s8" data-id="c-run-r-20261017T190602434475-review-of-a-worker-prompt-never-forbids-its-landing-record-20520a2d077c" data-who="reckon-build" data-when="2026-10-17T19:19:47.285Z">
     <div class="r-comment-body"><p>the review record for r-20261017T184328023788-a-worker-prompt-never-forbids-its-landing-record stores a parsed record scoring all 6 dimensions (goal_fidelity 19, evidence 19, scope_discipline 19, durability 18, fit 18, reuse 14; total 107) at reviewed_base_sha 3fb05adbf83f841e2e49ce11ec011db18436142f and reviewed_head_sha 20520a2d077c6ddbb2b823c087fa49b8965611cc, with added_failure_count 0 and added_failure_ids [], plus two follow-on findings; no blocking finding</p></div>

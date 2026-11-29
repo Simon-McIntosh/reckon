@@ -532,28 +532,41 @@ def _descendant_commit(run_tree: Path, presented: Sequence[str]) -> str:
     )
 
 
+def _repository_relative_path(
+    path: str, *, worktree: Path, repository: Path
+) -> Path | None:
+    """A path's repository-relative form when it resolves under the run's roots.
+
+    One containment rule for every reader: a declaration is mapped onto a
+    repository-relative root by the claim and the fence, and a changed path is
+    asked the same question by promotion and the write-time audit, so the two
+    surfaces cannot disagree about what lies inside the repository. An absolute
+    path is the location itself and is inside when the recorded worktree or the
+    repository contains it; a relative path is repository-relative unless it
+    climbs out with ``..``. ``None`` means the path names no location inside.
+    """
+    raw = Path(str(path)).expanduser()
+    if not raw.is_absolute():
+        return None if ".." in raw.parts else raw
+    for base in (worktree, repository):
+        try:
+            return raw.resolve().relative_to(base.resolve())
+        except (OSError, RuntimeError, ValueError):
+            continue
+    return None
+
+
 def _repository_scope_paths(
     declared_paths: Iterable[str], *, worktree: Path, repository: Path
 ) -> tuple[Path, ...]:
     """Map declared paths into repository-relative roots when possible."""
     roots: list[Path] = []
     for declared in declared_paths:
-        raw = Path(str(declared)).expanduser()
-        if raw.is_absolute():
-            relative = None
-            for base in (worktree, repository):
-                try:
-                    relative = raw.resolve().relative_to(base.resolve())
-                    break
-                except ValueError:
-                    continue
-            if relative is None:
-                continue
-        else:
-            relative = raw
-        if relative.is_absolute() or ".." in relative.parts:
-            continue
-        roots.append(relative)
+        relative = _repository_relative_path(
+            str(declared), worktree=worktree, repository=repository
+        )
+        if relative is not None:
+            roots.append(relative)
     return tuple(roots)
 
 
@@ -618,15 +631,85 @@ def _changed_artifacts_needing_acceptance(
     with nothing left over: no commit to rebase, no conflict to resolve.
 
     The classes are read through the module that decides them for a claim and a
-    fence, so the three surfaces cannot disagree about which paths still fence.
+    fence, so the three surfaces cannot disagree about which paths still fence:
+    a path outside the run's repository needs a declaration here for the same
+    reason the write-time audit refuses it, rather than reading as a mergeable
+    file and being accepted without one.
     """
-    from reckon.crew.runs import _shared_write_paths
+    return tuple(
+        str(path)
+        for path in changed_paths
+        if _declaration_needed_kind(str(path), record=record, tree=tree)
+    )
+
+
+def _exclusive_kind(path: str, *, record: Mapping[str, Any], tree: Path) -> str:
+    """The kind of artifact that makes an undeclared path refuse, or ``""``.
+
+    Read through the module that decides the same question for a claim and a
+    fence, so promotion, the write-time audit and the dispatch fence cannot
+    disagree about which paths still fence.
+    """
+    from reckon.crew.runs import EXCLUSIVE_PATH_KINDS, _shared_write_paths
 
     repository = Path(str(record.get("repo") or tree))
     shared = _shared_write_paths(str(record.get("project") or ""), repository)
-    return tuple(
-        str(path) for path in changed_paths if shared.exclusive_pattern(str(path))
-    )
+    pattern = shared.exclusive_pattern(str(path))
+    if not pattern:
+        return ""
+    return dict(EXCLUSIVE_PATH_KINDS).get(pattern, pattern)
+
+
+def _declaration_needed_kind(
+    path: str, *, record: Mapping[str, Any], tree: Path
+) -> str:
+    """Why one changed path needs a declaration of its own, or ``""`` when none.
+
+    A run works in its own worktree, so the merge reconciles an edit to any file
+    and a run may change anything in its repository without naming it. Two
+    classes are exceptions, and both are properties of a path rather than of the
+    dispatch that delivered it: the artifacts a project declares exclusive,
+    because a second writer replaces the first with nothing left over, and a
+    location outside the run's repository, because the landing cannot carry a
+    path its own history does not contain.
+
+    The returned string is the sentence a refusal adds after the path, so the
+    reader learns what the path is rather than only which glob matched it.
+    """
+    kind = _exclusive_kind(path, record=record, tree=tree)
+    if kind:
+        return kind
+    if (
+        _repository_relative_path(
+            path,
+            worktree=_scope_worktree(record, tree),
+            repository=Path(str(record.get("repo") or tree)),
+        )
+        is None
+    ):
+        return "a path outside the run's repository"
+    return ""
+
+
+def _declaration_needed_paths(
+    changed_paths: Iterable[str],
+    *,
+    record: Mapping[str, Any],
+    tree: Path,
+) -> tuple[tuple[str, str], ...]:
+    """The changed paths a landing cannot proceed without a declaration for.
+
+    Each entry pairs the path with the kind a refusal names, so the write-time
+    audit and promotion refuse the same set of paths for the same stated reason
+    rather than each deciding it separately.
+    """
+    needed: list[tuple[str, str]] = []
+    for path in changed_paths:
+        text = str(path)
+        kind = _declaration_needed_kind(text, record=record, tree=tree)
+        if kind:
+            needed.append((text, kind))
+    return tuple(needed)
 
 
 def _outside_declared_scope(

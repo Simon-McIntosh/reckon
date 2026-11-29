@@ -565,13 +565,63 @@
   line-height: 1.5;
 }
 
+.r-print-heading {
+  display: none;
+}
+
 /* ── Print: the reader is the document ─────────────────────────────────
    Printing, including the server's PDF export, keeps the reading column and
-   drops everything that navigates or acts. The panes that scroll on screen
-   are unrolled so the document flows across pages instead of being clipped
-   to the first one. */
+   drops everything that navigates, acts or describes the file rather than
+   its subject. The panes that scroll on screen are unrolled so the document
+   flows across pages instead of being clipped to the first one. */
 
 @media print {
+  .r-print-heading {
+    display: block;
+    margin: 0 0 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #d8d8d2;
+  }
+
+  .r-print-heading h1 {
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.2;
+    font-weight: 600;
+  }
+
+  .r-reading-metadata,
+  .r-research-banner {
+    display: none !important;
+  }
+
+  /* A figure is capped so two fit a page with their captions and text keeps
+     flowing round them; an uncapped tall figure is pushed whole to the next
+     page and leaves the rest of its page empty. */
+  .r-plan-html figure {
+    margin: 10px auto 14px;
+    text-align: center;
+  }
+
+  .r-plan-html figure img,
+  .r-plan-html figure svg {
+    display: block;
+    width: auto;
+    max-width: 88%;
+    max-height: 350px;
+    margin: 0 auto;
+  }
+
+  .r-plan-html figcaption {
+    max-width: 88%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .r-plan-html h2 {
+    margin-top: 22px;
+  }
+
   html,
   body {
     height: auto;
@@ -613,14 +663,9 @@
     padding: 0 !important;
   }
 
-  .r-reading-metadata {
-    padding-left: 0;
-    padding-right: 0;
-  }
-
   .r-reading-content {
     max-width: none;
-    padding: 12px 0 0;
+    padding: 0;
   }
 
   .r-plan-html img,

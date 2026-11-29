@@ -381,8 +381,11 @@ def _orientation_substance(
     record: Mapping[str, Any], reported: Mapping[str, Any]
 ) -> list[str]:
     """Verify the issued tree, ancestry and commit scope independently of echoes."""
+    from reckon.crew.promotion_scope import (
+        _declaration_needed_paths,
+        _outside_declared_scope,
+    )
     from reckon.crew.promotion_evidence import _committed_scope
-    from reckon.crew.promotion_scope import _outside_declared_scope
     from reckon.crew.reports import _COMMIT_IDENTIFIER_TOKEN
 
     worktree = Path(str(record.get("worktree") or ""))
@@ -438,7 +441,17 @@ def _orientation_substance(
         record=record,
         tree=worktree,
     )
-    return [f"committed path outside declared scope: {path}" for path in outside]
+    # A declared path says where a change is expected, not where it may land.
+    # The worktree isolates the run's edit and the merge reconciles it, so a
+    # source, test or document file delivered beside the declared one is not a
+    # defect. What still refuses is the class a merge cannot reconcile and a
+    # location outside the run's own repository, and the refusal names which.
+    return [
+        f"committed path outside declared scope: {path} ({kind})"
+        for path, kind in _declaration_needed_paths(
+            outside, record=record, tree=worktree
+        )
+    ]
 
 
 def _apply_orientation_check(
