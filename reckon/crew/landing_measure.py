@@ -2716,8 +2716,53 @@ def sweep_this_node_arm_trees(
 
 
 def sweep_arm_trees_entry(limit: str, node: str) -> None:
-    """The sweep entry point a landing job runs on its own node."""
+    """The sweep entry point a landing job runs on its own node.
+
+    The job also settles the run scratch copies its node holds. A worker's
+    scratch lives on the node its step ran on, and the passes that settle it run
+    where a worker launches or a step starts; a debug node that afterwards only
+    runs landings was never settled, so ended runs' copies filled it until every
+    landing placed there failed for want of disk. A landing job runs on exactly
+    those nodes, so it settles them, and prints what it removed.
+    """
     sweep_stale_arm_trees(limit_seconds=float(limit), node=node)
+    settle_node_scratch(node)
+
+
+def settle_node_scratch(node: str) -> dict[str, Any]:
+    """Settle this node's run scratch copies, printing every removal.
+
+    The roots are named rather than read from the environment: a landing job
+    points its own temporary root at a private directory, and the settling pass
+    removes nothing unless the scratch root and the state home it reads are
+    resolved the same way. The host-wide scratch root and the crew home's run
+    records are the pair every worker's scratch was written against. A failure
+    is printed rather than raised, because the measurement the job exists for
+    must still run.
+    """
+    from reckon.crew.dispatch_launch import worker_scratch_root_default
+    from reckon.crew.gc import settle_run_scratch
+    from reckon.crew.runs import runs_dir
+
+    try:
+        report = settle_run_scratch(
+            apply=True,
+            root=worker_scratch_root_default(),
+            runs_root=runs_dir(),
+        )
+    except Exception as error:  # noqa: BLE001 - the measurement must still run
+        print(f"scratch settle on {node} failed: {type(error).__name__}: {error}")
+        return {"removed": [], "error": str(error)}
+    for path in report.get("removed") or ():
+        print(f"scratch settle on {node} removed {path}")
+    withheld = report.get("withheld")
+    if withheld:
+        print(f"scratch settle on {node} withheld: {withheld}")
+    print(
+        f"scratch settle on {node}: removed {len(report.get('removed') or ())}, "
+        f"freed {int(report.get('bytes_freed') or 0)} bytes"
+    )
+    return report
 
 
 def arm_sweep_command(limit_seconds: float, source: str | Path) -> str:

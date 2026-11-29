@@ -1042,6 +1042,16 @@ def worker_scratch_root() -> Path:
     override = os.environ.get(WORKER_SCRATCH_ROOT_ENV)
     if override:
         return Path(override)
+    return worker_scratch_root_default()
+
+
+def worker_scratch_root_default() -> Path:
+    """The host-wide scratch root, whatever the environment overrides.
+
+    A pass that settles a node's copies on behalf of every run names this root
+    rather than reading the override, which a job may have pointed at a private
+    directory of its own.
+    """
     return Path(WORKER_SCRATCH_ROOT_DEFAULT) / WORKER_SCRATCH_ROOT_NAME
 
 
@@ -1559,7 +1569,9 @@ _STEP_TASK_WRAPPER = (
     + shlex.quote(
         "from reckon.crew.gc import settle_run_scratch; settle_run_scratch(apply=True)"
     )
-    + " >/dev/null 2>&1 || true) && "
+    # Its report goes to the step's stderr, never to stdout, which carries the
+    # worker's own stream; a failure is then on record instead of discarded.
+    + " 1>&2 || true) && "
     'exec "$@"'
 )
 
