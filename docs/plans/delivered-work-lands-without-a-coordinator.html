@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="242">
+<meta name="plan-version" content="243">
 <meta name="plan-modified" content="2026-11-29">
 </head>
 <body>
@@ -1165,7 +1165,10 @@
     <div class="r-comment-body"><p>review of r-20261123T203441087742-delivered-work-lands-without-a-coordinator-s67 at base d7f54a14d1 and head ee380088cd is parsed with all six dimensions scored in 0..20 (goal_fidelity 19, evidence 18, scope_discipline 20, durability 16, fit 19, reuse 5), added_failure_count 0 from two gate arms carrying the same 9 failing ids and two suite arms the same 2 error ids, four non-blocking findings (arm_node duplicates the module's existing _arm_host header reader, the storage regex is unanchored and case-insensitive over every line, the storage environmental branches carry no test, and the fragment quotes a lost arm log's readings), and no blocking finding.</p></div>
 </div>
 <div class="r-comment" data-section="s67" data-id="c-run-r-20261129T204852859015-review-of-delivered-work-lands-without-a-coordinator-s67-5ddd9a5f5c3e" data-who="reckon-build" data-when="2026-11-29T20:55:22.071Z">
-    <div class="r-comment-body"><p>review of r-20261123T203441087742-delivered-work-lands-without-a-coordinator-s67 at head 5ddd9a5f5c scores goal_fidelity 19, evidence 18, scope_discipline 20, durability 15, fit 19, reuse 20, adds no suite failure (0 added against the recorded pair), and records two non-blocking findings (a storage phrase reachable in the suite&#x27;s own test output, and the untested environmental branch).</p></div>
+    <div class="r-comment-body"><p>review of r-20261123T203441087742-delivered-work-lands-without-a-coordinator-s67 at head 5ddd9a5f5c scores goal_fidelity 19, evidence 18, scope_discipline 20, durability 15, fit 19, reuse 20, adds no suite failure (0 added against the recorded pair), and records two non-blocking findings (a storage phrase reachable in the suite's own test output, and the untested environmental branch).</p></div>
+</div>
+<div class="r-comment" data-section="s67" data-id="c-run-r-20261123T203441087742-delivered-work-lands-without-a-coordinator-s67" data-who="reckon-build" data-when="2026-11-29T20:25:00Z">
+    <div class="r-comment-body"><p>an arm whose log carries the node&#x27;s own storage errors is now recorded as an arm that could not run, naming the node and the error, with no test ids read from it; a partitioned measure is taken again with that node excluded and records the refusal it replaced, and a storage refusal is judged environmental so the landing pass re-measures the delivery on another node; the merge with the primary branch keeps main&#x27;s gate profiles, partitioned arm header, delayed tree sweep and script-file submission beside this classification, and the arms over every test importing the module report 9 failed, 431 passed at origin/main bf4010a572 and 9 failed, 435 passed at the delivered head 1f7e3575c5, the same nine ids, none added; the storage attribution reads an arm&#x27;s node through the header reader the delayed sweep already uses rather than through a second pattern of its own, so the two cannot disagree about which node ran an arm, and the suite pair at the repair head reports 62 passed, 2 errors against 56 passed, 2 errors at the base, the same two setup-error ids.</p></div>
 </div>
 <div class="r-comment" data-section="s68" data-id="c-run-r-20261124T011635590150-review-of-delivered-work-lands-without-a-coordinator-s68-2709301dac39" data-who="reckon-build" data-when="2026-11-24T01:55:01.792Z">
     <div class="r-comment-body"><p>Reviewed §68 at head 2709301d against base 37bcd910; the sweep, its holder check and its three wiring points are present and the head arm adds zero failures against the base arm, with three non-blocking findings — the wiring has no asserting test (durability 11), sweep_this_node_arm_trees is dead code, and the reviewed manifest's gate_scope_note misnames the delivered head.</p></div>
