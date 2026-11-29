@@ -1335,6 +1335,7 @@ def _measure_delivery(
                     declared_partition=declared_partition,
                     declared_long_partition=declared_long_partition,
                     done_when=str(runs.node_field(pointer, "done_when") or ""),
+                    previous=_measurement_record(run_id),
                 )
                 measured = replace(
                     measured,

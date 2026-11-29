@@ -1216,6 +1216,30 @@ def median_seconds_per_file(records: Iterable[Mapping[str, Any]]) -> float | Non
     return statistics.median(rates)
 
 
+def sized_rate(
+    project_rate: float | None, previous: Mapping[str, Any] | None
+) -> float | None:
+    """The seconds per file a run's next arms are bounded by.
+
+    The project's median is the reading for an ordinary population, and on its
+    own it never moves for an outlier: a run whose change is imported by most of
+    the suite timed out at the floor, and its retry was given the same floor,
+    because its one slow reading sat among dozens of small ones. So the run's
+    own last population arms set the least rate its next bounds use. A timed-out
+    arm records the seconds it was given, so each repeat at least doubles the
+    bound until the population fits. Suite arms are left out: they name one or
+    two files, and their start-up cost read per file would size a population
+    many times over.
+    """
+    own: list[float] = []
+    if isinstance(previous, Mapping):
+        population = previous.get("population")
+        if isinstance(population, Mapping):
+            own = seconds_per_file({"population": population})
+    candidates = [rate for rate in (project_rate, *own) if rate]
+    return max(candidates) if candidates else None
+
+
 def arm_bound(
     floor: float,
     file_count: int,
@@ -1976,6 +2000,7 @@ def measure_run(
     declared_long_partition: str = "",
     done_when: str = "",
     exclude_nodes: Iterable[str] = (),
+    previous: Mapping[str, Any] | None = None,
 ) -> Measurement:
     """Run the three readings for one delivered run and return the verdict.
 
@@ -1999,7 +2024,9 @@ def measure_run(
     let a run whose arms are only comparable on one partition measure there.
     ``exclude_nodes`` names nodes the submitted arms must avoid: a measurement
     whose arm met a node's exhausted storage is taken again with that node
-    excluded, once, and the retry is recorded on the result.
+    excluded, once, and the retry is recorded on the result. ``previous`` is
+    this run's own last measurement, whose population arms set the least rate
+    its next bounds are sized from (see ``sized_rate``).
     """
     runner = run or _RUN
     if config is None:
@@ -2026,7 +2053,7 @@ def measure_run(
     node_tests = _distinct_files(
         str(path).strip() for path in test_files if str(path).strip()
     )
-    rate = median_seconds_per_file(stored)
+    rate = sized_rate(median_seconds_per_file(stored), previous)
 
     def bound(file_count: int) -> float:
         return arm_bound(timeout, file_count, rate)
@@ -2356,6 +2383,7 @@ def measure_run(
             declared_long_partition=declared_long_partition,
             done_when=done_when,
             exclude_nodes=(*excluded, storage_node),
+            previous=previous,
         )
         earlier = dict(retried.storage_retry)
         return replace(
