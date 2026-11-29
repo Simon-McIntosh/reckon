@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="237">
+<meta name="plan-version" content="238">
 <meta name="plan-modified" content="2026-11-29">
 </head>
 <body>
@@ -1113,6 +1113,9 @@
 <div class="r-comment" data-section="s60" data-id="c-run-r-20261124T003646626171-review-of-delivered-work-lands-without-a-coordinator-s60-e98bce869c11" data-who="reckon-build" data-when="2026-11-24T00:47:36.650Z">
     <div class="r-comment-body"><p>Review of r-20261123T173044864295-delivered-work-lands-without-a-coordinator-s60 at e98bce869c11f4c51ab88d547920edaed36c1929 (base bf5ff985) is stored as a parsed record scoring goal_fidelity 18, evidence 16, scope_discipline 19, durability 15, fit 18, reuse 20, with five non-blocking findings and added_failure_count 0 because all seven raw head-only failure ids pass in isolation.</p></div>
 </div>
+<div class="r-comment" data-section="s60" data-id="c-run-r-20261123T173044864295-delivered-work-lands-without-a-coordinator-s60" data-who="reckon-build" data-when="2026-11-24T00:30:31.206Z">
+    <div class="r-comment-body"><p>e98bce869c11f4c51ab88d547920edaed36c1929 measured over the 439-file importer population on rigel against the base arm at bf5ff985: two head runs (70 and 68 failed) share a stable failure core of 66 ids with the base arm, and the six ids that fail in some runs and not others all pass in isolation at this head (9 tests, 109s), so this change adds no failure; every crew reader of a duration now hands its value to parse_duration, and tests/test_one_duration_parser.py passes 7 of 7 at this head while failing 7 of 7 at the base revision</p></div>
+</div>
 <div class="r-comment" data-section="s62" data-id="c-run-r-20261123T230712831244-review-of-delivered-work-lands-without-a-coordinator-s62-3897f62ee788" data-who="reckon-build" data-when="2026-11-23T23:21:39.223Z">
     <div class="r-comment-body"><p>Independent review of r-20261123T190219622275-delivered-work-lands-without-a-coordinator-s62 at head 3897f62ee7 scores goal_fidelity 19, evidence 15, scope_discipline 19, durability 16, fit 17, reuse 19 (total 105), records 0 added failures against the reviewed run's paired 176-file importer arms, and files three non-blocking findings — the no-gate test's "as before" wording, the untested completed-arm fall-through, and a help-contract clause no assertion covers.</p></div>
 </div>
@@ -1156,7 +1159,7 @@
     <div class="r-comment-body"><p>review of r-20261123T203441087742-delivered-work-lands-without-a-coordinator-s67 at reviewed base d7f54a14d1 and reviewed head a6c2988a07 is parsed with all six dimensions scored in 0..20 (goal_fidelity 19, evidence 14, scope_discipline 20, durability 15, fit 19, reuse 20); added_failure_count 0 from two gate arms that both read 11 failed / 597 passed with identical failing id sets; four non-blocking findings (the storage regex matches any line, the two environmental branches carry no test, the fragment cites arm readings with no retained receipt, and the manifest misquotes a stale red log) and no blocking finding.</p></div>
 </div>
 <div class="r-comment" data-section="s67" data-id="c-run-r-20261129T200258451777-review-of-delivered-work-lands-without-a-coordinator-s67-ee380088cd3d" data-who="reckon-build" data-when="2026-11-29T20:14:58.296Z">
-    <div class="r-comment-body"><p>review of r-20261123T203441087742-delivered-work-lands-without-a-coordinator-s67 at base d7f54a14d1 and head ee380088cd is parsed with all six dimensions scored in 0..20 (goal_fidelity 19, evidence 18, scope_discipline 20, durability 16, fit 19, reuse 5), added_failure_count 0 from two gate arms carrying the same 9 failing ids and two suite arms the same 2 error ids, four non-blocking findings (arm_node duplicates the module&#x27;s existing _arm_host header reader, the storage regex is unanchored and case-insensitive over every line, the storage environmental branches carry no test, and the fragment quotes a lost arm log&#x27;s readings), and no blocking finding.</p></div>
+    <div class="r-comment-body"><p>review of r-20261123T203441087742-delivered-work-lands-without-a-coordinator-s67 at base d7f54a14d1 and head ee380088cd is parsed with all six dimensions scored in 0..20 (goal_fidelity 19, evidence 18, scope_discipline 20, durability 16, fit 19, reuse 5), added_failure_count 0 from two gate arms carrying the same 9 failing ids and two suite arms the same 2 error ids, four non-blocking findings (arm_node duplicates the module's existing _arm_host header reader, the storage regex is unanchored and case-insensitive over every line, the storage environmental branches carry no test, and the fragment quotes a lost arm log's readings), and no blocking finding.</p></div>
 </div>
 <div class="r-comment" data-section="s68" data-id="c-run-r-20261124T011635590150-review-of-delivered-work-lands-without-a-coordinator-s68-2709301dac39" data-who="reckon-build" data-when="2026-11-24T01:55:01.792Z">
     <div class="r-comment-body"><p>Reviewed §68 at head 2709301d against base 37bcd910; the sweep, its holder check and its three wiring points are present and the head arm adds zero failures against the base arm, with three non-blocking findings — the wiring has no asserting test (durability 11), sweep_this_node_arm_trees is dead code, and the reviewed manifest's gate_scope_note misnames the delivered head.</p></div>
