@@ -1159,6 +1159,11 @@ function Plan({ slug, onNav, attachmentGroups, focusMode = false, onToggleFocus 
           </div>
           <div className="r-reading-viewport">
             <div className="r-reading-content">
+          {/* The on-screen title sits in the controls bar, which print drops,
+              so a printed document carries its title here. */}
+          <header className="r-print-heading">
+            <h1>{PG.title || PG.slug}</h1>
+          </header>
           {isPlan && dependenciesOpen && (
             <ReaderDependencyPanel cone={dependencyCone} slug={PG.slug} onNav={onNav} />
           )}
