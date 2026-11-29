@@ -1402,6 +1402,12 @@ def _gate_profile_resource_options(profile: Mapping[str, Any]) -> list[str]:
     return options
 
 
+#: The largest arm script passed to its job as an argument. The kernel refuses
+#: a single argument over 128 KiB, and the script also rides inside the
+#: submission's own wrapped command, so the bound sits well below that.
+INLINE_SCRIPT_LIMIT_BYTES = 64 * 1024
+
+
 def partition_submission(
     *,
     script: str,
@@ -1447,6 +1453,16 @@ def partition_submission(
         pass
     with Path(f"{log_path}.scheduler").open("x", encoding="utf-8"):
         pass
+    # An arm's script names every test file of its population, and a large
+    # population's script passed the kernel's limit on one argument, so the
+    # submission failed before it started ("Argument list too long"). Such a
+    # script is handed to the job as a file beside its log, on shared storage
+    # the job's node reads; a script that fits in an argument is passed as one.
+    script_path: Path | None = None
+    if len(script.encode("utf-8")) > INLINE_SCRIPT_LIMIT_BYTES:
+        script_path = Path(f"{log_path}.sh")
+        with script_path.open("x", encoding="utf-8") as handle:
+            handle.write(script)
     profile = gate_profile(config, partition)
     if profile is not None:
         selected = str(profile["partition"])
@@ -1461,7 +1477,11 @@ def partition_submission(
     bound = time_limit_text(bound_seconds)
     step_argv = ["srun", f"--partition={selected}", f"--time={bound}", "--ntasks=1"]
     step_argv.extend(resource_options)
-    step_argv.extend(["bash", "-c", script])
+    step_argv.extend(
+        ["bash", str(script_path)]
+        if script_path is not None
+        else ["bash", "-c", script]
+    )
     step = shlex.join(step_argv) + " >> " + shlex.quote(str(log_path)) + " 2>&1"
     argv = [
         "sbatch",

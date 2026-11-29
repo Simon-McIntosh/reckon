@@ -282,6 +282,97 @@ def _carry_answer_to_delivered_copies(
     return written
 
 
+def _carry_answer_to_store_copies(
+    project: str,
+    reviewed_run_id: str,
+    record: Mapping[str, Any],
+    key: str,
+    written: Path,
+    *,
+    base_dir: str | Path | None = None,
+) -> list[Path]:
+    """Write ``record``'s ``key`` field into the staging store's copy of it.
+
+    A review is kept twice: in the committed tree beside the ledger and in the
+    host's staging store, which is the copy the review gate and the re-review
+    guard read. When the writer selected the committed record, the staging copy
+    kept the review's old body, so a disposed blocking finding still refused the
+    run's re-review. The staging copies of the same review run, with and
+    without the reviewed head in their name, are therefore given the answer
+    too, merged entry by entry as the delivered copies are, and their index
+    entries are advanced so a reader of the index sees the new body.
+
+    A write the writer already made inside the staging store is the copy the
+    reader takes, so no other staging file is touched then: the answer stays in
+    exactly the file a staging reader selected.
+    """
+    from reckon.crew.review import (
+        _review_record_rubric,
+        _write_record,
+        review_path,
+        review_store_root,
+    )
+    from reckon.crew.review_records import _answer_stamp, _index_stored_record
+
+    entries = record.get(key)
+    if not isinstance(entries, Mapping):
+        return []
+    try:
+        written.resolve().relative_to((review_store_root(base_dir) / project).resolve())
+        return []
+    except (OSError, ValueError):
+        pass
+    rubric = _review_record_rubric(record) or None
+    head = str(record.get("reviewed_head_sha") or "").strip() or None
+    review_run = str(record.get("review_run_id") or "").strip()
+    candidates: list[Path] = []
+    for named_head in (head, None):
+        try:
+            candidate = review_path(
+                project,
+                reviewed_run_id,
+                base_dir,
+                reviewed_head_sha=named_head,
+                rubric=rubric,
+            )
+        except ValueError:
+            continue
+        if candidate not in candidates:
+            candidates.append(candidate)
+    try:
+        written_resolved = written.resolve()
+    except OSError:
+        written_resolved = written
+    updated: list[Path] = []
+    for path in candidates:
+        try:
+            if path.resolve() == written_resolved or not path.is_file():
+                continue
+            body = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(body, dict):
+            continue
+        if review_run and str(body.get("review_run_id") or "").strip() != review_run:
+            continue
+        existing = body.get(key)
+        merged = dict(existing) if isinstance(existing, Mapping) else {}
+        changed = False
+        for name, entry in entries.items():
+            current = merged.get(name)
+            if current is None or _answer_stamp(entry) >= _answer_stamp(current):
+                if current != entry:
+                    changed = True
+                merged[name] = entry
+        if not changed:
+            continue
+        body[key] = merged
+        _write_record(path, body)
+        _index_stored_record(path, body)
+        updated.append(path)
+    return updated
+
+
 def _disposition_already_stored(stored: Any, entry: Mapping[str, Any]) -> bool:
     """Whether ``stored`` already answers exactly as ``entry`` would.
 
@@ -432,6 +523,14 @@ def record_dimension_disposition(
     dispositions = record.get(DIMENSION_DISPOSITIONS_KEY)
     merged = dict(dispositions) if isinstance(dispositions, Mapping) else {}
     if _disposition_already_stored(merged.get(dimension_name), disposition):
+        _carry_answer_to_store_copies(
+            project,
+            reviewed_run_id,
+            record,
+            DIMENSION_DISPOSITIONS_KEY,
+            path,
+            base_dir=base_dir,
+        )
         return path
     merged[dimension_name] = disposition
     record[DIMENSION_DISPOSITIONS_KEY] = merged
@@ -443,6 +542,14 @@ def record_dimension_disposition(
     # there too rather than only on the copy this call selected.
     _carry_answer_to_delivered_copies(
         reviewed_run_id, record, DIMENSION_DISPOSITIONS_KEY
+    )
+    _carry_answer_to_store_copies(
+        project,
+        reviewed_run_id,
+        record,
+        DIMENSION_DISPOSITIONS_KEY,
+        path,
+        base_dir=base_dir,
     )
     # A disposition written to the committed record is a tracked change, so it
     # is committed here rather than left for the next reader to trip on; a
@@ -694,6 +801,17 @@ def _write_disposition_against_finding(
     dispositions = record.get(FINDING_DISPOSITIONS_KEY)
     merged = dict(dispositions) if isinstance(dispositions, Mapping) else {}
     if _disposition_already_stored(merged.get(str(finding_index)), disposition):
+        # The answer is already on this record, but a staging copy written
+        # before the copies were carried may still lack it; carrying it is a
+        # no-op when it is already there.
+        _carry_answer_to_store_copies(
+            project,
+            reviewed_run_id,
+            record,
+            FINDING_DISPOSITIONS_KEY,
+            path,
+            base_dir=base_dir,
+        )
         return path
     merged[str(finding_index)] = dict(disposition)
     record[FINDING_DISPOSITIONS_KEY] = merged
@@ -701,6 +819,14 @@ def _write_disposition_against_finding(
     path.parent.mkdir(parents=True, exist_ok=True)
     _write_record(path, record)
     _carry_answer_to_delivered_copies(reviewed_run_id, record, FINDING_DISPOSITIONS_KEY)
+    _carry_answer_to_store_copies(
+        project,
+        reviewed_run_id,
+        record,
+        FINDING_DISPOSITIONS_KEY,
+        path,
+        base_dir=base_dir,
+    )
     commit_record_write(project, path)
     return path
 
