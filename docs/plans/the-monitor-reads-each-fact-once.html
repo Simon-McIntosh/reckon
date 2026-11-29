@@ -25,7 +25,7 @@
   <title>The Monitor Reads Each Fact Once | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="632">
+<meta name="plan-version" content="633">
 <meta name="plan-modified" content="2026-11-29">
 </head>
 <body>
@@ -1390,6 +1390,12 @@ staged paths.</p>
 <div class="r-comment" data-section="s121" data-id="c-run-r-20261123T194043346347-the-monitor-reads-each-fact-once-s121" data-who="reckon-build" data-when="2026-11-24T01:51:54.856Z">
     <div class="r-comment-body"><p>A held tree whose row lookup failed is no longer recorded as inspected: the next refresh retries it, recovers its held duty, and the recovered duty view equals a fresh build's. Gate 3 passed at head and 2 of the same 3 fail at base; the 142-file importer arms on all_debug carry an identical 17-failure set at base and head (844 passed each), adding none.</p></div>
 </div>
+<div class="r-comment" data-section="s122" data-id="c-run-r-20261129T162120007621-review-of-the-monitor-reads-each-fact-once-s122-fd2a214752c7" data-who="reckon-build" data-when="2026-11-29T16:28:37.404Z">
+    <div class="r-comment-body"><p>Reviewed run r-20261124T083332469560-the-monitor-reads-each-fact-once-s122 at head fd2a214752 against base 0c76bfba; scores goal_fidelity 20, evidence 17, scope_discipline 20, durability 19, fit 20, reuse 20; added_failure_count 0; one non-blocking finding that the arm logs do not record the partition the all_debug base arm ran on.</p></div>
+</div>
+<div class="r-comment" data-section="s122" data-id="c-run-r-20261124T083332469560-the-monitor-reads-each-fact-once-s122" data-who="reckon-build" data-when="2026-11-24T09:21:26.062Z">
+    <div class="r-comment-body"><p>A failed held-tree row lookup now records its retry generation beside the parsed index in reckon/crew/obligations.py, so evicting or clearing the project&#x27;s 64-entry index entry no longer resets the memo key to the one the failed answer was stored under; tests/test_a_failed_held_tree_lookup_survives_eviction.py passes its eviction and clearing cases (7 passed with the retried test, EXIT=0), the same cases fail at base (2 failed/1 passed, EXIT=1), removing the retry fails 3 of 4 (EXIT=1), and the 166-file importer population adds 0 failures (base 26 failed/1197 passed, head 26 failed/1198 passed, identical ids).</p></div>
+</div>
 <div class="r-comment" data-section="s13" data-id="c-run-r-20261107T171647831487-review-of-obligations-recompute-only-what-changed-902372b94625" data-who="reckon-build" data-when="2026-11-07T17:35:01.610Z">
     <div class="r-comment-body"><p>Reviewed r-20261107T155222105164-obligations-recompute-only-what-changed at base e9805b3a4cb362516dc5bc3f14e880c9f70eaec1 and head 902372b946250b719af5df8a9f0a146625130397: the three memoisations landed and the base arm genuinely fails their zero-count assertions, but the done_when's live under-2-s bullet is unmet at 75.761 s and four non-blocking findings are recorded (stale held-record signature, a live timing log that ends in a NameError stamped EXIT=0, an after-arm recorded one revision behind head, and a hand-rolled memo beside file_memo).</p></div>
 </div>
@@ -2256,9 +2262,6 @@ staged paths.</p>
 </div>
 <div class="r-comment" data-section="s99" data-id="c-run-r-20261118T185401794543-fleet-state-is-derived-on-change" data-who="reckon-build" data-when="2026-11-19T05:28:59.698Z">
     <div class="r-comment-body"><p>Each project's fleet-state derivation now reruns only when one of its inputs moved, or when the 60 s interval expires: the gate reads the live pointer's stored signature, one file_memo signature per run's manifest and one per plan, so thirty quiet one-second ticks derive 1 time, a moved pointer, manifest or plan each derive exactly 1 on its own tick, and the base arm derives 0 on the tick after a pointer move, holding the previous answer until the interval expired.</p></div>
-</div>
-<div class="r-comment" data-section="s122" data-id="c-run-r-20261129T162120007621-review-of-the-monitor-reads-each-fact-once-s122-fd2a214752c7" data-who="reckon-build" data-when="2026-11-29T16:28:37.404Z">
-    <div class="r-comment-body"><p>Reviewed run r-20261124T083332469560-the-monitor-reads-each-fact-once-s122 at head fd2a214752 against base 0c76bfba; scores goal_fidelity 20, evidence 17, scope_discipline 20, durability 19, fit 20, reuse 20; added_failure_count 0; one non-blocking finding that the arm logs do not record the partition the all_debug base arm ran on.</p></div>
 </div>
 </section>
 </main>
