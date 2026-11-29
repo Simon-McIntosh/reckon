@@ -1,0 +1,60 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1319",
+    "reckon/crew/queue_landing.py:801",
+    "reckon/crew/queue_landing.py:823",
+    "reckon/crew/promotion_records.py:1381",
+    "reckon/crew/promotion_gate.py:1368"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-29T20:49:21Z",
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 123,
+      "severity": "non-blocking",
+      "summary": "_STORAGE_FAILURE matches 'no space left on device', 'disk quota exceeded', 'ENOSPC' and the numbered-dir phrase case-insensitively against every line of an arm's output, so a genuine failing test whose own message names one is read as the node's storage and its real failing ids are dropped before the retry. The phrase is reachable in this repository's own suite: tests/test_ledger_write_keeps_run_files.py:253 and :287 raise OSError(errno.ENOSPC, 'No space left on device'), so a regression there would be recorded as an arm that could not run rather than as a failing id. The prior review of this run folded the same limitation to delivered-work-lands-without-a-coordinator section 71; it is still present at 5ddd9a5f5c."
+    },
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": 607,
+      "severity": "non-blocking",
+      "summary": "The environmental branch that treats a guard containing ' arm could not run on ' as retryable, and the matching branch at reckon/crew/landing_measure.py:2439 in armed_observations, have no test under tests/ (grep for 'could not run on' hits only the new fixture's comment at tests/test_a_full_disk_is_not_a_test_failure.py:159). This branch is the half of the done_when that keeps a storage refusal from being settled as failed on the in-place path, so deleting it would leave the suite green while a full-disk refusal is held as a finding about the code rather than re-measured."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_a_full_disk_is_not_a_test_failure.py:162-194 reddens if the storage branch, the --exclude emission or the id suppression is reverted, but the environmental judgement at reckon/crew/queue_landing.py:607 and its sibling at reckon/crew/landing_measure.py:2439 carry no test, so a regression there leaves the suite green.",
+    "evidence": "logs/gate-population-main2.log (9 failed, 431 passed at bf4010a572) and logs/gate-population-head2.log (9 failed, 435 passed at 1f7e3575c5) carry identical FAILED/ERROR id sets, logs/gate-suite-base3.log (56 passed, 2 errors) and logs/gate-suite-head3.log (62 passed, 2 errors) carry the same two error ids, and logs/negative-control-counted-at-base.log shows the 18 ids the base parser reads from the same log.",
+    "fit": "The added names storage_failure, arm_node, storage_node, storage_retry and exclude_nodes describe mechanism with no plan, sprint or ticket label, and reckon/crew/landing_measure.py follows the module's dataclass-and-regex idiom at :123 and :405.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:1273 records no failing id from an arm whose log carries a storage error and :2132 names the node in the refusal, so the node's eighteen setup errors no longer settle a delivery unlanded.",
+    "reuse": "arm_node at reckon/crew/landing_measure.py:583 wraps the module's existing _arm_host reader at :1552, the storage classifier has no prior owner (grep of reckon/ for 'no space left|ENOSPC|numbered dir' finds none outside this change), and _is_environmental extends the existing _ENVIRONMENTAL_GUARDS owner at reckon/crew/queue_landing.py:593.",
+    "scope_discipline": "The node's own non-merge commits touch only reckon/crew/landing_measure.py, reckon/crew/queue_landing.py, tests/test_a_full_disk_is_not_a_test_failure.py and its evidence fragment, every one a declared write path; the remaining paths in d7f54a14..5ddd9a5f5c come from merges of the primary branch."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261129T204852859015-review-of-delivered-work-lands-without-a-coordinator-s67-5ddd9a5f5c3e",
+  "reviewed_base_sha": "d7f54a14d1dcf7ae8054acd61fbf1a2e20d0425e",
+  "reviewed_head_sha": "5ddd9a5f5c3e14f7c24c701a9f4eab2f49f86e19",
+  "reviewed_run_id": "r-20261123T203441087742-delivered-work-lands-without-a-coordinator-s67",
+  "scores": {
+    "durability": 15,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_delta_basis": "baseline_suite and after_suite both carry a pytest summary: logs/gate-suite-base3.log 56 passed, 2 errors; logs/gate-suite-head3.log 62 passed, 2 errors; the two ERROR ids are identical, so added_failure_count is 0 derived from the pair rather than waived.",
+  "times_source": "run-record",
+  "timestamp": "2026-11-29T20:56:34.572159+00:00",
+  "total": 111,
+  "verdicts": {
+    "diff": "Read commit by commit against d7f54a14: 4d42346e22 adds _STORAGE_FAILURE, storage_failure, arm_node, Arm.node/storage_failure, Measurement.storage_node/storage_retry, exclude_nodes through the submission form and the one-shot retry; 5b013e015a names eighteen distinct files in the fixture; d3b638bcc4 replaces arm_node's duplicate pattern with a wrap of _arm_host and adds two attribution cases; 12936c291a, 996de76011, 46697fb72f, ee380088cd and 5ddd9a5f5c are evidence edits; 9390dbe211 and 1f7e3575c5 are merges of the primary branch.",
+    "done_when": "The done_when names tests/test_a_full_disk_is_not_a_test_failure.py with three cases; all six cases exist at head, the file runs in the gate recorded in logs/gate-suite-head3.log (62 passed, 2 errors), I re-ran it at 5ddd9a5f5c (6 passed in 3.14s), and logs/negative-control-counted-at-base.log shows the base parser reading 18 ids from the same log.",
+    "goal": "The node's goal is section 67, that a full disk on the arm's node is not a test failure; reckon/crew/landing_measure.py:1273 drops an arm's failing ids when its log carries a storage error and :2132 records the arm as one that could not run on the named node, which is the goal verbatim.",
+    "manifest": "Read; it records status complete, ten commits, the importer-population and suite arms with identical failing ids, the negative-control logs, and baseline_suite/after_suite at 2 errors each with identical ids; crew check --manifest reports ok with no findings.",
+    "write_paths": "The manifest declares five paths (the evidence fragment, its figure directory, reckon/crew/landing_measure.py, reckon/crew/queue_landing.py, tests/test_a_full_disk_is_not_a_test_failure.py); the node's non-merge commits touch only the fragment, the two modules and the test, and the other paths in the range arrive through merges of the primary branch."
+  }
+}
