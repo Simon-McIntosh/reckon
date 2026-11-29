@@ -523,6 +523,14 @@ def record_dimension_disposition(
     dispositions = record.get(DIMENSION_DISPOSITIONS_KEY)
     merged = dict(dispositions) if isinstance(dispositions, Mapping) else {}
     if _disposition_already_stored(merged.get(dimension_name), disposition):
+        _carry_answer_to_store_copies(
+            project,
+            reviewed_run_id,
+            record,
+            DIMENSION_DISPOSITIONS_KEY,
+            path,
+            base_dir=base_dir,
+        )
         return path
     merged[dimension_name] = disposition
     record[DIMENSION_DISPOSITIONS_KEY] = merged
@@ -793,6 +801,17 @@ def _write_disposition_against_finding(
     dispositions = record.get(FINDING_DISPOSITIONS_KEY)
     merged = dict(dispositions) if isinstance(dispositions, Mapping) else {}
     if _disposition_already_stored(merged.get(str(finding_index)), disposition):
+        # The answer is already on this record, but a staging copy written
+        # before the copies were carried may still lack it; carrying it is a
+        # no-op when it is already there.
+        _carry_answer_to_store_copies(
+            project,
+            reviewed_run_id,
+            record,
+            FINDING_DISPOSITIONS_KEY,
+            path,
+            base_dir=base_dir,
+        )
         return path
     merged[str(finding_index)] = dict(disposition)
     record[FINDING_DISPOSITIONS_KEY] = merged
