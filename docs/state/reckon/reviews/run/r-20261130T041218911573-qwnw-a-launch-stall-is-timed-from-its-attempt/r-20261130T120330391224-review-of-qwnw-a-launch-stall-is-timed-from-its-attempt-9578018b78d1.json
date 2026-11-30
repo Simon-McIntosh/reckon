@@ -1,0 +1,48 @@
+{
+  "absent": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T12:03:52Z",
+  "findings": [
+    {
+      "file": "docs/plans/queued-work-needs-no-workaround.html",
+      "line": "500",
+      "severity": "non-blocking",
+      "text": "the section declares docs/evidence/fragments/queued-work-needs-no-workaround/s55.html and the section's own run evidence page as write paths, but the delivered diff carries neither, so the section has no evidence record to land against."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "1904",
+      "severity": "non-blocking",
+      "text": "_launch_worker_alive now runs inside the per-pointer classification loop that section 54 bounds to 60 s, so a fleet of stale-queued pointers each incurs a liveness probe with no measurement accompanying the addition."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_a_launch_stall_is_timed_from_its_attempt.py:246 fails at 1aa62d4d with 604800 s where 1800 s is owed, proven in reopen-negative-control.log, and the working case's empty list assertion at :187 fails at base.",
+    "evidence": "tests/test_a_launch_stall_is_timed_from_its_attempt.py:61 builds the three seven-day requests the done_when names and the after arm records 63 passed at the reviewed head.",
+    "fit": "reckon/crew/obligations.py:2522 keeps launched_at as the one fallback while :2519 delegates the clock to the classifier's own derivation.",
+    "goal_fidelity": "reckon/crew/obligations.py:2504 dates a request from recovery._attempt_started_seconds, which reads the attempt record beside the run as well as the pointer, so a just-resumed request is timed from the attempt it is on.",
+    "reuse": "the gained commit removes the duplicated derivation the prior review flagged and calls recovery._attempt_started_seconds at reckon/crew/obligations.py:2519, whose owner is reckon/crew/recovery_liveness.py:495.",
+    "scope_discipline": "both paths in the diff, reckon/crew/obligations.py and tests/test_a_launch_stall_is_timed_from_its_attempt.py, are inside the declared write paths and nothing else changed."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a launch stall is timed from the request's newest launch attempt, and reckon/crew/obligations.py:2504 _newest_launch_attempt now delegates that clock to the classifier's recovery._attempt_started_seconds rather than reading the pointer alone.\nVERDICT done_when: the done_when names tests/test_a_launch_stall_is_timed_from_its_attempt.py with three seven-day-queued requests, and the manifest records the gate and its result at the reviewed head.\nVERDICT write_paths: declared five paths; the diff touches reckon/crew/obligations.py and tests/test_a_launch_stall_is_timed_from_its_attempt.py, both inside the declaration, and never leaves it.\nVERDICT manifest: the source manifest records 63 passed for the after arm at 9578018b78 and 58 passed for the base arm, with a genuine reopened negative control; all four findings of the prior 1aa62d4d review are answered.\nVERDICT diff: read both commits e8624be9..9578018b78; the gained commit 9578018b78 replaces the pointer-only attempt clock with the shared owner, adds a resumed-run case, and hardens the working-run and isolation assertions, with no other edits.\nCALL_SITES: reckon/mcp_views.py:4698, reckon/crew/obligation_snapshot.py:2131, reckon/crew/obligation_snapshot.py:2387, reckon/crew/obligations.py:5778\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:2504 dates a request from recovery._attempt_started_seconds, which reads the attempt record beside the run as well as the pointer, so a just-resumed request is timed from the attempt it is on.\nSCORE evidence: 17\nJUSTIFICATION evidence: tests/test_a_launch_stall_is_timed_from_its_attempt.py:61 builds the three seven-day requests the done_when names and the after arm records 63 passed at the reviewed head.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: both paths in the diff, reckon/crew/obligations.py and tests/test_a_launch_stall_is_timed_from_its_attempt.py, are inside the declared write paths and nothing else changed.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_launch_stall_is_timed_from_its_attempt.py:246 fails at 1aa62d4d with 604800 s where 1800 s is owed, proven in reopen-negative-control.log, and the working case's empty list assertion at :187 fails at base.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/obligations.py:2522 keeps launched_at as the one fallback while :2519 delegates the clock to the classifier's own derivation.\nSCORE reuse: 19\nJUSTIFICATION reuse: the gained commit removes the duplicated derivation the prior review flagged and calls recovery._attempt_started_seconds at reckon/crew/obligations.py:2519, whose owner is reckon/crew/recovery_liveness.py:495.\nFINDING docs/plans/queued-work-needs-no-workaround.html:500 non-blocking: the section declares docs/evidence/fragments/queued-work-needs-no-workaround/s55.html and the run-level evidence page as write paths, but the delivered diff carries neither, so the section has no evidence record to land against.\nFINDING reckon/crew/obligations.py:1904 non-blocking: _launch_worker_alive now runs inside the per-pointer classification loop that section 54 bounds to 60 s, so a fleet of stale-queued pointers each incurs a liveness probe with no measurement accompanying the addition.\n",
+  "review_run_id": "r-20261130T120330391224-review-of-qwnw-a-launch-stall-is-timed-from-its-attempt-9578018b78d1",
+  "reviewed_base_sha": "e8624be9d744502acc1411dd4721cc6dea753a3b",
+  "reviewed_head_sha": "9578018b78d17964e72dd82f46d8cf893ce65241",
+  "reviewed_run_id": "r-20261130T041218911573-qwnw-a-launch-stall-is-timed-from-its-attempt",
+  "reviewer_run_id": "r-20261130T120330391224-review-of-qwnw-a-launch-stall-is-timed-from-its-attempt-9578018b78d1",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T12:17:54.865956+00:00",
+  "total": 112
+}
