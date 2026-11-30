@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1255">
+<meta name="plan-version" content="1256">
 <meta name="plan-modified" content="2026-11-30">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -3982,6 +3982,9 @@
 </div>
 <div class="r-comment" data-section="s55" data-id="c-run-r-20261130T120330391224-review-of-qwnw-a-launch-stall-is-timed-from-its-attempt-9578018b78d1" data-who="reckon-build" data-when="2026-11-30T12:17:29.550Z">
     <div class="r-comment-body"><p>review only; the parsed record scores six dimensions and both records pass the record check — no plan or state write is made by this run</p></div>
+</div>
+<div class="r-comment" data-section="s55" data-id="c-run-r-20261130T041218911573-qwnw-a-launch-stall-is-timed-from-its-attempt" data-who="reckon-build" data-when="2026-11-30T13:38:22Z">
+    <div class="r-comment-body"><p>A launch stall is timed from the request&#x27;s newest launch attempt, and only a request that has actually been launched is retimed. Dispatch preparation writes an attempt record into the run directory before a request launches, so that record alone must not stand in for a launch clock: the stall is retimed only for a pointer that carries its own launch clock (attempt_started_at or launched_at), and the instant then comes from the recovery classifier&#x27;s own derivation so a resumed run is dated from the attempt it is on rather than its predecessor&#x27;s whole life. A request with no launch clock keeps the admissible age the admission pass measured (11 minutes stays 11 minutes, and a working run owes no stall at all). The test file has six cases: working run owes no duty; stuck attempt 1800 s; never-attempted request reports its queue wait; prepared request keeps the pass&#x27;s admissible age; resumed run dated from attempt.json; one build tells the three apart. It answers the review&#x27;s dimension-reuse findings: the duplicated derivation reuses the owner and reads attempt.json; the _stalled_item docstring is restored; the working case asserts an empty duty list; the isolation guard resolves the real store through conftest real_store_home.</p></div>
 </div>
 <div class="r-comment" data-section="s56" data-id="c-run-r-20261130T050630468975-review-of-qwnw-a-landing-keeps-a-sibling-owed-section-open-28a2a0020e2c" data-who="reckon-build" data-when="2026-11-30T05:23:43.589Z">
     <div class="r-comment-body"><p>Review of r-20261130T041420317136-qwnw-a-landing-keeps-a-sibling-owed-section-open at base e8624be9d744 and head 28a2a0020e2c scored goal_fidelity 19, evidence 19, scope_discipline 19, durability 17, fit 16, reuse 5, with 0 added failures and two non-blocking findings.</p></div>
