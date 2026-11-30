@@ -33,6 +33,7 @@ from click.testing import CliRunner
 from reckon import ledger
 from reckon.cli import main
 from reckon.crew import landing_measure, pending_landing, queue_landing
+from tests.helpers.git import git as _git
 
 JOB = "1319168"
 GREEN = "1 passed in 0.10s\nEXIT=0\n"
@@ -269,3 +270,66 @@ def test_a_failed_or_empty_check_is_not_carried(tmp_path: Path, monkeypatch) -> 
 
     record = pending_landing._read(pending_landing._record_path(RUN))
     assert "automatic_landing_gate" not in (record.get("pointer") or {})
+
+
+def _two_revision_repo(tmp_path: Path) -> tuple[Path, str, str]:
+    """A repository whose base holds one test file and whose head changes it."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.email", "worker@example.invalid")
+    _git(repo, "config", "user.name", "Worker")
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_here.py").write_text("def test_x():\n    assert 1\n")
+    _git(repo, "add", "tests")
+    _git(repo, "commit", "-q", "-m", "test: seed the held test")
+    base = _git(repo, "rev-parse", "HEAD")
+    (repo / "tests" / "test_here.py").write_text("def test_x():\n    assert 2\n")
+    _git(repo, "add", "tests")
+    _git(repo, "commit", "-q", "-m", "feat: change the held test")
+    return repo, base, _git(repo, "rev-parse", "HEAD")
+
+
+def test_a_gate_declared_for_another_tree_is_not_a_merge_finding(
+    tmp_path: Path,
+) -> None:
+    """A gate whose tests this repository never held measured another tree.
+
+    The merged-head re-run collects nothing from such a gate: the paths it names
+    are held by neither the merged revision nor the run's base, so its absence
+    is a fact about the environment the run named, not about the merge. A gate
+    the base does hold is left refused, because there the merged tree can run it
+    and its failure is the divergence the re-run exists to find.
+    """
+    from reckon.crew.review_landing import _declared_elsewhere
+
+    repo, base, head = _two_revision_repo(tmp_path)
+    pointer = {
+        "repo": str(repo),
+        "base_sha": base,
+        "gate_declaration": {
+            "command": "python -m pytest -q tests/gpu_only/",
+            "reason": "the node's programs only run where this tree is",
+        },
+    }
+
+    elsewhere = _declared_elsewhere(
+        pointer, head, "python -m pytest -q tests/gpu_only/"
+    )
+    assert "tests/gpu_only" in elsewhere
+    assert "neither the run's base revision nor the merged revision" in elsewhere
+    assert (
+        _declared_elsewhere(pointer, head, "python -m pytest -q tests/test_here.py")
+        == ""
+    )
+    assert (
+        _declared_elsewhere(
+            {
+                **pointer,
+                "gate_declaration": {"command": "python -m pytest -q tests/gpu_only/"},
+            },
+            head,
+            "python -m pytest -q tests/gpu_only/",
+        )
+        == ""
+    )

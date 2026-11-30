@@ -34,6 +34,7 @@ from reckon.crew import review as review_module
 from reckon.crew.node import CrewError
 from reckon.crew.runs import _write_json, pointer_path
 from tests.helpers.git import git as _git
+from tests.helpers.landing_repository import in_place_scheduler
 
 PROJECT = "waived-landing-fixture"
 PLAN = "waived-landing-target"
@@ -79,18 +80,26 @@ def _install_runner(
     that counts nothing, which is all the landing's population measure reads. The
     named command's tree holds none of the files it names, so it ends having
     collected no test and the landing cannot read an arm from it. Git is passed
-    through, because the base tree is built with it.
+    through, because the base tree is built with it, and so are the scheduler
+    verbs: the merged-head gate is submitted to the project's partition, and its
+    transport runs that submission here so the gate's own log and receipt are
+    the product's.
     """
     real_run = subprocess.run
+    scheduler = in_place_scheduler()
 
     def run(argv, **kwargs):
-        if Path(str(argv[0])).name == "git":
+        verb = Path(str(argv[0])).name
+        if verb in {"sbatch", "squeue", "sacct", "scancel"}:
+            return scheduler(argv, **kwargs)
+        if verb == "git":
             return real_run(argv, **kwargs)
         if unreadable_command and unreadable_command in " ".join(argv):
             return subprocess.CompletedProcess(argv, 5, "no tests ran in 0.01s\n", "")
         return subprocess.CompletedProcess(argv, 0, "1 passed\n", "")
 
     monkeypatch.setattr(landing_measure, "_RUN", run)
+    monkeypatch.setattr(landing_measure, "_SCHEDULER_RUN", run)
 
 
 def _write_run(
