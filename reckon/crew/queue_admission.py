@@ -345,6 +345,7 @@ _EXPORTS = {
             "fcntl",
             "fields",
             "hashlib",
+            "held_on_plan_review",
             "json",
             "normalize_section",
             "nullcontext",

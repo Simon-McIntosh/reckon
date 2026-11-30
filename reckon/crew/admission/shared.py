@@ -136,6 +136,7 @@ __all__ = [
     "fcntl",
     "fields",
     "hashlib",
+    "held_on_plan_review",
     "json",
     "normalize_section",
     "nullcontext",
@@ -168,6 +169,24 @@ HELD_PHASE = "held"
 #: this reason and the ``automatic`` mark is released by the pass that finds
 #: the review stored.
 PLAN_REVIEW_HELD_REASON = "plan-review-owed"
+
+
+def held_on_plan_review(pointer: Mapping[str, Any]) -> bool:
+    """Whether a request is held, automatically, on its plan's review.
+
+    The reflex that composes a plan's owed review and the obligations view that
+    reports the hold both read this one rule, so the request the pass must
+    weigh and the request a session is told is held are the same set. A hold a
+    coordinator wrote — one without the ``automatic`` mark — and a hold on any
+    other reason are not this hold.
+    """
+    if str(pointer.get("phase") or "") != HELD_PHASE:
+        return False
+    hold = pointer.get("queue_hold")
+    if not isinstance(hold, Mapping) or not hold.get("automatic"):
+        return False
+    return str(hold.get("reason") or "") == PLAN_REVIEW_HELD_REASON
+
 
 #: The pointer key holding the plan digests a request was queued against: its
 #: own section's text and the document text it reads as its contract. Admission
