@@ -127,6 +127,14 @@ _DOCUMENT_STAT_VIEWS: dict[
     Path, tuple[tuple[str, int], dict[Path, os.stat_result]]
 ] = {}
 
+# The staging root the index lives under, keyed by the source the configured
+# root is read from. ``_indexable`` runs per indexed record read, and resolving
+# the configured root ``realpath``s it on every call, which is the
+# stat-per-record a refresh over a large fleet pays; a source already seen is
+# answered here with no filesystem call, and a directory already spelled under
+# the resolved root needs no ``realpath`` at all.
+_STAGING_ROOTS: dict[str, Path | None] = {}
+
 
 def _document_stat_view(
     directory: Path,
@@ -2545,12 +2553,21 @@ def store_index_document(directory: Path) -> Mapping[str, Any] | None:
     a write the index did not make moves the identity away from the recorded one,
     and that is answered by :func:`reconcile_foreign_write`, which lists names.
     A missing or unusable document is rebuilt from one listing.
+
+    The per-tick answer is consulted before the store is proved indexable: a
+    document already read for this store this tick is returned without
+    re-resolving the staging root, which is the one stat and two ``realpath``
+    calls ``_indexable`` would otherwise pay on every record read. A store
+    that is not indexable is cached as ``None`` too, so the second and later
+    reads of a committed tree in one tick are free rather than re-probing.
     """
-    if not _indexable(directory):
-        return None
     tick = _TICK_INDEX_DOCUMENTS.get()
     if tick is not None and directory in tick:
         return tick[directory]
+    if not _indexable(directory):
+        if tick is not None:
+            tick[directory] = None
+        return None
     document = _settled_index_document(directory)
     if tick is not None:
         tick[directory] = document
@@ -2628,16 +2645,63 @@ def _document_index_maps(
     return reviewed, review_runs
 
 
+def _staging_root_source() -> str:
+    """A key for the configured store root, read without resolving it.
+
+    ``RECKON_HOME`` is the override the fleet sets, and reading it is a dict
+    lookup. An unset override resolves through the library's own precedence
+    (the XDG location, then the legacy home), which is stable for the life of
+    a process, so the absence is itself the key.
+    """
+    value = os.environ.get("RECKON_HOME")
+    return f"env\0{value}" if value else "home"
+
+
+def _resolved_staging_root() -> Path | None:
+    """The staging store root, resolved once per configured source.
+
+    :func:`_indexable` runs once per indexed record read, and resolving the
+    config home ``realpath``s the home and the root on every call — one
+    filesystem stat per record, which is the cost the refresh profile carried.
+    The configured root changes only when ``RECKON_HOME`` moves, so the source
+    holding the root is read first (a dict lookup for the override) and the
+    resolved root is paid only when that source string moves.
+
+    A known source is answered from the cache with no filesystem call at all,
+    so a refresh pays the resolution once for the store rather than once per
+    record it judges.
+    """
+    source = _staging_root_source()
+    if source in _STAGING_ROOTS:
+        return _STAGING_ROOTS[source]
+    try:
+        resolved: Path | None = Path(_review.review_store_root()).resolve()
+    except (OSError, ValueError):
+        resolved = None
+    _STAGING_ROOTS[source] = resolved
+    return resolved
+
+
 def _indexable(directory: Path) -> bool:
     """Whether ``directory`` is a staging store the index belongs inside.
 
     A committed reviews tree is tracked by the project's checkout, so an index
     document written into it would be a file the project carries. Only the
     staging store, which lives under the crew home, keeps one.
+
+    A directory already spelled under the cached resolved root is accepted
+    without resolving it: the store's own paths are built from that root, so
+    a lexical check answers them and the ``realpath`` is only paid for a
+    spelling that arrives from elsewhere.
     """
+    root = _resolved_staging_root()
+    if root is None:
+        return False
     try:
-        root = Path(_review.review_store_root()).resolve()
-        return Path(directory).resolve().is_relative_to(root)
+        path = Path(directory)
+        if path.is_relative_to(root):
+            return True
+        return path.resolve().is_relative_to(root)
     except (OSError, ValueError):
         return False
 

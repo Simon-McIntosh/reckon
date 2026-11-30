@@ -38,9 +38,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from reckon import file_memo
+from reckon import file_memo, run_store
 from reckon._timestamps import parse_utc
-from reckon.crew import obligation_snapshot, review_records, station_store
+from reckon.crew import (
+    obligation_snapshot,
+    promotion_requests,
+    review_records,
+    station_store,
+)
 
 # How long a stored row may stand before the derivation runs again with no
 # change: duties age on the clock and a floor beat is what lets a row's ages
@@ -757,6 +762,26 @@ def publish(
     if submit is not None:
         submit(project, home=home, changed=changed, moment=now)
         return None
+    # The derivation is one pass over one project's fleet: it judges a run
+    # against the run store's stamp and slices the queue of promotion requests
+    # for every session, and both readings are the same for the whole
+    # derivation. On a worker of its own this pass starts its own block, so a
+    # derivation never takes the tick's reading.
+    with run_store.one_store_stamp(), promotion_requests.one_request_reading():
+        return _publish_now(
+            store, project=project, home=home, changed=changed, now=now
+        )
+
+
+def _publish_now(
+    store: Any,
+    *,
+    project: str,
+    home: str | Path,
+    changed: bool,
+    now: datetime | None,
+) -> Path | None:
+    """Derive one project's rows and export them, inside one reading's block."""
     pending = False
     # One reading of the inputs serves both the stale marking and the gate, so
     # a tick costs one footprint however many of them ask.
