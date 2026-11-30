@@ -22,6 +22,7 @@ from __future__ import annotations
 import importlib
 import json
 import shlex
+from pathlib import Path
 
 import click
 import pytest
@@ -155,7 +156,13 @@ def test_the_promotion_failure_duty_advises_a_runnable_command(delivered):
         _assert_runnable(item["next_command"])
 
 
-def _write_failed_request(pointer, *, gate: str) -> None:
+def _write_failed_request(
+    pointer,
+    *,
+    gate: str,
+    failure_classification: str = "",
+    error: str = "the evidenced gate could not produce an outcome",
+) -> None:
     path = promotion_requests._requests_dir() / f"{pointer['run_id']}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -166,11 +173,91 @@ def _write_failed_request(pointer, *, gate: str) -> None:
                 "project": pointer["project"],
                 "session": pointer["session"],
                 "finished_at": "2026-11-29T10:00:00+00:00",
-                "error": "the evidenced gate could not produce an outcome",
-                "options": {"gate": gate},
+                "error": error,
+                "options": {
+                    "gate": gate,
+                    "failure_classification": failure_classification,
+                },
             }
         )
     )
+
+
+def test_a_replayed_failing_gate_carries_its_classification(delivered):
+    """A failing gate is refused without its classification, so it is replayed."""
+    pointer, _head = delivered
+    _write_failed_request(
+        pointer,
+        gate="failed",
+        failure_classification="work-rejected",
+        error="the suite failed at the merged head",
+    )
+    items = promotion_requests.failure_obligations(PROJECT, SESSION)
+    assert items, "the failed request produced no duty"
+    command = items[0]["next_command"]
+    assert "--gate failed" in command, command
+    assert "--failure-classification work-rejected" in command, command
+    assert "--outcome" in command, command
+    _assert_runnable(command)
+
+
+def test_a_replayed_passing_gate_carries_no_classification_or_outcome(delivered):
+    """Neither option applies to a passing gate, and offering extra options
+    would offer a verb the coordinator has to reason about before running."""
+    pointer, _head = delivered
+    _write_failed_request(pointer, gate="passed", failure_classification="regression")
+    items = promotion_requests.failure_obligations(PROJECT, SESSION)
+    assert items, "the failed request produced no duty"
+    command = items[0]["next_command"]
+    assert "--gate passed" in command, command
+    assert "--failure-classification" not in command, command
+    assert "--outcome" not in command, command
+    _assert_runnable(command)
+
+
+# A landing line of the length a real delivered run records: the advised
+# command repeats it, and the obligation row repeats the command.
+LONG_LANDING = (
+    "Delivered the seed change and repaired the promotion advice that refused "
+    "it: the offer now states an outcome whenever its gate is not passed, a "
+    "replayed request carries its recorded reason and its failing gate's "
+    "classification, and the obligation row keeps the guard it exists to name "
+    "instead of yielding it to the command. The node gate passes six of six "
+    "and the base and head importer arms share the same failing identifiers, "
+    "so the change adds no failure."
+)
+GUARD = "review acceptance: a blocking finding or an incomplete record"
+
+
+def test_a_long_landing_line_leaves_the_row_its_reason(delivered):
+    """A summary taken whole from a long landing line empties the row's reason.
+
+    The row repeats the advised command against a 400-byte reply, so the
+    outcome is what must yield; the guard the row names is what a coordinator
+    acts on.
+    """
+    pointer, head = delivered
+    assert len(LONG_LANDING) > 400
+    manifest = Path(pointer["manifest_path"])
+    manifest.write_text(
+        f"status: complete\ncommits: [{head}]\nlanding: {LONG_LANDING}\n"
+    )
+    command = obligations.recovery_classification._promotion_command(
+        pointer["run_id"], pointer, [head]
+    )
+    _assert_runnable(command)
+    row = obligations._with_action_form(
+        {
+            "kind": "landing-refused",
+            "run_id": pointer["run_id"],
+            "age_seconds": 0,
+            "reason": GUARD,
+            "next_command": command,
+            "_delivery_decision": "the-section",
+        }
+    )
+    assert GUARD in row["reason"], row
+    assert len(json.dumps(row)) <= 400, row
 
 
 def test_the_promotion_failure_command_is_the_outcome_gate_case(delivered):

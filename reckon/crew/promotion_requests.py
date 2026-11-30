@@ -13,7 +13,6 @@ import json
 import logging
 import os
 import re
-import shlex
 import threading
 import time
 from collections import Counter
@@ -1736,21 +1735,22 @@ def _replay_command(
 ) -> str:
     """The ``complete`` invocation a persisted promotion request is replayed by.
 
-    A non-passing gate is refused without a summary, so the replayed command
-    carries the request's own recorded reason as its outcome; without it the
-    coordinator's replay is refused for a missing option before the promotion
-    ever runs. A failing gate also needs its classification, which the request
-    recorded when the run was first promoted.
+    A non-passing gate is refused without a summary, so the replay carries the
+    request's own recorded reason as its outcome; without it the coordinator's
+    replay is refused for a missing option before the promotion ever runs. A
+    failing gate also needs its classification, which the request recorded when
+    the run was first promoted. The composition itself belongs to
+    ``recovery_classification._completion_command``, so the options this verb
+    requires cannot drift between the request surface and the classifier's own
+    offer.
     """
+    from .recovery_classification import _completion_command
+
     options = request.get("options") or {}
-    gate = str(options.get("gate") or default_gate)
-    command = (
-        f"reckon crew complete --run {shlex.quote(str(request['run_id']))} "
-        f"--gate {gate}"
+    return _completion_command(
+        str(request["run_id"]),
+        gate=str(options.get("gate") or default_gate),
+        outcome=str(outcome).strip() or "promotion refused",
+        failure_classification=str(options.get("failure_classification") or ""),
+        wait=False,
     )
-    classification = str(options.get("failure_classification") or "").strip()
-    if gate == "failed" and classification:
-        command += f" --failure-classification {shlex.quote(classification)}"
-    if gate != "passed":
-        command += f" --outcome {shlex.quote(outcome.strip() or 'promotion refused')}"
-    return command

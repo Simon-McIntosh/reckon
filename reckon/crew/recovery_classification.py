@@ -4051,7 +4051,9 @@ def _promotion_command(
         return f"reckon crew observe --run {shlex.quote(run_id)}"
     manifest = _fresh_manifest(record) or {}
     if _is_review_run(record):
-        return f"reckon crew complete --run {shlex.quote(run_id)} --gate not-run --wait"
+        # The verb derives a review run's outcome from its own record, which is
+        # a better summary than any the offer could state, so none is advised.
+        return _completion_command(run_id, gate="not-run")
     if not manifest_commits:
         manifest_commits = manifest.get("commits") or ()
     commits = _canonical_commits(
@@ -4073,38 +4075,89 @@ def _promotion_command(
         ):
             return f"reckon crew observe --run {shlex.quote(run_id)}"
         if placeholders:
-            reason = "'<why the run produced no commit>'"
-            outcome = "'<what the run produced>'"
+            reason = "<why the run produced no commit>"
+            outcome = "<what the run produced>"
         else:
-            reason = shlex.quote(
+            reason = (
                 "The run changed no repository file; its worktree still sits "
                 "on its dispatch base."
             )
-            outcome = shlex.quote(
-                str(
-                    manifest.get("landing")
-                    or manifest.get("checkpoint")
-                    or "Completed the run without repository changes."
-                )
+            outcome = str(
+                manifest.get("landing")
+                or manifest.get("checkpoint")
+                or "Completed the run without repository changes."
             )
-        return (
-            f"reckon crew complete --run {shlex.quote(run_id)} --gate not-run "
-            f"--wait --no-commit {reason} --outcome {outcome}"
+        return _completion_command(
+            run_id, gate="not-run", no_commit=reason, outcome=outcome
         )
     if not commits:
         if not completion_offer(record):
             return f"reckon crew observe --run {shlex.quote(run_id)}"
-        return f"reckon crew complete --run {shlex.quote(run_id)} --gate passed --wait"
+        return _completion_command(run_id, gate="passed")
     verdict = "passed" if completion_offer(record) else "not-run"
-    action = f"reckon crew complete --run {shlex.quote(run_id)} --gate {verdict} --wait"
+    return _completion_command(
+        run_id,
+        gate=verdict,
+        commits=commits,
+        outcome="" if verdict == "passed" else _nonpassing_outcome(manifest),
+    )
+
+
+def _completion_command(
+    run_id: str,
+    *,
+    gate: str,
+    commits: Sequence[Any] = (),
+    outcome: str = "",
+    failure_classification: str = "",
+    no_commit: str = "",
+    wait: bool = True,
+) -> str:
+    """One ``complete`` invocation, composed once for every surface that offers it.
+
+    The classifier's action, the duty an obligation row repeats and a stored
+    promotion request's replay all name this verb, and each of them must state
+    the options the verb requires without stating one the others do not. The
+    gate decides the rest: a failing gate is refused without its classification,
+    a non-passing gate without a summary, and a passing gate takes neither.
+
+    ``outcome`` is left empty only where the verb derives its own summary (a
+    review run's record), so an empty summary is never advised as a blank.
+    """
+    action = f"reckon crew complete --run {shlex.quote(run_id)} --gate {gate}"
+    if wait:
+        action += " --wait"
+    if no_commit:
+        action += f" --no-commit {shlex.quote(no_commit)}"
     for commit in commits:
-        action += f" --commit {shlex.quote(commit)}"
-    if verdict != "passed":
-        # A non-passing gate is refused without a summary, so the offer states
-        # the run's own outcome: a command that names the gate and no outcome
-        # is refused as printed and sends the coordinator to a second prompt.
-        action += f" --outcome {shlex.quote(_nonpassing_outcome(manifest))}"
+        action += f" --commit {shlex.quote(str(commit))}"
+    classification = str(failure_classification).strip()
+    if gate == "failed" and classification:
+        action += f" --failure-classification {shlex.quote(classification)}"
+    summary = str(outcome).strip()
+    if gate != "passed" and summary:
+        action += f" --outcome {shlex.quote(_bounded_outcome(summary))}"
     return action
+
+
+# The most an advised outcome may occupy. An obligation row repeats the whole
+# command against a bounded 400-byte reply and its reason yields to the
+# command's length, so a summary taken whole from a long landing line empties
+# the reason the row exists to name.
+_ADVISED_OUTCOME_LIMIT = 32
+
+
+def _bounded_outcome(outcome: str) -> str:
+    """One advised outcome, shortened to what an obligation row can carry.
+
+    The manifest keeps the whole statement; the advised outcome carries its
+    opening, which is enough for the verb's summary and leaves the row its
+    reason.
+    """
+    text = " ".join(str(outcome).split())
+    if len(text) <= _ADVISED_OUTCOME_LIMIT:
+        return text
+    return text[: _ADVISED_OUTCOME_LIMIT - 3].rstrip() + "..."
 
 
 def _nonpassing_outcome(manifest: Mapping[str, Any]) -> str:
@@ -4116,10 +4169,8 @@ def _nonpassing_outcome(manifest: Mapping[str, Any]) -> str:
     printed.
     """
     stated = str(manifest.get("landing") or manifest.get("checkpoint") or "").strip()
-    # A manifest that states neither is summarised by the cause of the verdict,
-    # not by a sentence: the obligation row carries this command against a
-    # bounded reply, so a long summary would push the row's own reason past the
-    # bound and leave the guard it names unreadable.
+    # A manifest that states neither is summarised by the cause of the verdict;
+    # the composer shortens whatever this returns to what a reply can carry.
     return stated or "no passing gate arm was recorded"
 
 
