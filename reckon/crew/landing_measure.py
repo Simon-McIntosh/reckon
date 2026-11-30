@@ -270,6 +270,26 @@ _ACTIVE_JOB_STATES = frozenset(
 )
 
 
+#: The phrase every receipt refusal carries. The job that just ended writes its
+#: receipt after the scheduler reports it completed, so a reader that arrives
+#: between the two finds the job terminal and its receipt unfinished; callers
+#: that tell that wait from a job whose evidence is permanently absent key on
+#: this phrase rather than on a copy of it.
+RECEIPT_UNREADABLE = "receipt unreadable"
+
+#: The receipt refusals that state a finding rather than a race. A result file
+#: that exists and names another delivery, or a log that ended without its
+#: success receipt or holds no measurement, is not going to become readable on
+#: a second look; only the read that could not open or parse the receipt is
+#: waiting for the writer.
+RECEIPT_FINDINGS = (
+    "the job has no terminal EXIT=0 receipt",
+    "the job result is not a measurement record",
+    "the job result names a different delivery",
+    "the job result names a different primary",
+)
+
+
 class MeasurementJobError(ValueError):
     """A terminal scheduler job cannot supply evidence for its landing."""
 
@@ -486,7 +506,7 @@ def read_measurement_job(job: Mapping[str, Any]) -> Measurement | None:
         record = json.loads(Path(str(job["result_path"])).read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError) as exc:
         raise MeasurementJobError(
-            f"measurement job {job_id} receipt unreadable; log {log_path}: {exc}"
+            f"measurement job {job_id} {RECEIPT_UNREADABLE}; log {log_path}: {exc}"
         ) from exc
     error = ""
     if not re.search(r"^EXIT=0\n?\Z", output, re.MULTILINE):
@@ -495,7 +515,7 @@ def read_measurement_job(job: Mapping[str, Any]) -> Measurement | None:
         error = "the job result is not a measurement record"
     if error:
         raise MeasurementJobError(
-            f"measurement job {job_id} receipt unreadable; log {log_path}: {error}"
+            f"measurement job {job_id} {RECEIPT_UNREADABLE}; log {log_path}: {error}"
         )
     measured = Measurement.from_dict(record)
     if measured.head != job["head"] or measured.command != job["command"]:
@@ -504,7 +524,7 @@ def read_measurement_job(job: Mapping[str, Any]) -> Measurement | None:
         error = "the job result names a different primary"
     if error:
         raise MeasurementJobError(
-            f"measurement job {job_id} receipt unreadable; log {log_path}: {error}"
+            f"measurement job {job_id} {RECEIPT_UNREADABLE}; log {log_path}: {error}"
         )
     return measured
 

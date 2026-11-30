@@ -1,0 +1,43 @@
+<section id="queued-work-needs-no-workaround-s63">
+  <h2>§63 — a transient promotion refusal is retried, visibly</h2>
+
+  <p><strong>What the section asked for.</strong> Three promotion refusals left
+  runs reading as delivered until a coordinator landed them by hand: the figure
+  guard refusing a figure review that had not been filed yet, the landing
+  measure refusing a receipt the job that had just ended had not finished
+  writing, and acceptance refusing a run whose inputs moved while it was judged.
+  The section asks that a refusal whose cause clears without anyone acting is
+  retried once it clears, that the pane draws the run as waiting on that
+  condition rather than as delivered or failed, and that a refusal which needs a
+  coordinator is still raised as one.</p>
+
+  <p><strong>What landed.</strong> The promotion queue now classifies a refusal
+  as a wait or a finding. A wait is any refusal naming one of those three
+  conditions, and only while the condition is genuinely absent: a figure record
+  that is stored and fails its rubric, a receipt that exists and names another
+  delivery, and acceptance giving up on a run that will not hold still all remain
+  findings. A wait is parked in the queue's waiting phase with the condition it
+  waits on and the time of its next attempt, so the pane's delivery reading draws
+  it as a queued promotion, the parked request holds no promotion slot, and the
+  queue's own tick takes the next attempt once the back-off has elapsed. The
+  attempts are bounded, and a condition that outlives them is refused naming the
+  condition and the number of attempts, so a run that never becomes readable
+  still reaches its coordinator. The landed moved-input refusal now parks on the
+  queue's clock rather than resting as a terminal receipt for the next sweep to
+  take up, so its three tests assert the parked record.</p>
+
+  <p><strong>Where it stands.</strong> The new test drives four promotions in one
+  queue: a figure review filed after the first attempt, a measurement receipt
+  that becomes readable after it, and acceptance inputs that move during judging
+  and then settle each reach <code>promoted</code> with the pane reading
+  <code>promotion-queued</code> and phase <code>promotion-waiting</code> between
+  attempts; a promotion refused for an added suite regression is
+  <code>promotion-refused</code> and carries a <code>promotion-failed</code>
+  obligation. The second test bounds the retry: with the attempt limit set to
+  two, the third attempt refuses and names the condition and the count. The
+  negative control runs the same file against the base revision in a scratch
+  tree, and both tests fail there with <code>assert 'promotion-refused' ==
+  'promotion-waiting'</code> — at the base the run stays refused rather than
+  waiting. The scoped gate and both suite arms ran on <code>all_debug</code> at
+  the committed head with zero failures.</p>
+</section>
