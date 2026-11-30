@@ -4582,6 +4582,37 @@ def _review_head_claim_path(project: str, run_id: str, head: str, rubric: str) -
     )
 
 
+def _review_claim_is_abandoned(
+    path: Path, holder: Mapping[str, Any], *, now_seconds: float | None = None
+) -> bool:
+    """Whether a live holder has stopped launching without reviewing the head.
+
+    A holder that dies leaves a pid no process answers, so its claim is moved
+    aside on that alone. A holder that lives but ended its dispatch without
+    publishing a review names no review run, and its claim is all that is left
+    of it: every later dispatch reads a live pid and refuses the head. A claim
+    that is still being composed is young, so the claim's own creation clock
+    separates the two, and past the bound the dispatcher applies to a launch
+    that spawned no worker, a claim naming no review is abandoned. A claim that
+    names its review is never abandoned on age: the holder published the review
+    it launched, and a later dispatch refuses naming that run.
+    """
+    from reckon.crew.recovery_liveness import STRANDED_LAUNCH_BOUND_SECONDS
+
+    if str(holder.get("review_run_id") or "").strip():
+        return False
+    started = parse_utc(str(holder.get("created_at") or ""))
+    if started is None:
+        try:
+            started_seconds = path.stat().st_mtime
+        except OSError:
+            return False
+    else:
+        started_seconds = started.timestamp()
+    moment = time.time() if now_seconds is None else now_seconds
+    return moment - started_seconds > STRANDED_LAUNCH_BOUND_SECONDS
+
+
 def _review_still_running(review_run_id: str) -> bool:
     """Whether a standing review's run has not reached a terminal phase.
 
@@ -4734,7 +4765,11 @@ def _take_review_head_claim(
     whose pid now names another process, no longer owns the head, and its claim
     is moved aside so one dead dispatcher cannot fence the run for ever; a claim
     that names no holder at all gets a short grace period for its writer's
-    record to land before it is reclaimed.
+    record to land before it is reclaimed. A holder that lives but ended its
+    dispatch without naming a review leaves a claim whose pid stays alive, so a
+    claim naming no review that is older than the launch bound is abandoned and
+    the next dispatch takes the head; a claim inside its launch, or one naming
+    the review it launched, is honoured as before.
     """
     head, project = _review_query_fields(record)
     run_id = str(record.get("run_id") or "")
@@ -4767,8 +4802,10 @@ def _take_review_head_claim(
             descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
         except FileExistsError:
             holder = _read_node_dispatch_claim(path)
-            if _claim_holder_is_alive(holder) and not _empty_claim_is_stale(
-                path, holder
+            if (
+                _claim_holder_is_alive(holder)
+                and not _empty_claim_is_stale(path, holder)
+                and not _review_claim_is_abandoned(path, holder)
             ):
                 return None, _await_named_winner(
                     record, head=head, rubric=rubric, claim_path=path, holder=holder
