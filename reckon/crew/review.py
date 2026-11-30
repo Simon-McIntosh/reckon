@@ -2728,12 +2728,19 @@ def pytest_summary_failure_total(log_text: str) -> int | None:
     summed across all of them — the same runs whose ids
     :func:`gate_log_failure_ids` reports.
 
+    A gate that runs several test processes into one capture closes each with
+    a process header (``PROCESS_EXIT_RE``), and every process belongs to the
+    gate as every file does, so those figures are summed too: the arm repair
+    reads the same log per process, and the two must agree on its count.
+
     ``None`` means the log states no figure: its last attempt reached no
-    summary, or a marked per-file run did. A killed file is unmeasured rather
-    than clean, so a gate holding one has no count until that file's run is
-    finished.
+    summary, or a marked per-file run or a process did. A killed file is
+    unmeasured rather than clean, so a gate holding one has no count until that
+    file's run is finished.
     """
     runs = per_file_gate_runs(log_text)
+    if runs is None:
+        runs = process_runs(last_run_text(log_text))
     if runs is None:
         return pytest_summary_failure_count(last_run_text(log_text))
     total = 0
@@ -2912,6 +2919,26 @@ def per_file_gate_runs(log_text: str) -> list[tuple[str, str]] | None:
     return runs
 
 
+def process_runs(log_text: str) -> list[tuple[str, str]] | None:
+    """The process runs one capture holds, each closed by its process header.
+
+    Each run is the text from the previous header, or the start of the log,
+    to the header that closes it, named by its one-based ordinal. Text after the
+    last header holds only the capture's own closing record and is no
+    process's output. ``None`` means the log carries no process header, so it
+    holds one process.
+    """
+    headers = list(PROCESS_EXIT_RE.finditer(log_text))
+    if not headers:
+        return None
+    runs: list[tuple[str, str]] = []
+    start = 0
+    for ordinal, header in enumerate(headers, start=1):
+        runs.append((str(ordinal), log_text[start : header.start()]))
+        start = header.end()
+    return runs
+
+
 def last_run_text(log_text: str) -> str:
     """The log's last run, read after its second-to-last ``EXIT=`` line.
 
@@ -3033,10 +3060,12 @@ def _gate_log_format(log_text: str) -> str | None:
 
 # A gate that runs several test processes into one log closes each process with
 # its own header carrying that child's status, as
-# ``# ---- process exit 1 rc=1``. The text between two headers is one process's
-# output, and the log's terminal ``EXIT=<n>`` record describes them all.
+# ``# ---- process exit 1 rc=1``, or closed by a rule of dashes as
+# ``# ---- process exit: tests/test_a.py rc=1 ----``. The text between two
+# headers is one process's output, and the log's terminal ``EXIT=<n>`` record
+# describes them all.
 PROCESS_EXIT_RE = re.compile(
-    r"^[ \t]*#[ \t]*-{2,}[ \t]*process exit\b[^\n]*?\brc=(-?\d+)[ \t]*$",
+    r"^[ \t]*#[ \t]*-{2,}[ \t]*process exit\b[^\n]*?\brc=(-?\d+)[ \t]*(?:-+[ \t]*)?$",
     re.MULTILINE,
 )
 
