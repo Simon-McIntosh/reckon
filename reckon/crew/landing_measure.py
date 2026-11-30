@@ -179,6 +179,48 @@ REPRODUCIBLE_REFUSAL_REASONS = (
     REASON_NO_BASE_REVISION,
 )
 
+#: The tree a project keeps its documentation and its plan records in. A
+#: delivery confined to it changes what a reader sees and what a plan says, not
+#: the product a suite pair runs.
+DOCUMENTATION_TREE = "docs"
+
+#: The sentence a delivery that changes no measured input states in its record,
+#: so a reader sees why no baseline and after pair was taken rather than an
+#: absent measurement.
+NO_MEASURED_INPUT_REASON = (
+    "the delivered change touches none of the measured inputs — the product's "
+    "source, its tests and its dependency pins — so no suite pair was taken"
+)
+
+
+def changes_no_measured_input(paths: Iterable[str]) -> bool:
+    """Whether a delivery is confined to documentation, which no pair measures.
+
+    The pair runs the tests, exercised by the product's source, against the
+    environment its dependency pins build. Only a path this function can place
+    outside all three is left out of the pair, so the rule fails toward
+    measuring: a document under ``docs/`` is documentation, while a file
+    anywhere else — a source module, a test, a pin, or a path this code cannot
+    classify — is a measured input and the delivery is measured as before. A
+    Python file under ``docs/`` is source a runner can import, so it is
+    measured too. A delivery that changed nothing is not this case: the
+    unchanged-run rule decides it.
+    """
+    seen = False
+    for path in paths:
+        name = str(path).strip()
+        while name.startswith("./"):
+            name = name[2:]
+        if not name:
+            continue
+        seen = True
+        if name.split("/", 1)[0] != DOCUMENTATION_TREE:
+            return False
+        if name.endswith(".py"):
+            return False
+    return seen
+
+
 #: A leading ``NAME=value`` token, which is the arm's environment rather than
 #: the program it starts.
 _ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -536,6 +578,9 @@ class Measurement:
     #: it excluded and the refusal the first attempt raised. Empty when no arm
     #: met a storage failure.
     storage_retry: dict[str, Any] = field(default_factory=dict)
+    #: The reason no suite pair was taken, when the delivery changed none of the
+    #: measured inputs. Empty for a delivery that was measured.
+    no_measured_input_changed: str = ""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -549,6 +594,7 @@ class Measurement:
             "population": self.population,
             "scope": self.scope,
             "isolated": self.isolated,
+            "no_measured_input_changed": self.no_measured_input_changed,
             "real": list(self.real),
             "flakes": [
                 test_id
@@ -598,6 +644,9 @@ class Measurement:
             execution=str(record.get("execution") or "in-place"),
             storage_node=str(record.get("storage_node") or ""),
             storage_retry=dict(record.get("storage_retry") or {}),
+            no_measured_input_changed=str(
+                record.get("no_measured_input_changed") or ""
+            ),
         )
 
 
@@ -3025,7 +3074,9 @@ def armed_observations(
     # Read each arm as soon as it is produced, so a baseline that already ended
     # the attempt does not hold a scheduler node for an after arm nobody will
     # read.
-    unreadable, _storage_node = arm_refusal("measured baseline", base_arm, timeout, detail=True)
+    unreadable, _storage_node = arm_refusal(
+        "measured baseline", base_arm, timeout, detail=True
+    )
     if unreadable:
         head_arm = _unsubmitted_arm(head_argv)
     else:
@@ -3042,7 +3093,9 @@ def armed_observations(
             if head_tests or not scoped
             else _empty_arm(head_argv)
         )
-        unreadable, _storage_node = arm_refusal("measured after", head_arm, timeout, detail=True)
+        unreadable, _storage_node = arm_refusal(
+            "measured after", head_arm, timeout, detail=True
+        )
     if unreadable:
         return {"unreadable": unreadable}
 

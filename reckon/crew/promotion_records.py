@@ -1365,6 +1365,32 @@ def _measured_arm_tree(
     return repo, tree, base_sha, str(worktree)
 
 
+def _delivery_changes_no_measured_input(record: Mapping[str, Any], head: str) -> bool:
+    """Whether the delivered change is confined to documentation.
+
+    The armed command's suite pair measures the product's source, its tests and
+    its dependency pins. A delivery confined to the documentation tree leaves
+    both arms running one suite over an unchanged product, so no pair can
+    differ and none is taken. A delivery whose diff cannot be read, or that
+    states no change at all, is not this case: an unreadable diff is measured
+    as before, and a run that changed nothing is the unchanged-run rule's to
+    decide.
+    """
+    from reckon.crew import landing_measure
+
+    trees = _measured_arm_tree(record)
+    if trees is None or not head:
+        return False
+    repo, _tree, base_sha, _worktree = trees
+    try:
+        changed = landing_measure.delivered_paths(repo, base_sha, head)
+    except landing_measure.BaseCheckoutError:
+        return False
+    if not changed:
+        return False
+    return landing_measure.changes_no_measured_input(changed)
+
+
 def _measure_missing_arms(
     run_id: str,
     record: Mapping[str, Any],
@@ -1860,6 +1886,23 @@ def _evaluate_suite_delta(
         }
     if not suite_command:
         return None
+    head = _run_head(record)
+    from reckon.crew import landing_measure
+
+    if _delivery_changes_no_measured_input(record, head):
+        # The delivery touches none of the inputs the armed command measures, so
+        # a baseline and after pair would run one suite twice over an unchanged
+        # evidence tree. It carries a delta that names the absence, and lands
+        # without the pair rather than refusing a run that changed no measured
+        # input for want of one.
+        return {
+            "status": "not-measured",
+            "suite_command": suite_command,
+            "added_failure_ids": [],
+            "measured_inputs": [],
+            "no_measured_input_changed": landing_measure.NO_MEASURED_INPUT_REASON,
+            "reason": landing_measure.NO_MEASURED_INPUT_REASON,
+        }
 
     def _record_refusal(refusal: Mapping[str, Any]) -> None:
         # A dry run reaches the same refusal and writes none of it: the pointer
@@ -1891,7 +1934,6 @@ def _evaluate_suite_delta(
         # read; each label's pair is judged on its own so one population's
         # failures are never compared against another population's baseline.
         return _evaluate_labelled_suite_delta(manifest, suite_command=suite_command)
-    head = _run_head(record)
     baseline = manifest.get("baseline_suite")
     after = manifest.get("after_suite")
     measured_by_landing = False
