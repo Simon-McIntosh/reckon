@@ -20,7 +20,10 @@ from reckon.crew import review as review_module
 from tests.helpers.git import git as fixture_git
 from tests.helpers.landing_repository import PLAN as LANDING_PLAN
 from tests.helpers.landing_repository import PROJECT as LANDING_PROJECT
-from tests.helpers.landing_repository import _write_origin_and_checkout
+from tests.helpers.landing_repository import (
+    _write_origin_and_checkout,
+    install_in_place_scheduler,
+)
 
 DOCUMENT = "docs/evidence/fragments/one-plan/evidence.html"
 SOURCE = "reckon/example_module.py"
@@ -111,6 +114,12 @@ def _delivery(
             }
         )
         review_module.store_review(review)
+    # A lander-composed landing re-runs the run's recorded gate at the merged
+    # head as a submission to the project's partition. The delivery records
+    # ``true`` as its gate, so the in-place transport runs that submission here
+    # rather than reaching a real scheduler client; the landing here is driven
+    # exactly as a real one, and the transport is the only thing replaced.
+    install_in_place_scheduler(monkeypatch)
     receipts: list[dict] = []
 
     def drain() -> dict:
