@@ -88,7 +88,7 @@ def test_shell_passes_the_canonical_attachment_groups_into_the_reader() -> None:
 
     assert shell.count("function attachmentGroups(") == 1
     assert "attachmentGroups={attachmentGroups}" in shell
-    assert "attachmentGroups={attachmentGroups(state, selected)}" in shell
+    assert "attachmentGroups={attachmentGroups(state, selected, showArchived)}" in shell
     assert "M.attachment_relations" not in plan
     assert "readerAttachments" not in plan
     assert "function AttachmentRail(" not in shell

@@ -399,7 +399,7 @@ def test_hidden_project_remains_selectable_through_palette() -> None:
     )
 
     assert palette_projects == ["beta"]
-    assert "paletteItems(M, projects)" in SHELL.read_text()
+    assert "paletteItems(M, projects, showArchived)" in SHELL.read_text()
 
 
 def test_fleet_counts_distinguish_shown_from_mounted() -> None:
