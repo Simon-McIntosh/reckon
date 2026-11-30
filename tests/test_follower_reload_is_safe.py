@@ -22,6 +22,7 @@ import pytest
 
 from reckon import cli as cli_module
 from reckon.crew import follower_registration, runs
+from tests.follower_reload_log import read_reload_log_until
 
 # The reload's own line, written to the pane. It is about the follower rather
 # than the fleet, so the measured row reads below skip it — counting it would
@@ -116,31 +117,6 @@ def _await_attached(
             _drain_probe_rows(lines)
             return row
     raise AssertionError("the follower never rendered a transition")
-
-
-def _read_reload_log_until(marker: str, *, timeout: float) -> str:
-    """Read the follower's reload log until it carries ``marker``.
-
-    A reload decision is kept off the pane's stream, which carries only the rows
-    the session must act on, so it is read where it is written rather than where
-    it used to be drawn.
-    """
-    from reckon.crew.follower_reload import follower_reload_log_path
-
-    path = follower_reload_log_path("proj")
-    deadline = time.monotonic() + timeout
-    while True:
-        try:
-            text = path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            text = ""
-        if marker in text:
-            return text
-        if time.monotonic() >= deadline:
-            raise AssertionError(
-                f"the follower never logged a line with {marker!r}: {text!r}"
-            )
-        time.sleep(0.05)
 
 
 def _read_until(lines: queue.Queue, marker: str, *, timeout: float = 20.0) -> str:
@@ -274,8 +250,11 @@ def test_syntax_error_in_a_follower_module_defers_the_reload(
                 + "\n<<<<<<< HEAD\n_render_watch_transition = None\n=======\n>>>>>>> other\n"
             )
 
-            deferred = _read_reload_log_until(DEFERRED_MARKER, timeout=25.0)
-            assert deferred.startswith(DEFERRED_MARKER) or DEFERRED_MARKER in deferred
+            deferred = read_reload_log_until("proj", DEFERRED_MARKER, timeout=25.0)
+            assert "keeping the current image" in deferred, deferred
+            assert "re-executing from" not in deferred, (
+                "the log recorded a re-execution where the proof failed"
+            )
 
             # The current image is still delivering: a transition appended after
             # the deferral is rendered.

@@ -34,6 +34,7 @@ import pytest
 from reckon import cli as cli_module
 from reckon import crew
 from reckon.crew import runs
+from tests.follower_reload_log import read_reload_log_until
 
 PROJECT = "proj"
 NODE = "node-1"
@@ -315,30 +316,6 @@ def _drained(lines: queue.Queue) -> list[str]:
             return seen
 
 
-def _read_reload_log_until(project: str, marker: str, *, timeout: float) -> str:
-    """Read the producer's reload log until it carries ``marker``.
-
-    A reload decision is kept off the pane's stream, which carries only the rows
-    the session must act on, so it is read where it is written.
-    """
-    from reckon.crew.follower_reload import follower_reload_log_path
-
-    path = follower_reload_log_path(project)
-    deadline = time.monotonic() + timeout
-    while True:
-        try:
-            text = path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            text = ""
-        if marker in text:
-            return text
-        if time.monotonic() >= deadline:
-            raise AssertionError(
-                f"the producer never logged a line with {marker!r}: {text!r}"
-            )
-        time.sleep(POLL_SECONDS)
-
-
 def _reloaded_within(process: subprocess.Popen, *, timeout: float) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -407,7 +384,7 @@ def test_a_module_that_raises_nameerror_at_import_defers_the_reload(
         broken.write_bytes(UNIMPORTABLE_BODY)
         _commit(root, "break a module the producer loads")
 
-        deferred = _read_reload_log_until(
+        deferred = read_reload_log_until(
             PROJECT, DEFERRED_MARKER, timeout=DEFER_WITHIN_SECONDS
         )
         assert IMPORT_MARKER in deferred, deferred

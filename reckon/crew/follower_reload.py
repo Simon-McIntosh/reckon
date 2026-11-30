@@ -322,7 +322,6 @@ class _FollowerReloader:
         stream=None,
         deadline: float | None = None,
         owner: tuple[int, str] | None = None,
-        color: bool = False,
         label: str = "crew follow",
         seat: bool = False,
         note=None,
@@ -339,7 +338,6 @@ class _FollowerReloader:
         self.project = project
         self.registration = registration
         self.stream = stream
-        self.color = color
         # The command this reloader speaks for, so its deferral and failure
         # lines name the process a reader must cycle rather than always the
         # follower's.
