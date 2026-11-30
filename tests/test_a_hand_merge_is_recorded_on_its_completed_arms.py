@@ -8,9 +8,9 @@ the base. A run whose head arm adds a failure is refused with the added id
 named, and a run whose arms never both completed is refused as any other
 uncounted-arm promotion is.
 
-The fallback was opened without a gate cited by a case, so a regression that
-refused or misread such a recording would leave every other case green. These
-cases drive it end to end through ``crew record-merge``.
+The fallback was opened without a case covering it, so a regression that refused
+or misread such a recording would leave every other case green. These cases
+drive it end to end through ``crew record-merge``.
 """
 
 from __future__ import annotations

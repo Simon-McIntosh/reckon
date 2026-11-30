@@ -1,0 +1,40 @@
+<section id="delivered-work-lands-without-a-coordinator-s69-landing">
+  <h2>A hand merge with completed arms is recorded on those arms</h2>
+
+  <p>A hand-merged run that cites no gate falls back to the suite arms it
+  recorded: a base arm and a head arm that both reached a full pytest summary
+  are compared, and the run is recorded on their delta. That fallback was
+  opened without a case covering it, so a regression that refused such a
+  recording, or recorded it while ignoring an arm that added a failure, would
+  leave every other case green.</p>
+
+  <p><strong>What changed.</strong>
+  <code>tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py</code>
+  drives <code>crew record-merge</code> end to end over a run whose manifest
+  records a completed base and head pair, with no gate cited. Three cases: a
+  pair whose head adds no failure lands on a <code>clean</code> delta at the
+  recorded base and head revisions; a head arm that adds a failure id refuses
+  the recording and names that id, leaving the pointer live; and a run whose
+  arms never both completed is refused as any uncounted-arm promotion is,
+  naming <code>--waive-suite-delta</code> as the remedy. No product module
+  changes.</p>
+
+  <p><strong>Negative control.</strong> With the recorded-merge shortcut
+  restored to ignore the arms — the guard at
+  <code>reckon/crew/promotion_records.py</code> made to return
+  <code>not-run</code> for every recorded merge — all three cases fail and the
+  second records the run anyway: its row carries a suite delta of
+  <code>status: not-run</code> although the head arm added a failure. The run
+  records <code>3 failed in 5.30s</code> and closes with <code>EXIT=1</code>,
+  in the run's <code>logs/negative-control-mutation.log</code>, which names the
+  mutation and its revision.</p>
+
+  <p><strong>Measure.</strong> The importer population of the modules the test
+  drives — 63 test files importing
+  <code>reckon.crew.promotion_records</code> or
+  <code>reckon/crew_run_commands.py</code> — was run on <code>all_debug</code>
+  at both revisions, from one job, each arm extracting its own tree. Because
+  the change adds a test file and no product module, the two arms run identical
+  product code; comparing their failing test ids shows the head adds none.
+  <span id="delivered-work-lands-without-a-coordinator-s69-figures">MEASURE-PLACEHOLDER</span></p>
+</section>
