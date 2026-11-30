@@ -3322,7 +3322,6 @@ def _follower_reloader_for(
     *,
     deadline: float | None = None,
     owner: tuple[int, str] | None = None,
-    color: bool = False,
 ):
     """The reloader a follower polls between its rows, whichever it reads.
 
@@ -3337,7 +3336,6 @@ def _follower_reloader_for(
         registration,
         deadline=deadline,
         owner=owner,
-        color=color,
     )
 
 
@@ -3575,7 +3573,6 @@ def crew_follow(
             registration,
             deadline=deadline_epoch,
             owner=owner,
-            color=getattr(grid, "color", False),
         )
 
         def poll(checkpoint) -> None:
@@ -4071,7 +4068,6 @@ def crew_watch(
                 None,
                 label="crew watch",
                 seat=True,
-                color=getattr(grid, "color", False),
             )
             poller = _StampPoll(reloader, runs_module.FOLLOWER_FRESHNESS_SECONDS)
             stopped_by_signal: int | None = None

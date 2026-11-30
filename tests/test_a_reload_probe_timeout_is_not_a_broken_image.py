@@ -34,7 +34,9 @@ def reloader(monkeypatch):
     what the import probe answers and how much time has passed.
     """
     monkeypatch.setattr(runs, "follower_code_stamp", lambda: MOVED_STAMP)
-    instance = follow._FollowerReloader(PROJECT, None)
+    notes: list[str] = []
+    instance = follow._FollowerReloader(PROJECT, None, note=notes.append)
+    instance.notes = notes
     instance.code_stamp = STALE_STAMP
     monkeypatch.setattr(
         follow.checkout_trust,
@@ -48,6 +50,13 @@ def reloader(monkeypatch):
     execs: list = []
     monkeypatch.setattr(follow.os, "execve", lambda *args, **kwargs: execs.append(args))
     return instance, execs, clock
+
+
+def _said(instance) -> str:
+    """Drain what the reloader recorded, joined as one text."""
+    text = "\n".join(instance.notes)
+    instance.notes.clear()
+    return text
 
 
 def _advance(clock, seconds):
@@ -79,15 +88,13 @@ def _fails_to_import():
     )
 
 
-def test_a_timed_out_probe_is_named_a_timeout_and_retried(
-    reloader, monkeypatch, capsys
-):
+def test_a_timed_out_probe_is_named_a_timeout_and_retried(reloader, monkeypatch):
     instance, execs, clock = reloader
     calls: list = []
     _probe(monkeypatch, calls, _timed_out)
 
     instance.poll({})
-    line = capsys.readouterr().out
+    line = _said(instance)
     assert "timed out" in line, line
     assert "does not import" not in line, line
     assert line.count("timed out") == 1, f"the reason was nested in itself: {line!r}"
@@ -99,15 +106,13 @@ def test_a_timed_out_probe_is_named_a_timeout_and_retried(
     # A poll inside the gap the timeout earned does not probe again.
     _advance(clock, 2.0)
     instance.poll({})
-    assert capsys.readouterr().out == ""
+    assert _said(instance) == ""
     assert len(calls) == 1
 
     # A second consecutive timeout probes, and is not said a second time.
     _advance(clock, follow.FOLLOWER_RELOAD_PROBE_RETRY_INITIAL_SECONDS)
     instance.poll({})
-    assert capsys.readouterr().out == "", (
-        "a second consecutive timeout was echoed again"
-    )
+    assert _said(instance) == "", "a second consecutive timeout was echoed again"
     assert len(calls) == 2
     assert instance.deferred_stamp is None
 
@@ -121,13 +126,13 @@ def test_a_timed_out_probe_is_named_a_timeout_and_retried(
     assert len(execs) == 1, "the reload was not performed after the probe answered"
 
 
-def test_a_moved_stamp_starts_the_gap_afresh(reloader, monkeypatch, capsys):
+def test_a_moved_stamp_starts_the_gap_afresh(reloader, monkeypatch):
     instance, execs, clock = reloader
     calls: list = []
     _probe(monkeypatch, calls, _timed_out)
 
     instance.poll({})
-    capsys.readouterr()
+    instance.notes.clear()
     assert len(calls) == 1
 
     # The code moves again: the checkout now on disk is probed at once rather
@@ -137,7 +142,7 @@ def test_a_moved_stamp_starts_the_gap_afresh(reloader, monkeypatch, capsys):
     _advance(clock, 2.0)
     instance.poll({})
 
-    assert capsys.readouterr().out == "", "the moved checkout reprinted the deferral"
+    assert _said(instance) == "", "the moved checkout reprinted the deferral"
     assert len(calls) == 2, "a moved stamp waited out the previous checkout's gap"
     assert (
         instance.probe_retry_at - clock[0]
@@ -146,13 +151,13 @@ def test_a_moved_stamp_starts_the_gap_afresh(reloader, monkeypatch, capsys):
     assert execs == []
 
 
-def test_a_failed_import_defers_and_names_the_module(reloader, monkeypatch, capsys):
+def test_a_failed_import_defers_and_names_the_module(reloader, monkeypatch):
     instance, execs, clock = reloader
     calls: list = []
     _probe(monkeypatch, calls, _fails_to_import)
 
     instance.poll({})
-    line = capsys.readouterr().out
+    line = _said(instance)
     assert "does not import" in line, line
     assert "reckon.a_module_that_is_gone" in line, line
     assert len(calls) == 1
@@ -167,13 +172,13 @@ def test_a_failed_import_defers_and_names_the_module(reloader, monkeypatch, caps
     assert execs == []
 
 
-def test_a_second_timeout_doubles_the_gap(reloader, monkeypatch, capsys):
+def test_a_second_timeout_doubles_the_gap(reloader, monkeypatch):
     instance, execs, clock = reloader
     calls: list = []
     _probe(monkeypatch, calls, _timed_out)
 
     instance.poll({})
-    capsys.readouterr()
+    instance.notes.clear()
     assert len(calls) == 1
 
     # The gap the first timeout earned has passed, so a second timeout is
@@ -181,7 +186,7 @@ def test_a_second_timeout_doubles_the_gap(reloader, monkeypatch, capsys):
     # inside the gap, and a poll past 120 s is not.
     _advance(clock, follow.FOLLOWER_RELOAD_PROBE_RETRY_INITIAL_SECONDS)
     instance.poll({})
-    capsys.readouterr()
+    instance.notes.clear()
     assert len(calls) == 2
 
     _advance(clock, 61.0)
@@ -194,7 +199,7 @@ def test_a_second_timeout_doubles_the_gap(reloader, monkeypatch, capsys):
     assert execs == []
 
 
-def test_the_gap_stops_doubling_at_its_cap(reloader, monkeypatch, capsys):
+def test_the_gap_stops_doubling_at_its_cap(reloader, monkeypatch):
     instance, execs, clock = reloader
     calls: list = []
     _probe(monkeypatch, calls, _timed_out)
@@ -206,7 +211,7 @@ def test_the_gap_stops_doubling_at_its_cap(reloader, monkeypatch, capsys):
         instance.poll({})
         gaps.append(instance.probe_retry_at - clock[0])
         clock[0] = instance.probe_retry_at
-    capsys.readouterr()
+    instance.notes.clear()
 
     initial = follow.FOLLOWER_RELOAD_PROBE_RETRY_INITIAL_SECONDS
     cap = follow.FOLLOWER_RELOAD_PROBE_RETRY_CAP_SECONDS
@@ -215,7 +220,7 @@ def test_the_gap_stops_doubling_at_its_cap(reloader, monkeypatch, capsys):
     assert execs == []
 
 
-def test_an_answer_resets_the_gap(reloader, monkeypatch, capsys):
+def test_an_answer_resets_the_gap(reloader, monkeypatch):
     instance, execs, clock = reloader
     calls: list = []
     _probe(monkeypatch, calls, _timed_out)
@@ -223,7 +228,7 @@ def test_an_answer_resets_the_gap(reloader, monkeypatch, capsys):
     instance.poll({})
     _advance(clock, follow.FOLLOWER_RELOAD_PROBE_RETRY_INITIAL_SECONDS)
     instance.poll({})
-    capsys.readouterr()
+    instance.notes.clear()
     assert len(calls) == 2
     assert instance.probe_retry_gap > follow.FOLLOWER_RELOAD_PROBE_RETRY_INITIAL_SECONDS
 
@@ -232,7 +237,7 @@ def test_an_answer_resets_the_gap(reloader, monkeypatch, capsys):
     _probe(monkeypatch, calls, _loads)
     clock[0] = instance.probe_retry_at
     instance.poll({})
-    capsys.readouterr()
+    instance.notes.clear()
     assert len(execs) == 1
     assert (
         instance.probe_retry_gap == follow.FOLLOWER_RELOAD_PROBE_RETRY_INITIAL_SECONDS
@@ -244,7 +249,7 @@ def test_an_answer_resets_the_gap(reloader, monkeypatch, capsys):
     _probe(monkeypatch, calls, _timed_out)
     _advance(clock, 2.0)
     instance.poll({})
-    capsys.readouterr()
+    instance.notes.clear()
 
     assert (
         instance.probe_retry_at - clock[0]
@@ -252,7 +257,7 @@ def test_an_answer_resets_the_gap(reloader, monkeypatch, capsys):
     )
 
 
-def test_the_recorded_reason_says_a_timeout_once(reloader, monkeypatch, capsys):
+def test_the_recorded_reason_says_a_timeout_once(reloader, monkeypatch):
     instance, _execs, _clock = reloader
     calls: list = []
     _probe(monkeypatch, calls, _timed_out)
@@ -260,7 +265,7 @@ def test_the_recorded_reason_says_a_timeout_once(reloader, monkeypatch, capsys):
     monkeypatch.setattr(instance, "_record_reload_deferral", recorded.append)
 
     instance.poll({})
-    capsys.readouterr()
+    instance.notes.clear()
 
     assert len(recorded) == 1, recorded
     assert "timed out" in recorded[0], recorded[0]
