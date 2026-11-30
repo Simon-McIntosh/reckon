@@ -43,6 +43,12 @@ from reckon.crew.recovery_vocabulary import (
     PLAN_REVIEW_NODE_PREFIX,
     REVIEW_NODE_PREFIX,
 )
+from reckon.crew.scratch_headroom_watch import (
+    SCRATCH_FLOOR_CROSSED,
+    SCRATCH_FLOOR_RECOVERED,
+    SCRATCH_STATES,
+    scratch_floor_clause,
+)
 
 CLOCK = 8
 # The job cell is 28 wide. A name wider than that is cut from the middle, so
@@ -287,13 +293,9 @@ LIFT_STATES = frozenset({LIFT_GRANTED, LIFT_IN_FORCE, LIFT_ENDED, LIMIT_RESET})
 LIFT_STAGE = "lift"
 LIMIT_STAGE = "limit"
 
-# The two words a scratch-floor broadcast carries. A row about free space on
-# the fleet node is not a state change of any run, so it names its own family
-# the way a lift does. Spelled here rather than read from the watch module,
-# which imports the recovery watch this renderer is imported by.
-SCRATCH_FLOOR_CROSSED = "scratch-floor-crossed"
-SCRATCH_FLOOR_RECOVERED = "scratch-floor-recovered"
-SCRATCH_STATES = frozenset({SCRATCH_FLOOR_CROSSED, SCRATCH_FLOOR_RECOVERED})
+# The words a scratch-floor broadcast carries are the watch module's own
+# vocabulary, imported so a rename breaks this renderer rather than leaving it
+# drawing a state nothing publishes.
 SCRATCH_STAGE = "scratch"
 SUBMISSION_STAGE = "submitted"
 
@@ -456,8 +458,8 @@ PANE_STATES = {
             "lift-granted",
             "lift-in-force",
             "limit-reset",
-            "scratch-floor-crossed",
-            "scratch-floor-recovered",
+            SCRATCH_FLOOR_CROSSED,
+            SCRATCH_FLOOR_RECOVERED,
             # A coordinator's own gate run occupies the session the same way a
             # lift does: the coordinator is present and working, and the row's
             # detail carries what the gate is and how it ended.
@@ -3920,7 +3922,7 @@ class Ticker:
             stage=SCRATCH_STAGE,
             handle=str(event.get("node") or SCRATCH_STAGE),
             hue_key=str(event.get("node") or SCRATCH_STAGE),
-            clause=str(event.get("detail") or ""),
+            clause=scratch_floor_clause(event),
         )
 
     def _lift_line(self, event: Mapping[str, Any]) -> str:

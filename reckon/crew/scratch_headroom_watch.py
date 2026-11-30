@@ -25,8 +25,6 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from reckon.crew import dispatch_launch, lift_watch
-
 SCRATCH_FLOOR_CROSSED = "scratch-floor-crossed"
 SCRATCH_FLOOR_RECOVERED = "scratch-floor-recovered"
 SCRATCH_STATES = frozenset({SCRATCH_FLOOR_CROSSED, SCRATCH_FLOOR_RECOVERED})
@@ -129,6 +127,8 @@ def _headroom(
     """
     if config is None:
         config = _resolve_config(project)
+    from reckon.crew import dispatch_launch
+
     if statvfs is None:
         return dispatch_launch.worker_scratch_headroom(config, root=root)
     return dispatch_launch.worker_scratch_headroom(config, root=root, statvfs=statvfs)
@@ -151,6 +151,8 @@ def _resolve_config(project: str) -> Mapping[str, Any]:
 
 def _largest_owners(root: Path | None) -> list[dict[str, Any]]:
     """The largest owners under the scratch root, biggest first, at most three."""
+    from reckon.crew import dispatch_launch
+
     owners = dispatch_launch.reclaimable_scratch_by_owner(root)
     ordered = sorted(
         owners, key=lambda owner: int(owner.get("bytes") or 0), reverse=True
@@ -160,6 +162,8 @@ def _largest_owners(root: Path | None) -> list[dict[str, Any]]:
 
 def _owner_clause(owner: Mapping[str, Any]) -> str:
     """One owner named plainly: what it is, its bytes, and whose it is."""
+    from reckon.crew.summary import _gib
+
     size = _gib(int(owner.get("bytes") or 0))
     kind = str(owner.get("kind") or "")
     path = str(owner.get("path") or "")
@@ -199,6 +203,8 @@ def _row(
             f"scratch floor: {free} bytes free, below twice the {floor}-byte "
             f"floor ({threshold} bytes); largest owners: {named}"
         )
+    from reckon.crew import lift_watch
+
     return lift_watch._transition_row(
         project,
         kind="transition",
@@ -209,11 +215,6 @@ def _row(
         current=state,
         key=f"{state}:{threshold}",
     )
-
-
-def _gib(size: int) -> str:
-    """A byte count as GiB with one decimal, so a clause stays readable."""
-    return f"{size / float(1024**3):.1f} GiB"
 
 
 def _append_rows(

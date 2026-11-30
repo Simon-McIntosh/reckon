@@ -31,7 +31,6 @@ from reckon.crew import (
     scratch_headroom_watch,
     station,
     station_store,
-    ticker,
 )
 from reckon.crew.station_subscriber import StationSubscriber
 from tests import test_resume_and_lane_change_follow_their_own_attempt as lane
@@ -352,9 +351,9 @@ def test_one_fleet_row_reaches_every_pane_once(tmp_path: Path) -> None:
         "node": scratch_headroom_watch.SCRATCH_NODE,
         "session": "",
         "from_state": None,
-        "to_state": ticker.SCRATCH_FLOOR_CROSSED,
+        "to_state": scratch_headroom_watch.SCRATCH_FLOOR_CROSSED,
         "observed_at": MOMENT.isoformat(),
-        "lift_id": f"{ticker.SCRATCH_FLOOR_CROSSED}:{2 * FLOOR_BYTES}",
+        "lift_id": f"{scratch_headroom_watch.SCRATCH_FLOOR_CROSSED}:{2 * FLOOR_BYTES}",
         "detail": f"scratch floor: {FREE_BYTES} bytes free, below twice the floor",
     }
     store.write_event(
@@ -364,7 +363,7 @@ def test_one_fleet_row_reaches_every_pane_once(tmp_path: Path) -> None:
         run="",
         kind="transition",
         from_state="",
-        to_state=ticker.SCRATCH_FLOOR_CROSSED,
+        to_state=scratch_headroom_watch.SCRATCH_FLOOR_CROSSED,
         payload=payload,
     )
 
@@ -379,7 +378,7 @@ def test_one_fleet_row_reaches_every_pane_once(tmp_path: Path) -> None:
         drawn.extend(
             row
             for row in pane.poll()
-            if row.get("to_state") == ticker.SCRATCH_FLOOR_CROSSED
+            if row.get("to_state") == scratch_headroom_watch.SCRATCH_FLOOR_CROSSED
         )
     store.close()
 
