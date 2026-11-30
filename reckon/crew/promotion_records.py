@@ -1398,7 +1398,10 @@ def _pair_differs_only_by_unheld_tests(
     head_only = sorted(head_tests - base_tests)
     base_only = sorted(base_tests - head_tests)
     if not head_only and not base_only:
-        return True
+        # Two arms that name the same files ran the same command, so a pair
+        # that still does not match the armed spelling is a different suite,
+        # whichever revision holds it. It is re-measured or refused as before.
+        return False
     if head_only:
         present_at_base = _paths_present_in_tree(tree, base_sha, head_only)
         if present_at_base is None or present_at_base:
