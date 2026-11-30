@@ -1,0 +1,72 @@
+<section id="queued-work-needs-no-workaround-s64">
+  <h2>A section review either creates its run or refuses</h2>
+
+  <p><strong>What the section asked for.</strong> On 30 November a coordinator
+  ran <code>crew review --plan shot-model-completion --section sN</code> and was
+  told a review run had been created, the command printing
+  <code>reckon: created run
+  r-20261130T043411099989-plan-review-of-shot-model-completion</code> and
+  drawing a help row. Nothing was written: no run directory under
+  <code>crew/runs/</code>, no live pointer, and no composed report under
+  <code>reports/&lt;project&gt;/plan-review/&lt;slug&gt;/</code>. Every read the
+  answer invited led to an id that exists nowhere, so a coordinator could not
+  tell a review that failed to launch from one still on its way.</p>
+
+  <p><strong>The mechanism the investigation found.</strong> The answer is
+  composed before anything reads it, and the composition reports the id of the
+  run it <em>meant</em> to launch. That id is correct at the moment it is
+  chosen: a plan-review node carries no plan and no section, so it is never
+  held as awaiting-upstream, and the launch proceeds. The launch then refuses
+  after dispatch has announced the run — here the worktree cannot be created,
+  which is what a base revision git cannot check out presents as — and the
+  launch's unwind releases the claim and removes the worktree, writing no
+  pointer and no run directory. That unwind is right; the defect was that the
+  command still emitted the id the failed launch named. Three artefacts missing
+  and one id printed is the whole of the 30 November report.</p>
+
+  <p><strong>What changed.</strong> In <code>reckon/crew_dispatch_commands.py</code>
+  the answer is now resolved against the disk it wrote before it is emitted.
+  <code>_answer_a_review_only_names_a_run_it_wrote</code> requires the run a
+  caller is handed to complete to have both its live pointer
+  (<code>runs.read_pointer</code>) and its run directory
+  (<code>runs.run_dir</code>), and requires the composition named beside it to
+  have its report directory
+  (<code>plan_review.review_report_directory</code>). An answer failing either
+  check is replaced by the refusal it is — <code>ok: false</code>,
+  <code>refused: true</code>, and a reason naming what was missing — and the
+  command exits 1. It names no id a caller could chase. The launched-run notice
+  on stderr is a launch-progress contract several existing tests assert, and it
+  is untouched; what changed is the answer document the command returns.</p>
+
+  <p><strong>Measured arms.</strong> The node's gate,
+  <code>tests/test_a_section_review_creates_its_run_or_refuses.py</code>, runs
+  the CLI three ways. A section review whose launch completes exits 0 and
+  answers a run whose live pointer and run directory are both on disk, with the
+  reviewed composition's report directory beside it. The same command with the
+  worktree creation refusing exits non-zero, answers
+  <code>refused: true</code> with no <code>run_id</code> and no
+  <code>reviewed_run_id</code>, and leaves the live pointers, run directories
+  and report directories exactly as they were. A composition that answers an id
+  whose launch wrote nothing is refused the same way.</p>
+
+  <p><strong>The two suite arms.</strong> At the base revision
+  <code>660d81ef85</code> the two declared companion test files that tree
+  carries record <code>58 passed in 41.94s</code> at EXIT=0; at head the same
+  two beside the node's new test record <code>61 passed in 43.26s</code> at
+  EXIT=0. Both ran in place on the node's own allocation over each arm's own
+  tree, the base arm in a scratch repository materialised from the base
+  revision.</p>
+
+  <p><strong>Negative control at the unchanged base revision</strong>
+  (<code>660d81ef85</code>): the failure condition prints a created run with no
+  directory. The node's test file records <code>2 failed, 1 passed</code> at
+  EXIT=1. Both failures are the symptom itself. The composition case's answer
+  at exit 0 is
+  <code>{"dispatched": false, "run_id":
+  "r-20261130T043411099989-plan-review-of-fixture", "reason": "the review
+  cannot be composed against this plan"}</code> — an id as its first field, and
+  nothing on disk behind it — where the head refuses at exit 1 with no
+  <code>run_id</code>. The worktree-refusal case refuses correctly at the base,
+  but its answer still carries a <code>run_id</code> for the launch that wrote
+  nothing, where the head's answer names no id at all.</p>
+</section>

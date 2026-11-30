@@ -144,6 +144,77 @@ def _accept_a_matching_project(run_id: Any, project: Any) -> str | None:
     return resolved or wanted or None
 
 
+def _a_named_review_run_exists(run_id: str) -> bool:
+    """Whether one composed review's run is on disk with its pointer.
+
+    A review run is answered to a coordinator as the run to complete, so the
+    answer may name it only where both halves of the launch exist: the live
+    pointer every reader lists the run by, and the run directory holding its
+    prompt, log and manifest.
+    """
+    from reckon.crew import runs
+    from reckon.crew.node import CrewError
+
+    try:
+        runs.read_pointer(run_id)
+    except (CrewError, OSError):
+        return False
+    return runs.run_dir(run_id).is_dir()
+
+
+def _a_reviewed_composition_exists(project: str, plan_slug: str, run_id: str) -> bool:
+    """Whether one plan review's composed report directory is on disk.
+
+    The reviewed id an answer carries is the composition's own directory rather
+    than a crew run, so it is resolved through the plan-review report root the
+    reviewer's fence and the store both read.
+    """
+    from reckon.crew import plan_review
+
+    return plan_review.review_report_directory(project, plan_slug, run_id).is_dir()
+
+
+def _answer_a_review_only_names_a_run_it_wrote(
+    answer: Mapping[str, Any], *, project: str, plan_slug: str
+) -> dict[str, Any]:
+    """Refuse an answer that names a run nothing on disk carries.
+
+    ``crew review`` answers a composed plan review with the run a caller may
+    complete, and a coordinator reads that id as a review that exists. A
+    composition can answer with an id whose launch wrote nothing — the worktree
+    could not be created, another sweep is composing the plan, the dispatch
+    returned without publishing a pointer — and the answer then names a review
+    that will never arrive while nothing on disk shows the difference, so a
+    reader holding only the answer cannot tell a created review from a lost one.
+
+    So the ids are resolved before they are reported: the run to complete must
+    have both its live pointer and its run directory, and the reviewed id must
+    name a composition whose report directory exists. An answer that fails the
+    check is replaced by the refusal it actually is, naming what was missing,
+    and it names no id a caller could chase.
+    """
+    if answer.get("dry_run"):
+        return dict(answer)
+    named_run = str(answer.get("run_id") or "").strip()
+    if named_run and not _a_named_review_run_exists(named_run):
+        detail = (
+            f"the review reported run {named_run!r}, but no live pointer and run "
+            "directory exist for it, so the review was not created"
+        )
+        reason = str(answer.get("reason") or "").strip()
+        if reason:
+            detail += f": {reason}"
+        return {"ok": False, "refused": True, "reason": detail, "detail": detail}
+    reviewed = str(answer.get("reviewed_run_id") or "").strip()
+    if reviewed and not _a_reviewed_composition_exists(project, plan_slug, reviewed):
+        detail = (
+            f"the review reported composition {reviewed!r}, but its report "
+            "directory does not exist, so the review was not created"
+        )
+        return {"ok": False, "refused": True, "reason": detail, "detail": detail}
+    return dict(answer)
+
+
 def _one_run_to_complete(result: Mapping[str, Any]) -> dict[str, Any]:
     """Answer a composed review with one run id to complete, and one provenance id.
 
@@ -3444,8 +3515,11 @@ def _run_review(
                     report_run_id=result.get("run_id"),
                 )
             )
-        _emit(_one_run_to_complete(result), pretty)
-        if result.get("refused") or result.get("awaiting_lane") or result.get("error"):
+        answer = _answer_a_review_only_names_a_run_it_wrote(
+            _one_run_to_complete(result), project=project, plan_slug=plan_slug
+        )
+        _emit(answer, pretty)
+        if answer.get("refused") or answer.get("awaiting_lane") or answer.get("error"):
             raise click.exceptions.Exit(1)
     except TmpHeadroomError as exc:
         # A review is a dispatch, so it meets the same scratch floor. The
