@@ -19,15 +19,28 @@
 
   <h3 id="qwnw-a-landing-keeps-a-sibling-owed-section-open-measured">Measured</h3>
 
-  <p><code>tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py</code> starts a real
-  <code>crew complete --land</code> of a section's only node, and while the
-  promotion is in flight writes a second node's live pointer for the same
-  section. After the landing the section reads <code>implementable</code> and
-  the section comment names the sibling. The same landing without the sibling
+  <p><code>tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py</code>
+  starts a real <code>crew complete --land</code> of a section's only node and,
+  while the promotion is in flight, writes a second node's live pointer for the
+  same section. After the landing the section reads <code>implementable</code>
+  and the comment names the sibling. The same landing without the sibling
   declares the section <code>done</code>.</p>
 
-  <p>Negative control, at the base revision <code>e8624be9d7</code>: the
-  in-flight sibling case declares the section <code>done</code>. The base arm
-  fails with the sibling's node id absent and the declaration
-  <code>done</code> where <code>implementable</code> was required.</p>
+  <table id="qwnw-a-landing-keeps-a-sibling-owed-section-open-arms">
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>scoped gate</td><td><code>c9dc33b3027e</code></td>
+        <td>60 passed in 41.27s</td></tr>
+      <tr><td>base arm</td><td><code>e8624be9d744</code></td>
+        <td>58 passed in 39.94s</td></tr>
+      <tr><td>head arm</td><td><code>c9dc33b3027e</code></td>
+        <td>60 passed in 43.84s</td></tr>
+    </tbody>
+  </table>
+
+  <p>Negative control at the base revision <code>e8624be9d7</code>: the
+  in-flight sibling case declares the section <code>done</code>, and the run
+  ends <code>1 failed, 1 passed</code> with
+  <code>test_a_sibling_dispatched_mid_flight_keeps_the_section_open</code>
+  failing.</p>
 </section>
