@@ -18,7 +18,6 @@ from reckon.crew import (
     runs,
 )
 from tests import test_queue_landing as cli_checks
-from tests.helpers.landing_repository import install_in_place_scheduler
 
 RUN = "r-population-delivery"
 FAILURE = "tests/test_consumer.py::test_integration"
@@ -301,13 +300,7 @@ def test_an_unreadable_delivery_diff_refuses_without_claiming_no_importers(
 
 @pytest.fixture()
 def actual_delivery(tmp_path, monkeypatch):
-    delivery = cli_checks.promotable_delivery.__wrapped__(tmp_path, monkeypatch)
-    # A lander-composed landing re-runs the run's recorded gate at the merged
-    # head, and that measurement is submitted to the project's partition. The
-    # delivery records ``true`` as its gate, so the transport runs the
-    # submission here rather than reaching a real scheduler client.
-    install_in_place_scheduler(monkeypatch)
-    return delivery
+    return cli_checks.promotable_delivery.__wrapped__(tmp_path, monkeypatch)
 
 
 def test_primary_advance_after_measurement_is_measured_again_at_the_new_main(
