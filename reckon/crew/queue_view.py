@@ -181,6 +181,30 @@ def _running(pointers: Sequence[Mapping[str, Any]], project: str) -> int:
     )
 
 
+#: The holds that name a request's own turn in the queue rather than a cause
+#: outside it: the lane's slot it has not reached, and an earlier ranked
+#: request ahead of it over a path a merge cannot reconcile. A row under one of
+#: these keeps the fair-share ordering that placed it, because waiting its turn
+#: is exactly what that ordering describes. Every other hold stops the request
+#: for a reason of its own, and its row states that reason instead.
+TURN_WAITING_HOLDS: frozenset[str] = frozenset(
+    {"held-for-allowance", "held-behind-earlier-request"}
+)
+
+
+def _hold_sentence(hold: Mapping[str, Any]) -> str:
+    """A hold as a queue row states it: its kind, then the reason it names.
+
+    A row that showed only the held-on-claim kind would hide which run holds
+    the path and which path it is, so the kind leads the reason a reader needs
+    to act. The obligations row composes the same sentence from its own hold
+    reader, so a coordinator reading either sees one account of the hold.
+    """
+    verdict = str(hold.get("verdict") or "")
+    reason = str(hold.get("reason") or "")
+    return f"{verdict}: {reason}" if reason else verdict
+
+
 def _wait_reason(phase: str, waits: Sequence[str]) -> str:
     """The wait an unplaced request is under, in its own record's terms."""
     named = ", ".join(waits) or "no ref recorded"
@@ -234,9 +258,11 @@ def _row(
 ) -> dict[str, Any]:
     """One waiting request as this read publishes it.
 
-    The reason is the admission ordering's own word for a request it places,
-    and the request's own recorded wait for one it cannot place, so a reader is
-    never shown a reason this module made up.
+    A request admission holds for a cause of its own states that hold, because
+    the ordering's fair-share word for its place describes a turn it is not
+    waiting for. Otherwise the reason is the admission ordering's own word for
+    a request it places, and the request's own recorded wait for one it cannot
+    place, so a reader is never shown a reason this module made up.
     """
     phase = str(pointer.get("phase") or "")
     row: dict[str, Any] = {
@@ -253,13 +279,21 @@ def _row(
         "phase": phase,
         "priority": _priority(pointer),
     }
-    row["wait_part"] = wait_part_of(pointer)
+    hold = _hold(pointer)
+    if hold is not None and str(hold.get("verdict") or "") not in TURN_WAITING_HOLDS:
+        # A hold of its own is the request's next step, and the fair-share
+        # ordering that placed it says nothing about it. The row states the
+        # hold instead, and counts the request in the held part rather than as
+        # a lane slot it is not waiting for.
+        row["wait_part"] = HELD
+        row["reason"] = _hold_sentence(hold)
+    else:
+        row["wait_part"] = wait_part_of(pointer)
+        row["reason"] = str(placement.get("reason") or "") or _wait_reason(phase, waits)
     position = placement.get("position")
     if position is not None:
         row["position"] = int(position)
     row["waited_seconds"] = _waited_seconds(pointer, moment)
-    row["reason"] = str(placement.get("reason") or "") or _wait_reason(phase, waits)
-    hold = _hold(pointer)
     if hold is not None:
         row["hold"] = hold
     if waits:
