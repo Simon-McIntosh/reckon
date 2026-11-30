@@ -1,0 +1,45 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/dispatching/preparation.py:222",
+    "reckon/crew/dispatching/requests.py:381",
+    "reckon/crew/resumption.py:3306",
+    "reckon/crew/admission/reviews.py:650",
+    "reckon/crew/obligations.py:5592",
+    "reckon/crew/plan_review.py:4766"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T06:44:18Z",
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py",
+      "line": 94,
+      "severity": "non-blocking",
+      "text": "The claim's only guard against regression is population_check.py in the run directory, which is not committed; the committed figure script compares the re-armed capture count against the same capture list it plots (line 94), so a later edit to the captures or to the fragment's stated 405/404 would not be caught by anything in the repository."
+    },
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py",
+      "line": 54,
+      "severity": "non-blocking",
+      "text": "The added _check_labels duplicates the same off-canvas/overlap save guard already implemented at docs/figures/the-monitor-reads-each-fact-once/the-monitor-reads-each-fact-once-s12/plot_cutover_window.py:129 rather than extending a shared owner; it is a copy, not a wrap, and a third copy drifts if the rule changes."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T064350128860-review-of-delivered-work-lands-without-a-coordinator-s70-c798490f5dc0",
+  "reviewed_base_sha": "ca7d6b19213a45bbe435c096421587b80a4b9a2a",
+  "reviewed_head_sha": "c798490f5dc09b2e393d3dce956a20156c3c00ed",
+  "reviewed_run_id": "r-20261130T015601978667-delivered-work-lands-without-a-coordinator-s70",
+  "scores": {
+    "durability": 10,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T06:54:58.060175+00:00",
+  "total": 88
+}
