@@ -1,0 +1,77 @@
+<section id="qwnw-a-review-dispatch-answer-matches-its-writes-landing">
+  <h2>A review dispatch's answer matches what it wrote</h2>
+
+  <p><strong>What changed.</strong> <code>crew review --run</code> read one
+  dispatch report and emitted it verbatim, exiting non-zero whenever the report
+  carried <code>refused</code> or <code>error</code>. A router hold queues the
+  owed review and writes a queued pointer, and its report carries
+  <code>error: lane-paused</code>, so the command answered refused at exit 1
+  while that pointer stood: a coordinator chasing a lost review that was in
+  fact queued. A shut gate legitimately leaves nothing behind, so its answer
+  and its disk already agreed; that half needed the composition undone, not the
+  answer changed.</p>
+
+  <p><strong>How the answer follows the write.</strong> In
+  <code>reckon/crew_run_commands.py</code> a report carrying a truthy
+  <code>queued</code> now goes through
+  <code>_emit_held_result</code>, the channel the dispatch commands already use
+  for a held dispatch: exit 0, <code>ok: true</code>, and the queued run's id,
+  phase and position. A shut gate has no queued request, so it falls through to
+  the ordinary path and still reports <code>lane-paused</code> at a non-zero
+  exit.</p>
+
+  <p><strong>The composition is undone on a refusal.</strong> Composing a run
+  review writes the brief into the reviewed run's directory and brings its
+  <code>review-records/</code> directory into being, so the reviewer's fence
+  binds a real directory. On a refusal those were the only durable trace of a
+  review nothing would launch, and a reader could not tell them from a review
+  still to come. <code>_discard_composed_run_brief</code> in
+  <code>reckon/crew/recovery_review_dispatch.py</code> removes the brief, the
+  empty record directory and the run root when the brief was its only content,
+  on both refusal paths: a refused claim and a launch that dispatched and
+  queued nothing. A queued or dispatched review keeps them, because the queued
+  pointer launches from that path.</p>
+
+  <p><strong>The request receipt is not a leftover.</strong> The
+  review-requested stage receipt names the attempt that asked for the review,
+  and it is written before the lane decides. That stays: a dispatch that
+  composed a refused review really did make a request, and the census reads
+  <code>requested_at</code> beside <code>launched_at</code> precisely so a
+  request with no launch is visible rather than invisible. The receipt is not a
+  pointer and holds nothing the review claimed, so it is not what the endpoint
+  removes; the composed brief and the record directory are.</p>
+
+  <p><strong>A withheld launch is retired.</strong>
+  <code>retire_withheld_reviews</code> walks the project's live pointers,
+  selects review pointers in <code>starting</code> that have passed the
+  stranded-launch bound (<code>STRANDED_LAUNCH_BOUND_SECONDS</code>, 900 s),
+  and discards each through <code>_discard_stranded_review</code> naming why, so
+  the head it claimed is free for the review the sweep may compose. Young
+  pointers are left alone because a launch within the bound is still in
+  flight. The delivered-review sweep in
+  <code>reckon/crew/recovery_review_acceptance.py</code> runs this as a pre-pass
+  over the snapshot it already holds, and drops the retired ids from the sweep.</p>
+
+  <p><strong>Measured arms</strong> (the node's own gate,
+  <code>tests/test_a_refused_review_dispatch_leaves_nothing_behind.py</code>):
+  a router hold's answer exits 0, says queued, names a run whose queued pointer
+  is on disk; a shut gate exits non-zero with <code>lane-paused</code>, no new
+  live pointer, no new run root and no review claim; a full roster and a
+  project with no live producer each answer queued naming an existing pointer;
+  a withheld <code>starting</code> pointer 1,020 s old is retired with a reason
+  and its discard recorded, while a 30 s one is untouched.</p>
+
+  <p><strong>The two suite arms.</strong> At the base revision
+  <code>12c6c5cd72</code> the two declared tests that tree carries record
+  <code>58 passed in 38.64s</code> at EXIT=0; at head <code>5aa5582a52</code> the
+  same two beside the node's new test record <code>64 passed in 46.22s</code>
+  at EXIT=0. Both ran on <code>all_debug</code> over each arm's own tree, the
+  base arm in a scratch repository materialized from the base revision.</p>
+
+  <p><strong>Negative controls at the unchanged base revision</strong>
+  (<code>12c6c5cd72</code>): the held dispatch answers
+  <code>dispatched: false</code> with <code>error: lane-paused</code> at exit 1
+  while its queued pointer exists, and <code>retire_withheld_reviews</code>
+  does not exist, so the withheld <code>starting</code> pointer is never
+  retired.</p>
+</section>
