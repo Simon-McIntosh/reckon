@@ -1,0 +1,64 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/admission/landing.py:52",
+    "reckon/crew/queue_landing.py:2933"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T05:11:36Z",
+  "findings": [
+    {
+      "claim": "the armed-no-command reproducible refusal can never hold",
+      "detail": "_record_attempt at reckon/crew/queue_landing.py:914 stores command and primary only when truthy, and a run that armed no suite command has command '' and primary '' (computed at the loop as _primary_revision(pointer) if command else ''). The hold at :2933 compares the stored primary against conflict_primary, which is the resolved revision even when the command is empty, so the comparison fails and the run is measured again on every code-stamp move -- the defect the node closes, for one of the three reasons it classifies as reproducible. Reproduced against the reviewed head: after _record_attempt(command='', primary=''), the record reads command=None primary=None, _is_reproducible_measurement_refusal returns True, and _reproducible_refusal_holds(head, command='', primary='b'*40) returns False. Confirmed by reading and by a direct call in a scratch interpreter at 8a630d82f2.",
+      "file": "reckon/crew/queue_landing.py",
+      "line": 914,
+      "severity": "non-blocking"
+    },
+    {
+      "claim": "the hold key omits the base revision the refusal names",
+      "detail": "_reproducible_refusal_holds at reckon/crew/queue_landing.py:646 matches only head, command and primary, while REASON_NO_BASE_REVISION is raised because the pointer records no base revision (queue_landing.py:1268-1275, including the case where the repo directory is absent). If that base revision is recorded later, or the repo tree appears, without head, command or primary moving, the refusal still matches and the run is never measured again, so a repairable run is held indefinitely rather than retried.",
+      "file": "reckon/crew/queue_landing.py",
+      "line": 646,
+      "severity": "non-blocking"
+    },
+    {
+      "claim": "the per-kind hold test supplies the value it then checks",
+      "detail": "test_every_reproducible_refusal_kind_is_held at tests/test_a_reproducible_landing_refusal_is_not_retried.py:273-280 builds the previous record in the test with command='cmd' and primary='b'*40 and passes the same two values to _reproducible_refusal_holds, so the pair moves together and the assertion is true whatever _record_attempt would store. It is what lets the empty-command defect above pass. Reinstating the regression (dropping the command/primary write in _record_attempt) leaves this case green; moving the same construction through the real recording path is the assertion that would catch it.",
+      "file": "tests/test_a_reproducible_landing_refusal_is_not_retried.py",
+      "line": 259,
+      "severity": "non-blocking"
+    },
+    {
+      "claim": "section s76 declares docs-only write paths for a code fix",
+      "detail": "The section element at docs/plans/delivered-work-lands-without-a-coordinator.html:562 carries no write paths beyond the default evidence fragment and figure directory, while its deliverable and done_when require reckon/crew/queue_landing.py, reckon/crew/landing_measure.py and a new test file. The delivered code is therefore outside the declared paths; the earlier review exempted this same declaration gap.",
+      "file": "docs/plans/delivered-work-lands-without-a-coordinator.html",
+      "line": 562,
+      "severity": "non-blocking"
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T050626044129-review-of-delivered-work-lands-without-a-coordinator-s76-8a630d82f2fd",
+  "reviewed_base_sha": "d394e7f6fe46fe625ed7726d622cdcfb378cc578",
+  "reviewed_head_sha": "8a630d82f2fde505c4d592db1d2b2bd8bf55dad9",
+  "reviewed_run_id": "r-20261130T033330758986-delivered-work-lands-without-a-coordinator-s76",
+  "scores": {
+    "durability": 16,
+    "evidence": 19,
+    "fit": 19,
+    "goal_fidelity": 17,
+    "reuse": 19,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T05:40:48.151571+00:00",
+  "total": 103,
+  "verdicts": {
+    "diff": "Read commit by commit from d394e7f6fe to 8a630d82f2: a3749408 adds the hold and its tests, c6ba23da applies the hold before grouping and moves the refusal text into shared constants, 5430c93c/c34de4ed/8cc2545b/8a630d82 are the evidence fragment; the two findings the earlier review raised are answered by c6ba23da.",
+    "done_when": "The done_when names tests/test_a_reproducible_landing_refusal_is_not_retried.py with three cases and a base/head arm adding no failure; I re-ran that file at the reviewed head from a git archive in a scratch tree and it records 8 passed in 1.95s, EXIT=0.",
+    "goal": "Section 76's deliverable, read at docs/plans/delivered-work-lands-without-a-coordinator.html:561-566, is that a landing refused for a reason a retry repeats is not measured again; reckon/crew/queue_landing.py:2933 now skips the measurement when a reproducible refusal still matches the head, command and primary, and it is applied before grouping.",
+    "manifest": "Read: status complete, six commits cited, base-arm.log (11 failed, 6ba..., 441 passed, EXIT=1) and head-arm.log (11 failed, 449 passed, EXIT=1) with identical failing ids, and negative-control-base.log naming the first case failing with 'a reproducible refusal was measured a second time' (1 failed, EXIT=1).",
+    "write_paths": "The declared paths were the evidence fragment and the figure directory; the diff also changes reckon/crew/queue_landing.py, reckon/crew/landing_measure.py and adds tests/test_a_reproducible_landing_refusal_is_not_retried.py, all required by the goal but outside the declaration."
+  }
+}
