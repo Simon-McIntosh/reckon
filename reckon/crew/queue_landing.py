@@ -692,6 +692,54 @@ def _reproducible_refusal_holds(
     return str(previous.get("primary") or "") == primary
 
 
+#: The refusals whose cause clears without anyone acting, each naming the
+#: condition the run waits on. A promotion refused for one of these is owed a
+#: retry, not a coordinator: the figure review a run owes is filed by the review
+#: reflex, a measurement receipt is written by the job that has just ended, and
+#: acceptance's inputs stop moving once the repair or disposal that moved them
+#: settles. A refusal that states a finding — an added regression, a blocking
+#: figure finding, a review that does not pass its own rubric — names something
+#: the run must repair, so no clock ends it and it is raised as one.
+AWAITED_FIGURE_REVIEW_CAUSE = "the figure review this run owes is not stored yet"
+AWAITED_MEASUREMENT_CAUSE = "the measurement receipt is not readable yet"
+AWAITED_INPUTS_CAUSE = "the run's acceptance inputs are still moving"
+
+_STORED_FIGURE_REVIEW_REFUSAL = re.compile(
+    r"^the stored figure review does not accept this head\b"
+)
+
+
+def refusal_waits_on_a_figure_review(reason: str) -> bool:
+    """Whether the refusal is the figure guard's, which clears when it files.
+
+    Only the figure tier waits: a missing code review is dispatched by the
+    reflex and a stored one that rejects the head is judged against the text
+    rubric, so neither is a record that simply has not been written yet.
+    """
+    return bool(_STORED_FIGURE_REVIEW_REFUSAL.match(str(reason or "")))
+
+
+def transient_refusal_cause(reason: str) -> str:
+    """The condition a promotion refusal waits on, or ``""`` for a finding.
+
+    A measurement refusal waits only while its receipt could not be opened or
+    parsed, not when the receipt exists and states a finding, because a second
+    read of a written receipt answers the same way.
+    """
+    from reckon.crew.recovery_review_acceptance import INPUTS_MOVED_REASON
+
+    text = str(reason or "")
+    if text.startswith(INPUTS_MOVED_REASON):
+        return AWAITED_INPUTS_CAUSE
+    if (
+        "measurement job " in text
+        and landing_measure.RECEIPT_UNREADABLE in text
+        and not any(finding in text for finding in landing_measure.RECEIPT_FINDINGS)
+    ):
+        return AWAITED_MEASUREMENT_CAUSE
+    return ""
+
+
 #: The promotion guard a passing gate raises when the check it rests on is
 #: missing a required field, and the word that introduces the field list.
 _GATE_CHECK_GUARD = "a passing gate requires the check that produced it"
