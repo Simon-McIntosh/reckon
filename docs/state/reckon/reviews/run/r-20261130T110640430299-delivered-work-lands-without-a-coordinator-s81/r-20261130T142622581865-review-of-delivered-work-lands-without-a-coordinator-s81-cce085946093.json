@@ -1,0 +1,62 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1412 landing_measure.measure_run",
+    "reckon/crew/standing_suite.py:272 landing_measure.arm_observation"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T14:43:18Z",
+  "findings": [
+    {
+      "file": "tests/test_a_suite_rerun_that_collects_nothing_lands.py",
+      "line": "363",
+      "severity": "non-blocking",
+      "text": "non-blocking: the added never-starts case asserts the \"could not be launched\" refusal that already exists at the base revision, so it is coverage for the \"cannot start\" clause rather than a regression guard introduced by this change."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "187",
+      "severity": "non-blocking",
+      "text": "non-blocking: _NO_TESTS_COLLECTED_STATUSES as frozenset({4, 5}) duplicates promotion_records.py:1148's _NOTHING_COLLECTED_EXITS, so the two can drift; the gained change touched no source, so this is carried from the prior review."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 2 production call site(s)",
+    "diff": "read both revisions against 20d7df47; 04eb08d0 carries the source fix and the new file's six cases, and cce0859460 adds the never-starts case, renames the usage-error case, and restates the module docstring wording.",
+    "done_when": "the live plan \u00a781 done_when names tests/test_a_suite_rerun_that_collects_nothing_lands.py plus four waived-review tests; gate-tests.log runs exactly those six cases and four tests (10 passed) and the manifest tests line matches it, though the node.json snapshot still names a superseded file tests/test_a_waived_unreadable_pair_lands.py that the live plan replaced.",
+    "goal": "\u00a781 asks that a landing's own suite re-run which collects no test be read as nothing to measure rather than refused; the gained change 04eb08d0..cce0859460 adds no source change, and at head reckon/crew/landing_measure.py:2134 returns no refusal for a collected-nothing arm under empty_tree_is_nothing, delivered by 04eb08d0 and unchanged here.",
+    "manifest": "read; it records status complete, revisions 04eb08d0 and cce0859460, base arm 9 failed/482 passed and head arm 8 failed/489 passed over the importer population, a negative control, and a tests line that is the literal gate command in gate-tests.log.",
+    "write_paths": "the declared write paths are the s81 evidence fragment and the s81 figure directory; change cce0859460 touches only tests/test_a_suite_rerun_that_collects_nothing_lands.py, wholly outside the declared paths."
+  },
+  "justifications": {
+    "durability": "test_a_clean_recorded_pair_lands_when_the_rerun_collects_nothing fails at the base revision with \"the base arm did not run\" per negative-control.log, while the added never-starts case guards a refusal branch already present at base and so is coverage of the restated case rather than a guard on this change.",
+    "evidence": "gate-tests.log runs the six new cases and the four done_when tests and reports \"10 passed\", and gate-base.log/gate-head.log each carry revision, literal command and a closing EXIT= line.",
+    "fit": "tests/test_a_suite_rerun_that_collects_nothing_lands.py:363 names its case by the mechanism it checks and its docstring states what reddens, introducing no plan, version or ticket identifier.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:2134 reads a collected-nothing arm as nothing to measure under empty_tree_is_nothing, which the base, head and both population calls set.",
+    "reuse": "reckon/crew/landing_measure.py:187 restates promotion_records.py:1148's _NOTHING_COLLECTED_EXITS as frozenset({4,5}); the gained change adds no definition, and the divergence on usage errors is deliberate.",
+    "scope_discipline": "change cce0859460 edits only tests/test_a_suite_rerun_that_collects_nothing_lands.py, which is outside the declared evidence-and-figure write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: \u00a781 asks that a landing's own suite re-run which collects no test be read as nothing to measure rather than refused; the gained change 04eb08d0..cce0859460 adds no source change, and at head reckon/crew/landing_measure.py:2134 returns no refusal for a collected-nothing arm under empty_tree_is_nothing, delivered by 04eb08d0 and unchanged here.\nVERDICT done_when: the live plan \u00a781 done_when names tests/test_a_suite_rerun_that_collects_nothing_lands.py plus four waived-review tests; gate-tests.log runs exactly those six cases and four tests (10 passed) and the manifest tests line matches it, though the node.json snapshot still names a superseded file tests/test_a_waived_unreadable_pair_lands.py that the live plan replaced.\nVERDICT write_paths: the declared write paths are the s81 evidence fragment and the s81 figure directory; change cce0859460 touches only tests/test_a_suite_rerun_that_collects_nothing_lands.py, wholly outside the declared paths.\nVERDICT manifest: read; it records status complete, revisions 04eb08d0 and cce0859460, base arm 9 failed/482 passed and head arm 8 failed/489 passed over the importer population, a negative control, and a tests line that is the literal gate command in gate-tests.log.\nVERDICT diff: read both revisions against 20d7df47; 04eb08d0 carries the source fix and the new file's six cases, and cce0859460 adds the never-starts case, renames the usage-error case, and restates the module docstring wording.\nCALL_SITES: reckon/crew/queue_landing.py:1412 landing_measure.measure_run, reckon/crew/standing_suite.py:272 landing_measure.arm_observation\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:2134 reads a collected-nothing arm as nothing to measure under empty_tree_is_nothing, which the base, head and both population calls set.\nSCORE evidence: 18\nJUSTIFICATION evidence: gate-tests.log runs the six new cases and the four done_when tests and reports \"10 passed\", and gate-base.log/gate-head.log each carry revision, literal command and a closing EXIT= line.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: change cce0859460 edits only tests/test_a_suite_rerun_that_collects_nothing_lands.py, which is outside the declared evidence-and-figure write paths.\nSCORE durability: 16\nJUSTIFICATION durability: test_a_clean_recorded_pair_lands_when_the_rerun_collects_nothing fails at the base revision with \"the base arm did not run\" per negative-control.log, while the added never-starts case guards a refusal branch already present at base and so is coverage of the restated case rather than a guard on this change.\nSCORE fit: 18\nJUSTIFICATION fit: tests/test_a_suite_rerun_that_collects_nothing_lands.py:363 names its case by the mechanism it checks and its docstring states what reddens, introducing no plan, version or ticket identifier.\nSCORE reuse: 16\nJUSTIFICATION reuse: reckon/crew/landing_measure.py:187 restates promotion_records.py:1148's _NOTHING_COLLECTED_EXITS as frozenset({4,5}); the gained change adds no definition, and the divergence on usage errors is deliberate.\nFINDING tests/test_a_suite_rerun_that_collects_nothing_lands.py:363 non-blocking: the added never-starts case asserts the \"could not be launched\" refusal that already exists at the base revision, so it is coverage for the \"cannot start\" clause rather than a regression guard introduced by this change.\nFINDING reckon/crew/landing_measure.py:187 non-blocking: _NO_TESTS_COLLECTED_STATUSES as frozenset({4, 5}) duplicates promotion_records.py:1148's _NOTHING_COLLECTED_EXITS, so the two can drift; the gained change touched no source, so this is carried from the prior review.",
+  "review_run_id": "r-20261130T142622581865-review-of-delivered-work-lands-without-a-coordinator-s81-cce085946093",
+  "reviewed_base_sha": "20d7df47a83f6f5a83cbb598b909e62d4c2913ae",
+  "reviewed_head_sha": "cce085946093e2d5d0f308780a02390b353702b2",
+  "reviewed_run_id": "r-20261130T110640430299-delivered-work-lands-without-a-coordinator-s81",
+  "scores": {
+    "durability": 16,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 16,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T15:17:33.366370+00:00",
+  "total": 105
+}
