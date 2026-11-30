@@ -14,7 +14,10 @@ three refusals are reached without filling a filesystem.
 
 from __future__ import annotations
 
+import contextlib
 import json
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,7 +26,13 @@ from click.testing import CliRunner
 
 import reckon.crew.dispatch_launch as dispatch_launch_module
 from reckon import cli, crew_dispatch_commands, flight
-from reckon.crew import runs
+from reckon.crew import (
+    runs,
+    scratch_headroom_watch,
+    station,
+    station_store,
+)
+from reckon.crew.station_subscriber import StationSubscriber
 from tests import test_resume_and_lane_change_follow_their_own_attempt as lane
 from tests.test_resume_and_lane_change_follow_their_own_attempt import (  # noqa: F401
     crew_home,
@@ -45,10 +54,22 @@ LANDER_BYTES = 4096
 # hundred-gigabyte filesystem, so the ten-percent floor is ten gigabytes.
 FREE_BYTES = 1024**3
 FLOOR_BYTES = 10 * 1024**3
+# The same filesystem with room to spare: above twice the floor, so a station
+# tick announces recovery rather than a shortage.
+ABOVE_FLOOR_BAVAIL = 30
 
 
 def _fake_statvfs(_path) -> SimpleNamespace:
     return SimpleNamespace(f_bavail=1, f_blocks=100, f_frsize=1024**3)
+
+
+def _free_bytes(monkeypatch: pytest.MonkeyPatch, bavail: int) -> None:
+    """Answer the dispatcher's own ``statvfs`` probe with a chosen free space."""
+
+    def fake(_path) -> SimpleNamespace:
+        return SimpleNamespace(f_bavail=bavail, f_blocks=100, f_frsize=1024**3)
+
+    monkeypatch.setattr(dispatch_launch_module.os, "statvfs", fake)
 
 
 def _build_scratch_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -212,3 +233,154 @@ def test_a_refused_review_dispatch_names_every_owner(
     )
     assert result.exit_code == 75, result.output
     _assert_owner_breakdown(json.loads(result.output))
+
+
+# ── the fleet-wide row drawn before the refusal ─────────────────────────────
+
+MOMENT = datetime(2026, 11, 23, 2, 30, tzinfo=UTC)
+
+
+def _station(
+    tmp_path: Path,
+    repository: Path,
+    crew_home: Path,  # noqa: F811 - imported fixture
+) -> station.Station:
+    """A station over the temporary crew home, driving one project's pass."""
+    store = station_store.StationStore(tmp_path / "runtime")
+    store.heartbeat()
+    return station.Station(
+        store,
+        home=crew_home / "crew",
+        projects=lambda: {PROJECT: repository / "docs"},
+        duties=SimpleNamespace(
+            committing=contextlib.nullcontext, request=lambda *a, **k: None
+        ),
+        sweeps=SimpleNamespace(request=lambda *a, **k: None),
+    )
+
+
+def _floor_rows(rows: Sequence[Mapping[str, object]]) -> list[Mapping[str, object]]:
+    return [
+        row
+        for row in rows
+        if row.get("to_state") in scratch_headroom_watch.SCRATCH_STATES
+    ]
+
+
+def _close(node: station.Station) -> None:
+    node.reflex.stop()
+    node.store.close()
+
+
+def test_two_ticks_below_twice_the_floor_draw_one_row_then_a_recovery(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    repo: Path,  # noqa: F811 - imported fixture, requested by name
+    crew_home: Path,  # noqa: F811 - imported fixture, requested by name
+) -> None:
+    """The crossing is announced once, and its recovery once, on the fleet row.
+
+    Two ticks below twice the floor write exactly one row: the second tick is
+    the control that the memory holds the side, so the announcement is per
+    crossing and not per tick. A tick above writes one recovery row and the
+    tick after it writes none. The first row names the free bytes and the three
+    largest owners with their sessions, and the fourth owner is shown to exist
+    (the positive control) so its absence from the row is the three-owner cut
+    and not a census that found nothing.
+    """
+    _build_scratch_root(tmp_path, monkeypatch)
+    _write_run_scratch_pointers(crew_home)
+    node = _station(tmp_path, repo, crew_home)
+    try:
+        first = _floor_rows(node.tick(now=MOMENT))
+        second = _floor_rows(node.tick(now=MOMENT + timedelta(seconds=5)))
+    finally:
+        _close(node)
+
+    assert len(first) == 1, f"one crossing drew {len(first)} rows"
+    assert second == [], "a fleet still below the threshold spoke again"
+    row = first[0]
+    assert row["to_state"] == scratch_headroom_watch.SCRATCH_FLOOR_CROSSED, row
+    assert row["session"] == "", row
+    assert row["audience"] == "*", row
+    detail = str(row["detail"])
+    assert str(FREE_BYTES) in detail, detail
+    assert str(FLOOR_BYTES) in detail, detail
+    assert "landing-base-abc" in detail, detail
+    # The two largest run scratch directories, with the sessions that own them.
+    assert RUN_B in detail and SESSION_B in detail, detail
+    assert RUN_A in detail and SESSION_A in detail, detail
+    # The fourth owner exists, so its absence is the three-owner cut.
+    owners = dispatch_launch_module.reclaimable_scratch_by_owner()
+    assert len(owners) == 4, owners
+    assert "unrelated-dir" not in detail, detail
+
+    # The recovery: one row as the space clears, none on the tick after it.
+    _free_bytes(monkeypatch, ABOVE_FLOOR_BAVAIL)
+    node = _station(tmp_path, repo, crew_home)
+    try:
+        recovered = _floor_rows(node.tick(now=MOMENT + timedelta(seconds=10)))
+        quiet = _floor_rows(node.tick(now=MOMENT + timedelta(seconds=15)))
+    finally:
+        _close(node)
+
+    assert len(recovered) == 1, f"one recovery drew {len(recovered)} rows"
+    assert recovered[0]["to_state"] == scratch_headroom_watch.SCRATCH_FLOOR_RECOVERED, (
+        recovered[0]
+    )
+    assert quiet == [], "a recovered fleet spoke again"
+
+
+def _clock() -> float:
+    return MOMENT.timestamp()
+
+
+def test_one_fleet_row_reaches_every_pane_once(tmp_path: Path) -> None:
+    """Two followers serving one pane draw the broadcast row once.
+
+    The row carries no session, so it reaches every pane; the pane's shared
+    claim is what stops two followers of the same pane drawing it twice. This
+    is the delivery the station's own row path takes, not the producer stream.
+    """
+    store = station_store.StationStore(tmp_path / "runtime")
+    store.heartbeat()
+    payload = {
+        "project": PROJECT,
+        "event": "transition",
+        "run_id": None,
+        "node": scratch_headroom_watch.SCRATCH_NODE,
+        "session": "",
+        "from_state": None,
+        "to_state": scratch_headroom_watch.SCRATCH_FLOOR_CROSSED,
+        "observed_at": MOMENT.isoformat(),
+        "lift_id": f"{scratch_headroom_watch.SCRATCH_FLOOR_CROSSED}:{2 * FLOOR_BYTES}",
+        "detail": f"scratch floor: {FREE_BYTES} bytes free, below twice the floor",
+    }
+    store.write_event(
+        audience="session-a",
+        at=MOMENT,
+        project=PROJECT,
+        run="",
+        kind="transition",
+        from_state="",
+        to_state=scratch_headroom_watch.SCRATCH_FLOOR_CROSSED,
+        payload=payload,
+    )
+
+    drawn: list[Mapping[str, object]] = []
+    for _ in range(2):
+        pane = StationSubscriber(
+            station_store.StationStore(tmp_path / "runtime"),
+            PROJECT,
+            session="session-a",
+            clock=_clock,
+        )
+        drawn.extend(
+            row
+            for row in pane.poll()
+            if row.get("to_state") == scratch_headroom_watch.SCRATCH_FLOOR_CROSSED
+        )
+    store.close()
+
+    assert len(drawn) == 1, f"one broadcast row drew {len(drawn)} times"
+    assert drawn[0]["lift_id"] == payload["lift_id"]

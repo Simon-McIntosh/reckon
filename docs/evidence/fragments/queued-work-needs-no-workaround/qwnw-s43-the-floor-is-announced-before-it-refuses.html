@@ -1,0 +1,47 @@
+<section class="r-evidence" id="qwnw-s43-the-floor-is-announced-before-it-refuses">
+<h2 id="qwnw-s43-the-floor-is-announced-before-it-refuses-h">The scratch floor is announced before it refuses</h2>
+<p id="qwnw-s43-the-floor-is-announced-before-it-refuses-p1">When free space on the fleet node falls below twice the dispatch floor, every
+session's pane now draws one fleet-wide row naming the free bytes and the three
+largest owners with the sessions that own them, so a coordinator sees the space
+shrinking before any dispatch is refused. One row is drawn per crossing and one
+more when the space recovers above twice the floor; a fleet that sits below the
+threshold does not repeat the warning on every station tick.</p>
+<p id="qwnw-s43-the-floor-is-announced-before-it-refuses-p2">The row is folded by
+<code>reckon/crew/scratch_headroom_watch.py</code>, which reads the same headroom
+measure the refusal raises on — moved onto
+<code>dispatch_launch.worker_scratch_headroom</code> so the two cannot drift —
+and the station keeps the side it last announced. A fresh station that starts
+short of space announces on its first pass. The row carries no session, so every
+pane draws it, and a pane served by several followers draws it once through the
+shared claim a broadcast lift takes.</p>
+<p id="qwnw-s43-the-floor-is-announced-before-it-refuses-p3">The measure is
+<code>tests/test_the_scratch_floor_is_announced_with_its_owners.py</code>: two
+station ticks against a temporary scratch root below twice the floor write
+exactly one row, the second tick is the control that the memory holds the side,
+and a tick above writes one recovery row with the tick after it writing none.
+The first row is asserted to name the free bytes, the floor and the three
+largest owners with their run ids and sessions, while the fourth owner is shown
+to exist so its absence is the three-owner cut and not a census that found
+nothing. A second case drives two followers of one pane and asserts the
+broadcast row is drawn once.</p>
+<p id="qwnw-s43-the-floor-is-announced-before-it-refuses-p4">Measured over every
+<code>tests/</code> file that imports the changed modules — 236 files importing
+the station, its store, the ticker, the dispatch launcher or this watch — with
+one identical command on a compute partition at base revision eecc2136cc77 and
+at head revision 29321512532b. The base arm gave
+<code>26 failed, 2144 passed, 5 skipped, 28 warnings, 3 errors in 351.66s
+(0:05:51)</code>; the head arm gave
+<code>27 failed, 2145 passed, 5 skipped, 29 warnings, 3 errors in 363.80s
+(0:06:03)</code>. Exactly one failure id appears at head that the base arm does
+not show,
+<code>test_one_station_keeps_every_session_transition_once_across_restart</code>,
+a twelve-second station-publish wait that times out under parallel load. Rerun
+serially at each revision it is not the change: the head arm passes five times
+in a row (<code>1 passed in 2.26s</code>, the last run
+<code>1 passed in 2.27s</code>), and the same test fails at the base
+revision too (<code>1 failed in 13.49s</code>), so the id is a pre-existing
+timing flake and the remaining ids are identical in both arms and
+environmental. The node's own test passes 5 of 5 in the head arm. Negative
+control: with the station's scratch-floor fold disabled, the crossing test
+fails and the other four pass.</p>
+</section>
