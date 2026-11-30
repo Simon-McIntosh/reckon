@@ -12,7 +12,7 @@ An arm that collects no test because its tree holds none of the tests the
 command names measured nothing. The landing proceeds on the run's own recorded
 pair, clean or waived, and the importer population still decides it. An arm
 that collects tests and fails, or that cannot start, is refused as before, and
-a refusal names how the arm ended, its exit status included.
+a refusal names how the arm ended, with its exit status where the arm has one.
 """
 
 from __future__ import annotations
@@ -301,6 +301,7 @@ def _measure(
     *,
     node_tests: list[str] | None = None,
     changed: list[str] | None = None,
+    run=None,
 ) -> landing_measure.Measurement:
     return landing_measure.measure_run(
         command=command,
@@ -311,6 +312,7 @@ def _measure(
         logs_dir=tmp_path / "logs",
         test_files=node_tests or [],
         changed=changed if changed is not None else [],
+        run=run,
         timeout=180,
         config={},
     )
@@ -339,10 +341,10 @@ def test_a_rerun_that_collects_a_failing_test_refuses_naming_it(
     assert "tests/test_new.py::test_new" in refusal, refusal
 
 
-def test_a_rerun_that_cannot_start_refuses_naming_its_exit_status(
+def test_a_rerun_that_reports_a_usage_error_refuses_naming_its_exit_status(
     tmp_path: Path,
 ) -> None:
-    """A usage error is a command that could not be read, not an empty tree."""
+    """A usage error is a command that ran and could not be read, not an empty tree."""
     base, head = _trees(tmp_path)
 
     measured = _measure(
@@ -356,6 +358,30 @@ def test_a_rerun_that_cannot_start_refuses_naming_its_exit_status(
         "the base arm ran and exited 4 without a readable result"
     ), measured.unreadable
     assert "did not run" not in measured.unreadable
+
+
+def test_a_rerun_that_never_starts_refuses_naming_its_recorded_reason(
+    tmp_path: Path,
+) -> None:
+    """An arm whose runner cannot be launched recorded no exit status to name."""
+    base, head = _trees(tmp_path)
+
+    def cannot_launch(argv, **options):
+        raise OSError("the measurement program could not be launched")
+
+    measured = _measure(
+        tmp_path,
+        f"{sys.executable} -m pytest -q tests/",
+        base,
+        head,
+        run=cannot_launch,
+    )
+
+    assert measured.unreadable == (
+        "the base arm could not be launched: OSError: "
+        "the measurement program could not be launched"
+    ), measured.unreadable
+    assert "exited" not in measured.unreadable
 
 
 def test_a_population_failure_still_refuses_the_landing_naming_it(
