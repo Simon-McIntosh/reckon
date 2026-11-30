@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="334">
+<meta name="plan-version" content="335">
 <meta name="plan-modified" content="2026-12-01">
 </head>
 <body>
@@ -1457,6 +1457,12 @@
 <div class="r-comment" data-section="s83" data-id="c-run-r-20261130T112337584762-delivered-work-lands-without-a-coordinator-s83" data-who="reckon-build" data-when="2026-11-30T11:53:51.566Z">
     <div class="r-comment-body"><p>landed_workspace_refusal now returns before reading the manifest when the named worktree is gone, so a settled run with no files reads settled instead of raising a repair that names nothing (new test 2 passed at head, 2 failed at base); a surviving tree with uncommitted work still refuses and the refusal now names the tree.</p></div>
 </div>
+<div class="r-comment" data-section="s84" data-id="c-run-r-20261130T164419742996-review-of-delivered-work-lands-without-a-coordinator-s84-0621620f8ec2" data-who="reckon-build" data-when="2026-11-30T23:11:51.669Z">
+    <div class="r-comment-body"><p>none — this is a review node and the coordinator records the landing</p></div>
+</div>
+<div class="r-comment" data-section="s84" data-id="c-run-r-20261130T125901560169-delivered-work-lands-without-a-coordinator-s84" data-who="reckon-build" data-when="2026-11-30T23:41:04Z">
+    <div class="r-comment-body"><p>acceptance falls back to the run&#x27;s own passing gate log when its suite arms inherit base failures, and a pair differing only by tree-held test files is judged on failure ids; head 0621620f8e</p></div>
+</div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-11-17T04:42:00Z">
     <div class="r-comment-body"><p>§9 landed by direct merge (head <code>ba288c05cd</code>), on the lead's instruction. The delivered count holds only runs for which no promotion has been asked, runs waiting in the promotion queue are counted apart and not listed as owed, and each owed row carries the command that promotes that run. Reviewed with one blocking finding on a lost remedy, repaired, and re-reviewed 120 of 120. Merged candidate gate: 16 passed in 5.84s.</p></div>
 </div>
@@ -1471,9 +1477,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261116T233752526352-delivered-rows-say-what-is-owed" data-who="reckon-build" data-when="2026-11-17T01:05:40Z">
     <div class="r-comment-body"><p>Shared live classification separates 1 delivered run, 2 promotion requests and 1 landed leftover across pane and obligations/MCP reads; refusal rows now keep their complete remedy beside the new counters. The committed gate passes 74 tests versus 70 at the repair base and 58 at the original base; all 9 affected importer tests pass unchanged, and reversing the answering commit makes the review-named assertion fail (1 failed). Earlier importer observations remain outside scope.</p></div>
-</div>
-<div class="r-comment" data-section="s84" data-id="c-run-r-20261130T164419742996-review-of-delivered-work-lands-without-a-coordinator-s84-0621620f8ec2" data-who="reckon-build" data-when="2026-11-30T23:11:51.669Z">
-    <div class="r-comment-body"><p>none — this is a review node and the coordinator records the landing</p></div>
 </div>
 </section>
   </main>
