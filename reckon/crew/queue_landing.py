@@ -1388,9 +1388,9 @@ def _measure_delivery(
         return measured
     try:
         changed = landing_measure.delivered_paths(repo, base_sha, head, primary=primary)
-        if not landing_measure.touches_a_measured_input(changed):
-            # The delivery changes none of the inputs a suite pair reads, so the
-            # base and head arms could only measure the same suite twice. It
+        if landing_measure.changes_no_measured_input(changed):
+            # The delivery is confined to documentation, so the base and head
+            # arms could only run one suite twice over an unchanged product. It
             # lands without a suite pair, and the record names why.
             measured = _no_measured_input_delivery(
                 repo, head, primary, command, project

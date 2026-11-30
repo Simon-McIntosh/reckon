@@ -166,12 +166,10 @@ REPRODUCIBLE_REFUSAL_REASONS = (
     REASON_NO_BASE_REVISION,
 )
 
-#: The committed paths a landing's suite pair measures: the product's source,
-#: the tests that exercise it, and the dependency pins the environment is built
-#: from. A delivery touching none of them cannot change what the pair would
-#: measure, so it is landed without one.
-MEASURED_SOURCE_TREES = ("reckon", "tests")
-MEASURED_PIN_FILES = frozenset({"pyproject.toml", "uv.lock"})
+#: The tree a project keeps its documentation and its plan records in. A
+#: delivery confined to it changes what a reader sees and what a plan says, not
+#: the product a suite pair runs.
+DOCUMENTATION_TREE = "docs"
 
 #: The sentence a delivery that changes no measured input states in its record,
 #: so a reader sees why no baseline and after pair was taken rather than an
@@ -182,28 +180,32 @@ NO_MEASURED_INPUT_REASON = (
 )
 
 
-def touches_a_measured_input(paths: Iterable[str]) -> bool:
-    """Whether any delivered path is one a landing's suite pair reads.
+def changes_no_measured_input(paths: Iterable[str]) -> bool:
+    """Whether a delivery is confined to documentation, which no pair measures.
 
     The pair runs the tests, exercised by the product's source, against the
-    environment its dependency pins build. A path inside the source tree, a
-    Python file anywhere the runner can import, or a dependency pin is a
-    measured input; anything else, such as an evidence document under ``docs/``,
-    cannot change what the pair would measure.
+    environment its dependency pins build. Only a path this function can place
+    outside all three is left out of the pair, so the rule fails toward
+    measuring: a document under ``docs/`` is documentation, while a file
+    anywhere else — a source module, a test, a pin, or a path this code cannot
+    classify — is a measured input and the delivery is measured as before. A
+    Python file under ``docs/`` is source a runner can import, so it is
+    measured too. A delivery that changed nothing is not this case: the
+    unchanged-run rule decides it.
     """
+    seen = False
     for path in paths:
         name = str(path).strip()
         while name.startswith("./"):
             name = name[2:]
         if not name:
             continue
-        if name in MEASURED_PIN_FILES:
-            return True
-        if name.split("/", 1)[0] in MEASURED_SOURCE_TREES:
-            return True
+        seen = True
+        if name.split("/", 1)[0] != DOCUMENTATION_TREE:
+            return False
         if name.endswith(".py"):
-            return True
-    return False
+            return False
+    return seen
 
 
 #: A leading ``NAME=value`` token, which is the arm's environment rather than

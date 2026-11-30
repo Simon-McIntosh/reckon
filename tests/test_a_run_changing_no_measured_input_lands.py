@@ -135,13 +135,17 @@ def _delivery(
     }
 
 
-def test_the_measured_inputs_are_the_source_the_tests_and_the_pins() -> None:
-    assert landing_measure.touches_a_measured_input([DOCUMENT]) is False
-    assert landing_measure.touches_a_measured_input([SOURCE]) is True
-    assert landing_measure.touches_a_measured_input([TEST_FILE]) is True
-    assert landing_measure.touches_a_measured_input([PIN]) is True
-    assert landing_measure.touches_a_measured_input(["uv.lock"]) is True
-    assert landing_measure.touches_a_measured_input(["docs/notes.md"]) is False
+def test_only_a_documentation_delivery_is_left_out_of_the_suite_pair() -> None:
+    assert landing_measure.changes_no_measured_input([DOCUMENT]) is True
+    assert landing_measure.changes_no_measured_input(["docs/notes.md"]) is True
+    assert landing_measure.changes_no_measured_input([DOCUMENT, SOURCE]) is False
+    assert landing_measure.changes_no_measured_input([TEST_FILE]) is False
+    assert landing_measure.changes_no_measured_input([PIN]) is False
+    assert landing_measure.changes_no_measured_input(["uv.lock"]) is False
+    # A path this code cannot place outside the product is measured as before.
+    assert landing_measure.changes_no_measured_input(["work.txt"]) is False
+    assert landing_measure.changes_no_measured_input(["docs/helper.py"]) is False
+    assert landing_measure.changes_no_measured_input([]) is False
 
 
 def test_a_docs_only_delivery_lands_and_its_record_names_no_measured_input(

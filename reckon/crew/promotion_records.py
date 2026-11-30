@@ -1366,14 +1366,15 @@ def _measured_arm_tree(
 
 
 def _delivery_changes_no_measured_input(record: Mapping[str, Any], head: str) -> bool:
-    """Whether the delivered change touches none of the measured inputs.
+    """Whether the delivered change is confined to documentation.
 
     The armed command's suite pair measures the product's source, its tests and
-    its dependency pins. A delivery that changes none of them leaves both arms
-    running one suite over an unchanged product, so no pair can differ and none
-    is taken. A delivery whose diff cannot be read, or that states no change at
-    all, is not this case: an unreadable diff is measured as before, and a run
-    that changed nothing is the unchanged-run rule's to decide.
+    its dependency pins. A delivery confined to the documentation tree leaves
+    both arms running one suite over an unchanged product, so no pair can
+    differ and none is taken. A delivery whose diff cannot be read, or that
+    states no change at all, is not this case: an unreadable diff is measured
+    as before, and a run that changed nothing is the unchanged-run rule's to
+    decide.
     """
     from reckon.crew import landing_measure
 
@@ -1387,7 +1388,7 @@ def _delivery_changes_no_measured_input(record: Mapping[str, Any], head: str) ->
         return False
     if not changed:
         return False
-    return not landing_measure.touches_a_measured_input(changed)
+    return landing_measure.changes_no_measured_input(changed)
 
 
 def _measure_missing_arms(
