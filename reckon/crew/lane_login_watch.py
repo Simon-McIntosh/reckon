@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,25 @@ LANE_LOGIN_RECORD_NAME = "lane-logins.json"
 #: the lane's credential rather than the run, because the remedy belongs to the
 #: lane: signing it in again fixes every node that would have used it.
 LANE_LOGIN_FAILURE_KIND = "lane-login"
+
+#: The two station states a lane's login crossing is announced with. They are
+#: the row's ``to_state``, so the station publishes them like any other
+#: transition and a follower draws them as a fleet-wide clause.
+LANE_LOGIN_DEAD = "lane-login-dead"
+LANE_LOGIN_RESTORED = "lane-login-restored"
+LANE_LOGIN_STATES = frozenset({LANE_LOGIN_DEAD, LANE_LOGIN_RESTORED})
+
+#: The node cell a fleet-wide lane-login row carries, so a pane reading the
+#: row's job column sees what the row is about rather than a run id it has not.
+LANE_LOGIN_NODE = "lane-login"
+
+#: The command a person runs to renew each dialect's stored login. The codex
+#: incident this record exists for was fixed by ``codex login``; claude's
+#: subscription credential is minted by ``claude setup-token``.
+_SIGN_IN_COMMANDS = {
+    "codex": "codex login",
+    "claude": "claude setup-token",
+}
 
 #: Sentences a lane's harness prints when its login is rejected. The codex
 #: refusal is quoted in full because its wording is the one measured in the
@@ -158,16 +178,29 @@ def mark_login_dead(
     tell a signed-in lane from the one that failed without re-parsing a harness.
     """
     name = str(backend or "")
-    entry = {
-        "backend": name,
-        "refusal": str(refusal),
-        "run_id": str(run_id),
-        "dialect": str(dialect or ""),
-        "credential": _fingerprint(_credential_source(dialect)),
-        "recorded_at": recorded_at,
-    }
+    when = recorded_at or datetime.now(UTC).isoformat()
     with exclusive_lock(_lock_path()):
         state = _read_all()
+        prior = state.get(name)
+        killed: list[str] = []
+        if isinstance(prior, Mapping):
+            killed = [str(item) for item in (prior.get("killed_runs") or []) if item]
+        run = str(run_id or "")
+        if run and run not in killed:
+            killed.append(run)
+        since = when
+        if isinstance(prior, Mapping) and prior.get("dead_since"):
+            since = str(prior["dead_since"])
+        entry = {
+            "backend": name,
+            "refusal": str(refusal),
+            "run_id": str(run_id),
+            "killed_runs": killed,
+            "dialect": str(dialect or ""),
+            "credential": _fingerprint(_credential_source(dialect)),
+            "recorded_at": when,
+            "dead_since": since,
+        }
         state[name] = entry
         _write_all(state)
     return entry
@@ -255,3 +288,133 @@ def dead_lanes() -> dict[str, dict[str, Any]]:
         if cleared:
             _write_all(state)
     return answer
+
+
+# ── the fleet-wide announcement the station publishes ───────────────────────
+
+
+def sign_in_command(dialect: str | None) -> str:
+    """The command a person runs to renew this dialect's stored login."""
+    name = str(dialect or "").casefold()
+    command = _SIGN_IN_COMMANDS.get(name)
+    if command:
+        return command
+    return f"{name} login" if name else "sign the lane in again"
+
+
+def announce(
+    project: str,
+    *,
+    seen: Sequence[str] | None = None,
+    append: Callable[[Path, Sequence[Mapping[str, Any]]], None] | None = None,
+    dead: Mapping[str, Mapping[str, Any]] | None = None,
+) -> list[str]:
+    """Fold this tick's login crossings into fleet-wide rows and answer the set.
+
+    ``seen`` is the station's memory of the lanes it last announced: the
+    backends whose dead login a pane was told about. A lane dead now that is not in
+    ``seen`` writes one row naming it; a lane in ``seen`` that is routable now
+    writes one restored row. A lane dead on two passes writes one row, so a
+    login that stays broken does not repeat the warning every tick.
+
+    ``dead`` defaults to :func:`dead_lanes`, which already applies a credential
+    change as a restore. The rows are appended through ``append`` or the
+    project's watch stream, the same writer the station's other broadcasts use.
+    """
+    current = dict(dead) if dead is not None else dead_lanes()
+    previous = {str(name) for name in (seen or ()) if name}
+    rows: list[dict[str, Any]] = []
+    rows.extend(
+        _dead_row(project, name, current[name])
+        for name in sorted(current)
+        if name not in previous
+    )
+    rows.extend(
+        _restored_row(project, name) for name in sorted(previous - set(current))
+    )
+    if rows:
+        _append_rows(project, rows, append)
+    return sorted(current)
+
+
+def lane_login_clause(event: Mapping[str, Any]) -> str:
+    """The clause a lane-login row carries, as the producer composed it."""
+    return str(event.get("detail") or "")
+
+
+def _when(iso: Any) -> str:
+    """A failure time as a reader says it: minutes and UTC, or the raw text."""
+    text = str(iso or "").strip()
+    if len(text) >= 16 and text[10:11] == "T":
+        return f"{text[:16].replace('T', ' ')}Z"
+    return text or "an unknown time"
+
+
+def _dead_row(project: str, lane: str, entry: Mapping[str, Any]) -> dict[str, Any]:
+    """One row saying the lane's login died, where, what it killed, and the fix."""
+    dialect = str(entry.get("dialect") or lane)
+    killed = [str(item) for item in (entry.get("killed_runs") or []) if item]
+    if not killed and entry.get("run_id"):
+        killed = [str(entry["run_id"])]
+    killed_text = f"; killed {', '.join(killed)}" if killed else "; killed nothing yet"
+    detail = (
+        f"lane {lane!r} login dead since {_when(entry.get('dead_since') or entry.get('recorded_at'))}"
+        f"{killed_text}; run `{sign_in_command(dialect)}` to sign in again"
+    )
+    return _row(
+        project,
+        LANE_LOGIN_DEAD,
+        lane,
+        detail,
+        episode=str(entry.get("dead_since") or ""),
+    )
+
+
+def _restored_row(project: str, lane: str) -> dict[str, Any]:
+    """One row saying the lane's login works again and it takes new work."""
+    detail = f"lane {lane!r} login restored: the lane takes new work again"
+    return _row(project, LANE_LOGIN_RESTORED, lane, detail)
+
+
+def _row(
+    project: str,
+    state: str,
+    lane: str,
+    detail: str,
+    *,
+    episode: str = "",
+) -> dict[str, Any]:
+    """One broadcast row moving the pane across a lane's login crossing.
+
+    The row's key is the crossing and the lane, so every project's pass in one
+    tick composes it identically and a pane following several projects draws it
+    once, through the same shared claim a broadcast lift takes. A dead row also
+    carries the episode's start, so a lane that dies again after a restore is a
+    fresh row rather than one the pane believes it has already drawn.
+    """
+    from reckon.crew import lift_watch
+
+    identity = f"{state}:{lane}" + (f":{episode}" if episode else "")
+    row = lift_watch._transition_row(
+        project,
+        kind="transition",
+        node=LANE_LOGIN_NODE,
+        session="",
+        detail=detail,
+        previous=None,
+        current=state,
+        key=identity,
+    )
+    row["lane"] = lane
+    return row
+
+
+def _append_rows(
+    project: str,
+    rows: Sequence[Mapping[str, Any]],
+    append: Callable[[Path, Sequence[Mapping[str, Any]]], None] | None,
+) -> None:
+    from reckon.crew import runs
+
+    writer = append if append is not None else runs._append_watch_lines
+    writer(runs.watch_stream_path(project), rows)
