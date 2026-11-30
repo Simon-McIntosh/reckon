@@ -1,0 +1,22 @@
+<section id="queued-work-needs-no-workaround-s61-held-row">
+<h2>A held queue row names the real cause and its holder</h2>
+<p>The queue view published a held request's place in the fair-share order as
+its reason, while the hold itself sat in a separate field. A request admission
+was fencing on another run's claim read as <code>weighted fair use
+(&lt;project&gt;: 1); ageing</code> at queue position 1, and the claim that
+actually stopped it — the holding run and the overlapping path — was readable
+only in the obligations detail.</p>
+<p><code>queue_view._row</code> now composes a held request's reason from the
+hold's own verdict and reason, the same sentence the obligations row composes
+from the same reader, and counts it in the <code>held</code> wait part rather
+than as a lane slot it is not waiting for. A hold that only names the request's
+turn — a lane slot or an admission allowance — keeps the ordering's fair-share
+reason, because waiting its turn is what that ordering describes.</p>
+<p>Test: <code>tests/test_a_held_queue_row_names_its_cause.py</code>. A request
+whose write path is a live run's generated-state claim is held by the pass and
+its row reads <code>held-on-claim: run 'r-holder' holds
+'docs/state/held.json': …</code>, naming the holder and the path; a second
+<code>queued</code> request with no hold keeps its place and the ordering's own
+reason. The negative-control log is at
+<code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T131243491302-queued-work-needs-no-workaround-s61/negative-control.log</code>.</p>
+</section>
