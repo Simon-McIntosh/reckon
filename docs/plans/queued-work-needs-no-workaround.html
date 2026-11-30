@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1302">
+<meta name="plan-version" content="1303">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4135,6 +4135,9 @@
 <div class="r-comment" data-section="s57" data-id="c-run-r-20261130T192914673809-review-of-queued-work-needs-no-workaround-s57-d6320953ce13" data-who="reckon-build" data-when="2026-11-30T23:13:14.453Z">
     <div class="r-comment-body"><p>Reviewed r-20261130T131219985304-queued-work-needs-no-workaround-s57 at d6320953ce13 (base 660d81ef85); the repair at b4d971c438 makes §57's plan-review clause fire on the live follower by reading the count from the plan-review store, scoring goal_fidelity 17 / evidence 17 / scope_discipline 20 / durability 16 / fit 18 / reuse 19, 0 added failures, and two non-blocking findings (station path unenriched; halted plan review held silent).</p></div>
 </div>
+<div class="r-comment" data-section="s57" data-id="c-run-r-20261130T131219985304-queued-work-needs-no-workaround-s57" data-who="reckon-build" data-when="2026-11-30T19:26:20Z">
+    <div class="r-comment-body"><p>head d6320953ce reads a plan review&#x27;s unanswered findings from the store the dispatch gate reads and draws the review only where that count is above zero — a clean review prints nothing, one with findings prints the single row that reports them, and a review whose landing states no count is replayed through the ordinary rules so it is drawn as before; run reviews still draw their progress on the row of the run they read, and a help row about an already-landed run is still dropped.</p></div>
+</div>
 <div class="r-comment" data-section="s58" data-id="c-run-r-20261130T164621587176-review-of-queued-work-needs-no-workaround-s58-a6432d5bb53b" data-who="reckon-build" data-when="2026-11-30T23:14:10.049Z">
     <div class="r-comment-body"><p>review of r-20261130T142541717944-queued-work-needs-no-workaround-s58 at head a6432d5bb53b; 6 dimensions scored, added_failure_count 0, one non-blocking finding, no blocking finding</p></div>
 </div>
@@ -4205,7 +4208,7 @@
     <div class="r-comment-body"><p>Landed r-20261130T165925208159-review-of-queued-work-needs-no-workaround-s66-be63d96b719f on the measured suite pair; <a href="/reckon/evidence/archive/queued-work-needs-no-workaround-landed.html#review-of-queued-work-needs-no-workaround-s66-be63d96b719f">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s66" data-id="c-run-r-20261130T150517622871-queued-work-needs-no-workaround-s66" data-who="reckon-build" data-when="2026-11-30T16:58:36.101Z">
-    <div class="r-comment-body"><p>A finished review run is accepted as ended when either exit receipt records it: reckon/crew/recovery_review_acceptance.py now reads the current attempt&#x27;s attempt-N-exit.json (requiring the receipt to name the run and the attempt the run is on) when the canonical exit.json is gone, so the run&#x27;s promotion proceeds; head arm 60 passed at be63d96b71 against base arm 58 passed at 261b63d221, negative control 1 failed EXIT=1.</p></div>
+    <div class="r-comment-body"><p>A finished review run is accepted as ended when either exit receipt records it: reckon/crew/recovery_review_acceptance.py now reads the current attempt's attempt-N-exit.json (requiring the receipt to name the run and the attempt the run is on) when the canonical exit.json is gone, so the run's promotion proceeds; head arm 60 passed at be63d96b71 against base arm 58 passed at 261b63d221, negative control 1 failed EXIT=1.</p></div>
 </div>
 <div class="r-comment" data-section="s7" data-id="c-run-r-20261114T233718767945-review-of-qwnw-a-finished-upstream-releases-its-waiters-c089d76cf519" data-who="reckon-build" data-when="2026-11-15T00:47:26.092Z">
     <div class="r-comment-body"><p>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261114T201024333274-qwnw-a-finished-upstream-releases-its-waiters/review-records/r-20261114T201024333274-qwnw-a-finished-upstream-releases-its-waiters.at-c089d76cf519760750d055c471058532bc18f898.json</p></div>
