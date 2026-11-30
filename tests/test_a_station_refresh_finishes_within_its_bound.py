@@ -42,7 +42,7 @@ def test_the_staging_root_is_resolved_once_across_record_reads(
     home = tmp_path / "home"
     directory = _staging_store(home).resolve()
     monkeypatch.setenv("RECKON_HOME", str(home))
-    monkeypatch.setattr(review_records, "_STAGING_ROOTS", {})
+    monkeypatch.setattr(review_records, "_STAGING_ROOTS", {}, raising=False)
 
     resolves = {"n": 0}
     real_resolve = Path.resolve
@@ -69,7 +69,7 @@ def test_a_directory_outside_the_store_is_not_indexable(
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     monkeypatch.setenv("RECKON_HOME", str(home))
-    monkeypatch.setattr(review_records, "_STAGING_ROOTS", {})
+    monkeypatch.setattr(review_records, "_STAGING_ROOTS", {}, raising=False)
 
     assert not review_records._indexable(elsewhere)
 
@@ -80,7 +80,7 @@ def test_a_repeated_read_within_a_tick_does_not_reprove_indexability(
     home = tmp_path / "home"
     directory = _staging_store(home).resolve()
     monkeypatch.setenv("RECKON_HOME", str(home))
-    monkeypatch.setattr(review_records, "_STAGING_ROOTS", {})
+    monkeypatch.setattr(review_records, "_STAGING_ROOTS", {}, raising=False)
 
     probes = {"n": 0}
     real_indexable = review_records._indexable
@@ -102,7 +102,9 @@ def test_a_repeated_read_within_a_tick_does_not_reprove_indexability(
 def test_a_stage_past_its_bound_reports_its_project_and_read(tmp_path) -> None:
     root = tmp_path / "station"
     store = station_store.StationStore(root)
-    watch = station._StageProgressWatch(
+    watcher = getattr(station, "_StageProgressWatch", None)
+    assert watcher is not None, "the station has no overrun watch to report with"
+    watch = watcher(
         root,
         store.guard,
         stage="per-project-refresh",

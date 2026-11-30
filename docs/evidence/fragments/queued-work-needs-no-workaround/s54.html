@@ -1,0 +1,27 @@
+<section id="queued-work-needs-no-workaround-s54">
+  <h2>§54 — the station's per-project refresh finishes in its bound</h2>
+
+  <p><strong>What the section asked for.</strong> The station tick stood in its
+  per-project-refresh stage for more than eleven minutes on the fleet node, its
+  snapshot went stale behind it, and the overrun reported only a stage name and
+  an age: nothing said which project the tick had reached or which read it was
+  waiting on. The section asks for the refresh under 60 s at the fleet's present
+  population, and for an overrunning stage to name its project and read.</p>
+
+  <p><strong>What landed.</strong> Two changes in the refresh path. The review
+  store's indexability probe no longer resolves the config home and
+  <code>realpath</code>s the store on every record it judges: the staging root is
+  resolved once per configured source, a directory spelled under it is answered
+  lexically, and a document already read for a store in one tick is answered from
+  the tick cache before indexability is proved at all. And the refresh is armed
+  with a 60 s bound; past it a watch publishes the project and the read it has
+  not finished, so an overrun names the project and the read — for example
+  <code>fleet-transitions</code> or <code>record-tick</code> — instead of a bare
+  stage and an age.</p>
+
+  <p><strong>Where it stands.</strong> The probe cost is measured gone and the
+  overrun report is measured present. The section's live done-when — the
+  refresh under 60 s on three consecutive fleet ticks — needs the change merged
+  and running on the station, which this node cannot do; further work: land it
+  and read the three ticks.</p>
+</section>

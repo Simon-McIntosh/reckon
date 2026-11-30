@@ -1,0 +1,72 @@
+<section id="qwnw-a-station-refresh-finishes-in-its-bound-on-main-landing">
+  <h2>A station refresh names its overrun, and stops paying a stat per record</h2>
+
+  <p><strong>What changed.</strong> The station's per-project refresh is the
+  stage the night's slow ticks stood in. Two faces of it are addressed here.
+  Its review-store reads proved the store indexable once per record they judged,
+  and each proof resolved the config home and <code>realpath</code>'d both the
+  root and the store directory: three filesystem resolutions for every record.
+  The index now keeps the staging root resolved per configured source, answers a
+  directory already spelled under it lexically, and returns a document already
+  read for that store this tick from the tick cache before proving anything.</p>
+
+  <p>And a stage that outlives its bound now says what it is doing. The refresh
+  is armed with a sixty-second bound and, past it, publishes the project whose
+  work it is in and the read it has not finished — <code>recorded-fleet</code>,
+  <code>fleet-transitions</code>, <code>record-tick</code>,
+  <code>publish-duties</code>. The watch writes from its own thread and its own
+  store handle, the pattern the sweep thread already uses, and stops with its
+  stage and in the tick's own <code>finally</code>. A reader of
+  <code>read_station_tick</code> or <code>read_station_answer</code> now receives
+  <code>tick_progress</code> while an overrun is being reported, so a station
+  blocked on one read says which project and which read rather than going
+  silent.</p>
+
+  <figure>
+    <img src="/reckon/figures/queued-work-needs-no-workaround/qwnw-a-station-refresh-finishes-in-its-bound-on-main.svg"
+         alt="Left: filesystem resolutions per indexability probe, base 3 and head 0. Right: the live per-project refresh at two base ticks, 226 s and 137 s, against a 60 s bound." />
+    <figcaption>Left: resolutions paid by one indexability probe of the review
+    store, base against head. Right: the live station's own recorded
+    per-project refresh at two ticks of the base revision, against the bound the refresh is armed with.</figcaption>
+  </figure>
+
+  <h3 id="qwnw-a-station-refresh-finishes-in-its-bound-on-main-measured">Measured</h3>
+
+  <p>The probe was measured over a fixed directory set under a temporary
+  configured home in both arms, counting <code>Path.resolve</code> calls and
+  per-call time: base pays 3.000 resolutions and 70.4 µs per probe, head pays
+  none after the first and 12.1 µs. The live figures are the station's own
+  published <code>last_tick</code> records at the base revision, read-only from
+  the shared crew home.</p>
+
+  <table id="qwnw-a-station-refresh-finishes-in-its-bound-on-main-arms">
+    <caption>Each arm is a log whose last line reads <code>EXIT=&lt;code&gt;</code>.
+    The base arm runs the head's test file against an extraction of the base
+    revision, so the same test ids are exercised on both arms.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>the node's cases, head</td>
+        <td><code>5239ef27d3</code> + change</td>
+        <td>12 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the node's cases, base</td>
+        <td><code>5239ef27d3</code>, extraction</td>
+        <td>9 passed, 3 failed, <code>EXIT=1</code></td></tr>
+      <tr><td>the negative control</td>
+        <td><code>5239ef27d3</code>, extraction</td>
+        <td>the three failing cases, each failing on the mechanism it measures:
+        <code>test_the_staging_root_is_resolved_once_across_record_reads</code>
+        (<code>assert 153 == 3</code> resolutions where the head pays 3) and
+        <code>test_a_stage_past_its_bound_reports_its_project_and_read</code>
+        (no <code>_StageProgressWatch</code> exists at base)</td></tr>
+      <tr><td>the base stage reading</td>
+        <td>live station, <code>last_tick</code></td>
+        <td>per-project refresh 137.31 s at tick 05:21:48Z, and 225.86 s at an
+        earlier tick, against a 60 s bound</td></tr>
+    </tbody>
+  </table>
+
+  <p>The three-tick live arm that the plan's done-when asks for needs the change
+  merged and running on the fleet station, which this node cannot do. The
+  mechanism it rests on is measured here: the probe cost is gone, and the stage
+  reports its project and read when it overruns.</p>
+</section>
