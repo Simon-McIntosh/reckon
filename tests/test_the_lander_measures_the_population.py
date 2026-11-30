@@ -327,8 +327,12 @@ def test_primary_advance_after_measurement_is_measured_again_at_the_new_main(
     _git(delivery["repo"], "merge-base", "--is-ancestor", moved, record_main)
     assert _git(delivery["repo"], "rev-parse", candidate + "^1") == record_main
     assert _git(delivery["repo"], "rev-parse", candidate + "^2") == delivery["head"]
-    assert _git(delivery["repo"], "rev-parse", "HEAD") == candidate
-    assert _git(delivery["origin"], "rev-parse", "main") == candidate
+    # The measured candidate is the merge the branch lands; the landing records
+    # the gate it re-ran at that merge as the one commit on top of it.
+    assert _git(delivery["repo"], "rev-parse", "HEAD^") == candidate
+    assert _git(delivery["origin"], "rev-parse", "main") == _git(
+        delivery["repo"], "rev-parse", "HEAD"
+    )
     assert not runs.pointer_path(delivery["run_id"]).exists()
 
 
