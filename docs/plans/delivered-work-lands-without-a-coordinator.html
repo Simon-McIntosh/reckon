@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="327">
+<meta name="plan-version" content="328">
 <meta name="plan-modified" content="2026-11-30">
 </head>
 <body>
@@ -541,7 +541,7 @@
 <section data-reckon="section" data-id="s73" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
 <p>§67 made a landing read an arm that met a node's full disk as the node's failure and measure the delivery again on another node. The three reviews of §67, at <code>a6c2988a07</code>, <code>ee380088cd</code> and <code>5ddd9a5f5c</code>, each found that nothing tests the delivery-level behaviour: a landing whose measurement was refused for storage is retried rather than settled, and lands on the retry's reading. A change that lost it would leave the suite green while a full disk again held a delivery against its code.</p>
 <p><strong>Deliverable.</strong> A delivered run whose landing measurement meets a full disk on one node is measured again with that node excluded, and lands on that measurement when it adds no failure. It is not settled as failed, and no failure id is charged to it from the full node's arm.</p>
-<p><strong>Done when.</strong> <code>tests/test_a_full_disk_does_not_hold_a_delivery.py</code> passes, covering: a landing pass over a delivered run whose first measurement's arm reports no space left while unpacking its tree measures again excluding that node and lands when the second measurement adds no failure; the same with the full disk met by pytest's temporary-directory setup; and a delivery whose second measurement adds a failure is refused naming that failure, not the storage. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. The node's base and head gate logs sit under its run directory, and each carries its revision, its literal command and a closing <code>EXIT=</code> line.</p>
+<p><strong>Done when.</strong> <code>tests/test_a_full_disk_does_not_hold_a_delivery.py</code> passes, covering: a landing pass over a delivered run whose first measurement's arm reports no space left while unpacking its tree measures again excluding that node and lands when the retried measurement adds no failure; the same with the full disk met by pytest's temporary-directory setup; and a delivery whose retried measurement adds a failure is refused naming that failure, not the storage. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. The node's base and head gate logs sit under its run directory, and each carries its revision, its literal command and a closing <code>EXIT=</code> line.</p>
 <p><strong>Negative control.</strong> With the storage reading made to read every arm as the code's (the test's own mutation of the fixture), the first case fails: the delivery is settled unlanded.</p>
 
     <h2 id="s74">§74 — A refused promotion&#x27;s advice is accepted as written</h2>
