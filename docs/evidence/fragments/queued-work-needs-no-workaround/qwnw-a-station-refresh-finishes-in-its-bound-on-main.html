@@ -24,12 +24,12 @@
 
   <figure>
     <img src="/reckon/figures/queued-work-needs-no-workaround/qwnw-a-station-refresh-finishes-in-its-bound-on-main/refresh-cost-and-bound.svg"
-         alt="Left: one indexability probe of the live review store, base 93.8 microseconds and head 8.5. Right: the live per-project refresh at two sampled base ticks, 188 s and 242 s, against a 60 s bound." />
+         alt="Left: one indexability probe of the live review store, base 93.8 microseconds and head 8.5. Right: the live per-project refresh at three sampled base ticks, 188 s, 242 s and 126 s, against a 60 s bound." />
     <figcaption>Left: the cost of one indexability probe against the live review
     store, base 93.8&nbsp;µs and head 8.5&nbsp;µs (2000 timed probes each).
-    Right: the per-project-refresh stage the station itself recorded at two
-    consecutive base ticks, sampled read-only from the fleet node, against the
-    bound the refresh is now armed with.</figcaption>
+    Right: the per-project-refresh stage the station itself published at the
+    three distinct ticks a read-only sample observed, against the bound the
+    refresh is now armed with.</figcaption>
   </figure>
 
   <h3 id="qwnw-a-station-refresh-finishes-in-its-bound-on-main-measured">Measured</h3>
@@ -37,8 +37,10 @@
   <p>The probe was timed against the store the live station indexes, over 2000
   probes per arm: base costs 93.8&nbsp;µs (median 93.5, p95 107)&nbsp;µs and head
   8.5&nbsp;µs (median 8.0, p95 10.6), on 18,822 files the store held at the time
-  of measurement. The two ticks are the station's own published
-  <code>last_tick</code> records, sampled read-only once a minute.</p>
+  of measurement. The ticks are the station's own published
+  <code>last_tick</code> records, sampled read-only every thirty seconds for
+  seventeen minutes: three distinct ticks appeared, and for the last ten of
+  those minutes the published tick did not move at all.</p>
 
   <table id="qwnw-a-station-refresh-finishes-in-its-bound-on-main-arms">
     <caption>Each arm is a log whose last line reads <code>EXIT=&lt;code&gt;</code>.
@@ -57,7 +59,8 @@
         <td>93.8&nbsp;µs against 8.5&nbsp;µs, 11.0&times;</td></tr>
       <tr><td>the per-project refresh, live station</td>
         <td><code>5239ef27d3</code>, published ticks</td>
-        <td>187.8&nbsp;s at 05:52Z and 241.9&nbsp;s at 05:56Z, against a 60&nbsp;s
+        <td>187.8&nbsp;s at 05:52Z, 241.9&nbsp;s at 05:56Z and 126.2&nbsp;s at
+        05:58Z, against a 60&nbsp;s
         bound</td></tr>
     </tbody>
   </table>
