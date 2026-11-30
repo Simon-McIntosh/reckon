@@ -51,17 +51,22 @@
   <code>landed == []</code> and the obligation guard reads
   <code>landing measure unreadable: the base arm failed in its setup on node
   98dci4-clu-3142 before its test command ran: tar: … No space left on
-  device</code>. That is the delivery settled unlanded, which is the behaviour
-  this node removes. The log is
-  <code>logs/negative-control-blind-storage.log</code>.</p>
+  device</code>. That is the delivery settled unlanded — the behaviour this
+  node removes. The run is
+  <code>logs/negative-control-blind-storage.log</code>, taken at revision
+  <code>10750710ad886b1fc6ebe16eb8427e6489864c32</code> with
+  <code>blind_storage_plugin</code> on the pytest plugin path, and it closes
+  <code>1 failed in 1.58s</code> with <code>EXIT=1</code>. Unblinded, the same
+  single case passes, so the failure is the mutation's and not the case's.</p>
 
   <p><strong>Measure.</strong> <code>tests/test_a_full_disk_does_not_hold_a_delivery.py</code>
   was run at the base and at the head on <code>all_debug</code>, both with the
   node's own test copied into the base tree, so the two readings compare the
-  same test against the two sources. Each run reports <code>3 passed</code>
-  (<code>EXIT=0</code>): base revision
-  <code>5e64d732a425b7beece17c6a40dfb8aff48c4328</code> in 1.37s, head revision
-  <code>10750710ad886b1fc6ebe16eb8427e6489864c32</code> in 2.16s. The base arm
+  same test against the two sources. The base revision
+  <code>5e64d732a425b7beece17c6a40dfb8aff48c4328</code> reports
+  <code>3 passed in 1.37s</code> with <code>EXIT=0</code>, and the head
+  revision <code>10750710ad886b1fc6ebe16eb8427e6489864c32</code> reports
+  <code>3 passed in 2.16s</code> with <code>EXIT=0</code>. The base arm
   runs the node's test against the base source and adds no failure, and the
   head arm adds none either; the head run imports the head worktree's
   <code>reckon/crew/landing_measure.py</code> and <code>queue_landing.py</code>,
