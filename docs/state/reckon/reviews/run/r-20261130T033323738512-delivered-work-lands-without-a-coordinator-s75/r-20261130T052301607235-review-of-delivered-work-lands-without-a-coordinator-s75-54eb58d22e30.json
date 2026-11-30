@@ -1,0 +1,89 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:_land",
+    "reckon/crew/queue_landing.py:_queue_landing_groups",
+    "reckon/crew/queue_landing.py:_run_land_command",
+    "reckon/crew/review.py:recorded_suite_delta_waiver"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T05:23:23Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s75-54eb58d22e30",
+      "recorded_at": "2026-11-30T06:30:57.454892+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "the section's declared write paths are a plan metadata gap the coordinator owns; the worker had to write the code and test the done-when names",
+      "recorded_at": "2026-11-30T05:47:31.884882+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html",
+      "line": "83",
+      "severity": "blocking",
+      "text": "blocking: the base and head arms ran on the fleet allocation node 98dci4-clu-3026 (job 1319168, reckon-fleet) instead of the all_debug partition the done_when names; two population suites of about 14 and 13 minutes ran in the coordination allocation, which the repository treats as a scope defect to be repaired before the evidence is accepted."
+    },
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "1964",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fix and its test lie outside the node's declared write paths, which named only the evidence fragment and the figures directory; the declaration omitted the code the done_when requires, so the mismatch is a dispatch-declaration defect rather than worker overreach."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html",
+      "line": "57",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment quotes a focused run of 3 passed in 4.78s at 9d9ae7ed8a, but no gate log among the run's test_logs records it; that number survives only in the harness transcript, not in a stored log a later reader can open."
+    },
+    {
+      "file": "tests/test_a_completion_waiver_reaches_the_landing.py",
+      "line": "301",
+      "severity": "non-blocking",
+      "text": "non-blocking: the landed row's waiver reason and waived_arms reason are compared against the WAIVER_REASON constant the test itself supplied at lines 292/301/302, so those three assertions are round-trip identity checks rather than independent oracles; durability rests instead on the independent landed-ok and on-primary assertions at lines 297-298."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read commit by commit against 4e9b9bc178; three commits change three paths (+457/-1): the waiver carry in reckon/crew/queue_landing.py, the new test, and the evidence fragment; no commit touches the figures directory.",
+    "done_when": "the done_when names tests/test_a_completion_waiver_reaches_the_landing.py and base/head arms on all_debug; the manifest records the three cases and both arm results, but the arms' log headers show they ran on the fleet allocation node 98dci4-clu-3026 (job 1319168), not on all_debug.",
+    "goal": "the source node's goal is \"a waiver given at completion reaches the landing\"; reckon/crew/queue_landing.py:1977 now reads the run's recorded waiver and line 1991 passes it into the completion the landing pass issues.",
+    "manifest": "read; it records the three passing cases, gate-head.log and gate-base.log as the base and head arms (base 7 failed, 431 passed; head 7 failed, 434 passed) and names negative-control.log, whose tail is 1 failed, 2 passed.",
+    "write_paths": "the manifest declares only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html and the figures directory, yet the diff also changes reckon/crew/queue_landing.py and adds tests/test_a_completion_waiver_reaches_the_landing.py, which the done_when requires."
+  },
+  "justifications": {
+    "durability": "negative-control.log shows test_a_waived_completion_lands_through_the_pass_and_names_its_waiver failing at the base revision, and the independent guards at tests/test_a_completion_waiver_reaches_the_landing.py:297-298 redden if the waiver is dropped.",
+    "evidence": "gate-head.log and gate-base.log record revision, literal command and a closing EXIT= line with identical seven-id failure sets, but their headers name the fleet allocation node 98dci4-clu-3026 (job 1319168) rather than the all_debug partition the done_when names.",
+    "fit": "reckon/crew/queue_landing.py:1968 uses a function-local import of reckon.crew.review, matching the lazy-import idiom already used at page lines 2117-2118, and the docstring states the mechanism rather than a plan reference.",
+    "goal_fidelity": "reckon/crew/queue_landing.py:1977-1991 carries the recorded waiver into the completion reckon/crew/queue_landing.py:_land issues, and the group path at line 2323 composes its members through the same _land_command.",
+    "reuse": "the change extends the existing single reader reckon/crew/review.py:recorded_suite_delta_waiver rather than forked a new waiver reader, and that same owner is used at reckon/crew/recovery_review_subject.py:839.",
+    "scope_discipline": "two of the three changed paths (reckon/crew/queue_landing.py and tests/test_a_completion_waiver_reaches_the_landing.py) lie outside the declared write paths in the manifest, though both are what the done_when requires."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the source node's goal is \"a waiver given at completion reaches the landing\"; reckon/crew/queue_landing.py:1977 now reads the run's recorded waiver and line 1991 passes it into the completion the landing pass issues.\nVERDICT done_when: the done_when names tests/test_a_completion_waiver_reaches_the_landing.py and base/head arms on all_debug; the manifest records the three cases and both arm results, but the arms' log headers show they ran on the fleet allocation node 98dci4-clu-3026 (job 1319168), not on all_debug.\nVERDICT write_paths: the manifest declares only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html and the figures directory, yet the diff also changes reckon/crew/queue_landing.py and adds tests/test_a_completion_waiver_reaches_the_landing.py, which the done_when requires.\nVERDICT manifest: read; it records the three passing cases, gate-head.log and gate-base.log as the base and head arms (base 7 failed, 431 passed; head 7 failed, 434 passed) and names negative-control.log, whose tail is 1 failed, 2 passed.\nVERDICT diff: read commit by commit against 4e9b9bc178; three commits change three paths (+457/-1): the waiver carry in reckon/crew/queue_landing.py, the new test, and the evidence fragment; no commit touches the figures directory.\nCALL_SITES: reckon/crew/queue_landing.py:_land, reckon/crew/queue_landing.py:_queue_landing_groups, reckon/crew/queue_landing.py:_run_land_command, reckon/crew/review.py:recorded_suite_delta_waiver\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:1977-1991 carries the recorded waiver into the completion reckon/crew/queue_landing.py:_land issues, and the group path at line 2323 composes its members through the same _land_command.\nSCORE evidence: 13\nJUSTIFICATION evidence: gate-head.log and gate-base.log record revision, literal command and a closing EXIT= line with identical seven-id failure sets, but their headers name the fleet allocation node 98dci4-clu-3026 (job 1319168) rather than the all_debug partition the done_when names.\nSCORE scope_discipline: 13\nJUSTIFICATION scope_discipline: two of the three changed paths (reckon/crew/queue_landing.py and tests/test_a_completion_waiver_reaches_the_landing.py) lie outside the declared write paths in the manifest, though both are what the done_when requires.\nSCORE durability: 18\nJUSTIFICATION durability: negative-control.log shows test_a_waived_completion_lands_through_the_pass_and_names_its_waiver failing at the base revision, and the independent guards at tests/test_a_completion_waiver_reaches_the_landing.py:297-298 redden if the waiver is dropped.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/queue_landing.py:1968 uses a function-local import of reckon.crew.review, matching the lazy-import idiom already used at page lines 2117-2118, and the docstring states the mechanism rather than a plan reference.\nSCORE reuse: 20\nJUSTIFICATION reuse: the change extends the existing single reader reckon/crew/review.py:recorded_suite_delta_waiver rather than forked a new waiver reader, and that same owner is used at reckon/crew/recovery_review_subject.py:839.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html:83 blocking: the base and head arms ran on the fleet allocation node 98dci4-clu-3026 (job 1319168, reckon-fleet) instead of the all_debug partition the done_when names; two population suites of about 14 and 13 minutes ran in the coordination allocation, which the repository treats as a scope defect to be repaired before the evidence is accepted.\nFINDING reckon/crew/queue_landing.py:1964 non-blocking: the fix and its test lie outside the node's declared write paths, which named only the evidence fragment and the figures directory; the declaration omitted the code the done_when requires, so the mismatch is a dispatch-declaration defect rather than worker overreach.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html:57 non-blocking: the fragment quotes a focused run of 3 passed in 4.78s at 9d9ae7ed8a, but no gate log among the run's test_logs records it; that number survives only in the harness transcript, not in a stored log a later reader can open.\nFINDING tests/test_a_completion_waiver_reaches_the_landing.py:301 non-blocking: the landed row's waiver reason and waived_arms reason are compared against the WAIVER_REASON constant the test itself supplied at lines 292/301/302, so those three assertions are round-trip identity checks rather than independent oracles; durability rests instead on the independent landed-ok and on-primary assertions at lines 297-298.\n",
+  "review_run": "r-20261130T052301607235-review-of-delivered-work-lands-without-a-coordinator-s75-54eb58d22e30",
+  "review_run_id": "r-20261130T052301607235-review-of-delivered-work-lands-without-a-coordinator-s75-54eb58d22e30",
+  "reviewed_base_sha": "4e9b9bc17825926131baedab4faca791adbc0e20",
+  "reviewed_head_sha": "54eb58d22e3079e8b7310ae394cad574d8697781",
+  "reviewed_run_id": "r-20261130T033323738512-delivered-work-lands-without-a-coordinator-s75",
+  "scores": {
+    "durability": 18,
+    "evidence": 13,
+    "fit": 18,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T05:39:30.111059+00:00",
+  "total": 102
+}

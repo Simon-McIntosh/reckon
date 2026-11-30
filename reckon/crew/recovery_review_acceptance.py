@@ -1587,6 +1587,22 @@ def dispatch_awaiting_reviews(
 
     sweeping = session if session is not None else _sweeping_session(project)
     live = list_live(project=project) if pointers is None else pointers
+    # A review launch cut off before it spawned a worker leaves a pointer
+    # standing over the head it claimed, and nothing in the compose pass below
+    # ever reaches it as a run awaiting review. Retire those first, so the head
+    # they held is free for the review this sweep may compose and a reader finds
+    # why the pointer went. The pass reads the same snapshot the sweep holds.
+    withheld: list[dict[str, Any]] = []
+    if project:
+        from reckon.crew.recovery_review_dispatch import retire_withheld_reviews
+
+        withheld = retire_withheld_reviews(project, pointers=live)
+        retired_ids = {str(row.get("run_id") or "") for row in withheld}
+        live = [
+            pointer
+            for pointer in live
+            if str(pointer.get("run_id") or "") not in retired_ids
+        ]
     for pointer in runs._tick_pointers(live):
         if (
             str(pointer.get("project") or "")
@@ -1916,6 +1932,7 @@ def dispatch_awaiting_reviews(
         "repaired": repaired,
         "repair_held": repair_held,
         "promotion_requested": requested,
+        "reviews_withheld_retired": withheld,
     }
 
 

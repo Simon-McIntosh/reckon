@@ -1,0 +1,52 @@
+<section id="delivered-work-lands-without-a-coordinator-s69-landing">
+  <h2>A hand merge with completed arms is recorded on those arms</h2>
+
+  <p>A hand-merged run that cites no gate falls back to the suite arms it
+  recorded: a base arm and a head arm that both reached a full pytest summary
+  are compared, and the run is recorded on their delta. That fallback was
+  opened without a case covering it, so a regression that refused such a
+  recording, or recorded it while ignoring an arm that added a failure, would
+  leave every other case green.</p>
+
+  <p><strong>What changed.</strong>
+  <code>tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py</code>
+  drives <code>crew record-merge</code> end to end over a run whose manifest
+  records a completed base and head pair, with no gate cited. Three cases: a
+  pair whose head adds no failure lands on a <code>clean</code> delta at the
+  recorded base and head revisions; a head arm that adds a failure id refuses
+  the recording and names that id, leaving the pointer live; and a run whose
+  arms never both completed is refused as any uncounted-arm promotion is,
+  naming <code>--waive-suite-delta</code> as the remedy. No product module
+  changes.</p>
+
+  <p><strong>Negative control.</strong> With the recorded-merge shortcut
+  restored to ignore the arms — the guard at
+  <code>reckon/crew/promotion_records.py</code> made to return
+  <code>not-run</code> for every recorded merge — all three cases fail and the
+  second records the run anyway: its row carries a suite delta of
+  <code>status: not-run</code> although the head arm added a failure. The run
+  records <code>3 failed in 5.30s</code> and closes with <code>EXIT=1</code>,
+  in the run's <code>logs/negative-control-mutation.log</code>, which names the
+  mutation and its revision.</p>
+
+  <p><strong>Measure.</strong> The importer population of the two modules the
+  test drives — 63 test files importing
+  <code>reckon.crew.promotion_records</code> or
+  <code>reckon/crew_run_commands.py</code> — was run on <code>all_debug</code>
+  at both revisions, from one job (1349477), each arm extracting its own tree
+  and importing the module from that tree. Because the change adds a test file
+  and no product module, the two arms run identical product code. The base arm
+  at <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code> reports <span
+  id="delivered-work-lands-without-a-coordinator-s69-figures">20 failed, 766
+  passed in 895.10s (0:14:55)</span>; the head arm at
+  <code>05f83e3ff8a676f805eea7548e051b7a59fa02fe</code> reports <code>20
+  failed, 766 passed in 921.31s (0:15:21)</code>. Comparing the failing test
+  ids, the
+  head adds none and clears none: the same 20 ids fail at both revisions, none
+  of them in the changed module. The node's own gate,
+  <code>tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py</code>,
+  passes at the head with <code>3 passed in 7.52s</code> and
+  <code>EXIT=0</code>. Each log opens with its revision, tree, literal command,
+  working directory and the module path it imported, and closes with a bare
+  <code>EXIT=</code> line.</p>
+</section>

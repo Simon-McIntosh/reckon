@@ -39,9 +39,20 @@ from typing import Any, NamedTuple
 
 from reckon._timestamps import parse_iso, parse_utc
 from reckon.crew import lane_document as _lane_document
+from reckon.crew.lane_login_watch import (
+    LANE_LOGIN_NODE,
+    LANE_LOGIN_STATES,
+    lane_login_clause,
+)
 from reckon.crew.recovery_vocabulary import (
     PLAN_REVIEW_NODE_PREFIX,
     REVIEW_NODE_PREFIX,
+)
+from reckon.crew.scratch_headroom_watch import (
+    SCRATCH_FLOOR_CROSSED,
+    SCRATCH_FLOOR_RECOVERED,
+    SCRATCH_STATES,
+    scratch_floor_clause,
 )
 
 CLOCK = 8
@@ -286,6 +297,11 @@ LIMIT_RESET = "limit-reset"
 LIFT_STATES = frozenset({LIFT_GRANTED, LIFT_IN_FORCE, LIFT_ENDED, LIMIT_RESET})
 LIFT_STAGE = "lift"
 LIMIT_STAGE = "limit"
+
+# The words a scratch-floor broadcast carries are the watch module's own
+# vocabulary, imported so a rename breaks this renderer rather than leaving it
+# drawing a state nothing publishes.
+SCRATCH_STAGE = "scratch"
 SUBMISSION_STAGE = "submitted"
 
 # The words a coordinator's own gate run occupies. Spelled here for the reason
@@ -447,6 +463,8 @@ PANE_STATES = {
             "lift-granted",
             "lift-in-force",
             "limit-reset",
+            SCRATCH_FLOOR_CROSSED,
+            SCRATCH_FLOOR_RECOVERED,
             # A coordinator's own gate run occupies the session the same way a
             # lift does: the coordinator is present and working, and the row's
             # detail carries what the gate is and how it ended.
@@ -1710,7 +1728,7 @@ def stream_carries(event: Mapping[str, Any]) -> bool:
         # the rule cannot silence a delivery it did not itself complete.
         return False
     to_state = str(event.get("to_state") or "")
-    if to_state == LIMIT_RESET or to_state in LIFT_STATES:
+    if to_state == LIMIT_RESET or to_state in LIFT_STATES or to_state in SCRATCH_STATES:
         return True
     if to_state in GATE_STATES:
         # A coordinator's own gate run starting or ending. The session has no
@@ -2680,6 +2698,13 @@ class RowPolicy:
             # lift watcher re-announcing a standing lift the pane already shows.
             return self._feed_lift(out, event, to_state=to_state)
 
+        if to_state in SCRATCH_STATES:
+            # Every project's station reads the one fleet-wide scratch filesystem,
+            # so each writes the crossing into its own stream. A pane following
+            # several projects therefore reads the same crossing once per
+            # project; the pane's shared claim lets one follower draw it.
+            return self._feed_scratch(out, event, to_state=to_state)
+
         cls = self._row_class(event, kind)
 
         # A row that takes a run away from the word the pane last showed for it
@@ -2827,6 +2852,37 @@ class RowPolicy:
         if group:
             self._lift_groups.add(group)
             self._lift_in_force[key] = event
+        out.append(event)
+        return out
+
+    def _feed_scratch(
+        self,
+        out: list[Mapping[str, Any]],
+        event: Mapping[str, Any],
+        *,
+        to_state: str,
+    ) -> list[Mapping[str, Any]]:
+        """Draw one scratch-floor crossing per pane, not once per project.
+
+        The scratch root is fleet-wide, so every project's station reads the same
+        crossing and writes it into its own stream. The pane's shared claim — the
+        same one the lift rows take, keyed on this pane — lets whichever follower
+        reaches the crossing first draw it and the others draw nothing. The row's
+        identity is the doubled floor and the tick's moment, identical in every
+        project's pass of one tick, so the followers of one pane collide on one
+        claim rather than one per project.
+
+        A crossing and its recovery each carry their own identity, so the
+        claim on one never suppresses the other, and a later crossing carries a
+        fresh one and draws again.
+        """
+        lift_id = str(event.get("lift_id") or "")
+        if (
+            self._lift_claim is not None
+            and lift_id
+            and not self._lift_claim(lift_id, to_state)
+        ):
+            return out
         out.append(event)
         return out
 
@@ -3594,6 +3650,16 @@ class Ticker:
         # as the fresh grant having landed.
         if raw_to_state in LIFT_STATES and event.get("lift_replaces"):
             return self._lift_line(event)
+        # A scratch-floor broadcast is drawn as its own clause rather than as a
+        # transition between run states: it names free space and the owners of
+        # what is left, which no pane word carries.
+        if raw_to_state in SCRATCH_STATES:
+            return self._scratch_floor_line(event)
+        # A lane-login broadcast is drawn as its own clause: it names the lane,
+        # when its login died, the runs it killed and the command that renews it,
+        # none of which a run-state word carries.
+        if raw_to_state in LANE_LOGIN_STATES:
+            return self._lane_login_line(event)
         # The compatibility lifecycle state may group several stops as blocked.
         # The row spells the cause-specific type when the producer supplied one.
         to_state = _pane_word(event) or _display_state(raw_to_state)
@@ -3889,6 +3955,40 @@ class Ticker:
             handle=run_id,
             hue_key=str(event.get("node") or run_id),
             clause=submission_clause(event),
+        )
+
+    def _lane_login_line(self, event: Mapping[str, Any]) -> str:
+        """One lane-login broadcast as a clause naming the lane and the fix.
+
+        The row is about a lane's credential rather than about a run, so it
+        carries no transition: its stage names the family, its job cell names the
+        lane, and the producer's clause names when the login died, the runs it
+        killed and the command that renews it. It is cut to the pane like any
+        other cell, so a long clause never wraps.
+        """
+        lane = str(event.get("lane") or "")
+        return self._clause_line(
+            event,
+            stage=LANE_LOGIN_NODE,
+            handle=lane or LANE_LOGIN_NODE,
+            hue_key=lane or LANE_LOGIN_NODE,
+            clause=lane_login_clause(event),
+        )
+
+    def _scratch_floor_line(self, event: Mapping[str, Any]) -> str:
+        """One scratch-floor broadcast as a clause naming free space and owners.
+
+        The row is about the node's disk rather than about a run, so it carries
+        no transition: its stage names the family, its job cell names the node,
+        and the producer's clause takes the room a transition would. It is cut
+        to the pane like every other cell, so a long owner list never wraps.
+        """
+        return self._clause_line(
+            event,
+            stage=SCRATCH_STAGE,
+            handle=str(event.get("node") or SCRATCH_STAGE),
+            hue_key=str(event.get("node") or SCRATCH_STAGE),
+            clause=scratch_floor_clause(event),
         )
 
     def _lift_line(self, event: Mapping[str, Any]) -> str:

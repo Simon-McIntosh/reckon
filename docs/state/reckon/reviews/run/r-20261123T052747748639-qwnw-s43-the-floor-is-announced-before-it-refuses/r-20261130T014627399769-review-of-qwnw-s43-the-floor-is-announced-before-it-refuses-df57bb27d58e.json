@@ -1,0 +1,82 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "derived from the reviewed run's own arm logs on disk: arm-after-8e8d86eb209c2710077856ba4610f6348371b6e8.log records '# revision: 8e8d86eb209c...' then '63 passed in 40.02s' and 'EXIT=0' with no FAILED line, and arm-baseline-eecc2136cc772fa1af451f3e4fb1e18b8c5ff1e3.log records '61 passed in 39.18s' and 'EXIT=0' with no FAILED line, so the set difference is empty (0).",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/dispatch_plan.py:632 (resolve_dispatch_plan calls require_worker_scratch_headroom on every dispatch verdict)",
+    "reckon/crew/dispatch_sessions.py:1382 (resume launch plan calls require_worker_scratch_headroom)",
+    "reckon/crew/station.py:1481 (_due_scratch_floor_events folds scratch_headroom_watch.sweep into the station pass)",
+    "reckon/crew/ticker.py:1724 (stream_carries carries the scratch-floor states) and reckon/crew/ticker.py:3611 (_render_line routes them to _scratch_floor_line)",
+    "reckon/crew/dispatch_launch.py:1041 (require_worker_scratch_headroom wraps the new worker_scratch_headroom and raises from its reading)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T01:47:18Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "qwnw-s43-the-floor-is-announced-before-it-refuses",
+      "recorded_at": "2026-11-30T02:30:08.106283+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "manifest.md",
+      "line": "12",
+      "severity": "blocking",
+      "text": "the recorded gate runs only tests/test_the_scratch_floor_is_announced_with_its_owners.py plus tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py, but the node's done_when requires base and head arms for \"every tests/ file importing the modules you change\"; 75 test files reference station.Station/station_store/StationSubscriber, 64 reference ticker, and 94 reference dispatch_launch, while the two extra gate files import neither module (they import reckon.interface_counts), so the helper refactor at reckon/crew/dispatch_* and the station/ticker hooks have no arm over the tests that exercise them."
+    },
+    {
+      "file": "reckon/crew/scratch_headroom_watch.py",
+      "line": "214",
+      "severity": "non-blocking",
+      "text": "the added _gib duplicates the repository's existing byte formatter reckon/crew/summary.py:239 (_gib: 'a byte count as GiB with one decimal'), same name and same format, so it duplicates a capability the repository already owns rather than extending it."
+    },
+    {
+      "file": "reckon/crew/ticker.py",
+      "line": "294",
+      "severity": "non-blocking",
+      "text": "SCRATCH_FLOOR_CROSSED/SCRATCH_FLOOR_RECOVERED/SCRATCH_STATES restate the vocabulary owned by reckon/crew/scratch_headroom_watch.py:29-31; the only delivery test (tests/test_the_scratch_floor_is_announced_with_its_owners.py:381) builds its payload from ticker's own literal, so a rename in either module alone would stop production rows being carried by stream_carries (ticker.py:1724) with no test failing."
+    },
+    {
+      "file": "reckon/crew/scratch_headroom_watch.py",
+      "line": "111",
+      "severity": "non-blocking",
+      "text": "scratch_floor_clause is exported in __all__ and defined, but no caller reads it; ticker._scratch_floor_line reads event['detail'] directly, so the helper and its export are dead surface."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_the_scratch_floor_is_announced_with_its_owners.py:301 reddens when the station's fold is removed (negative_control.log: 'one crossing drew 0 rows', EXIT=1), :319 reddens when the once-per-crossing memory is dropped, and :401 reddens when the pane's shared claim is removed, though the ticker-side vocabulary is unguarded by any test.",
+    "evidence": "the recorded gate at arm-after-8e8d86eb209c covers the new test (63 passed, EXIT=0) but only 3 of the tests/ files the done_when requires, and the two extra files import no changed module, so it does not assert the stated arm.",
+    "fit": "the row builder, the injected append writer and the clause line follow reckon/crew/lift_watch.py:249 and reckon/crew/gate_watch.py:305, but reckon/crew/ticker.py:294 restates the watch module's vocabulary and reckon/crew/scratch_headroom_watch.py:111 exports an uncalled helper.",
+    "goal_fidelity": "reckon/crew/scratch_headroom_watch.py:68-106 folds one fleet-wide row on a downward crossing and one on recovery with the free bytes and three largest owners, and reckon/crew/station.py:1481 publishes it to every pane, which is the row half the goal states.",
+    "reuse": "the change extends the owner for the headroom measure (reckon/crew/dispatch_*_launch.py:1011 worker_scratch_headroom) and reuses lift_watch._transition_row and reclaimable_scratch_by_owner, but reckon/crew/scratch_headroom_watch.py:214 re-implements summary._gib (reckon/crew/summary.py:239) instead of extending it.",
+    "scope_discipline": "the diff touches reckon/crew/station.py, ticker.py, the new watch module, the test file and the evidence fragment inside the declared fence, and reckon/crew/dispatch_launch.py, which the plan section 43 write paths authorises for the shared floor helper."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is the row half of section 43 \u2014 a fleet-wide row naming free bytes and the three largest owners when free space falls below twice the dispatch floor, once per crossing plus one recovery row; reckon/crew/scratch_headroom_watch.py:68-106 and reckon/crew/station.py:1481 deliver exactly that.\nVERDICT done_when: the done_when names two station ticks below twice the floor writing one row, a tick above writing one recovery row, and arms at base and head for that test plus every tests/ file importing the modules changed; tests/test_the_scratch_floor_is_announced_with_its_owners.py:301,319,325,381 assert the rows, but arm-after-8e8d86eb209c.log records only three files (63 passed).\nVERDICT write_paths: the declared fence is station.py, ticker.py, scratch_headroom_watch.py, the test file, the evidence fragments and the figures directory; the diff touches those plus reckon/crew/dispatch_launch.py, which is outside this node's declared list but inside the plan section's write paths and is the shared helper the announcement had to reach.\nVERDICT manifest: read; it reports status complete, base arm 61 passed at eecc2136cc77 and head arm 63 passed at 8e8d86eb209c, both EXIT=0, and a negative control with the fold disabled giving 1 failed 5-th of 5 tests; I confirmed each log's header and summary line.\nVERDICT diff: read commits a9d596cd16, 8e8d86eb20 and df57bb27d5 against base eecc2136cc77; five code/test files and one evidence fragment, no deletions of behaviour, and the dispatch_launch change is a behaviour-preserving split of require_worker_scratch_headroom into worker_scratch_headroom plus the wrapper.\nCALL_SITES: reckon/crew/dispatch_plan.py:632, reckon/crew/dispatch_sessions.py:1382, reckon/crew/station.py:1481, reckon/crew/ticker.py:1724, reckon/crew/ticker.py:3611, reckon/crew/dispatch_launch.py:1041\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/scratch_headroom_watch.py:68-106 folds the crossing and recovery rows and reckon/crew/station.py:1481 publishes them fleet-wide, matching the goal's row half exactly.\nSCORE evidence: 12\nJUSTIFICATION evidence: the recorded gate at arm-after-8e8d86eb209c.log runs 3 files (63 passed) while the done_when requires every tests/ file importing the changed modules, and its two extra files import reckon.interface_counts rather than station, ticker or dispatch_launch.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: every changed path except reckon/crew/dispatch_launch.py is inside the declared fence, and that file is inside the plan section's write paths for the shared floor helper.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_the_scratch_floor_is_announced_with_its_owners.py:301 reddens when the fold is removed (negative_control.log, EXIT=1), but the ticker vocabulary at reckon/crew/ticker.py:294 is duplicated and untested against the producer.\nSCORE fit: 15\nJUSTIFICATION fit: the row builder and injected writer follow reckon/crew/lift_watch.py:249 and reckon/crew/gate_watch.py:305, but reckon/crew/scratch_headroom_watch.py:111 exports an uncalled scratch_floor_clause.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/scratch_headroom_watch.py:214 defines _gib duplicating the repository's owned formatter reckon/crew/summary.py:239 instead of extending it, while the headroom measure and the transition row do extend their owners.\nFINDING manifest.md:12 blocking: the gate ran three files, not the done_when's every tests/ file importing the changed modules (75 station, 64 ticker, 94 dispatch_launch files), and the two extra files import neither, so the refactored helper and the station/ticker hooks have no arm.\nFINDING reckon/crew/scratch_headroom_watch.py:214 non-blocking: _gib duplicates the owned formatter reckon/crew/summary.py:239 with the same name and format.\nFINDING reckon/crew/ticker.py:294 non-blocking: the scratch-floor vocabulary restates reckon/crew/scratch_headroom_watch.py:29-31, and a drift in one module would silently drop rows from stream_carries with no test failing.\nFINDING reckon/crew/scratch_headroom_watch.py:111 non-blocking: scratch_floor_clause is exported but never called; ticker reads event['detail'] directly.",
+  "review_node": "review-of-qwnw-s43-the-floor-is-announced-before-it-refuses-df57bb27d58e",
+  "review_run_id": "r-20261130T014627399769-review-of-qwnw-s43-the-floor-is-announced-before-it-refuses-df57bb27d58e",
+  "reviewed_base_sha": "eecc2136cc772fa1af451f3e4fb1e18b8c5ff1e3",
+  "reviewed_head_sha": "df57bb27d58e47a65894ae3ba4e28bf4060d6ba1",
+  "reviewed_run_id": "r-20261123T052747748639-qwnw-s43-the-floor-is-announced-before-it-refuses",
+  "reviewer": {
+    "backend": "clive",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261130T014627399769-review-of-qwnw-s43-the-floor-is-announced-before-it-refuses-df57bb27d58e"
+  },
+  "scores": {
+    "durability": 16,
+    "evidence": 12,
+    "fit": 15,
+    "goal_fidelity": 20,
+    "reuse": 5,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T01:59:40.423975+00:00",
+  "total": 86
+}

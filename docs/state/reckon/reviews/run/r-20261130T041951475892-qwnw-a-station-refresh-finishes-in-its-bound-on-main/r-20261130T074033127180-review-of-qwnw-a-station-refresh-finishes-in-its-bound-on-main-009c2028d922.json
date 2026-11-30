@@ -1,0 +1,100 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 11,
+  "call_sites": [
+    "reckon/crew/station.py:Station._tick",
+    "reckon/crew/station.py:1581",
+    "reckon/crew/station.py:702",
+    "reckon/crew/obligation_snapshot.py:read_station_tick",
+    "reckon/crew/obligation_snapshot.py:read_station_answer",
+    "reckon/crew/obligations.py:1446",
+    "reckon/crew/watch_unit.py:1211",
+    "reckon/run_store.py:stored_run_rows",
+    "reckon/ledger.py:1815",
+    "reckon/crew/promotion_requests.py:_pending_requests",
+    "reckon/crew/recovery_classification.py:3979"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T07:40:59Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-11-30T08:01:35.560136+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261130T041951475892-qwnw-a-station-refresh-finishes-in-its-bound-on-main",
+      "section": "\u00a754"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-11-30T08:01:35.560136+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261130T041951475892-qwnw-a-station-refresh-finishes-in-its-bound-on-main",
+      "section": "\u00a754"
+    },
+    "2": {
+      "kind": "deferred",
+      "recorded_at": "2026-11-30T08:01:35.560136+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261130T041951475892-qwnw-a-station-refresh-finishes-in-its-bound-on-main",
+      "section": "\u00a754"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/obligation_snapshot.py",
+      "line": "745",
+      "severity": "non-blocking",
+      "text": "non-blocking: read_station_tick merges tick_progress from the station table on every read, but nothing clears STATION_TICK_PROGRESS_KEY after an overrun ends, so one slow stage leaves every later healthy tick reporting a finished overrun's project and read forever, contradicting _tick_progress_reading's stated contract at obligation_snapshot.py:528-534 that the record is present only while an overrun is being reported; reproduced at the reviewed head by setting the key, moving tick_stage on, and reading _station_markers through _station_read."
+    },
+    {
+      "file": "reckon/crew/station.py",
+      "line": "1655",
+      "severity": "non-blocking",
+      "text": "non-blocking: the node wrote 171 added lines to station.py, which its declared write paths do not name, so a coordinator's scope comparison shows a file outside the section it was dispatched to change."
+    },
+    {
+      "file": "tests/test_a_station_refresh_finishes_within_its_bound.py",
+      "line": "98",
+      "severity": "non-blocking",
+      "text": "non-blocking: the watch case constructs _StageProgressWatch directly and no case asserts that Station arms it or calls _note_read, so removing the wiring at reckon/crew/station.py:1662 and 1676 \u2014 the only path that makes a real overrun name anything \u2014 is invisible to the gate."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 11 production call site(s)",
+    "diff": "read commit by commit from 5239ef27d3 to 009c2028d9; twelve commits land three cost removals (staging-root and tick cache in review_records.py:125-135/2553, one_request_reading in promotion_requests.py:206-275, one_store_stamp in run_store.py:528-590), the overrun watch and its reader in obligation_snapshot.py:409-539/742/832, a new six-case test file, and the evidence and figure.",
+    "done_when": "the done_when asks for a before-and-after py-spy profile, the dominant remaining cost and its share, three consecutive fleet ticks with the refresh under 60 s and the obligations answer no more than 120 s older than its tick, plus suite arms at both revisions with no head-only failure and a negative control where the base stage exceeds 60 s; the manifest records the suite pair and the 60 s base reproduction from the live station's own published ticks (187.8/241.9/126.2 s), and states at manifest.md:24 that the three-tick fleet measure cannot be taken from this node, so that half of the measure is unasserted by any gate the worker ran.",
+    "goal": "the node's goal is that the station's per-project refresh finishes inside its bound and that an overrunning stage names its project and read; reckon/crew/station.py:1130 adds the 60 s bound and _StageProgressWatch, and station.py:1655-1660 arms it on the per-project-refresh stage, but the bound itself is not shown met on the fleet \u2014 the worker's own three-run arm measures 4.5-4.8 s at head against 4.6-5.1 s at base on a copied crew home, a difference inside either arm's spread.",
+    "manifest": "read in full; it records status complete, twelve commits, the base 5239ef27d3 and the after revision 7ae8c28b59, a baseline_suite of 2 failed / 56 passed (EXIT=1) and an after_suite of 64 passed (EXIT=0), and it names the fleet three-tick bound as the one thing it could not measure.",
+    "write_paths": "the declared scope names twelve paths; the landed diff touches ten, and reckon/crew/station.py (+171 -2) is the one changed path the node was not declared to write, while every other diff path sits inside the declared list."
+  },
+  "justifications": {
+    "durability": "tests/test_a_station_refresh_finishes_within_its_bound.py:47,71,91,101,131,171 pin each caching mechanism with a call count that reddens when the cache is removed, but tests/test_a_station_refresh_finishes_within_its_bound.py:98 constructs the watch directly, so deleting reckon/crew/station.py:1662 and the four _note_read calls leaves all six cases green.",
+    "evidence": "the suite arms carry exact summaries and EXIT lines in suite-head.log:4-6 and suite-base-full.log:100,1520 and the negative control reproduces from tick-samples.log, but the done_when's own three-consecutive-tick and 120 s staleness measures are unrun and the record says so at manifest.md:24.",
+    "fit": "the additions name their mechanism (REFRESH_STAGE_BOUND_SECONDS at reckon/crew/station.py:54, one_store_stamp at reckon/run_store.py:531) and the twelve commit messages are conventional with bodies and no attribution.",
+    "goal_fidelity": "the reporting half is delivered at reckon/crew/station.py:1655-1660, but the measured effect of the cost half is 4.48-4.80 s against a 4.64-5.07 s base on a copied population (docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-station-refresh-finishes-in-its-bound-on-main.html), so the 60 s fleet bound is not demonstrated.",
+    "reuse": "the two pinned-reading blocks extend the repository's established ContextVar-region idiom (reckon/file_memo.py:146, reckon/_plan_html.py:451) rather than duplicating an owner, and _StageProgressWatch at reckon/crew/station.py:1130 parallels the beat publisher at station.py:99 with a separate stage-scoped lifecycle and key.",
+    "scope_discipline": "nine of the ten changed paths are declared, and reckon/crew/station.py carries 171 added lines the declared scope does not name."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that the station's per-project refresh finishes inside its bound and that an overrunning stage names its project and read; reckon/crew/station.py:1130 adds the 60 s bound and _StageProgressWatch, and station.py:1655-1660 arms it on the per-project-refresh stage, but the bound itself is not shown met on the fleet \u2014 the worker's own three-run arm measures 4.5-4.8 s at head against 4.6-5.1 s at base on a copied crew home, a difference inside either arm's spread.\nVERDICT done_when: the done_when asks for a before-and-after py-spy profile, the dominant remaining cost and its share, three consecutive fleet ticks with the refresh under 60 s and the obligations answer no more than 120 s older than its tick, plus suite arms at both revisions with no head-only failure and a negative control where the base stage exceeds 60 s; the manifest records the suite pair and the 60 s base reproduction from the live station's own published ticks (187.8/241.9/126.2 s), and states at manifest.md:24 that the three-tick fleet measure cannot be taken from this node, so that half of the measure is unasserted by any gate the worker ran.\nVERDICT write_paths: the declared scope names twelve paths; the landed diff touches ten, and reckon/crew/station.py (+171 -2) is the one changed path the node was not declared to write, while every other diff path sits inside the declared list.\nVERDICT manifest: read in full; it records status complete, twelve commits, the base 5239ef27d3 and the after revision 7ae8c28b59, a baseline_suite of 2 failed / 56 passed (EXIT=1) and an after_suite of 64 passed (EXIT=0), and it names the fleet three-tick bound as the one thing it could not measure.\nVERDICT diff: read commit by commit from 5239ef27d3 to 009c2028d9; twelve commits land three cost removals (staging-root and tick cache in review_records.py:125-135/2553, one_request_reading in promotion_requests.py:206-275, one_store_stamp in run_store.py:528-590), the overrun watch and its reader in obligation_snapshot.py:409-539/742/832, a new six-case test file, and the evidence and figure.\nCALL_SITES: reckon/crew/station.py:Station._tick, reckon/crew/station.py:1581, reckon/crew/station.py:702, reckon/crew/obligation_snapshot.py:read_station_tick, reckon/crew/obligation_snapshot.py:read_station_answer, reckon/crew/obligations.py:1446, reckon/crew/watch_unit.py:1211, reckon/run_store.py:stored_run_rows, reckon/ledger.py:1815, reckon/crew/promotion_requests.py:_pending_requests, reckon/crew/recovery_classification.py:3979\nSCORE goal_fidelity: 13\nJUSTIFICATION goal_fidelity: the reporting half is delivered at reckon/crew/station.py:1655-1660, but the measured effect of the cost half is 4.48-4.80 s against a 4.64-5.07 s base on a copied population (docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-station-refresh-finishes-in-its-bound-on-main.html), so the 60 s fleet bound is not demonstrated.\nSCORE evidence: 13\nJUSTIFICATION evidence: the suite arms carry exact summaries and EXIT lines in suite-head.log:4-6 and suite-base-full.log:100,1520 and the negative control reproduces from tick-samples.log, but the done_when's own three-consecutive-tick and 120 s staleness measures are unrun and the record says so at manifest.md:24.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: nine of the ten changed paths are declared, and reckon/crew/station.py carries 171 added lines the declared scope does not name.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_station_refresh_finishes_within_its_bound.py:47,71,91,101,131,171 pin each caching mechanism with a call count that reddens when the cache is removed, but tests/test_a_station_refresh_finishes_within_its_bound.py:98 constructs the watch directly, so deleting reckon/crew/station.py:1662 and the four _note_read calls leaves all six cases green.\nSCORE fit: 18\nJUSTIFICATION fit: the additions name their mechanism (REFRESH_STAGE_BOUND_SECONDS at reckon/crew/station.py:54, one_store_stamp at reckon/run_store.py:531) and the twelve commit messages are conventional with bodies and no attribution.\nSCORE reuse: 16\nJUSTIFICATION reuse: the two pinned-reading blocks extend the repository's established ContextVar-region idiom (reckon/file_memo.py:146, reckon/_plan_html.py:451) rather than duplicating an owner, and _StageProgressWatch at reckon/crew/station.py:1130 parallels the beat publisher at station.py:99 with a separate stage-scoped lifecycle and key.\nFINDING reckon/crew/obligation_snapshot.py:745 non-blocking: read_station_tick merges tick_progress from the station table on every read, but nothing clears STATION_TICK_PROGRESS_KEY after an overrun ends, so one slow stage leaves every later healthy tick reporting a finished overrun's project and read forever, contradicting _tick_progress_reading's stated contract at obligation_snapshot.py:528-534 that the record is present only while an overrun is being reported; reproduced at the reviewed head by setting the key, moving tick_stage on, and reading _station_markers through _station_read.\nFINDING reckon/crew/station.py:1655 non-blocking: the node wrote 171 added lines to station.py, which its declared write paths do not name, so a coordinator's scope comparison shows a file outside the section it was dispatched to change.\nFINDING tests/test_a_station_refresh_finishes_within_its_bound.py:98 non-blocking: the watch case constructs _StageProgressWatch directly and no case asserts that Station arms it or calls _note_read, so removing the wiring at reckon/crew/station.py:1662 and 1676 \u2014 the only path that makes a real overrun name anything \u2014 is invisible to the gate.",
+  "review_run_id": "r-20261130T074033127180-review-of-qwnw-a-station-refresh-finishes-in-its-bound-on-main-009c2028d922",
+  "reviewed_base_sha": "5239ef27d3b97d0f129f3b93f6a1a93358f22952",
+  "reviewed_head_sha": "009c2028d9227fa9cc75cad5bfdc8f6f98955c2d",
+  "reviewed_run_id": "r-20261130T041951475892-qwnw-a-station-refresh-finishes-in-its-bound-on-main",
+  "scores": {
+    "durability": 15,
+    "evidence": 13,
+    "fit": 18,
+    "goal_fidelity": 13,
+    "reuse": 16,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T07:50:45.455531+00:00",
+  "total": 90
+}

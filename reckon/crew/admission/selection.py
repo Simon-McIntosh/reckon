@@ -597,6 +597,28 @@ def admit_once(
                         )
                     )
                     continue
+                login_hold = _holds._lane_login_hold(pointer)
+                if login_hold is not None:
+                    # The lane's stored login refused a launch, so the next one
+                    # would exit before its first turn too. Hold the request with
+                    # the dead login named rather than releasing it into a launch
+                    # that cannot reach a model; the hold lifts by itself when the
+                    # lane's credential changes and this pass records nothing.
+                    result["held"].append(str(pointer["run_id"]))
+                    result.setdefault("hold_detail", {})[str(pointer["run_id"])] = (
+                        login_hold
+                    )
+                    record_hold(pointer, "held-on-dead-login", login_hold)
+                    verdicts.append(
+                        _verdicts._verdict_row(
+                            pointer,
+                            allowance=allowance,
+                            allowance_source=allowance_source,
+                            verdict="held-on-dead-login",
+                            detail=login_hold,
+                        )
+                    )
+                    continue
                 shared_key = (
                     str(pointer.get("project") or ""),
                     str(pointer.get("repo") or ""),

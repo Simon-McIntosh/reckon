@@ -22,6 +22,7 @@ import pytest
 
 from reckon import cli as cli_module
 from reckon.crew import follower_registration, runs
+from tests.follower_reload_log import read_reload_log_until
 
 # The reload's own line, written to the pane. It is about the follower rather
 # than the fleet, so the measured row reads below skip it — counting it would
@@ -249,8 +250,11 @@ def test_syntax_error_in_a_follower_module_defers_the_reload(
                 + "\n<<<<<<< HEAD\n_render_watch_transition = None\n=======\n>>>>>>> other\n"
             )
 
-            deferred = _read_until(lines, DEFERRED_MARKER)
-            assert deferred.startswith(DEFERRED_MARKER) or DEFERRED_MARKER in deferred
+            deferred = read_reload_log_until("proj", DEFERRED_MARKER, timeout=25.0)
+            assert "keeping the current image" in deferred, deferred
+            assert "re-executing from" not in deferred, (
+                "the log recorded a re-execution where the proof failed"
+            )
 
             # The current image is still delivering: a transition appended after
             # the deferral is rendered.

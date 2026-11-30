@@ -1,0 +1,57 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-qwnw-a-waiting-host-announces-owed-work-965c0f916aa5",
+      "recorded_at": "2026-11-30T04:56:06.140351+00:00"
+    }
+  },
+  "dispatched_at": "2026-11-30T03:44:26Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-qwnw-a-waiting-host-announces-owed-work-965c0f916aa5",
+      "recorded_at": "2026-11-30T04:56:04.443514+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/session_host.py",
+      "line": 1044,
+      "severity": "blocking",
+      "text": "_stored_review_rows re-implementing plan_review_unanswered_items_by_session (reckon/crew/obligations.py:5347) drops the owner's review_lifecycle.OPEN filter, so a stored review whose plan has landed or which a later review superseded is announced as owed and holds the session's pane indefinitely; the owner exists precisely so a session is never sent to answer a record the work has already passed."
+    },
+    {
+      "file": "reckon/crew/session_host.py",
+      "line": 995,
+      "severity": "non-blocking",
+      "text": "_landing_refused_rows re-derives the landing-refused duty owned at reckon/crew/obligations.py:3489 without its supersedes_head, same_revision and _refused_head_is_landed guards, so a refusal the primary branch has since taken can be announced and hold a pane for work nothing is waiting for."
+    },
+    {
+      "file": "reckon/crew/session_host.py",
+      "line": 948,
+      "severity": "non-blocking",
+      "text": "_landed_run_rows globs the ledger's runs directory itself instead of calling the owner reckon/ledger.py:1057 _run_files, adding a second reader of the run-row layout."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T032853225963-review-of-qwnw-a-waiting-host-announces-owed-work-965c0f916aa5",
+  "reviewed_base_sha": "41a1fd06a560f743ccf9c1179da9c19c84c1bd3c",
+  "reviewed_head_sha": "965c0f916aa555319917ecdc96dce9087128467b",
+  "reviewed_run_id": "r-20261130T014822967557-qwnw-a-waiting-host-announces-owed-work",
+  "scores": {
+    "durability": 15,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 15,
+    "reuse": 5,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T03:51:47.352303+00:00",
+  "total": 90
+}

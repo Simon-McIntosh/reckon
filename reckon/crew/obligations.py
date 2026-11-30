@@ -317,6 +317,11 @@ DUTY_ROW_FIELDS = (
     # vocabulary for a step inside the call and in the dispatcher's for one of
     # its own stages.
     "route_step",
+    # A stored plan review's own outstanding business: how many findings still
+    # await an answer and which ones, so the row names the record rather than
+    # only that a review is owed.
+    "unanswered_count",
+    "finding_ids",
 )
 
 # A review whose attempt the lane's admission gate refused with ``lane-paused``
@@ -5336,6 +5341,116 @@ def session_scratch_items(
     return items
 
 
+PLAN_REVIEW_UNANSWERED_KIND = "plan-review-unanswered"
+
+
+def plan_review_unanswered_items_by_session(
+    project: str, *, now: datetime | None = None
+) -> dict[str, list[dict[str, Any]]]:
+    """Duties for stored plan reviews whose findings still await an answer.
+
+    A stored review of a plan is the business of the session that composed it
+    until its findings are answered, the plan lands, or a later review of the
+    same unit supersedes it. The lifecycle is the derivation every other reader
+    shares, so a landed or superseded review raises nothing here and a session
+    is never sent to answer a record the work has already passed. One row is
+    raised per plan, naming how many findings remain and their ids, because a
+    single answer pass disposes them all and one row per finding would repeat
+    the same remedy.
+    """
+    from reckon.crew import plan_review, review_lifecycle
+
+    instant = _utc_now() if now is None else now
+    try:
+        reviews = plan_review.list_plan_reviews(project)
+    except (OSError, ValueError):
+        return {}
+    if not reviews:
+        return {}
+    try:
+        states = review_lifecycle.review_lifecycles(project)
+    except (OSError, ValueError):
+        return {}
+    grouped: dict[tuple[str, str, int], dict[str, Any]] = {}
+    for record in reviews:
+        session = str(record.get("session") or "").strip()
+        if not session:
+            continue
+        path = str(record.get("review_path") or "")
+        if states.get(path) != review_lifecycle.OPEN:
+            continue
+        unanswered = plan_review.unanswered_findings(record)
+        if not unanswered:
+            continue
+        slug = str(record.get("plan_slug") or "")
+        try:
+            version = int(record.get("plan_version") or 0)
+        except (TypeError, ValueError):
+            version = 0
+        row = grouped.get((session, slug, version))
+        if row is None:
+            started = parse_utc(
+                record.get("timestamp") or record.get("dispatched_at")
+            )
+            identity = str(record.get("review_run_id") or "").strip() or Path(
+                path
+            ).stem
+            row = {
+                "kind": PLAN_REVIEW_UNANSWERED_KIND,
+                "run_id": identity or f"plan-review:{slug}",
+                "plan": slug,
+                "plan_version": version,
+                "unanswered_count": 0,
+                "finding_ids": [],
+                "age_seconds": (
+                    max(0, int((instant - started).total_seconds()))
+                    if started is not None
+                    else 0
+                ),
+                "reason": "",
+                "next_command": plan_review.answer_invocation(
+                    project, slug, unanswered[0]
+                ),
+            }
+            grouped[(session, slug, version)] = row
+        row["finding_ids"].extend(unanswered)
+        row["unanswered_count"] = len(row["finding_ids"])
+    items: dict[str, list[dict[str, Any]]] = {}
+    for (session, _slug, _version), row in grouped.items():
+        count = int(row["unanswered_count"])
+        row["reason"] = (
+            f"{count} unanswered finding(s) on the stored review of plan "
+            f"{row['plan']}"
+        )
+        items.setdefault(session, []).append(row)
+    return items
+
+
+def held_plan_review_requests(
+    live_pointers: Iterable[Mapping[str, Any]],
+    *,
+    session: str,
+    project: str,
+) -> dict[tuple[str, str], list[dict[str, Any]]]:
+    """The requests one session has held on their plans' review, by plan.
+
+    Grouped by ``(owner project, plan)``: one composed review answers every
+    request a plan holds, so the caller owes one duty per plan rather than one
+    per request. The hold is read through the rule the reflex reads, so the
+    plan the pass must weigh is the plan this view reports.
+    """
+    review_holds: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for pointer in live_pointers:
+        if not queue_admission.held_on_plan_review(pointer):
+            continue
+        if str(pointer.get("session") or "") != session:
+            continue
+        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
+        owner = str(pointer.get("project") or project)
+        review_holds.setdefault((owner, plan), []).append(dict(pointer))
+    return review_holds
+
+
 @operational_read
 def obligations(
     project: str, session: str, *, fields: Iterable[str] | None = None
@@ -5372,6 +5487,9 @@ def _obligations_view(
     )
     reviews_in_flight = _live_review_runs(project, session)
     items: list[dict[str, Any]] = []
+    items.extend(
+        plan_review_unanswered_items_by_session(project, now=now).get(session, [])
+    )
     from reckon.crew.fleet_supervisor import fleet_test_obligations
 
     items.extend(fleet_test_obligations(project, session, now=now))
@@ -5564,20 +5682,9 @@ def _obligations_view(
     # stored review are one duty per plan, not one per request: one composed
     # review answers every one of them, so the row names how many wait and the
     # command that releases them.
-    review_holds: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for pointer in live_pointers:
-        if pointer.get("phase") != queue_admission.HELD_PHASE:
-            continue
-        if str(pointer.get("session") or "") != session:
-            continue
-        hold = pointer.get("queue_hold")
-        if not isinstance(hold, dict) or not hold.get("automatic"):
-            continue
-        if str(hold.get("reason") or "") != queue_admission.PLAN_REVIEW_HELD_REASON:
-            continue
-        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
-        owner = str(pointer.get("project") or project)
-        review_holds.setdefault((owner, plan), []).append(pointer)
+    review_holds = held_plan_review_requests(
+        live_pointers, session=session, project=project
+    )
     if review_holds:
         from reckon.crew import plan_review
 

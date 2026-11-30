@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="delivered-work-lands-without-a-coordinator">
+  <meta name="plan-evidence-for" content="delivered-work-lands-without-a-coordinator">
+  <title>A completion waiver reaches the landing | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <section id="dwlw-a-completion-waiver-reaches-the-landing">
+      <header>
+        <p class="eyebrow">Execution evidence &middot; fragment</p>
+        <h2>A completion waiver reaches the landing</h2>
+      </header>
+      <p id="dwlw-a-completion-waiver-reaches-the-landing-defect">
+        A coordinator completes a delivered run with
+        <code>--waive-suite-delta</code> and <code>--land</code> when the run's
+        suite pair cannot be produced or compared. The promotion records the
+        reason on the run, and where the delivery still owes a landing, the
+        landing pass re-runs that completion from the run's own record before
+        measuring it. The pass composed that command without the waiver, so its
+        second reading of the suite delta refused on exactly the pair the
+        coordinator had already accepted, with
+        <code>missing baseline_suite.command_matches_suite_command,
+        after_suite.command_matches_suite_command</code>, and the coordinator
+        landed the run by hand. Two coordinators reported the refusal on
+        29 November: in both cases the run was delivered, the waiver had been
+        given, and the refusal named the pairing rather than any failure.
+      </p>
+      <p id="dwlw-a-completion-waiver-reaches-the-landing-fix">
+        <code>_land_command</code> in
+        <code>reckon/crew/queue_landing.py</code> now reads the run's recorded
+        waiver through <code>recorded_suite_delta_waiver</code> — the same
+        reader the completion writes with — and passes it to the completion it
+        issues. The waiver is the coordinator's, not a second one the pass
+        invents: where none was recorded, the pass sends none.
+        <code>_queue_landing_groups</code> composes its members' completions the
+        same way, so a grouped landing carries it too. A waiver still never
+        covers an added failure. A plain waiver settles the pair; an arm waiver
+        is refused when the held arms add a failure, and the landed row records
+        <code>suite_delta.status: waived</code> with the reason the coordinator
+        gave.
+      </p>
+      <p id="dwlw-a-completion-waiver-reaches-the-landing-cases">
+        <code>tests/test_a_completion_waiver_reaches_the_landing.py</code> holds
+        three cases through the pass's own path: the pass writes its promotion
+        request, the request is read from the run, and its command is executed.
+        A waived completion whose pair the waiver covers is refused first for
+        the review the delivery still owes, then lands once the review is
+        stored, and the committed row carries the waiver and its reason.
+        <code>3 passed in 7.18s</code>, <code>EXIT=0</code>, at
+        <code>54eb58d22e</code>, measured on the <code>all_debug</code>
+        partition (job <code>1349867</code>, node <code>98dci4-clu-3141</code>).
+        At the base revision <code>4e9b9bc178</code> the same command measures
+        nothing — the file is created by this change, so pytest refuses the
+        invocation with <code>no tests ran in 0.00s</code>, <code>EXIT=4</code>,
+        and the base arm is an empty baseline by the per-tree rule. The same
+        delivery completed without a waiver
+        is still refused with <code>suite-delta-refused</code> naming both
+        <code>command_matches_suite_command</code> fields, and its head is not
+        on the primary branch. A waived run whose held arms add
+        <code>tests/test_one.py::test_new</code> is refused naming that
+        identifier, because a waiver of the arms never waives a regression
+        inside them.
+      </p>
+      <p id="dwlw-a-completion-waiver-reaches-the-landing-negative-control">
+        At the base revision <code>4e9b9bc178</code>, with this node's test file
+        laid over the unrepaired product in a base-archived tree on the
+        <code>all_debug</code> partition (job <code>1349867</code>), the first
+        case fails exactly as
+        the coordinators reported: <code>suite-delta-refused</code> with
+        <code>missing_fields</code> naming
+        <code>baseline_suite.command_matches_suite_command</code> and
+        <code>after_suite.command_matches_suite_command</code>, and
+        <code>added_failure_ids: []</code>. The other two cases pass there,
+        because they assert the refusal the unrepaired product already gives.
+        The control ends <code>1 failed, 2 passed in 3.10s</code>,
+        <code>EXIT=1</code>.
+      </p>
+      <p id="dwlw-a-completion-waiver-reaches-the-landing-measure">
+        Every test file importing <code>queue_landing</code> ran at the node's
+        base revision <code>4e9b9bc178</code> and at its delivered head
+        <code>54eb58d22e</code> on the <code>all_debug</code> partition (job
+        <code>1349867</code>, node <code>98dci4-clu-3141</code>): base
+        <code>8 failed, 430 passed in 808.05s (0:13:28)</code>,
+        <code>EXIT=1</code>; head
+        <code>7 failed, 434 passed in 687.26s (0:11:27)</code>,
+        <code>EXIT=1</code>. The three extra passing cases are this node's. The
+        head's seven failing identifiers are a strict subset of the base's
+        eight, so the head adds no failure; the eighth is a base-only
+        regression in
+        <code>test_history_does_not_change_the_open_population</code> that
+        passed at head, and the seven shared ids lie in
+        <code>test_a_run_a_review_does_not_block_lands.py</code>,
+        <code>test_an_admission_pass_reads_each_project_once.py</code>,
+        <code>test_no_caller_waits_on_a_promotion.py</code> and
+        <code>test_the_landing_pass_measures_and_lands.py</code>. Those seven are
+        pre-existing on the base revision and concern arm-narrowing and
+        obligation-record shapes this node does not touch.
+      </p>
+      <p id="dwlw-a-completion-waiver-reaches-the-landing-partition">
+        Every arm cited above was measured on <code>all_debug</code>, not on the
+        fleet allocation node that coordinates the crew. An earlier round of
+        this node ran the base and head population arms in the fleet's own
+        allocation, which the repository treats as a scope defect: the fleet
+        node exists to keep orchestrators responsive, and two suites of about
+        fourteen and thirteen minutes take cores and GPFS bandwidth that every
+        coordinator on it needs. The arms were rerun there as one
+        <code>sbatch</code> job whose trees, revisions, literal commands,
+        partition and job id each log's header records, and the figures this
+        fragment states are the rerun's.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

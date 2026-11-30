@@ -1,0 +1,36 @@
+<section id="queued-work-needs-no-workaround-s54">
+  <h2>§54 — the station's per-project refresh finishes in its bound</h2>
+
+  <p><strong>What the section asked for.</strong> The station tick stood in its
+  per-project-refresh stage for more than eleven minutes on the fleet node, its
+  snapshot went stale behind it, and the overrun reported only a stage name and
+  an age: nothing said which project the tick had reached or which read it was
+  waiting on. The section asks for the refresh under 60 s at the fleet's present
+  population, and for an overrunning stage to name its project and read.</p>
+
+  <p><strong>What landed.</strong> The reporting half is in: the refresh is
+  armed with a 60 s bound, and past it a watch publishes the project and the
+  read it has not finished, so an overrun names <code>record-tick</code> or
+  <code>fleet-transitions</code> rather than a bare stage and an age. The speed
+  half takes three repeated readings off the per-item path. The review store's
+  indexability proof runs once per store and tick instead of once per record: the
+  staging root is resolved once per configured source, a directory spelled under
+  it is answered lexically, and a document already read in one tick is answered
+  from the tick cache. The promotion-request queue is read once per pass instead
+  of once per asking run and session &mdash; the live tick's memo record counts
+  18,276 reads against 1,942 files &mdash; and the run store's change stamp is
+  taken once per pass instead of once per pointer. One probe against the live
+  store falls from 93.8&nbsp;µs to 8.5&nbsp;µs.</p>
+
+  <p><strong>Where it stands.</strong> Every test file importing a changed module
+  was run at both revisions on a compute partition: the head adds no failure the
+  base does not already have, and the head's staging-write cases pass where the
+  base fails them. The stage itself was timed at both revisions over a copy of
+  the live crew home, three passes an arm: the refresh is 4.5&ndash;4.8&nbsp;s at
+  the head against 4.6&ndash;5.1&nbsp;s at the base, inside either arm's own
+  spread, so the mechanism is proven and the wall-clock win is small at the
+  population the harness could copy. The bound on the fleet station is still
+  unproven: the station's own ticks put the refresh anywhere from 17.5&nbsp;s to
+  241.9&nbsp;s and its classification from 11.5&nbsp;s to 256.4&nbsp;s. Further
+  work: land the change, then read three consecutive ticks on the station.</p>
+</section>

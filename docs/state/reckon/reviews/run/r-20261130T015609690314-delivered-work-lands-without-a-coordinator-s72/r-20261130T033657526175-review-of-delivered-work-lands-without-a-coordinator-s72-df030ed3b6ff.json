@@ -1,0 +1,72 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1319",
+    "reckon/crew/promotion_records.py:1404",
+    "reckon/crew/promotion_records.py:2015",
+    "reckon/crew/obligation_snapshot.py:2396",
+    "reckon/crew/obligations.py:5971",
+    "reckon/crew_run_commands.py:1183",
+    "reckon/crew/promotion_checks.py:2517",
+    "reckon/crew/queue_landing.py:2599"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T03:56:59Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s72",
+      "recorded_at": "2026-11-30T05:27:47.536102+00:00"
+    },
+    "1": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s72",
+      "recorded_at": "2026-11-30T05:27:51.623678+00:00"
+    },
+    "2": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s72",
+      "recorded_at": "2026-11-30T05:27:55.581287+00:00"
+    }
+  },
+  "findings": [
+    "tests/test_a_lost_landing_attempt_stops_measuring.py:1 non-blocking: the plan's \u00a772 done_when names tests/test_a_lost_measurement_attempt_stops_measuring.py and enumerates head-arm and population-base timeouts, a non-storage tree-build failure, a submission that never reaches the scheduler, an unreadable status and an all-four-read case that this file does not cover, so a regression in those early-stop positions would go undetected.",
+    "reckon/crew/recovery_classification.py:4080 non-blocking: the review-run branch appends --outcome 'gate not run', which _resolve_promotion_outcome returns verbatim, overriding the review-derived default outcome (the stored score and finding count) and degrading the durable outcome recorded for a review-run promotion.",
+    "tests/test_a_lost_landing_attempt_stops_measuring.py:235 non-blocking: the assertion compares the raised message against the same refusal string the test passed into the monkeypatched helper, so it holds even if the code only echoes its input; the independent guard is the queue_landing._is_environmental assertion on the following line."
+  ],
+  "items": {
+    "call_sites": "The landed paths reach runtime through queue_landing.py:1319, promotion_records.py:1404 and :2015, obligation_snapshot.py:2396, obligations.py:5971, and the _promotion_command callers.",
+    "diff": "Read commit by commit from 4d8af33b54 to df030ed3b6; four code commits change landing_measure.py, promotion_records.py, promotion_requests.py and recovery_classification.py, one re-measures and re-cites the s67 record, one writes the s72 record, all consistent with the goal.",
+    "done_when": "The node's done_when names tests/test_a_lost_landing_attempt_stops_measuring.py with four cases; the file asserts all four, negative-control.log records 4 failed at base 4d8af33b54 and newtest-head.log records 4 passed at head 502b29386e, and the three gate shards show no head-only failing id.",
+    "goal": "The node's goal is to stop a landing measure once its attempt is lost so a later arm is never submitted, and to make an advised promotion completion runnable; reckon/crew/landing_measure.py:1978 and :2201 carry the stop, and promotion_requests.py:1647 makes the advice carry its outcome.",
+    "manifest": "Read; it records status complete, three commits, the gate commands and shard log paths, and an evidence_inputs block; every log it names exists under the run directory.",
+    "write_paths": "The declared write paths name only the s72 fragment and figures directory, while the diff also changes four source modules, one new test and two existing tests plus the s67 fragment; the s67 edit is required by the node's own done_when and the source changes are the section's subject."
+  },
+  "justifications": {
+    "durability": "The four delivered assertions genuinely redden at base and green at head, but a regression in the untested head-arm or population-base early-stop path would leave the suite green.",
+    "evidence": "The four dispatched cases are asserted and I reproduced 4 failed at base and 4 passed at the reviewed head, but the plan's \u00a772 done_when enumerates head-arm and population-base timeouts, a non-storage tree-build failure, a submission that never reaches the scheduler, an unreadable status and an all-four-read case that tests/test_a_lost_landing_attempt_stops_measuring.py does not cover.",
+    "fit": "reckon/crew/landing_measure.py:1978 follows the module's private-helper idiom and its refusals reuse the existing storage/timeout/submission wording; no plan label, ticket reference or version suffix appears in the added names.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:2201 reads each suite arm before submitting the next and :2270 skips the population arms when unreadable is set, and promotion_requests.py:1647 appends the --outcome the advised command needs, which is the stated deliverable.",
+    "reuse": "arm_refusal at reckon/crew/landing_measure.py:1978 replaces the block duplicated between measure_run and armed_observations rather than adding a second reader, and _stated_verdict at recovery_classification.py:41 is shared by both advice surfaces.",
+    "scope_discipline": "The diff stays within the section's subject and the s67 fragment its own done_when requires, though most changed paths sit outside the docs-only list the dispatch declared."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal is to stop a landing measure once its attempt is lost so a later arm is never submitted, and to make an advised promotion completion runnable; reckon/crew/landing_measure.py:1978 (arm_refusal) and :2201 (the per-arm read loop) carry the stop, and reckon/crew/promotion_requests.py:1647 (_completion_advice) makes the advice carry its outcome.\nVERDICT done_when: The node's done_when names tests/test_a_lost_landing_attempt_stops_measuring.py with four cases; the file asserts all four, the gate/negative-control.log records 4 failed at base 4d8af33b54 and gate/newtest-head.log records 4 passed at head 502b29386e, and the three gate shards show no head-only failing id.\nVERDICT write_paths: The declared write paths name only the s72 evidence fragment and figures directory, while the diff also changes four source modules, one new test and two existing tests plus the s67 fragment; the s67 edit is required by the node's own done_when, and the source changes are the section's subject rather than unrelated work.\nVERDICT manifest: Read; it records status complete, the three commits, the gate commands and their shard log paths, and an evidence_inputs block describing the base/head id comparison; every log it names exists under the run directory.\nVERDICT diff: Read commit by commit from 4d8af33b54 to df030ed3b6; four code commits change landing_measure.py, promotion_records.py, promotion_requests.py and recovery_classification.py, one commit re-measures and re-cites the s67 record, and one writes the s72 record, all consistent with the goal.\nVERDICT call_sites: The landed paths reach runtime through reckon/crew/queue_landing.py:1319 (measure_run), reckon/crew/promotion_records.py:1404 (armed_observations) and :2015 (the storage-refusal raise), reckon/crew/obligation_snapshot.py:2396 and reckon/crew/obligations.py:5971 (failure_obligations), and the _promotion_command callers in crew_run_commands.py and recovery_classification.py.\nCALL_SITES: reckon/crew/queue_landing.py:1319, reckon/crew/promotion_records.py:1404, reckon/crew/promotion_records.py:2015, reckon/crew/obligation_snapshot.py:2396, reckon/crew/obligations.py:5971, reckon/crew_run_commands.py:1183, reckon/crew/promotion_checks.py:2517, reckon/crew/queue_landing.py:2599\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:2201 reads each suite arm before submitting the next and :2270 skips the population arms when unreadable is set, and promotion_requests.py:1647 appends the --outcome the advised command needs, which is the stated deliverable.\nSCORE evidence: 15\nJUSTIFICATION evidence: The four dispatched cases are asserted and I reproduced 4 failed at base and 4 passed at the reviewed head, but the plan's \u00a772 done_when enumerates head-arm and population-base timeouts, a non-storage tree-build failure, a submission that never reaches the scheduler, an unreadable status and an all-four-read case that tests/test_a_lost_landing_attempt_stops_measuring.py does not cover.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: The diff stays within the section's subject and the s67 fragment its own done_when requires, though most changed paths sit outside the docs-only list the dispatch declared.\nSCORE durability: 15\nJUSTIFICATION durability: The four delivered assertions genuinely redden at base and green at head, but a regression in the untested head-arm or population-base early-stop path would leave the suite green.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/landing_measure.py:1978 follows the module's private-helper idiom and its refusals reuse the existing storage/timeout/submission wording; no plan label, ticket reference or version suffix appears in the added names.\nSCORE reuse: 19\nJUSTIFICATION reuse: arm_refusal at reckon/crew/landing_measure.py:1978 replaces the block duplicated between measure_run and armed_observations rather than adding a second reader, and _stated_verdict at recovery_classification.py:41 is shared by both advice surfaces.\nFINDING tests/test_a_lost_landing_attempt_stops_measuring.py:1 non-blocking: the plan's \u00a772 done_when names tests/test_a_lost_measurement_attempt_stops_measuring.py and enumerates head-arm and population-base timeouts, a non-storage tree-build failure, a submission that never reaches the scheduler, an unreadable status and an all-four-read case that this file does not cover, so a regression in those early-stop positions would go undetected.\nFINDING reckon/crew/recovery_classification.py:4080 non-blocking: the review-run branch appends --outcome 'gate not run', which _resolve_promotion_outcome returns verbatim, overriding the review-derived default outcome (the stored score and finding count) and degrading the durable outcome recorded for a review-run promotion.\nFINDING tests/test_a_lost_landing_attempt_stops_measuring.py:235 non-blocking: the assertion compares the raised message against the same refusal string the test passed into the monkeypatched helper, so it holds even if the code only echoes its input; the independent guard is the queue_landing._is_environmental assertion on the following line.\n",
+  "review_run_id": "r-20261130T033657526175-review-of-delivered-work-lands-without-a-coordinator-s72-df030ed3b6ff",
+  "reviewed_base_sha": "4d8af33b54b0b680cab2d96e1a45f60952018235",
+  "reviewed_head_sha": "df030ed3b6ff5de40ae2db723f6fa68084b2641b",
+  "reviewed_run_id": "r-20261130T015609690314-delivered-work-lands-without-a-coordinator-s72",
+  "scores": {
+    "durability": 15,
+    "evidence": 15,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T04:11:57.161376+00:00",
+  "total": 103
+}

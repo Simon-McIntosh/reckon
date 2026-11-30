@@ -3986,6 +3986,8 @@ def compose_burst_refusal(
     base_dir: str | Path | None = None,
     plan_path: str | Path | None = None,
     records: Iterable[Mapping[str, Any]] | None = None,
+    coverage: tuple[list[dict[str, Any]], set[str], dict[str, float | None]]
+    | None = None,
 ) -> str | None:
     """The refusal a composed plan review must carry, or None.
 
@@ -4009,8 +4011,10 @@ def compose_burst_refusal(
     path = location[1]
     # Coverage, not the unit list: a composed review reads only the units the
     # plan still owes one, so only those can be over their limit.
-    _contributing, uncovered, _change = review_coverage(
-        project, plan_slug, plan=path, base_dir=base_dir
+    _contributing, uncovered, _change = (
+        coverage
+        if coverage is not None
+        else review_coverage(project, plan_slug, plan=path, base_dir=base_dir)
     )
     if not uncovered:
         return None
@@ -4627,9 +4631,9 @@ _REFLEX_OBSERVED_KEY = "__observed__"
 # ``plan-review-owed`` cannot be released until a review the plan owes is
 # composed, so a plan holding one is never recorded as settled: each pass either
 # composes the review or records here the plan, its version and the reason it
-# did not, for the session that owns the request. The map is rewritten whole on
-# every pass, so a reason drops out the moment the plan no longer holds a
-# request.
+# did not, for the session that owns the request. The map is written whole on
+# every pass: a reason for a plan the pass does not weigh is carried forward
+# while that plan still holds a request, and drops out the moment its hold ends.
 _REFLEX_OBLIGATIONS_KEY = "__obligations__"
 
 
@@ -4748,6 +4752,8 @@ def _plan_review_holds(
     until the review it waits on is composed. Such a plan is the one the reflex
     may not record as settled: its request outlives an unchanged edit, so a
     pass that skipped it as already weighed would leave it held indefinitely.
+    The hold is read through the one rule the obligations view reads, so the
+    pass weighs exactly the requests that view reports.
     One entry per plan; where several requests hold, the first named session
     owns the obligation, because one composed review answers them all.
     """
@@ -4757,12 +4763,7 @@ def _plan_review_holds(
     for pointer in pointers:
         if not isinstance(pointer, Mapping):
             continue
-        if str(pointer.get("phase") or "") != queue_admission.HELD_PHASE:
-            continue
-        hold = pointer.get("queue_hold")
-        if not isinstance(hold, Mapping) or not hold.get("automatic"):
-            continue
-        if str(hold.get("reason") or "") != queue_admission.PLAN_REVIEW_HELD_REASON:
+        if not queue_admission.held_on_plan_review(pointer):
             continue
         plan = _run_plan(pointer)
         if not plan:
@@ -4791,6 +4792,7 @@ def _held_plan_obligation(
     path: Path,
     *,
     base_dir: str | Path | None = None,
+    coverage: Callable[[], tuple[Any, ...]] | None = None,
 ) -> dict[str, Any] | None:
     """Why the pass cannot compose a held plan's review, or ``None``.
 
@@ -4800,15 +4802,25 @@ def _held_plan_obligation(
     not be: a unit at its review cap, or the ids of the unanswered findings
     that are the plan's outstanding review business.
 
+    ``coverage`` answers the decision the pass already read for this plan, so a
+    pass over a held plan does not walk the review store a second time for a
+    reason it has just measured.
+
     The answer carries no session: the caller adds the session that owns the
     request.
     """
-    _contributing, uncovered, _change = review_coverage(
-        project, plan_slug, plan=path, base_dir=base_dir
+    _contributing, uncovered, _change = (
+        coverage()
+        if coverage is not None
+        else review_coverage(project, plan_slug, plan=path, base_dir=base_dir)
     )
     if uncovered:
         refusal = compose_burst_refusal(
-            project, plan_slug, base_dir=base_dir, plan_path=path
+            project,
+            plan_slug,
+            base_dir=base_dir,
+            plan_path=path,
+            coverage=(_contributing, uncovered, _change),
         )
         if refusal is None:
             return None
@@ -4844,6 +4856,7 @@ def _owed_review_skip_reason(
     status: str,
     pointers: Iterable[Mapping[str, Any]] | None = None,
     include_design: bool = False,
+    coverage: Callable[[], tuple[Any, ...]] | None = None,
 ) -> str | None:
     """Why the reflex must not compose this plan's review now, or ``None``.
 
@@ -4893,8 +4906,10 @@ def _owed_review_skip_reason(
     # whether any record covers anything refuses a plan whose other sections
     # were never reviewed. What settles the plan is whether the stored reviews
     # leave no unit uncovered.
-    contributing, uncovered, _change = review_coverage(
-        project, plan_slug, plan=path, base_dir=base_dir
+    contributing, uncovered, _change = (
+        coverage()
+        if coverage is not None
+        else review_coverage(project, plan_slug, plan=path, base_dir=base_dir)
     )
     design = (
         newest_design_review(project, plan_slug, base_dir=base_dir)
@@ -4905,7 +4920,11 @@ def _owed_review_skip_reason(
     if contributing and not uncovered and not design_owed:
         return "a stored review already covers the plan's current content"
     refusal = compose_burst_refusal(
-        project, plan_slug, base_dir=base_dir, plan_path=path
+        project,
+        plan_slug,
+        base_dir=base_dir,
+        plan_path=path,
+        coverage=(contributing, uncovered, _change),
     )
     if refusal:
         return refusal
@@ -5247,7 +5266,28 @@ def compose_owed_plan_reviews(
     passed = {
         slug: stamp for slug, stamp in weighed.items() if slug not in review_holds
     }
-    obligations: dict[str, dict[str, Any]] = {}
+    # A reason recorded for a held plan is carried across a pass that does not
+    # weigh it: the rotation and the one-plan limit reach one plan per pass, so
+    # a reason the pass does not restate is not a reason that has cleared. Only
+    # a plan still held keeps its reason; one whose request was released drops
+    # out here even before the plan is weighed, which is what clears it when its
+    # hold ends. A reason for a plan this pass does weigh is replaced below.
+    recorded_before = _reflex_obligations(project) if not dry_run else {}
+    obligations: dict[str, dict[str, Any]] = {
+        slug: row for slug, row in recorded_before.items() if slug in review_holds
+    }
+    # The coverage decision this pass reads for each plan, held for the length
+    # of the pass so the skip check, the held-plan reason and the composition
+    # share one walk of the review store rather than repeating it.
+    coverage_memo: dict[str, tuple[Any, ...]] = {}
+
+    def plan_coverage(slug: str, plan_path: Path) -> tuple[Any, ...]:
+        held = coverage_memo.get(slug)
+        if held is None:
+            held = review_coverage(project, slug, plan=plan_path, base_dir=base_dir)
+            coverage_memo[slug] = held
+        return held
+
     # One reading of each store for the whole pass, so the authoring run each
     # plan is dispatched under costs one lookup rather than one ledger load.
     authors = plan_authoring_runs(project, now_seconds=now_seconds, pointers=live)
@@ -5369,6 +5409,10 @@ def compose_owed_plan_reviews(
             break
         report["read"].append(plan_slug)
         stopped_at = plan_slug
+        # This pass now decides this plan's reason afresh, so a reason carried
+        # in from an earlier pass is dropped before the decision is made: it is
+        # replaced by what this pass measures, or by nothing.
+        obligations.pop(plan_slug, None)
         status, _read_now = _plan_fact(project, plan_slug, path, edited)
         try:
             reason = _owed_review_skip_reason(
@@ -5381,6 +5425,9 @@ def compose_owed_plan_reviews(
                 status=status,
                 pointers=pointers,
                 include_design=include_design,
+                coverage=lambda slug=plan_slug, plan_path=path: plan_coverage(
+                    slug, plan_path
+                ),
             )
             if reason is not None:
                 report["skipped"].append({"plan": plan_slug, "reason": reason})
@@ -5391,7 +5438,13 @@ def compose_owed_plan_reviews(
                     # the fast path until the request is released, so each pass
                     # either composes the review or restates the reason.
                     obligation = _held_plan_obligation(
-                        project, plan_slug, path, base_dir=base_dir
+                        project,
+                        plan_slug,
+                        path,
+                        base_dir=base_dir,
+                        coverage=lambda slug=plan_slug, plan_path=path: plan_coverage(
+                            slug, plan_path
+                        ),
                     )
                     if obligation is not None:
                         obligation["session"] = str(
@@ -5431,9 +5484,7 @@ def compose_owed_plan_reviews(
                 design = newest_design_review(project, plan_slug, base_dir=base_dir)
                 if design is None or _review_is_incomplete(design):
                     rubrics.insert(0, DESIGN_RUBRIC)
-            contributing, uncovered, _changes = review_coverage(
-                project, plan_slug, plan=path, base_dir=base_dir
-            )
+            contributing, uncovered, _changes = plan_coverage(plan_slug, path)
             if include_design and contributing and not uncovered:
                 rubrics.remove(CONTENT_RUBRIC)
             composed_all = True

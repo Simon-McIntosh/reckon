@@ -409,6 +409,11 @@ STATION_TICK_STAGE_KEY = "tick_stage"
 STATION_TICK_STARTED_AT_KEY = "tick_started_at"
 STATION_TICK_FINISHED_AT_KEY = "tick_finished_at"
 STATION_LAST_TICK_KEY = "last_tick"
+# What a stage that outlives its bound reports: the project whose work it is in
+# and the read it has not finished. A stage name and an age alone say the
+# station is slow without saying whose work or which read, so a stale station
+# could only be diagnosed after the tick returned.
+STATION_TICK_PROGRESS_KEY = "tick_progress"
 # The last finished sweep pass, carrying what it recomputed beside the tick's
 # own counts. It is a station key like ``last_tick`` so a reader off the node
 # answers both passes from the one published reading rather than reaching the
@@ -520,6 +525,20 @@ def station_tick_reading(
     return stage, max(0, int((instant - started).total_seconds()))
 
 
+def _tick_progress_reading(markers: Mapping[str, Any]) -> dict[str, Any]:
+    """The project and read a running stage is inside, once it overruns.
+
+    Present only while an overrun is being reported, so a healthy tick publishes
+    no progress record rather than an empty one a reader would take for a stage
+    that had nothing to name.
+    """
+    try:
+        record = json.loads(markers.get(STATION_TICK_PROGRESS_KEY) or "null")
+    except (TypeError, ValueError):
+        return {}
+    return {"tick_progress": record} if isinstance(record, dict) else {}
+
+
 def _last_tick_reading(markers: Mapping[str, Any]) -> dict[str, Any]:
     """The completed measurement, retained while the current tick runs."""
     try:
@@ -604,7 +623,7 @@ def _station_markers(connection: Any) -> dict[str, str]:
     markers = {
         str(key): str(value)
         for key, value in connection.execute(
-            "SELECT key, value FROM station WHERE key IN (?, ?, ?, ?, ?, ?, ?)",
+            "SELECT key, value FROM station WHERE key IN (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 "heartbeat",
                 STATION_TICK_STAGE_KEY,
@@ -613,6 +632,7 @@ def _station_markers(connection: Any) -> dict[str, str]:
                 "store_identity",
                 STATION_LAST_TICK_KEY,
                 STATION_LAST_SWEEP_KEY,
+                STATION_TICK_PROGRESS_KEY,
             ),
         )
     }
@@ -722,6 +742,7 @@ def read_station_tick(
         "tick_started_at": _running_tick_start(markers, tick_age),
         "stale": age > STATION_STALE_SECONDS,
         **_last_tick_reading(markers),
+        **_tick_progress_reading(markers),
         **_last_sweep_reading(markers),
     }
 
@@ -811,6 +832,7 @@ def read_station_answer(
         "stale": stale,
         "answer_stale": isinstance(payload.get("stale"), Mapping),
         **_last_tick_reading(markers),
+        **_tick_progress_reading(markers),
     }
 
 
@@ -2004,6 +2026,13 @@ class FleetState:
     merged_sections: dict[str, list[dict[str, Any]]] = dataclass_field(
         default_factory=dict
     )
+    # Stored plan reviews whose findings still await an answer, sliced by the
+    # session that owns them. They are derived once per sweep here for the same
+    # reason the other fleet inputs are: the plan-review store and the plan
+    # states are read once, and each session's payload takes its own slice.
+    plan_review_findings: dict[str, list[dict[str, Any]]] = dataclass_field(
+        default_factory=dict
+    )
     unlanded_source: list[dict[str, Any]] = dataclass_field(default_factory=list)
     # The refusals an ended dispatcher left behind, and the project's sessions a
     # live process still carries. Both are a property of the fleet, derived once
@@ -2137,6 +2166,9 @@ def _build_fleet_state(project: str, *, now: datetime | None = None) -> FleetSta
                     orphan_live_sessions=orphan_live_sessions,
                 )
     state.findings = list(skipped_records)
+    state.plan_review_findings = module.plan_review_unanswered_items_by_session(
+        project, now=instant
+    )
     return state
 
 
@@ -2378,6 +2410,7 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
             apply_stuck_verdict(item, pointer, passes=passes, now=state.now)
     items.extend(state.sub_floor.get(session, []))
     items.extend(state.held_worktrees.get(session, []))
+    items.extend(state.plan_review_findings.get(session, []))
     items.extend(state.merged_sections.get(session, []))
     from reckon.crew.promotion_requests import failure_obligations
 

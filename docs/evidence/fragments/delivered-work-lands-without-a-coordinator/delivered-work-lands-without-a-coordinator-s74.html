@@ -1,0 +1,84 @@
+<section id="delivered-work-lands-without-a-coordinator-s74" class="evidence-fragment">
+  <h2>§74 — A refused promotion's advice is accepted as written</h2>
+  <p>
+    A refused or failed promotion leaves an obligation whose
+    <code>next_command</code> a coordinator is meant to run as printed. The
+    <code>complete</code> verb refuses a non-passing gate that carries no
+    summary (<q>a non-passing gate requires --outcome</q>), and the composer
+    that offered the promotion named <code>--gate not-run</code> with no
+    outcome. On 29 November the advice for §60 and §67 was
+    <code>reckon crew complete … --gate not-run --wait</code>, which was refused
+    on the coordinator's first paste, leaving them to work out the missing
+    option from the refusal text.
+  </p>
+  <p>
+    Two surfaces offered such a command, and both now share one composer
+    (<code>_completion_command</code>) so the options the verb requires cannot
+    drift between them. The promotion offer that a delivered run raises
+    (<code>_promotion_command</code>) appends an outcome whenever the composed
+    gate is not <code>passed</code>: the run's landing line, or the cause of the
+    verdict when the manifest states neither. The replay of a stored promotion
+    request (<code>failure_obligations</code>) states the request's recorded
+    reason, and replays a failing gate's recorded failure classification too,
+    because the verb refuses that gate without one just as it refuses a
+    non-passing gate without a summary.
+  </p>
+  <p id="delivered-work-lands-without-a-coordinator-s74-measure">
+    Measure: both arms ran in one <code>all_debug</code> job (1349816), each
+    extracted with <code>git archive</code> from the worktree's own object store
+    with <code>PYTHONPATH</code> set to that archive, so the module under test
+    is the arm's revision rather than the primary checkout's environment. The
+    population is the 167 test files that import
+    <code>reckon.crew.recovery_classification</code> and
+    <code>reckon.crew.promotion_requests</code>. The base arm at
+    <code>4e9b9bc17825926131baedab4faca791adbc0e20</code> reports
+    <code>19 failed, 1314 passed, 22 warnings, 10 errors in 285.17s (0:04:45)</code>;
+    the head arm at <code>9c2c23bea76af0cad38857f05991b2f132abb912</code>
+    reports
+    <code>19 failed, 1314 passed, 22 warnings, 10 errors in 273.99s (0:04:33)</code>,
+    each carrying its revision, its literal command and a closing
+    <code>EXIT=</code> line. The failing and erroring identifiers are the same
+   29 in both arms, so the head adds no failure. The node's own gate
+    (<code>tests/test_a_promotion_obligation_advises_a_runnable_command.py</code>)
+    ran at the head the arms measured and reports
+    <code>9 passed in 5.80s</code> with <code>EXIT=0</code>; the only changes
+    after the arms are the words of this record, which no test imports.
+  </p>
+  <p>
+    The four cases the plan requires are in
+    <code>tests/test_a_promotion_obligation_advises_a_runnable_command.py</code>,
+    each parsing the advised command with the verb's own argument parser and
+    invoking it through the CLI: the duty of each obligation kind a refused or
+    failed promotion produces (<code>promotion-failed</code>,
+    <code>review-ready</code>, <code>promotable-stale</code> and the duty kind a
+    finished run is held by) is runnable; the request-backed failure duty is
+    runnable before any normalising the view applies; and the promotion offer
+    composed for a delivered run with no passing arm is the <code>not-run</code>
+    case itself. A replayed failing gate carries its recorded classification and
+    a replayed passing gate carries neither that option nor an outcome. A
+    landing line longer than the row's whole reply still leaves the row its
+    guard while the command remains accepted. Every crew directory the fixture
+    resolves lives inside a temporary configuration home, so the operator's own
+    stores are never read or written.
+  </p>
+  <p>
+    Negative control: at the base revision the promotion-failed case fails. The
+    base source composes
+    <code>reckon crew complete --run r-promotion-advice --gate not-run --wait
+    --commit …</code>, and the verb refuses it with
+    <code>a non-passing gate requires --outcome</code>; the outcome-gate case
+    fails the same way. The control ran as the base revision's source against
+    the head test file, so the failure is the composer's, not the test's. At
+    the base revision <code>4e9b9bc17825926131baedab4faca791adbc0e20</code> it
+    reports <code>7 failed, 2 passed in 1.42s</code> with <code>EXIT=1</code>.
+  </p>
+  <p>
+    A note on the reply bound: an obligation row carries its advised command
+    against a bounded 400-byte reply, and the row's own reason is the field that
+    yields to it. An outcome taken whole from a long landing line made the
+    command alone exceed that allowance and emptied the row's reason, so the
+    advised outcome is shortened to what a row can carry while the manifest
+    keeps the whole statement; the guard the row exists to name then survives
+    beside the command.
+  </p>
+</section>

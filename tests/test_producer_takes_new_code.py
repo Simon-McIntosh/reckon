@@ -40,6 +40,7 @@ from click.testing import CliRunner
 from reckon import cli as cli_module
 from reckon import crew
 from reckon.crew import runs
+from tests.follower_reload_log import read_reload_log_until
 
 PROJECT = "proj"
 NODE = "node-1"
@@ -470,8 +471,11 @@ def test_a_producer_defers_a_reload_onto_unimportable_code_and_keeps_producing(
         module = package / "crew" / "recovery_watch.py"
         module.write_bytes(module.read_bytes() + CONFLICT_MARKER.encode())
 
-        deferred = _read_until(lines, DEFERRED_MARKER)
-        assert DEFERRED_MARKER in deferred
+        deferred = read_reload_log_until("proj", DEFERRED_MARKER, timeout=25.0)
+        assert "keeping the current image" in deferred, deferred
+        assert "re-executing from" not in deferred, (
+            "the log recorded a re-execution where the proof failed"
+        )
 
         # The current image is still delivering: a run it has not reported
         # before is rendered as a row.

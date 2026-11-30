@@ -148,9 +148,10 @@ def test_materialized_image_tracks_later_source_commit(source, monkeypatch):
     assert (third_root / "reckon" / "example.py").read_text() == "VALUE = 'third'\n"
 
 
-def test_unimportable_committed_module_defers_and_names_it(source, capsys):
+def test_unimportable_committed_module_defers_and_names_it(source):
     root, first, execs = source
-    reloader = follow._FollowerReloader("test-project", None)
+    notes: list[str] = []
+    reloader = follow._FollowerReloader("test-project", None, note=notes.append)
     assert reloader.code_stamp == first
     (root / "reckon" / "example.py").write_text("import absent_reload_dependency\n")
     _git(root, "add", "reckon/example.py")
@@ -158,15 +159,16 @@ def test_unimportable_committed_module_defers_and_names_it(source, capsys):
 
     reloader.poll({})
 
-    line = capsys.readouterr().out
+    line = "\n".join(notes)
     assert "does not import" in line
     assert "absent_reload_dependency" in line
     assert execs == []
 
 
-def test_archive_timeout_keeps_the_running_image(source, monkeypatch, capsys):
+def test_archive_timeout_keeps_the_running_image(source, monkeypatch):
     root, first, execs = source
-    reloader = follow._FollowerReloader("test-project", None)
+    notes: list[str] = []
+    reloader = follow._FollowerReloader("test-project", None, note=notes.append)
     assert reloader.code_stamp == first
     _commit(root, "second")
     run = subprocess.run
@@ -179,7 +181,7 @@ def test_archive_timeout_keeps_the_running_image(source, monkeypatch, capsys):
     monkeypatch.setattr(follow.checkout_trust.subprocess, "run", timed_archive)
     reloader.poll({})
 
-    line = capsys.readouterr().out
+    line = "\n".join(notes)
     assert "could not materialize HEAD" in line
     assert "timed out" in line
     assert execs == []

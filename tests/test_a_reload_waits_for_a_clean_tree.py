@@ -34,6 +34,7 @@ import pytest
 from reckon import cli as cli_module
 from reckon import crew
 from reckon.crew import runs
+from tests.follower_reload_log import read_reload_log_until
 
 PROJECT = "proj"
 NODE = "node-1"
@@ -305,6 +306,16 @@ def _read_until(
             return row
 
 
+def _drained(lines: queue.Queue) -> list[str]:
+    """Every row the pane has queued so far, without waiting for another."""
+    seen: list[str] = []
+    while True:
+        try:
+            seen.append(lines.get_nowait())
+        except queue.Empty:
+            return seen
+
+
 def _reloaded_within(process: subprocess.Popen, *, timeout: float) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -373,8 +384,14 @@ def test_a_module_that_raises_nameerror_at_import_defers_the_reload(
         broken.write_bytes(UNIMPORTABLE_BODY)
         _commit(root, "break a module the producer loads")
 
-        deferred = _read_until(lines, DEFERRED_MARKER, timeout=DEFER_WITHIN_SECONDS)
+        deferred = read_reload_log_until(
+            PROJECT, DEFERRED_MARKER, timeout=DEFER_WITHIN_SECONDS
+        )
         assert IMPORT_MARKER in deferred, deferred
+        # The deferral is a reload decision, so the pane's stream never carried
+        # it: the rows it holds are the run the session must act on.
+        pane_rows = _drained(lines)
+        assert all(DEFERRED_MARKER not in row for row in pane_rows), pane_rows
 
         assert RELOAD_LAUNCHER_MARKER not in _cmdline(process.pid), (
             "an image that does not import must not be reloaded onto"

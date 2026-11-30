@@ -17,6 +17,7 @@ from reckon.crew_dispatch_commands import (
     _accept_a_matching_project,
     _budget_check_report,
     _crew_modules,
+    _emit_held_result,
     _holds_stdout_for_one_document,
     _lane_paused_detail,
     _resolved_flight,
@@ -381,6 +382,24 @@ def _compose_run_review(pretty, run, **params):
     except CrewError as exc:
         refuse(str(exc))
         return
+    queued = report.get("queued")
+    if queued:
+        # A queued request is an acceptance, not a refusal: the lane stored the
+        # review and its pointer launches it later, so the answer names the
+        # queued run on the channel a held dispatch uses. Emitting the raw
+        # report would carry ``error: lane-paused`` and exit non-zero, which
+        # reads to a coordinator as a dispatch that wrote nothing while the
+        # queued pointer stands.
+        raise click.exceptions.Exit(
+            _emit_held_result(
+                queued,
+                reason=(queued or {}).get("reason") or report.get("reason"),
+                lane_gate=report.get("lane_gate"),
+                noun="run",
+                pretty=pretty,
+                report_run_id=str(report.get("run_id") or ""),
+            )
+        )
     _emit(report, pretty)
     if report.get("refused") or report.get("error"):
         raise click.exceptions.Exit(1)

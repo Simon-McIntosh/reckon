@@ -43,6 +43,39 @@ def reload_paths(service: str) -> tuple[Path, Path]:
     return root / f"{service}.json", root / f"{service}.request.json"
 
 
+def follower_reload_log_path(project: str) -> Path:
+    """Where a follower records its own reload decisions.
+
+    A follower's standard output is the stream its reader watches for delivered
+    rows, so a reload decision -- a deferral, a hold, a re-execution -- is not
+    drawn there. Each is appended to this file instead, one line apiece, beside
+    the rest of the crew's transient state where a reader can find it.
+    """
+    from reckon.crew import runs
+
+    readable = re.sub(r"[^A-Za-z0-9._-]", "-", project).strip("-") or "project"
+    return runs.crew_home() / "logs" / "follower-reload" / f"{readable}.log"
+
+
+def _reload_note_sink(project: str):
+    """A sink that appends one reload decision to the follower's log file."""
+    path = follower_reload_log_path(project)
+
+    def note(line: str) -> None:
+        from reckon.crew import runs
+
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "a", encoding="utf-8") as sink:
+                sink.write(f"{runs._utc_now()} {line}\n")
+        except OSError:
+            # A log that cannot be written must not take the follower down: the
+            # reload it describes still has to happen.
+            pass
+
+    return note
+
+
 def _reload_record(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text())
@@ -289,9 +322,9 @@ class _FollowerReloader:
         stream=None,
         deadline: float | None = None,
         owner: tuple[int, str] | None = None,
-        color: bool = False,
         label: str = "crew follow",
         seat: bool = False,
+        note=None,
     ) -> None:
         from reckon.crew import runs
         from reckon.crew_follow_commands import (
@@ -305,7 +338,6 @@ class _FollowerReloader:
         self.project = project
         self.registration = registration
         self.stream = stream
-        self.color = color
         # The command this reloader speaks for, so its deferral and failure
         # lines name the process a reader must cycle rather than always the
         # follower's.
@@ -314,6 +346,12 @@ class _FollowerReloader:
         # registration, so its replacement must be handed the seat descriptor
         # rather than the reader checkpoint.
         self.seat = seat
+        # Where every reload decision is written. The follower's standard
+        # output is the stream its reader watches for delivered rows, so the
+        # default sink appends to the follower's own log file rather than
+        # drawing a deferral or a re-execution beside the rows. A caller that
+        # wants them elsewhere -- a test capture -- passes its own sink.
+        self.note = _reload_note_sink(project) if note is None else note
         # The instant this arming ends, handed to the replacement only through
         # the environment ``os.execve`` passes: it never enters this image's
         # ``os.environ``, so no child started here inherits it.
@@ -411,16 +449,11 @@ class _FollowerReloader:
 
     def _echo_deferred_dirty(self, detail: str) -> None:
         """Say once that a moved code stamp is held back by an unclean tree."""
-        from reckon.crew_follow_commands import _dim_history_line, _echo_follow_line
-
-        line = (
+        self.note(
             f"reckon {self.label} deferred its reload: tracked files are "
             f"modified against HEAD ({detail}); keeping the current image, "
             "retrying when the tree is clean"
         )
-        if self.color:
-            line = _dim_history_line(line)
-        _echo_follow_line(line, stream=self.stream)
 
     def _record_reload_deferral(self, reason: str) -> None:
         """Keep a producer's reload refusal beside its live seat identity."""
@@ -492,8 +525,6 @@ class _FollowerReloader:
         again is a prune that is not a race, so the reload defers naming the
         vanished path rather than spending the cadence's budget on it.
         """
-        from reckon.crew_follow_commands import _echo_follow_line
-
         failure: OSError | RuntimeError | None = None
         for _ in range(2):
             try:
@@ -503,10 +534,9 @@ class _FollowerReloader:
             except (OSError, RuntimeError) as exc:
                 failure = exc
         self._record_reload_deferral(f"could not materialize HEAD ({failure})")
-        _echo_follow_line(
+        self.note(
             f"reckon {self.label} deferred its reload: could not "
-            f"materialize HEAD ({failure})",
-            stream=self.stream,
+            f"materialize HEAD ({failure})"
         )
         return None
 
@@ -519,7 +549,6 @@ class _FollowerReloader:
             _FOLLOWER_LIFETIME_ENV,
             FOLLOWER_RELOAD_PROBE_RETRY_CAP_SECONDS,
             FOLLOWER_RELOAD_PROOF_PENDING_SECONDS,
-            _dim_history_line,
             _echo_follow_line,
         )
 
@@ -637,26 +666,20 @@ class _FollowerReloader:
                 self._record_reload_deferral(reason)
                 if not self.timeout_deferral:
                     self.timeout_deferral = True
-                    line = (
+                    self.note(
                         f"reckon {self.label} deferred its reload: {reason}; "
                         "keeping the current image, probing again after "
                         f"{self.probe_retry_at - moment:g} s"
                     )
-                    if self.color:
-                        line = _dim_history_line(line)
-                    _echo_follow_line(line, stream=self.stream)
                 return
             self._clear_probe_retry(answered=True)
             self._record_reload_deferral(f"new image does not import ({reason})")
             self.deferred_stamp = current_stamp
-            line = (
+            self.note(
                 f"reckon {self.label} deferred its reload: the new image does not "
                 f"import ({reason}); keeping the current image, retrying when the "
                 "code changes"
             )
-            if self.color:
-                line = _dim_history_line(line)
-            _echo_follow_line(line, stream=self.stream)
             return
 
         # The probe answered, so the run of timeouts it owed a deferral line for
@@ -669,6 +692,13 @@ class _FollowerReloader:
         _export_launched_workers_for_reexec()
         if self.registration is not None:
             self.registration.prepare_reexec()
+        # The replacement is a reload decision like any other, so it is
+        # recorded where a reader looks rather than drawn on the stream the
+        # follower's rows travel on.
+        self.note(
+            f"reckon {self.label} re-executing from {self.code_stamp} "
+            f"onto {current_stamp}"
+        )
         # The replacement receives the same image identity and launcher as
         # every other crew process that changes code without changing pid.
         exec_environment = image_reexec_environment(
@@ -700,10 +730,7 @@ class _FollowerReloader:
             seat_fd = runs.prepare_watch_seat_reexec(self.project)
             if seat_fd is not None:
                 exec_environment[runs._WATCH_SEAT_ENV] = str(seat_fd)
-                _echo_follow_line(
-                    "reckon crew watch started its reload; awaiting replacement",
-                    stream=self.stream,
-                )
+                self.note("reckon crew watch started its reload; awaiting replacement")
         # A dispatch this process is between claiming and launching would lose
         # its thread to the replacement and leave its claim with no worker
         # behind it, so the replacement waits for it, bounded, before taking
@@ -734,11 +761,16 @@ class _FollowerReloader:
                 self.registration.cancel_reexec()
             self.failed = True
             command = shlex.join(["reckon", *sys.argv[1:]])
-            _echo_follow_line(
+            line = (
                 f"reckon {self.label} is stale and could not reload itself "
-                f"({exc}); cycle it with: {command}",
-                stream=self.stream,
+                f"({exc}); cycle it with: {command}"
             )
+            # A follower that could not reload onto the code is the one reload
+            # outcome the session must act on, so it reaches the stream as one
+            # line naming the action, and is also recorded beside the decisions
+            # a reader looks up only when something went wrong.
+            self.note(line)
+            _echo_follow_line(line, stream=self.stream)
         finally:
             if self.replacement_pin is not None:
                 os.close(self.replacement_pin)

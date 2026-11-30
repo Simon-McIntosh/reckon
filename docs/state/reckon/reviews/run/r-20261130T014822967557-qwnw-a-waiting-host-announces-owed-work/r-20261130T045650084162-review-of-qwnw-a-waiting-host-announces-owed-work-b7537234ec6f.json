@@ -1,0 +1,43 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T04:57:10Z",
+  "findings": [
+    {
+      "file": "reckon/crew/session_host.py",
+      "line": 1064,
+      "severity": "non-blocking",
+      "text": "_stored_review_rows composes its own per-session rows of stored plan reviews still owed an answer, duplicating the capability obligations.plan_review_unanswered_items_by_session (reckon/crew/obligations.py:5347) already owns; the repair now shares the lifecycle predicate through review_lifecycle.is_hot, so the landed/superseded defect is fixed, but a later change to the owner's notion of an owed review will not reach the host's announcement."
+    },
+    {
+      "file": "tests/test_a_waiting_host_announces_owed_work.py",
+      "line": 467,
+      "severity": "non-blocking",
+      "text": "test_a_refusal_the_primary_branch_has_taken_is_not_announced asserts only the absence of a row after patching obligations._refused_head_is_landed to answer True, with no second refusal that must still be announced; if the refused-landing source stopped running entirely the case would still pass, unlike its sibling guard cases which each carry a live positive control."
+    },
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s52.html",
+      "line": 48,
+      "severity": "non-blocking",
+      "text": "The fragment states that a landing which arrived while the host was down is announced once, but _landed_run_rows skips every row whose mtime is at or before the new host's watching horizon (reckon/crew/session_host.py:956), so such a landing is never announced; the claim describes a behaviour the code does not implement."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T045650084162-review-of-qwnw-a-waiting-host-announces-owed-work-b7537234ec6f",
+  "reviewed_base_sha": "41a1fd06a560f743ccf9c1179da9c19c84c1bd3c",
+  "reviewed_head_sha": "b7537234ec6fc25093699907a0878768208ce774",
+  "reviewed_run_id": "r-20261130T014822967557-qwnw-a-waiting-host-announces-owed-work",
+  "scores": {
+    "durability": 16,
+    "evidence": 18,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T05:18:03.509340+00:00",
+  "total": 94
+}

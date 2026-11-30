@@ -1,0 +1,114 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 1,
+  "added_failure_ids": [
+    "tests/test_one_station_per_node_runs_the_tick.py::test_one_station_keeps_every_session_transition_once_across_restart"
+  ],
+  "added_failures_note": "set difference of the reviewed run's own arms: arm-baseline-eecc2136cc772fa1af451f3e4fb1e18b8c5ff1e3.log lists 29 FAILED/ERROR ids and arm-after-2932151253.log lists 30; the single head-only id is attributed by attribute-baseline-eecc2136cc772fa1af451f3e4fb1e18b8c5ff1e3.log, which fails the same id at the base revision (1 failed in 13.49s), and by five serial reruns that pass at both revisions.",
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/station.py:1479 (_due_scratch_floor_events folds the sweep into the per-project station pass and publishes with audience \"*\")",
+    "reckon/crew/station.py:1302 (scratch_headroom_watch.sweep)",
+    "reckon/crew/dispatch_plan.py:632 (require_worker_scratch_headroom on every dispatch verdict)",
+    "reckon/crew/dispatch_sessions.py:1382 (resume launch plan calls require_worker_scratch_headroom)",
+    "reckon/crew/ticker.py:1726 (stream_carries carries the scratch-floor states)",
+    "reckon/crew/ticker.py:3613 (_render_line routes them to _scratch_floor_line)",
+    "reckon/crew/dispatch_launch.py:1041 (require_worker_scratch_headroom reads the one shared worker_scratch_headroom)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T02:31:40Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-11-30T02:55:18.255903+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261123T052747748639-qwnw-s43-the-floor-is-announced-before-it-refuses",
+      "section": "\u00a743"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-11-30T02:55:18.255903+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261123T052747748639-qwnw-s43-the-floor-is-announced-before-it-refuses",
+      "section": "\u00a743"
+    },
+    "2": {
+      "kind": "deferred",
+      "recorded_at": "2026-11-30T02:55:18.255903+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261123T052747748639-qwnw-s43-the-floor-is-announced-before-it-refuses",
+      "section": "\u00a743"
+    },
+    "3": {
+      "kind": "deferred",
+      "recorded_at": "2026-11-30T02:55:18.255903+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261123T052747748639-qwnw-s43-the-floor-is-announced-before-it-refuses",
+      "section": "\u00a743"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/ticker.py",
+      "line": "2693",
+      "severity": "non-blocking",
+      "text": "non-blocking: only to_state in LIFT_STATES reaches _feed_lift, where the exclusive lift_id claim is taken at ticker.py:2782, and the scratch-floor states are not in LIFT_STATES (ticker.py:291), so the cross-project dedup that scratch_headroom_watch.py:191 documents does not happen and a pane following several projects draws the same row once per project."
+    },
+    {
+      "file": "tests/test_the_scratch_floor_is_announced_with_its_owners.py",
+      "line": "386",
+      "severity": "non-blocking",
+      "text": "non-blocking: the assertion compares drawn[0][\"lift_id\"] against the payload the test itself wrote into the store, so it moves with its own input and cannot fail on a pane that drops or repeats the row."
+    },
+    {
+      "file": "reckon/crew/scratch_headroom_watch.py",
+      "line": "220",
+      "severity": "non-blocking",
+      "text": "non-blocking: _append_rows is a third copy of the helper that reckon/crew/lift_watch.py:236 and reckon/crew/gate_watch.py:236 already each define, rather than a shared owner for appending watch rows."
+    },
+    {
+      "file": "tests/test_the_scratch_floor_is_announced_with_its_owners.py",
+      "line": "322",
+      "severity": "non-blocking",
+      "text": "non-blocking: the recovery case asserts the event Station.tick returns, not what a pane's row policy prints, so the follower-side path for a scratch-floor row is exercised for the crossed state only."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 7 production call site(s)",
+    "diff": "read all six commits from eecc2136cc77 to a5e5760ded; the three gained since the prior review (29321512532b, efd14b9a724d, a5e5760ded) drop the duplicated _gib in favour of reckon/crew/summary.py's, import the state words and the clause composer from the watch module that publishes them, widen both arms to the 236-file importer population, and quote each arm's own summary line in the fragment.",
+    "done_when": "the done_when asks for base and head arms over the node test and every tests/ file importing the changed modules, on all_debug, with no head-only failure id; the recorded arms run 236 test files in one identical command submitted with sbatch --partition=all_debug (arms_capture.sh), each log naming its revision on line 2 and its summary and EXIT=1; exactly one id appears at head that the base arm does not show and it is attributed.",
+    "goal": "the goal is that every session sees one row when free space falls below twice the floor; reckon/crew/scratch_headroom_watch.py:68-106 folds one crossed row and one recovery row naming the free bytes and the three largest owners, and reckon/crew/station.py:1479 publishes it into every project's pane; a session whose pane follows several projects draws one identical row per project, because the row's lift_id is never claimed outside the lift states.",
+    "manifest": "read; it states status complete, records baseline_suite and after_suite as JSON with 29 and 30 failing-or-erroring ids, names the negative_control.log whose crossing test fails with the fold disabled (1 failed, 4 passed, EXIT=1), and records the serial reruns that attribute the one head-only id.",
+    "write_paths": "every path in the diff is inside the dispatch's declared list except reckon/crew/dispatch_launch.py, which the plan section 43 write-paths sentence names and the dispatch's declared list omitted; the helper the change adds there is the shared floor measure the section asked for."
+  },
+  "justifications": {
+    "durability": "tests/test_the_scratch_floor_is_announced_with_its_owners.py:295-300 reddens when the fold stops drawing (negative_control.log: 1 failed, 4 passed), but :386 compares the pane's lift_id to the payload the test itself wrote, and no test drives a scratch-floor row through the pane's row policy for more than one project.",
+    "evidence": "the base and head arms in arm-baseline-eecc2136cc77.log and arm-after-2932151253.log run the 236-file importer population on all_debug and report 26 failed/2144 passed and 27 failed/2145 passed with one head-only id, which attribute-baseline-eecc2136cc77.log reproduces at the base revision.",
+    "fit": "the new module follows reckon/crew/lift_watch.py's row-builder and injected-append idiom and its docstrings name the mechanism, with no plan or ticket label in any added name or comment.",
+    "goal_fidelity": "reckon/crew/scratch_headroom_watch.py:180-217 composes the crossed row with the free bytes, floor and three largest owners, and station.py:1479 publishes it, but the same row is written into every project's stream and a pane that follows N projects draws N rows because ticker.py:2693 sends only LIFT_STATES through the claim path.",
+    "reuse": "reckon/crew/scratch_headroom_watch.py:164-169 now reads summary._gib and :203 uses lift_watch._transition_row, but :220 re-adds the _append_rows helper that reckon/crew/lift_watch.py:236 and reckon/crew/gate_watch.py:236 already each define.",
+    "scope_discipline": "the diff touches reckon/crew/station.py, reckon/crew/ticker.py, reckon/crew/scratch_headroom_watch.py, the test file and the fragment, plus reckon/crew/dispatch_launch.py, which the plan's own write-paths sentence names and the dispatch's declared list omitted."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal is that every session sees one row when free space falls below twice the floor; reckon/crew/scratch_headroom_watch.py:68-106 folds one crossed row and one recovery row naming the free bytes and the three largest owners, and reckon/crew/station.py:1479 publishes it into every project's pane; a session whose pane follows several projects draws one identical row per project, because the row's lift_id is never claimed outside the lift states.\nVERDICT done_when: the done_when asks for base and head arms over the node test and every tests/ file importing the changed modules, on all_debug, with no head-only failure id; the recorded arms run 236 test files in one identical command submitted with sbatch --partition=all_debug (arms_capture.sh), each log naming its revision on line 2 and its summary and EXIT=1; exactly one id appears at head that the base arm does not show and it is attributed.\nVERDICT write_paths: every path in the diff is inside the dispatch's declared list except reckon/crew/dispatch_launch.py, which the plan section 43 write-paths sentence names and the dispatch's declared list omitted; the helper the change adds there is the shared floor measure the section asked for.\nVERDICT manifest: read; it states status complete, records baseline_suite and after_suite as JSON with 29 and 30 failing-or-erroring ids, names the negative_control.log whose crossing test fails with the fold disabled (1 failed, 4 passed, EXIT=1), and records the serial reruns that attribute the one head-only id.\nVERDICT diff: read all six commits from eecc2136cc77 to a5e5760ded; the three gained since the prior review (29321512532b, efd14b9a724d, a5e5760ded) drop the duplicated _gib in favour of reckon/crew/summary.py's, import the state words and the clause composer from the watch module that publishes them, widen both arms to the 236-file importer population, and quote each arm's own summary line in the fragment.\nCALL_SITES: reckon/crew/station.py:1479 (_due_scratch_floor_events folds the sweep into the per-project station pass and publishes with audience \"*\"), reckon/crew/station.py:1302 (scratch_headroom_watch.sweep), reckon/crew/dispatch_plan.py:632 (require_worker_scratch_headroom on every dispatch verdict), reckon/crew/dispatch_sessions.py:1382 (resume launch plan calls require_worker_scratch_headroom), reckon/crew/ticker.py:1726 (stream_carries carries the scratch-floor states), reckon/crew/ticker.py:3613 (_render_line routes them to _scratch_floor_line), reckon/crew/dispatch_launch.py:1041 (require_worker_scratch_headroom reads the one shared worker_scratch_headroom)\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/scratch_headroom_watch.py:180-217 composes the crossed row with the free bytes, floor and three largest owners, and station.py:1479 publishes it, but the same row is written into every project's stream and a pane that follows N projects draws N rows because ticker.py:2693 sends only LIFT_STATES through the claim path.\nSCORE evidence: 17\nJUSTIFICATION evidence: the base and head arms in arm-baseline-eecc2136cc77.log and arm-after-2932151253.log run the 236-file importer population on all_debug and report 26 failed/2144 passed and 27 failed/2145 passed with one head-only id, which attribute-baseline-eecc2136cc77.log reproduces at the base revision.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the diff touches reckon/crew/station.py, reckon/crew/ticker.py, reckon/crew/scratch_headroom_watch.py, the test file and the fragment, plus reckon/crew/dispatch_launch.py, which the plan's own write-paths sentence names and the dispatch's declared list omitted.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_the_scratch_floor_is_announced_with_its_owners.py:295-300 reddens when the fold stops drawing (negative_control.log: 1 failed, 4 passed), but :386 compares the pane's lift_id to the payload the test itself wrote, and no test drives a scratch-floor row through the pane's row policy for more than one project.\nSCORE fit: 18\nJUSTIFICATION fit: the new module follows reckon/crew/lift_watch.py's row-builder and injected-append idiom and its docstrings name the mechanism, with no plan or ticket label in any added name or comment.\nSCORE reuse: 15\nJUSTIFICATION reuse: reckon/crew/scratch_headroom_watch.py:164-169 now reads summary._gib and :203 uses lift_watch._transition_row, but :220 re-adds the _append_rows helper that reckon/crew/lift_watch.py:236 and reckon/crew/gate_watch.py:236 already each define.\nFINDING reckon/crew/ticker.py:2693 non-blocking: only to_state in LIFT_STATES reaches _feed_lift, where the exclusive lift_id claim is taken at ticker.py:2782, and the scratch-floor states are not in LIFT_STATES (ticker.py:291), so the cross-project dedup that scratch_headroom_watch.py:191 documents does not happen and a pane following several projects draws the same row once per project.\nFINDING tests/test_the_scratch_floor_is_announced_with_its_owners.py:386 non-blocking: the assertion compares drawn[0][\"lift_id\"] against the payload the test itself wrote into the store, so it moves with its own input and cannot fail on a pane that drops or repeats the row.\nFINDING reckon/crew/scratch_headroom_watch.py:220 non-blocking: _append_rows is a third copy of the helper that reckon/crew/lift_watch.py:236 and reckon/crew/gate_watch.py:236 already each define, rather than a shared owner for appending watch rows.\nFINDING tests/test_the_scratch_floor_is_announced_with_its_owners.py:322 non-blocking: the recovery case asserts the event Station.tick returns, not what a pane's row policy prints, so the follower-side path for a scratch-floor row is exercised for the crossed state only.",
+  "review_node": "review-of-qwnw-s43-the-floor-is-announced-before-it-refuses-a5e5760dedee",
+  "review_run_id": "r-20261130T023038563975-review-of-qwnw-s43-the-floor-is-announced-before-it-refuses-a5e5760dedee",
+  "reviewed_base_sha": "eecc2136cc772fa1af451f3e4fb1e18b8c5ff1e3",
+  "reviewed_head_sha": "a5e5760dedeed80ef2e078e0baf1217092b4d3ab",
+  "reviewed_run_id": "r-20261123T052747748639-qwnw-s43-the-floor-is-announced-before-it-refuses",
+  "reviewer": "deepseek-v4.1-flash",
+  "scores": {
+    "durability": 15,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 16,
+    "reuse": 15,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T02:43:20.076181+00:00",
+  "total": 98
+}

@@ -1,0 +1,67 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s70-c53943da1d53",
+      "recorded_at": "2026-11-30T08:37:39.583987+00:00"
+    }
+  },
+  "dispatched_at": "2026-11-30T07:15:26Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "an evidence figure tooling observation; the change itself is measured over the 410-file AST importer population with no added failure",
+      "recorded_at": "2026-11-30T08:21:32.084989+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "an evidence figure tooling observation; the change itself is measured over the 410-file AST importer population with no added failure",
+      "recorded_at": "2026-11-30T08:21:35.135453+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population.py",
+      "line": 71,
+      "severity": "non-blocking",
+      "text": "dynamic_strings looks only for an exact quoted module name, so a test naming a changed module by a dotted prefix in a string is dropped from the population: tests/test_ranking_the_queue_classifies_no_run.py:87 patches \"reckon.crew.plan_review._plan_inventory_item\" and is absent from both committed lists. The repository's own importer_population at reckon/crew/landing_measure.py:652 reports 406 files at head and 405 at base against the committed 405 and 404 (reproduced at both revisions, one shared omission), so the fragment's claim of every test file whose imports reach a changed module is one file short and the check cannot detect it because both sides come from the same scanner. The omission does not move the failure delta: the file passes at head (3 passed, EXIT=0)."
+    },
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py",
+      "line": 52,
+      "severity": "non-blocking",
+      "text": "load_guard is a verbatim copy of the helper at docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:40 (same body, same docstring, same default), so the wrap of the shared save gate is right but the loader itself is now a second copy with no owner."
+    }
+  ],
+  "justifications": {
+    "durability": "gate_population.py:71 dynamic_strings requires an exact quoted module name, so the check reddens on a fragment size edit (reproduced: exits 1 at 388 vs 405) but cannot see its own scanner's under-inclusion, and no test runs it \u2014 it fires only when a reader runs the script or regenerates the figure.",
+    "evidence": "gate_population.py:150-160 makes the fragment's stated 405/404 a check input, but the repository's own reckon/crew/landing_measure.py:652 importer_population returns 406 at head and 405 at base on the same trees, so the stated population is one file short of the instrument the repository already trusts.",
+    "fit": "gate_population_by_repository.py:100-103 follows the neighbouring figure's idiom line for line \u2014 load_guard(), DATA_LINES[:] = ..., DATA_MARKERS[:] = [], gate._check(fig, ax) \u2014 and the added names carry no plan label, ticket reference or version suffix.",
+    "goal_fidelity": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py:130 replaces the figure's own _check_labels copy with gate._check, which is exactly what the prior round's second finding asked for.",
+    "reuse": "gate_population.py:71-100 re-implements the import-reach scan that reckon/crew/landing_measure.py:652 already owns, and gate_population_by_revision.py:52 copies load_guard from docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:40 rather than extending either owner.",
+    "scope_discipline": "git diff --name-only c798490f5d..c53943da1d lists only the s70 evidence fragment and three files in the s70 figure directory, both declared write paths, with nothing outside them."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T071449159209-review-of-delivered-work-lands-without-a-coordinator-s70-c53943da1d53",
+  "review_text": "VERDICT goal: the reviewed increment answers the prior round's two findings \u2014 commit the population guard and share the save gate; docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population.py is that committed guard and gate_population_by_revision.py:130 now loads the shared save gate, while the node's behavioural goal (a held plan's reason surviving an unweighed pass) landed and was reviewed at earlier heads.\nVERDICT done_when: the done_when names tests/test_a_held_plans_reason_survives_an_unweighed_pass.py; the reviewed run's suite-base.log reports 3 failed, 1 passed, EXIT=1 at ca7d6b19 and suite-head.log reports 4 passed, EXIT=0 at e096a55e59, both recorded not claimed.\nVERDICT write_paths: the two commits touch four paths and all four are inside the declared scope \u2014 the s70 evidence fragment and three files under docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/.\nVERDICT manifest: read; its checkpoint names e096a55e59 as the round that answered the findings, its artifacts quote the gate arms with revisions and EXIT lines, and its reuse_control_note records both controls \u2014 I reproduced both.\nVERDICT diff: read both commits against c798490f5dc09b2e393d3dce956a20156c3c00ed; e096a55e59 adds a 174-line check and rewrites the drawing to read its head count from that check's scan and to load the shared save gate, and c53943da1d rewrites the fragment's population paragraph.\nCALL_SITES: none",
+  "reviewed_base_sha": "c798490f5dc09b2e393d3dce956a20156c3c00ed",
+  "reviewed_head_sha": "c53943da1d53bb6db3d28269396994c4ff8d7013",
+  "reviewed_run_id": "r-20261130T015601978667-delivered-work-lands-without-a-coordinator-s70",
+  "revision_note": "The reviewed increment is c798490f5dc09b2e393d3dce956a20156c3c00ed..c53943da1d53bb6db3d28269396994c4ff8d7013, the commits this run gained since its last review; earlier commits were covered by the records filed at 36069355527b, 601ab1d3da and c798490f5d.",
+  "scores": {
+    "durability": 14,
+    "evidence": 15,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T07:29:02.241238+00:00",
+  "total": 90
+}

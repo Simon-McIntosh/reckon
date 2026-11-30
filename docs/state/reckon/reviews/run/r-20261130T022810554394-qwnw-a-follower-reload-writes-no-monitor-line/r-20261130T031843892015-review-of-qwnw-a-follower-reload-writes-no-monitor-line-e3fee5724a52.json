@@ -1,0 +1,67 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew_follow_commands.py:3335",
+    "reckon/crew_follow_commands.py:4069"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T03:29:30Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "qwnw-a-follower-reload-writes-no-monitor-line",
+      "recorded_at": "2026-11-30T04:17:28.296058+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "tests/test_a_reload_tree_in_use_on_any_host_is_not_pruned.py",
+      "line": 238,
+      "severity": "blocking",
+      "text": "The final commit e3fee5724a repairs this file and tests/test_reload_tree_housekeeping_stays_off_the_stream.py to read the recorded notes, but no recorded arm covers either file after it: the only run over them is logs/affected-head.log at 04:06, which predates the repair and shows both failing, and the manifest's retry_failures does not mention them, so the landed tree carries two changed tests with no evidence that they pass."
+    },
+    {
+      "file": "tests/test_follower_reload_is_safe.py",
+      "line": 277,
+      "severity": "non-blocking",
+      "text": "assert deferred.startswith(DEFERRED_MARKER) or DEFERRED_MARKER in deferred is satisfied by construction because _read_reload_log_until returns only when the marker is present, so the line states the helper's own contract and can never fail; the startswith half also cannot hold now that every log line carries a UTC stamp prefix."
+    },
+    {
+      "file": "tests/test_follower_reload_is_safe.py",
+      "line": 121,
+      "severity": "non-blocking",
+      "text": "_read_reload_log_until is added three times, here and at tests/test_producer_takes_new_code.py:383 and tests/test_a_reload_waits_for_a_clean_tree.py:318, the first two byte-identical; a shared helper would keep one copy of the polling contract."
+    },
+    {
+      "file": "reckon/crew/follower_reload.py",
+      "line": 342,
+      "severity": "non-blocking",
+      "text": "self.color is still stored but nothing reads it after the dimmed history line was removed, leaving dead state on the reloader that a later reader will take as meaningful."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read the three commits d71ad66a..e3fee5724a: 69419a0e9f routes reload decisions to the log sink, 6fee9583ac reorders the reload-noise test, e3fee5724a repairs two reload-tree tests to read the recorded notes instead of capsys.",
+    "done_when": "the recorded gate (manifest tests line, baseline_suite and after_suite) runs only tests/test_a_session_monitor_carries_no_reload_noise.py, tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py; the done_when also names tests/test_a_reload_lets_derivations_land.py, tests/test_a_session_host_reloads_onto_current_code.py and every tests/ file importing the changed module, and those are not in either arm.",
+    "goal": "read the node's done_when and the landed code: reckon/crew/follower_reload.py:45-83 adds follower_reload_log_path and a file-backed note sink, and every deferral, dirty-tree hold and re-execution note at follower_reload.py:454, 539, 671, 686 and 768 now goes to that sink rather than to the follower's stream, while the could-not-reload line at follower_reload.py:773-776 still reaches the stream.",
+    "manifest": "read the reviewed run's manifest.md: it records status complete, three commit shas, the three-file gate, base arm 60 passed and after arm 61 passed, the negative-control log, and a retry_failures list; it does not mention the two head failures its own wider run (logs/affected-head.log) recorded in files it edited.",
+    "write_paths": "the diff touches reckon/crew/follower_reload.py plus nine test files; only tests/test_a_session_monitor_carries_no_reload_noise.py is among the declared test paths, and the eight other test files were edited because their assertions encoded the old stream behaviour."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T031843892015-review-of-qwnw-a-follower-reload-writes-no-monitor-line-e3fee5724a52",
+  "reviewed_base_sha": "d71ad66a5dc23542fc50be8d812346a8a803baf5",
+  "reviewed_head_sha": "e3fee5724a52e594fe7558cdbc1c712cdc50a153",
+  "reviewed_run_id": "r-20261130T022810554394-qwnw-a-follower-reload-writes-no-monitor-line",
+  "scores": {
+    "durability": 16,
+    "evidence": 9,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 16,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T03:38:02.848175+00:00",
+  "total": 90
+}
