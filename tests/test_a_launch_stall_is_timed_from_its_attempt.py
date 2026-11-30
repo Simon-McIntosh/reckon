@@ -48,6 +48,8 @@ UNATTEMPTED = "r-launch-unattempted"
 RESUMED = "r-launch-resumed"
 
 SEVEN_DAYS = 7 * 24 * 3600
+#: Eleven minutes: the admissible age a pass records for a waiting request.
+WAITED_SECONDS = 11 * 60
 #: The working run launched ten minutes ago; the stuck one thirty.
 WORKING_ATTEMPT_SECONDS = 10 * 60
 STUCK_ATTEMPT_SECONDS = 30 * 60
@@ -124,8 +126,8 @@ def _pointer(
     return record
 
 
-def _write_stall_log(*run_ids: str) -> None:
-    """One admission pass's record: a stall for each named request, seven days old."""
+def _write_stall_log(*run_ids: str, age_seconds: int = SEVEN_DAYS) -> None:
+    """One admission pass's record: a stall for each named request."""
     path = runs.crew_home() / queue_admission.ADMISSION_VERDICT_LOG
     path.parent.mkdir(parents=True, exist_ok=True)
     row = {
@@ -136,7 +138,7 @@ def _write_stall_log(*run_ids: str) -> None:
                 "verdict": queue_admission.STALL_VERDICT,
                 "stage": "launch",
                 "stage_seconds": 12.5,
-                "age_seconds": float(SEVEN_DAYS),
+                "age_seconds": float(age_seconds),
             }
             for run_id in run_ids
         ],
@@ -244,6 +246,31 @@ def test_a_resumed_run_is_timed_from_the_attempt_it_is_on() -> None:
     item = duties[0]
     assert item["kind"] == obligations.STALLED_RUN_DUTY_KIND, item
     assert abs(item["age_seconds"] - STUCK_AGE_SECONDS) <= 5, item
+
+
+def test_a_prepared_request_keeps_the_pass_admissible_age() -> None:
+    """A queued request's own attempt record is preparation, not a launch.
+
+    Dispatch preparation writes the attempt record into the run directory
+    before the request has been launched, so its stamp is the moment the
+    request was stored. Reading it as a launch clock would replace the pass's
+    admissible age with the seconds since the request was queued.
+    """
+    _pointer(UNATTEMPTED)
+    (runs.run_dir(UNATTEMPTED) / recovery.ATTEMPT_RECORD_NAME).write_text(
+        json.dumps({"attempt_started_at": datetime.now(UTC).isoformat()}),
+        encoding="utf-8",
+    )
+    # The pass recorded the wait it actually measured, eleven minutes.
+    _write_stall_log(UNATTEMPTED, age_seconds=WAITED_SECONDS)
+
+    duties = _duties_for(UNATTEMPTED)
+
+    assert len(duties) == 1, duties
+    item = duties[0]
+    assert item["kind"] == obligations.STALLED_RUN_DUTY_KIND, item
+    assert item["age_seconds"] >= WAITED_SECONDS, item
+    assert item["age_seconds"] != 0, item
 
 
 def test_the_three_requests_read_differently_from_one_view() -> None:
