@@ -286,6 +286,15 @@ LIMIT_RESET = "limit-reset"
 LIFT_STATES = frozenset({LIFT_GRANTED, LIFT_IN_FORCE, LIFT_ENDED, LIMIT_RESET})
 LIFT_STAGE = "lift"
 LIMIT_STAGE = "limit"
+
+# The two words a scratch-floor broadcast carries. A row about free space on
+# the fleet node is not a state change of any run, so it names its own family
+# the way a lift does. Spelled here rather than read from the watch module,
+# which imports the recovery watch this renderer is imported by.
+SCRATCH_FLOOR_CROSSED = "scratch-floor-crossed"
+SCRATCH_FLOOR_RECOVERED = "scratch-floor-recovered"
+SCRATCH_STATES = frozenset({SCRATCH_FLOOR_CROSSED, SCRATCH_FLOOR_RECOVERED})
+SCRATCH_STAGE = "scratch"
 SUBMISSION_STAGE = "submitted"
 
 # The words a coordinator's own gate run occupies. Spelled here for the reason
@@ -447,6 +456,8 @@ PANE_STATES = {
             "lift-granted",
             "lift-in-force",
             "limit-reset",
+            "scratch-floor-crossed",
+            "scratch-floor-recovered",
             # A coordinator's own gate run occupies the session the same way a
             # lift does: the coordinator is present and working, and the row's
             # detail carries what the gate is and how it ended.
@@ -1710,7 +1721,7 @@ def stream_carries(event: Mapping[str, Any]) -> bool:
         # the rule cannot silence a delivery it did not itself complete.
         return False
     to_state = str(event.get("to_state") or "")
-    if to_state == LIMIT_RESET or to_state in LIFT_STATES:
+    if to_state == LIMIT_RESET or to_state in LIFT_STATES or to_state in SCRATCH_STATES:
         return True
     if to_state in GATE_STATES:
         # A coordinator's own gate run starting or ending. The session has no
@@ -3594,6 +3605,11 @@ class Ticker:
         # as the fresh grant having landed.
         if raw_to_state in LIFT_STATES and event.get("lift_replaces"):
             return self._lift_line(event)
+        # A scratch-floor broadcast is drawn as its own clause rather than as a
+        # transition between run states: it names free space and the owners of
+        # what is left, which no pane word carries.
+        if raw_to_state in SCRATCH_STATES:
+            return self._scratch_floor_line(event)
         # The compatibility lifecycle state may group several stops as blocked.
         # The row spells the cause-specific type when the producer supplied one.
         to_state = _pane_word(event) or _display_state(raw_to_state)
@@ -3889,6 +3905,22 @@ class Ticker:
             handle=run_id,
             hue_key=str(event.get("node") or run_id),
             clause=submission_clause(event),
+        )
+
+    def _scratch_floor_line(self, event: Mapping[str, Any]) -> str:
+        """One scratch-floor broadcast as a clause naming free space and owners.
+
+        The row is about the node's disk rather than about a run, so it carries
+        no transition: its stage names the family, its job cell names the node,
+        and the producer's clause takes the room a transition would. It is cut
+        to the pane like every other cell, so a long owner list never wraps.
+        """
+        return self._clause_line(
+            event,
+            stage=SCRATCH_STAGE,
+            handle=str(event.get("node") or SCRATCH_STAGE),
+            hue_key=str(event.get("node") or SCRATCH_STAGE),
+            clause=str(event.get("detail") or ""),
         )
 
     def _lift_line(self, event: Mapping[str, Any]) -> str:

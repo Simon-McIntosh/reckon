@@ -1008,23 +1008,44 @@ def reclaimable_scratch_by_owner(
     return owners
 
 
-def require_worker_scratch_headroom(config: Mapping[str, Any]) -> dict[str, int]:
-    """Check the filesystem that will hold run scratch before worktree creation."""
-    root = worker_scratch_root()
-    probe = root
+def worker_scratch_headroom(
+    config: Mapping[str, Any] | None = None,
+    *,
+    root: Path | None = None,
+    statvfs: Callable[[Path], Any] | None = None,
+) -> dict[str, int]:
+    """The scratch filesystem's free bytes and the floor a dispatch refuses on.
+
+    One measure serves two callers: the refusal this module raises and the
+    fleet-wide announcement the station draws *before* free space reaches the
+    floor. Both must read the same figure, so the floor is computed here once
+    rather than restated by whoever watches the disk.
+    """
+    probe = worker_scratch_root() if root is None else Path(root)
     while not probe.exists() and probe != probe.parent:
         probe = probe.parent
-    stat = os.statvfs(probe)
+    stat = (statvfs or os.statvfs)(probe)
     free = stat.f_bavail * stat.f_frsize
     total = stat.f_blocks * stat.f_frsize
-    worktree = config.get("worktree") or {}
+    worktree = (config or {}).get("worktree") or {}
     floor = max(
         int(worktree.get("scratch_min_free_bytes", 5 * 1024**3)),
         total * int(worktree.get("scratch_min_free_pct", 10)) // 100,
     )
-    if free < floor:
-        raise TmpHeadroomError(free, floor, reclaimable_scratch_by_owner(root))
     return {"free_bytes": free, "floor_bytes": floor}
+
+
+def require_worker_scratch_headroom(config: Mapping[str, Any]) -> dict[str, int]:
+    """Check the filesystem that will hold run scratch before worktree creation."""
+    root = worker_scratch_root()
+    reading = worker_scratch_headroom(config, root=root)
+    if reading["free_bytes"] < reading["floor_bytes"]:
+        raise TmpHeadroomError(
+            reading["free_bytes"],
+            reading["floor_bytes"],
+            reclaimable_scratch_by_owner(root),
+        )
+    return reading
 
 
 def worker_scratch_root() -> Path:

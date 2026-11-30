@@ -910,6 +910,10 @@ def station_lease(root: Path) -> HostLease:
 #: The station value under which each project's announced reset ids are kept.
 _ANNOUNCED_RESETS_KEY = "announced-resets"
 
+#: The station value under which each project's last scratch-floor side is kept,
+#: so a fleet that sits below twice the floor is announced once per crossing.
+_SCRATCH_FLOOR_SIDE_KEY = "scratch-floor-side"
+
 #: The station value holding when the follower registries were last pruned.
 _FOLLOWER_PRUNE_KEY = "followers-pruned-at"
 
@@ -1276,6 +1280,41 @@ class Station:
             f"{_ANNOUNCED_RESETS_KEY}:{project}", json.dumps(sorted(announced))
         )
 
+    def _due_scratch_floor_events(
+        self, project: str, moment: datetime
+    ) -> tuple[list[dict[str, Any]], str]:
+        """The scratch-floor crossing now due, as one fleet-wide station event.
+
+        Every session's dispatches stop when the scratch filesystem reaches its
+        floor, and until now nothing told a coordinator that the space was
+        shrinking: the refusal named the owners only after the fleet had already
+        stalled. The station folds the same reading the refusal raises on, at
+        twice the floor, and publishes one row when the space crosses downward
+        and one when it recovers. The side it last announced is kept in the
+        station store, so a fleet sitting below the threshold speaks once rather
+        than on every tick.
+        """
+        from reckon.crew import scratch_headroom_watch
+
+        seen = self.store.station_value(f"{_SCRATCH_FLOOR_SIDE_KEY}:{project}") or None
+        rows: list[dict[str, Any]] = []
+        try:
+            side = scratch_headroom_watch.sweep(
+                project,
+                seen=seen,
+                append=lambda _path, new: rows.extend(dict(row) for row in new),
+            )
+        except Exception as error:  # noqa: BLE001 - one bad read costs one row
+            print(f"station-scratch-floor-failure: {project}: {error}", flush=True)
+            return [], seen or ""
+        for row in rows:
+            row["audience"] = "*"
+            row["duty"] = ticker.transition_class(None, str(row.get("to_state") or ""))
+        return rows, side
+
+    def _remember_scratch_floor_side(self, project: str, side: str) -> None:
+        self.store.set_station_value(f"{_SCRATCH_FLOOR_SIDE_KEY}:{project}", side)
+
     def _prune_released_followers(self, moment: datetime) -> list[dict[str, Any]]:
         """Remove each project's registrations for sessions that ended long ago.
 
@@ -1437,9 +1476,13 @@ class Station:
                     events.append(event)
                 resets, announced = self._due_reset_events(project, moment)
                 events.extend(resets)
+                floor_rows, floor_side = self._due_scratch_floor_events(project, moment)
+                events.extend(floor_rows)
                 self.store.record_tick(project, events, next_known, at=moment)
                 if resets:
                     self._remember_announced_resets(project, announced)
+                if floor_side:
+                    self._remember_scratch_floor_side(project, floor_side)
                 published.extend(events)
                 # The reading a pane's settle is judged by, written on every tick
                 # rather than on change: a pane settles on emptiness, and a quiet
