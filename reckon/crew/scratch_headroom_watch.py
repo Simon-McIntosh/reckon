@@ -22,6 +22,7 @@ above it says nothing, because there is no crossing to announce.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -86,6 +87,12 @@ def sweep(
     or root leaves the defaults in place and costs the row nothing beyond the
     clause naming fewer owners, because this is an announcement and must never
     turn a station tick into a traceback.
+
+    ``now`` is the moment the pass runs. Every project's pass in one station
+    tick shares it, and it is part of the row's identity: a pane that follows
+    several projects reads one row per project for the same crossing, and the
+    shared moment is what makes those rows one crossing rather than three. A
+    later crossing carries a later moment, so it draws again.
     """
     reading = _headroom(project, config, root=root, statvfs=statvfs)
     free = reading["free_bytes"]
@@ -96,10 +103,15 @@ def sweep(
     if state == previous:
         return state
     owners = _largest_owners(root)
+    crossing = _crossing_key(threshold, now)
     if state == BELOW:
-        row = _row(project, SCRATCH_FLOOR_CROSSED, free, floor, threshold, owners)
+        row = _row(
+            project, SCRATCH_FLOOR_CROSSED, free, floor, threshold, owners, crossing
+        )
     elif previous == BELOW:
-        row = _row(project, SCRATCH_FLOOR_RECOVERED, free, floor, threshold, owners)
+        row = _row(
+            project, SCRATCH_FLOOR_RECOVERED, free, floor, threshold, owners, crossing
+        )
     else:
         return state
     _append_rows(project, [row], append)
@@ -177,6 +189,26 @@ def _owner_clause(owner: Mapping[str, Any]) -> str:
     return f"{path} {size}"
 
 
+def _crossing_key(threshold: int, moment: Any) -> str:
+    """The identity one crossing carries into the pane's shared claim.
+
+    Every project's pass of one station tick is handed the same moment, so the
+    rows they write for that crossing share this key and the pane draws one of
+    them. A later crossing is handed a later moment, so its key differs and it
+    is drawn even though the threshold it crossed is the same. A caller that
+    gives no moment gets the key of the threshold alone, which still collapses
+    the rows of one tick when they reach a pane within the claim's own age.
+    """
+    stamp = ""
+    if isinstance(moment, datetime):
+        stamp = moment.isoformat()
+    elif moment is not None:
+        stamp = str(moment)
+    return (
+        f"scratch-floor:{threshold}:{stamp}" if stamp else f"scratch-floor:{threshold}"
+    )
+
+
 def _row(
     project: str,
     state: str,
@@ -184,13 +216,15 @@ def _row(
     floor: int,
     threshold: int,
     owners: Sequence[Mapping[str, Any]],
+    crossing: str,
 ) -> dict[str, Any]:
     """One broadcast row moving the pane across the doubled floor.
 
-    The row carries no run and no session, so every follower draws it. Its
-    ``lift_id`` is the crossing and its side, which every project's pass in one
-    tick composes identically — so a pane that follows several projects draws
-    the one row once, through the same shared claim a broadcast lift takes.
+    The row carries no run and no session, so every follower is offered it. Its
+    ``lift_id`` is the crossing's identity — the doubled floor and the tick's
+    moment — which every project's pass in one tick composes identically, so a
+    pane that follows several projects draws the one row once through the same
+    shared claim a broadcast lift takes.
     """
     if state == SCRATCH_FLOOR_RECOVERED:
         detail = (
@@ -213,7 +247,7 @@ def _row(
         detail=detail,
         previous=None,
         current=state,
-        key=f"{state}:{threshold}",
+        key=crossing,
     )
 
 

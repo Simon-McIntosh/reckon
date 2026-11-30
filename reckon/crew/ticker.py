@@ -2698,6 +2698,13 @@ class RowPolicy:
             # lift watcher re-announcing a standing lift the pane already shows.
             return self._feed_lift(out, event, to_state=to_state)
 
+        if to_state in SCRATCH_STATES:
+            # Every project's station reads the one fleet-wide scratch filesystem,
+            # so each writes the crossing into its own stream. A pane following
+            # several projects therefore reads the same crossing once per
+            # project; the pane's shared claim lets one follower draw it.
+            return self._feed_scratch(out, event, to_state=to_state)
+
         cls = self._row_class(event, kind)
 
         # A row that takes a run away from the word the pane last showed for it
@@ -2845,6 +2852,37 @@ class RowPolicy:
         if group:
             self._lift_groups.add(group)
             self._lift_in_force[key] = event
+        out.append(event)
+        return out
+
+    def _feed_scratch(
+        self,
+        out: list[Mapping[str, Any]],
+        event: Mapping[str, Any],
+        *,
+        to_state: str,
+    ) -> list[Mapping[str, Any]]:
+        """Draw one scratch-floor crossing per pane, not once per project.
+
+        The scratch root is fleet-wide, so every project's station reads the same
+        crossing and writes it into its own stream. The pane's shared claim — the
+        same one the lift rows take, keyed on this pane — lets whichever follower
+        reaches the crossing first draw it and the others draw nothing. The row's
+        identity is the doubled floor and the tick's moment, identical in every
+        project's pass of one tick, so the followers of one pane collide on one
+        claim rather than one per project.
+
+        A crossing and its recovery each carry their own identity, so the
+        claim on one never suppresses the other, and a later crossing carries a
+        fresh one and draws again.
+        """
+        lift_id = str(event.get("lift_id") or "")
+        if (
+            self._lift_claim is not None
+            and lift_id
+            and not self._lift_claim(lift_id, to_state)
+        ):
+            return out
         out.append(event)
         return out
 
