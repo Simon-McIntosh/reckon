@@ -796,30 +796,29 @@ def _recorded_promotion(request: Mapping[str, Any]) -> dict[str, Any] | None:
     store, which keeps the row hot and moves it into the store's archive when a
     retention pass retires it. The committed ledger file rows were once written
     to is no longer where a promotion is kept, so a replay that finds no pointer
-    reads the promotion through the shared promotion-evidence reader: the store
-    first, archived rows included, then the legacy file. A row that records no
-    promotion is not a promotion, and answers None so the caller reports the
-    run as unknown rather than as promoted.
+    reads the store first, archived rows included, and falls back to the legacy
+    file for a project that still keeps one. A row that records no promotion is
+    not a promotion, and answers None so the caller reports the run as unknown
+    rather than as promoted.
     """
     from reckon import ledger, run_store
-    from reckon.crew import merge, pending_landing
+    from reckon.crew import merge
 
     run_id = str(request["run_id"])
     project = str(request["project"])
-    try:
-        row = pending_landing._promotion_evidence(project, run_id)
-    except (
-        OSError,
-        ValueError,
-        RuntimeError,
-        merge.MergeError,
-        ledger.LedgerError,
-    ) as exc:
-        raise CrewError(
-            f"cannot read the promotion recorded for run {run_id!r}: {exc}"
-        ) from exc
-    if row is None or str(row.get("run_id") or "") != run_id:
-        return None
+    rows = run_store.stored_run_rows(project, run_ids=[run_id]) or ()
+    row: Mapping[str, Any] | None = None
+    for stored in rows:
+        if isinstance(stored, Mapping) and str(stored.get("run_id") or "") == run_id:
+            row = stored
+            break
+    if row is None:
+        path = ledger.run_path(project, run_id, merge.project_repository(project))
+        row = _read(path)
+        if not row:
+            return None
+        if row.get("run_id") != run_id:
+            raise CrewError(f"ledger row names a different run: {path}") from None
     promoted_revision = str(row.get("promoted_revision") or "").strip()
     if not promoted_revision and not str(row.get("promoted_by") or "").strip():
         return None
