@@ -115,9 +115,8 @@ def test_the_same_delivery_twice_prints_twice_without_a_review() -> None:
 def test_a_new_attempt_after_the_review_prints_its_launch_and_its_delivery() -> None:
     """A resume is a new attempt: its launch prints, and its own delivery too.
 
-    The review's own delivery sits between them, so the arm also shows the
-    withholding is the reviewed run's and does not swallow the review run's
-    delivery.
+    The review's progress adds no row of its own, so the arm also shows the
+    review is drawn on the row of the run it reads.
     """
     printed = _print(
         [
@@ -142,7 +141,6 @@ def test_a_new_attempt_after_the_review_prints_its_launch_and_its_delivery() -> 
         "working",
         "delivered",
         "in review",
-        "delivered",
         "help",
         "working",
         "delivered",
@@ -151,7 +149,6 @@ def test_a_new_attempt_after_the_review_prints_its_launch_and_its_delivery() -> 
         IMPL,
         IMPL,
         IMPL,
-        REVIEW,
         IMPL,
         IMPL,
         IMPL,

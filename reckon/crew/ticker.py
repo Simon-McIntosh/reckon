@@ -450,6 +450,46 @@ IN_REVIEW_STATE = "in-review"
 # from any run.
 SEAT_MOVED_STATE = "seat-moved"
 
+# A plan review's row carries the number of findings it stored and left
+# unanswered. A plan review that stored none has nothing a coordinator must
+# read, so it draws no row at all; one that stored findings draws the single
+# row reporting they are ready. A row that carries no count is unknown, and an
+# unknown row keeps the pane's older behaviour rather than being suppressed on
+# a guess.
+PLAN_REVIEW_FINDINGS_FIELD = "open_findings"
+
+
+def reviews_a_run(event: Mapping[str, Any]) -> str:
+    """The run this event's node reviews, or "" when the node reviews none.
+
+    Only a run review's node carries the reviewed run, and only a run review's
+    life is drawn on the row of the run it reads. A plan review reviews a plan
+    rather than a run, so nothing is drawn on another run's row for it.
+    """
+    node = str(event.get("node") or "")
+    if not node.startswith(REVIEW_NODE_PREFIX):
+        return ""
+    if node.startswith(PLAN_REVIEW_NODE_PREFIX):
+        return ""
+    return str(event.get("reviewed_run_id") or "")
+
+
+def is_plan_review(event: Mapping[str, Any]) -> bool:
+    """Whether this row belongs to a review of a plan rather than a run."""
+    return str(event.get("node") or "").startswith(PLAN_REVIEW_NODE_PREFIX)
+
+
+def plan_review_unanswered(event: Mapping[str, Any]) -> int | None:
+    """The unanswered findings a plan review stored, or None when unstated."""
+    value = event.get(PLAN_REVIEW_FINDINGS_FIELD)
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return max(int(value), 0)
+    except (TypeError, ValueError):
+        return None
+
+
 # The sole state vocabulary printed by the pane. Recovery distinctions and
 # capacity-lift causes stay in the event's own facts.
 PANE_STATES = {
@@ -1923,6 +1963,11 @@ class RowPolicy:
         # request under the id it already had, so one request's attempts and
         # re-queues share an id while two requests do not.
         self._refusals: dict[str, set[str]] = {}
+        # run id -> the states a plan review has reported before the row that
+        # carries its unanswered-findings count. A review's count is known only
+        # once it stores its record, so its live states are held here until its
+        # landing says whether it stored anything to report.
+        self._plan_states: dict[str, list[Mapping[str, Any]]] = {}
 
     @staticmethod
     def _pane_lift_claim(session: str) -> Callable[[str, str], bool] | None:
@@ -2094,6 +2139,11 @@ class RowPolicy:
             return None
         reviewed = str(event.get("reviewed_run_id") or "")
         if reviewed:
+            if self._shown.get(reviewed) == _pane_word({"to_state": IN_REVIEW_STATE}):
+                # A second review opening on a run the pane already draws ``in
+                # review`` has no state change to show: the run is in review
+                # either way, and the reviews' progress belongs on the same row.
+                return None
             return {
                 **event,
                 "run_id": reviewed,
@@ -2333,6 +2383,14 @@ class RowPolicy:
         run_id = str(event.get("run_id") or "")
         if not run_id:
             return False
+        # A plan review that stored unanswered findings has news for the
+        # coordinator, and the review landing is the only row it draws. It is
+        # news whether or not a launch was shown, because nothing else about
+        # that review reaches the pane.
+        if is_plan_review(event):
+            unanswered = plan_review_unanswered(event)
+            if unanswered is not None and unanswered > 0:
+                return True
         if str(event.get("to_state") or "") == "withdrawn":
             # A queued request has no run behind it, so a withdrawal is the
             # admission pass taking an impossible launch back, never the work
@@ -2457,7 +2515,13 @@ class RowPolicy:
             self._reported[run_id] = str(event.get("to_state") or "")
         return out
 
-    def feed(self, event: Mapping[str, Any], *, now: float) -> list[Mapping[str, Any]]:
+    def feed(
+        self,
+        event: Mapping[str, Any],
+        *,
+        now: float,
+        _draw_review: bool = False,
+    ) -> list[Mapping[str, Any]]:
         """Take one delivered row and return the rows that should print for it.
 
         The pass decides how a row is held, and the last word is
@@ -2475,12 +2539,23 @@ class RowPolicy:
             # state the pane never drew into the memory the round-trip rule
             # reads. It reaches the pane as it stands, once.
             return [event]
-        out = self._mark_carried(self._feed(event, now=now))
+        out = self._mark_carried(self._feed(event, now=now, _draw_review=_draw_review))
         self._note_shown(out)
         return out
 
-    def _feed(self, event: Mapping[str, Any], *, now: float) -> list[Mapping[str, Any]]:
-        """The policy's own pass over one row; ``feed`` records what printed."""
+    def _feed(
+        self,
+        event: Mapping[str, Any],
+        *,
+        now: float,
+        _draw_review: bool = False,
+    ) -> list[Mapping[str, Any]]:
+        """The policy's own pass over one row; ``feed`` records what printed.
+
+        ``_draw_review`` releases a plan review row that was held for the count
+        its landing did not state, so a row following the decision is judged by
+        the rules every other row is judged by.
+        """
         out: list[Mapping[str, Any]] = []
         self._release_expired(now, out)
         # The rows this pass has already released are what the pane shows for
@@ -2492,6 +2567,58 @@ class RowPolicy:
         from_state = event.get("from_state")
         to_state = str(event.get("to_state") or "")
         kind = (from_state, to_state)
+
+        # A review's life is drawn as the review state of the run it reads, so
+        # the review run's own deliveries and landings add no rows: the review
+        # is still the same work the run was doing. Its one contribution is the
+        # row that opens it, drawn under the reviewed run as ``in review``.
+        reviewed = reviews_a_run(event)
+        if reviewed and run_id:
+            self._release_launch(out, event, kind, run_id, now)
+            self._reported[run_id] = to_state
+            return out
+
+        # A plan review draws a row only where it stored findings a coordinator
+        # must read. Its count is known only when it stores its record, so the
+        # states it reports before that row are held rather than drawn: a clean
+        # review then prints nothing at all, and one that stored findings
+        # prints the single row that says so. A review whose landing carries no
+        # count either (an image that does not state it, or a store this pane
+        # cannot read) is drawn as it was before, so no end of a review is lost
+        # to a count nobody supplied.
+        if is_plan_review(event) and run_id and not _draw_review:
+            unanswered = plan_review_unanswered(event)
+            if unanswered is None:
+                # The review's states are held unjudged, so the memory the
+                # generic rules read is the one the pane had before the review
+                # started: the landing that releases them replays each row
+                # exactly as it would have been judged on arrival.
+                pending = self._plan_states.setdefault(run_id, [])
+                pending.append(event)
+                if _pane_word(event) not in LANDING_PANE_WORDS:
+                    return out
+                self._plan_states.pop(run_id, None)
+                # The landing states no count either, so this review is drawn
+                # as it was before holding was introduced: every state it
+                # reported prints, in the order it reported them.
+                for held in pending:
+                    out.extend(self.feed(held, now=now, _draw_review=True))
+            self._plan_states.pop(run_id, None)
+            if unanswered == 0 or _pane_word(event) not in LANDING_PANE_WORDS:
+                self._reported[run_id] = to_state
+                return out
+
+        # A run's landing is the last state it has, so a help row about it
+        # reaches the stream only if the landing has not: a halt recorded
+        # before the landing but delivered after it would read as a new failure
+        # of work that has already finished.
+        if (
+            run_id
+            and _pane_word(event) == "help"
+            and self._printed.get(run_id) in LANDING_PANE_WORDS
+        ):
+            self._reported[run_id] = to_state
+            return out
 
         # A refused launch leaves the request queued, so the row that carries
         # the refusal is the request's own and not a move: no hold, no round
@@ -2895,6 +3022,12 @@ class RowPolicy:
         """
         out: list[Mapping[str, Any]] = []
         self._release_expired(now, out)
+        # Held rows are released together, and the holds they were under opened
+        # at different times, so the batch is put back into the order the
+        # events happened before it is judged: rows reach the stream in the
+        # order of the events they report, and a row with no stamp cannot be
+        # ordered so it keeps its place after the stamped ones.
+        out.sort(key=lambda row: _stamped_moment(row) or float("inf"))
         out = self._mark_carried(out)
         self._note_shown(out)
         return out
@@ -2951,6 +3084,10 @@ class PaneRowPath:
         # a row stamped before one already emitted for its run is a redraw of an
         # instant the pane has passed. This is the memory that drops it.
         self._emitted_moment: dict[str, float] = {}
+        # run_id -> the run's end has been drawn. A run has one landing or
+        # drop, and a help row about it that arrives afterwards reports a state
+        # the landing superseded, so it is not drawn.
+        self._emitted_terminal: set[str] = set()
         for run_id, state in self.reported.items():
             self._policy.seed(run_id, state)
 
@@ -3023,17 +3160,35 @@ class PaneRowPath:
         is a row whose run this path has not emitted anything for, because there
         is no later row for it to be older than.
         """
+        batch = list(rows)
+        # A run whose landing or drop is in this batch or already emitted has
+        # finished, so a help row about it is an older state delivered late:
+        # printing it would read as a new failure of work the reader has
+        # already seen finish.
+        finished = set(self._emitted_terminal)
+        finished.update(
+            str(row.get("run_id") or "")
+            for row in batch
+            if _pane_word(row) in LANDING_PANE_WORDS
+        )
         kept: list[Mapping[str, Any]] = []
-        for row in rows:
+        for row in batch:
             run_id = str(row.get("run_id") or "")
+            word = _pane_word(row)
+            if run_id and word == "help" and run_id in finished:
+                continue
             moment = _stamped_moment(row)
             if not run_id or moment <= 0.0:
+                if run_id and word in LANDING_PANE_WORDS:
+                    self._emitted_terminal.add(run_id)
                 kept.append(row)
                 continue
             emitted = self._emitted_moment.get(run_id, 0.0)
             if emitted and moment < emitted:
                 continue
             self._emitted_moment[run_id] = moment
+            if word in LANDING_PANE_WORDS:
+                self._emitted_terminal.add(run_id)
             kept.append(row)
         return kept
 
