@@ -1,0 +1,57 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/admission/landing.py:52",
+    "reckon/crew/queue_landing.py:2292"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T04:27:13Z",
+  "findings": [
+    {
+      "claim": "grouped deliveries bypass the reproducible-refusal hold",
+      "detail": "`if run_id in grouped: continue` at 2953 precedes the hold check at 2962, and grouping accepts any run with a suite_command and no pending measurement job. A run carrying a matching reproducible refusal is still eligible once its code stamp moves, so if a sibling delivery in the same project makes it group-compatible it is re-measured on the grouped promotion path and the defect the node fixes persists for that delivery.",
+      "file": "reckon/crew/queue_landing.py",
+      "line": 2953,
+      "severity": "non-blocking"
+    },
+    {
+      "claim": "the reproducible guards re-state prose owned by landing_measure.py",
+      "detail": "_REPRODUCIBLE_MEASUREMENT_GUARDS duplicates the literal refusal text produced at landing_measure.py:802, :2086, :2496, :2668 and queue_landing.py:1212. A wording change in landing_measure.py would silently stop the hold matching and the run would be re-measured, failing open on exactly the defect this node closes. Only the first string is exercised by the added test; the other two have no assertion tying the message to the classifier.",
+      "file": "reckon/crew/queue_landing.py",
+      "line": 624,
+      "severity": "non-blocking"
+    },
+    {
+      "claim": "section s76 declares docs-only write paths for a code fix",
+      "detail": "The section carries no write paths beyond the default evidence fragment and figure directory, while its goal and done_when require reckon/crew/queue_landing.py and a new test file. The delivered code and test are therefore outside the declared paths; naming them would let a reviewer check scope without re-derivation. The worker had no alternative, so this is a declaration gap rather than a delivery defect.",
+      "file": "docs/plans/delivered-work-lands-without-a-coordinator.html",
+      "line": 562,
+      "severity": "non-blocking"
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T042640354618-review-of-delivered-work-lands-without-a-coordinator-s76-8cc2545b8f4c",
+  "reviewed_base_sha": "d394e7f6fe46fe625ed7726d622cdcfb378cc578",
+  "reviewed_head_sha": "8cc2545b8f4c3b53687ae6c893ed958792695365",
+  "reviewed_run_id": "r-20261130T033330758986-delivered-work-lands-without-a-coordinator-s76",
+  "scores": {
+    "durability": 18,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T04:39:45.151042+00:00",
+  "total": 105,
+  "verdicts": {
+    "diff": "Read commit by commit from d394e7f to 8cc2545: four commits, three paths, the fix plus its test plus the evidence fragment, with no unrelated edits.",
+    "done_when": "The done_when names tests/test_a_reproducible_landing_refusal_is_not_retried.py with three cases and a base/head arm adding no failure; the manifest cites all three logs and head-arm.log includes the new cases passing.",
+    "goal": "The node goal is section 76: a landing refused for a reason a retry repeats is not retried; reckon/crew/queue_landing.py:2953-2966 skips the measurement when a reproducible refusal still matches head, command and primary.",
+    "manifest": "Read: status complete, four commits cited, base-arm.log (7 failed, 424 passed, EXIT=1) and head-arm.log (7 failed, 427 passed, EXIT=1) with identical failing ids, and negative-control-base.log (1 failed, EXIT=1).",
+    "write_paths": "The declared write paths were the evidence fragment and the figure directory; the delivered diff also changes reckon/crew/queue_landing.py and adds a test file, both required by the goal but outside the declaration."
+  }
+}
