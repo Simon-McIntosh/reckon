@@ -166,6 +166,46 @@ REPRODUCIBLE_REFUSAL_REASONS = (
     REASON_NO_BASE_REVISION,
 )
 
+#: The committed paths a landing's suite pair measures: the product's source,
+#: the tests that exercise it, and the dependency pins the environment is built
+#: from. A delivery touching none of them cannot change what the pair would
+#: measure, so it is landed without one.
+MEASURED_SOURCE_TREES = ("reckon", "tests")
+MEASURED_PIN_FILES = frozenset({"pyproject.toml", "uv.lock"})
+
+#: The sentence a delivery that changes no measured input states in its record,
+#: so a reader sees why no baseline and after pair was taken rather than an
+#: absent measurement.
+NO_MEASURED_INPUT_REASON = (
+    "the delivered change touches none of the measured inputs — the product's "
+    "source, its tests and its dependency pins — so no suite pair was taken"
+)
+
+
+def touches_a_measured_input(paths: Iterable[str]) -> bool:
+    """Whether any delivered path is one a landing's suite pair reads.
+
+    The pair runs the tests, exercised by the product's source, against the
+    environment its dependency pins build. A path inside the source tree, a
+    Python file anywhere the runner can import, or a dependency pin is a
+    measured input; anything else, such as an evidence document under ``docs/``,
+    cannot change what the pair would measure.
+    """
+    for path in paths:
+        name = str(path).strip()
+        while name.startswith("./"):
+            name = name[2:]
+        if not name:
+            continue
+        if name in MEASURED_PIN_FILES:
+            return True
+        if name.split("/", 1)[0] in MEASURED_SOURCE_TREES:
+            return True
+        if name.endswith(".py"):
+            return True
+    return False
+
+
 #: A leading ``NAME=value`` token, which is the arm's environment rather than
 #: the program it starts.
 _ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -523,6 +563,9 @@ class Measurement:
     #: it excluded and the refusal the first attempt raised. Empty when no arm
     #: met a storage failure.
     storage_retry: dict[str, Any] = field(default_factory=dict)
+    #: The reason no suite pair was taken, when the delivery changed none of the
+    #: measured inputs. Empty for a delivery that was measured.
+    no_measured_input_changed: str = ""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -536,6 +579,7 @@ class Measurement:
             "population": self.population,
             "scope": self.scope,
             "isolated": self.isolated,
+            "no_measured_input_changed": self.no_measured_input_changed,
             "real": list(self.real),
             "flakes": [
                 test_id
@@ -585,6 +629,9 @@ class Measurement:
             execution=str(record.get("execution") or "in-place"),
             storage_node=str(record.get("storage_node") or ""),
             storage_retry=dict(record.get("storage_retry") or {}),
+            no_measured_input_changed=str(
+                record.get("no_measured_input_changed") or ""
+            ),
         )
 
 
@@ -2634,7 +2681,9 @@ def armed_observations(
     # Read each arm as soon as it is produced, so a baseline that already ended
     # the attempt does not hold a scheduler node for an after arm nobody will
     # read.
-    unreadable, _storage_node = arm_refusal("measured baseline", base_arm, timeout, detail=True)
+    unreadable, _storage_node = arm_refusal(
+        "measured baseline", base_arm, timeout, detail=True
+    )
     if unreadable:
         head_arm = _unsubmitted_arm(head_argv)
     else:
@@ -2651,7 +2700,9 @@ def armed_observations(
             if head_tests or not scoped
             else _empty_arm(head_argv)
         )
-        unreadable, _storage_node = arm_refusal("measured after", head_arm, timeout, detail=True)
+        unreadable, _storage_node = arm_refusal(
+            "measured after", head_arm, timeout, detail=True
+        )
     if unreadable:
         return {"unreadable": unreadable}
 

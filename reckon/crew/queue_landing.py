@@ -1253,6 +1253,48 @@ def _tests_only_checkout(config: Mapping[str, Any] | None) -> dict[str, bool]:
     return {}
 
 
+def _no_measured_input_delivery(
+    repo: Path,
+    head: str,
+    primary: str,
+    command: str,
+    project: str,
+) -> landing_measure.Measurement:
+    """The record of a delivery that changes none of the measured inputs.
+
+    The landing still needs the merge candidate its publication merges, so the
+    candidate is built exactly as a measured delivery's would be. Only the base
+    and head suite arms are omitted: both run the same suite over a product
+    neither revision's change reaches, so a pair would measure nothing the other
+    arm did not already state.
+    """
+    from reckon.crew import merge
+
+    candidate = head
+    if primary and primary != head:
+        try:
+            candidate = merge.build_merge_commit(
+                repo,
+                primary,
+                head,
+                "merge: integrate the measured delivery",
+                "Combine the reviewed delivery with the pinned primary revision "
+                "for landing.",
+            )
+        except (OSError, merge.MergeError) as exc:
+            raise landing_measure.BaseCheckoutError(
+                f"the merge candidate could not be built: {exc}"
+            ) from exc
+    return landing_measure.Measurement(
+        command=command,
+        suite={"no_measured_input_changed": landing_measure.NO_MEASURED_INPUT_REASON},
+        population={"main_sha": primary, "candidate_sha": candidate},
+        head=head,
+        project=project,
+        no_measured_input_changed=landing_measure.NO_MEASURED_INPUT_REASON,
+    )
+
+
 def _measure_delivery(
     pointer: Mapping[str, Any],
     run_id: str,
@@ -1346,6 +1388,16 @@ def _measure_delivery(
         return measured
     try:
         changed = landing_measure.delivered_paths(repo, base_sha, head, primary=primary)
+        if not landing_measure.touches_a_measured_input(changed):
+            # The delivery changes none of the inputs a suite pair reads, so the
+            # base and head arms could only measure the same suite twice. It
+            # lands without a suite pair, and the record names why.
+            measured = _no_measured_input_delivery(
+                repo, head, primary, command, project
+            )
+            if request is None:
+                _record_suite_evidence(run_id, measured, promoted=promoted)
+            return measured
         # Only the checkout is inside this except: an error raised by the
         # measurement itself is a different failure and is reported as one.
         partitioned = landing_measure.measures_on_partition(config) or bool(

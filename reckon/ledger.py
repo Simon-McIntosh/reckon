@@ -94,9 +94,18 @@ GATE_VERDICTS = ("passed", "failed", "not-run")
 #: The suite-delta outcomes the rollup tallies. The first four are what a
 #: promotion measures against its arms; ``not-run`` is what a hand-merged run
 #: records, because the branch already carries its change and there is no pair
-#: of arms left to compare. It counts under its own key so such a row stays
-#: visible in the rollup rather than dropping out of it.
-SUITE_DELTA_OUTCOMES = ("clean", "refused", "waived", "unchanged", "not-run")
+#: of arms left to compare; ``not-measured`` is what a delivery that changes
+#: none of the measured inputs records, because the pair could only run one
+#: suite twice over an unchanged product. Each counts under its own key so such
+#: a row stays visible in the rollup rather than dropping out of it.
+SUITE_DELTA_OUTCOMES = (
+    "clean",
+    "refused",
+    "waived",
+    "unchanged",
+    "not-run",
+    "not-measured",
+)
 
 # Substitutions attributable only to the backend swap a shadow exists to
 # measure. Any other key in a lineage's "substituted" map means something
