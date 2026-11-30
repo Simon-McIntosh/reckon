@@ -4624,6 +4624,17 @@ def crew_complete(
     if driven and isinstance(result, dict):
         result["driven"] = True
     if land:
+        # The lander composes this command without gate flags, so the gate the
+        # promotion resolved from the run's own manifest is what a merged head
+        # can be measured against. It goes onto the pending record first, so a
+        # pass that finishes an interrupted landing checks the same gate, and it
+        # is passed to the merge, which re-runs it at the merged head before it
+        # lands the reviewed head.
+        from reckon.crew import pending_landing
+
+        landing_gate = _gate_the_recorded_run_passed(result, gate)
+        if landing_gate is not None:
+            pending_landing.carry_the_recorded_gate(run_id, landing_gate)
         report, exit_code = _land_a_promoted_run(
             result,
             run_id=run_id,
@@ -4631,6 +4642,7 @@ def crew_complete(
             checkout_path=checkout_path,
             pointer=pointer,
             candidate=candidate,
+            gate_check=landing_gate,
         )
         _emit_crew_result(report, pretty)
         if exit_code:
@@ -5511,6 +5523,32 @@ def _refuse_a_landing_its_population_measure_refuses(
         pretty,
     )
     raise click.exceptions.Exit(1)
+
+
+def _gate_the_recorded_run_passed(
+    promoted: Mapping[str, Any], gate: str
+) -> dict[str, Any] | None:
+    """The passing gate a promotion resolved for the run it is landing.
+
+    ``crew complete --land`` accepts the run's verdict and its commits, and a
+    lander composes that command with no gate flags at all: the command that
+    measured the change is the one the run's own manifest records, which the
+    promotion fills its evidence from. That resolved check rides the receipt, so
+    a merged-head measurement has a command to run. Only a passing verdict has
+    one to re-run, and a non-passing verdict, a check naming no command, or a
+    check whose exit status is not zero leaves the merged head unmeasured.
+    """
+    if str(gate or "").strip().lower() != "passed":
+        return None
+    record = promoted.get("record") if isinstance(promoted, Mapping) else None
+    check = record.get("gate_check") if isinstance(record, Mapping) else None
+    if not isinstance(check, Mapping):
+        return None
+    if not str(check.get("command") or "").strip():
+        return None
+    if check.get("exit_status") != 0:
+        return None
+    return dict(check)
 
 
 def _land_a_promoted_run(

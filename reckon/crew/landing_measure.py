@@ -116,17 +116,29 @@ _TIME_LIMIT_CANCEL = re.compile(
 #: ``STEP <job>.<step>``, and the STEP id's integer part is the job.
 _SCHEDULER_JOB = re.compile(r"\b(?:JOB|STEP) (\d+)\b")
 
-#: A line an arm's log carries when the node it ran on could not supply the
-#: storage a suite needs, rather than the suite reporting on the code. A full
-#: ``/tmp`` makes pytest's temporary-directory factory fail before a single
-#: test is collected, and the ``ERROR`` lines then name every file as a setup
-#: failure; those are the node's storage, not regressions in the delivery.
-_STORAGE_FAILURE = re.compile(
+#: The words a node's own storage writes when it cannot supply the space a
+#: suite needs. They say nothing on their own about where the line came from: a
+#: test is free to assert on a message mentioning "no space left on device",
+#: and that failure is the code's, not the node's.
+_STORAGE_ERROR = re.compile(
     r"no space left on device"
     r"|disk quota exceeded"
     r"|\bENOSPC\b"
     r"|could not create numbered dir with prefix .* after \d+ tries",
     re.IGNORECASE,
+)
+
+#: The sources a storage phrase is believed from: pytest's own setup-error
+#: summary line (which a test's ``FAILED`` message never is), and the arm's own
+#: tree set-up, whose tools print their failure as ``tar: …`` or ``fatal: …``.
+#: A phrase anywhere else — in a traceback, in an assertion, in a test's name —
+#: is the suite's own report on the code and is read as a failure.
+_STORAGE_SOURCE = re.compile(
+    r"^(?:"
+    r"ERROR\s+\S"
+    r"|fatal:"
+    r"|(?:tar|git|gzip|unzip|zstd|xz|mktemp|mkdir|cp|install)[!:]"
+    r")"
 )
 
 #: The header a partitioned arm prints before it builds its tree: the revision
@@ -589,9 +601,16 @@ def storage_failure(output: str) -> str:
     Reading those as failures charges the delivery for the node's disk, so the
     line that names the storage error is extracted first and the arm is read as
     one that could not run.
+
+    The phrase alone is not enough: a suite is free to assert on a message that
+    mentions running out of space, and that failure is the delivery's. Only a
+    line the test harness or the arm's own tree set-up wrote — pytest's
+    ``ERROR`` summary, or a tool's ``tar:``/``fatal:`` line — is read as the
+    node's storage; a phrase inside a test's ``FAILED`` line or traceback stays
+    the test's failure.
     """
     for line in (output or "").splitlines():
-        if _STORAGE_FAILURE.search(line):
+        if _STORAGE_SOURCE.match(line) and _STORAGE_ERROR.search(line):
             return line.strip()
     return ""
 
