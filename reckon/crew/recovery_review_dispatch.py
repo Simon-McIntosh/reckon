@@ -4147,6 +4147,46 @@ def _measurement_run_refusal(
     }
 
 
+def _coordinator_hold_refusal(
+    record: Mapping[str, Any], *, dry_run: bool
+) -> dict[str, Any] | None:
+    """Why no review is composed for a run its coordinator is holding, or None.
+
+    A coordinator holds a delivered run when it means to carry a correction
+    before the run lands. A review composed while the hold is unreleased reads
+    the head that is about to be corrected, so each correction costs two
+    reviews — one of the head being corrected and one of the corrected head.
+    The reflex therefore composes nothing while the hold stands, and composes
+    again for the run's current head once the hold is released. A plan review
+    and a review of a review are not run deliveries and are left alone.
+    """
+    if record.get("subject") == "plan" or _is_review_run(record):
+        return None
+    from reckon.crew import resume as resume_module
+
+    hold = resume_module.delivery_hold(record)
+    if hold is None:
+        return None
+    run_id = str(record.get("run_id") or "")
+    if not run_id:
+        return None
+    by = str(hold.get("by") or resume_module.DEFAULT_HOLDER)
+    taken_for = str(hold.get("reason") or "").strip()
+    reason = (
+        f"run {run_id!r} is held by {by}"
+        + (f": {taken_for}" if taken_for else "")
+        + "; no review is composed until the hold is released"
+    )
+    if not dry_run:
+        _record_review_dispatch(run_id, status="held", reason=reason)
+    return {
+        "run_id": run_id,
+        "dispatched": False,
+        "held": True,
+        "reason": reason,
+    }
+
+
 def review_dispatch_refusal(record: Mapping[str, Any]) -> dict[str, Any] | None:
     """The refusal :func:`dispatch_review_for_run` would return, read without writing.
 
@@ -4162,6 +4202,9 @@ def review_dispatch_refusal(record: Mapping[str, Any]) -> dict[str, Any] | None:
     measured = _measurement_run_refusal(record, dry_run=True)
     if measured is not None:
         return measured
+    held = _coordinator_hold_refusal(record, dry_run=True)
+    if held is not None:
+        return held
     settled = _settled_delivery_refusal(record, dry_run=True)
     if settled is not None:
         return settled
@@ -4243,6 +4286,9 @@ def dispatch_review_for_run(
                 return standing
         return refusal
     refusal = _measurement_run_refusal(lifecycle, dry_run=dry_run)
+    if refusal is not None:
+        return refusal
+    refusal = _coordinator_hold_refusal(lifecycle, dry_run=dry_run)
     if refusal is not None:
         return refusal
     refusal = _settled_delivery_refusal(lifecycle, dry_run=dry_run)
