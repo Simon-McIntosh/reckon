@@ -96,7 +96,14 @@ def _manifest(head: str, run: str = RUN) -> None:
     )
 
 
-def _pointer(repo: Path, *, base: str, run: str = RUN) -> None:
+def _pointer(
+    repo: Path,
+    *,
+    base: str,
+    run: str = RUN,
+    command: str = SCOPED_COMMAND,
+    base_sha: str | None = None,
+) -> None:
     manifest = runs.run_dir(run) / runs.DEFAULT_MANIFEST_NAME
     runs._write_json(
         runs.pointer_path(run),
@@ -106,8 +113,8 @@ def _pointer(repo: Path, *, base: str, run: str = RUN) -> None:
             "session": SESSION,
             "repo": str(repo),
             "worktree": str(repo),
-            "base_sha": base,
-            "suite_command": SCOPED_COMMAND,
+            "base_sha": base if base_sha is None else base_sha,
+            "suite_command": command,
             "process_alive": False,
             "launch": "in-harness",
             "role": "implement",
@@ -255,29 +262,76 @@ def test_a_timed_out_arm_is_measured_again_after_its_back_off(
     assert result["obligations"], result
 
 
-@pytest.mark.parametrize("reason", landing_measure.REPRODUCIBLE_REFUSAL_REASONS)
-def test_every_reproducible_refusal_kind_is_held(reason: str) -> None:
-    """Each refusal a delivery reproduces is held, matching the text it raises.
+def test_a_run_that_armed_no_command_is_held(
+    delivery: dict[str, object], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The no-command refusal is held from a real refused attempt.
 
-    The classifier reads the same constants the measurement raises these
-    refusals from, so a wording change at a raise site cannot leave the hold
-    matching a phrase nothing produces any more.
+    A run that armed no command has an empty command, and the refusal record
+    must keep that empty command (and its empty primary) so the hold can match
+    the very refusal it raised; an omitted field would leave the next pass
+    measuring the same run again.
     """
-    guard = f"landing measure unreadable: {reason}"
-    assert queue_landing._is_reproducible_measurement_refusal(guard)
-    held = queue_landing._reproducible_refusal_holds(
-        {
-            "status": "refused",
-            "guard": guard,
-            "head": "a" * 40,
-            "command": "cmd",
-            "primary": "b" * 40,
-        },
-        head="a" * 40,
-        command="cmd",
-        primary="b" * 40,
+    head = str(delivery["head"])
+    base = str(delivery["base"])
+    _manifest(head)
+    _pointer(Path(delivery["repo"]), base=base, command="")
+    _review(head, base=base)
+    monkeypatch.setattr(queue_landing, "_landing_code_stamp", lambda: "rule")
+
+    calls: list[str] = []
+    monkeypatch.setattr(queue_landing, "_measure_delivery", _measure_counter(calls))
+
+    first = queue_landing.land_once()
+    assert calls == [head], first
+    refused = runs.read_pointer(RUN)["admission_landing"]
+    assert refused["guard"].startswith("landing measure unreadable: ")
+    assert landing_measure.REASON_ARMED_NO_SUITE_COMMAND in refused["guard"]
+    assert refused["command"] == ""
+    assert len(first["obligations"]) == 1
+
+    second = queue_landing.land_once()
+
+    assert calls == [head], "a no-command refusal was measured a second time"
+    assert second == {"landed": [], "obligations": [], "deferred": []}
+
+
+def test_a_no_base_revision_refusal_is_measured_again_once_a_base_is_recorded(
+    delivery: dict[str, object], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A refusal that names no base is released the moment a base is recorded.
+
+    The no-base-revision refusal depends on the base the pointer carries, so it
+    is the one kind whose hold reads the base as well as the head and command.
+    Recording a base the run previously lacked makes the refusal readable at
+    last, so the run is measured again.
+    """
+    repo = Path(delivery["repo"])
+    head = str(delivery["head"])
+    base = str(delivery["base"])
+    _manifest(head)
+    _pointer(repo, base=base, base_sha="")
+    _review(head, base=base)
+    monkeypatch.setattr(queue_landing, "_landing_code_stamp", lambda: "rule")
+
+    calls: list[str] = []
+    monkeypatch.setattr(queue_landing, "_measure_delivery", _measure_counter(calls))
+
+    first = queue_landing.land_once()
+    assert calls == [head], first
+    refused = runs.read_pointer(RUN)["admission_landing"]
+    assert landing_measure.REASON_NO_BASE_REVISION in refused["guard"]
+    assert refused["base"] == ""
+    assert len(first["obligations"]) == 1
+
+    # The base revision is now recorded, so the refusal's reason no longer holds.
+    _pointer(repo, base=base)
+    second = queue_landing.land_once()
+
+    assert calls == [head, head], (
+        "a no-base refusal was not measured once a base was recorded"
     )
-    assert held, reason
+    assert second is not None
 
 
 def test_an_environmental_refusal_is_not_held() -> None:
@@ -293,10 +347,12 @@ def test_an_environmental_refusal_is_not_held() -> None:
             "head": "a" * 40,
             "command": "cmd",
             "primary": "b" * 40,
+            "base": "c" * 40,
         },
         head="a" * 40,
         command="cmd",
         primary="b" * 40,
+        base="c" * 40,
     )
 
 

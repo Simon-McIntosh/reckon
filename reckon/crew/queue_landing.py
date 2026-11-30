@@ -625,22 +625,35 @@ def _is_environmental(guard: str) -> bool:
 _REPRODUCIBLE_MEASUREMENT_GUARDS = landing_measure.REPRODUCIBLE_REFUSAL_REASONS
 
 
-def _is_reproducible_measurement_refusal(guard: str) -> bool:
-    """Whether a refusal states a limit the same head, command and primary repeats.
+def _reproducible_measurement_kind(guard: str) -> str:
+    """The reproducible reason a guard carries, or ``""`` when it carries none.
 
-    A reproducible refusal comes from the delivery's own scope, so only a change
-    to the head, the armed command or the primary it is measured against can
-    make it readable. An environmental refusal, a finding and a missing review
-    are all excluded: the first is retried on its back-off, and the other two
-    are judged again when the rule or record that made them moves.
+    The reason is the constant the measurement raised, so the caller can key the
+    hold on the inputs that particular refusal depends on rather than on one
+    fixed set: a run that armed no command has no measurement to compare against
+    a primary, and a run that records no base revision becomes readable the
+    moment one is recorded.
     """
     text = str(guard or "")
     prefix = "landing measure unreadable: "
     if not text.startswith(prefix):
-        return False
-    return any(
-        text.startswith(prefix + reason) for reason in _REPRODUCIBLE_MEASUREMENT_GUARDS
-    )
+        return ""
+    for reason in _REPRODUCIBLE_MEASUREMENT_GUARDS:
+        if text.startswith(prefix + reason):
+            return reason
+    return ""
+
+
+def _is_reproducible_measurement_refusal(guard: str) -> bool:
+    """Whether a refusal states a limit the same delivery repeats.
+
+    A reproducible refusal comes from the delivery's own scope, so only a change
+    to an input it reads can make it readable. An environmental refusal, a
+    finding and a missing review are all excluded: the first is retried on its
+    back-off, and the other two are judged again when the rule or record that
+    made them moves.
+    """
+    return bool(_reproducible_measurement_kind(guard))
 
 
 def _reproducible_refusal_holds(
@@ -649,16 +662,31 @@ def _reproducible_refusal_holds(
     head: str,
     command: str,
     primary: str,
+    base: str,
 ) -> bool:
-    """Whether a reproducible measurement refusal was already raised for this delivery."""
+    """Whether a reproducible measurement refusal still describes this delivery.
+
+    The inputs compared are the ones the refusal kind depends on, all of them
+    kept on the refusal record: every kind reads the head and armed command, the
+    no-node-test-file refusal also reads the primary it was measured against,
+    and the no-base-revision refusal also reads the base revision — so recording
+    a base the run previously lacked releases the hold and measures it again.
+    A run that armed no command reads only its head, because its empty command
+    is the whole refusal and there is no measurement whose primary matters.
+    """
     if not isinstance(previous, Mapping) or previous.get("status") != "refused":
         return False
-    if not _is_reproducible_measurement_refusal(str(previous.get("guard") or "")):
+    kind = _reproducible_measurement_kind(str(previous.get("guard") or ""))
+    if not kind:
         return False
     if not recovery.same_revision(str(previous.get("head") or ""), head):
         return False
     if str(previous.get("command") or "") != command:
         return False
+    if kind == landing_measure.REASON_ARMED_NO_SUITE_COMMAND:
+        return True
+    if kind == landing_measure.REASON_NO_BASE_REVISION:
+        return str(previous.get("base") or "") == base
     return str(previous.get("primary") or "") == primary
 
 
@@ -889,6 +917,7 @@ def _record_attempt(
     remedy: str = "",
     command: str = "",
     primary: str = "",
+    base: str = "",
     now: float | None = None,
 ) -> None:
     """Keep a refusal on the live run, with what made it, so a later pass can
@@ -897,8 +926,12 @@ def _record_attempt(
     The record also keeps when the refusal was made and how many times this
     head has been refused for an environmental failure, because that pair is
     what a retry's back-off is counted from and how far it doubles. The armed
-    command and the primary revision are kept for a reproducible measurement
-    refusal, which holds until one of them, or the head, moves.
+    command, the primary revision and the base revision are kept for a
+    reproducible measurement refusal, which holds until the inputs its kind
+    reads move. They are kept even when empty: a run that armed no command has
+    an empty command, and a run that records no base revision has an empty
+    base, and omitting either would leave the hold unable to match the refusal
+    it describes.
     """
 
     def mutation(pointer: dict[str, Any]) -> dict[str, Any]:
@@ -910,11 +943,10 @@ def _record_attempt(
             "review_stamp": review_stamp,
             "attempts": _refusal_attempts(previous, head=head, guard=guard),
             "failed_at": time.time() if now is None else float(now),
+            "command": command,
+            "primary": primary,
+            "base": base,
         }
-        if command:
-            pointer["admission_landing"]["command"] = command
-        if primary:
-            pointer["admission_landing"]["primary"] = primary
         if remedy:
             pointer["admission_landing"]["remedy"] = remedy
         return pointer
@@ -2935,6 +2967,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
             head=head,
             command=str(pointer.get("suite_command") or "").strip(),
             primary=conflict_primary,
+            base=str(pointer.get("base_sha") or "").strip(),
         ):
             continue
         eligible.append(
@@ -3046,6 +3079,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                 previous=previous,
                 command=command,
                 primary=primary,
+                base=str(pointer.get("base_sha") or "").strip(),
             )
             obligations.append(
                 {
