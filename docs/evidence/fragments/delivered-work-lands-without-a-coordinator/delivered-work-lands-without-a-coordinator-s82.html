@@ -1,0 +1,45 @@
+<section id="delivered-work-lands-without-a-coordinator-s82-landing">
+  <h2>An excused merged gate reads the same on every landing path</h2>
+
+  <p>A delivery may declare its gate for an environment the landing does not
+  have: the command names paths neither the run's base revision nor the merged
+  tree holds, so the merged-head re-run collects nothing because the repository
+  never held what that gate measures. The landing measure already accepted that
+  absence as an excuse rather than a merge finding. Review acceptance did not:
+  it read only an integrated verdict of <code>"passed"</code>, so the same
+  delivery landed through the landing pass and was refused through review
+  acceptance. At the pinned base
+  <code>0ad148fbd17236cfdc5a8ad937016dfd8a8f99df</code> the excused acceptance
+  case reproduces exactly this — the sweep reports the run unaccepted with
+  <em>the gate command names … which this repository holds at neither …</em>.</p>
+
+  <p><strong>What changed.</strong> The excuse is now recorded under one
+  verdict, <code>"excused"</code>, and every landing path reads that verdict
+  through one reader. The landing measure
+  (<code>replay_candidate</code>), the interrupted-landing pass and the
+  promoted-run landing all ask that reader whether the gate permits landing, and
+  accept a passed or excused verdict; review acceptance reads the same field and
+  applies the same excuse to its own re-run branch, which reaches the gate
+  through the promotion module rather than the landing measure. Each accepted or
+  refused outcome names the excuse, because the report's own reason carries it.
+  A gate the merged tree can run and that fails is still refused on every path,
+  so the excuse never covers a divergence the merge caused.</p>
+
+  <p><strong>Measure.</strong> Twelve files importing the changed modules were
+  run in the node's own allocation, with the node's test copied into the base
+  tree. At the head <code>5f54cc2bb87e7ef1475be5d2ccbb4ce9007f4c87</code> the
+  run reports <code>2 failed, 86 passed in 53.83s</code>. At the base
+  <code>0ad148fbd17236cfdc5a8ad937016dfd8a8f99df</code> the same set reports
+  <code>5 failed, 83 passed in 49.74s</code>. The three extra base failures are
+  this node's own tests running against the base source — the two landing
+  measure cases, which expect the excused verdict, and the excused acceptance
+  case, which is the negative control: at the base it reports the excused gate
+  refused. The two failures common to both arms
+  (<code>test_a_gate_failing_at_the_merged_head_does_not_promote</code> and
+  <code>test_missing_commits_reaching_primary_rejudges_the_same_head</code>)
+  reproduce identically at the base, so this node adds no failure against it.</p>
+
+  <p>The node's base and head gate logs sit under the run directory as
+  <code>base-arm.log</code> and <code>head-arm.log</code>; each carries its
+  revision, its literal command and a closing <code>EXIT=</code> line.</p>
+</section>
