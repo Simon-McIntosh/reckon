@@ -196,6 +196,10 @@ def test_a_working_run_is_listed_nowhere(repository: Path) -> None:
     (run / "manifest.md").write_text(
         "---\nstatus: working\n---\ncarrying the node\n", encoding="utf-8"
     )
+    # A delivered head the primary branch has not taken, so nothing but the live
+    # worker can settle this refusal: a head main already carried would settle
+    # it as landed and leave the working settlement unread.
+    tree, delivered, base = _detached_worktree(repository, "working-tree")
     # The claim record that held this request before the run launched, and a
     # refusal from an earlier attempt, are both still on disk.
     _pointer(
@@ -204,6 +208,9 @@ def test_a_working_run_is_listed_nowhere(repository: Path) -> None:
         phase="working",
         role="implement",
         pid=os.getpid(),
+        worktree=str(tree),
+        head=delivered,
+        base_sha=base,
         queue_hold={
             "verdict": "held-on-claim",
             "reason": "a live run holds docs/state/x.json",
