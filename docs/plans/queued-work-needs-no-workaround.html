@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1228">
+<meta name="plan-version" content="1230">
 <meta name="plan-modified" content="2026-11-30">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -489,7 +489,7 @@
 <section data-reckon="section" data-id="s54" data-effort-hours="2.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
 <p><strong>Why.</strong> On 2026-11-30 between 03:20 and 04:00Z, the station's tick sat in its <code>per-project-refresh</code> stage for more than 11 minutes at a time. The reckon producer's snapshot went 695–825 s stale and flapped between lost and restored. A coordinator's obligations answer was 32 minutes old, and the review reflex lagged behind it: one delivered run waited 15 minutes for a review that had in fact already been stored. CPU was 68% idle and a stat in home took 10 µs, so the time was spent in the pass, not waiting on storage.</p>
 <p><strong>Endpoint.</strong> At the fleet's present population, the station's per-project refresh finishes within 60 s on the fleet node. A coordinator's obligations answer is never more than 2 minutes older than the newest station tick. When the stage overruns its bound, it reports which project and which read it was in, rather than going silent.</p>
-<p><strong>Done when.</strong> The stage is profiled read-only on the fleet node against the live crew home, before and after the change, and the evidence names the dominant cost and its share of the stage's time. After the change, the same measurement shows the stage under 60 s for each of three consecutive ticks. A new test, <code>tests/test_a_station_refresh_finishes_within_its_bound.py</code>, pins the mechanism that removed the dominant cost, and asserts that a stage forced past its bound reports the project and read it was in. Negative control: at the base revision, the profiled stage exceeds 60 s.</p>
+<p><strong>Done when.</strong> The stage is profiled read-only on the fleet node against the live crew home, before and after the change, and the evidence names the dominant cost and its share of the stage's time. After the change, the same measurement shows the stage under 60 s for each of three consecutive ticks. Over those same ticks, a coordinator's obligations answer, read at each tick's end, is never more than 120 s older than that tick. A new test, <code>tests/test_a_station_refresh_finishes_within_its_bound.py</code>, pins the mechanism that removed the dominant cost, and asserts that a stage forced past its bound reports the project and read it was in. Negative control: at the base revision, the profiled stage exceeds 60 s.</p>
 <p>Write paths: <code>reckon/crew/station.py</code>, <code>reckon/crew/obligation_snapshot.py</code>, <code>tests/test_a_station_refresh_finishes_within_its_bound.py</code>, <code>docs/evidence/fragments/queued-work-needs-no-workaround/s54.html</code>.</p>
 
     <h2 id="s55">§55 — A launch stall is timed from the launch attempt</h2>
@@ -567,10 +567,16 @@
     <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §43 §44 §46 §47 §48 §49 §50</pre>
     <p class="r-fu-outcome"><p>Section 49 is landing after a repair that names the winning review from every refusal. Section 50 was revised after its review: a router hold's queued pointer is correct, and the dispatch's answer must match it. Sections 51 to 53 were added on the lead's directive to remove all noise from the session monitor, and for a host that stopped announcing owed work.</p></p>
     </article>
-<article class="r-fu" data-id="f-qwnw-011" data-status="open" data-written-by="reckon-edit" data-written-at="2026-11-30" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-qwnw-011" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-11-30" data-recommends-skill="" data-resolved-at="2026-11-30T04:08:53+00:00" data-resolved-by="">
     <h4 class="r-fu-title">Build sections 50 to 53 and land the queued sections</h4>
     <div class="r-fu-body"><p>Sections 50 to 53 are implementable once their review is answered; section 51 is the lead's directive. Sections 43, 44, 46, 47 and 49 are in flight.</p></div>
     <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §43 §44 §46 §47 §49 §50 §51 §52 §53</pre>
+    <p class="r-fu-outcome"><p>Sections 44, 49, 50 and 53 landed and are done. Section 51's host half landed; its follower half is in repair. Section 43's row landed; its per-pane follow-up is in review. Section 52 is in repair. Sections 54 to 56 were added for the station's refresh stall, the launch-stall clock and the early close.</p></p>
+    </article>
+<article class="r-fu" data-id="f-qwnw-012" data-status="open" data-written-by="reckon-edit" data-written-at="2026-11-30" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Land sections 43, 51 and 52 and build sections 46, 47 and 54 to 56</h4>
+    <div class="r-fu-body"><p>Sections 43, 51 and 52 have nodes in review or repair. Sections 46 and 47 have follow-up work outstanding. Sections 54, 55 and 56 are implementable once their review is answered.</p></div>
+    <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §43 §46 §47 §51 §52 §54 §55 §56</pre>
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
