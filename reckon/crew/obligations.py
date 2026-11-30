@@ -1890,16 +1890,18 @@ def _classified_rows(project: str) -> list[dict[str, Any]]:
     # one fleet is classified from one read of the directory.
     snapshot = _live_pointers(project)
     for pointer in snapshot:
-        # A pointer whose phase still reads queued while it carries
-        # ``launched_at`` was launched and never had its phase advanced, so the
-        # queued phase says nothing about the run. Classifying it as stored
-        # hides the duty the run actually owes -- a finished run's promotion --
-        # behind a queue wait that is already over, so the phase is left for
-        # the classifier to read from the run's own manifest and process.
+        # A pointer whose phase still reads queued while it carries a launch
+        # clock, or while its worker is alive, was launched and never had its
+        # phase advanced, so the queued phase says nothing about the run.
+        # Classifying it as stored hides the duty the run actually owes -- a
+        # finished run's promotion, or a working run's silence -- behind a queue
+        # wait that is already over, and behind a stall measured from the stale
+        # label. The phase is therefore left for the classifier to read from the
+        # run's own manifest and process.
         subject = pointer
-        if (
+        if str(pointer.get("phase") or "") == queue_admission.QUEUED_PHASE and (
             not queue_admission.awaits_a_lane_slot(pointer)
-            and str(pointer.get("phase") or "") == queue_admission.QUEUED_PHASE
+            or _launch_worker_alive(pointer)
         ):
             subject = {**pointer, "phase": ""}
         try:
@@ -2499,23 +2501,68 @@ def recent_upstream_retirements() -> list[dict[str, Any]]:
     return []
 
 
+def _newest_launch_attempt(pointer: Mapping[str, Any] | None) -> datetime | None:
+    """The instant a request's newest launch attempt began, or ``None``.
+
+    The clock is the classifier's own, :func:`recovery._attempt_started_seconds`,
+    so this view and the classification it rests on never disagree about which
+    attempt a request is on. That derivation reads the attempt record beside the
+    run as well as the pointer, because a resume rewrites the pointer after it
+    publishes the new attempt and the pointer alone can still date the attempt
+    that already ended. A launch that spawned a worker also records
+    ``launched_at``, which dates a pointer carrying no attempt clock at all.
+    A request with neither has never been attempted: it has only waited in the
+    queue.
+    """
+    if not pointer:
+        return None
+    started = recovery._attempt_started_seconds(pointer)
+    if started is not None:
+        return datetime.fromtimestamp(started, UTC)
+    return parse_utc(pointer.get("launched_at"))
+
+
+def _launch_worker_alive(pointer: Mapping[str, Any]) -> bool:
+    """Whether the run a stale ``queued`` label still describes has a live worker.
+
+    A request that launched keeps the phase its launcher wrote until the
+    supervisor advances it, so a queued label beside a live worker is a request
+    the lane is running rather than one it is still holding.
+    """
+    if _newest_launch_attempt(pointer) is None:
+        return False
+    try:
+        alive, _proven = recovery.local_liveness(pointer)
+    except Exception:  # noqa: BLE001 - a liveness probe must not fail the fleet
+        return False
+    return alive is True
+
+
 def _stalled_item(
-    row: Mapping[str, Any], *, stall: Mapping[str, Any], now: datetime
+    row: Mapping[str, Any],
+    *,
+    stall: Mapping[str, Any],
+    now: datetime,
+    pointer: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The duty a request admission has stalled owes the session that queued it.
 
-    Every field is the pass's own record rather than a second derivation: the
-    age is how long the request has been admissible, not how long it has
-    existed, because a request queued before its section was ready has waited
-    long without ever having been launchable, and only the pass measures the
-    difference. The stage is the one the request is owed, with that stage's
+    The stage is the pass's own: the one the request is owed, with that stage's
     duration on the last pass, so a reader learns which of release, launch and
-    land to look at rather than only that the wait is overdue. The action names
-    the two things a coordinator can do with a request the lane owns: move it
-    up the queue, or withdraw it.
+    land to look at rather than only that the wait is overdue. The age is timed
+    from the newest launch attempt when there is one, because a stall the pass
+    recorded before the request launched would otherwise age from the instant
+    the request was queued — reporting a run the lane has already tried as stuck
+    since it was stored. A request whose attempt has no recorded launch
+    keeps the pass's own admissible age. The action names the two things a
+    coordinator can do with a request the lane owns: move it up the queue, or
+    withdraw it.
     """
     item = _live_item(row, kind=STALLED_RUN_DUTY_KIND, now=now)
+    attempt_started = _newest_launch_attempt(pointer)
     age = stall.get("age_seconds")
+    if attempt_started is not None:
+        age = (now - attempt_started).total_seconds()
     if isinstance(age, (int, float)) and not isinstance(age, bool):
         item["age_seconds"] = max(0, int(age))
     stage = str(stall.get("stage") or "")
@@ -2726,8 +2773,20 @@ def _queued_item(
         and str(stall.get("verdict") or "") == queue_admission.STALL_VERDICT
         and str(row.get("phase") or "") == queue_admission.QUEUED_PHASE
     ):
-        return _stalled_item(row, stall=stall, now=now)
+        return _stalled_item(row, stall=stall, now=now, pointer=pointer)
     item = _live_item(row, kind=QUEUED_RUN_DUTY_KIND, now=now, pointer=pointer)
+    if (
+        pointer is not None
+        and _newest_launch_attempt(pointer) is None
+        and not _queued_hold(pointer).get("verdict")
+    ):
+        # A request nothing has ever tried to launch is waiting, not stalled,
+        # and its wait is as long as its time in the queue. The classifier row
+        # of a request that has not launched carries no age of its own, so
+        # without this the row reports a request queued for a week as fresh.
+        queued_at = parse_utc(pointer.get("queued_at"))
+        if queued_at is not None:
+            item["age_seconds"] = max(0, int((now - queued_at).total_seconds()))
     placement = placements.get(str(row.get("run_id") or ""))
     if placement is not None:
         hold_reason = item.get("reason")
