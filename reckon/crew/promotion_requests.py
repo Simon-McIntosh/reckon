@@ -13,7 +13,6 @@ import json
 import logging
 import os
 import re
-import shlex
 import threading
 import time
 from collections import Counter
@@ -1644,22 +1643,6 @@ def settle_requests_for(run_id: str, *, settled_as: str = "promoted") -> list[st
     return settled
 
 
-def _completion_advice(run_id: str, gate: str) -> str:
-    """The completion command a failed or overdue promotion advises.
-
-    A non-passing gate is refused unless it also states ``--outcome``, so the
-    advice carries the verdict it asserts. A command a coordinator pastes that
-    is refused for a missing option costs a second round-trip to work out what
-    the first one wanted.
-    """
-    from .recovery_classification import _stated_verdict
-
-    command = f"reckon crew complete --run {run_id} --gate {gate}"
-    if gate != "passed":
-        command += " --outcome " + shlex.quote(_stated_verdict(gate))
-    return command
-
-
 def failure_obligations(
     project: str,
     session: str,
@@ -1708,10 +1691,7 @@ def failure_obligations(
                     "age_seconds": int(age),
                     "checked_at": checked_at,
                     "reason": f"{request.get('waiting_reason') or 'promotion is waiting'}; last checked {checked_at}",
-                    "next_command": _completion_advice(
-                        request["run_id"],
-                        (request.get("options") or {}).get("gate") or "not-run",
-                    ),
+                    "next_command": f"reckon crew complete --run {request['run_id']} --gate {((request.get('options') or {}).get('gate') or 'not-run')}",
                 }
             )
             continue
@@ -1733,10 +1713,7 @@ def failure_obligations(
                 "reason": STORE_LOCKED_OBLIGATION
                 if retry_owed
                 else str(request.get("error") or "promotion refused"),
-                "next_command": _completion_advice(
-                    request["run_id"],
-                    (request.get("options") or {}).get("gate") or "passed",
-                ),
+                "next_command": f"reckon crew complete --run {request['run_id']} --gate {((request.get('options') or {}).get('gate') or 'passed')}",
             }
         )
     return items

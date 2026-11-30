@@ -38,19 +38,6 @@ PROMOTED_UNMERGED_STATE = "complete"
 SUPERVISOR_STOP_PREFIX = "supervisor force-stopped: "
 
 
-def _stated_verdict(gate: str) -> str:
-    """The outcome a completion pasted from an obligation states.
-
-    A non-passing gate is refused without ``--outcome``, so the advised command
-    has to carry one, and it has to stay short: the obligation row holds the
-    refusal the duty exists to report and its command in one bounded record, so
-    an outcome copied from a run's own prose would push the finding out of it.
-    The verdict is what the completion records; the account itself is in the
-    run's manifest, which the row names.
-    """
-    return "gate " + str(gate or "not-run").replace("-", " ")
-
-
 def _is_measurement_run(record: Mapping[str, Any]) -> bool:
     """Whether dispatch marked this run to build and gate without landing."""
     marker = record.get("measure_only")
@@ -4063,22 +4050,8 @@ def _promotion_command(
     if not completion_offer(record, repair=True):
         return f"reckon crew observe --run {shlex.quote(run_id)}"
     manifest = _fresh_manifest(record) or {}
-
-    def not_run_outcome() -> str:
-        """The outcome a ``--gate not-run`` completion has to state.
-
-        A non-passing gate is refused without ``--outcome``, so every offer
-        below that asserts ``not-run`` carries the verdict it is asserting
-        rather than leaving the reader to invent one. The value is quoted so
-        the printed command runs as written.
-        """
-        return shlex.quote(_stated_verdict("not-run"))
-
     if _is_review_run(record):
-        return (
-            f"reckon crew complete --run {shlex.quote(run_id)} --gate not-run "
-            f"--wait --outcome {not_run_outcome()}"
-        )
+        return f"reckon crew complete --run {shlex.quote(run_id)} --gate not-run --wait"
     if not manifest_commits:
         manifest_commits = manifest.get("commits") or ()
     commits = _canonical_commits(
@@ -4124,8 +4097,6 @@ def _promotion_command(
         return f"reckon crew complete --run {shlex.quote(run_id)} --gate passed --wait"
     verdict = "passed" if completion_offer(record) else "not-run"
     action = f"reckon crew complete --run {shlex.quote(run_id)} --gate {verdict} --wait"
-    if verdict == "not-run":
-        action += f" --outcome {not_run_outcome()}"
     for commit in commits:
         action += f" --commit {shlex.quote(commit)}"
     return action
