@@ -1,0 +1,87 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/station.py:470",
+    "reckon/crew/station.py:715",
+    "reckon/crew/station.py:1604",
+    "reckon/crew/obligations.py:5502"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T22:43:17Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "Accepted as a partial delivery: the 60 s bound can only be read on the live station once this change deploys, and section 54 stays implementable for that measure and for the promotion-request queue cost the review's second finding names.",
+      "recorded_at": "2026-11-30T23:11:15.812892+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/station.py",
+      "id": "f5232ea0c35",
+      "line": "1604",
+      "severity": "blocking",
+      "text": "blocking: the done_when requires the per-project refresh under 60 s for three consecutive ticks and the obligations answer within 120 s; the delivered evidence records 1291.653 s per-project-refresh at the changed head and no tick meeting the bound, so the node's own measure is unmet."
+    },
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-station-refresh-on-the-live-home.html",
+      "id": "f7a29841211",
+      "line": "9",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment's own profile puts the promotion-request queue at 62.1% of the tick stage, which this change does not touch, so the evidence does not show the changed mechanism removes the dominant in-stage cost."
+    },
+    {
+      "file": "reckon/_store.py",
+      "id": "f0c8a6ada93",
+      "line": "159",
+      "severity": "non-blocking",
+      "text": "non-blocking: the config-home pin was added to a file outside the node's declared write paths; it is the right owner of _config_home, but the scope was not declared, so a merge cannot see the file was intended to change."
+    },
+    {
+      "file": "tests/test_a_station_refresh_finishes_within_its_bound.py",
+      "id": "fc035ab005b",
+      "line": "242",
+      "severity": "non-blocking",
+      "text": "non-blocking: `assert crew_home() == first` compares the code's output against a value the same code produced, so it holds whatever crew_home does; the independent guard is the Path.exists count at line 243."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read all three commits from 660d81ef to bfec7730; the change adds one_home_reading in reckon/_store.py:159, _newest_orders and per-slug plan-state caching in reckon/crew/review_lifecycle.py:267,433, opens the pin at reckon/crew/station.py:470,715,1604, adds two tests and one evidence fragment.",
+    "done_when": "the done_when asks for three consecutive ticks under 60 s, an obligations answer within 120 s of each tick, and a test pinning the mechanism; tests/test_a_station_refresh_finishes_within_its_bound.py:221 and :251 pin the two mechanisms, but the three ticks under 60 s are neither measured nor recorded.",
+    "goal": "\u00a754's goal is a station tick's per-project refresh finishing within 60 s; the landed change removes a per-run config-home resolution (reckon/_store.py:159) and a pairwise review supersession comparison (reckon/crew/review_lifecycle.py:267), but no arm shows the stage under the bound.",
+    "manifest": "read; it records baseline 64 passed and after 66 passed, and states honestly in its checkpoint and blockers that no arm shows the per-project refresh under 60 s for three consecutive ticks.",
+    "write_paths": "the declared paths are reckon/crew/runs.py, recovery_wait.py, promotion_requests.py, review_lifecycle.py, the test file and the evidence paths; the diff writes reckon/_store.py and reckon/crew/station.py, and station.py is in \u00a754's own write paths while the declared runs.py, recovery_wait.py and promotion_requests.py are untouched."
+  },
+  "justifications": {
+    "durability": "tests/test_a_station_refresh_finishes_within_its_bound.py:243 fails if the home pin is removed (crew_home re-resolves and the independent Path.exists count exceeds 1) and line 278 fails if the index disagrees with the pairwise reference.",
+    "evidence": "the gate at tests/test_a_station_refresh_finishes_within_its_bound.py:221,251 pins mechanisms, not the done_when's three ticks under 60 s, which the manifest and the evidence fragment both record as unmet.",
+    "fit": "reckon/_store.py:159 mirrors the existing one_request_reading and one_store_stamp pins in reckon/crew/promotion_requests.py:407, and _newest_orders is named by what it computes.",
+    "goal_fidelity": "reckon/crew/station.py:1604 opens the home pin around the tick, cutting a real per-run stat, but the stage the goal bounds is still measured at 1291.653 s and is not shown to meet 60 s.",
+    "reuse": "one_home_reading extends _store, which owns _config_home at reckon/_store.py:186, and _newest_orders is added inside review_lifecycle, which owns the lifecycle derivation; no duplicated capability was found.",
+    "scope_discipline": "reckon/_store.py:159 is outside the declared paths and carries the substantive change, while the declared reckon/crew/runs.py and reckon/crew/recovery_wait.py are untouched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: \u00a754's goal is a station tick's per-project refresh finishing within 60 s; the landed change removes a per-run config-home resolution (reckon/_store.py:159) and a pairwise review supersession comparison (reckon/crew/review_lifecycle.py:267), but no arm shows the stage under the bound.\nVERDICT done_when: the done_when asks for three consecutive ticks under 60 s, an obligations answer within 120 s of each tick, and a test pinning the mechanism; tests/test_a_station_refresh_finishes_within_its_bound.py:221 and :251 pin the two mechanisms, but the three ticks under 60 s are neither measured nor recorded.\nVERDICT write_paths: the declared paths are reckon/crew/runs.py, recovery_wait.py, promotion_requests.py, review_lifecycle.py, the test file and the evidence paths; the diff writes reckon/_store.py and reckon/crew/station.py, and station.py is in \u00a754's own write paths while the declared runs.py, recovery_wait.py and promotion_requests.py are untouched.\nVERDICT manifest: read; it records baseline 64 passed and after 66 passed, and states honestly in its checkpoint and blockers that no arm shows the per-project refresh under 60 s for three consecutive ticks.\nVERDICT diff: read all three commits from 660d81ef to bfec7730; the change adds one_home_reading in reckon/_store.py:159, _newest_orders and per-slug plan-state caching in reckon/crew/review_lifecycle.py:267,433, opens the pin at reckon/crew/station.py:470,715,1604, adds two tests and one evidence fragment.\nCALL_SITES: reckon/crew/station.py:470, reckon/crew/station.py:715, reckon/crew/station.py:1604, reckon/crew/obligations.py:5502\nSCORE goal_fidelity: 12\nJUSTIFICATION goal_fidelity: reckon/crew/station.py:1604 opens the home pin around the tick, cutting a real per-run stat, but the stage the goal bounds is still measured at 1291.653 s and is not shown to meet 60 s.\nSCORE evidence: 6\nJUSTIFICATION evidence: the gate at tests/test_a_station_refresh_finishes_within_its_bound.py:221,251 pins mechanisms, not the done_when's three ticks under 60 s, which the manifest and the evidence fragment both record as unmet.\nSCORE scope_discipline: 13\nJUSTIFICATION scope_discipline: reckon/_store.py:159 is outside the declared paths and carries the substantive change, while the declared reckon/crew/runs.py and reckon/crew/recovery_wait.py are untouched.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_station_refresh_finishes_within_its_bound.py:243 fails if the home pin is removed (crew_home re-resolves and the independent Path.exists count exceeds 1) and line 278 fails if the index disagrees with the pairwise reference.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/_store.py:159 mirrors the existing one_request_reading and one_store_stamp pins in reckon/crew/promotion_requests.py:407, and _newest_orders is named by what it computes.\nSCORE reuse: 19\nJUSTIFICATION reuse: one_home_reading extends _store, which owns _config_home at reckon/_store.py:186, and _newest_orders is added inside review_lifecycle, which owns the lifecycle derivation; no duplicated capability was found.\nFINDING reckon/crew/station.py:1604 blocking: the done_when requires the per-project refresh under 60 s for three consecutive ticks and the obligations answer within 120 s; the delivered evidence records 1291.653 s per-project-refresh at the changed head and no tick meeting the bound, so the node's own measure is unmet.\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-station-refresh-on-the-live-home.html:9 non-blocking: the fragment's own profile puts the promotion-request queue at 62.1% of the tick stage, which this change does not touch, so the evidence does not show the changed mechanism removes the dominant in-stage cost.\nFINDING reckon/_store.py:159 non-blocking: the config-home pin was added to a file outside the node's declared write paths; it is the right owner of _config_home, but the scope was not declared, so a merge cannot see the file was intended to change.\nFINDING tests/test_a_station_refresh_finishes_within_its_bound.py:242 non-blocking: `assert crew_home() == first` compares the code's output against a value the same code produced, so it holds whatever crew_home does; the independent guard is the Path.exists count at line 243.",
+  "review_run_id": "r-20261130T192855303866-review-of-qwnw-a-station-refresh-on-the-live-home-bfec7730bd57",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "bfec7730bd57acbb0f7d82217b60196e71a2aee3",
+  "reviewed_run_id": "r-20261130T123639724355-qwnw-a-station-refresh-on-the-live-home",
+  "scores": {
+    "durability": 16,
+    "evidence": 6,
+    "fit": 18,
+    "goal_fidelity": 12,
+    "reuse": 19,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T23:06:59.034150+00:00",
+  "total": 84
+}
