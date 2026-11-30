@@ -1,0 +1,64 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/hooks/coordinator_obligations.py:_prompt",
+    "reckon/crew/obligation_snapshot.py:_build_fleet_state",
+    "reckon/crew/obligations.py:_obligations_view",
+    "reckon/crew/station_obligations.py:refresh"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T02:22:00Z",
+  "findings": [
+    {
+      "file": "reckon/crew/station_obligations.py",
+      "line": 320,
+      "severity": "non-blocking",
+      "text": "non-blocking: live_host_sessions re-derives the census child traversal that reckon/crew/lost_sessions.py:116 live_census_pairs already owns; it duplicates rather than wraps the owner, so a census child-shape change must be made in several places."
+    },
+    {
+      "file": "reckon/crew/station_obligations.py",
+      "line": 514,
+      "severity": "non-blocking",
+      "text": "non-blocking: the recompute-population union lives in a file outside the node's declared write paths, so the fence did not cover an integration point the change requires."
+    },
+    {
+      "file": "reckon/crew/obligation_snapshot.py",
+      "line": 2011,
+      "severity": "non-blocking",
+      "text": "non-blocking: an eleven-line FleetState field and its build and payload wiring were added outside the node's declared write paths, so the scope declaration did not name an integration point the change requires."
+    },
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s53.html",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "non-blocking: the declared evidence path was not delivered, so the section's landing record has no committed fragment."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_a_live_hosts_obligations_stay_current.py:227 fails if the census union, the review duty, or the hook note regress, as its base-revision control shows.",
+    "evidence": "the gate log scoped-gate-1796004813550424300.log records 59 passed at head, the negative control reports record_rewritten False and hook_advises_crew_follow True at base, and both suite arms completed with 0 failures.",
+    "fit": "the new functions follow the module idiom in reckon/crew/obligations.py:5347 and use mechanism names the naming rules permit.",
+    "goal_fidelity": "reckon/crew/station_obligations.py:320 keeps a settled-follower session in run, and reckon/hooks/coordinator_obligations.py:497 replaces the manual crew follow remedy with a note naming the live host.",
+    "reuse": "reckon/crew/station_obligations.py:320 re-implements the census child traversal that reckon/crew/lost_sessions.py:116 owns instead of extending or wrapping it.",
+    "scope_discipline": "the diff reaches reckon/crew/obligation_snapshot.py:2011 and reckon/crew/station_obligations.py:320 outside the declared write paths and does not deliver the declared s53 evidence fragment."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T022038353577-review-of-qwnw-a-live-hosts-obligations-stay-current-5e8962a194d5",
+  "review_text": "VERDICT goal: the node's goal is that a live host's obligations stay current and the hook never asks a second follower; reckon/crew/station_obligations.py:320 unions live-host census sessions into the recompute population, reckon/crew/obligations.py:5347 raises the unanswered stored review as a duty, and reckon/hooks/coordinator_obligations.py:497 names the host and forbids manual arming.\nVERDICT done_when: the done_when names tests/test_a_live_hosts_obligations_stay_current.py; that test drives two station ticks, asserts the record is republished with one plan-review-unanswered row carrying 3 findings, asserts the session is listed in the exported station snapshot, and asserts the hook text carries no crew follow advice and names the host.\nVERDICT write_paths: the declared paths were reckon/crew/obligations.py, reckon/hooks/coordinator_obligations.py, the new test and the s53 evidence doc; the diff also changes reckon/crew/obligation_snapshot.py and reckon/crew/station_obligations.py, and delivers no evidence fragment.\nVERDICT manifest: read; it records 59 passed at head in scoped-gate-1796004813550424300.log, base and after suite arms complete with 0 failures, and a negative control that fails at base reporting record_rewritten False and hook_advises_crew_follow True.\nVERDICT diff: read commit by commit against 12c6c5cd72; the single commit 5e8962a194 touches five files, three inside the declared scope and two necessary integration points outside it.\nCALL_SITES: reckon/hooks/coordinator_obligations.py:_prompt, reckon/crew/obligation_snapshot.py:_build_fleet_state, reckon/crew/obligations.py:_obligations_view, reckon/crew/station_obligations.py:refresh\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/station_obligations.py:320 keeps a settled-follower session in run, and reckon/hooks/coordinator_obligations.py:497 replaces the manual crew follow remedy with a note naming the live host.\nSCORE evidence: 18\nJUSTIFICATION evidence: the gate log scoped-gate-1796004813550424300.log records 59 passed at head, the negative control reports record_rewritten False and hook_advises_crew_follow True at base, and both suite arms completed with 0 failures.\nSCORE scope_discipline: 13\nJUSTIFICATION scope_discipline: the diff reaches reckon/crew/obligation_snapshot.py:2011 and reckon/crew/station_obligations.py:320 outside the declared write paths and does not deliver the declared s53 evidence fragment.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_live_hosts_obligations_stay_current.py:227 fails if the census union, the review duty, or the hook note regress, as its base-revision control shows.\nSCORE fit: 18\nJUSTIFICATION fit: the new functions follow the module idiom in reckon/crew/obligations.py:5347 and use mechanism names the naming rules permit.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/station_obligations.py:320 re-implements the census child traversal that reckon/crew/lost_sessions.py:116 owns instead of extending or wrapping it.\nFINDING reckon/crew/station_obligations.py:320 non-blocking: live_host_sessions re-derives the census child traversal that reckon/crew/lost_sessions.py:116 live_census_pairs already owns; it duplicates rather than wraps the owner, so a census child-shape change must be made in several places.\nFINDING reckon/crew/station_obligations.py:514 non-blocking: the recompute-population union lives in a file outside the node's declared write paths, so the fence did not cover an integration point the change requires.\nFINDING reckon/crew/obligation_snapshot.py:2011 non-blocking: an eleven-line FleetState field and its build and payload wiring were added outside the node's declared write paths, so the scope declaration did not name an integration point the change requires.\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/s53.html:1 non-blocking: the declared evidence path was not delivered, so the section's landing record has no committed fragment.",
+  "reviewed_base_sha": "12c6c5cd72cce708d7d0e0bde9d48d2745ff00d7",
+  "reviewed_head_sha": "5e8962a194d5c7b858a2573d92b4ba1858c2c33b",
+  "reviewed_run_id": "r-20261130T014658857386-qwnw-a-live-hosts-obligations-stay-current",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T02:34:03.244305+00:00",
+  "total": 90
+}
