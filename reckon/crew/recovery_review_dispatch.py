@@ -941,6 +941,66 @@ def _discard_stranded_review(
     return "its pointer was discarded with the reason recorded"
 
 
+def retire_withheld_reviews(
+    project: str,
+    *,
+    now_seconds: float | None = None,
+    pointers: Sequence[Mapping[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Retire review pointers whose launch spawned no worker, naming why.
+
+    A review launch cut off between publishing its pointer and spawning a
+    worker leaves a pointer holding a pre-spawn phase with no pid, no worker
+    record, no stream and no launch log. Nothing is coming to finish it and
+    nothing ends it, so it stands over the head it claimed until a coordinator
+    discards it by hand. This sweep is the actor that ends it: once the
+    stranded-launch bound has passed on the pointer's own clock, the pointer is
+    discarded with a reason naming the phase it held and the bound it passed, so
+    the head is free to be reviewed again and a reader finds why it went.
+
+    A launch that is merely young is in flight, not stranded, so the bound is
+    read from the pointer's own launch clock and a pointer that has not passed
+    it is left alone. ``pointers`` lets a caller that has already read the live
+    pointers pass its own read rather than have this walk them again.
+    """
+    moment = time.time() if now_seconds is None else now_seconds
+    if pointers is None:
+        pointers = _list_live_records(project=project)
+    retired: list[dict[str, Any]] = []
+    for pointer in pointers:
+        if str(pointer.get("project") or "") not in ("", project):
+            continue
+        if not _is_review_run(pointer):
+            continue
+        if not _stranded_launch(pointer, now_seconds=moment):
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        if not run_id:
+            continue
+        age = _stranded_launch_age_seconds(pointer, now_seconds=moment)
+        span = f"{age:.0f}s" if age is not None else "an unrecorded span"
+        reason = (
+            f"the review run {run_id!r} never spawned a worker: its pointer held "
+            f"the pre-spawn phase {str(pointer.get('phase') or '')!r} for {span}, "
+            f"past the {STRANDED_LAUNCH_BOUND_SECONDS}s bound, with no pid, worker "
+            "record, stream or launch log in its run directory, so its launch was "
+            "cut off before it started and the head it claimed is free to be "
+            "reviewed again"
+        )
+        note = _discard_stranded_review(
+            run_id, reason=reason, fields={"review_run_id": run_id}
+        )
+        retired.append(
+            {
+                "run_id": run_id,
+                "reviewed_run_id": str(pointer.get("reviewed_run_id") or ""),
+                "reason": reason,
+                "discard": note,
+            }
+        )
+    return retired
+
+
 def _review_query_fields(record: Mapping[str, Any]) -> tuple[str, str]:
     """The head and project the in-flight rule keys on, read without composing.
 
@@ -4234,6 +4294,46 @@ def dispatch_review_for_run(
     }
 
 
+def _discard_composed_run_brief(fields: Mapping[str, Any]) -> None:
+    """Remove a run review's composed brief when the dispatch left no request.
+
+    A run review's brief is written into the reviewed run's directory before
+    the lane decides, so a refusal left the composition's only durable trace:
+    the reviewed run's root held a brief for a review nothing will launch, and
+    a reader finding it could not tell it from a review still to come. The
+    brief is composed afresh by the next dispatch, so removing it on a refusal
+    loses nothing; the directory goes too when the brief was its only content,
+    so a refused review leaves the reviewed run's root as it found it.
+
+    A queued or dispatched review keeps its brief: the queued pointer launches
+    from that path, and a dispatched review's worker reads it.
+    """
+    brief = str(fields.get("brief") or "").strip()
+    if not brief:
+        return
+    path = Path(brief)
+    if path.name not in runs.REBUILT_BRIEF_NAMES:
+        return
+    try:
+        path.unlink(missing_ok=True)
+        parent = path.parent
+        # The composition also brings the review's record directory into being
+        # so the reviewer's fence binds a directory that exists. A refusal
+        # launched no reviewer, so it goes too — but only while it is empty,
+        # because an earlier review's stored record lives there and is not this
+        # dispatch's to remove.
+        record_directory = review_module.run_review_record_directory(parent)
+        if record_directory.is_dir() and not any(record_directory.iterdir()):
+            record_directory.rmdir()
+        if parent.is_dir() and not any(parent.iterdir()):
+            parent.rmdir()
+    except OSError:
+        # A removal that fails leaves the brief a reader can still find, which
+        # is a lesser defect than ending the sweep: the answer that refused the
+        # review is what the coordinator acts on.
+        return
+
+
 def _queued_pointer_names_directory(project: str, directory: Path) -> bool:
     """Whether a queued pointer names the brief inside this composed directory.
 
@@ -4416,7 +4516,9 @@ def _dispatch_composed_review(
         record, rubric=str(fields.get("rubric") or "")
     )
     if refusal is not None:
+        _discard_composed_run_brief(fields)
         return refusal
+    report: dict[str, Any] = {}
     try:
         report = _launch_composed_review(
             record,
@@ -4429,10 +4531,15 @@ def _dispatch_composed_review(
         )
         if claim is not None:
             claim.note(report)
-        return report
     finally:
         if claim is not None:
             claim.release()
+        # A refusal wrote no pointer and no run directory, so the brief the
+        # composition wrote must not outlive it. A queued or dispatched report
+        # keeps it: the pointer launches from that path.
+        if not report.get("dispatched") and not report.get("queued"):
+            _discard_composed_run_brief(fields)
+    return report
 
 
 # ── The claim one review of one head is composed under ──────────────────────
@@ -4724,13 +4831,27 @@ def _launch_composed_review(
     """Launch either review subject from the shared fields and dispatch path."""
     run_id = str(record.get("run_id") or "")
     dispatch_subject = record if record.get("subject") == "plan" else run_id
+    reviewer_id = ""
     if not dry_run and record.get("subject") != "plan":
-        from reckon.crew.stage_receipts import record_stage
-
         reviewer_id = runs.new_run_id(
             str(fields.get("node_id") or f"review-of-{run_id}")
         )
         fields = {**fields, "receipt_run_id": reviewer_id}
+
+    def note_requested() -> None:
+        """Write the request receipt once a review is genuinely requested.
+
+        The receipt records that this run was asked for a review and names the
+        attempt that asked. Writing it before the lane decides left a run whose
+        dispatch was then refused with a receipt for a request nothing made:
+        the census read it as a request with no launch and a coordinator read
+        the run as still owed. So it is written only where the answer is
+        ``dispatched`` or ``queued``, both of which put a pointer on disk.
+        """
+        if not reviewer_id:
+            return
+        from reckon.crew.stage_receipts import record_stage
+
         record_stage(run_id, "review_requested", attempt=reviewer_id)
     if record.get("subject") != "plan":
         _list_write_grants_in_brief(record, fields)
@@ -5106,6 +5227,7 @@ def _launch_composed_review(
                 return report
         if queued:
             report["queued"] = dict(queued)
+            note_requested()
         return report
     except RosterFull as exc:
         # The placement reservation's roster is at its cap: every seat the
@@ -5150,6 +5272,7 @@ def _launch_composed_review(
                 "reason": reason,
             }
         reason = str(gate["reason"])
+        note_requested()
         record_dispatch(
             status="roster-full",
             reason=reason,
@@ -5181,6 +5304,7 @@ def _launch_composed_review(
                 allow_unreconciled_runs=allow_unreconciled_runs,
                 remedy=str(exc.watch.get("ensure_line") or ""),
             )
+            note_requested()
             record_dispatch(
                 status="queued",
                 reason=queued["reason"],
@@ -5224,6 +5348,7 @@ def _launch_composed_review(
         return report
 
     review_run_id = str(launched.get("run_id") or "")
+    note_requested()
     record_re_review_prediction(record, fields, review_run_id)
     record_dispatch(
         status="dispatched",
@@ -5610,6 +5735,7 @@ from .recovery_liveness import (  # noqa: E402
     _exit_record_is_launch_failure,
     _run_exit_record,
     _stranded_launch,
+    _stranded_launch_age_seconds,
     _worker_record,
 )
 from .recovery_review_acceptance import (  # noqa: E402
