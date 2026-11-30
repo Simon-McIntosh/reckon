@@ -358,7 +358,13 @@ class _HostReloader:
     ``reckon/`` or ``skills/`` reloads nothing.
     """
 
-    def __init__(self, import_root: Path, *, environ: Mapping[str, str]) -> None:
+    def __init__(
+        self,
+        import_root: Path,
+        *,
+        environ: Mapping[str, str],
+        note: Callable[[str], None] | None = None,
+    ) -> None:
         # Imported here rather than at module scope: the follower commands
         # import this module, and the station imports them back, so a module
         # level import of the station would close a cycle.
@@ -376,8 +382,15 @@ class _HostReloader:
         # boundary the station itself runs under, so a host and a station
         # materialise from one cache and neither can exec an image outside it.
         root, _source = station_store.runtime_root_source(environ=environ)
+        # Where every reload decision is written. A host's standard error is
+        # the stream its session reads as a monitor, so the host supplies a
+        # sink that writes to its own log file instead of letting the station's
+        # reloader print there. ``None`` keeps the station's own behaviour for a
+        # reloader driven outside a host.
+        self.note = note
         self._station = StationReloader(
             root if root is not None else import_root,
+            note=note,
         )
         self.source_root = self._station.source_root
         # A reading is held only against the tree this process runs from: that
@@ -432,11 +445,20 @@ class _HostReloader:
             return time.monotonic() >= self._station._deferred_proof_at
         return True
 
+    def use_note(self, sink: Callable[[str], None]) -> None:
+        """Send this reloader's decisions to ``sink`` rather than the station's."""
+        self.note = sink
+        self._station.note = sink
+
     def defer(self, current: str, reason: str) -> None:
         """Hold an image back, naming why, until its proof is retried."""
         self._station.deferred_identity = current
         self._station._arm_deferred_proof()
-        _log(f"deferred its reload: {reason}; keeping the current image")
+        # A deferral is one of the reload decisions this node exists to keep off
+        # the session's monitor, so it goes where the replacement's notes go.
+        self._station.note_reload(
+            f"deferred its reload: {reason}; keeping the current image"
+        )
 
     def replace(self, current: str, environ: Mapping[str, str]) -> None:
         """Re-execute this process onto ``current``; returns only on failure."""
@@ -897,9 +919,34 @@ class SessionHost:
         # a reloader, and the handover it may have left is adopted before the
         # first tick so the children it was running keep being supervised.
         self._reloader = reloader
+        # A reloader that keeps reload decisions moves them off this process's
+        # standard error, which is the session's monitor stream, and onto the
+        # host's own log file. Pointed at ``_append_log`` here, so a replacement
+        # taken by ``maybe_reload`` writes its hold, deferral and re-exec lines
+        # where a reader can find them rather than into the monitor.
+        wire = getattr(reloader, "use_note", None)
+        if callable(wire):
+            wire(self._append_log)
         self._reload_count = 0
         self._handover_adopted = False
         self._handover_path = self._record_path.with_suffix(RELOAD_SUFFIX)
+
+    def _append_log(self, line: str) -> None:
+        """Append one diagnostic line to this host's log file.
+
+        The host writes nothing to the pane's stdout, and only a failure the
+        session must act on reaches its stderr. Everything else a later reader
+        might want -- reload decisions and routine supervision news -- lands
+        here, beside the stderr a child writes, so it is one file to read.
+        """
+        try:
+            self._log_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self._log_path, "a", encoding="utf-8") as sink:
+                sink.write(f"{line}\n")
+        except OSError:
+            # A log that cannot be written must not take the host down: the
+            # reload it describes still has to happen.
+            pass
 
     # -- identity -----------------------------------------------------------
 
@@ -1410,7 +1457,13 @@ class SessionHost:
                     preexec_fn=lambda: _set_parent_death_signal(parent),  # noqa: PLW1509
                 )
         except OSError as exc:
-            _log(f"follower for {child.project}/{child.session} failed: {exc}")
+            # One line, on standard error, naming the action: this is the
+            # failure the session must read, and the noise rule leaves the
+            # stream for exactly this.
+            _log(
+                f"cannot start the follower for {child.project}/{child.session} "
+                f"({exc}); fix its follower command and check {self._log_path}"
+            )
             return None
         child.starting = True
         return process.pid
@@ -1435,8 +1488,9 @@ class SessionHost:
                         # left alone: its exit is where this host lets go.
                         dropped = child.pid
                         del self._children[child.key]
-                        _log(
-                            f"dropped follower for {child.project}/{child.session} "
+                        self._append_log(
+                            f"[session-host] dropped follower for "
+                            f"{child.project}/{child.session} "
                             f"(pid {dropped}): not this owner's"
                         )
                         continue
