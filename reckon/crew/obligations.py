@@ -5475,19 +5475,48 @@ def session_scratch_items(
 PLAN_REVIEW_UNANSWERED_KIND = "plan-review-unanswered"
 
 
+def _plan_coordinator_sessions(project: str) -> dict[str, str]:
+    """The coordinating session of each plan, by slug, where one is recorded.
+
+    A stored review composed by the station carries no session, so the session
+    that owns answering it is the one coordinating the plan rather than the one
+    that composed the record. The coordinator is the session of the plan's most
+    recent dispatch, derived by the one resolver the rest of the fleet reads, so
+    this view and the directory name the same session. A plan with no
+    coordinator inside the window is absent from the answer rather than mapped
+    to an empty session.
+    """
+    from reckon.crew.plan_coordinator import resolve_plan_coordinators
+
+    try:
+        resolved = resolve_plan_coordinators(project)
+    except (OSError, ValueError):
+        return {}
+    sessions: dict[str, str] = {}
+    for slug, row in (resolved.get("plans") or {}).items():
+        session = str((row or {}).get("coordinator") or "").strip()
+        if session:
+            sessions[str(slug)] = session
+    return sessions
+
+
 def plan_review_unanswered_items_by_session(
     project: str, *, now: datetime | None = None
 ) -> dict[str, list[dict[str, Any]]]:
     """Duties for stored plan reviews whose findings still await an answer.
 
-    A stored review of a plan is the business of the session that composed it
-    until its findings are answered, the plan lands, or a later review of the
-    same unit supersedes it. The lifecycle is the derivation every other reader
-    shares, so a landed or superseded review raises nothing here and a session
-    is never sent to answer a record the work has already passed. One row is
-    raised per plan, naming how many findings remain and their ids, because a
-    single answer pass disposes them all and one row per finding would repeat
-    the same remedy.
+    A stored review of a plan is the business of the session coordinating that
+    plan until its findings are answered, the plan lands, or a later review of
+    the same unit supersedes it — whoever composed the record. A review composed
+    by another session, or by the station with no session at all, therefore
+    reaches the coordinator rather than the composer, so a review nobody's
+    coordinator knows about cannot sit unanswered. Where the plan has no
+    coordinator, the record's own session still carries it rather than the duty
+    being dropped. The lifecycle is the derivation every other reader shares, so
+    a landed or superseded review raises nothing here and a session is never
+    sent to answer a record the work has already passed. One row is raised per
+    plan, naming how many findings remain and their ids, because a single answer
+    pass disposes them all and one row per finding would repeat the same remedy.
     """
     from reckon.crew import plan_review, review_lifecycle
 
@@ -5496,17 +5525,13 @@ def plan_review_unanswered_items_by_session(
         reviews = plan_review.list_plan_reviews(project)
     except (OSError, ValueError):
         return {}
-    if not reviews:
-        return {}
     try:
         states = review_lifecycle.review_lifecycles(project)
     except (OSError, ValueError):
         return {}
+    coordinators: dict[str, str] | None = None
     grouped: dict[tuple[str, str, int], dict[str, Any]] = {}
     for record in reviews:
-        session = str(record.get("session") or "").strip()
-        if not session:
-            continue
         path = str(record.get("review_path") or "")
         if states.get(path) != review_lifecycle.OPEN:
             continue
@@ -5514,6 +5539,14 @@ def plan_review_unanswered_items_by_session(
         if not unanswered:
             continue
         slug = str(record.get("plan_slug") or "")
+        if coordinators is None:
+            # Resolved once per read, and only when an open unanswered review
+            # needs it: the ledger and live-pointer walk costs more than the
+            # common case of no review owing an answer.
+            coordinators = _plan_coordinator_sessions(project)
+        session = coordinators.get(slug) or str(record.get("session") or "").strip()
+        if not session:
+            continue
         try:
             version = int(record.get("plan_version") or 0)
         except (TypeError, ValueError):
