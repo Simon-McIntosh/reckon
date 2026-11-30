@@ -2434,7 +2434,20 @@ def arm_refusal(
     return f"the {name} arm did not run", ""
 
 
-def measure_run(
+def measure_run(**kwargs) -> Measurement:
+    """Run one delivered run's measurement and release what it built.
+
+    The measurement may build an environment inside the tree it measures, so
+    the environment is released on every exit path, including an exception: a
+    synced environment left behind would replace the shared link a worktree
+    carries and leave that tree resolving its own stale copy of the code.
+    """
+    with contextlib.ExitStack() as stack:
+        return _measure_run(stack, **kwargs)
+
+
+def _measure_run(
+    stack: contextlib.ExitStack,
     *,
     command: str,
     tree: Path,
@@ -2597,6 +2610,7 @@ def measure_run(
         if partition
         else prepare_measured_tree(repo or tree, tree, runner=runner, timeout=timeout)
     )
+    stack.callback(measured_environment.release)
     variables = {**environment, **measured_environment.overrides()}
 
     # Take and read each arm in turn. The first arm that is unreadable for a
@@ -2788,10 +2802,6 @@ def measure_run(
     # that runs in place has no other node to offer, so excluding this host
     # would only repeat the same failure; it is left to the landing pass, which
     # re-measures the delivery later on whatever node it runs on then.
-    # The environment this measurement built for the head tree is removed
-    # before the verdict is returned, whether or not the arms could be read: it
-    # is the measurement's, and no later reader keeps it.
-    measured_environment.release()
     excluded = {str(node).strip() for node in exclude_nodes if str(node).strip()}
     if storage_node and partition and storage_node not in excluded:
         retried = measure_run(
