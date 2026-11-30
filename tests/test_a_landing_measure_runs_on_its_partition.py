@@ -267,7 +267,9 @@ def test_submission_success_without_an_arm_receipt_refuses_the_measurement(
 ):
     result, calls = _measure(project, monkeypatch, tmp_path, receipt=False)
     assert calls
-    assert result.unreadable == "the base arm did not run"
+    assert result.unreadable == (
+        "the base arm ran and exited 3 without a readable result"
+    )
     assert result.suite["base"]["exit_status"] == 3
 
 
@@ -311,7 +313,9 @@ def test_a_failed_scheduler_cannot_accept_an_earlier_success_receipt(
     project, monkeypatch, tmp_path
 ):
     result, _ = _measure(project, monkeypatch, tmp_path, scheduler_status=1)
-    assert result.unreadable == "the base arm did not run"
+    assert result.unreadable == (
+        "the base arm ran and exited 3 without a readable result"
+    )
     assert result.suite["base"]["exit_status"] == 3
 
 
