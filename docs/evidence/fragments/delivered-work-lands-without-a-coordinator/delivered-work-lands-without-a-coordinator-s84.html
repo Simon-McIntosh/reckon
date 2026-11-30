@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="delivered-work-lands-without-a-coordinator">
+  <meta name="plan-evidence-for" content="delivered-work-lands-without-a-coordinator">
+  <title>A delivery that adds no failure is accepted while the branch is red | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <section id="delivered-work-lands-without-a-coordinator-s84-red-gate">
+      <header>
+        <p class="eyebrow">Execution evidence &middot; fragment</p>
+        <h2>Acceptance reads the run's own passing gate when its arms inherit failures</h2>
+      </header>
+      <p id="delivered-work-lands-without-a-coordinator-s84-red-gate-rule">
+        Automatic acceptance now falls back to the log the run's own gate
+        command wrote, read from the manifest's <code>test_logs</code> and
+        clearing on its own <code>EXIT=</code> line, when the gate it
+        resolved from the <code>after_suite</code> arm did not exit zero. The
+        fallback is taken only when both arms reached a count and the head arm
+        adds no failure to its base arm; anything else keeps the earlier
+        refusal. The gate acceptance re-runs at the merged head is still the
+        run's declared command, so the accepted run has a replayable gate
+        rather than a waived one.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s84-red-gate-why">
+        The gate was read from the <code>after_suite</code> arm first, because
+        that arm is the run's statement of what it measured at its head. While
+        the tests that import a change carry failures already present at base,
+        every head arm exits non-zero on those inherited failures, so a run
+        that added nothing was refused as having recorded no passing gate —
+        the delivery was held for a red primary branch it did not cause.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s84-command-scope">
+        The suite-delta gate compared the two arms' commands literally, so a
+        pair that ran one command with the head naming a test file the base
+        cannot hold was refused as a command mismatch. A pair whose non-test
+        words agree, whose test files differ, and whose differing files are
+        each absent from the other revision now runs the failure-id
+        comparison. A pair that names the same files both sides — that is, two
+        arms that agree with each other but not with the armed command — keeps
+        the measurement a landing performs itself, so the earlier
+        would-measure outcome for that case is unchanged.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s84-measure">
+        The node's four cases drive acceptance and promotion against a
+        synthesised repository built by the promotion suite's own fixture: red
+        arms beside a passing gate log are accepted and the ledger row names
+        that gate; a pair differing only by a head-only test file is judged
+        clean on its failure ids with no waiver; a head arm that adds a
+        failure is refused naming the id; and a run whose only logs are red
+        arms is refused as before.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s84-gate">
+        At <code>fdb35bfea5d2a43eeaab2b0d4cf91d36345c6162</code> the node gate
+        ran <code>4 passed in 3.47s</code>, <code>EXIT=0</code>. The tests that
+        import either changed module were run over 76 files on
+        <code>all_debug</code> (job 1351496), the head arm at
+        <code>fdb35bfea5</code> and the base arm at
+        <code>88bdb602a8</code>: <code>17 failed, 614 passed</code> at the
+        head and <code>17 failed, 614 passed</code> at the base, with an empty
+        added-failure delta and the same failure ids on both sides.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s84-control">
+        At the base revision <code>88bdb602a8</code>, with the new test file
+        added beside the unchanged source, the first case fails with
+        <code>the run records no passing gate to re-run at the merged head</code>,
+        and the second with the command-mismatch refusal — the reported defect
+        reproduced at the revision this run builds on.
+      </p>
+    </section>
+  </main>
+</body>
+</html>
