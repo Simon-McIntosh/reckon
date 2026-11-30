@@ -619,8 +619,10 @@ def _is_environmental(guard: str) -> bool:
 #: command or scope rather than of the host it ran on: the node names no test
 #: file for a scoped command, the run armed no command at all, or it records no
 #: base revision to compare against. Re-measuring any of them spends a suite run
-#: and refuses the same way, so they are held until the head, command or primary
-#: they were judged at moves. The reasons are the constants the measurement
+#: and refuses the same way, so they are held until an input the kind reads
+#: moves: the head and armed command at least, the primary too when a measurement
+#: ran, and the base revision for the kind that names none. The reasons are the
+#: constants the measurement
 #: raises them from, so the text matched here cannot drift from the text raised.
 _REPRODUCIBLE_MEASUREMENT_GUARDS = landing_measure.REPRODUCIBLE_REFUSAL_REASONS
 
