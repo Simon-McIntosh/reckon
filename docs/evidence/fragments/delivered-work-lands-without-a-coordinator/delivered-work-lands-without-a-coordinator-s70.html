@@ -1,0 +1,62 @@
+<section id="delivered-work-lands-without-a-coordinator-s70" class="evidence-fragment">
+  <h2>§70 — A held plan keeps its reason, and one pass reads each fact once</h2>
+  <p>
+    The owed-review reflex weighs one plan per pass: its rotation advances past
+    the plan it last read and its own limit stops it there. It rewrote its whole
+    obligation map from the plans that pass weighed, so a plan it did not reach
+    lost the reason its request was still held, and the session owning that
+    request was told nothing while the hold stood. The map is now written whole
+    as before, but a reason is carried forward for every plan whose request is
+    still held, dropped when that plan is weighed again, and dropped as soon as
+    its request is released — so the reason describes the hold rather than the
+    pass that last happened to look.
+  </p>
+  <p>
+    The test for "held on its plan's review" was written out three times: in the
+    admission pass that releases the hold, in the reflex that weighs it, and in
+    the obligations view that reports it. Three copies of one predicate drift.
+    They now call one function, so the plan the reflex weighs and the plan the
+    view reports are the same set by construction.
+  </p>
+  <p>
+    A held plan's coverage was computed once for the skip check, again for the
+    held-plan reason, again inside the burst refusal each of those calls, and
+    once more when the review was composed — up to four identical coverage
+    decisions in one pass, each walking the review store. The pass now memoises
+    the coverage decision per plan and hands it to those steps.
+  </p>
+  <p id="delivered-work-lands-without-a-coordinator-s70-measure">
+    Measure: both arms ran the 327 test files that import the modules this change
+    touches, on this allocation, each carrying its revision, its literal command
+    and a closing <code>EXIT=</code> line. The head arm at
+    <code>88c7e58ffbb2914b06f65b70b904a2aaea8927e7</code> reports
+    <code>50 failed, 2305 passed, 6 warnings in 640.63s (0:10:40)</code>; the
+    base arm at <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code> (a
+    <code>git archive</code> of that revision, with the new test file copied
+    in) reports
+    <code>66 failed, 2289 passed, 6 warnings in 574.65s (0:09:34)</code>.
+    Comparing the
+    failure ids, every failure the head arm carries is also present at base: the
+    head adds none. The base arm's extra sixteen are the three cases this node
+    adds, which fail there by design, plus thirteen cases that read the host's
+    own <code>/tmp</code> accounting or the fleet sampler and did not fail at
+    head.
+  </p>
+  <p>
+    The four cases the plan requires are in
+    <code>tests/test_a_held_plans_reason_survives_an_unweighed_pass.py</code>: a
+    reason recorded on one pass is still recorded after a pass that weighs
+    another plan; the reason clears when the plan's hold ends; the reflex and the
+    obligations view name the same requests as held; and one pass over a held
+    plan reads its coverage once.
+  </p>
+  <p>
+    Negative control: at the base revision the first case fails with
+    <code>the unweighed held plan lost its recorded reason</code>, and the
+    coverage case fails reporting two reads for one pass. The agreement case
+    fails there with
+    <code>AttributeError: module 'reckon.crew.obligations' has no attribute
+    'held_plan_review_requests'</code>, which is the missing shared rule rather
+    than a behavioural difference.
+  </p>
+</section>
