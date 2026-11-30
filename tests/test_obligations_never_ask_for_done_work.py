@@ -223,6 +223,14 @@ def test_a_working_run_is_listed_nowhere(repository: Path) -> None:
     # The fixture really is working: the recorded process is this one.
     assert runs.record_process_alive(runs.read_pointer(WORKING_RUN)) is True
 
+    # The refusal is put to the duty builder directly. A row is raised there
+    # from the request alone, so the working settlement is what keeps it from
+    # existing -- not a later filter hiding a row already built.
+    raised = promotion_requests.failure_obligations(PROJECT, SESSION)
+    assert [item for item in raised if item.get("run_id") == WORKING_RUN] == [], (
+        f"a working run's refusal was raised as a duty: {raised}"
+    )
+
     assert _duties_for(WORKING_RUN) == [], (
         f"a working run was asked for work it is doing: {_duties_for(WORKING_RUN)}"
     )
@@ -265,15 +273,20 @@ def test_a_discarded_run_is_listed_nowhere(repository: Path) -> None:
     )
 
 
+@pytest.mark.parametrize("marker", ["run-directory", "shared-spool"])
 def test_a_discarded_run_raises_no_duty_on_the_served_payload(
-    repository: Path,
+    repository: Path, marker: str
 ) -> None:
     """The served hook payload drops a discarded run, as the crew view does.
 
     A station publishes its payload without the obligations derivation, so the
     drop that view applies is not carried in what the hook reads. Without the
     same drop here a coordinator who has already discarded a run is asked for
-    it again on the surface a turn actually reads.
+    it again on the surface a turn actually reads. Both places a departure can
+    be recorded are driven, because the hook reads the markers itself rather
+    than through the crew: a discard of a request that never had a run
+    directory lands in the shared spool, and one of a run that had a directory
+    lands in that directory.
     """
     from reckon.hooks import coordinator_obligations as hook
 
@@ -284,10 +297,12 @@ def test_a_discarded_run_raises_no_duty_on_the_served_payload(
         phase="launch-failed",
         pid=_pid_the_kernel_cannot_issue(),
     )
-    runs._write_json(
-        promotion.discard_spool_path(DISCARDED_RUN),
-        {"run_id": DISCARDED_RUN, "reason": "discarded as told"},
+    path = (
+        promotion.discard_record_path(DISCARDED_RUN)
+        if marker == "run-directory"
+        else promotion.discard_spool_path(DISCARDED_RUN)
     )
+    runs._write_json(path, {"run_id": DISCARDED_RUN, "reason": "discarded as told"})
     payload = {
         "obligations": [
             {

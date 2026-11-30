@@ -1969,11 +1969,16 @@ def _discard_recorded(run_id: str) -> bool:
     """Whether a deliberate discard is recorded for this run.
 
     Read from the files themselves: this runs on the prompt path, which loads
-    no crew module, and a discard's record is the fleet's on-disk contract
-    rather than a fact computed here. Both places are read, because a discard
-    must not create a run directory and a request it discards may never have
-    had one. An unreadable marker answers ``False``, as the crew view reads it:
-    a departure the fleet cannot corroborate is one nobody recorded.
+    no crew module, so the crew's own reader cannot be called here. Both places
+    are read, because a discard must not create a run directory and a request
+    it discards may never have had one. An unreadable marker answers ``False``,
+    as the crew view reads it: a departure the fleet cannot corroborate is one
+    nobody recorded.
+
+    The crew's reader is ``reckon.crew.promotion.discard_recorded``, and the
+    two paths above are that record's layout. The test that drives both places
+    asserts the crew reads each of them as a discard, so a layout change there
+    fails a check rather than leaving this reader quietly answering ``False``.
     """
     home = snapshot_module().crew_home()
     for path in (
