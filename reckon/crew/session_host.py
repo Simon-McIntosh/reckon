@@ -61,7 +61,7 @@ import signal
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -833,6 +833,348 @@ def _naming_run(pointers: Sequence[Mapping[str, Any]], session: str) -> str | No
     return delivered[-1] if delivered else None
 
 
+# -- owed work the host announces ------------------------------------------
+#
+# A session hears of every event it owns that changes what it must do, whether
+# or not the host holds a follower at that moment. Nothing else watches between
+# dispatches: a run's own follower settles when its work drains, so a review
+# stored afterwards, a promotion that lands, or a landing the automatic pass
+# refused would otherwise reach only a reader who already knew to look. Each is
+# one row on the host's stream, naming what happened and the action it asks for.
+#
+# Announcing is not a reload diagnostic: it is news the session must act on,
+# which is what the monitor stream is for.
+
+# A stored plan review of the session's own with findings nobody has answered.
+OWED_REVIEW_KIND = "plan-review-findings"
+# A run the session owns that has been promoted and landed.
+OWED_PROMOTION_KIND = "run-promoted"
+# A landing the automatic pass refused for one of the session's runs.
+OWED_LANDING_REFUSED_KIND = "landing-refused"
+
+# One project's review store can hold thousands of records, so a pass reads a
+# bounded slice of the candidate projects rather than all of them, continuing
+# where the previous pass stopped. Every project is reached within a few ticks
+# and no tick stalls the host that writes the pane.
+OWED_WORK_SCAN_SECONDS = 0.4
+
+# A project's stored review records, keyed by project and by the store's own
+# modification stamp: a store that has not moved answers from here, so a pass
+# over an unchanged project lists no record. The whole list is kept rather than
+# one session's slice, because the lifecycle derivation tells a superseded
+# review from a live one by comparing it against every other review of the same
+# plan.
+_REVIEW_RECORDS: dict[tuple[str, str], tuple[Any, list[Any]]] = {}
+
+# The landed-run directory's own modification stamp, per pair: a directory that
+# has not moved holds no new row, so a pass over it costs one stat.
+_LANDED_SCAN_STAMP: dict[tuple[str, str, str], tuple[int, float]] = {}
+
+
+def _review_store_signature(project: str) -> Any:
+    """A cheap identity for one project's review store, or ``None``.
+
+    The staging directory's and the committed plan tree's modification times,
+    read with two stats. ``None`` means the store could not be located, which
+    makes the caller read it rather than answer from a cache it cannot check.
+    """
+    from reckon.crew import plan_review
+    from reckon.crew import review as review_store
+
+    try:
+        root = review_store.review_store_root(None)
+        return (str(root), plan_review._review_store_stamp(root, project))
+    except Exception:  # noqa: BLE001 - an unknown store never answers from a cache
+        return None
+
+
+def _mounted_project_names() -> list[str]:
+    """Every project a review the session owns could be stored under.
+
+    A session's owed work is not derivable from the fleet: a plan review is
+    stored after the run's pointer has gone, and a project with nothing live
+    holds no pointer to scan. The mounted projects are the population a stored
+    review can appear under, so they are what the scan reads.
+    """
+    try:
+        from reckon import flight
+
+        return sorted(str(project) for project in flight.mounted_project_docs())
+    except Exception:  # noqa: BLE001 - an unreadable mount list is no projects
+        return []
+
+
+def _run_pointers(project: str, session: str) -> list[Mapping[str, Any]]:
+    """This session's live pointers in one project."""
+    from reckon.crew import runs as runs_module
+
+    try:
+        pointers = runs_module._list_live_records(project=project)
+    except OSError:
+        return []
+    return [
+        pointer for pointer in pointers if str(pointer.get("session") or "") == session
+    ]
+
+
+def _landed_run_rows(
+    project: str, session: str, *, since: float
+) -> list[dict[str, Any]]:
+    """One row per run of this session the ledger recorded as landed since ``since``.
+
+    A promotion writes the run's durable row under the ledger's ``runs``
+    directory, and the live pointer it came from is retired at the same time,
+    so the pointer cannot be the source of this event. The whole ledger is not
+    read either -- loading it costs seconds on a large project -- so the row
+    files are listed through the ledger's own reader and only those written
+    after ``since`` are parsed. A caller passes the moment it started watching,
+    which is what makes an old landing the session already knows about silent
+    while a new one is news.
+    """
+    from reckon import ledger
+
+    try:
+        directory = ledger.ledger_path(project).parent / "runs"
+        directory_stamp = directory.stat().st_mtime_ns
+    except Exception:  # noqa: BLE001 - an unresolvable ledger announces nothing
+        return []
+    # A landing adds a file, which moves the directory's own stamp, so a pass
+    # that finds it where the last one left it has no new row to read and skips
+    # the listing entirely. Keyed by pair, because two sessions of one project
+    # each need their own first read.
+    cache_key = (str(crew_home()), str(project), str(session))
+    if _LANDED_SCAN_STAMP.get(cache_key) == (directory_stamp, since):
+        return []
+    _LANDED_SCAN_STAMP[cache_key] = (directory_stamp, since)
+    rows: list[dict[str, Any]] = []
+    try:
+        paths = ledger._run_files(project)
+    except OSError:
+        return []
+    for path in paths:
+        try:
+            if path.stat().st_mtime <= since:
+                continue
+        except OSError:
+            continue
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(record, Mapping):
+            continue
+        if str(record.get("session") or "") != session:
+            continue
+        run_id = str(record.get("run_id") or path.stem)
+        node = str(record.get("node") or "")
+        plan = str(record.get("plan") or "")
+        where = f" for {node}" if node else ""
+        rows.append(
+            {
+                "kind": OWED_PROMOTION_KIND,
+                "identity": f"{OWED_PROMOTION_KIND}:{project}:{run_id}",
+                "run_id": run_id,
+                "plan": plan,
+                "line": (
+                    f"[crew] run {run_id}{where} is promoted and landed"
+                    f"{' on ' + plan if plan else ''}"
+                ),
+            }
+        )
+    return rows
+
+
+def _landing_refused_rows(project: str, session: str) -> list[dict[str, Any]]:
+    """One row per refusal the duty derivation still holds against a run here.
+
+    A refusal rides the live pointer the lander wrote it on, but the pointer
+    alone does not say whether the refusal is still owed: the head it names must
+    be the one the run carries now, a resume must not have replaced that head,
+    and the primary branch must not already have taken it. Those are the
+    derivation's own predicates, so they are called here rather than restated,
+    and the row a session is sent to act on cannot disagree with the duty a
+    coordinator reads about a refusal nothing is waiting for.
+
+    The identity carries the refused head, so a later refusal of a different
+    head on the same run is news of its own while a re-read of one refusal is
+    not.
+    """
+    from reckon.crew import obligations as obligation_views
+    from reckon.crew import recovery
+    from reckon.crew.recovery_review_dispatch import supersedes_head
+
+    now = obligation_views._utc_now()
+    rows: list[dict[str, Any]] = []
+    for pointer in _run_pointers(project, session):
+        landing = pointer.get("admission_landing")
+        if not isinstance(landing, Mapping) or landing.get("status") != "refused":
+            continue
+        guard = str(landing.get("guard") or "").strip()
+        if not guard:
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        if not run_id:
+            continue
+        head, _tree = recovery._review_head_and_tree(pointer)
+        if supersedes_head(pointer, head):
+            continue
+        if not recovery.same_revision(str(landing.get("head") or ""), head):
+            continue
+        if obligation_views._refused_head_is_landed(pointer, head, now=now):
+            continue
+        remedy = str(landing.get("remedy") or "").strip()
+        rows.append(
+            {
+                "kind": OWED_LANDING_REFUSED_KIND,
+                "identity": (f"{OWED_LANDING_REFUSED_KIND}:{project}:{run_id}:{head}"),
+                "run_id": run_id,
+                "plan": str(pointer.get("plan") or ""),
+                "line": (
+                    f"[crew] landing refused for run {run_id}: {guard}"
+                    f"{'; ' + remedy if remedy else ''}"
+                ),
+            }
+        )
+    return rows
+
+
+def _review_records(project: str) -> list[Any]:
+    """Every stored review record of one project, from a cache on the store's stamp.
+
+    The whole list is kept rather than one session's slice: whether a review is
+    still live depends on the reviews stored beside it, so a superseded record
+    is told apart only with its siblings in hand.
+    """
+    from reckon.crew import plan_review
+
+    cache_key = (str(crew_home()), str(project))
+    signature = _review_store_signature(project)
+    held = _REVIEW_RECORDS.get(cache_key)
+    if held is not None and signature is not None and held[0] == signature:
+        return held[1]
+    try:
+        records = plan_review.list_plan_reviews(project)
+    except Exception:  # noqa: BLE001 - an unreadable store announces nothing
+        return []
+    if signature is not None:
+        _REVIEW_RECORDS[cache_key] = (signature, records)
+    return records
+
+
+def _stored_review_rows(project: str, session: str) -> list[dict[str, Any]]:
+    """One row per stored plan review of this session's a live reader still owes.
+
+    The review's own ``session`` is the session that composed it, which is the
+    one that owes the answers: a review stored by a review run this session
+    dispatched is this session's to answer however the plan's ownership reads.
+
+    Whether a record is still owed an answer is the lifecycle derivation's
+    answer, not this reader's: a plan that has landed, or a review a later one
+    of the same plan has superseded, is archive, and a session sent to answer it
+    would spend its turn on work that has already passed. The derivation is
+    asked through the predicate the lifecycle offers its live readers, with the
+    plan's state and every stored record in hand, so this reader and the
+    obligations view cannot disagree about which reviews are live.
+
+    The row names the unanswered ids as well as their count, so the session can
+    answer each without opening the store.
+    """
+    from reckon.crew import plan_review, review_lifecycle
+
+    records = _review_records(project)
+    if not records:
+        return []
+    plan_states: dict[str, Any] = {}
+    rows: list[dict[str, Any]] = []
+    for record in records:
+        if not isinstance(record, Mapping):
+            continue
+        if str(record.get("session") or "") != session:
+            continue
+        unanswered = plan_review.unanswered_findings(record)
+        if not unanswered:
+            continue
+        plan_slug = str(record.get("plan_slug") or "")
+        if plan_slug and plan_slug not in plan_states:
+            plan_states[plan_slug] = review_lifecycle._plan_state(
+                project, plan_slug, root=None
+            )
+        if not review_lifecycle.is_hot(
+            record,
+            plan_state=plan_states.get(plan_slug) if plan_slug else None,
+            later_records=records,
+        ):
+            continue
+        review_run = str(
+            record.get("review_run_id")
+            or record.get("run_id")
+            or Path(str(record.get("review_path") or "")).stem
+        )
+        action = (
+            plan_review.answer_invocation(project, plan_slug, unanswered[0])
+            if plan_slug and unanswered
+            else ""
+        )
+        count = len(unanswered)
+        noun = "finding" if count == 1 else "findings"
+        rows.append(
+            {
+                "kind": OWED_REVIEW_KIND,
+                "identity": (
+                    f"{OWED_REVIEW_KIND}:{project}:{review_run}:"
+                    f"{','.join(sorted(unanswered))}"
+                ),
+                "review_run_id": review_run,
+                "plan": plan_slug,
+                "unanswered": count,
+                "finding_ids": list(unanswered),
+                "line": (
+                    f"[crew] plan review {review_run} of {plan_slug} owes "
+                    f"{count} unanswered {noun}: {', '.join(unanswered)}"
+                    + (f"; answer one: {action}" if action else "")
+                ),
+            }
+        )
+    return rows
+
+
+def owed_work_rows(
+    project: str, session: str, *, since: float | None = None
+) -> list[dict[str, Any]]:
+    """Every event this session owns that changes what it must do, right now.
+
+    Three sources, each read from the store that holds it: a stored plan review
+    with unanswered findings, a run the ledger recorded as landed, and a landing
+    the lander refused on a live pointer. The review store answers from a cache
+    keyed on its own modification stamp, so an unchanged store costs two stats;
+    the pointer reads are a handful of small records. ``since`` is the moment
+    the caller began watching, and it bounds the landed-run source: without it
+    no landing is news, because an old one is something the session knows.
+    """
+    rows = [
+        *_stored_review_rows(project, session),
+        *_landing_refused_rows(project, session),
+    ]
+    if since is not None:
+        rows.extend(_landed_run_rows(project, session, since=since))
+    return rows
+
+
+def owed_work_is_owed(
+    project: str, session: str, *, since: float | None = None
+) -> bool:
+    """Whether one of these events is outstanding for the pair.
+
+    A pair that owns owed work owes a pane even when no run pointer says so: the
+    events above are exactly the ones a session must read, and a settled pair
+    that is not re-armed over them leaves the session unwatched.
+    """
+    try:
+        return bool(owed_work_rows(project, session, since=since))
+    except Exception:  # noqa: BLE001 - an unreadable scan is not a reason to hold forever
+        return False
+
+
 def _set_parent_death_signal(expected_parent: int) -> None:
     """Runs between fork and exec: arm the kernel parent-death signal.
 
@@ -901,6 +1243,18 @@ class SessionHost:
         # host with nothing to follow rather than inferring it from an empty
         # child list, which a host that has simply not been asked looks like too.
         self._waiting_for_dispatch = True
+        # The owed-work identities already written to this session's stream. A
+        # scan runs every tick, so it would otherwise repeat a stored review or
+        # a landed run on every pass; the census carries them so a reloaded host
+        # announces each event once rather than starting over.
+        self._announced: set[str] = set()
+        # Where the bounded owed-work scan resumes: each pass visits a slice of
+        # the candidate projects, so the next one starts where this one stopped.
+        self._owed_scan_cursor = 0
+        # The moment this host began watching, which bounds the landed-run
+        # source: a landing from before it is one the session already knows.
+        # Wall-clock, because it is compared with a file's modification time.
+        self._watching_since = time.time()
         self._stopping = False
         self._stopped = False
         self._stopped_at: float | None = None
@@ -909,6 +1263,14 @@ class SessionHost:
         self._stem = f"{self._owner['pid']}-{self._owner['start_time'] or '0'}"
         self._record_path = _state_dir(self._environ) / f"{self._stem}{RECORD_SUFFIX}"
         self._log_path = _log_dir(self._environ) / f"{self._stem}.log"
+        # The predecessor's census, read before this host writes its own, names
+        # the events it has already announced so a replacement does not repeat
+        # them on the session's stream.
+        previous = self._previous_record().get("announced")
+        if isinstance(previous, Sequence):
+            self._announced.update(
+                str(identity) for identity in previous if str(identity)
+            )
         self._fifo_path = _fifo_path(self._owner)
         # The FIFO this host was handed, by identity rather than by name, so
         # the stop path never removes a later session's FIFO from this path.
@@ -1014,6 +1376,7 @@ class SessionHost:
                 if child.pid is not None or child.settled
             ],
             "waiting_for_dispatch": self._waiting_for_dispatch,
+            "announced": sorted(self._announced),
             "updated_at": self._now(),
         }
         if self._reloader is not None:
@@ -1238,6 +1601,53 @@ class SessionHost:
 
     # -- start-up -----------------------------------------------------------
 
+    def _announce_owed_work(self) -> None:
+        """Write one row per owed event this session has not yet been told of.
+
+        The host holds a follower over owed work, but a follower settles when
+        the fleet drains, and the events this announces are the ones stored
+        after that: a review's findings, a landed promotion, a refused landing.
+        So the host announces them itself, on its own stream, which the session
+        reads as its monitor. Each identity is kept on the census, so a tick
+        that finds the same events again writes nothing.
+        """
+        sessions = [
+            (session, mark)
+            for session, mark in self._owned_sessions()
+            if session and self._pair_is_owners(session, owner_checked=mark)
+        ]
+        if not sessions:
+            return
+        projects = self._projects_for_owed_scan()
+        for project in projects:
+            for session, _mark in sessions:
+                try:
+                    rows = owed_work_rows(project, session, since=self._watching_since)
+                except Exception as exc:  # noqa: BLE001 - one pair's read costs one pass
+                    self._append_log(
+                        f"[session-host] owed-work scan failed for "
+                        f"{project}/{session}: {exc}"
+                    )
+                    continue
+                for row in rows:
+                    identity = str(row.get("identity") or "")
+                    if not identity or identity in self._announced:
+                        continue
+                    self._announced.add(identity)
+                    line = str(row.get("line") or "")
+                    if line:
+                        # The session's monitor stream, which is where a row it
+                        # must act on belongs. The pane's stdout stays the
+                        # children's, so a row never interleaves with a pane.
+                        sys.stderr.write(f"{line}\n")
+                        sys.stderr.flush()
+                    self._append_log(f"[session-host] owed work: {line}")
+                if rows and (project, session) not in self._children:
+                    # A pair that owes an answer is owed a pane too, so the
+                    # pass that finds the news also covers it. Adoption does
+                    # the same on its own pass; either can arrive first.
+                    self._start_follower(project, session, owner_checked=True)
+
     def _ask_live_view(self, project: str, session: str) -> LiveWorkAnswer:
         """The live-work answer for a pair, from the station or the classifier.
 
@@ -1247,12 +1657,24 @@ class SessionHost:
         """
         answer = self._live_view(project, session)
         if isinstance(answer, LiveWorkAnswer):
-            return answer
-        return LiveWorkAnswer(
-            run_id=answer,
-            owed=answer is not None,
-            source=LIVE_WORK_SOURCE_CLASSIFIED,
-        )
+            resolved = answer
+        else:
+            resolved = LiveWorkAnswer(
+                run_id=answer,
+                owed=answer is not None,
+                source=LIVE_WORK_SOURCE_CLASSIFIED,
+            )
+        if resolved.owed:
+            return resolved
+        # A pair can owe a pane on a stored review, a landed promotion or a
+        # refused landing while no run pointer says so. Those are read even when
+        # the station's fresh reading says the fleet is quiet: the station
+        # judges live pointers, and the event that matters here has none.
+        if owed_work_is_owed(project, session, since=self._watching_since):
+            return LiveWorkAnswer(
+                run_id=None, owed=True, source=LIVE_WORK_SOURCE_CLASSIFIED
+            )
+        return resolved
 
     def adopt_live_work(self) -> None:
         """Follow the live work this owner's sessions already own.
@@ -1271,7 +1693,7 @@ class SessionHost:
         sessions = self._owned_sessions()
         if not sessions:
             return
-        for project in self._live_projects():
+        for project in self._projects_for_owed_scan():
             for session, marked in sessions:
                 if not self._pair_is_owners(session, owner_checked=marked):
                     continue
@@ -1280,6 +1702,48 @@ class SessionHost:
                 if not self._ask_live_view(project, session).owed:
                     continue
                 self._start_follower(project, session, owner_checked=True)
+
+    def _projects_for_owed_scan(self) -> Iterator[str]:
+        """Yield this pass's candidate projects, resuming where the last stopped.
+
+        One project's review store can hold thousands of records, so a pass
+        visits projects until ``OWED_WORK_SCAN_SECONDS`` is spent and records
+        where it stopped; the next pass, a tick later, continues from there. A
+        pass visits at least one project, so no project is starved and no tick
+        stalls behind the whole population.
+        """
+        projects = self._candidate_projects()
+        if not projects:
+            return
+        start = self._owed_scan_cursor % len(projects)
+        deadline = time.monotonic() + OWED_WORK_SCAN_SECONDS
+        ordered = [
+            projects[(start + offset) % len(projects)]
+            for offset in range(len(projects))
+        ]
+        for visited, project in enumerate(ordered, start=1):
+            if visited > 1 and time.monotonic() >= deadline:
+                break
+            # Recorded before the yield: a consumer that stops early leaves the
+            # cursor just past the project it last read.
+            self._owed_scan_cursor = (start + visited) % len(projects)
+            yield project
+
+    def _candidate_projects(self) -> list[str]:
+        """Every project a pair might owe a pane in: live ones and mounted ones.
+
+        A stored review, a landed promotion or a refused landing can outlive
+        every pointer, so a project with work to announce may hold nothing the
+        live scan can see. The mounted projects are the population such an event
+        can appear under, and they are added to the live set rather than
+        replacing it: a run may implement one project's plan from another
+        checkout, and its pointer names the project it belongs to.
+        """
+        projects = self._live_projects()
+        for project in _mounted_project_names():
+            if project not in projects:
+                projects.append(project)
+        return projects
 
     def _live_projects(self) -> list[str]:
         """Every project that holds a run, with no judgement applied to a pair.
@@ -1568,6 +2032,10 @@ class SessionHost:
                 child.started_at = now
                 child.settled_at = None
                 self._waiting_for_dispatch = False
+        # Owed work is announced on every tick, child or no child: a waiting
+        # host is the only reader a session has between dispatches, and the
+        # events announced here are exactly the ones that arrive in that gap.
+        self._announce_owed_work()
         self._write_record()
 
     def _poll_exit(self, child: _Child) -> int | None:
