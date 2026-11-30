@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="249">
+<meta name="plan-version" content="250">
 <meta name="plan-modified" content="2026-11-30">
 </head>
 <body>
@@ -534,7 +534,7 @@
 <section data-reckon="section" data-id="s72" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
 <p>On 30 November §60's population base arm ran past its bound on rigel, and the lander still submitted the head arm of the same attempt under the same bound. That arm held a rigel node for another hour, although the attempt could no longer be read whatever the head arm reported.</p>
 <p><strong>Deliverable.</strong> Once one arm of a measurement attempt is unreadable for a reason other than the node's storage, the attempt submits no further arm, and its refusal names the arm that decided it. An arm refused for the node's storage is not such an arm: that attempt is measured again on another node, as §73 requires.</p>
-<p><strong>Done when.</strong> <code>tests/test_a_lost_measurement_attempt_stops_measuring.py</code> passes, covering: a measurement whose first arm times out submits no second arm, and its refusal names the first; a measurement whose suite head arm times out submits neither population arm; a measurement whose population base arm times out submits no population head arm; a measurement whose first arm cannot build its tree for a reason other than storage submits no second arm; a measurement whose first arm is refused for the node's storage is measured again on another node rather than stopped; and a measurement whose arms both read submits both, as today. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. The node's base and head gate logs sit under its run directory, and each carries its revision, its literal command and a closing <code>EXIT=</code> line.</p>
+<p><strong>Done when.</strong> <code>tests/test_a_lost_measurement_attempt_stops_measuring.py</code> passes, covering: for each of the suite base, suite head and population base arms, a measurement whose arm at that position times out submits none of the arms after it, and its refusal names that arm; a measurement whose suite base arm cannot build its tree for a reason other than storage submits none of the arms after it; a measurement whose suite base arm is refused for the node's storage is measured again on another node rather than stopped; and a measurement whose four arms all read submits all four, as today. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. The node's base and head gate logs sit under its run directory, and each carries its revision, its literal command and a closing <code>EXIT=</code> line.</p>
 <p><strong>Negative control.</strong> At the base revision, the first case fails: the second arm is submitted after the first has timed out.</p>
 
     <h2 id="s73">§73 — A full disk on one node does not hold the delivery</h2>
