@@ -157,7 +157,8 @@ def test_a_target_pruned_before_its_lease_is_retried_once(source, monkeypatch, c
     """One vanished target is recovered; the reload does not defer for it."""
     root, first, execs = source
     checkout = follow.checkout_trust
-    reloader = follow._FollowerReloader("test-project", None)
+    notes: list[str] = []
+    reloader = follow._FollowerReloader("test-project", None, note=notes.append)
     assert reloader.code_stamp == first
     monkeypatch.setattr(reloader, "_replacement_imports", lambda: (True, ""))
     second = _commit(root, "second")
@@ -211,13 +212,12 @@ def test_a_tree_pruned_under_a_renewal_degrades_without_ending_the_poll(
     assert (replacement / "reckon" / "example.py").read_text() == "VALUE = 'second'\n"
 
 
-def test_a_target_removed_twice_defers_naming_the_vanished_path(
-    source, monkeypatch, capsys
-):
+def test_a_target_removed_twice_defers_naming_the_vanished_path(source, monkeypatch):
     """A prune that is not a race is deferred on, not spun on."""
     root, first, execs = source
     checkout = follow.checkout_trust
-    reloader = follow._FollowerReloader("test-project", None)
+    notes: list[str] = []
+    reloader = follow._FollowerReloader("test-project", None, note=notes.append)
     assert reloader.code_stamp == first
     monkeypatch.setattr(reloader, "_replacement_imports", lambda: (True, ""))
     second = _commit(root, "second")
@@ -234,6 +234,6 @@ def test_a_target_removed_twice_defers_naming_the_vanished_path(
 
     assert len(removals) == 2, "the materialiser did not retry exactly once"
     assert execs == []
-    line = capsys.readouterr().out
+    line = "\n".join(notes)
     assert "could not materialize HEAD" in line
     assert second in line, line
