@@ -151,6 +151,21 @@ _ARM_HEADER_LINE = re.compile(r"^# (?:revision|host|tree|command):")
 #: The token an armed command carries in place of the node's own test files.
 _SCOPED_PLACEHOLDER = "{node_test_files}"
 
+#: Refusals a delivery reproduces at any head, armed command and primary: only a
+#: change to the delivery's own scope can make them readable, so the landing
+#: pass holds the measurement rather than run it again. The hold reads these
+#: constants, so the text it matches cannot drift from the text raised.
+REASON_ARMED_NO_SUITE_COMMAND = "the run armed no suite command"
+REASON_NO_NODE_TEST_FILES = (
+    "the armed command measures the node's own test files, and the node names none"
+)
+REASON_NO_BASE_REVISION = "the run records no base revision to compare against"
+REPRODUCIBLE_REFUSAL_REASONS = (
+    REASON_ARMED_NO_SUITE_COMMAND,
+    REASON_NO_NODE_TEST_FILES,
+    REASON_NO_BASE_REVISION,
+)
+
 #: A leading ``NAME=value`` token, which is the arm's environment rather than
 #: the program it starts.
 _ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -799,9 +814,8 @@ def resolve_landing_tests(
     if importing:
         return importing, ""
     return [], (
-        "the armed command measures the node's own test files, and the node "
-        "names none: its done-when names no test file this tree holds, and no "
-        "test file imports a module the change touched"
+        f"{REASON_NO_NODE_TEST_FILES}: its done-when names no test file this "
+        "tree holds, and no test file imports a module the change touched"
     )
 
 
@@ -2167,7 +2181,7 @@ def measure_run(
             command=command,
             suite={},
             population={},
-            unreadable="the run armed no suite command",
+            unreadable=REASON_ARMED_NO_SUITE_COMMAND,
             head=head_sha,
             project=project,
         )
@@ -2540,7 +2554,7 @@ def armed_observations(
     node_tests = [str(path).strip() for path in test_files if str(path).strip()]
     environment, argv = armed_argv(command, node_tests)
     if not argv:
-        return {"unreadable": "the run armed no suite command"}
+        return {"unreadable": REASON_ARMED_NO_SUITE_COMMAND}
     if _SCOPED_PLACEHOLDER in (command or "") and not node_tests:
         # The run wrote no test file of its own. Its done-when still names the
         # test it was written to satisfy, and failing that, the tests importing
@@ -2705,14 +2719,9 @@ def control_mutation_observation(
     node_tests = [str(path).strip() for path in test_files if str(path).strip()]
     environment, argv = armed_argv(command, node_tests)
     if not argv:
-        return {"unreadable": "the run armed no suite command"}
+        return {"unreadable": REASON_ARMED_NO_SUITE_COMMAND}
     if _SCOPED_PLACEHOLDER in (command or "") and not node_tests:
-        return {
-            "unreadable": (
-                "the armed command measures the node's own test files, "
-                "and the node names none"
-            )
-        }
+        return {"unreadable": REASON_NO_NODE_TEST_FILES}
     if config is None:
         from reckon import flight
 
