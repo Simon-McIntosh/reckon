@@ -623,6 +623,17 @@ def _module_name(path: str) -> str:
     return bare.removesuffix(".__init__")
 
 
+#: Each test file's answer to "does it import one of these modules", kept
+#: against the file's path, inode, size and modification time and the module
+#: set asked about. A process that asks again of an unchanged file reads the
+#: answer instead of parsing the file.
+_IMPORTER_VERDICTS: dict[tuple[Any, ...], bool] = {}
+
+#: The number of kept answers past which the store is emptied and rebuilt, so a
+#: long-lived process asking of many trees and module sets stays bounded.
+IMPORTER_VERDICT_LIMIT = 200_000
+
+
 def importer_population(changed: Iterable[str], tree: Path) -> tuple[str, ...]:
     """The test files importing each module the change touched.
 
@@ -645,8 +656,33 @@ def importer_population(changed: Iterable[str], tree: Path) -> tuple[str, ...]:
         return ()
     population: list[str] = []
     known = frozenset(modules)
+    if len(_IMPORTER_VERDICTS) > IMPORTER_VERDICT_LIMIT:
+        _IMPORTER_VERDICTS.clear()
     for path in sorted(tests_root.rglob("test_*.py")):
         relative = path.relative_to(tree).as_posix()
+        # A file's verdict is kept against its identity and content stamp and
+        # the modules asked about, so the station's review reflex, which asks
+        # the same question of the same unchanged files on every pass, pays a
+        # stat per file rather than a parse. An edit changes the stamp, so the
+        # answer is never older than the file.
+        try:
+            info = path.stat()
+        except OSError:
+            population.append(relative)
+            continue
+        stamp = (
+            str(path),
+            relative,
+            info.st_ino,
+            info.st_size,
+            info.st_mtime_ns,
+            known,
+        )
+        verdict = _IMPORTER_VERDICTS.get(stamp)
+        if verdict is not None:
+            if verdict:
+                population.append(relative)
+            continue
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
             parsed = ast.parse(text, filename=relative)
@@ -658,7 +694,9 @@ def importer_population(changed: Iterable[str], tree: Path) -> tuple[str, ...]:
         imports = _edges(parsed, _module_name(relative), False, known)
         # A qualified name in a string can name an indirect import. Retain
         # those callers alongside the syntax tree's resolved import edges.
-        if imports or any(module in text for module in modules):
+        verdict = bool(imports) or any(module in text for module in modules)
+        _IMPORTER_VERDICTS[stamp] = verdict
+        if verdict:
             population.append(relative)
     return tuple(population)
 
