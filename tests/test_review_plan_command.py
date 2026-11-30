@@ -364,11 +364,24 @@ def test_review_plan_dry_run_leaves_the_report_root_unchanged(project):
     assert after == []
 
 
+def _publish_launched_run(run_id: str) -> dict:
+    """Answer as a launch does, with the pointer and directory it writes.
+
+    A stubbed dispatch stands in for the launch, and a real launch publishes the
+    run's live pointer and its run directory before it returns. The command
+    resolves the run it reports against both, so a stub that answered with an
+    id alone would describe a launch the command is right to refuse.
+    """
+    runs.run_dir(run_id).mkdir(parents=True, exist_ok=True)
+    runs._write_json(runs.pointer_path(run_id), {"run_id": run_id})
+    return {"run_id": run_id}
+
+
 def test_review_plan_real_dispatch_writes_the_composed_artifacts(project, monkeypatch):
     _, _, _ = project
     dispatch = importlib.import_module("reckon.crew.dispatch")
     monkeypatch.setattr(
-        dispatch, "dispatch", lambda **kwargs: {"run_id": "launched-review"}
+        dispatch, "dispatch", lambda **kwargs: _publish_launched_run("launched-review")
     )
     result = CliRunner().invoke(
         cli.main,
@@ -406,7 +419,7 @@ def test_review_plan_launch_passes_session_and_local(project, monkeypatch):
 
     def launch(**kwargs):
         calls.append(kwargs)
-        return {"run_id": "launched-review"}
+        return _publish_launched_run("launched-review")
 
     monkeypatch.setattr(dispatch, "dispatch", launch)
     result = CliRunner().invoke(
