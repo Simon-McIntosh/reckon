@@ -1,0 +1,54 @@
+<section id="queued-work-needs-no-workaround-s66-landing">
+  <h2>A finished run's exit reads from either of its receipts</h2>
+
+  <p><strong>What changed.</strong> A supervisor records an attempt's end
+  twice: the immutable <code>attempt-N-exit.json</code> receipt, and the
+  canonical <code>exit.json</code> it exposes beside the current worker record.
+  The review acceptance path read only the canonical file. When another writer
+  removed that file while the attempt's own receipt still stood, a finished
+  review run could not be accepted as ended: its promotion request stayed
+  <code>promotion-waiting</code> with the reason that its supervisor had
+  recorded no exit, and no later pass could reach a different answer.</p>
+
+  <p><strong>The repair.</strong> In
+  <code>reckon/crew/recovery_review_acceptance.py</code>, a run counts as ended
+  when either receipt records it. The canonical file keeps the reading it had.
+  The attempt's receipt is read under the stricter reading the other readers of
+  that payload use: it must name this run, and its attempt stamp must agree with
+  the attempt the run is on. That keeps a receipt left by a superseded
+  attempt, or one naming another run, from being read as this run's ending.</p>
+
+  <h3 id="queued-work-needs-no-workaround-s66-measured">Measured</h3>
+
+  <p>The node's own test builds a finished review run whose only exit receipt is
+  its attempt's, and drives it through the acceptance sweep and the promotion
+  service to a ledger row promoted by <code>review-self</code>. A second
+  finished review run stands beside it whose canonical receipt names a receipt
+  for another run, and is asserted to stay waiting with the no-exit reason.</p>
+
+  <table id="queued-work-needs-no-workaround-s66-arms">
+    <caption>Each arm is a log whose first lines name the revision, tree and
+    command and whose last line reads <code>EXIT=&lt;code&gt;</code>.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>the node's two cases</td>
+        <td><code>eb53ed0d3a</code>, working tree</td>
+        <td>2 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the gate, head arm</td>
+        <td><code>eb53ed0d3a</code>, extraction</td>
+        <td>60 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the gate, base arm</td>
+        <td><code>261b63d221</code>, extraction</td>
+        <td>58 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the negative control</td>
+        <td><code>261b63d221</code> behaviour, working tree</td>
+        <td>1 failed, 0 passed, <code>EXIT=1</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The negative control restores the base revision's single-file check and
+  fails the first case with the reported wording:
+  <em>the review run's supervisor has recorded no exit, so the run has not
+  ended</em>. The head arm carries the same case passing, so the difference
+  between the arms is the heal the node names.</p>
+</section>
