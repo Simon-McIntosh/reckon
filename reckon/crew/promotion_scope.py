@@ -1663,59 +1663,85 @@ def _section_identity(value: object) -> str:
     return section_record_id(str(value or "").strip())
 
 
-def _landing_closes_its_section(
+def _landing_own_node_id(
     *, project: str, plan: str, section: str, run_id: str
-) -> bool:
-    """Whether this landing is the last open node of its plan section.
+) -> str | None:
+    """The dispatch node id this run serves in its section, or ``None``.
 
-    A section's impl moves when its declaration moves to ``done``, and a
-    coordinator declares it done after its last node lands — so the landing
-    that should move impl is the one that can record the declaration. Whether
-    it may is a fact about the fleet, not about this run: the section is
-    closed only when no other open node of it remains.
-
-    An open node is another executable run of the same plan section that is
-    queued, waiting for its upstream, working, or delivered and unlanded; that
-    question is owned by ``pending_landing.nodes_awaiting_landing``, which also
-    excludes a pointer serving this dispatch node, so a sibling pointer for the
-    same node is not a second node. The run's own pointer is what proves it is
-    one of the section's nodes at all: a run whose pointer is already gone
-    closes nothing, so a re-promotion cannot re-declare a section a coordinator
-    has since reopened.
+    The run's own pointer is what proves it is one of the section's nodes at
+    all: a run whose pointer is already gone names no node here, so a
+    re-promotion cannot re-declare a section a coordinator has since reopened.
+    The returned id is what ``nodes_awaiting_landing`` takes as ``node_id``, so
+    a pointer serving this same dispatch node is not read as a second node.
     """
-    from reckon.crew.pending_landing import nodes_awaiting_landing
-
     if not (project and plan and section and run_id):
-        return False
+        return None
     wanted = _section_identity(section)
     try:
         pointers = list_live(project=project)
     except (OSError, ValueError):
-        return False
-    own_node_id = ""
-    ours = False
+        return None
     for pointer in pointers:
         if not isinstance(pointer, Mapping):
             continue
-        if str(pointer.get("run_id") or "") != run_id:
+        if not _pointer_is_this_section(
+            pointer, plan=plan, wanted=wanted, run_id=run_id
+        ):
             continue
         node = pointer.get("node")
         node = node if isinstance(node, Mapping) else {}
-        role = str(node.get("role") or pointer.get("role") or "implement")
-        if role not in EXECUTABLE_SECTION_ROLES:
-            continue
-        if str(node.get("plan") or pointer.get("plan") or "") != plan:
-            continue
-        if _section_identity(node.get("section") or pointer.get("section")) != wanted:
-            continue
-        ours = True
-        own_node_id = str(node.get("id") or "")
-        break
-    if not ours:
+        return str(node.get("id") or "")
+    return None
+
+
+def _pointer_is_this_section(
+    pointer: Mapping[str, Any], *, plan: str, wanted: str, run_id: str
+) -> bool:
+    """Whether one live pointer is this run's node in the wanted section.
+
+    Matched on run, plan, executable role and section record id, so a repair or
+    a second reader of the same plan is not mistaken for the landing that owns
+    the declaration.
+    """
+    if str(pointer.get("run_id") or "") != run_id:
         return False
-    return not nodes_awaiting_landing(
-        project, plan, section, node_id=own_node_id, run_id=run_id
+    node = pointer.get("node")
+    node = node if isinstance(node, Mapping) else {}
+    role = str(node.get("role") or pointer.get("role") or "implement")
+    if role not in EXECUTABLE_SECTION_ROLES:
+        return False
+    if str(node.get("plan") or pointer.get("plan") or "") != plan:
+        return False
+    return _section_identity(node.get("section") or pointer.get("section")) == wanted
+
+
+def _partial_delivery_comment(
+    section: str, run_id: str, outstanding: Sequence[str]
+) -> dict[str, Any]:
+    """The section comment a landing writes when a sibling still owes the work.
+
+    Idempotent by a run-derived id, so a landing retried after a failed commit
+    updates one record rather than appending a second, and it names the nodes
+    still to land so a reader knows what the section is waiting on.
+    """
+    from datetime import UTC, datetime
+
+    waiting = ", ".join(html.escape(str(name)) for name in outstanding)
+    body = (
+        f"<p>Landed {html.escape(run_id)}; the section stays implementable for "
+        f"{len(outstanding)} other node(s) still to land: {waiting}.</p>"
     )
+    return {
+        "op": "append",
+        "target": "comments",
+        "section": section,
+        "item": {
+            "id": f"c-partial-{re.sub('[^A-Za-z0-9._-]+', '-', run_id)}",
+            "who": "reckon-build",
+            "when": datetime.now(UTC).isoformat(),
+            "body": body,
+        },
+    }
 
 
 def _close_a_landed_section(
@@ -1743,14 +1769,16 @@ def _close_a_landed_section(
     passes the ordinary version check and records the receipt a later landing
     reads, and it is committed as its own commit naming the run.
     """
+    from reckon.crew.pending_landing import nodes_awaiting_landing
     from reckon.mcp_edit_plan import _edit_plan
 
     if not (project and plan and section and run_id):
         return {"closed": False, "reason": "no_section"}
-    if not _landing_closes_its_section(
+    own_node_id = _landing_own_node_id(
         project=project, plan=plan, section=section, run_id=run_id
-    ):
-        return {"closed": False, "reason": "section_still_open"}
+    )
+    if own_node_id is None:
+        return {"closed": False, "reason": "not_this_runs_node"}
     try:
         state, version = _store.read_plan(project, plan, checkout, artifact_type="plan")
     except (OSError, ValueError):
@@ -1768,11 +1796,29 @@ def _close_a_landed_section(
             break
     if not key:
         return {"closed": False, "reason": "no_declaration"}
+    outstanding = nodes_awaiting_landing(
+        project, plan, section, node_id=own_node_id, run_id=run_id
+    )
+    if outstanding:
+        subject = f"partial({run_id}): section {key} stays open"
+        ops = [_partial_delivery_comment(key, run_id, outstanding)]
+        body_text = (
+            "Record the landing as a partial delivery: a sibling node of the "
+            "section was dispatched while this landing was in flight, so the "
+            "section stays implementable until that node lands."
+        )
+    else:
+        subject = f"close({run_id}): section {key} done"
+        ops = [{"op": "set", "path": f"section_declarations.{key}", "value": "done"}]
+        body_text = (
+            "Record the section done once its last node's landing has "
+            "committed, so the plan's impl moves with the run that closed it."
+        )
     try:
         _edit_plan(
             project,
             plan,
-            [{"op": "set", "path": f"section_declarations.{key}", "value": "done"}],
+            ops,
             version,
             checkout_path=str(checkout),
         )
@@ -1785,14 +1831,19 @@ def _close_a_landed_section(
             verdict=verdict,
             checkout=checkout,
             paths=[path],
-            subject=f"close({run_id}): section {key} done",
-            body=(
-                "Record the section done once its last node's landing has "
-                "committed, so the plan's impl moves with the run that closed it."
-            ),
+            subject=subject,
+            body=body_text,
         )
     except CrewError as exc:
-        return {"closed": True, "committed": False, "reason": str(exc)}
+        return {"closed": not outstanding, "committed": False, "reason": str(exc)}
+    if outstanding:
+        return {
+            "closed": False,
+            "partial": True,
+            "section": key,
+            "outstanding": list(outstanding),
+            "committed": bool(commit.get("committed")),
+        }
     return {
         "closed": True,
         "section": key,
