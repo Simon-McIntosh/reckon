@@ -8,20 +8,23 @@
   waiting on. The section asks for the refresh under 60 s at the fleet's present
   population, and for an overrunning stage to name its project and read.</p>
 
-  <p><strong>What landed.</strong> Two changes in the refresh path. The review
-  store's indexability probe no longer resolves the config home and
-  <code>realpath</code>s the store on every record it judges: the staging root is
-  resolved once per configured source, a directory spelled under it is answered
-  lexically, and a document already read for a store in one tick is answered from
-  the tick cache before indexability is proved at all. And the refresh is armed
-  with a 60 s bound; past it a watch publishes the project and the read it has
-  not finished, so an overrun names the project and the read — for example
-  <code>fleet-transitions</code> or <code>record-tick</code> — instead of a bare
-  stage and an age.</p>
+  <p><strong>What landed.</strong> The reporting half is in: the refresh is
+  armed with a 60 s bound, and past it a watch publishes the project and the
+  read it has not finished, so an overrun names <code>record-tick</code> or
+  <code>fleet-transitions</code> rather than a bare stage and an age. The speed
+  half takes the review store's indexability proof off the per-record path: the
+  staging root is resolved once per configured source, a directory spelled under
+  it is answered lexically, and a document already read for a store in one tick
+  is answered from the tick cache before indexability is proved at all. One
+  probe against the live store falls from 93.8&nbsp;µs to 8.5&nbsp;µs.</p>
 
-  <p><strong>Where it stands.</strong> The probe cost is measured gone and the
-  overrun report is measured present. The section's live done-when — the
-  refresh under 60 s on three consecutive fleet ticks — needs the change merged
-  and running on the station, which this node cannot do; further work: land it
-  and read the three ticks.</p>
+  <p><strong>Where it stands.</strong> The section's bound is not yet met, and
+  the node that measured the remainder says why. The probe accounts for about
+  1.6&nbsp;s of a stage the fleet station still records at 188&ndash;242&nbsp;s;
+  the dominant cost after the importer-population memo is
+  <code>delivery_summary</code>'s per-request <code>file_signature</code> and
+  <code>classify_pointer</code>'s per-pointer run-store stamp, both outside this
+  node's write scope. The live three-tick arm also needs this change merged and
+  running on the station. Further work: land the change, then take the two
+  named costs, then read three consecutive ticks.</p>
 </section>
