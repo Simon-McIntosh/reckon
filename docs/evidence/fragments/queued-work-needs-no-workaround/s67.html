@@ -1,0 +1,50 @@
+<section id="queued-work-needs-no-workaround-s67-compose-leaves-the-found-run">
+<h2>A compose that finds a live run leaves that run's files as they were</h2>
+<p>A plan review is composed under the plan's review node, so a second compose
+of the same plan meets the first review's live pointer. The compose answers
+with that run's id while it is still working, and is refused naming that run
+when the run has finished but has not been accepted. Neither answer is the
+composition's own leftovers, so neither may write into the found run's
+directory: the canonical <code>exit.json</code> lives there, and it is what the review's
+acceptance reads to see that the run ended.</p>
+<p><b>Measured, and not what this section expected.</b> Driving the base
+revision's compose against a finished live review run — with the report
+sidecar, the run directory carrying the canonical <code>exit.json</code>, the
+per-attempt <code>attempt-1-exit.json</code> and <code>worker.json</code>, and a
+live pointer naming the node — removes, changes and adds nothing in the run's
+directory, in either of the endpoint's two answers or in the promotion-waiting
+phase. Replaying the incident's own archived run through the same compose with
+<code>Path.unlink</code> and <code>dispatch_launch._prepare_attempt_records</code>
+hooked prints neither: the compose reaches no file-removing code at all. The
+declared negative control — that the base revision's compose removes the run's
+canonical exit record — therefore does not reproduce.</p>
+<p>The mechanism that does retire a canonical exit record, and that accounts
+for the incident, is <code>dispatch_launch._prepare_attempt_records</code>, which
+is reached by a launch of the run (a fresh dispatch, a resume, or a lane
+change) and never by a compose. It archives the canonical record as
+<code>attempt-&lt;n&gt;-&lt;name&gt;</code> only when that path does not already
+exist, then unlinks the canonical unconditionally — so when an archive of that
+attempt number is present, the canonical's content is unlinked with nothing
+surviving to replace it. That is the loss the incident's run recorded, and its
+fix lies outside this section's write scope.</p>
+<p>Test: <code>tests/test_a_compose_leaves_the_run_it_found.py</code>. A review
+report directory and its sidecar, a run directory carrying the canonical
+<code>exit.json</code>, <code>attempt-1-exit.json</code> and
+<code>worker.json</code>, and a live pointer for the plan's review node are
+built once; the plan's content review is then composed twice. In the first
+compose the review is still working, and the compose returns the live run's id
+without dispatching. In the second its manifest reads
+<code>complete</code>, and the compose is refused with a reason naming that
+run. After each, every file in the run's directory is byte-identical to
+before, no file has been added or removed, and the canonical
+<code>exit.json</code> is still present — the last assertion being the one the
+incident's outcome would have falsified. The measurement, including the
+incident replay and the retirement probe above, is recorded at
+<code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T150532748938-queued-work-needs-no-workaround-s67/negative-control.log</code>.</p>
+<p><b>Boundary measured while writing the test.</b> A pointer still
+<code>queued</code> whose manifest has already turned <code>complete</code> takes
+the re-request path rather than either answer here, and that path rewrites the
+queued run's <code>node.json</code> in place. It rewrites the request the
+pointer names rather than a working run's record, so it is outside this
+section's two cases and is left as it is.</p>
+</section>
