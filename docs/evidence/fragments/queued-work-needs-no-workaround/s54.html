@@ -12,19 +12,25 @@
   armed with a 60 s bound, and past it a watch publishes the project and the
   read it has not finished, so an overrun names <code>record-tick</code> or
   <code>fleet-transitions</code> rather than a bare stage and an age. The speed
-  half takes the review store's indexability proof off the per-record path: the
+  half takes three repeated readings off the per-item path. The review store's
+  indexability proof runs once per store and tick instead of once per record: the
   staging root is resolved once per configured source, a directory spelled under
-  it is answered lexically, and a document already read for a store in one tick
-  is answered from the tick cache before indexability is proved at all. One
-  probe against the live store falls from 93.8&nbsp;µs to 8.5&nbsp;µs.</p>
+  it is answered lexically, and a document already read in one tick is answered
+  from the tick cache. The promotion-request queue is read once per pass instead
+  of once per asking run and session &mdash; the live tick's memo record counts
+  18,276 reads against 1,942 files &mdash; and the run store's change stamp is
+  taken once per pass instead of once per pointer. One probe against the live
+  store falls from 93.8&nbsp;µs to 8.5&nbsp;µs.</p>
 
-  <p><strong>Where it stands.</strong> The section's bound is not yet met, and
-  the node that measured the remainder says why. The probe accounts for about
-  1.6&nbsp;s of a stage the fleet station still records at 126&ndash;242&nbsp;s;
-  the dominant cost after the importer-population memo is
-  <code>delivery_summary</code>'s per-request <code>file_signature</code> and
-  <code>classify_pointer</code>'s per-pointer run-store stamp, both outside this
-  node's write scope. The live three-tick arm also needs this change merged and
-  running on the station. Further work: land the change, then take the two
-  named costs, then read three consecutive ticks.</p>
+  <p><strong>Where it stands.</strong> Every test file importing a changed module
+  was run at both revisions on a compute partition: the head adds no failure the
+  base does not already have, and the head's staging-write cases pass where the
+  base fails them. The stage itself was timed at both revisions over a copy of
+  the live crew home, three passes an arm: the refresh is 4.5&ndash;4.8&nbsp;s at
+  the head against 4.6&ndash;5.1&nbsp;s at the base, inside either arm's own
+  spread, so the mechanism is proven and the wall-clock win is small at the
+  population the harness could copy. The bound on the fleet station is still
+  unproven: the station's own ticks put the refresh anywhere from 17.5&nbsp;s to
+  241.9&nbsp;s and its classification from 11.5&nbsp;s to 256.4&nbsp;s. Further
+  work: land the change, then read three consecutive ticks on the station.</p>
 </section>
