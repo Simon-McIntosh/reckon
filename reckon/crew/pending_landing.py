@@ -2490,7 +2490,7 @@ def finish_pending_landings(
             pointer=replay_pointer,
             gate=automatic_gate,
         ):
-            from reckon.crew.review_landing import replay_candidate
+            from reckon.crew.review_landing import gate_report_refusal, replay_candidate
 
             merge.import_built_merge(
                 checkout, revision, objects, parents=[_base, _head]
@@ -2498,8 +2498,9 @@ def finish_pending_landings(
             checked = replay_candidate(
                 {**pointer, "repo": str(checkout)}, revision, gate
             )
-            if not checked["ok"]:
-                raise merge.MergeError(checked["reason"])
+            refusal = gate_report_refusal(checked)
+            if refusal:
+                raise merge.MergeError(refusal)
 
         try:
             repository = merge.project_repository(project)

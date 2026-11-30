@@ -5720,7 +5720,7 @@ def _land_a_promoted_run(
         return {"ok": True, "run_id": run_id, "group_pending": group["run_id"]}, 0
 
     def verify_gate(checkout, _base, _head, revision, objects=None):
-        from reckon.crew.review_landing import replay_candidate
+        from reckon.crew.review_landing import gate_report_refusal, replay_candidate
 
         merge_module.import_built_merge(
             checkout, revision, objects, parents=[_base, _head]
@@ -5737,8 +5737,9 @@ def _land_a_promoted_run(
             gate_check,
         )
         report["gate_report"] = checked
-        if not checked["ok"]:
-            raise merge_module.MergeError(checked["reason"])
+        refusal = gate_report_refusal(checked)
+        if refusal:
+            raise merge_module.MergeError(refusal)
 
     try:
         if candidate and not merge_module._is_ancestor(repository, head, "HEAD"):

@@ -15,6 +15,58 @@ from typing import Any
 from reckon.crew import landing_measure, merge, runs
 from reckon.crew.node import CrewError
 
+#: The merged-gate verdicts a landing accepts: a gate that passed at the merged
+#: head, and one that could not run there because the run declared it for an
+#: environment this repository does not hold. The excuse is a verdict rather
+#: than an absent one, so a single field carries it and every landing path reads
+#: that field the same way instead of one accepting an empty result and another
+#: demanding a pass.
+ACCEPTED_GATE_VERDICTS: tuple[str, ...] = ("passed", "excused")
+
+
+def gate_report_refusal(report: Mapping[str, Any]) -> str:
+    """Why a merged-gate report does not permit landing, or "" when it does."""
+    verdict = str(report.get("integrated_verdict") or "").strip().lower()
+    if verdict in ACCEPTED_GATE_VERDICTS:
+        return ""
+    return str(
+        report.get("reason")
+        or report.get("finding")
+        or "the integrated gate did not pass at the merged head"
+    )
+
+
+def excuse_gate_report(
+    pointer: Mapping[str, Any], report: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Record a gate measured elsewhere under the excused verdict, or return it.
+
+    A gate the base revision does not hold cannot measure anything the merge
+    could break, so its absence is not a merge finding (see
+    :func:`_declared_elsewhere`). Every landing path reaches that gate through a
+    different runner, so the excuse is applied here to whichever report they
+    hold and recorded as the one verdict both read. A report that is already
+    accepted, or one cut short by its bound, is returned unchanged: an excuse
+    names an environment, never a measurement that ran out of time.
+    """
+    verdict = str(report.get("integrated_verdict") or "").strip().lower()
+    if verdict in ACCEPTED_GATE_VERDICTS or report.get("timed_out"):
+        return dict(report)
+    reason = _declared_elsewhere(
+        pointer,
+        str(report.get("integrated_revision") or ""),
+        str(report.get("gate_command") or ""),
+    )
+    if not reason:
+        return dict(report)
+    return {
+        **report,
+        "integrated_verdict": "excused",
+        "measured_elsewhere": reason,
+        "reason": reason,
+        "ok": True,
+    }
+
 
 def manual_landing_reason(pointer: Mapping[str, Any]) -> str:
     """Read the explicit reservation of the landing decision."""
@@ -128,11 +180,21 @@ def replay_candidate(
         if verdict == "passed" or arm.timed_out
         else _declared_elsewhere(pointer, candidate, command)
     )
+    if measured_elsewhere:
+        # The verdict every landing path reads. A gate that cannot run here
+        # because the repository never held what it measures is excused, not
+        # passed: the record keeps that distinction while both readers accept
+        # it and can name the excuse.
+        verdict = "excused"
     reason = (
         "merged-head gate failed: " + ", ".join(arm.failure_ids)
         if arm.failure_ids
         else arm.unreadable_reason
-        or ("the merged-head gate did not pass" if verdict != "passed" else "")
+        or (
+            "the merged-head gate did not pass"
+            if verdict not in ACCEPTED_GATE_VERDICTS
+            else ""
+        )
     )
     report = {
         "base_verdict": "passed",
@@ -148,7 +210,8 @@ def replay_candidate(
         ),
         "log_path": str(log),
         "ran": arm.exit_status is not None,
-        "ok": verdict == "passed" or bool(measured_elsewhere),
+        "timed_out": arm.timed_out,
+        "ok": verdict in ACCEPTED_GATE_VERDICTS,
         "reason": measured_elsewhere or reason,
         "finding": None
         if measured_elsewhere
