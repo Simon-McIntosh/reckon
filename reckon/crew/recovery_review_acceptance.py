@@ -1173,6 +1173,32 @@ def _plan_review_delivery(
     return promotion_checks._delivered_plan_review_for_run(project, plan_slug, run_id)
 
 
+def _current_attempt_exit_receipt(
+    pointer: Mapping[str, Any],
+) -> dict[str, Any] | None:
+    """The exit receipt recorded for the attempt the run is currently on.
+
+    A supervisor records an attempt's end twice: the immutable
+    ``attempt-N-exit.json`` receipt and the canonical ``exit.json`` it exposes
+    beside the current worker record. The canonical file is the one a later
+    writer can remove, and a finished run whose only remaining receipt is the
+    attempt's has recorded its end just the same. The attempt is the one the
+    run's own attempt record names, so a receipt left by an attempt the run has
+    moved past is not read as this attempt's ending, and the receipt must name
+    this run rather than another one sharing the directory.
+    """
+    attempt = _current_attempt_number(pointer)
+    if attempt is None:
+        recorded = pointer.get("attempt")
+        if isinstance(recorded, int) and not isinstance(recorded, bool):
+            attempt = recorded
+    if attempt is None:
+        return None
+    return _run_exit_record(
+        pointer, f"attempt-{attempt}-exit.json", require_run_id=True
+    )
+
+
 def review_self_state(
     pointer: Mapping[str, Any],
 ) -> tuple[str, str, Path | None]:
@@ -1219,7 +1245,13 @@ def review_self_state(
         )
     # The supervisor records its exit in the run directory before it ends, so
     # its exit record is the run's receipt that both processes have stopped.
-    if _run_exit_record(pointer) is None:
+    # It writes the immutable attempt receipt first and exposes it as the
+    # canonical file, so a run whose canonical receipt has since been removed
+    # is still ended when its attempt's own receipt names it.
+    ended = _run_exit_record(pointer) is not None or (
+        _current_attempt_exit_receipt(pointer) is not None
+    )
+    if not ended:
         return (
             REVIEW_SELF_WAITING,
             (
@@ -1941,6 +1973,7 @@ from .recovery_classification import (  # noqa: E402
     classify_pointer,
 )
 from .recovery_liveness import (  # noqa: E402
+    _current_attempt_number,
     _run_exit_record,
 )
 from .recovery_review_delivery import (  # noqa: E402
