@@ -1,0 +1,31 @@
+<section id="qwnw-obligations-never-ask-for-done-work-s59">
+  <h2>§59 — The obligations list never asks for work already done</h2>
+
+  <p>A duty is derived from a record a run leaves behind, and the record
+  outlives the state it was written about. Three records were measured doing
+  that: a promotion refusal on a run whose head the primary branch already
+  carried, a claim refusal on a run whose worker was alive, and a launch
+  failure on a run a coordinator had discarded as told. Each kept raising a
+  row whose printed command could only fail or repeat a decision already
+  taken.</p>
+
+  <p>Two readings now settle a refusal before it becomes a row. A request
+  whose run kept its pointer is read from that pointer: a delivered head the
+  primary branch reaches settles it as landed, and a worker the liveness probe
+  reports alive settles it as working, both resolved through the same head
+  reader a promotion uses so the two cannot disagree about which revision
+  landed. Both readings fail closed — an unresolvable head, no checkout to ask,
+  or an unknown liveness leaves the refusal standing for the coordinator. A
+  duty whose run carries a discard marker is dropped after every other filter
+  an operator's own acknowledgement passes through, so no view can list a
+  command the coordinator has already run.</p>
+
+  <p>The test at
+  <code>tests/test_obligations_never_ask_for_done_work.py</code> builds a crew
+  home with each of the three settled states and a fourth refusal nobody has
+  answered. The three settled runs are listed nowhere, and the fourth keeps
+  its <code>promotion-failed</code> row whose printed command is accepted as
+  printed. At the base revision the landed run is listed as
+  <code>promotion-failed</code>, and the discarded run keeps its
+  <code>launch-failed</code> row telling the coordinator to discard it again.</p>
+</section>

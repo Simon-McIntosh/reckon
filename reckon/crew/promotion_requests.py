@@ -1658,6 +1658,56 @@ def _landing_checkout(project: str) -> str:
         return ""
 
 
+#: The phases in which a run's worker is alive and producing, so a refusal
+#: recorded against an earlier attempt no longer names work anyone owes.
+WORKING_RUN_PHASES = frozenset({"starting", "working"})
+
+
+def _run_moved_past_work(run_id: str, project: str) -> str:
+    """Why a refused run has moved past the refusal, read from its pointer.
+
+    Two facts an earlier refusal cannot outlive are read here, because the
+    ledger row that would answer them is exactly what the caller found absent.
+    A run whose delivered head the primary branch reaches has landed, whatever
+    the request still says, and a run whose worker is live is working again, so
+    the refusal belongs to an attempt the run has left. The head is resolved the
+    way promotion resolves it, so a run and its promotion cannot disagree about
+    which revision landed.
+
+    Both readings fail closed: a head no checkout can be asked about, or a
+    liveness probe answering "unknown", settles nothing and the refusal stands
+    for the coordinator.
+    """
+    try:
+        pointer = runs.read_pointer(run_id)
+    except (CrewError, OSError, ValueError):
+        return ""
+    if not isinstance(pointer, Mapping) or not pointer:
+        return ""
+    if (
+        str(pointer.get("phase") or "") in WORKING_RUN_PHASES
+        and runs.record_process_alive(pointer) is True
+    ):
+        return "working"
+    head = ""
+    try:
+        from reckon.crew.promotion_records import _run_head
+
+        head = str(_run_head(pointer) or "").strip()
+    except (OSError, ValueError, CrewError):
+        head = ""
+    checkout = _landing_checkout(project)
+    if not head or not checkout:
+        return ""
+    from pathlib import Path
+
+    from reckon.crew.recovery_classification import _head_on_primary_branch
+
+    if _head_on_primary_branch(Path(checkout), head, time.time()) is True:
+        return "landed"
+    return ""
+
+
 def _settled_state(request: Mapping[str, Any]) -> str:
     """Why a request's run no longer needs the duty, or "" while it does.
 
@@ -1667,8 +1717,10 @@ def _settled_state(request: Mapping[str, Any]) -> str:
     longer be promoted at all, so in each of those cases the next command the
     duty carries can only fail. The discard marker is read first because it is
     written before the pointer goes, then the ledger row, because a run that
-    landed and whose pointer has since gone has still landed; only a run with
-    neither a discard record nor a ledger row and no pointer is gone.
+    landed and whose pointer has since gone has still landed; a run that kept
+    its pointer is then read from that pointer, so a head the primary branch
+    already carries and a worker still producing both settle the refusal; only a
+    run with none of these and no pointer is gone.
     """
     run_id = str(request.get("run_id") or "")
     if not run_id:
@@ -1702,7 +1754,7 @@ def _settled_state(request: Mapping[str, Any]) -> str:
         )
     if not runs.pointer_path(run_id).exists():
         return "gone"
-    return ""
+    return _run_moved_past_work(run_id, str(request.get("project") or ""))
 
 
 def _settle(request: Mapping[str, Any], reason: str) -> dict[str, Any]:
