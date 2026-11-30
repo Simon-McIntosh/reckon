@@ -858,11 +858,13 @@ OWED_LANDING_REFUSED_KIND = "landing-refused"
 # and no tick stalls the host that writes the pane.
 OWED_WORK_SCAN_SECONDS = 0.4
 
-# A project's stored reviews, keyed by project and by the store's own
+# A project's stored review records, keyed by project and by the store's own
 # modification stamp: a store that has not moved answers from here, so a pass
-# over an unchanged project reads no record. The stamp is what makes a review
-# stored after the run ended visible on the next pass.
-_STORED_REVIEW_ROWS: dict[tuple[str, str, str], tuple[Any, list[dict[str, Any]]]] = {}
+# over an unchanged project lists no record. The whole list is kept rather than
+# one session's slice, because the lifecycle derivation tells a superseded
+# review from a live one by comparing it against every other review of the same
+# plan.
+_REVIEW_RECORDS: dict[tuple[str, str], tuple[Any, list[Any]]] = {}
 
 # The landed-run directory's own modification stamp, per pair: a directory that
 # has not moved holds no new row, so a pass over it costs one stat.
@@ -924,9 +926,10 @@ def _landed_run_rows(
     directory, and the live pointer it came from is retired at the same time,
     so the pointer cannot be the source of this event. The whole ledger is not
     read either -- loading it costs seconds on a large project -- so the row
-    files are listed and only those written after ``since`` are parsed. A caller
-    passes the moment it started watching, which is what makes an old landing
-    the session already knows about silent while a new one is news.
+    files are listed through the ledger's own reader and only those written
+    after ``since`` are parsed. A caller passes the moment it started watching,
+    which is what makes an old landing the session already knows about silent
+    while a new one is news.
     """
     from reckon import ledger
 
@@ -945,7 +948,7 @@ def _landed_run_rows(
     _LANDED_SCAN_STAMP[cache_key] = (directory_stamp, since)
     rows: list[dict[str, Any]] = []
     try:
-        paths = list(directory.glob("*.json"))
+        paths = ledger._run_files(project)
     except OSError:
         return []
     for path in paths:
@@ -982,59 +985,108 @@ def _landed_run_rows(
 
 
 def _landing_refused_rows(project: str, session: str) -> list[dict[str, Any]]:
-    """One row per run of this session whose automatic landing was refused.
+    """One row per refusal the duty derivation still holds against a run here.
 
-    The refusal rides the live pointer the lander wrote it on, so the pass reads
-    the same record the obligations view reads and names the guard that refused.
+    A refusal rides the live pointer the lander wrote it on, but the pointer
+    alone does not say whether the refusal is still owed: the head it names must
+    be the one the run carries now, a resume must not have replaced that head,
+    and the primary branch must not already have taken it. Those are the
+    derivation's own predicates, so they are called here rather than restated,
+    and the row a session is sent to act on cannot disagree with the duty a
+    coordinator reads about a refusal nothing is waiting for.
+
     The identity carries the refused head, so a later refusal of a different
     head on the same run is news of its own while a re-read of one refusal is
     not.
     """
+    from reckon.crew import obligations as obligation_views
+    from reckon.crew import recovery
+    from reckon.crew.recovery_review_dispatch import supersedes_head
+
+    now = obligation_views._utc_now()
     rows: list[dict[str, Any]] = []
     for pointer in _run_pointers(project, session):
         landing = pointer.get("admission_landing")
         if not isinstance(landing, Mapping) or landing.get("status") != "refused":
             continue
+        guard = str(landing.get("guard") or "").strip()
+        if not guard:
+            continue
         run_id = str(pointer.get("run_id") or "")
         if not run_id:
             continue
-        head = str(landing.get("head") or "")
-        guard = str(landing.get("guard") or "").strip()
+        head, _tree = recovery._review_head_and_tree(pointer)
+        if supersedes_head(pointer, head):
+            continue
+        if not recovery.same_revision(str(landing.get("head") or ""), head):
+            continue
+        if obligation_views._refused_head_is_landed(pointer, head, now=now):
+            continue
         remedy = str(landing.get("remedy") or "").strip()
-        row = {
-            "kind": OWED_LANDING_REFUSED_KIND,
-            "identity": f"{OWED_LANDING_REFUSED_KIND}:{project}:{run_id}:{head}",
-            "run_id": run_id,
-            "plan": str(pointer.get("plan") or ""),
-            "line": (
-                f"[crew] landing refused for run {run_id}: {guard}"
-                f"{'; ' + remedy if remedy else ''}"
-            ),
-        }
-        rows.append(row)
+        rows.append(
+            {
+                "kind": OWED_LANDING_REFUSED_KIND,
+                "identity": (
+                    f"{OWED_LANDING_REFUSED_KIND}:{project}:{run_id}:{head}"
+                ),
+                "run_id": run_id,
+                "plan": str(pointer.get("plan") or ""),
+                "line": (
+                    f"[crew] landing refused for run {run_id}: {guard}"
+                    f"{'; ' + remedy if remedy else ''}"
+                ),
+            }
+        )
     return rows
 
 
-def _stored_review_rows(project: str, session: str) -> list[dict[str, Any]]:
-    """One row per stored plan review of this session's that owes an answer.
+def _review_records(project: str) -> list[Any]:
+    """Every stored review record of one project, from a cache on the store's stamp.
 
-    The review's own ``session`` is the session that composed it, which is the
-    one that owes the answers: a review stored by a review run this session
-    dispatched is this session's to answer however the plan's ownership reads.
-    The row names the unanswered ids as well as their count, so the session can
-    answer each without opening the store.
+    The whole list is kept rather than one session's slice: whether a review is
+    still live depends on the reviews stored beside it, so a superseded record
+    is told apart only with its siblings in hand.
     """
     from reckon.crew import plan_review
 
-    cache_key = (str(crew_home()), str(project), str(session))
+    cache_key = (str(crew_home()), str(project))
     signature = _review_store_signature(project)
-    held = _STORED_REVIEW_ROWS.get(cache_key)
+    held = _REVIEW_RECORDS.get(cache_key)
     if held is not None and signature is not None and held[0] == signature:
-        return list(held[1])
+        return held[1]
     try:
         records = plan_review.list_plan_reviews(project)
     except Exception:  # noqa: BLE001 - an unreadable store announces nothing
         return []
+    if signature is not None:
+        _REVIEW_RECORDS[cache_key] = (signature, records)
+    return records
+
+
+def _stored_review_rows(project: str, session: str) -> list[dict[str, Any]]:
+    """One row per stored plan review of this session's a live reader still owes.
+
+    The review's own ``session`` is the session that composed it, which is the
+    one that owes the answers: a review stored by a review run this session
+    dispatched is this session's to answer however the plan's ownership reads.
+
+    Whether a record is still owed an answer is the lifecycle derivation's
+    answer, not this reader's: a plan that has landed, or a review a later one
+    of the same plan has superseded, is archive, and a session sent to answer it
+    would spend its turn on work that has already passed. The derivation is
+    asked through the predicate the lifecycle offers its live readers, with the
+    plan's state and every stored record in hand, so this reader and the
+    obligations view cannot disagree about which reviews are live.
+
+    The row names the unanswered ids as well as their count, so the session can
+    answer each without opening the store.
+    """
+    from reckon.crew import plan_review, review_lifecycle
+
+    records = _review_records(project)
+    if not records:
+        return []
+    plan_states: dict[str, Any] = {}
     rows: list[dict[str, Any]] = []
     for record in records:
         if not isinstance(record, Mapping):
@@ -1045,6 +1097,16 @@ def _stored_review_rows(project: str, session: str) -> list[dict[str, Any]]:
         if not unanswered:
             continue
         plan_slug = str(record.get("plan_slug") or "")
+        if plan_slug and plan_slug not in plan_states:
+            plan_states[plan_slug] = review_lifecycle._plan_state(
+                project, plan_slug, root=None
+            )
+        if not review_lifecycle.is_hot(
+            record,
+            plan_state=plan_states.get(plan_slug) if plan_slug else None,
+            later_records=records,
+        ):
+            continue
         review_run = str(
             record.get("review_run_id")
             or record.get("run_id")
@@ -1075,8 +1137,6 @@ def _stored_review_rows(project: str, session: str) -> list[dict[str, Any]]:
                 ),
             }
         )
-    if signature is not None:
-        _STORED_REVIEW_ROWS[cache_key] = (signature, rows)
     return rows
 
 

@@ -41,6 +41,11 @@ REVIEW_RUN = "r-review-1"
 PROMOTED_RUN = "r-run-landed"
 EARLIER_RUN = "r-run-landed-before-watching"
 REFUSED_RUN = "r-run-refused"
+REFUSED_HEAD = "a" * 40
+# A second revision, so a case can state a refusal taken at a head the run has
+# since moved past.
+OTHER_HEAD = "b" * 40
+OPEN_PLAN = "another-plan"
 
 POLL_SECONDS = "0.2"
 
@@ -57,16 +62,28 @@ FAKE_FOLLOWER = (
 
 
 def _store_review(
-    *, session: str = SESSION, findings: tuple[str, ...] = ("f-one", "f-two")
+    *,
+    session: str = SESSION,
+    findings: tuple[str, ...] = ("f-one", "f-two"),
+    plan_slug: str = PLAN,
+    review_run: str = REVIEW_RUN,
+    plan_version: int = 1,
+    dispatched_at: str = "2026-11-29T10:00:00+00:00",
 ) -> Path:
-    """Store one plan review of this session's with the named findings open."""
+    """Store one plan review with the named findings open.
+
+    ``plan_version`` and ``dispatched_at`` order a review against its siblings:
+    a later review of the same plan supersedes an earlier one, which is what the
+    lifecycle derivation decides from these two fields.
+    """
     record = {
         "project": PROJECT,
-        "plan_slug": PLAN,
-        "plan_version": 1,
+        "plan_slug": plan_slug,
+        "plan_version": plan_version,
         "session": session,
-        "review_run_id": REVIEW_RUN,
+        "review_run_id": review_run,
         "status": "delivered",
+        "dispatched_at": dispatched_at,
         "findings": [
             {"id": finding, "text": f"{finding} needs an answer"}
             for finding in findings
@@ -74,6 +91,43 @@ def _store_review(
         "scores": {"naming": "pass"},
     }
     return plan_review.store_plan_review(record)
+
+
+def _refused_pointer(
+    project: dict[str, Path],
+    *,
+    run_id: str = REFUSED_RUN,
+    head: str = REFUSED_HEAD,
+    refused_head: str | None = None,
+    guard: str = "the review of the head is not stored",
+    remedy: str = "record the review",
+) -> None:
+    """Write the live pointer a refused landing rides, naming ``head`` as its own.
+
+    The pointer names a worktree that is not on disk, so the run's head is read
+    from the record instead of a tree: the resolver treats a reclaimed worktree
+    as one whose head the record supplies, and the case states it without a git
+    repository. ``refused_head`` is the head the refusal was taken at, which is
+    the run's own unless the case is stating a refusal the run has moved past.
+    """
+    runs._write_json(
+        runs.pointer_path(run_id),
+        {
+            "run_id": run_id,
+            "project": PROJECT,
+            "session": SESSION,
+            "phase": "working",
+            "plan": PLAN,
+            "worktree": str(project["root"] / "reclaimed-worktree"),
+            "head": head,
+            "admission_landing": {
+                "status": "refused",
+                "head": refused_head or head,
+                "guard": guard,
+                "remedy": remedy,
+            },
+        },
+    )
 
 
 def _landed_run(
@@ -124,7 +178,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
     docs = tmp_path / "docs"
     docs.mkdir()
     mounts = tmp_path / "mounts.json"
-    mounts.write_text(json.dumps({"mounts": {PROJECT: str(docs)}}), encoding="utf-8")
+    mounts.write_text(json.dumps({PROJECT: str(docs)}), encoding="utf-8")
     monkeypatch.setenv("RECKON_HOME", str(home))
     monkeypatch.setenv("RECKON_MOUNTS_PATH", str(mounts))
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", SESSION)
@@ -237,22 +291,7 @@ def test_a_promoted_run_and_a_refused_landing_are_announced(
     project: dict[str, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A landing the ledger records, and a refusal on a live pointer, each land a row."""
-    runs._write_json(
-        runs.pointer_path(REFUSED_RUN),
-        {
-            "run_id": REFUSED_RUN,
-            "project": PROJECT,
-            "session": SESSION,
-            "phase": "working",
-            "plan": PLAN,
-            "admission_landing": {
-                "status": "refused",
-                "head": "a" * 40,
-                "guard": "the review of the head is not stored",
-                "remedy": "record the review",
-            },
-        },
-    )
+    _refused_pointer(project)
 
     host = _host(project)
     host.adopt_live_work()
@@ -297,4 +336,179 @@ def test_an_event_is_announced_once(
     assert "owes 2 unanswered findings" in first, f"nothing announced: {first!r}"
     assert second.count("owes 2 unanswered findings") == 0, (
         f"the same review was announced twice: {second!r}"
+    )
+
+
+def _write_plan(project: dict[str, Path], *, status: str) -> Path:
+    """Write the plan a landed review was about, at the state its work reached."""
+    directory = project["docs"] / "plans"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{PLAN}.html"
+    path.write_text(
+        "<!doctype html><html><head>"
+        f'<meta name="plan-slug" content="{PLAN}">'
+        f'<meta name="plan-status" content="{status}">'
+        "</head><body><main></main></body></html>",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_a_landed_plan_review_is_not_announced(
+    project: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A review whose plan has shipped is archive: nothing is owed on it.
+
+    A second review of another plan is stored and announced, so the absence of
+    a row for the landed one is a statement about the lifecycle filter rather
+    than about a scan that read nothing.
+    """
+    _write_plan(project, status="shipped")
+    _store_review()
+    _store_review(plan_slug=OPEN_PLAN, review_run="r-review-open", findings=("g-one",))
+
+    host = _host(project)
+    host.adopt_live_work()
+    try:
+        host.tick()
+        monitor = capsys.readouterr().err
+    finally:
+        host.stop("test ended")
+
+    assert "g-one" in monitor, f"the live review was not announced: {monitor!r}"
+    assert "f-one" not in monitor and "f-two" not in monitor, (
+        f"a review whose plan has landed is not owed an answer: {monitor!r}"
+    )
+
+
+def test_a_superseded_review_is_not_announced(
+    project: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A review a later one of the same plan has replaced is archive too."""
+    _store_review(
+        findings=("old-one",),
+        plan_version=1,
+        dispatched_at="2026-11-29T10:00:00+00:00",
+    )
+    _store_review(
+        findings=(),
+        plan_version=2,
+        review_run="r-review-2",
+        dispatched_at="2026-11-29T11:00:00+00:00",
+    )
+    _store_review(plan_slug=OPEN_PLAN, review_run="r-review-open", findings=("g-one",))
+
+    host = _host(project)
+    host.adopt_live_work()
+    try:
+        host.tick()
+        monitor = capsys.readouterr().err
+    finally:
+        host.stop("test ended")
+
+    assert "g-one" in monitor, f"the live review was not announced: {monitor!r}"
+    assert "old-one" not in monitor, (
+        f"a review a later one has superseded is not owed an answer: {monitor!r}"
+    )
+
+
+def test_a_refusal_the_run_has_moved_past_is_not_announced(
+    project: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Only a refusal at the head the run carries now is still owed.
+
+    The same refusal stamped at the run's own head is announced beside it, so
+    the silence is the head guard rather than a scan that read nothing.
+    """
+    _refused_pointer(project, head=OTHER_HEAD, refused_head=REFUSED_HEAD)
+    _refused_pointer(
+        project, run_id="r-run-refused-now", head=OTHER_HEAD, refused_head=OTHER_HEAD
+    )
+
+    host = _host(project)
+    host.adopt_live_work()
+    try:
+        host.tick()
+        monitor = capsys.readouterr().err
+    finally:
+        host.stop("test ended")
+
+    assert "landing refused for run r-run-refused-now:" in monitor, (
+        f"the refusal at the run's head was not announced: {monitor!r}"
+    )
+    assert f"landing refused for run {REFUSED_RUN}:" not in monitor, (
+        f"a refusal the run has moved past is not owed an answer: {monitor!r}"
+    )
+
+
+def test_a_refusal_the_primary_branch_has_taken_is_not_announced(
+    project: dict[str, Path],
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The derivation's landed guard withdraws a refusal its branch has taken."""
+    from reckon.crew import obligations
+
+    monkeypatch.setattr(
+        obligations,
+        "_refused_head_is_landed",
+        lambda pointer, head, *, now: True,
+    )
+    _refused_pointer(project)
+
+    host = _host(project)
+    host.adopt_live_work()
+    try:
+        host.tick()
+        monitor = capsys.readouterr().err
+    finally:
+        host.stop("test ended")
+
+    assert "landing refused" not in monitor, (
+        f"a refusal the branch has already taken is not owed an answer: {monitor!r}"
+    )
+
+
+def test_landed_runs_are_read_through_the_ledgers_own_listing(
+    project: dict[str, Path],
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The pass lists run files through the ledger's reader, not a glob of its own.
+
+    The row is written outside the ledger's ``runs`` directory and handed to the
+    pass only by the ledger's own listing, so a second reader of that layout —
+    one that globbed the directory itself — would find nothing to announce.
+    """
+    directory = ledger.ledger_path(PROJECT).parent / "runs"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = project["root"] / "run-store" / f"{PROMOTED_RUN}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "run_id": PROMOTED_RUN,
+                "session": SESSION,
+                "node": "some-node",
+                "plan": PLAN,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    host = _host(project)
+    stamp = host._watching_since + 1
+    os.utime(path, (stamp, stamp))
+    # Patched before the first pass: the run store answers from a cache keyed on
+    # the ledger's landing directory, and a pass that read it before the patch
+    # would have cached an empty answer for this directory's stamp.
+    monkeypatch.setattr(ledger, "_run_files", lambda project, root=None: [path])
+    try:
+        host.tick()
+        monitor = capsys.readouterr().err
+    finally:
+        host.stop("test ended")
+
+    assert f"run {PROMOTED_RUN} for some-node is promoted and landed" in monitor, (
+        f"the ledger's own run listing was not read: {monitor!r}"
     )
