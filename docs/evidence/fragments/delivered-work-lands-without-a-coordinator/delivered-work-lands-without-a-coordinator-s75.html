@@ -54,8 +54,14 @@
         A waived completion whose pair the waiver covers is refused first for
         the review the delivery still owes, then lands once the review is
         stored, and the committed row carries the waiver and its reason.
-        <code>3 passed in 4.78s</code>, <code>EXIT=0</code>, at
-        <code>9d9ae7ed8a</code>. The same delivery completed without a waiver
+        <code>3 passed in 7.18s</code>, <code>EXIT=0</code>, at
+        <code>54eb58d22e</code>, measured on the <code>all_debug</code>
+        partition (job <code>1349867</code>, node <code>98dci4-clu-3141</code>).
+        At the base revision <code>4e9b9bc178</code> the same command measures
+        nothing — the file is created by this change, so pytest refuses the
+        invocation with <code>no tests ran in 0.00s</code>, <code>EXIT=4</code>,
+        and the base arm is an empty baseline by the per-tree rule. The same
+        delivery completed without a waiver
         is still refused with <code>suite-delta-refused</code> naming both
         <code>command_matches_suite_command</code> fields, and its head is not
         on the primary branch. A waived run whose held arms add
@@ -65,32 +71,50 @@
       </p>
       <p id="dwlw-a-completion-waiver-reaches-the-landing-negative-control">
         At the base revision <code>4e9b9bc178</code>, with this node's test file
-        laid over the unrepaired product at
-        <code>/tmp/s75-gate-9HGe/control</code>, the first case fails exactly as
+        laid over the unrepaired product in a base-archived tree on the
+        <code>all_debug</code> partition (job <code>1349867</code>), the first
+        case fails exactly as
         the coordinators reported: <code>suite-delta-refused</code> with
         <code>missing_fields</code> naming
         <code>baseline_suite.command_matches_suite_command</code> and
         <code>after_suite.command_matches_suite_command</code>, and
         <code>added_failure_ids: []</code>. The other two cases pass there,
         because they assert the refusal the unrepaired product already gives.
-        The control ends <code>1 failed, 2 passed in 9.86s</code>,
+        The control ends <code>1 failed, 2 passed in 3.10s</code>,
         <code>EXIT=1</code>.
       </p>
       <p id="dwlw-a-completion-waiver-reaches-the-landing-measure">
         Every test file importing <code>queue_landing</code> ran at the node's
         base revision <code>4e9b9bc178</code> and at its delivered head
-        <code>9d9ae7ed8a</code> on the allocation node
-        <code>98dci4-clu-3026</code> (job <code>1319168</code>): base
-        <code>7 failed, 431 passed in 863.88s (0:14:23)</code>, <code>EXIT=1</code>; head
-        <code>7 failed, 434 passed in 798.92s (0:13:18)</code>, <code>EXIT=1</code>. The
-        three extra passing cases are this node's. The failing identifier sets
-        are identical between the two arms — seven ids, in
+        <code>54eb58d22e</code> on the <code>all_debug</code> partition (job
+        <code>1349867</code>, node <code>98dci4-clu-3141</code>): base
+        <code>8 failed, 430 passed in 808.05s (0:13:28)</code>,
+        <code>EXIT=1</code>; head
+        <code>7 failed, 434 passed in 687.26s (0:11:27)</code>,
+        <code>EXIT=1</code>. The three extra passing cases are this node's. The
+        head's seven failing identifiers are a strict subset of the base's
+        eight, so the head adds no failure; the eighth is a base-only
+        regression in
+        <code>test_history_does_not_change_the_open_population</code> that
+        passed at head, and the seven shared ids lie in
         <code>test_a_run_a_review_does_not_block_lands.py</code>,
         <code>test_an_admission_pass_reads_each_project_once.py</code>,
         <code>test_no_caller_waits_on_a_promotion.py</code> and
-        <code>test_the_landing_pass_measures_and_lands.py</code> — so the change
-        adds no failure. They are pre-existing on the base revision and concern
-        arm-narrowing and obligation-record shapes this node does not touch.
+        <code>test_the_landing_pass_measures_and_lands.py</code>. Those seven are
+        pre-existing on the base revision and concern arm-narrowing and
+        obligation-record shapes this node does not touch.
+      </p>
+      <p id="dwlw-a-completion-waiver-reaches-the-landing-partition">
+        Every arm cited above was measured on <code>all_debug</code>, not on the
+        fleet allocation node that coordinates the crew. An earlier round of
+        this node ran the base and head population arms in the fleet's own
+        allocation, which the repository treats as a scope defect: the fleet
+        node exists to keep orchestrators responsive, and two suites of about
+        fourteen and thirteen minutes take cores and GPFS bandwidth that every
+        coordinator on it needs. The arms were rerun there as one
+        <code>sbatch</code> job whose trees, revisions, literal commands,
+        partition and job id each log's header records, and the figures this
+        fragment states are the rerun's.
       </p>
     </section>
   </main>
