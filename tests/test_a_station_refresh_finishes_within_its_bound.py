@@ -216,3 +216,74 @@ def test_a_pass_reads_the_request_queue_once_across_its_sessions(
     # pass's, not a process-wide cache.
     promotion_requests._queued_request_records()
     assert judged["n"] == listed * 2
+
+
+def test_a_pass_resolves_the_config_home_once(tmp_path, monkeypatch):
+    """Every run-scoped path asks for the home; a pass answers once."""
+    from reckon import _store
+    from reckon.crew.run_paths import crew_home
+
+    monkeypatch.delenv("RECKON_HOME", raising=False)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    (tmp_path / ".config" / "reckon").mkdir(parents=True)
+
+    probes = {"n": 0}
+    real_exists = Path.exists
+
+    def counting_exists(self, *args, **kwargs):
+        probes["n"] += 1
+        return real_exists(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "exists", counting_exists)
+
+    with _store.one_home_reading():
+        first = crew_home()
+        for _ in range(50):
+            assert crew_home() == first
+    assert probes["n"] == 1, "the pass re-resolved the home inside its block"
+
+    # Outside the block each ask resolves again, so a caller that needs the
+    # home as it stands now is not served a pass's reading.
+    crew_home()
+    assert probes["n"] == 2
+
+
+def test_the_lifecycle_index_agrees_with_comparing_every_pair():
+    """The indexed answer is the pairwise answer, without the population
+    being offered to each record."""
+    import random
+
+    from reckon.crew import review_lifecycle as rl
+
+    random.seed(11)
+    population = []
+    for index in range(60):
+        population.append(
+            {
+                "reviewed_run_id": f"run-{index % 7}",
+                "rubric": "figure" if index % 5 == 0 else "",
+                "dispatched_at": f"2026-11-{1 + index % 20:02d}T00:00:00Z",
+                "review_path": f"r-{index}.json",
+            }
+        )
+    newest = rl._newest_orders(population, rl._run_subject, rl._dispatch_time)
+
+    for record in population:
+        subject = rl._run_subject(record)
+        order = rl._dispatch_time(record)
+        pairwise = rl.lifecycle(record, later_records=tuple(population))
+        indexed = rl.lifecycle(
+            record, later_exists=newest.get(subject, order) > order
+        )
+        assert indexed == pairwise
+
+    # The indexed arm never walks the population it is given: an iterator
+    # that raises when read is offered and the answer still comes back.
+    def poison():
+        raise AssertionError("the indexed derivation walked the population")
+        yield  # pragma: no cover
+    for record in population:
+        assert (
+            rl.lifecycle(record, later_exists=True, later_records=poison())
+            == rl.SUPERSEDED
+        )

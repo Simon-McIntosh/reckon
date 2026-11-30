@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from reckon import checkout_trust, file_memo, flight, run_store
+from reckon import _store, checkout_trust, file_memo, flight, run_store
 from reckon._timestamps import parse_utc
 from reckon.crew import (
     census,
@@ -467,11 +467,15 @@ class SweepBeat:
             try:
                 from reckon.crew.pending_landing import retire_promoted_pointers
 
-                retire_promoted_pointers(project=project, session=session)
-                with file_memo.counting() as counts:
-                    report = self.sweep(
-                        project, session=session, now=moment, writer=dict(SWEEP_WRITER)
-                    )
+                with _store.one_home_reading():
+                    retire_promoted_pointers(project=project, session=session)
+                    with file_memo.counting() as counts:
+                        report = self.sweep(
+                            project,
+                            session=session,
+                            now=moment,
+                            writer=dict(SWEEP_WRITER),
+                        )
                 if isinstance(report, Mapping) and self.on_report is not None:
                     self.on_report(project, session, report, counts)
                 reviews = report.get("reviews") if isinstance(report, Mapping) else None
@@ -708,13 +712,14 @@ class DutyBeat:
         # that opened it, and the tick keeps its own to the same database.
         store = station_store.StationStore(self.root, guard=self.guard)
         try:
-            station_obligations.publish(
-                store,
-                project=project,
-                home=home,
-                changed=changed,
-                now=moment,
-            )
+            with _store.one_home_reading():
+                station_obligations.publish(
+                    store,
+                    project=project,
+                    home=home,
+                    changed=changed,
+                    now=moment,
+                )
         except Exception:  # noqa: BLE001 - one project's duties cost one pass
             print(
                 f"station-duty-failure: {project}: the derivation could not complete",
@@ -1596,6 +1601,7 @@ class Station:
             # itself clear them for the reads that follow.
             with (
                 file_memo.counting() as counts,
+                _store.one_home_reading(),
                 run_store.one_store_stamp(),
                 promotion_requests.one_request_reading(),
             ):

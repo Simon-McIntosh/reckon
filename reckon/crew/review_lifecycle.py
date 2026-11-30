@@ -43,7 +43,7 @@ moves its reviews to ``landed`` while every record keeps its own bytes.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -264,12 +264,36 @@ def _later_run_exists(
     )
 
 
+def _newest_orders(
+    records: Iterable[Mapping[str, Any]],
+    subject_of: Callable[[Mapping[str, Any]], Any],
+    order_of: Callable[[Mapping[str, Any]], Any],
+) -> dict[Any, Any]:
+    """The newest order held by each subject across a population of records.
+
+    Whether a later review of the same subject exists is one question per
+    subject, and the newest order under that subject answers it for every
+    record of it. Asked per record against every other record instead, a store
+    of a few thousand reviews compared each against all its siblings, and the
+    obligations answer a coordinator reads paid that on every refresh.
+    """
+    newest: dict[Any, Any] = {}
+    for record in records:
+        subject = subject_of(record)
+        order = order_of(record)
+        held = newest.get(subject)
+        if held is None or order > held:
+            newest[subject] = order
+    return newest
+
+
 def lifecycle(
     record: Mapping[str, Any],
     *,
     plan_state: Mapping[str, Any] | None = None,
     run_closed: bool | None = None,
     later_records: Any = (),
+    later_exists: bool | None = None,
 ) -> str:
     """Return the lifecycle state of one stored review.
 
@@ -279,24 +303,40 @@ def lifecycle(
     is whether the reviewed run has a ledger row — promoted, or closed without
     promotion — and is consulted only for a run review; ``later_records`` is an
     iterable of other stored records of the same kind, each a candidate for
-    superseding this one.
+    superseding this one. ``later_exists`` is the answer already computed for
+    this record from a population index, which spares a caller that holds every
+    record from offering the whole population to each of them.
 
     The states are checked in order — landed, superseded, open, answered — so a
     landed review whose finding is still unanswered reads ``landed``: the work
     has landed and the review's live obligation has gone with it.
     """
-    candidates = tuple(other for other in later_records if isinstance(other, Mapping))
+    candidates: tuple[Mapping[str, Any], ...] | None = None
+    if later_exists is None:
+        candidates = tuple(
+            other for other in later_records if isinstance(other, Mapping)
+        )
     if _is_run_review(record):
         if run_closed:
             return LANDED
-        if _later_run_exists(record, candidates):
+        later = (
+            _later_run_exists(record, candidates)
+            if candidates is not None
+            else bool(later_exists)
+        )
+        if later:
             return SUPERSEDED
         if _run_open(record):
             return OPEN
         return ANSWERED
     if _plan_landed(record, plan_state):
         return LANDED
-    if _later_plan_exists(record, candidates):
+    later = (
+        _later_plan_exists(record, candidates)
+        if candidates is not None
+        else bool(later_exists)
+    )
+    if later:
         return SUPERSEDED
     if _plan_review.unanswered_findings(record):
         return OPEN
@@ -413,22 +453,38 @@ def review_lifecycles(
     run_records = _run_review_records(project, base_dir=base_dir, root=root)
     closed = ledger.run_ids(project, root=root)
 
+    # Whether a later review exists is one question per subject, answered from
+    # the newest order the subject holds, so the population is indexed once
+    # rather than compared against itself for every record.
+    newest_plan = _newest_orders(plan_records, _plan_subject, _plan_order)
+    newest_run = _newest_orders(run_records.values(), _run_subject, _dispatch_time)
+
     states: dict[str, str] = {}
+    # A plan's parsed state is the same for every review of that plan, and
+    # parsing it per record re-read and re-parsed the same plan once for each
+    # review filed of it.
+    plan_states: dict[str, Mapping[str, Any] | None] = {}
     for record in plan_records:
         path = str(record.get("review_path") or "")
         if not path:
             continue
-        state_plan = _plan_state(project, str(record.get("plan_slug") or ""), root=root)
+        slug = str(record.get("plan_slug") or "")
+        if slug not in plan_states:
+            plan_states[slug] = _plan_state(project, slug, root=root)
+        subject = _plan_subject(record)
         states[path] = lifecycle(
             record,
-            plan_state=state_plan,
-            later_records=plan_records,
+            plan_state=plan_states[slug],
+            later_exists=newest_plan.get(subject, _plan_order(record))
+            > _plan_order(record),
         )
     for path, record in run_records.items():
         run_closed = str(record.get("reviewed_run_id") or "").strip() in closed
+        subject = _run_subject(record)
         states[path] = lifecycle(
             record,
             run_closed=run_closed,
-            later_records=tuple(run_records.values()),
+            later_exists=newest_run.get(subject, _dispatch_time(record))
+            > _dispatch_time(record),
         )
     return states
