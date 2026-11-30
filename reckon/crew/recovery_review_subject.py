@@ -1522,6 +1522,9 @@ def _review_dispatch_fields(
     # condition a review is measured against names the waived form beside the
     # measured one; an unwaived run's condition is exactly what it always was,
     # because a reviewer of a measured run has no reason to read about waivers.
+    # The waived form names no test runner: dispatch reads a runner's name in a
+    # done-when as an execution measure, and a review role cannot execute, so
+    # naming one would refuse the review of every waived run.
     count_clause = (
         "added_failure_count and added_failure_ids derived from the "
         "reviewed run's own baseline_suite and after_suite gate logs"
@@ -1529,7 +1532,7 @@ def _review_dispatch_fields(
     if _suite_delta_waiver_reason(record):
         count_clause = (
             count_clause
-            + ", or, those logs carrying no pytest summary, added_failure_count "
+            + ", or, those logs carrying no failure summary, added_failure_count "
             'as the literal "waived" with added_failure_waiver stating why the '
             "reviewed run has no count to file"
         )
