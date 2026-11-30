@@ -1,0 +1,54 @@
+{
+  "absent": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T03:57:10Z",
+  "findings": [
+    {
+      "file": "reckon/crew/station.py",
+      "line": "1325",
+      "text": "non-blocking: the tick moment the fix depends on is threaded in a file outside the node's declared write paths, so a scope check over the declared set cannot see the one edit that makes the dedupe work."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T024420244088-qwnw-a-scratch-floor-row-is-drawn-once-per-pane/manifest.md",
+      "line": "17",
+      "text": "non-blocking: the structured baseline_suite and after_suite name the three-file focused gate rather than the 77-file importing arm the done_when requires, so a promotion reading those two fields measures a narrower gate than the node's measure."
+    },
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s43.html",
+      "line": "1",
+      "text": "non-blocking: this declared write path, with the section's own evidence fragment and the figure directory, was declared but delivered untouched, leaving the section's evidence to whoever lands the node."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_the_scratch_floor_is_announced_with_its_owners.py:399 asserts len(crossed) == 1, and negative-control-base-source.log shows that same assertion failing with 3 rows when the three source files are at base.",
+    "evidence": "the manifest records the 77-file importing arms at importing-base-arm.log/importing-head-arm.log with identical 5-failure sets, but its structured baseline_suite/after_suite at manifest.md:17-18 name only the three-file focused gate.",
+    "fit": "reckon/crew/ticker.py:2853 follows the shape of RowPolicy._feed_lift at :2750 and its docstrings state the mechanism without a plan or ticket label.",
+    "goal_fidelity": "reckon/crew/ticker.py:2696 hands a scratch crossing to the pane claim keyed on reckon/crew/scratch_headroom_watch.py:199's crossing identity, and the negative control prints 3 crossed rows at base against 1 at head.",
+    "reuse": "the shared claim is reused from reckon/crew_follow_commands.py:1115 take_lift_claim rather than reimplemented, and a search of reckon/crew for a crossing-identity composer found only ticker.py:662 refusal_key, a different capability.",
+    "scope_discipline": "every product edit is inside the declared paths except the single line at reckon/crew/station.py:1325, which the fix cannot work without."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal is one crossed row and one recovered row on a pane following several projects; reckon/crew/scratch_headroom_watch.py:199 keys each row on \"scratch-floor:<threshold>:<tick moment>\" and reckon/crew/ticker.py:2696 routes SCRATCH_STATES through the pane's shared claim, so the row three projects publish draws once.\nVERDICT done_when: the done_when asks for exactly one crossed and one recovered row printed on a three-project pane; tests/test_the_scratch_floor_is_announced_with_its_owners.py:361 counts the three subscribers' printed rows and the manifest records that gate green beside the negative control.\nVERDICT write_paths: read the manifest's declared paths; the diff touches reckon/crew/ticker.py, reckon/crew/scratch_headroom_watch.py and the test inside them, adds reckon/crew/station.py:1325 outside them, and leaves the declared evidence-fragment and figure paths unwritten.\nVERDICT manifest: read; it declares status complete, cites head a91658de, records the focused arms at 63 passed on both sides, the 77-file importing arms at 5 failed and 810 passed on both sides, and names negative-control-base-source.log.\nVERDICT diff: read commit a91658de against base 2a07795936; four paths change with 159 insertions and 49 deletions, adding the crossing identity, the station tick moment and the scratch branch of the pane's row policy.\nCALL_SITES: reckon/crew/station.py:_due_scratch_floor_events, reckon/crew/ticker.py:RowPolicy.feed, reckon/crew/ticker.py:RowPolicy._scratch_floor_line, reckon/crew_follow_commands.py:take_lift_claim\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/ticker.py:2696 hands a scratch crossing to the pane claim keyed on reckon/crew/scratch_headroom_watch.py:199's crossing identity, and the negative control prints 3 crossed rows at base against 1 at head.\nSCORE evidence: 16\nJUSTIFICATION evidence: the manifest records the 77-file importing arms at importing-base-arm.log/importing-head-arm.log with identical 5-failure sets, but its structured baseline_suite/after_suite at manifest.md:17-18 name only the three-file focused gate.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: every product edit is inside the declared paths except the single line at reckon/crew/station.py:1325, which the fix cannot work without.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_the_scratch_floor_is_announced_with_its_owners.py:399 asserts len(crossed) == 1, and negative-control-base-source.log shows that same assertion failing with 3 rows when the three source files are at base.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/ticker.py:2853 follows the shape of RowPolicy._feed_lift at :2750 and its docstrings state the mechanism without a plan or ticket label.\nSCORE reuse: 19\nJUSTIFICATION reuse: the shared claim is reused from reckon/crew_follow_commands.py:1115 take_lift_claim rather than reimplemented, and a search of reckon/crew for a crossing-identity composer found only ticker.py:662 refusal_key, a different capability.\nFINDING reckon/crew/station.py:1325 non-blocking: the tick moment the fix depends on is threaded in a file outside the node's declared write paths, so a scope check over the declared set cannot see the one edit that makes the dedupe work.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T024420244088-qwnw-a-scratch-floor-row-is-drawn-once-per-pane/manifest.md:17 non-blocking: the structured baseline_suite and after_suite name the three-file focused gate rather than the 77-file importing arm the done_when requires, so a promotion reading those two fields measures a narrower gate than the node's measure.\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/s43.html:1 non-blocking: this declared write path, with the section's own evidence fragment and the figure directory, was declared but delivered untouched, leaving the section's evidence to whoever lands the node.",
+  "review_run_id": "r-20261130T035610056148-review-of-qwnw-a-scratch-floor-row-is-drawn-once-per-pane-a91658de5a8d",
+  "reviewed_base_sha": "2a0779593634797475024a62073b98f3fb58be38",
+  "reviewed_head_sha": "a91658de5a8daf056704e9c9f1796a2b7f992248",
+  "reviewed_run_id": "r-20261130T024420244088-qwnw-a-scratch-floor-row-is-drawn-once-per-pane",
+  "reviewer": {
+    "model": "deepseek-v4.1-flash"
+  },
+  "reviewer_run_id": "r-20261130T035610056148-review-of-qwnw-a-scratch-floor-row-is-drawn-once-per-pane-a91658de5a8d",
+  "scores": {
+    "durability": 19,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 20,
+    "reuse": 19,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T04:06:30.633518+00:00",
+  "total": 109
+}
