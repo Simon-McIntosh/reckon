@@ -65,4 +65,42 @@
   <p>The negative control is the base-revision arm above: the same sequence
   prints separate review rows and the late help row there, and the new test
   fails on it with the words quoted in the table.</p>
+
+  <h3 id="s57-live-count">Where the findings count comes from live</h3>
+
+  <p>A plan review's transition rows name the review and nothing about what it
+  found, so a field-only policy would never take effect on a real stream: every
+  plan review would reach the pane with no count, be drawn as before, and the
+  clean reviews the rule exists to suppress would keep their rows. The count is
+  read instead from the plan review store the dispatch gate reads — the follower
+  matches a plan review row to the record whose review run id it carries and
+  attaches the number of unanswered findings. The store is written when the
+  review delivers its record, before its landing is written, so the landing row
+  carries the count the review ended with.</p>
+
+  <p>A review's states are held unjudged until that landing says whether it
+  stored anything: a clean review then prints nothing at all, and one that
+  stored findings prints the single row that reports them. A review whose
+  landing carries no count — a record this pane cannot read, or an image that
+  states none — has its held rows replayed through the ordinary rules, so it is
+  drawn exactly as it was before the rule existed and no end of a review is
+  lost to a count nobody supplied.</p>
+
+  <table id="s57-live-arms">
+    <caption>One plan review, three rows, fed through the follower and the row
+    policy against a review store holding a record for it.</caption>
+    <thead><tr><th>stored review</th><th>rows printed, count attached</th>
+    <th>rows printed, count not attached</th></tr></thead>
+    <tbody>
+      <tr><td>no unanswered findings</td><td><em>none</em></td>
+        <td><code>working, landed</code></td></tr>
+      <tr><td>two unanswered findings</td><td><code>landed</code></td>
+        <td><code>working, landed</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The right-hand column is the negative control for this part of the change:
+  with the product change reverted and the same rows fed straight to the policy,
+  a clean review is drawn as <code>working, landed</code> and the two live-path
+  tests fail, which is the defect the count exists to remove.</p>
 </section>
