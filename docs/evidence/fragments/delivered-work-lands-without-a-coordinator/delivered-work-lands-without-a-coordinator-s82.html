@@ -25,22 +25,23 @@
   A gate the merged tree can run and that fails is still refused on every path,
   so the excuse never covers a divergence the merge caused.</p>
 
-  <p><strong>Measure.</strong> Twelve files importing the changed modules were
-  run on the all_debug partition, each arm's tree unpacked inside the job from
-  the revision it records, with this node's test copied into the base tree.
-  At the base <code>0ad148fbd17236cfdc5a8ad937016dfd8a8f99df</code> the set
-  reports <code>5 failed, 83 passed in 64.16s (0:01:04)</code>. At the head
-  <code>d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd</code> the same set reports
-  <code>2 failed, 86 passed in 63.15s (0:01:03)</code>, and the node's own file
-  alone at that head reports <code>4 passed in 2.19s</code>. The three extra
-  base failures are this node's own tests against the base source: the two
-  landing measure cases, which expect the excused verdict, and the excused
-  acceptance case, which is the negative control, refused at the base. The two
-  failures common to both arms are
-  <code>test_a_gate_failing_at_the_merged_head_does_not_promote</code> and
-  <code>test_missing_commits_reaching_primary_rejudges_the_same_head</code>;
-  both reproduce at the base, so the head's failure ids are a subset of the
-  base's and this node adds no failure.</p>
+  <p><strong>Measure.</strong> The test files that import the changed modules
+  were run on the all_debug partition, each arm's tree unpacked inside the job
+  from the revision it records. At the base
+  <code>0ad148fbd17236cfdc5a8ad937016dfd8a8f99df</code> the set reports
+  <code>2 failed, 82 passed in 61.53s (0:01:01)</code>, and at the head
+  <code>d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd</code> it reports
+  <code>2 failed, 86 passed in 63.15s (0:01:03)</code>: the same two failures
+  (<code>test_a_gate_failing_at_the_merged_head_does_not_promote</code> and
+  <code>test_missing_commits_reaching_primary_rejudges_the_same_head</code>)
+  in both arms, so the head's failure ids are a subset of the base's and this
+  node adds no failure. The base arm is resolved over its own tree, which does
+  not hold this node's new test; the four extra passes at the head are that
+  file. Run alone at the head it reports <code>4 passed in 2.19s</code>. Run
+  alone against the base source it reports
+  <code>3 failed, 1 passed in 1.69s</code> at
+  <code>0ad148fbd17236cfdc5a8ad937016dfd8a8f99df</code>, the negative control:
+  the excused acceptance case is refused there.</p>
 
   <p>The arms' logs sit under the run directory as <code>suite-base.log</code>,
   <code>suite-head.log</code> and <code>gate-head.log</code>; each names its
