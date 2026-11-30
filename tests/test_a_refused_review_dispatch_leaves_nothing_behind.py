@@ -186,6 +186,7 @@ def _write_run(world: dict, *, run_id: str, head: str) -> dict:
             "write_paths": ["pkg/mod.py"],
         },
     }
+    runs.run_dir(run_id).mkdir(parents=True, exist_ok=True)
     runs._write_json(runs.pointer_path(run_id), pointer)
     return pointer
 
@@ -289,6 +290,13 @@ def test_a_shut_gate_answers_refused_and_leaves_nothing_behind(
     assert live_after == live_before, (live_before, live_after)
     roots_after = set(os.listdir(runs.runs_dir())) if runs.runs_dir().is_dir() else set()
     assert roots_after == roots_before, roots_after
+    # The reviewed run keeps its own directory, but nothing the refused
+    # dispatch composed into it survives: no brief for a review nothing will
+    # launch, and no record directory for a reviewer that was never started.
+    reviewed_root = runs.run_dir(run_id)
+    left = list(reviewed_root.iterdir())
+    assert not (reviewed_root / "review-brief.md").exists(), left
+    assert not (reviewed_root / "review-records").exists(), left
     assert _review_claim_paths() == []
 
 

@@ -4831,27 +4831,19 @@ def _launch_composed_review(
     """Launch either review subject from the shared fields and dispatch path."""
     run_id = str(record.get("run_id") or "")
     dispatch_subject = record if record.get("subject") == "plan" else run_id
-    reviewer_id = ""
     if not dry_run and record.get("subject") != "plan":
+        from reckon.crew.stage_receipts import record_stage
+
         reviewer_id = runs.new_run_id(
             str(fields.get("node_id") or f"review-of-{run_id}")
         )
         fields = {**fields, "receipt_run_id": reviewer_id}
-
-    def note_requested() -> None:
-        """Write the request receipt once a review is genuinely requested.
-
-        The receipt records that this run was asked for a review and names the
-        attempt that asked. Writing it before the lane decides left a run whose
-        dispatch was then refused with a receipt for a request nothing made:
-        the census read it as a request with no launch and a coordinator read
-        the run as still owed. So it is written only where the answer is
-        ``dispatched`` or ``queued``, both of which put a pointer on disk.
-        """
-        if not reviewer_id:
-            return
-        from reckon.crew.stage_receipts import record_stage
-
+        # The receipt records that this run was asked for a review and names the
+        # attempt that asked. It is written before the lane decides, so a
+        # dispatch that is not launched still shows the request it made: the
+        # census reports a request with no launch, which is what happened. The
+        # receipt is not a pointer and is not the refused dispatch's leftovers —
+        # the composed brief and record directory are, and those are removed.
         record_stage(run_id, "review_requested", attempt=reviewer_id)
     if record.get("subject") != "plan":
         _list_write_grants_in_brief(record, fields)
@@ -5227,7 +5219,6 @@ def _launch_composed_review(
                 return report
         if queued:
             report["queued"] = dict(queued)
-            note_requested()
         return report
     except RosterFull as exc:
         # The placement reservation's roster is at its cap: every seat the
@@ -5272,7 +5263,6 @@ def _launch_composed_review(
                 "reason": reason,
             }
         reason = str(gate["reason"])
-        note_requested()
         record_dispatch(
             status="roster-full",
             reason=reason,
@@ -5304,7 +5294,6 @@ def _launch_composed_review(
                 allow_unreconciled_runs=allow_unreconciled_runs,
                 remedy=str(exc.watch.get("ensure_line") or ""),
             )
-            note_requested()
             record_dispatch(
                 status="queued",
                 reason=queued["reason"],
@@ -5348,7 +5337,6 @@ def _launch_composed_review(
         return report
 
     review_run_id = str(launched.get("run_id") or "")
-    note_requested()
     record_re_review_prediction(record, fields, review_run_id)
     record_dispatch(
         status="dispatched",
