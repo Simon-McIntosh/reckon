@@ -1,0 +1,61 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/mcp_views.py:serve_crew_view",
+    "reckon/crew/routing.py:require_plan_reviewed",
+    "reckon/crew/dispatch_plan.py:958",
+    "reckon/crew/dispatch_batch.py:1442",
+    "reckon/crew/admission/reviews.py:317",
+    "reckon/crew/mcp.py:3107",
+    "reckon/crew_run_commands.py:988"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T15:31:37Z",
+  "findings": [
+    {
+      "file": "reckon/crew/routing.py",
+      "line": 3285,
+      "severity": "non-blocking",
+      "text": "The refusal now groups unanswered findings by review (`;`-joined review:id rows built at routing.py:3285-3287), but the added test's refusal case only asserts that each design finding id appears in the message and that case already passed at the base revision (negative-control log: '1 failed, 1 passed' \u2014 the refusal case is the pass). A regression that dropped the review naming from the refusal while keeping the ids would therefore fail no test."
+    },
+    {
+      "file": "reckon/crew/plan_review.py",
+      "line": 3672,
+      "severity": "non-blocking",
+      "text": "review_name() overlaps the existing _record_run_id() (plan_review.py:603), which already reads a record's review run id; the new function adds a run_id fallback and a file-stem fallback for unnamed records but does not extend the existing reader. The two could be unified so a reader has one owner of 'which run names a review record'."
+    },
+    {
+      "file": "reckon/mcp_views.py",
+      "line": 4654,
+      "severity": "non-blocking",
+      "text": "The plan-review payload's `unanswered` field changed from unanswered_findings(record) (the newest record's every unanswered finding, observations included) to the union of unanswered_findings_by_unit() over hot reviews, which excludes the observation findings a review raised without asking for a unit change (plan_review.py:3633-3635). Observation findings on a hot review therefore no longer surface through this view; worth confirming no consuming surface relied on them."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "reckon/mcp_views.py:4438 serve_crew_view (reached from reckon/mcp.py:3107 and reckon/crew_run_commands.py:988) and reckon/crew/routing.py:3061 require_plan_reviewed (reached from dispatch_plan.py:958, dispatch_batch.py:1442, admission/reviews.py:317,427).",
+    "diff": "Read commit db9a4ce69b (plan_review.py, routing.py, mcp docstring, mcp_views.py, new test) and 78a95d9ddc (s65 evidence fragment) against base 660d81ef.",
+    "done_when": "The done_when names tests/test_the_plan_review_view_lists_every_review.py; the after-suite log records '60 passed' and the negative-control log records '1 failed' with EXIT=1 at the base revision.",
+    "goal": "The node's goal is 'the plan-review view lists every stored review's unanswered findings'; reckon/crew/plan_review.py:3686 unanswered_by_review() and reckon/mcp_views.py:4644 consume it, and the view now answers all four across two reviews.",
+    "manifest": "Read the reviewed run's manifest.md; it states the scoped gate, the base/after suite arms with their summary lines, the negative control and the outside_scope pre-existing failure.",
+    "write_paths": "Declared paths were plan_review.py, the new test and the s65 evidence fragment; the diff also touched routing.py, mcp_views.py and mcp.py, all mergeable source implied by the endpoint."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T144835408624-review-of-queued-work-needs-no-workaround-s65-78a95d9ddc83",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "78a95d9ddc83c100c76802bae55ef6b1b0ac6616",
+  "reviewed_run_id": "r-20261130T131306134831-queued-work-needs-no-workaround-s65",
+  "rubric": "code_review",
+  "scores": {
+    "durability": 14,
+    "evidence": 19,
+    "fit": 17,
+    "goal_fidelity": 19,
+    "reuse": 16,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T15:57:02.343256+00:00",
+  "total": 99
+}
