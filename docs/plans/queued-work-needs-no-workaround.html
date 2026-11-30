@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1208">
+<meta name="plan-version" content="1209">
 <meta name="plan-modified" content="2026-11-30">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -3831,6 +3831,9 @@
 </div>
 <div class="r-comment" data-section="s51" data-id="c-run-r-20261130T021226976950-review-of-qwnw-a-session-monitor-carries-no-reload-noise-ae4e4b505cd2" data-who="reckon-build" data-when="2026-11-30T02:26:35.814Z">
     <div class="r-comment-body"><p>Independent review of r-20261130T014207519672-qwnw-a-session-monitor-carries-no-reload-noise at head ae4e4b505cd27947e3422f2034c490d1d1cee163 stored as parsed, scoring goal_fidelity 18 / evidence 15 / scope_discipline 18 / durability 18 / fit 17 / reuse 18 (total 104), with added_failure_count 0 and two non-blocking findings.</p></div>
+</div>
+<div class="r-comment" data-section="s51" data-id="c-run-r-20261130T014207519672-qwnw-a-session-monitor-carries-no-reload-noise" data-who="reckon-build" data-when="2026-11-30T02:12:10.934Z">
+    <div class="r-comment-body"><p>Kept a session host&#x27;s reload decisions (hold, defer, re-execute) and its routine dropped-follower diagnostic in the host&#x27;s log file instead of the session&#x27;s monitor stream, leaving only an unstartable-follower failure as one actionable line; the new test passes 2/2 at head and fails 2/2 at the base revision, where the deferred reload writes station-reload: lines to the host&#x27;s standard error.</p></div>
 </div>
 </section>
 </main>
