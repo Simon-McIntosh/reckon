@@ -7,9 +7,11 @@ It used to read the row only at the committed ledger path rows are no longer
 kept at, so a promotion that had already happened was reported as refused for a
 missing file there and its false refusal stood in the obligation list.
 
-The replay now reads the promotion from the run store, hot or archived, settles
-as already promoted and names the commit the row recorded. A replay for a run
-with no recorded promotion and no pointer is still refused, naming the run.
+The replay now reads the promotion from the run store through its landing
+index, which answers after retention has removed every copy of the run's row,
+settles as already promoted and names the commit the landing recorded. A replay
+for a run with no recorded promotion and no pointer is still refused, naming
+the run.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ PROJECT = "replay-accept-fixture"
 SESSION = "replay-accept-session"
 RUN_ID = "r-20261130T090000000001-already-promoted-review"
 UNPROMOTED_RUN_ID = "r-20261130T090000000002-never-promoted"
+KEEPER_RUN_ID = "r-20261130T090000000003-still-committed"
 PROMOTED_REVISION = "a" * 40
 COMMITS = ["b" * 40, PROMOTED_REVISION]
 
@@ -94,6 +97,56 @@ def _retire_into_the_archive(run_id: str) -> None:
     hot = run_store.stored_run_rows(PROJECT, run_ids=[run_id]) or []
     assert any(str(row.get("run_id")) == run_id for row in hot), (
         "a retired row is still answered, from the archive"
+    )
+
+
+def _remove_every_copy_of_the_row(repository: Path, run_id: str) -> None:
+    """Record a promotion as it does, then run every retention pass over it.
+
+    The store's archive is itself rebuilt from the committed ledger, so a run
+    whose document leaves the tree loses both copies of its row. The landing is
+    kept apart from the row and is all that answers afterwards.
+    """
+    # A project whose documents all leave the tree is left alone by a rebuild,
+    # so the fixture keeps one committed run beside the one being removed.
+    ledger.append_run(
+        PROJECT,
+        {
+            "run_id": KEEPER_RUN_ID,
+            "project": PROJECT,
+            "completed_at": "2026-11-30T08:30:00+00:00",
+            "status": "complete",
+        },
+        root=repository,
+        allow_create=True,
+    )
+    ledger.append_run(
+        PROJECT,
+        {
+            "run_id": run_id,
+            "project": PROJECT,
+            "completed_at": "2026-11-30T08:30:00+00:00",
+            "promoted_at": "2026-11-30T08:31:00+00:00",
+            "promoted_by": "review-acceptance",
+            "promoted_revision": PROMOTED_REVISION,
+            "commits": list(COMMITS),
+        },
+        root=repository,
+        allow_create=True,
+    )
+    document = ledger.run_path(PROJECT, run_id, repository)
+    assert document.is_file(), "a promotion records the row before the pointer goes"
+    _retire_into_the_archive(run_id)
+    document.unlink()
+    with run_store.RunStore() as store:
+        store.durable_rows(PROJECT)
+    assert not [
+        row
+        for row in run_store.stored_run_rows(PROJECT, run_ids=[run_id]) or ()
+        if str(row.get("run_id") or "") == run_id
+    ], "retention must have removed every copy of the row"
+    assert run_store.promoted_revision(PROJECT, run_id) == PROMOTED_REVISION, (
+        "the landing index must answer after the row is gone"
     )
 
 
@@ -163,6 +216,19 @@ def test_a_replayed_acceptance_reads_a_promotion_moved_to_the_archive(repository
     receipt = _settle_one(RUN_ID)
 
     _assert_already_promoted(receipt)
+
+
+def test_a_replayed_acceptance_reads_a_landing_whose_row_is_gone(repository):
+    _remove_every_copy_of_the_row(repository, RUN_ID)
+    _replayed_acceptance(repository, RUN_ID)
+
+    receipt = _settle_one(RUN_ID)
+
+    assert receipt["phase"] == requests.PROMOTED, receipt
+    result = receipt["result"]
+    assert result["already_promoted"] is True, result
+    assert result["promoted"] is True, result
+    assert result["promoted_revision"] == PROMOTED_REVISION, result
 
 
 def test_a_replay_for_a_run_with_no_recorded_promotion_is_refused_by_name(repository):

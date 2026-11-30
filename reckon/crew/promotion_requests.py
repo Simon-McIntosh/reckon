@@ -792,14 +792,20 @@ def _carried_delivery_settlement(
 def _recorded_promotion(request: Mapping[str, Any]) -> dict[str, Any] | None:
     """The promotion the run store holds for a run whose pointer has gone.
 
-    Promotion removes the run's live pointer after recording its row in the run
-    store, which keeps the row hot and moves it into the store's archive when a
-    retention pass retires it. The committed ledger file rows were once written
-    to is no longer where a promotion is kept, so a replay that finds no pointer
-    reads the store first, archived rows included, and falls back to the legacy
-    file for a project that still keeps one. A row that records no promotion is
-    not a promotion, and answers None so the caller reports the run as unknown
-    rather than as promoted.
+    Promotion removes the run's live pointer after recording the run's row in
+    the run store, which keeps the row hot and moves it into the store's
+    archive when a retention pass retires it. The committed ledger file rows
+    were once written to is no longer where a promotion is kept, so a replay
+    that finds no pointer reads the store first, archived rows included, and
+    falls back to the legacy file for a project that still keeps one.
+
+    The revision itself is read through the store's landing index, which is
+    kept apart from the row because retention can remove every copy of the row
+    and still hold the landing. A run whose row is gone therefore settles as
+    promoted naming the landing revision, with the row supplying the fuller
+    record where one survives. A promotion that neither a landing nor a row
+    records is not a promotion, and answers None so the caller reports the run
+    as unknown rather than as promoted.
     """
     from reckon import ledger, run_store
     from reckon.crew import merge
@@ -814,12 +820,16 @@ def _recorded_promotion(request: Mapping[str, Any]) -> dict[str, Any] | None:
             break
     if row is None:
         path = ledger.run_path(project, run_id, merge.project_repository(project))
-        row = _read(path)
-        if not row:
-            return None
-        if row.get("run_id") != run_id:
+        row = _read(path) or None
+        if row is not None and row.get("run_id") != run_id:
             raise CrewError(f"ledger row names a different run: {path}") from None
-    promoted_revision = str(row.get("promoted_revision") or "").strip()
+    landed = run_store.promoted_revision(project, run_id) or ""
+    if row is None:
+        if not landed:
+            return None
+        # Every copy of the row is gone; the landing index is the whole record.
+        row = {"run_id": run_id, "project": project, "promoted_revision": landed}
+    promoted_revision = str(row.get("promoted_revision") or "").strip() or landed
     if not promoted_revision and not str(row.get("promoted_by") or "").strip():
         return None
     return {
