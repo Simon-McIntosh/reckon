@@ -1,0 +1,43 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T22:44:29Z",
+  "findings": [
+    {
+      "file": "reckon/crew/recovery_review_acceptance.py",
+      "line": 260,
+      "severity": "non-blocking",
+      "text": "The acceptance fallback's added-failure guard (if ledger.added_failure_ids(baseline, after): return None) is exercised by no test. The added-failure case in tests/test_a_clean_delivery_is_accepted_on_a_red_main.py drives crew.complete and the promotion delta, not accept_clean_review; removing this line leaves all four tests green, so a regression that let automatic acceptance accept a run whose head adds a failure would be invisible to the suite."
+    },
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": 1347,
+      "severity": "non-blocking",
+      "text": "The added _command_other_words and _command_test_files duplicate, without extending, the test-file/other-word partition _canonical_suite_command already computes inline at promotion_records.py:723-732 over the same is_collectible_test_path predicate. A change to the classification must be made in two places and the copies can drift."
+    },
+    {
+      "file": "reckon/crew/recovery_review_acceptance.py",
+      "line": 219,
+      "severity": "non-blocking",
+      "text": "_gate_beside_red_suite_arms re-implements the which-manifest-log-is-the-gate selection that promotion_records.py:383 _default_gate_log_from_manifest owns (manifest-relative resolution, negative_control_log exclusion, test_logs order) rather than sharing it; the two now encode separate rules for the same question."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T164419742996-review-of-delivered-work-lands-without-a-coordinator-s84-0621620f8ec2",
+  "reviewed_base_sha": "88bdb602a84db35547b438f3c92a92ef2f074c1b",
+  "reviewed_head_sha": "0621620f8ec286fffd327ac257229cae89fb41c7",
+  "reviewed_run_id": "r-20261130T125901560169-delivered-work-lands-without-a-coordinator-s84",
+  "scores": {
+    "durability": 15,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T23:12:12.687913+00:00",
+  "total": 92
+}
