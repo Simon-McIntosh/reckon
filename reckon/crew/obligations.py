@@ -2504,22 +2504,30 @@ def recent_upstream_retirements() -> list[dict[str, Any]]:
 def _newest_launch_attempt(pointer: Mapping[str, Any] | None) -> datetime | None:
     """The instant a request's newest launch attempt began, or ``None``.
 
-    The clock is the classifier's own, :func:`recovery._attempt_started_seconds`,
-    so this view and the classification it rests on never disagree about which
-    attempt a request is on. That derivation reads the attempt record beside the
-    run as well as the pointer, because a resume rewrites the pointer after it
-    publishes the new attempt and the pointer alone can still date the attempt
-    that already ended. A launch that spawned a worker also records
-    ``launched_at``, which dates a pointer carrying no attempt clock at all.
-    A request with neither has never been attempted: it has only waited in the
-    queue.
+    A launch writes its own clock on the pointer, as ``attempt_started_at`` or
+    ``launched_at``, and only a request carrying one has been launched at all.
+    The instant read is the classifier's own,
+    :func:`recovery._attempt_started_seconds`, so this view and the
+    classification it rests on cannot disagree about which attempt a request is
+    on: that derivation also reads the attempt record beside the run, because a
+    resume publishes the new attempt there before it rewrites the pointer, and
+    the pointer alone then still dates the attempt that already ended.
+
+    A request with neither stamp has only waited in the queue. It is not
+    launched, whatever an attempt record in its run directory says: that record
+    is written when the dispatch is prepared, so a request still waiting its
+    turn carries one stamped at the moment the dispatch was prepared.
     """
     if not pointer:
+        return None
+    if parse_utc(pointer.get("attempt_started_at")) is None and parse_utc(
+        pointer.get("launched_at")
+    ) is None:
         return None
     started = recovery._attempt_started_seconds(pointer)
     if started is not None:
         return datetime.fromtimestamp(started, UTC)
-    return parse_utc(pointer.get("launched_at"))
+    return None
 
 
 def _launch_worker_alive(pointer: Mapping[str, Any]) -> bool:
