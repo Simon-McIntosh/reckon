@@ -1,0 +1,81 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "e8624be9d744502acc1411dd4721cc6dea753a3b",
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/obligations.py:5769 (_classified_rows read by obligations())",
+    "reckon/crew/obligation_snapshot.py:2109 (classified rows for the obligation snapshot)",
+    "reckon/hooks/coordinator_obligations.py:194 (coordinator hook reading the obligations module)"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "qwnw-a-launch-stall-is-timed-from-its-attempt",
+      "recorded_at": "2026-11-30T05:45:19.993724+00:00"
+    }
+  },
+  "dispatched_at": "2026-11-30T04:51:18Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "2549",
+      "severity": "non-blocking",
+      "text": "the _stalled_item docstring was truncated to \"the two things a coordinator the lane owns\", deleting \"can do with a request\" and leaving an ungrammatical sentence in the row's only account of what its action offers."
+    },
+    {
+      "file": "tests/test_a_launch_stall_is_timed_from_its_attempt.py",
+      "line": "180",
+      "severity": "non-blocking",
+      "text": "the working-run case asserts inside a loop over duties, so it passes when the working run is absent from the obligation view altogether; asserting the duty list is empty would distinguish owes no duty from not present in the view."
+    },
+    {
+      "file": "tests/test_a_launch_stall_is_timed_from_its_attempt.py",
+      "line": "148",
+      "severity": "non-blocking",
+      "text": "the isolation guard hardcodes Path.home() with .config/reckon/crew/live instead of the conftest's real_store_home(), so it follows neither a legacy docs-server install nor the layout the resolved home actually uses."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "2504",
+      "severity": "non-blocking",
+      "text": "_newest_launch_attempt duplicates the derivation owned by recovery_liveness.py:495 _attempt_started_seconds, which also reads the run directory's attempt.json because a resume rewrites the pointer after publishing the new attempt; reading the pointer alone can date a just-resumed run from its predecessor attempt and over-report its stall."
+    }
+  ],
+  "head_log_revision": "1aa62d4d8b665253bbd0b73ad9e1d9d214429863",
+  "item_verdicts": {
+    "diff": "read the single commit 1aa62d4d against base e8624be9: obligations.py adds _newest_launch_attempt and _launch_worker_alive, widens the stale queued phase escape to a live worker, ages a stalled row from the newest attempt and ages a never-attempted queued row from queued_at; the new 229-line test file is the second path.",
+    "done_when": "the done_when names tests/test_a_launch_stall_is_timed_from_its_attempt.py building three requests queued seven days ago with a negative control at base; the file carries four cases covering the working, stuck and never-attempted requests plus one combined view, and the manifest records the after-suite 62 passed EXIT=0 and the working run failing at base.",
+    "goal": "the node's goal is that a launch-stage stall be timed from the newest launch attempt and that a working run never reads as stalled; obligations.py:1901 widens the stale-queued escape to cover a live worker and obligations.py:2504-2553 derives the age from that attempt, so a working run owes no stall.",
+    "manifest": "read; status complete, commit 1aa62d4d, changed_paths the two landed files, tests the three-file pytest command 62 passed EXIT=0, test_logs naming scoped-gate, base, after-suite and negative-control logs, and both suite arms exit_status 0 with zero failures.",
+    "write_paths": "the node declared obligations.py, the new test file, two evidence fragments and a figures directory; the delivered diff touches exactly obligations.py and the new test file, both inside the fence, and the fragments are landing-owned."
+  },
+  "justifications": {
+    "durability": "tests/test_a_launch_stall_is_timed_from_its_attempt.py:196 and :209 redden at base per negative-control.log, but :180 asserts inside a loop over duties and so passes vacuously when the working run is absent from the view.",
+    "evidence": "after_suite-1796013641069765786.log records 62 passed EXIT=0 at 1aa62d4d, and negative-control.log records the four new cases failing at e8624be9 with abs((604800 - 1800)) = 603000, reproducing the defect the done_when states.",
+    "fit": "the added symbols name the mechanism, but obligations.py:2550 carries a truncated sentence and tests/test_a_launch_stall_is_timed_from_its_attempt.py:148 hardcodes the real home path instead of the conftest's real_store_home().",
+    "goal_fidelity": "obligations.py:1901-1905 blanks the stale queued phase when a live worker is present, and obligations.py:2553 ages a stalled row from attempt_started_at, so the working run owes no stall while the stuck and never-attempted cases report 1800 s and 604800 s.",
+    "reuse": "obligations.py:2504 _newest_launch_attempt re-derives recovery_liveness.py:495 _attempt_started_seconds without extending it and omits the attempt.json source that owner documents as load-bearing for a just-resumed run.",
+    "scope_discipline": "the delivered diff e8624be9..1aa62d4d touches only reckon/crew/obligations.py and tests/test_a_launch_stall_is_timed_from_its_attempt.py, both inside the node's declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a launch-stage stall be timed from the newest launch attempt and that a working run never reads as stalled; obligations.py:1901 widens the stale-queued escape to cover a live worker and obligations.py:2504-2553 derives the age from that attempt, so a working run owes no stall.\nVERDICT done_when: the done_when names tests/test_a_launch_stall_is_timed_from_its_attempt.py building three requests queued seven days ago with a negative control at base; the file carries four cases covering the working, stuck and never-attempted requests plus one combined view, and the manifest records the after-suite 62 passed EXIT=0 and the working run failing at base.\nVERDICT write_paths: the node declared obligations.py, the new test file, two evidence fragments and a figures directory; the delivered diff touches exactly obligations.py and the new test file, both inside the fence, and the fragments are landing-owned.\nVERDICT manifest: read; status complete, commit 1aa62d4d, changed_paths the two landed files, tests the three-file pytest command 62 passed EXIT=0, test_logs naming scoped-gate, base, after-suite and negative-control logs, and both suite arms exit_status 0 with zero failures.\nVERDICT diff: read the single commit 1aa62d4d against base e8624be9: obligations.py adds _newest_launch_attempt and _launch_worker_alive, widens the stale queued phase escape to a live worker, ages a stalled row from the newest attempt and ages a never-attempted queued row from queued_at; the new 229-line test file is the second path.\nCALL_SITES: reckon/crew/obligations.py:5769 (_classified_rows read by obligations()), reckon/crew/obligation_snapshot.py:2109 (classified rows for the obligation snapshot), reckon/hooks/coordinator_obligations.py:194 (coordinator hook reading the obligations module)\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: obligations.py:1901-1905 blanks the stale queued phase when a live worker is present, and obligations.py:2553 ages a stalled row from attempt_started_at, so the working run owes no stall while the stuck and never-attempted cases report 1800 s and 604800 s.\nSCORE evidence: 18\nJUSTIFICATION evidence: after_suite-1796013641069765786.log records 62 passed EXIT=0 at 1aa62d4d, and negative-control.log records the four new cases failing at e8624be9 with abs((604800 - 1800)) = 603000, reproducing the defect the done_when states.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the delivered diff e8624be9..1aa62d4d touches only reckon/crew/obligations.py and tests/test_a_launch_stall_is_timed_from_its_attempt.py, both inside the node's declared write paths.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_launch_stall_is_timed_from_its_attempt.py:196 and :209 redden at base per negative-control.log, but :180 asserts inside a loop over duties and so passes vacuously when the working run is absent from the view.\nSCORE fit: 13\nJUSTIFICATION fit: the added symbols name the mechanism, but obligations.py:2550 carries a truncated sentence and tests/test_a_launch_stall_is_timed_from_its_attempt.py:148 hardcodes the real home path instead of the conftest's real_store_home().\nSCORE reuse: 5\nJUSTIFICATION reuse: obligations.py:2504 _newest_launch_attempt re-derives recovery_liveness.py:495 _attempt_started_seconds without extending it and omits the attempt.json source that owner documents as load-bearing for a just-resumed run.\nFINDING reckon/crew/obligations.py:2549 non-blocking: the _stalled_item docstring was truncated to \"the two things a coordinator the lane owns\", deleting \"can do with a request\" and leaving an ungrammatical sentence in the row's only account of what its action offers.\nFINDING tests/test_a_launch_stall_is_timed_from_its_attempt.py:180 non-blocking: the working-run case asserts inside a loop over duties, so it passes when the working run is absent from the obligation view altogether; asserting the duty list is empty would distinguish owes no duty from not present in the view.\nFINDING tests/test_a_launch_stall_is_timed_from_its_attempt.py:148 non-blocking: the isolation guard hardcodes Path.home() with .config/reckon/crew/live instead of the conftest's real_store_home(), so it follows neither a legacy docs-server install nor the layout the resolved home actually uses.\nFINDING reckon/crew/obligations.py:2504 non-blocking: _newest_launch_attempt duplicates the derivation owned by recovery_liveness.py:495 _attempt_started_seconds, which also reads the run directory's attempt.json because a resume rewrites the pointer after publishing the new attempt; reading the pointer alone can date a just-resumed run from its predecessor attempt and over-report its stall.\n",
+  "review_run_id": "r-20261130T045052840460-review-of-qwnw-a-launch-stall-is-timed-from-its-attempt-1aa62d4d8b66",
+  "reviewed_base_sha": "e8624be9d744502acc1411dd4721cc6dea753a3b",
+  "reviewed_head_sha": "1aa62d4d8b665253bbd0b73ad9e1d9d214429863",
+  "reviewed_run_id": "r-20261130T041218911573-qwnw-a-launch-stall-is-timed-from-its-attempt",
+  "reviewer_run_id": "r-20261130T045052840460-review-of-qwnw-a-launch-stall-is-timed-from-its-attempt-1aa62d4d8b66",
+  "scores": {
+    "durability": 16,
+    "evidence": 18,
+    "fit": 13,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T05:45:56.353031+00:00",
+  "total": 88
+}
