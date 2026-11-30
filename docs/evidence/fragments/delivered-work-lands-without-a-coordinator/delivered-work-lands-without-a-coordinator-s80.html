@@ -17,6 +17,14 @@
   names another run. A replay for a run with no recorded promotion and no
   pointer is still refused, and the refusal names the run.</p>
 
+  <p>The revision itself is read through the store's landing index
+  (<code>run_store.promoted_revision</code>), not from the row alone. A
+  retention pass removes the run's committed document, and the store rebuilds
+  its archive from the committed documents, so both copies of the row can go
+  while the landing remains — the case the landing index exists for. A run in
+  that state settles as promoted naming the landing revision rather than being
+  refused a second time.</p>
+
   <h3 id="delivered-work-lands-without-a-coordinator-s80-measured">Measured</h3>
 
   <p>The gate runs 46 test files: every file that imports
@@ -54,4 +62,41 @@
   <code>promoted_revision</code> of its own. <em>A replay for a run with no
   recorded promotion is refused naming the run</em> passes in both arms, which
   is the refusal that must not change.</p>
+
+  <h3 id="delivered-work-lands-without-a-coordinator-s80-repair">Repair: the revision is read from the landing index</h3>
+
+  <p>A review of the first form found that it read the promotion from the run's
+  row alone, while <code>run_store.promoted_revision</code> already owns that
+  lookup and answers from the <code>landed_runs</code> index. The index exists
+  because a retention pass can remove every copy of the row — the archive is
+  itself rebuilt from the committed documents — so a replay for such a run was
+  still refused. The replay now reads the revision through that owner, keeping
+  the row for the fuller record where one survives, and a case covers the state
+  retention leaves: the row gone from the hot store and the archive, the
+  landing still answering.</p>
+
+  <ul>
+    <li>Base arm at revision <code>faebf7338597ec295e2db7963d1387bc882371e7</code>
+    (<code>suite-base.log</code>), carrying the repair's five-case test file
+    against the base module: <code>4 failed, 1 passed in 0.66s</code>,
+    <code>EXIT=1</code>. The module was imported from the scratch tree
+    (<code>/tmp/reckon-s80-repair-*/base/reckon/crew/promotion_requests.py</code>).</li>
+    <li>Head arm at revision <code>16f624817ca330145f4fa59d563b96806b284828</code>
+    (<code>suite-head.log</code>): <code>5 passed in 1.22s</code>,
+    <code>EXIT=0</code>.</li>
+    <li>Importer population at the repair head
+    (<code>gate-head-repair.log</code>), all 46 files that import the module:
+    <code>3 failed, 394 passed in 339.81s (0:05:39)</code>, <code>EXIT=1</code>.
+    Its three failing ids are the three pre-existing ids the base arm failed
+    (<code>test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation</code>
+    and the two <code>test_promotion_order_reads_one_population.py</code>
+    cases), so the repair adds no failure.</li>
+  </ul>
+
+  <p><strong>Negative control.</strong> Reverting the answering commit in a
+  scratch tree, so the module reverts to the row-only lookup while the test
+  file stays at the head, fails exactly the case the review named:
+  <code>1 failed, 4 passed in 1.55s</code>
+  (<code>negative-control-repair.log</code>), the failure being
+  <em>a replayed acceptance reads a landing whose row is gone</em>.</p>
 </section>
