@@ -1,0 +1,77 @@
+<section id="delivered-work-lands-without-a-coordinator-s73-landing">
+  <h2>A full disk on one node does not hold the delivery</h2>
+
+  <p>A landing measurement runs each arm on a compute node. When a node has
+  no space left, its arm reports the node's own failure — a tree that could
+  not be unpacked, or a run whose pytest temporary directory could not be
+  created — and none of that says anything about the delivered code. The
+  measured symptom is specific: a run whose delivery was correct was settled
+  unlanded, with the full disk's own error returned as the reason it could not
+  land.</p>
+
+  <p><strong>What this node establishes.</strong> The landing pass measures the
+  delivery again with the full node excluded, lands on the retry's reading when
+  the retry adds no failure, and charges no failure id from the full node's
+  arm to the delivery or to either arm's failure list. The retry is recorded on
+  the measurement as <code>storage_retry</code>, naming the node that reported
+  the storage failure, the exclusion set the second measurement carried,
+  and the refusal text the first reading produced — so a reader can see
+  which node was dropped and why without re-reading the arm logs.</p>
+
+  <p><strong>The three cases.</strong> All of them drive the real landing pass
+  (<code>queue_landing.land_once</code>) over a delivered run, with only the
+  scheduler replaced by one that writes the arm log a submitted job would
+  write; the pass's own measurement, refusal, retry and verdict are the code
+  under test.</p>
+
+  <ol>
+    <li>The full disk is met while unpacking the tree
+    (<code>tar: tests/test_sample.py: Cannot open: No space left on device</code>).
+    The pass re-measures with <code>--exclude=98dci4-clu-3142</code> and lands
+    on the clean reading: <code>landed == ['r-full-disk-delivery']</code>,
+    <code>storage_retry.storage_node</code> is the full node,
+    <code>real == []</code>, and the head arm's
+    <code>failure_ids</code> and <code>storage_failure</code> are empty.</li>
+    <li>The same full disk is met instead by pytest's temporary-directory
+    setup: the arm's log carries eighteen
+    <code>OSError: could not create numbered dir … after 10 tries</code>
+    lines. It lands the same way, and neither arm charges those setup errors
+    as failures.</li>
+    <li>The retried measurement adds a real failure. The delivery is
+    <strong>refused naming it</strong> —
+    <code>added suite regression: tests/test_sample.py::test_value failed …</code>
+    — and the guard carries neither the storage wording
+    (<code>No space left</code>) nor the "could not run on" refusal, so the
+    reason a reader is given is the regression rather than the node.</li>
+  </ol>
+
+  <p><strong>The negative control.</strong> The test's own mutation blinds the
+  storage reading — <code>landing_measure.storage_failure</code> is replaced
+  by one that reads every arm as the code's — and the first case then fails:
+  <code>landed == []</code> and the obligation guard reads
+  <code>landing measure unreadable: the base arm failed in its setup on node
+  98dci4-clu-3142 before its test command ran: tar: … No space left on
+  device</code>. That is the delivery settled unlanded — the behaviour this
+  node removes. The run is
+  <code>logs/negative-control-blind-storage.log</code>, taken at revision
+  <code>1c530a7483e0fecb9822002d1bca6598594bccad</code> with
+  <code>blind_storage_plugin</code> on the pytest plugin path, and it closes
+  <code>1 failed in 1.55s</code> with <code>EXIT=1</code>. Unblinded, the same
+  single case passes, so the failure is the mutation's and not the case's.</p>
+
+  <p><strong>Measure.</strong> <code>tests/test_a_full_disk_does_not_hold_a_delivery.py</code>
+  was run at the base and at the head on <code>all_debug</code>, both with the
+  node's own test copied into the base tree, so the two readings compare the
+  same test against the two sources. The base revision
+  <code>5e64d732a425b7beece17c6a40dfb8aff48c4328</code> reports
+  <code>3 passed in 1.37s</code> with <code>EXIT=0</code>, and the head
+  revision <code>10750710ad886b1fc6ebe16eb8427e6489864c32</code> reports
+  <code>3 passed in 2.16s</code> with <code>EXIT=0</code>. The base arm
+  runs the node's test against the base source and adds no failure, and the
+  head arm adds none either; the head run imports the head worktree's
+  <code>reckon/crew/landing_measure.py</code> and <code>queue_landing.py</code>,
+  which is what the pass exercises. The value the test carries is set by the
+  negative control above rather than by a base-versus-head difference, because
+  the storage retry this node pins already exists in the measurement; what was
+  missing is the delivery-level evidence that it lands rather than settles.</p>
+</section>
