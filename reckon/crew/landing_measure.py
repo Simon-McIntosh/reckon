@@ -54,6 +54,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import tomllib
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import wraps
@@ -1046,28 +1047,326 @@ def _unsubmitted_arm(command: Sequence[str]) -> Arm:
     )
 
 
-def _link_environment(repo: Path, tree: Path) -> None:
-    """Give a base tree the ``.venv`` link a provisioned worktree carries.
+def _normalise_distribution(name: str) -> str:
+    """A distribution name in the form package metadata matches on.
+
+    ``foo_bar`` and ``foo-Bar`` name one distribution, so every name is folded
+    the way installed metadata is, and a comparison between what a revision
+    declares and what an environment holds does not depend on spelling.
+    """
+    return re.sub(r"[-_.]+", "-", name).strip().lower()
+
+
+def _requirement_name(requirement: str) -> str:
+    """The distribution name at the head of a PEP 508 requirement string."""
+    match = re.match(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)", requirement)
+    return _normalise_distribution(match.group(1)) if match else ""
+
+
+def _pyproject_toml(text: str) -> Mapping[str, Any]:
+    """One ``pyproject.toml`` parsed, or an empty mapping when unreadable."""
+    try:
+        parsed = tomllib.loads(text)
+    except (tomllib.TOMLDecodeError, AttributeError, TypeError):
+        return {}
+    return parsed if isinstance(parsed, Mapping) else {}
+
+
+def _declared_in_pyproject(text: str) -> frozenset[str]:
+    """The distributions one ``.pyproject.toml`` declares for itself."""
+    data = _pyproject_toml(text)
+    names: set[str] = set()
+
+    def add(requirement: object) -> None:
+        if isinstance(requirement, str):
+            name = _requirement_name(requirement)
+            if name:
+                names.add(name)
+
+    project = data.get("project")
+    if isinstance(project, Mapping):
+        add(project.get("name"))
+        for requirement in project.get("dependencies") or ():
+            add(requirement)
+        optional = project.get("optional-dependencies")
+        if isinstance(optional, Mapping):
+            for group in optional.values():
+                for requirement in group or ():
+                    add(requirement)
+    groups = data.get("dependency-groups")
+    if isinstance(groups, Mapping):
+        for group in groups.values():
+            if isinstance(group, list):
+                for requirement in group:
+                    add(requirement)
+    tool = data.get("tool")
+    sources = tool.get("uv", {}).get("sources", {}) if isinstance(tool, Mapping) else {}
+    if isinstance(sources, Mapping):
+        for name in sources:
+            add(str(name))
+    return frozenset(names)
+
+
+def _workspace_members(text: str) -> tuple[str, ...]:
+    """The workspace member paths one ``.pyproject.toml`` declares."""
+    data = _pyproject_toml(text)
+    tool = data.get("tool")
+    workspace = tool.get("uv", {}).get("workspace", {}) if isinstance(tool, Mapping) else {}
+    members = workspace.get("members") if isinstance(workspace, Mapping) else None
+    if not isinstance(members, list):
+        return ()
+    return tuple(
+        str(member).strip().strip("/") for member in members if isinstance(member, str)
+    )
+
+
+def declared_dependencies(tree: Path | str) -> frozenset[str]:
+    """The distributions a tree's own packaging declares for itself.
+
+    A workspace member's package is not named by the root manifest, so every
+    member the manifest lists is read for its own project name. A tree with no
+    manifest, or one that cannot be read, declares nothing: an unreadable
+    declaration is not evidence that a synced environment is needed.
+    """
+    root = Path(tree)
+    try:
+        text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return frozenset()
+    names = set(_declared_in_pyproject(text))
+    for member in _workspace_members(text):
+        pattern = root / member / "pyproject.toml"
+        manifests = (
+            sorted(root.glob(f"{member}/pyproject.toml"))
+            if any(character in member for character in "*?[")
+            else [pattern]
+        )
+        for manifest in manifests:
+            try:
+                member_text = manifest.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            names |= _declared_in_pyproject(member_text)
+    return frozenset(names)
+
+
+def _revision_declared_dependencies(
+    repo: Path, revision: str, *, timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS
+) -> frozenset[str]:
+    """The distributions a revision declares, read from git rather than a tree.
+
+    A partitioned arm has no local checkout at its own revision, so its
+    declaration is read from the object store. A revision with no manifest
+    declares nothing.
+    """
+    shown = _git(repo, "show", f"{revision}:pyproject.toml", timeout=timeout)
+    if shown.returncode:
+        return frozenset()
+    text = shown.stdout
+    names = set(_declared_in_pyproject(text))
+    for member in _workspace_members(text):
+        listed = _git(
+            repo,
+            "ls-tree",
+            "-r",
+            "--name-only",
+            revision,
+            "--",
+            f"{member}/pyproject.toml",
+            timeout=timeout,
+        )
+        if listed.returncode:
+            continue
+        for relative in listed.stdout.split():
+            member_shown = _git(repo, "show", f"{revision}:{relative}", timeout=timeout)
+            if not member_shown.returncode:
+                names |= _declared_in_pyproject(member_shown.stdout)
+    return frozenset(names)
+
+
+def _site_packages(environment: Path) -> Iterator[Path]:
+    """The site-packages directories an environment holds."""
+    for pattern in ("lib/python*/site-packages", "lib64/python*/site-packages"):
+        yield from environment.glob(pattern)
+    direct = environment / "Lib" / "site-packages"
+    if direct.is_dir():
+        yield direct
+
+
+def environment_distributions(environment: Path) -> frozenset[str]:
+    """The distributions an installed environment holds, by normalised name.
+
+    The installed metadata is the environment's own account of what it can
+    import: a package with no ``dist-info`` or ``egg-info`` beside it is not
+    installed, whatever a manifest declares.
+    """
+    if not environment.exists():
+        return frozenset()
+    names: set[str] = set()
+    for site in _site_packages(environment):
+        try:
+            entries = list(site.iterdir())
+        except OSError:
+            continue
+        for entry in entries:
+            if entry.name.endswith(".dist-info"):
+                stem = entry.name[: -len(".dist-info")]
+                names.add(_normalise_distribution(stem.rsplit("-", 1)[0]))
+            elif entry.name.endswith(".egg-info"):
+                stem = entry.name[: -len(".egg-info")]
+                names.add(_normalise_distribution(stem.split("-")[0]))
+    return frozenset(names)
+
+
+def environment_covers(environment: Path, declared: Iterable[str]) -> bool:
+    """Whether an environment holds every distribution a set of names declares."""
+    required = {_normalise_distribution(name) for name in declared if str(name).strip()}
+    if not required:
+        return True
+    return required <= environment_distributions(environment)
+
+
+def needs_synced_environment(tree: Path | str, environment: Path) -> bool:
+    """Whether ``tree``'s revision declares a dependency ``environment`` lacks."""
+    declared = declared_dependencies(tree)
+    return bool(declared) and not environment_covers(environment, declared)
+
+
+def sync_environment(
+    tree: Path | str,
+    *,
+    runner=None,
+    timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS,
+) -> Path:
+    """Build an environment inside ``tree`` holding its own declared dependencies.
+
+    The environment is written inside the arm's tree, so releasing the tree
+    releases it: nothing the landing leaves behind carries a second copy of the
+    project's dependencies. ``--frozen`` is used when the revision committed its
+    lock, so the environment installs exactly the pins the revision declares and
+    the tree is never rewritten during a measurement.
+    """
+    root = Path(tree)
+    target = root / ".venv"
+    command = ["uv", "sync", "--project", str(root), "--quiet"]
+    if (root / "uv.lock").is_file() or (root / "uv.lock").is_symlink():
+        command.append("--frozen")
+    environment = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(target)}
+    finished = (runner or _RUN)(
+        command,
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=timeout,
+        env=environment,
+    )
+    if finished.returncode:
+        detail = f"{finished.stdout or ''}{finished.stderr or ''}".strip()
+        raise BaseCheckoutError(
+            f"could not build the environment {root} declares: {detail}"
+        )
+    return target
+
+
+def _link_environment(
+    repo: Path,
+    tree: Path,
+    *,
+    runner=None,
+    timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS,
+) -> None:
+    """Give a base tree the environment its revision's dependencies need.
 
     An armed command that names the project's interpreter by a relative path —
-    ``.venv/bin/python`` — starts it in the base tree only when the link the
-    fleet provisions into every worker worktree is there too. The link points
-    at the repository's own environment, resolved through any link the
-    repository itself carries, so a worktree and its main checkout share one.
+    ``.venv/bin/python`` — starts it in the base tree only when a ``.venv`` is
+    there. When the repository's own environment already holds every dependency
+    the tree's revision declares, the tree gets a link to it and the fleet's one
+    environment is shared as before. When the revision declares a dependency
+    that environment does not hold — a workspace package the run added — the
+    tree gets an environment synced to its own manifest instead, built inside
+    the tree so releasing the tree releases it.
 
-    A repository with no environment is left alone: the arms then fail with
-    the command's own error, which the measurement records as unreadable.
+    A repository with no environment and nothing declared is left alone: the
+    arms then fail with the command's own error, which the measurement records
+    as unreadable.
     """
     from reckon.crew.fleet_supervisor import resolved_environment
 
     environment = resolved_environment(repo)
-    if not environment.exists():
-        return
     link = tree / ".venv"
     if link.exists() or link.is_symlink():
         return
-    with contextlib.suppress(OSError):
-        link.symlink_to(environment)
+    if environment.exists() and not needs_synced_environment(tree, environment):
+        with contextlib.suppress(OSError):
+            link.symlink_to(environment)
+        return
+    if not environment.exists() and not declared_dependencies(tree):
+        return
+    sync_environment(tree, runner=runner, timeout=timeout)
+
+
+@dataclass
+class _ArmEnvironment:
+    """The environment an in-place measured tree runs its arms in."""
+
+    built: bool = False
+    path: Path | None = None
+    replaced_link: Path | None = None
+
+    def overrides(self) -> dict[str, str]:
+        """The variables an arm inherits so it resolves this environment."""
+        if not self.built or self.path is None:
+            return {}
+        return {
+            "VIRTUAL_ENV": str(self.path),
+            "UV_PROJECT_ENVIRONMENT": str(self.path),
+        }
+
+    def release(self) -> None:
+        """Remove the environment this measurement built, restoring the link."""
+        if not self.built or self.path is None:
+            return
+        shutil_rmtree(self.path)
+        if self.replaced_link is not None:
+            with contextlib.suppress(OSError):
+                self.path.symlink_to(self.replaced_link)
+
+
+def prepare_measured_tree(
+    repo: Path,
+    tree: Path,
+    *,
+    runner=None,
+    timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS,
+) -> _ArmEnvironment:
+    """Give an in-place arm's measured tree the environment its revision needs.
+
+    The tree is left as it was unless its revision declares something the
+    primary environment does not hold: a link to the primary environment is
+    correct then, and nothing is built. Otherwise the tree gets an environment
+    synced to its own manifest for as long as the measurement runs, and the
+    caller releases it afterwards.
+    """
+    from reckon.crew.fleet_supervisor import resolved_environment
+
+    environment = resolved_environment(repo)
+    if environment.exists() and not needs_synced_environment(tree, environment):
+        return _ArmEnvironment()
+    link = tree / ".venv"
+    replaced = environment.exists()
+    if link.exists() or link.is_symlink():
+        if not link.is_symlink():
+            # A real environment the landing did not build belongs to whoever
+            # made it, and is not this measurement's to replace.
+            return _ArmEnvironment()
+        link.unlink()
+    built = sync_environment(tree, runner=runner, timeout=timeout)
+    return _ArmEnvironment(
+        built=True,
+        path=built,
+        replaced_link=environment if replaced else None,
+    )
 
 
 def arm_excluded_paths(config: Mapping[str, Any] | None) -> tuple[str, ...]:
@@ -1791,6 +2090,47 @@ def _partition_runner(
     carried = tuple(test_files)
     excluded = arm_excluded_paths(config)
     source = Path(__file__).resolve().parents[2]
+    declared_at: dict[str, frozenset[str]] = {}
+    locked_at: dict[str, bool] = {}
+
+    def _declared(revision: str) -> frozenset[str]:
+        if revision not in declared_at:
+            declared_at[revision] = _revision_declared_dependencies(shared_repo, revision)
+        return declared_at[revision]
+
+    def _locked(revision: str) -> bool:
+        if revision not in locked_at:
+            held = _git(
+                shared_repo,
+                "cat-file",
+                "-e",
+                f"{revision}:uv.lock",
+                timeout=DEFAULT_MEASURE_TIMEOUT_SECONDS,
+            )
+            locked_at[revision] = held.returncode == 0
+        return locked_at[revision]
+
+    def _environment_step(revision: str, quote) -> str:
+        """The step that gives the arm's tree the environment its revision needs.
+
+        A revision whose declarations the primary environment holds links the
+        shared environment, exactly as every arm did before. A revision that
+        declares a dependency the primary lacks — a workspace package the run
+        added — gets an environment synced to its own lock inside the arm's
+        node-local tree, which the arm's own EXIT trap removes with the tree.
+        """
+        declared = _declared(revision)
+        if not declared or environment_covers(environment, declared):
+            return (
+                'printf \'# environment: primary\\n\'\n'
+                f'ln -s {quote(str(environment))} "$scratch/tree/.venv"\n'
+            )
+        frozen = " --frozen" if _locked(revision) else ""
+        return (
+            'printf \'# environment: synced\\n\'\n'
+            'UV_PROJECT_ENVIRONMENT="$scratch/tree/.venv" '
+            f'uv sync --project "$scratch/tree"{frozen} --quiet\n'
+        )
 
     def run(command, **options):
         revision = base_sha if Path(options["cwd"]) == base_tree else head_sha
@@ -1846,7 +2186,7 @@ printf '%s\n' {quote(str(git_dir / "objects"))} > "$scratch/tree/.git/objects/in
 git -C "$scratch/tree" update-ref HEAD {quote(revision)}
 git -C "$scratch/tree" read-tree {quote(revision)}
 {carry}
-ln -s {quote(str(environment))} "$scratch/tree/.venv"
+{_environment_step(revision, quote)}
 cd "$scratch/tree"
 printf '# command: %s\n' {quote(invocation)}
 set +e
@@ -2249,6 +2589,15 @@ def measure_run(
     logs = Path(logs_dir)
     base_suite_bound = bound(len(base_tests))
     head_suite_bound = bound(len(head_tests))
+    # An in-place arm runs in the tree it is given, so that tree must hold an
+    # environment with its revision's own dependencies. A partitioned arm
+    # builds its tree and its environment inside its own job instead.
+    measured_environment = (
+        _ArmEnvironment()
+        if partition
+        else prepare_measured_tree(repo or tree, tree, runner=runner, timeout=timeout)
+    )
+    variables = {**environment, **measured_environment.overrides()}
 
     # Take and read each arm in turn. The first arm that is unreadable for a
     # reason other than a node's storage ends the attempt: the delivery can no
@@ -2262,7 +2611,7 @@ def measure_run(
             _unused_log_path(logs / "suite-base.log"),
             runner,
             base_suite_bound,
-            environment,
+            variables,
             file_count=len(base_tests),
         )
         if base_tests or not scoped
@@ -2280,7 +2629,7 @@ def measure_run(
                 _unused_log_path(logs / "suite-head.log"),
                 runner,
                 head_suite_bound,
-                environment,
+                variables,
                 file_count=len(head_tests),
             )
             if head_tests or not scoped
@@ -2330,7 +2679,7 @@ def measure_run(
                     _unused_log_path(logs / "population-base.log"),
                     runner,
                     population_base_bound,
-                    environment,
+                    variables,
                     file_count=len(pop_base_tests),
                 )
                 if population_base_runs
@@ -2350,7 +2699,7 @@ def measure_run(
                         _unused_log_path(logs / "population-head.log"),
                         runner,
                         population_head_bound,
-                        environment,
+                        variables,
                         file_count=len(pop_head_tests),
                     )
                     if population_head_runs
@@ -2404,7 +2753,7 @@ def measure_run(
             _unused_log_path(logs / "isolated" / f"{_slug(test_id)}-{arm}-{n}.log"),
             runner,
             bound(1),
-            environment,
+            variables,
             file_count=1,
         )
 
@@ -2439,6 +2788,10 @@ def measure_run(
     # that runs in place has no other node to offer, so excluding this host
     # would only repeat the same failure; it is left to the landing pass, which
     # re-measures the delivery later on whatever node it runs on then.
+    # The environment this measurement built for the head tree is removed
+    # before the verdict is returned, whether or not the arms could be read: it
+    # is the measurement's, and no later reader keeps it.
+    measured_environment.release()
     excluded = {str(node).strip() for node in exclude_nodes if str(node).strip()}
     if storage_node and partition and storage_node not in excluded:
         retried = measure_run(

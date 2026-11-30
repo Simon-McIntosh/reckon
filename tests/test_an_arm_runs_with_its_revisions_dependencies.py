@@ -1,0 +1,313 @@
+"""A landing arm runs in an environment holding its revision's dependencies.
+
+A landing arm used to run every revision in the primary checkout's
+environment. That is right for a delivery that only changes source: the
+environment already holds everything the revision declares. It is wrong for a
+delivery that adds a workspace package through ``pyproject.toml`` and
+``uv.lock``, because the arm's new test imports a package the shared
+environment does not hold, and the arm fails for want of an install rather than
+for a defect in the code.
+
+The cases here are the deliverable's own. A measurement whose head adds a
+workspace package runs its head arm in an environment holding that package and
+lands when it adds no failure; the base arm of the same measurement runs in the
+primary environment; a base arm whose revision declares a subset of the primary
+environment's dependencies runs there and builds nothing; the environment a
+head arm needs is built inside that arm's own tree and is gone once the
+measurement ends; and a measurement whose dependency pins are unchanged builds
+no environment at all.
+
+The runner is a stand-in for the project's tooling: ``uv sync`` creates an
+environment inside the tree it is asked about, and the armed command passes or
+fails by whether that environment can supply the package its test imports.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from reckon.crew import landing_measure
+
+TEST_FILE = "tests/test_subject.py"
+BASE_PYPROJECT = """\
+[project]
+name = "fixture"
+version = "0.1.0"
+dependencies = ["pytest"]
+
+[tool.uv]
+sources = {pytest = {workspace = true}}
+"""
+HEAD_PYPROJECT = """\
+[project]
+name = "fixture"
+version = "0.1.0"
+dependencies = ["pytest"]
+
+[tool.uv]
+sources = {pytest = {workspace = true}}
+
+[tool.uv.workspace]
+members = ["packages/one_ids"]
+"""
+MEMBER_PYPROJECT = """\
+[project]
+name = "nova-one-ids"
+version = "0.1.0"
+"""
+BASE_TEST = "def test_subject():\n    assert True\n"
+HEAD_TEST = "import nova_one_ids\n\n\ndef test_subject():\n    assert nova_one_ids\n"
+PRIMARY_PACKAGES = ("fixture", "pytest")
+ADDED_PACKAGE = "nova-one-ids"
+
+
+def _git(repo: Path, *arguments: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repo), *arguments],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def _site(environment: Path) -> Path | None:
+    matches = list(environment.glob("lib/python*/site-packages"))
+    return matches[0] if matches else None
+
+
+def _declared(tree: Path) -> set[str]:
+    """The normalised names the fixture's own manifests declare."""
+    root = tomllib.loads((tree / "pyproject.toml").read_text(encoding="utf-8"))
+    names = {root["project"]["name"], *root["project"].get("dependencies", ())}
+    names = {name.split()[0] for name in names}
+    workspace = root.get("tool", {}).get("uv", {}).get("workspace", {})
+    for member in workspace.get("members", ()):
+        manifest = tree / member / "pyproject.toml"
+        if manifest.is_file():
+            member_data = tomllib.loads(manifest.read_text(encoding="utf-8"))
+            names.add(member_data["project"]["name"])
+    return {name.replace("_", "-").lower() for name in names}
+
+
+def _primary_environment(repo: Path) -> Path:
+    site = repo / ".venv" / "lib" / "python3.12" / "site-packages"
+    site.mkdir(parents=True)
+    for name in PRIMARY_PACKAGES:
+        (site / f"{name}-0.1.0.dist-info").mkdir()
+    return repo / ".venv"
+
+
+def _build_repository(tmp_path: Path, monkeypatch, *, add_package: bool) -> dict:
+    monkeypatch.setenv("RECKON_WORKER_SCRATCH_ROOT", str(tmp_path / "scratch"))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.email", "worker@example.invalid")
+    _git(repo, "config", "user.name", "Worker")
+    (repo / "pyproject.toml").write_text(BASE_PYPROJECT, encoding="utf-8")
+    (repo / "uv.lock").write_text("# lock\n", encoding="utf-8")
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_subject.py").write_text(BASE_TEST, encoding="utf-8")
+    _git(repo, "add", "pyproject.toml", "uv.lock", TEST_FILE)
+    _git(repo, "commit", "-qm", "test: prepare base\n\nRecord fixture inputs.")
+    base = _git(repo, "rev-parse", "HEAD")
+
+    (repo / "tests" / "test_subject.py").write_text(HEAD_TEST, encoding="utf-8")
+    _git(repo, "add", TEST_FILE)
+    if add_package:
+        (repo / "packages" / "one_ids").mkdir(parents=True)
+        (repo / "packages" / "one_ids" / "pyproject.toml").write_text(
+            MEMBER_PYPROJECT, encoding="utf-8"
+        )
+        (repo / "pyproject.toml").write_text(HEAD_PYPROJECT, encoding="utf-8")
+        _git(
+            repo,
+            "add",
+            "pyproject.toml",
+            "packages/one_ids/pyproject.toml",
+        )
+    _git(repo, "commit", "-qm", "test: prepare head\n\nRecord delivered input.")
+    head = _git(repo, "rev-parse", "HEAD")
+    primary = _primary_environment(repo)
+    return {
+        "repo": repo,
+        "base": base,
+        "head": head,
+        "primary": primary,
+        "workspace": tmp_path / "workspace",
+    }
+
+
+@pytest.fixture()
+def adding_delivery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
+    return _build_repository(tmp_path, monkeypatch, add_package=True)
+
+
+@pytest.fixture()
+def unchanged_pins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
+    return _build_repository(tmp_path, monkeypatch, add_package=False)
+
+
+class Recorder:
+    """A stand-in for the measurement's subprocess runner."""
+
+    def __init__(self) -> None:
+        self.syncs: list[dict] = []
+        self.arms: list[dict] = []
+
+    def __call__(self, argv, **options):
+        if Path(argv[0]).name == "uv":
+            return self._sync(argv, options)
+        return self._arm(argv, options)
+
+    def _sync(self, argv, options):
+        tree = Path(options["cwd"])
+        target = Path(options["env"]["UV_PROJECT_ENVIRONMENT"])
+        self.syncs.append({"cwd": str(tree), "target": str(target), "argv": list(argv)})
+        site = target / "lib" / "python3.12" / "site-packages"
+        site.mkdir(parents=True, exist_ok=True)
+        for name in _declared(tree):
+            (site / f"{name}-0.1.0.dist-info").mkdir(exist_ok=True)
+        (target / "synced-by-arm").write_text("", encoding="utf-8")
+        return subprocess.CompletedProcess(list(argv), 0, "", "")
+
+    def _arm(self, argv, options):
+        tree = Path(options["cwd"])
+        environment = (tree / ".venv").resolve()
+        site = _site(environment)
+        holds = site is not None and any(
+            entry.name.replace("_", "-").startswith(ADDED_PACKAGE)
+            for entry in site.iterdir()
+        )
+        imports = (
+            (tree / TEST_FILE).is_file()
+            and "nova_one_ids" in (tree / TEST_FILE).read_text(encoding="utf-8")
+        )
+        self.arms.append(
+            {
+                "tree": str(tree),
+                "environment": str(environment),
+                "holds_added_package": holds,
+                "argv": list(argv),
+            }
+        )
+        if imports and not holds:
+            output = f"FAILED {TEST_FILE}::test_subject\n1 failed\n"
+            return subprocess.CompletedProcess(list(argv), 1, output, "")
+        return subprocess.CompletedProcess(list(argv), 0, "1 passed\n", "")
+
+
+def _measure(delivery: dict, tmp_path: Path):
+    repo = delivery["repo"]
+    recorder = Recorder()
+    with landing_measure.base_checkout(
+        repo, delivery["base"]
+    ) as base_tree:
+        measured = landing_measure.measure_run(
+            command="PYTHONPATH=. .venv/bin/python -m pytest -q tests/test_subject.py",
+            tree=delivery["head_tree"],
+            base_sha=delivery["base"],
+            head_sha=delivery["head"],
+            base_tree=base_tree,
+            logs_dir=tmp_path / "logs",
+            test_files=[TEST_FILE],
+            project="fixture",
+            changed=[],
+            config={"landing": {}},
+            run=recorder,
+            timeout=60,
+        )
+        base_tree_path = base_tree
+    return measured, recorder, base_tree_path
+
+
+def _head_worktree(delivery: dict, tmp_path: Path) -> None:
+    head_tree = tmp_path / "head-worktree"
+    _git(delivery["repo"], "worktree", "add", "--detach", str(head_tree), delivery["head"])
+    (head_tree / ".venv").symlink_to(delivery["primary"])
+    delivery["head_tree"] = head_tree
+
+
+def _arm_for(recorder: Recorder, tree: Path) -> dict:
+    matches = [arm for arm in recorder.arms if Path(arm["tree"]) == tree]
+    assert matches, f"no arm ran in {tree}"
+    return matches[0]
+
+
+def test_a_head_that_adds_a_package_runs_in_an_environment_that_holds_it(
+    adding_delivery, tmp_path
+):
+    """The head arm imports the package its delivery added."""
+    _head_worktree(adding_delivery, tmp_path)
+    measured, recorder, _ = _measure(adding_delivery, tmp_path)
+
+    assert measured.unreadable == ""
+    assert measured.real == ()
+    head = _arm_for(recorder, adding_delivery["head_tree"])
+    assert head["holds_added_package"]
+    assert Path(head["environment"]) == adding_delivery["head_tree"] / ".venv"
+    assert Path(head["environment"]) != adding_delivery["primary"].resolve()
+
+
+def test_the_base_arm_of_that_measurement_runs_in_the_primary_environment(
+    adding_delivery, tmp_path
+):
+    """The base revision declares nothing the primary environment lacks."""
+    _head_worktree(adding_delivery, tmp_path)
+    _, recorder, base_tree = _measure(adding_delivery, tmp_path)
+
+    base = _arm_for(recorder, base_tree)
+    assert Path(base["environment"]) == adding_delivery["primary"].resolve()
+
+
+def test_a_base_arm_declaring_a_subset_builds_no_environment(
+    adding_delivery, tmp_path
+):
+    """A subset declaration is measured in the shared environment, unbuilt."""
+    _head_worktree(adding_delivery, tmp_path)
+    _, recorder, base_tree = _measure(adding_delivery, tmp_path)
+
+    assert [sync for sync in recorder.syncs if Path(sync["cwd"]) == base_tree] == []
+
+
+def test_the_synced_environment_ends_with_the_measurement(adding_delivery, tmp_path):
+    """The environment is built inside the arm's tree and is gone afterwards."""
+    _head_worktree(adding_delivery, tmp_path)
+    head_tree = adding_delivery["head_tree"]
+    _, recorder, _ = _measure(adding_delivery, tmp_path)
+
+    synced = [sync for sync in recorder.syncs if Path(sync["cwd"]) == head_tree]
+    assert synced, "the head arm's environment was never built"
+    built = Path(synced[0]["target"])
+    assert built.parent == head_tree
+    assert not (built / "synced-by-arm").exists()
+
+    link = head_tree / ".venv"
+    assert link.is_symlink()
+    assert link.resolve() == adding_delivery["primary"].resolve()
+
+
+def test_unchanged_pins_build_no_environment(unchanged_pins, tmp_path):
+    """A delivery that changes no dependency needs no environment built."""
+    _head_worktree(unchanged_pins, tmp_path)
+    measured, recorder, _ = _measure(unchanged_pins, tmp_path)
+
+    assert measured.unreadable == ""
+    assert recorder.syncs == []
+
+
+def test_the_synced_environment_is_not_left_in_the_primary_checkout(
+    adding_delivery, tmp_path
+):
+    """Nothing the measurement builds lands in the shared environment."""
+    _head_worktree(adding_delivery, tmp_path)
+    primary = adding_delivery["primary"]
+    before = set(primary.rglob("*"))
+    _measure(adding_delivery, tmp_path)
+    after = set(primary.rglob("*"))
+
+    assert after == before
