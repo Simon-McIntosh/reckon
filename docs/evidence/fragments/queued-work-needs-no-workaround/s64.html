@@ -38,6 +38,16 @@
   on stderr is a launch-progress contract several existing tests assert, and it
   is untouched; what changed is the answer document the command returns.</p>
 
+  <p><strong>Why the guard sits at the plan-review branch.</strong> A code
+  review and a portfolio review both dispatch through
+  <code>dispatch_module.dispatch()</code> and the command emits its record
+  verbatim. That call raises on every failure the launch can meet after a run
+  id exists — worktree creation included — and the command turns a raise into
+  <code>crew_error</code> with no id, so neither branch can hand a coordinator
+  an id nothing carries. The plan branch was different because its composition
+  returned a report naming an id rather than raising, and that is the shape the
+  check resolves.</p>
+
   <p><strong>Measured arms.</strong> The node's gate,
   <code>tests/test_a_section_review_creates_its_run_or_refuses.py</code>, runs
   the CLI three ways. A section review whose launch completes exits 0 and
@@ -49,13 +59,26 @@
   and report directories exactly as they were. A composition that answers an id
   whose launch wrote nothing is refused the same way.</p>
 
-  <p><strong>The two suite arms.</strong> At the base revision
-  <code>660d81ef85</code> the two declared companion test files that tree
-  carries record <code>58 passed in 41.94s</code> at EXIT=0; at head the same
-  two beside the node's new test record <code>61 passed in 43.26s</code> at
-  EXIT=0. Both ran in place on the node's own allocation over each arm's own
-  tree, the base arm in a scratch repository materialised from the base
-  revision.</p>
+  <p><strong>The two suite arms.</strong> Both arms ran over their own tree,
+  and each log records the revision, the tree and the command on its first
+  lines with the run's own status as its last. The base arm ran at revision
+  <code>660d81ef85</code>, over a scratch repository materialised from it, on
+  the two companion test files that tree carries: <code>58 passed in
+  49.20s</code> at EXIT=0. The head arm ran at revision
+  <code>3ab3f5245b</code>, over this worktree, the node's new test beside the
+  same two: <code>61 passed in 54.11s</code> at EXIT=0. A wider head log adds
+  <code>tests/test_review_plan_command.py</code>, which this node also changed
+  and which the three-file gate omits: <code>86 passed in 57.63s</code> at
+  EXIT=0.</p>
+
+  <p><strong>Repair round.</strong> A review of the delivered head found this
+  fragment citing a head-arm figure its own gate log no longer recorded, and a
+  gate that omitted a changed companion test file. Both arms were measured
+  again with their provenance captured as each run produced it, and a wider log
+  now records the companion file. The reconciliation check fails against the
+  pre-repair fragment, which cites <code>61 passed in 43.26s</code> against a
+  log recording <code>61 passed in 54.11s</code>, and passes after the
+  correction.</p>
 
   <p><strong>Negative control at the unchanged base revision</strong>
   (<code>660d81ef85</code>): the failure condition prints a created run with no
