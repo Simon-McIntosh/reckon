@@ -32,12 +32,14 @@
   queued nothing. A queued or dispatched review keeps them, because the queued
   pointer launches from that path.</p>
 
-  <p><strong>The request receipt is written when the request is.</strong> The
+  <p><strong>The request receipt is not a leftover.</strong> The
   review-requested stage receipt names the attempt that asked for the review,
-  and it was written before the lane decided. A refused dispatch then carried a
-  receipt for a request nothing made, which the review census read as a request
-  with no launch. It is now written only where the answer is dispatched or
-  queued, both of which leave a pointer on disk.</p>
+  and it is written before the lane decides. That stays: a dispatch that
+  composed a refused review really did make a request, and the census reads
+  <code>requested_at</code> beside <code>launched_at</code> precisely so a
+  request with no launch is visible rather than invisible. The receipt is not a
+  pointer and holds nothing the review claimed, so it is not what the endpoint
+  removes; the composed brief and the record directory are.</p>
 
   <p><strong>A withheld launch is retired.</strong>
   <code>retire_withheld_reviews</code> walks the project's live pointers,
@@ -61,8 +63,8 @@
 
   <p><strong>The two suite arms.</strong> At the base revision
   <code>12c6c5cd72</code> the two declared tests that tree carries record
-  <code>58 passed in 38.64s</code> at EXIT=0; at head <code>30a3f882</code> the
-  same two beside the node's new test record <code>64 passed in 45.40s</code>
+  <code>58 passed in 38.64s</code> at EXIT=0; at head <code>5aa5582a52</code> the
+  same two beside the node's new test record <code>64 passed in 46.22s</code>
   at EXIT=0. Both ran on <code>all_debug</code> over each arm's own tree, the
   base arm in a scratch repository materialized from the base revision.</p>
 

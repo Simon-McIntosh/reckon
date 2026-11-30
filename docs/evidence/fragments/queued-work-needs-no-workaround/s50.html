@@ -15,8 +15,9 @@
   exits 0 and names the queued run, its phase and its position. A shut gate
   still reports <code>lane-paused</code> at a non-zero exit, and the two
   artifacts the composition wrote (the composed brief and the empty
-  <code>review-records/</code> directory) are removed with the run root they
-  created, so the answer and the disk agree. A review pointer that reaches
+  <code>review-records/</code> directory) are removed, with the run root too
+  when they were its only content, so the answer and the disk agree. A review
+  pointer that reaches
   <code>starting</code> and never spawns a worker is retired on the
   delivered-review sweep once the stranded-launch bound has passed, naming
   why, so the head it claimed is free.</p>
