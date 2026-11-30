@@ -19,7 +19,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from contextvars import Context, ContextVar
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -70,6 +70,14 @@ STORE_LOCKED_OBLIGATION = (
     "the run store was locked past its write bound; the service retries this "
     "promotion on its next pass, so no coordinator action is owed"
 )
+# A refusal whose cause clears without anyone acting is the service's to retry,
+# not a coordinator's to repair. Each attempt is separated by a back-off so a
+# condition that is not being written is re-read on a clock rather than in a
+# loop, and the attempts are bounded so a run that never becomes readable is
+# raised as a refusal instead of waiting for ever behind a hidden retry.
+TRANSIENT_REFUSAL_RETRY_SECONDS = 60.0
+TRANSIENT_REFUSAL_RETRY_CAP_SECONDS = 900.0
+TRANSIENT_REFUSAL_ATTEMPTS = 20
 
 # How long the drain waits for a wakeup before looking for requests another
 # process queued. A freed slot wakes it immediately, so this only bounds the
@@ -197,6 +205,178 @@ def _retry_owed_by_service(request: Mapping[str, Any]) -> bool:
         and request.get("retry_owed") == STORE_LOCKED_RETRY
         and runs.pointer_path(str(request.get("run_id") or "")).exists()
     )
+
+
+def _transient_backoff(attempts: int) -> float:
+    """Seconds before the next attempt at a refusal that is still clearing."""
+    seconds = TRANSIENT_REFUSAL_RETRY_SECONDS * (2 ** max(attempts - 1, 0))
+    return min(seconds, TRANSIENT_REFUSAL_RETRY_CAP_SECONDS)
+
+
+def _figure_review_is_absent(request: Mapping[str, Any]) -> bool:
+    """Whether this run's figure review is simply not stored yet.
+
+    The figure guard refuses a run whose stored record rejects its head and a
+    run carrying no figure record alike, so the refusal alone does not say
+    which. Only the absence waits on the reflex: a record that is present and
+    does not pass its rubric states a finding the run must repair.
+    """
+    from reckon.crew import promotion_checks
+
+    run_id = str(request.get("run_id") or "")
+    project = str(request.get("project") or "")
+    try:
+        return promotion_checks._newest_figure_review(project, run_id) is None
+    except (OSError, ValueError):
+        return False
+
+
+def _awaited_refusal(
+    request: Mapping[str, Any],
+    reason: str,
+    result: Mapping[str, Any] | None = None,
+) -> tuple[str, int, int] | None:
+    """The condition a refusal waits on, with its attempts spent and its bound.
+
+    ``None`` means nothing ends this refusal but an actor, so it stays the
+    coordinator's. A verdict that already counted its own attempts carries the
+    budget it is spending, so one run is not counted twice for one judgement.
+    """
+    from reckon.crew import queue_landing
+
+    spent = 0
+    limit = TRANSIENT_REFUSAL_ATTEMPTS
+    counted_by_verdict = False
+    record = request.get("transient_refusal")
+    if isinstance(record, Mapping):
+        spent = int(record.get("attempts") or 0)
+        limit = int(record.get("attempt_limit") or limit)
+    if isinstance(result, Mapping):
+        if result.get("attempts") is not None:
+            # The verdict's own count already includes the attempt it just
+            # made, so counting it again here would spend one twice.
+            spent = int(result["attempts"] or 0)
+            counted_by_verdict = True
+        if result.get("attempt_limit") is not None:
+            limit = int(result["attempt_limit"])
+    cause = queue_landing.transient_refusal_cause(reason)
+    if (
+        not cause
+        and queue_landing.refusal_waits_on_a_figure_review(reason)
+        and _figure_review_is_absent(request)
+    ):
+        cause = queue_landing.AWAITED_FIGURE_REVIEW_CAUSE
+    if not cause:
+        return None
+    attempts = spent if counted_by_verdict else spent + 1
+    return cause, attempts, limit
+
+
+def _transient_refusal_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
+    """Whether a parked refusal is still short of its next attempt."""
+    record = request.get("transient_refusal")
+    if not isinstance(record, Mapping):
+        return False, ""
+    reason = str(record.get("reason") or request.get("waiting_reason") or "")
+    retry_at = parse_utc(str(record.get("retry_at") or ""))
+    if retry_at is None:
+        # An unreadable clock never retried is a parked run the obligations
+        # reader raises; retrying without one is a loop with no bound.
+        return True, reason
+    return datetime.now(UTC) < retry_at, reason
+
+
+def _request_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
+    """Whether this request waits on a condition, and what the condition is."""
+    waiting, reason = _review_self_waits(request)
+    if waiting:
+        return waiting, reason
+    return _transient_refusal_waits(request)
+
+
+def _park_awaited_refusal(
+    request: Mapping[str, Any],
+    reason: str,
+    *,
+    cause: str,
+    attempts: int,
+    limit: int,
+    result: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Park a refusal the service owes a retry, showing the condition it awaits.
+
+    The request stays in the store between attempts rather than being written
+    as a receipt: a receipt is a terminal outcome, and writing one here would
+    make the run read as refused for a condition that is still clearing. The
+    parked phase is the one a review still being written already uses, so the
+    pane draws the run as waiting rather than failed and no promotion slot is
+    spent on it.
+    """
+    run_id = str(request["run_id"])
+    retry_at = datetime.now(UTC) + timedelta(seconds=_transient_backoff(attempts))
+    parked = {
+        **dict(request),
+        # The verdict this attempt produced, so a reader of the parked record
+        # sees the same budget and movement the receipt carries.
+        **({"result": dict(result)} if isinstance(result, Mapping) else {}),
+        "phase": WAITING,
+        # The waiting reason names the condition rather than the refusal, so
+        # the pane and the obligations reader say what the run waits on rather
+        # than repeating a sentence that describes a state now past.
+        "waiting_reason": cause,
+        "checked_at": _now(),
+        "transient_refusal": {
+            "cause": cause,
+            "reason": reason,
+            "attempts": attempts,
+            "attempt_limit": limit,
+            "retry_at": retry_at.isoformat(),
+        },
+    }
+    with runs._pointer_lock(f"promotion-request-{run_id}"):
+        current = _read(_request_path(run_id))
+        if current.get("request_id") == request.get("request_id"):
+            runs._write_json(_request_path(run_id), parked)
+            _mark_pointer(parked, WAITING, readiness_checked=True)
+    _forget_request_scans()
+    stage_receipts.note_promotion_outcome(request, WAITING, {"reason": reason})
+    return parked
+
+
+def _raise_or_park(
+    request: Mapping[str, Any],
+    reason: str,
+    result: Mapping[str, Any] | None = None,
+) -> bool:
+    """Park a refusal the service owes a retry; ``False`` when it does not."""
+    awaited = _awaited_refusal(request, reason, result)
+    if awaited is None:
+        return False
+    cause, attempts, limit = awaited
+    if attempts >= limit:
+        # The service has spent every attempt it owes this condition and it has
+        # not cleared. A refusal that outlives its retries is no longer one that
+        # clears, so it is raised with what was tried rather than parked. The
+        # condition is named alongside the count so the coordinator is told what
+        # kept the run out of the queue.
+        error = (
+            f"{reason} (the service tried this {attempts} time(s) on "
+            f"{cause} and it did not clear)"
+        )
+        if result is None:
+            _finish(request, REFUSED, ok=False, error=error)
+        else:
+            _finish(request, REFUSED, ok=False, error=error, result=result)
+        return True
+    _park_awaited_refusal(
+        request,
+        reason,
+        cause=cause,
+        attempts=attempts,
+        limit=limit,
+        result=result,
+    )
+    return True
 
 
 def _requests_dir() -> Path:
@@ -547,7 +727,7 @@ def _mark_pointer(
     request: Mapping[str, Any], phase: str, *, readiness_checked: bool = False
 ) -> None:
     run_id = str(request["run_id"])
-    if phase == REQUESTED and not readiness_checked and _review_self_waits(request)[0]:
+    if phase == REQUESTED and not readiness_checked and _request_waits(request)[0]:
         phase = WAITING
     try:
         with runs._pointer_lock(run_id, blocking=False):
@@ -598,7 +778,7 @@ def request_promotion(
         existing = read_promotion(run_id)
         replaced_code = _refusal_uses_replaced_code(existing)
         if existing.get("phase") == WAITING:
-            waiting, reason = _review_self_waits(existing)
+            waiting, reason = _request_waits(existing)
             existing = {
                 **existing,
                 "phase": WAITING if waiting else REQUESTED,
@@ -1429,7 +1609,7 @@ class PromotionService:
         pending = _pending_requests()
         parked = [request for request in pending if request.get("phase") == WAITING]
         for request in parked:
-            waiting, reason = _review_self_waits(request)
+            waiting, reason = _request_waits(request)
             _mark_readiness(request, waiting=waiting, reason=reason)
         if parked:
             # Newly ready requests consume fair session turns before admission.
@@ -1438,7 +1618,7 @@ class PromotionService:
         for request in pending:
             if request.get("phase") == WAITING:
                 continue
-            waiting, reason = _review_self_waits(request)
+            waiting, reason = _request_waits(request)
             if waiting:
                 # Nothing is owed here yet, so this request takes no slot and
                 # the loop carries on to the ones behind it.
@@ -1585,6 +1765,8 @@ class PromotionService:
                 )
                 if _defer_to_a_queued_review(request, reason):
                     return
+                if _raise_or_park(request, reason, result):
+                    return
                 _finish(
                     request,
                     REFUSED,
@@ -1617,6 +1799,8 @@ class PromotionService:
                     error=_failure_text(exc),
                     retry_owed=STORE_LOCKED_RETRY,
                 )
+                return
+            if _raise_or_park(request, _failure_text(exc)):
                 return
             _finish(request, phase, ok=False, error=_failure_text(exc))
         finally:
