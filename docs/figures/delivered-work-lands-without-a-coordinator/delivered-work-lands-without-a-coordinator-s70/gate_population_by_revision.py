@@ -1,27 +1,41 @@
 """The gate's population as first armed, beside the population its rule names.
 
 Each revision carries two bars: the test files the gate ran on its first
-measurement (grey) and the test files whose imports reach a changed module,
-resolved by parsing the imports (feature colour). The gap is the population the
-measure's sentence claims and the first gate did not run; both re-armed gates
-ran the feature-colour population exactly, which the fragment records.
+measurement (grey) and the test files whose imports reach a changed module
+(feature colour). The gap is the population the measure's sentence claims and
+the first gate did not run; both re-armed gates ran the feature-colour
+population exactly, which the fragment records.
 
-Every count is read from the captures beside this script: the first-round
-command lines are word-counted the same way the gate counted them, and the
-population lists are those the re-armed gates were given.
+The population is not read from a list this script also plots: the head count
+is a live scan of the tree by gate_population, the base count is the committed
+list that scan's own check ties to the head by this node's test file, and
+gate_population.check refuses a fragment, a capture or a drawing that has
+drifted from the tree. The save gate is the repository's — loaded from the
+figure that owns it, with this figure's bars handed to it as the data the
+labels must stay clear of.
 """
 
 from __future__ import annotations
 
-from itertools import combinations
+import importlib.util
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
 HERE = Path(__file__).resolve().parent
-CAPTURES = HERE / "captures"
+sys.path.insert(0, str(HERE))
+
+import gate_population  # noqa: E402
+
 OUT = HERE / "gate-population.svg"
+
+GUARD = (
+    HERE.parents[1]
+    / "a-project-reads-as-one-picture"
+    / "work-in-flight-sits-on-its-section/section_row_readers.py"
+)
 
 WIDTH_IN = 14.0
 HEIGHT_IN = 7.2
@@ -31,15 +45,23 @@ TICK_PT = 14
 SUBJECT = "#2f6f8f"
 REFERENCE = "#929292"
 
-REVISIONS = (
-    ("base", "ca7d6b19", CAPTURES / "population-base.txt"),
-    ("head", "36069355", CAPTURES / "population-head.txt"),
-)
+REVISIONS = ("base", "head")
+REVISION_LABELS = {"base": "ca7d6b19", "head": "36069355"}
+
+
+def load_guard(path=GUARD):
+    """Import the repository's figure save gate from the module that owns it."""
+    spec = importlib.util.spec_from_file_location("figure_save_gate", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def quoted() -> dict[tuple[str, str, str], str]:
     rows = {}
-    for line in (CAPTURES / "gate-arms.txt").read_text(encoding="utf-8").splitlines():
+    for line in (
+        (HERE / "captures/gate-arms.txt").read_text(encoding="utf-8").splitlines()
+    ):
         if line.strip():
             arm, stage, kind, value = line.split("\t", 3)
             rows[(arm, stage, kind)] = value
@@ -51,45 +73,23 @@ def _first_round_files(command: str) -> int:
     return len(words) - words.index("-q") - 1
 
 
-def _check_labels(figure) -> None:
-    figure.canvas.draw()
-    renderer = figure.canvas.get_renderer()
-    canvas = figure.get_tightbbox(renderer).transformed(figure.dpi_scale_trans)
-    boxes = []
-    for axis in figure.axes:
-        for text in (axis.xaxis.label, axis.yaxis.label, *axis.texts):
-            if not text.get_text().replace(" ", ""):
-                continue
-            box = text.get_window_extent(renderer=renderer)
-            if box.width and box.height:
-                boxes.append((text.get_text(), box))
-    problems = []
-    for name, box in boxes:
-        if (
-            box.x0 < canvas.x0 - 1
-            or box.x1 > canvas.x1 + 1
-            or box.y0 < canvas.y0 - 1
-            or box.y1 > canvas.y1 + 1
-        ):
-            problems.append(f"{name!r} leaves the canvas")
-    problems.extend(
-        f"{left[0]!r} overlaps {right[0]!r}"
-        for left, right in combinations(boxes, 2)
-        if left[1].overlaps(right[1])
-    )
-    if problems:
-        raise SystemExit("figure check failed:\n" + "\n".join(problems))
-
-
 def main() -> None:
+    problems = gate_population.check()
+    if problems:
+        raise SystemExit("gate population check failed:\n" + "\n".join(problems))
+
     rows = quoted()
+    named_counts = {
+        "base": len(gate_population.load_list("population-base.txt")),
+        "head": len(gate_population.scan(gate_population.TREE)),
+    }
     plt.style.use("data-ink")
     figure, axis = plt.subplots(figsize=(WIDTH_IN, HEIGHT_IN), dpi=DPI)
     width = 0.32
-    top = 0
-    for index, (arm, _revision, population) in enumerate(REVISIONS):
+    tops = []
+    for index, arm in enumerate(REVISIONS):
         armed = _first_round_files(rows[(arm, "first-round", "command")])
-        named = len(population.read_text(encoding="utf-8").split())
+        named = named_counts[arm]
         rearmed = int(rows[(arm, "re-armed", "files")])
         if rearmed != named:
             raise SystemExit(f"{arm}: the re-armed gate ran {rearmed}, not {named}")
@@ -106,18 +106,15 @@ def main() -> None:
                 va="bottom",
                 fontsize=TICK_PT,
             )
-        top = max(top, named)
+            left = index + offset - width / 2
+            tops.append(((left, value), (left + width - 0.02, value)))
     axis.set_xticks(range(len(REVISIONS)))
     axis.set_xticklabels(
-        [f"{arm} ({revision})" for arm, revision, _ in REVISIONS], fontsize=TICK_PT
+        [f"{arm} ({REVISION_LABELS[arm]})" for arm in REVISIONS], fontsize=TICK_PT
     )
     axis.set_ylabel("test files [count]", fontsize=LABEL_PT)
-    axis.set_ylim(0, top * 1.14)
+    axis.set_ylim(0, max(named_counts.values()) * 1.14)
     axis.set_xlim(-0.6, len(REVISIONS) - 0.4)
-    axis.set_xticks(range(len(REVISIONS)))
-    axis.set_xticklabels(
-        [f"{arm} ({revision})" for arm, revision, _ in REVISIONS], fontsize=TICK_PT
-    )
     axis.tick_params(labelsize=TICK_PT)
     figure.legend(
         handles=[
@@ -128,9 +125,12 @@ def main() -> None:
         ncol=2,
         frameon=False,
         fontsize=TICK_PT,
-        bbox_to_anchor=(0.5, 1.02),
+        bbox_to_anchor=(0.5, 0.99),
     )
-    _check_labels(figure)
+    gate = load_guard()
+    gate.DATA_LINES[:] = tops
+    gate.DATA_MARKERS[:] = []
+    gate._check(figure, axis)
     figure.savefig(OUT, bbox_inches="tight", facecolor="white")
     plt.close(figure)
     print("wrote", OUT)
