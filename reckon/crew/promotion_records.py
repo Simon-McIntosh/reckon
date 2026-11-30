@@ -2003,6 +2003,16 @@ def _evaluate_suite_delta(
                 partition=declaration.get("partition", ""),
                 long_partition=declaration.get("long_partition", ""),
             )
+        if measured_arms and measured_arms.get("unreadable"):
+            # The landing ran the armed command itself and could not read an
+            # arm. When that arm could not run on its node for want of storage,
+            # the refusal is the node's, not a field the run omitted: it is
+            # surfaced in the environmental form the landing pass retries and
+            # re-measures on another node, rather than as missing evidence the
+            # run was supposed to produce.
+            refusal = str(measured_arms.get("unreadable") or "")
+            if " arm could not run on " in refusal:
+                raise ledger.SuiteDeltaError(f"landing measure unreadable: {refusal}")
         if measured_arms and not measured_arms.get("unreadable"):
             _record_measured_arms(run_id, head, measured_arms)
             baseline = measured_arms["baseline_suite"]

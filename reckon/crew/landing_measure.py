@@ -1015,6 +1015,23 @@ def _empty_arm(command: Sequence[str]) -> Arm:
     return Arm(tuple(command), 0, (), "")
 
 
+def _unsubmitted_arm(command: Sequence[str]) -> Arm:
+    """An arm an already-decided attempt did not submit.
+
+    Its :attr:`Arm.unreadable_reason` says so, so a reader of the stored
+    measurement can tell it from an arm that was submitted and could not be
+    read: this one was never asked to run, and its absence is the attempt's own
+    outcome rather than a second failure.
+    """
+    return Arm(
+        tuple(command),
+        None,
+        (),
+        "",
+        unreadable_reason="not submitted: an earlier arm decided the attempt",
+    )
+
+
 def _link_environment(repo: Path, tree: Path) -> None:
     """Give a base tree the ``.venv`` link a provisioned worktree carries.
 
@@ -1996,6 +2013,73 @@ exit "$status"
     return run
 
 
+def arm_refusal(
+    name: str, arm: Arm, bound_seconds: float, *, detail: bool = False
+) -> tuple[str, str]:
+    """The refusal this arm states, or ``("", "")`` when it may be read.
+
+    An arm is read here, immediately after it is produced, so a measurement
+    attempt that is already lost can stop before it submits the next arm: a
+    later arm would hold a scheduler node only to answer a question no reader
+    will ask. The second value is the node a storage refusal charges, which the
+    caller excludes when it measures the delivery again.
+
+    ``detail`` reports the arm's own recorded reason for an arm that produced no
+    reading, instead of the bare absence reported without one. The landing's
+    armed pair has no other account of why it could not be read, so it asks for
+    the detail; the measurement's arms carry their reasons into the refusal
+    through the branches above and keep the terse form.
+    """
+    if arm.storage_failure:
+        # The node could not supply the storage the suite needs, so the errors
+        # it reported name every file and say nothing about the code. Charge the
+        # node, not the delivery.
+        return (
+            (
+                f"the {name} arm could not run on {arm.node or 'its node'}: "
+                f"{arm.storage_failure}"
+            ),
+            arm.node,
+        )
+    if arm.readable:
+        return "", ""
+    if arm.timed_out:
+        # The job and its limit are named inside the guard so a reader learns
+        # which submitted arm the scheduler stopped; the guard still ends on its
+        # bound, which is what the landing retries on.
+        scheduler = ""
+        if arm.job_id or arm.time_limit:
+            job = f"job {arm.job_id}" if arm.job_id else "its job"
+            limit = f"limit {arm.time_limit}" if arm.time_limit else "limit"
+            scheduler = f" (scheduler {job}, {limit})"
+        return (
+            f"the {name} arm{scheduler} exceeded its {bound_seconds:g}s bound",
+            "",
+        )
+    if arm.setup_failed:
+        # The job ran and failed before its test command: the setup's own error
+        # text and the node it happened on are the reading, not the bare absence
+        # "did not run" reports.
+        return f"the {name} arm {arm.unreadable_reason}", ""
+    if arm.submission_failed:
+        # The arm never reached the scheduler, so the reason is the submission's
+        # own, not a bare absence.
+        return (
+            f"the {name} arm never reached the scheduler: {arm.unreadable_reason}",
+            "",
+        )
+    if arm.unreadable_reason and arm.exit_status is None:
+        # A runner that could not be launched at all leaves no status and no
+        # log, so its launch failure is the only fact to report.
+        return (
+            f"the {name} arm could not be launched: {arm.unreadable_reason}",
+            "",
+        )
+    if detail and arm.unreadable_reason:
+        return f"the {name} arm {arm.unreadable_reason}", ""
+    return f"the {name} arm did not run", ""
+
+
 def measure_run(
     *,
     command: str,
@@ -2151,6 +2235,12 @@ def measure_run(
     logs = Path(logs_dir)
     base_suite_bound = bound(len(base_tests))
     head_suite_bound = bound(len(head_tests))
+
+    # Take and read each arm in turn. The first arm that is unreadable for a
+    # reason other than a node's storage ends the attempt: the delivery can no
+    # longer be read from it, so no later arm is submitted.
+    unreadable = ""
+    storage_node = ""
     suite_base = (
         _arm(
             base_argv,
@@ -2164,19 +2254,26 @@ def measure_run(
         if base_tests or not scoped
         else _empty_arm(base_argv)
     )
-    suite_head = (
-        _arm(
-            head_argv,
-            tree,
-            _unused_log_path(logs / "suite-head.log"),
-            runner,
-            head_suite_bound,
-            environment,
-            file_count=len(head_tests),
+    unreadable, deciding_node = arm_refusal("base", suite_base, base_suite_bound)
+    storage_node = storage_node or deciding_node
+    if unreadable:
+        suite_head = _unsubmitted_arm(head_argv)
+    else:
+        suite_head = (
+            _arm(
+                head_argv,
+                tree,
+                _unused_log_path(logs / "suite-head.log"),
+                runner,
+                head_suite_bound,
+                environment,
+                file_count=len(head_tests),
+            )
+            if head_tests or not scoped
+            else _empty_arm(head_argv)
         )
-        if head_tests or not scoped
-        else _empty_arm(head_argv)
-    )
+        unreadable, deciding_node = arm_refusal("head", suite_head, head_suite_bound)
+        storage_node = storage_node or deciding_node
     # The population runs the armed command extended with the importers, so an
     # importer the armed command already names is not named again: a file run
     # twice reads the same tests twice under one bound. Each arm's own tree
@@ -2208,32 +2305,47 @@ def measure_run(
     population_base_runs = bool(pop_base_files or base_tests or not scoped)
     population_head_runs = bool(pop_head_files or head_tests or not scoped)
     if files:
-        population_base = (
-            _arm(
-                population_base_command,
-                base_tree,
-                _unused_log_path(logs / "population-base.log"),
-                runner,
-                population_base_bound,
-                environment,
-                file_count=len(pop_base_tests),
+        if unreadable:
+            population_base = _unsubmitted_arm(population_base_command)
+            population_head = _unsubmitted_arm(population_head_command)
+        else:
+            population_base = (
+                _arm(
+                    population_base_command,
+                    base_tree,
+                    _unused_log_path(logs / "population-base.log"),
+                    runner,
+                    population_base_bound,
+                    environment,
+                    file_count=len(pop_base_tests),
+                )
+                if population_base_runs
+                else _empty_arm(population_base_command)
             )
-            if population_base_runs
-            else _empty_arm(population_base_command)
-        )
-        population_head = (
-            _arm(
-                population_head_command,
-                tree,
-                _unused_log_path(logs / "population-head.log"),
-                runner,
-                population_head_bound,
-                environment,
-                file_count=len(pop_head_tests),
+            unreadable, deciding_node = arm_refusal(
+                "population base", population_base, population_base_bound
             )
-            if population_head_runs
-            else _empty_arm(population_head_command)
-        )
+            storage_node = storage_node or deciding_node
+            if unreadable:
+                population_head = _unsubmitted_arm(population_head_command)
+            else:
+                population_head = (
+                    _arm(
+                        population_head_command,
+                        tree,
+                        _unused_log_path(logs / "population-head.log"),
+                        runner,
+                        population_head_bound,
+                        environment,
+                        file_count=len(pop_head_tests),
+                    )
+                    if population_head_runs
+                    else _empty_arm(population_head_command)
+                )
+                unreadable, deciding_node = arm_refusal(
+                    "population head", population_head, population_head_bound
+                )
+                storage_node = storage_node or deciding_node
     else:
         population_base = Arm(tuple(population_base_command), None, (), "")
         population_head = Arm(tuple(population_head_command), None, (), "")
@@ -2253,71 +2365,6 @@ def measure_run(
         "base": population_base.as_dict(),
         "head": population_head.as_dict(),
     }
-    unreadable = ""
-    judged: list[tuple[str, Arm, float]] = []
-    if base_tests or not scoped:
-        judged.append(("base", suite_base, base_suite_bound))
-    if head_tests or not scoped:
-        judged.append(("head", suite_head, head_suite_bound))
-    if files:
-        if population_base_runs:
-            judged.append(("population base", population_base, population_base_bound))
-        if population_head_runs:
-            judged.append(("population head", population_head, population_head_bound))
-    storage_node = ""
-    for name, arm, arm_bound_seconds in judged:
-        if arm.storage_failure:
-            # The node could not supply the storage the suite needs, so the
-            # errors it reported name every file and say nothing about the
-            # code. Charge the node, not the delivery: the arm is unrunnable
-            # there, and the measurement is taken again with that node
-            # excluded.
-            storage_node = arm.node
-            unreadable = (
-                f"the {name} arm could not run on {arm.node or 'its node'}: "
-                f"{arm.storage_failure}"
-            )
-            break
-        if not arm.readable:
-            if arm.timed_out:
-                # The job and its limit are named inside the guard so a reader
-                # learns which submitted arm the scheduler stopped; the guard
-                # still ends on its bound, which is what the landing retries on.
-                scheduler = ""
-                if arm.job_id or arm.time_limit:
-                    job = f"job {arm.job_id}" if arm.job_id else "its job"
-                    limit = f"limit {arm.time_limit}" if arm.time_limit else "limit"
-                    scheduler = f" (scheduler {job}, {limit})"
-                unreadable = (
-                    f"the {name} arm{scheduler} exceeded its "
-                    f"{arm_bound_seconds:g}s bound"
-                )
-            elif arm.setup_failed:
-                # The job ran and failed before its test command: the setup's
-                # own error text and the node it happened on are the reading,
-                # not the bare absence "did not run" reports.
-                unreadable = f"the {name} arm {arm.unreadable_reason}"
-            elif arm.submission_failed:
-                # The arm never reached the scheduler, so the reason is the
-                # submission's own, not a bare absence: an arm that ends in
-                # hundredths of a second with an empty log says nothing a
-                # reader can act on unless its submission is quoted.
-                unreadable = (
-                    f"the {name} arm never reached the scheduler: "
-                    f"{arm.unreadable_reason}"
-                )
-            elif arm.unreadable_reason and arm.exit_status is None:
-                # A runner that could not be launched at all (a too-long argv,
-                # a missing program) leaves no status, no job, no id and no
-                # log, so the absence is again all a bare "did not run" could
-                # report. The launch failure is the only fact the arm
-                # recorded, and it is the one a reader can act on.
-                unreadable = (
-                    f"the {name} arm could not be launched: {arm.unreadable_reason}"
-                )
-            else:
-                unreadable = f"the {name} arm did not run"
-            break
     added_base = {*suite_base.failure_ids, *population_base.failure_ids}
     added_head = [*suite_head.failure_ids, *population_head.failure_ids]
     uncovered = failure_ids_covered(added_base, added_head)
@@ -2570,34 +2617,27 @@ def armed_observations(
         if base_tests or not scoped
         else _empty_arm(base_argv)
     )
-    head_arm = (
-        _arm(
-            head_argv,
-            tree,
-            _unused_log_path(logs / "armed-after.log"),
-            runner,
-            timeout,
-            environment,
-            file_count=len(head_tests),
+    # Read each arm as soon as it is produced, so a baseline that already ended
+    # the attempt does not hold a scheduler node for an after arm nobody will
+    # read.
+    unreadable, _storage_node = arm_refusal("measured baseline", base_arm, timeout, detail=True)
+    if unreadable:
+        head_arm = _unsubmitted_arm(head_argv)
+    else:
+        head_arm = (
+            _arm(
+                head_argv,
+                tree,
+                _unused_log_path(logs / "armed-after.log"),
+                runner,
+                timeout,
+                environment,
+                file_count=len(head_tests),
+            )
+            if head_tests or not scoped
+            else _empty_arm(head_argv)
         )
-        if head_tests or not scoped
-        else _empty_arm(head_argv)
-    )
-    unreadable = ""
-    for name, arm in (("baseline", base_arm), ("after", head_arm)):
-        if arm.storage_failure and not unreadable:
-            unreadable = (
-                f"the measured {name} arm could not run on "
-                f"{arm.node or 'its node'}: {arm.storage_failure}"
-            )
-        elif not arm.readable and not unreadable:
-            unreadable = (
-                f"the measured {name} arm exceeded its {timeout:g}s bound"
-                if arm.timed_out
-                else f"the measured {name} arm {arm.unreadable_reason}"
-                if arm.unreadable_reason
-                else f"the measured {name} arm did not run"
-            )
+        unreadable, _storage_node = arm_refusal("measured after", head_arm, timeout, detail=True)
     if unreadable:
         return {"unreadable": unreadable}
 

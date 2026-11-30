@@ -184,7 +184,9 @@ def test_a_setup_failure_is_recorded_with_its_error_and_node(
     """An arm that fails before its test command quotes the ENOSPC and the node.
 
     A full disk is the node's storage, so the measure is taken again with that
-    node excluded, and the setup refusal it replaced is kept on the retry.
+    node excluded, and the setup refusal it replaced is kept on the retry. The
+    first attempt reads the base arm before it submits the head, so the storage
+    refusal ends it after one arm and the retry takes the pair.
     """
     setup_log = (
         "# revision: " + "b" * 40 + "\n"
@@ -197,7 +199,6 @@ def test_a_setup_failure_is_recorded_with_its_error_and_node(
         monkeypatch,
         [
             (setup_log, 0, JOB + "\n", ""),
-            (GREEN, 0, JOB + "\n", ""),
             (GREEN, 0, JOB + "\n", ""),
             (GREEN, 0, JOB + "\n", ""),
         ],
