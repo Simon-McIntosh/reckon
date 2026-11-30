@@ -1833,6 +1833,19 @@ NODE_TMP_ROOT = Path("/tmp")  # noqa: S108 - the node's own tmp, never shared
 # worker sees the node's shared memory rather than a private empty one.
 NODE_SHM_ROOT = Path("/dev/shm")  # noqa: S108 - not a temporary directory
 
+# The GPU device nodes a job needs to reach the node's accelerators: the
+# driver's control and memory-manager nodes, its capability directory, and one
+# node per card. They are named rather than listed from the host, because the
+# fence is composed on the dispatching host and re-applied on the job's node.
+GPU_DEVICE_NODES = (
+    "/dev/nvidiactl",
+    "/dev/nvidia-uvm",
+    "/dev/nvidia-uvm-tools",
+    "/dev/nvidia-modeset",
+    "/dev/nvidia-caps",
+    *(f"/dev/nvidia{card}" for card in range(16)),
+)
+
 # The marker directory codex's linux sandbox creates beneath its temp root —
 # the node's own ``/tmp`` when ``TMPDIR`` is not set — to hold the synthetic
 # bubblewrap mount targets and their registry lock. Named once so the runtime
@@ -2445,6 +2458,16 @@ def fence_argv(
             ["--ro-bind", str(NODE_SHM_ROOT), str(NODE_SHM_ROOT)]
             if NODE_SHM_ROOT.is_dir()
             else []
+        ),
+        # The devtmpfs holds no GPU nodes either, so a job the fence re-applies
+        # on a GPU node would see no device. The nodes are bound back by name
+        # with the -try form: the argv is composed on a dispatching host that
+        # may have no GPU at all, and a node absent where the fence runs is
+        # simply left out rather than refusing the task.
+        *(
+            argument
+            for node in GPU_DEVICE_NODES
+            for argument in ("--dev-bind-try", node, node)
         ),
         *PID_NAMESPACE_ARGS,
     ]
