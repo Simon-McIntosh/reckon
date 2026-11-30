@@ -27,15 +27,21 @@ broadcast row is drawn once.</p>
 <p id="qwnw-s43-the-floor-is-announced-before-it-refuses-p4">Measured over every
 <code>tests/</code> file that imports the changed modules — 236 files importing
 the station, its store, the ticker, the dispatch launcher or this watch — with
-one identical command on a compute partition at base revision eecc2136cc77
-(26 failed, 2144 passed, 5 skipped, 3 errors, 351.66s) and at head revision
-2932151253; head revision is 27 failed, 2145 passed 5 skipped, 3 errors in
-363.80s. Exactly one failure id appears at head that the base does not show,
+one identical command on a compute partition at base revision eecc2136cc77 and
+at head revision 29321512532b. The base arm gave
+<code>26 failed, 2144 passed, 5 skipped, 28 warnings, 3 errors in 351.66s
+(0:05:51)</code>; the head arm gave
+<code>27 failed, 2145 passed, 5 skipped, 29 warnings, 3 errors in 363.80s
+(0:06:03)</code>. Exactly one failure id appears at head that the base arm does
+not show,
 <code>test_one_station_keeps_every_session_transition_once_across_restart</code>,
-a twelve-second publish wait that timed out under sixteen-way parallel load;
-rerun serially five times at each revision it passes 5/5 both times, so the id
-is a load flake and not the change, and the remaining ids are identical in both
-arms and environmental. The node's own test passes 5 of 5 in the head arm.
-Negative control: with the station's scratch-floor fold disabled, the crossing
-test fails and the other four pass.</p>
+a twelve-second station-publish wait that times out under parallel load. Rerun
+serially at each revision it is not the change: the head arm passes five times
+in a row (<code>1 passed in 2.26s</code>, the last run
+<code>1 passed in 2.27s</code>), and the same test fails at the base
+revision too (<code>1 failed in 13.49s</code>), so the id is a pre-existing
+timing flake and the remaining ids are identical in both arms and
+environmental. The node's own test passes 5 of 5 in the head arm. Negative
+control: with the station's scratch-floor fold disabled, the crossing test
+fails and the other four pass.</p>
 </section>
