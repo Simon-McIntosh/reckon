@@ -1962,9 +1962,19 @@ def _crew_step(*arguments: str) -> list[str]:
 
 
 def _land_command(run_id: str) -> list[str]:
-    """Complete the run before measuring and publishing its final candidate."""
+    """Complete the run before measuring and publishing its final candidate.
+
+    The completion the pass makes is the one the run's coordinator asked for, so
+    a suite-delta waiver given with the original completion is carried into it.
+    Without the reason, the second reading of the delta refuses on the pair the
+    waiver already covered, and the waiver was given precisely because that pair
+    cannot be produced or compared.
+    """
     record = _measurement_record(run_id) or {}
     candidate = str((record.get("population") or {}).get("candidate_sha") or "")
+    from reckon.crew import review as review_module
+
+    waiver = review_module.recorded_suite_delta_waiver(run_id)
     return _crew_step(
         "complete",
         "--run",
@@ -1978,6 +1988,7 @@ def _land_command(run_id: str) -> list[str]:
         ],
         "--candidate",
         candidate,
+        *(("--waive-suite-delta", waiver) if waiver else ()),
         "--no-impl-change",
         LANDING_BEAT_REASON,
         "--land",
