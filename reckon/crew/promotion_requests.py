@@ -1023,7 +1023,62 @@ def _recorded_promotion(request: Mapping[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _refuse_a_head_the_request_does_not_name(request: Mapping[str, Any]) -> str:
+    """Refuse a completion request whose named commits miss the run's head.
+
+    A promotion resolves the revision it asserts from the commits it is
+    presented, preferring them over the worktree's ``HEAD`` because a cited
+    commit is the diff the promotion already measured. That preference is wrong
+    for a request filed before the run's worktree advanced: the request still
+    names the old commit, so the promotion and its landing carry a revision the
+    run has since moved past. The head that stands when the request is driven is
+    the run's own worktree ``HEAD``, so a request that names commits without
+    including it is refused, naming both the commits it named and that head.
+
+    A request naming no commit presents nothing to compare — a declared
+    commitless run, or a landing group's members — and is left to the
+    promotion's own guards. A run whose worktree has gone names no head, so the
+    check has nothing to hold the request against and steps aside.
+    """
+    if request.get("kind") not in SETTLEABLE_KINDS:
+        return ""
+    options = request.get("options") or {}
+    named = [
+        str(commit).strip()
+        for commit in (options.get("commits") or ())
+        if str(commit).strip()
+    ]
+    if not named:
+        return ""
+    from reckon.crew import promotion_evidence, promotion_release, promotion_scope
+
+    try:
+        pointer = runs.read_pointer(str(request["run_id"]))
+    except CrewError:
+        return ""
+    tree = promotion_release._record_worktree(pointer)
+    if tree is None:
+        return ""
+    head = promotion_evidence._commit_canonical_id(tree, "HEAD")
+    if not head:
+        return ""
+    presenting: set[str] = set()
+    for entry in named:
+        presenting.update(promotion_scope._entry_commits(tree, entry))
+    if head in presenting:
+        return ""
+    return (
+        f"the completion request names commits {', '.join(named)} but the run's "
+        f"head is {head} as it stands now; a completion request lands and "
+        "promotes only the run's current head, so re-file it naming "
+        f"{head}"
+    )
+
+
 def _execute(request: Mapping[str, Any]) -> dict[str, Any] | None:
+    stale_head = _refuse_a_head_the_request_does_not_name(request)
+    if stale_head:
+        raise CrewError(stale_head)
     run_id = str(request["run_id"])
     options = request.get("options") or {}
     if request["kind"] in SETTLEABLE_KINDS:
