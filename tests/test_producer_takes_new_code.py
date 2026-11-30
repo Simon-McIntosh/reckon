@@ -380,6 +380,31 @@ def _await(predicate, timeout: float, message: str):
     raise AssertionError(message)
 
 
+def _read_reload_log_until(marker: str, *, timeout: float) -> str:
+    """Read the follower's reload log until it carries ``marker``.
+
+    A reload decision is kept off the pane's stream, which carries only the rows
+    the session must act on, so it is read where it is written rather than where
+    it used to be drawn.
+    """
+    from reckon.crew.follower_reload import follower_reload_log_path
+
+    path = follower_reload_log_path("proj")
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            text = ""
+        if marker in text:
+            return text
+        if time.monotonic() >= deadline:
+            raise AssertionError(
+                f"the follower never logged a line with {marker!r}: {text!r}"
+            )
+        time.sleep(0.05)
+
+
 def _read_until(lines: queue.Queue, marker: str, *, timeout: float = 25.0) -> str:
     deadline = time.monotonic() + timeout
     while True:
@@ -470,7 +495,7 @@ def test_a_producer_defers_a_reload_onto_unimportable_code_and_keeps_producing(
         module = package / "crew" / "recovery_watch.py"
         module.write_bytes(module.read_bytes() + CONFLICT_MARKER.encode())
 
-        deferred = _read_until(lines, DEFERRED_MARKER)
+        deferred = _read_reload_log_until(DEFERRED_MARKER, timeout=25.0)
         assert DEFERRED_MARKER in deferred
 
         # The current image is still delivering: a run it has not reported

@@ -305,6 +305,40 @@ def _read_until(
             return row
 
 
+def _drained(lines: queue.Queue) -> list[str]:
+    """Every row the pane has queued so far, without waiting for another."""
+    seen: list[str] = []
+    while True:
+        try:
+            seen.append(lines.get_nowait())
+        except queue.Empty:
+            return seen
+
+
+def _read_reload_log_until(project: str, marker: str, *, timeout: float) -> str:
+    """Read the producer's reload log until it carries ``marker``.
+
+    A reload decision is kept off the pane's stream, which carries only the rows
+    the session must act on, so it is read where it is written.
+    """
+    from reckon.crew.follower_reload import follower_reload_log_path
+
+    path = follower_reload_log_path(project)
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            text = ""
+        if marker in text:
+            return text
+        if time.monotonic() >= deadline:
+            raise AssertionError(
+                f"the producer never logged a line with {marker!r}: {text!r}"
+            )
+        time.sleep(POLL_SECONDS)
+
+
 def _reloaded_within(process: subprocess.Popen, *, timeout: float) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -373,8 +407,14 @@ def test_a_module_that_raises_nameerror_at_import_defers_the_reload(
         broken.write_bytes(UNIMPORTABLE_BODY)
         _commit(root, "break a module the producer loads")
 
-        deferred = _read_until(lines, DEFERRED_MARKER, timeout=DEFER_WITHIN_SECONDS)
+        deferred = _read_reload_log_until(
+            PROJECT, DEFERRED_MARKER, timeout=DEFER_WITHIN_SECONDS
+        )
         assert IMPORT_MARKER in deferred, deferred
+        # The deferral is a reload decision, so the pane's stream never carried
+        # it: the rows it holds are the run the session must act on.
+        pane_rows = _drained(lines)
+        assert all(DEFERRED_MARKER not in row for row in pane_rows), pane_rows
 
         assert RELOAD_LAUNCHER_MARKER not in _cmdline(process.pid), (
             "an image that does not import must not be reloaded onto"
