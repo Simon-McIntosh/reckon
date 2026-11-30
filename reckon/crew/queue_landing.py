@@ -614,6 +614,57 @@ def _is_environmental(guard: str) -> bool:
     )
 
 
+#: The measurement refusals a second measurement of the same head, command and
+#: primary reproduces. Each states a property of the delivery's own armed
+#: command or scope rather than of the host it ran on: the node names no test
+#: file for a scoped command, the run armed no command at all, or it records no
+#: base revision to compare against. Re-measuring any of them spends a suite run
+#: and refuses the same way, so they are held until the head, command or primary
+#: they were judged at moves.
+_REPRODUCIBLE_MEASUREMENT_GUARDS = (
+    "the armed command measures the node's own test files, and the node names none",
+    "the run armed no suite command",
+    "the run records no base revision to compare against",
+)
+
+
+def _is_reproducible_measurement_refusal(guard: str) -> bool:
+    """Whether a refusal states a limit the same head, command and primary repeats.
+
+    A reproducible refusal comes from the delivery's own scope, so only a change
+    to the head, the armed command or the primary it is measured against can
+    make it readable. An environmental refusal, a finding and a missing review
+    are all excluded: the first is retried on its back-off, and the other two
+    are judged again when the rule or record that made them moves.
+    """
+    text = str(guard or "")
+    prefix = "landing measure unreadable: "
+    if not text.startswith(prefix):
+        return False
+    return any(
+        text.startswith(prefix + reason) for reason in _REPRODUCIBLE_MEASUREMENT_GUARDS
+    )
+
+
+def _reproducible_refusal_holds(
+    previous: Mapping[str, Any] | None,
+    *,
+    head: str,
+    command: str,
+    primary: str,
+) -> bool:
+    """Whether a reproducible measurement refusal was already raised for this delivery."""
+    if not isinstance(previous, Mapping) or previous.get("status") != "refused":
+        return False
+    if not _is_reproducible_measurement_refusal(str(previous.get("guard") or "")):
+        return False
+    if not recovery.same_revision(str(previous.get("head") or ""), head):
+        return False
+    if str(previous.get("command") or "") != command:
+        return False
+    return str(previous.get("primary") or "") == primary
+
+
 #: The promotion guard a passing gate raises when the check it rests on is
 #: missing a required field, and the word that introduces the field list.
 _GATE_CHECK_GUARD = "a passing gate requires the check that produced it"
@@ -839,6 +890,8 @@ def _record_attempt(
     review_stamp: str = "",
     previous: Mapping[str, Any] | None = None,
     remedy: str = "",
+    command: str = "",
+    primary: str = "",
     now: float | None = None,
 ) -> None:
     """Keep a refusal on the live run, with what made it, so a later pass can
@@ -846,7 +899,9 @@ def _record_attempt(
 
     The record also keeps when the refusal was made and how many times this
     head has been refused for an environmental failure, because that pair is
-    what a retry's back-off is counted from and how far it doubles.
+    what a retry's back-off is counted from and how far it doubles. The armed
+    command and the primary revision are kept for a reproducible measurement
+    refusal, which holds until one of them, or the head, moves.
     """
 
     def mutation(pointer: dict[str, Any]) -> dict[str, Any]:
@@ -859,6 +914,10 @@ def _record_attempt(
             "attempts": _refusal_attempts(previous, head=head, guard=guard),
             "failed_at": time.time() if now is None else float(now),
         }
+        if command:
+            pointer["admission_landing"]["command"] = command
+        if primary:
+            pointer["admission_landing"]["primary"] = primary
         if remedy:
             pointer["admission_landing"]["remedy"] = remedy
         return pointer
@@ -2894,6 +2953,16 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         if run_id in grouped:
             continue
         command = str(pointer.get("suite_command") or "").strip()
+        # A refusal the same head, armed command and primary reproduces is not
+        # measured again: the suite run would spend itself and refuse the same
+        # way. The obligation was raised when it was first refused, so nothing
+        # is reported here. The gates above have already run, so a review that
+        # has since moved still raises its own refusal; only the measurement is
+        # held.
+        if _reproducible_refusal_holds(
+            previous, head=head, command=command, primary=primary
+        ):
+            continue
         measured = (
             _stored_measurement(run_id, head, command, primary, pointer)
             if primary
@@ -2972,6 +3041,8 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                 code_stamp=code_stamp,
                 review_stamp=review_stamp,
                 previous=previous,
+                command=command,
+                primary=primary,
             )
             obligations.append(
                 {
