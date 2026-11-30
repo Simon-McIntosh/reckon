@@ -26,20 +26,24 @@
   so the excuse never covers a divergence the merge caused.</p>
 
   <p><strong>Measure.</strong> Twelve files importing the changed modules were
-  run in the node's own allocation, with the node's test copied into the base
-  tree. At the head <code>eaf224ff1318e0048bdd06b6650f724ea5f4f654</code> the
-  run reports <code>2 failed, 86 passed in 51.83s</code>. At the base
-  <code>0ad148fbd17236cfdc5a8ad937016dfd8a8f99df</code> the same set reports
-  <code>5 failed, 83 passed in 49.74s</code>. The three extra base failures are
-  this node's own tests running against the base source — the two landing
-  measure cases, which expect the excused verdict, and the excused acceptance
-  case, which is the negative control: at the base it reports the excused gate
-  refused. The two failures common to both arms
-  (<code>test_a_gate_failing_at_the_merged_head_does_not_promote</code> and
-  <code>test_missing_commits_reaching_primary_rejudges_the_same_head</code>)
-  reproduce identically at the base, so this node adds no failure against it.</p>
+  run on the all_debug partition, each arm's tree unpacked inside the job from
+  the revision it records, with this node's test copied into the base tree.
+  At the base <code>0ad148fbd17236cfdc5a8ad937016dfd8a8f99df</code> the set
+  reports <code>5 failed, 83 passed in 64.16s (0:01:04)</code>. At the head
+  <code>d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd</code> the same set reports
+  <code>2 failed, 86 passed in 63.15s (0:01:03)</code>, and the node's own file
+  alone at that head reports <code>4 passed in 2.19s</code>. The three extra
+  base failures are this node's own tests against the base source: the two
+  landing measure cases, which expect the excused verdict, and the excused
+  acceptance case, which is the negative control, refused at the base. The two
+  failures common to both arms are
+  <code>test_a_gate_failing_at_the_merged_head_does_not_promote</code> and
+  <code>test_missing_commits_reaching_primary_rejudges_the_same_head</code>;
+  both reproduce at the base, so the head's failure ids are a subset of the
+  base's and this node adds no failure.</p>
 
-  <p>The node's base and head gate logs sit under the run directory as
-  <code>base-arm.log</code> and <code>head-arm.log</code>; each carries its
-  revision, its literal command and a closing <code>EXIT=</code> line.</p>
+  <p>The arms' logs sit under the run directory as <code>suite-base.log</code>,
+  <code>suite-head.log</code> and <code>gate-head.log</code>; each names its
+  revision, tree, partition, job, node and literal command on its first lines
+  and closes with an <code>EXIT=</code> line.</p>
 </section>
