@@ -1,0 +1,33 @@
+<section id="queued-work-needs-no-workaround-s58">
+  <h2>§58 — a run reads help only when the session owes it an action</h2>
+
+  <p><strong>What the section asked for.</strong> The pane's help figure is the
+  coordinator's work list, so a run must read help exactly when the obligations
+  list carries an action for it. Measured on one stream, 38 rows went to help,
+  33 of them review runs, and every one checked needed nothing: the review had
+  finished, and its own manifest was still being written for its attempt, which
+  read as an unreadable delivery.</p>
+
+  <p><strong>What landed.</strong> A review's record is its whole deliverable,
+  and the record in the store outranks the run's own manifest. The classifier
+  now recognises that filing for an ended review-role run through the promotion
+  gate's own delivery predicate, and classifies the run promotable before any
+  arm that would call it halted. A reader who meets the reviewer's manifest
+  between truncate and write no longer takes the file for the run's answer.</p>
+
+  <p><strong>The proof.</strong> A new test plants four runs in one crew home
+  — a review caught mid-write while its record is already filed, a landed run
+  whose pointer
+  survives, a run blocked on an out-of-scope path, and a working run — and
+  asserts the pane's help set is the blocked run alone and its help count
+  equals the number of runs the obligations list carries an action for. At the
+  base revision the same fixture puts the mid-write review in help;
+  <code>negative_control.log</code> beside this run's manifest holds that
+  reading. Both suite arms ran at their own revision on
+  <code>all_debug</code> and add no failure.</p>
+
+  <p><strong>Where it stands.</strong> The equality holds on this fixture, and
+  a review whose record reached the store without the supervisor's filed
+  receipt is covered by the same arm. A review still inside its turn is
+  unchanged: the arm requires the worker to have ended.</p>
+</section>
