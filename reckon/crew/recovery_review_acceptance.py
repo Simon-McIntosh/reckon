@@ -195,8 +195,10 @@ def _recorded_gate_passed(
     ``tests``, the log under ``test_logs`` and the ``EXIT=`` line the log
     carries — read through the same resolver a promotion fills its evidence
     from. A command with no exit status of zero, or no command at all, is not a
-    passing gate and acceptance stands down for it. The resolved check and the
-    commits the manifest names are returned together, so the caller can both
+    passing gate and acceptance stands down for it, unless the head arm adds no
+    failure to its base arm and the manifest lists the run's own passing gate
+    log beside those arms. The resolved check and the commits the manifest names
+    are returned together, so the caller can both
     re-run the same command at the merged head and require those commits to be
     on the branch that head names.
     """
@@ -208,8 +210,82 @@ def _recorded_gate_passed(
     if not str(gate_check.get("command") or "").strip():
         return None, ()
     if gate_check.get("exit_status") != 0:
-        return None, ()
+        gate_check = _gate_beside_red_suite_arms(record, gate_check)
+        if gate_check is None:
+            return None, ()
     return gate_check, tuple(commits)
+
+
+def _gate_beside_red_suite_arms(
+    record: Mapping[str, Any], gate_check: Mapping[str, Any]
+) -> dict[str, Any] | None:
+    """The run's own passing gate log when its suite arms carry inherited failures.
+
+    The gate a run records is read from its ``after_suite`` arm first, because
+    that arm is the run's statement of what it measured at its head. On a
+    primary branch that carries failures, every head arm exits non-zero on
+    failures the base arm already carries, so that log is never the passing
+    gate and acceptance stands down on a run that added nothing.
+
+    The pass is still in the manifest: the log the run's own gate command wrote,
+    listed under ``test_logs``. When the head arm adds no failure to its base
+    arm, that log is the gate acceptance re-runs, whatever the suite arms'
+    statuses. A head arm that adds a failure, an arm that never reached a count,
+    or a run with no passing log beside its arms is left to the ordinary
+    refusal.
+    """
+    from reckon import ledger
+    from reckon.crew.promotion_checks import _fresh_manifest
+    from reckon.crew.promotion_records import (
+        _manifest_relative_path,
+        _recorded_exit_status,
+    )
+
+    command = str(gate_check.get("command") or "").strip()
+    if not command:
+        return None
+    manifest = _fresh_manifest(record)
+    if manifest is None:
+        return None
+    baseline = manifest.get("baseline_suite")
+    after = manifest.get("after_suite")
+    if not isinstance(baseline, Mapping) or not isinstance(after, Mapping):
+        return None
+    # An arm that never reached a count measured nothing, and a pair that never
+    # measured cannot show the head added no failure.
+    if ledger.suite_observation_is_uncounted(
+        baseline
+    ) or ledger.suite_observation_is_uncounted(after):
+        return None
+    if ledger.added_failure_ids(baseline, after):
+        return None
+    manifest_path = str(record.get("manifest_path") or "")
+    arm_logs = {
+        (
+            _manifest_relative_path(arm.get("log_path"), manifest_path=manifest_path)
+        ).resolve()
+        for arm in (baseline, after)
+        if str(arm.get("log_path") or "").strip()
+    }
+    negative = str(manifest.get("negative_control_log") or "").strip()
+    negative_path = (
+        _manifest_relative_path(negative, manifest_path=manifest_path).resolve()
+        if negative
+        else None
+    )
+    for entry in manifest.get("test_logs") or []:
+        if not str(entry).strip():
+            continue
+        resolved = _manifest_relative_path(entry, manifest_path=manifest_path)
+        if resolved.resolve() in arm_logs or resolved.resolve() == negative_path:
+            continue
+        try:
+            text = resolved.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if _recorded_exit_status(text) == 0:
+            return {"command": command, "log_path": str(resolved), "exit_status": 0}
+    return None
 
 
 #: The checkout has no branch checked out, so the branch a remote comparison
