@@ -2504,14 +2504,22 @@ def recent_upstream_retirements() -> list[dict[str, Any]]:
 def _newest_launch_attempt(pointer: Mapping[str, Any] | None) -> datetime | None:
     """The instant a request's newest launch attempt began, or ``None``.
 
-    A launch composes ``attempt_started_at`` on the pointer before it spawns a
-    worker, and a launch that spawned one also records ``launched_at``. A
-    request that carries neither has never been attempted: it has only waited
-    in the queue.
+    The clock is the classifier's own, :func:`recovery._attempt_started_seconds`,
+    so this view and the classification it rests on never disagree about which
+    attempt a request is on. That derivation reads the attempt record beside the
+    run as well as the pointer, because a resume rewrites the pointer after it
+    publishes the new attempt and the pointer alone can still date the attempt
+    that already ended. A launch that spawned a worker also records
+    ``launched_at``, which dates a pointer carrying no attempt clock at all.
+    A request with neither has never been attempted: it has only waited in the
+    queue.
     """
     if not pointer:
         return None
-    return parse_utc(pointer.get("attempt_started_at") or pointer.get("launched_at"))
+    started = recovery._attempt_started_seconds(pointer)
+    if started is not None:
+        return datetime.fromtimestamp(started, UTC)
+    return parse_utc(pointer.get("launched_at"))
 
 
 def _launch_worker_alive(pointer: Mapping[str, Any]) -> bool:
@@ -2545,9 +2553,10 @@ def _stalled_item(
     from the newest launch attempt when there is one, because a stall the pass
     recorded before the request launched would otherwise age from the instant
     the request was queued — reporting a run the lane has already tried as stuck
-    since it was stored. A request whose attempt has no recorded launch keeps
-    the pass's own admissible age. The action names the two things a coordinator
-    the lane owns: move it up the queue, or withdraw it.
+    since it was stored. A request whose attempt has no recorded launch
+    keeps the pass's own admissible age. The action names the two things a
+    coordinator can do with a request the lane owns: move it up the queue, or
+    withdraw it.
     """
     item = _live_item(row, kind=STALLED_RUN_DUTY_KIND, now=now)
     attempt_started = _newest_launch_attempt(pointer)

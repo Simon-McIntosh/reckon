@@ -32,8 +32,9 @@ from pathlib import Path
 
 import pytest
 
-from reckon.crew import obligations, queue_admission, runs
+from reckon.crew import obligations, queue_admission, recovery, runs
 from reckon.crew.runs import _write_json, pointer_path, runs_dir
+from tests.conftest import real_store_home, real_store_is_not_a_fixture_target
 
 #: A launching host this one cannot be, so the stored liveness reading is kept
 #: rather than probed against this host's process table.
@@ -44,6 +45,7 @@ SESSION = "launch-stall-session"
 WORKING = "r-launch-working"
 STUCK = "r-launch-stuck"
 UNATTEMPTED = "r-launch-unattempted"
+RESUMED = "r-launch-resumed"
 
 SEVEN_DAYS = 7 * 24 * 3600
 #: The working run launched ten minutes ago; the stuck one thirty.
@@ -145,8 +147,12 @@ def _write_stall_log(*run_ids: str) -> None:
 @pytest.fixture(autouse=True)
 def _the_real_pointer_directory_is_untouched() -> None:
     """No case may reach the workstation's own live-pointer directory."""
-    real_live = Path.home() / ".config" / "reckon" / "crew" / "live"
-    mine = [real_live / f"{run_id}.json" for run_id in (WORKING, STUCK, UNATTEMPTED)]
+    real_store = real_store_home()
+    real_store_is_not_a_fixture_target(runs.crew_home())
+    mine = [
+        real_store / "crew" / "live" / f"{run_id}.json"
+        for run_id in (WORKING, STUCK, UNATTEMPTED, RESUMED)
+    ]
 
     assert not any(path.exists() for path in mine)
     yield
@@ -175,11 +181,10 @@ def test_a_working_run_owes_no_launch_stall() -> None:
 
     duties = _duties_for(WORKING)
 
-    # A working run owes no duty at all; at the base revision the same request
-    # is a stalled row aged from the day it was queued.
-    for item in duties:
-        assert item["kind"] != obligations.STALLED_RUN_DUTY_KIND, item
-        assert "stalled at the launch stage" not in _stall_text(item), item
+    # A working run owes no duty at all: nothing the lane already runs is
+    # waiting on a coordinator. At the base revision this same request is a
+    # stalled row aged from the day it was queued.
+    assert duties == [], duties
 
 
 def test_a_stuck_attempt_is_timed_from_the_brief_attempt() -> None:
@@ -212,6 +217,35 @@ def test_a_request_never_attempted_reports_a_queue_wait() -> None:
     assert "wait" in text, item
 
 
+def test_a_resumed_run_is_timed_from_the_attempt_it_is_on() -> None:
+    """A resume publishes the attempt now running beside the pointer.
+
+    The resume writes the attempt record before its supervisor rewrites the
+    pointer, so the pointer still dates the attempt that already ended. The
+    record beside the run is the live one, and an attempt thirty minutes old
+    with no worker is 1800s stalled, not seven days.
+    """
+    _pointer(RESUMED, attempt_seconds_ago=SEVEN_DAYS)
+    (runs.run_dir(RESUMED) / recovery.ATTEMPT_RECORD_NAME).write_text(
+        json.dumps(
+            {
+                "attempt_started_at": (
+                    datetime.now(UTC) - timedelta(seconds=STUCK_ATTEMPT_SECONDS)
+                ).isoformat()
+            }
+        ),
+        encoding="utf-8",
+    )
+    _write_stall_log(RESUMED)
+
+    duties = _duties_for(RESUMED)
+
+    assert len(duties) == 1, duties
+    item = duties[0]
+    assert item["kind"] == obligations.STALLED_RUN_DUTY_KIND, item
+    assert abs(item["age_seconds"] - STUCK_AGE_SECONDS) <= 5, item
+
+
 def test_the_three_requests_read_differently_from_one_view() -> None:
     """One build tells the three apart: working, stuck and waiting."""
     _pointer(WORKING, attempt_seconds_ago=WORKING_ATTEMPT_SECONDS, with_worker=True)
@@ -221,7 +255,7 @@ def test_the_three_requests_read_differently_from_one_view() -> None:
 
     kinds = {
         run_id: [item["kind"] for item in _duties_for(run_id)]
-        for run_id in (WORKING, STUCK, UNATTEMPTED)
+        for run_id in (WORKING, STUCK, UNATTEMPTED, RESUMED)
     }
 
     assert obligations.STALLED_RUN_DUTY_KIND not in kinds[WORKING], kinds
