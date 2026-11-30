@@ -121,9 +121,9 @@
     behavioural cases fail at the base revision as required. Measured over that
     file alone, each arm from a <code>git archive</code> of its own revision,
     the base revision <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code>
-    reports <code>3 failed, 1 passed in 0.57s</code> and the head
-    <code>57cc2e44dc11c2de98e769c07e875638532c6ff8</code> reports
-    <code>4 passed in 0.63s</code>.
+    reports <code>3 failed, 1 passed in 0.61s</code> and the head
+    <code>e096a55e59a165f0febe2e7306b06365806ebe28</code> reports
+    <code>4 passed in 0.52s</code>.
   </p>
   <p>
     Negative control: at the base revision,
@@ -139,11 +139,26 @@
     released hold already cleared its map.
   </p>
   <p>
-    Negative control for the population claim: with the pre-repair fragment
-    restored from the parent commit, the check that recomputes the population
-    from the head tree and compares it with the fragment's stated size refuses
-    it, reporting <code>fragment states 388 head files, the scan finds 405</code>
-    and <code>fragment states 387 base files, population-base.txt holds 404</code>;
-    against this fragment the same check passes at 405 and 404.
+    The check that holds this claim now lives beside the figure, in
+    <code>gate_population.py</code>. Its first version sat in a run directory,
+    so the repository held nothing that would catch a later edit: the drawing's
+    only guard compared the re-armed capture count against the capture list it
+    also plotted. The committed check scans the tree with the same import
+    reader the population was built with and requires that scan to be
+    <code>population-head.txt</code>, the head and base lists to differ by
+    exactly this node's own test file, the fragment to state those two sizes,
+    and the drawing to load the repository's save gate from the figure that
+    owns it rather than carrying a copy. The drawing reads its head count from
+    that scan.
+  </p>
+  <p>
+    Negative controls for both halves. Pointed at a copy of this fragment in
+    which the head population reads the first gate's <code>388</code> instead
+    of the scan's <code>405</code>, the check reports <code>fragment states 388
+    head files, the scan finds 405</code> and exits 1. Pointed at the drawing
+    as it stood before this repair, restored from the parent commit, it reports
+    that the drawing does not load the shared save gate and carries its own
+    copy of it, and exits 1. Against this fragment and this drawing the same
+    check passes at 405 and 404.
   </p>
 </section>
