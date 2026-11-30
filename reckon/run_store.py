@@ -22,6 +22,7 @@ import sqlite3
 import subprocess
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
@@ -522,6 +523,68 @@ def change_token(path: str | Path | None = None) -> tuple[Any, ...]:
 
     target = store_path() if path is None else Path(path)
     return (store_stamp(target), store_stamp(_archive_path(target)))
+
+
+# One pass asks the store about one run at a time — a live pointer is judged
+# against its stored row — and each question read the token afresh, which is a
+# stat plus the store's own header. The token answers "may the contents have
+# moved", so one a pass took a moment ago still bounds every answer the pass
+# derives from it: a reader may serve a reading the pass began with, and the
+# pass's own writes clear it at once. A pass opens :func:`one_store_stamp`;
+# outside one, every question reads the token itself.
+_PINNED_STAMPS: ContextVar[list[dict[Path, tuple[Any, ...]]] | None] = ContextVar(
+    "reckon_pinned_store_stamps", default=None
+)
+
+
+@contextmanager
+def one_store_stamp() -> Iterator[None]:
+    """One store stamp serves every read inside the block.
+
+    A pass classifies a fleet of pointers, and each pointer's review evidence
+    asked the store for its stamp again. The stamp is the same answer for as
+    long as nothing is written, and nothing this block's own reads write, so
+    the first read of the block takes it and the rest are answered from it.
+
+    The pin belongs to the calling context, so two passes running at once hold
+    their own. A nested block joins the one already open rather than taking a
+    second stamp, and a write this process makes inside the block clears the
+    pin so the next read sees the store as it now stands.
+    """
+    enclosing = _PINNED_STAMPS.get()
+    if enclosing is not None:
+        yield None
+        return
+    pin: list[dict[Path, tuple[Any, ...]]] = [{}]
+    token = _PINNED_STAMPS.set(pin)
+    try:
+        yield None
+    finally:
+        _PINNED_STAMPS.reset(token)
+
+
+def _reader_change_token(target: Path) -> tuple[Any, ...]:
+    """The store's token, taken once per pass rather than once per question."""
+    pin = _PINNED_STAMPS.get()
+    if pin is None:
+        return change_token(target)
+    held = pin[0].get(target)
+    if held is not None:
+        return held
+    token = change_token(target)
+    pin[0][target] = token
+    return token
+
+
+def _forget_reader_tokens(target: Path | None = None) -> None:
+    """Drop a pass's held token, after a write or when a caller asks afresh."""
+    pin = _PINNED_STAMPS.get()
+    if pin is None:
+        return
+    if target is None:
+        pin[0].clear()
+    else:
+        pin[0].pop(target, None)
 
 
 # What this process's read statements returned, per statement. A caller that
@@ -1378,7 +1441,7 @@ def stored_run_rows(
     if not target.exists():
         return None
     identities = None if run_ids is None else tuple(str(value) for value in run_ids)
-    token = change_token(target)
+    token = _reader_change_token(target)
     key = _answer_key(
         _read_context(),
         target,
@@ -1416,7 +1479,7 @@ def stored_run_rows(
         raise _unreadable(target, f"{type(error).__name__}: {error}") from error
     finally:
         connection.close()
-    if change_token(target) == token:
+    if _reader_change_token(target) == token:
         _remember_answer(key, records)
     _STATEMENT_COUNTERS["decoded_rows"] += len(records)
     return records
@@ -3144,6 +3207,9 @@ class RunStore:
 
     def close(self) -> None:
         self._conn.close()
+        # This store has been written to (or at least opened by a writer), so a
+        # token this process holds from before the write no longer bounds it.
+        _forget_reader_tokens(self._path)
 
     @property
     def path(self) -> Path:

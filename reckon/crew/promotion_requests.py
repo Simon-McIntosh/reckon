@@ -17,7 +17,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from contextvars import Context, ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
@@ -201,6 +201,76 @@ def _retry_owed_by_service(request: Mapping[str, Any]) -> bool:
 
 def _requests_dir() -> Path:
     return runs.crew_home() / "promotion-requests"
+
+
+# The requests directory keeps every request it has ever served, so its file
+# count is the fleet's history rather than its queue: the queue report read it
+# once per session reading a fleet, and each read stat'ed and decoded every
+# settled request to find the few that are queued. A pass that asks for the
+# queue several times opens :func:`one_request_reading`, and every question
+# inside it is answered from the one reading while the pass's own settlements
+# clear it.
+_PINNED_READINGS: ContextVar[
+    list[dict[Path, list[tuple[Path, dict[str, Any]]]]] | None
+] = ContextVar("reckon_pinned_request_readings", default=None)
+
+
+@contextmanager
+def one_request_reading() -> Iterator[None]:
+    """One reading of the requests directory serves every reader in the block.
+
+    A fleet's delivery summary asks for the queued requests once for the whole
+    fleet and once per owning session, and each ask listed the directory and
+    judged every settled request in it. The queue is the same queue for all of
+    them, so the first ask of the block reads it and the rest are answered from
+    that reading; a settlement this process writes inside the block clears it,
+    so a later ask of the same pass sees what the pass just recorded.
+
+    The pin belongs to the calling context and is never shared between two
+    passes running at once. A nested block joins the one already open.
+    """
+    enclosing = _PINNED_READINGS.get()
+    if enclosing is not None:
+        yield None
+        return
+    pin: list[dict[Path, list[tuple[Path, dict[str, Any]]]]] = [{}]
+    token = _PINNED_READINGS.set(pin)
+    try:
+        yield None
+    finally:
+        _PINNED_READINGS.reset(token)
+
+
+def _queued_request_records() -> list[tuple[Path, dict[str, Any]]]:
+    """The requests whose phase is queued, decoded once per reading.
+
+    The directory holds every settled request alongside the queued ones, so
+    deciding which are queued costs one stat and one decode per file. Every
+    reader inside a :func:`one_request_reading` block shares that cost, and
+    each answer is a fresh copy so a caller's own override cannot reach
+    another's.
+    """
+    directory = _requests_dir()
+    pin = _PINNED_READINGS.get()
+    if pin is not None:
+        held = pin[0].get(directory)
+        if held is not None:
+            return [(path, dict(record)) for path, record in held]
+    found: list[tuple[Path, dict[str, Any]]] = []
+    for path in directory.glob("*.json"):
+        record = _request_record(path)
+        if record.get("phase") in QUEUED:
+            found.append((path, record))
+    if pin is not None:
+        pin[0][directory] = found
+    return [(path, dict(record)) for path, record in found]
+
+
+def _forget_request_scans() -> None:
+    """Drop the block's reading after a phase this module wrote itself."""
+    pin = _PINNED_READINGS.get()
+    if pin is not None:
+        pin[0].clear()
 
 
 def _request_path(run_id: str) -> Path:
@@ -936,22 +1006,19 @@ def _pending_requests(
     """
     moment = now or parse_utc(_now()) or datetime.now(UTC)
     pending = []
-    for path in _requests_dir().glob("*.json"):
-        # The report shares ``_request_record``'s decode, so a directory read
-        # once per tick costs one decode per request rather than one per call,
-        # and a request unchanged since the previous tick decodes not at all.
-        # The copy is this call's own: the loop below writes an override onto
-        # it, which a read-only region's view of the memo would refuse.
-        request = dict(_request_record(path))
-        if request.get("phase") in QUEUED:
-            if "priority_override" not in request:
-                # Requests written without a priority snapshot still inherit
-                # the run's priority while its pointer is available.
-                with suppress(CrewError):
-                    request["priority_override"] = _override(
-                        runs.read_pointer(str(request["run_id"]))
-                    )
-            pending.append(request)
+    # The reading is shared across the callers of one pass rather than one per
+    # session: a fleet of sessions asks for the queue S times and the answer is
+    # the same queue. Each record is this caller's own copy, because the loop
+    # below writes an override onto it.
+    for _path, request in _queued_request_records():
+        if "priority_override" not in request:
+            # Requests written without a priority snapshot still inherit
+            # the run's priority while its pointer is available.
+            with suppress(CrewError):
+                request["priority_override"] = _override(
+                    runs.read_pointer(str(request["run_id"]))
+                )
+        pending.append(request)
     waiting = {str(request.get("run_id") or "") for request in pending}
     review_first = {
         str(request.get("run_id") or "")
@@ -1420,6 +1487,7 @@ class PromotionService:
                     and receipt.get("phase") == PROMOTED
                 ):
                     _request_path(run_id).unlink(missing_ok=True)
+                    _forget_request_scans()
                     return
                 if (
                     current.get("request_id") != request["request_id"]
@@ -1489,6 +1557,7 @@ class PromotionService:
                 # The promotion's outcome is durable already, so a fault while
                 # the request is closed cannot change what it recorded.
                 _request_path(str(request["run_id"])).unlink(missing_ok=True)
+                _forget_request_scans()
                 return
             mark_stage("failed")
             phase = REFUSED if isinstance(exc, CrewError) else FAILED
@@ -1616,6 +1685,7 @@ def _settle(request: Mapping[str, Any], reason: str) -> dict[str, Any]:
         if current.get("request_id") != request.get("request_id"):
             return {}
         runs._write_json(_request_path(run_id), settled)
+    _forget_request_scans()
     stage_receipts.record_stage(
         run_id, "promotion_settled", at=settled["settled_at"], outcome=reason
     )

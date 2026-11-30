@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from reckon import checkout_trust, file_memo, flight
+from reckon import checkout_trust, file_memo, flight, run_store
 from reckon._timestamps import parse_utc
 from reckon.crew import (
     census,
@@ -25,6 +25,7 @@ from reckon.crew import (
     follower_registration,
     follower_reload,
     obligation_snapshot,
+    promotion_requests,
     recovery,
     recovery_liveness,
     recovery_watch,
@@ -1586,7 +1587,18 @@ class Station:
             # enters a stage measured nothing, and recording the previous
             # tick's stages against it would publish a duration it did not run.
             self._stage_durations = {}
-            with file_memo.counting() as counts:
+            # The pass classifies every pointer and derives every project from
+            # the same two readings: the run store's stamp and the queue of
+            # promotion requests. Each was taken again for every run and every
+            # session the pass judged, and neither moves while nothing writes
+            # them. So the pass takes each once — the same stamp and the same
+            # queue for every reader inside it — and the writes the pass makes
+            # itself clear them for the reads that follow.
+            with (
+                file_memo.counting() as counts,
+                run_store.one_store_stamp(),
+                promotion_requests.one_request_reading(),
+            ):
                 published = self._tick(now=now)
             finished = self.clock().astimezone(UTC).isoformat()
             self._record_finished_tick(finished, counts)

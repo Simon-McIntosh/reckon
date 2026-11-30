@@ -24,7 +24,8 @@ from pathlib import Path
 
 import pytest
 
-from reckon.crew import review_records, station, station_store
+from reckon import run_store
+from reckon.crew import promotion_requests, review_records, station, station_store
 
 
 def _staging_store(home: Path) -> Path:
@@ -131,3 +132,87 @@ def test_a_stage_past_its_bound_reports_its_project_and_read(tmp_path) -> None:
     assert record["project"] == "reckon"
     assert record["read"] == "review-index"
     assert record["elapsed_seconds"] >= 5.0
+
+
+def _queue_home(home: Path, count: int = 12) -> Path:
+    home.mkdir(parents=True, exist_ok=True)
+    directory = home / "crew" / "promotion-requests"
+    directory.mkdir(parents=True)
+    for index in range(count):
+        (directory / f"r-20261130T00000{index:02d}-queued.json").write_text(
+            json.dumps(
+                {
+                    "run_id": f"r-20261130T00000{index:02d}-queued",
+                    "project": "reckon",
+                    "session": "reckon-session",
+                    "phase": promotion_requests.REQUESTED,
+                    "request_id": f"id-{index}",
+                    "priority_override": 0,
+                }
+            ),
+            encoding="utf-8",
+        )
+    return directory
+
+
+def test_a_pass_takes_the_store_stamp_once_across_every_pointer(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One pass judges many run ids, and each judgement asked for the stamp."""
+    target = tmp_path / "run_store.db"
+    target.write_bytes(b"")
+    stamps = {"n": 0}
+    real_token = run_store.change_token
+
+    def counting_token(path=None):
+        stamps["n"] += 1
+        return real_token(path)
+
+    monkeypatch.setattr(run_store, "change_token", counting_token)
+
+    with run_store.one_store_stamp():
+        first = run_store._reader_change_token(target)
+        for _ in range(20):
+            assert run_store._reader_change_token(target) == first
+    assert stamps["n"] == 1
+
+    # Outside a pass each question reads the token itself, so a caller that
+    # needs the store as it stands now is not served a pass's reading.
+    run_store._reader_change_token(target)
+    assert stamps["n"] == 2
+
+    # A write this process makes inside the pass clears it for the reads after.
+    with run_store.one_store_stamp():
+        run_store._reader_change_token(target)
+        run_store._forget_reader_tokens(target)
+        run_store._reader_change_token(target)
+    assert stamps["n"] == 4
+
+
+def test_a_pass_reads_the_request_queue_once_across_its_sessions(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fleet's delivery summary asks for the queue once per session."""
+    home = tmp_path / "home"
+    directory = _queue_home(home)
+    monkeypatch.setenv("RECKON_HOME", str(home))
+
+    judged = {"n": 0}
+    real_record = promotion_requests._request_record
+
+    def counting_record(path):
+        judged["n"] += 1
+        return real_record(path)
+
+    monkeypatch.setattr(promotion_requests, "_request_record", counting_record)
+
+    listed = len(list(directory.glob("*.json")))
+    with promotion_requests.one_request_reading():
+        for _ in range(4):
+            assert promotion_requests._queued_request_records()
+    assert judged["n"] == listed
+
+    # Outside a pass every ask judges the directory again: the reading is the
+    # pass's, not a process-wide cache.
+    promotion_requests._queued_request_records()
+    assert judged["n"] == listed * 2
