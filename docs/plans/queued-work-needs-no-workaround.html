@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1226">
+<meta name="plan-version" content="1227">
 <meta name="plan-modified" content="2026-11-30">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -3763,6 +3763,9 @@
 <div class="r-comment" data-section="s44" data-id="c-run-r-20261130T034358534748-review-of-qwnw-s44-every-session-sees-a-dead-login-4b067ea08d4b" data-who="reckon-build" data-when="2026-11-30T03:53:18.058Z">
     <div class="r-comment-body"><p>none — this is a review run; the reviewed run r-20261123T052904128033-qwnw-s44-every-session-sees-a-dead-login is scored 18/18/20/19/17/15 with no blocking finding.</p></div>
 </div>
+<div class="r-comment" data-section="s44" data-id="c-run-r-20261123T052904128033-qwnw-s44-every-session-sees-a-dead-login" data-who="reckon-build" data-when="2026-11-30T03:43:29.184Z">
+    <div class="r-comment-body"><p>A lane recorded login-dead now draws one fleet-wide pane row naming the lane, when its login first failed, every run it killed and the sign-in command, a second tick draws none, and one restored row is drawn when the record clears; the scoped gate passed 69 tests at head with no failure id at head the base arm (67 passed) does not show.</p></div>
+</div>
 <div class="r-comment" data-section="s45" data-id="c-run-r-20261123T171936812019-review-of-qwnw-admission-tests-do-not-age-out-17d3e9adb47d" data-who="reckon-build" data-when="2026-11-23T17:38:46.997Z">
     <div class="r-comment-body"><p>Independent review of r-20261123T113005093668-qwnw-admission-tests-do-not-age-out at head 17d3e9adb47d6f470831bfa6f9afb42b21413c5d (base 1a01424ccd) stores a parsed record scoring goal_fidelity 18, evidence 18, scope_discipline 19, durability 14, fit 18, reuse 20, with one non-blocking finding and zero added failures.</p></div>
 </div>
@@ -3847,6 +3850,9 @@
 <div class="r-comment" data-section="s51" data-id="c-run-r-20261130T031843892015-review-of-qwnw-a-follower-reload-writes-no-monitor-line-e3fee5724a52" data-who="reckon-build" data-when="2026-11-30T03:37:21.212Z">
     <div class="r-comment-body"><p>Review of r-20261130T022810554394-qwnw-a-follower-reload-writes-no-monitor-line at head e3fee5724a (base d71ad66a): goal met — every follower reload decision now goes to &lt;crew home&gt;/logs/follower-reload/&lt;project&gt;.log through a replaceable note sink, and only the could-not-reload failure still reaches the stream (reckon/crew/follower_reload.py:45-83, 773-776); scores goal 18, evidence 9, scope 14, durability 16, fit 17, reuse 16; one blocking finding: the final commit e3fee5724a repairs tests/test_a_reload_tree_in_use_on_any_host_is_not_pruned.py and tests/test_reload_tree_housekeeping_stays_off_the_stream.py without any recorded arm over them (the only wider head run, logs/affected-head.log, predates the repair and shows both failing).</p></div>
 </div>
+<div class="r-comment" data-section="s52" data-id="c-run-r-20261130T032853225963-review-of-qwnw-a-waiting-host-announces-owed-work-965c0f916aa5" data-who="reckon-build" data-when="2026-11-30T03:51:07.458Z">
+    <div class="r-comment-body"><p>review of run r-20261130T014822967557-qwnw-a-waiting-host-announces-owed-work at head 965c0f916a: parsed record, all six dimensions scored, reuse 5 (three added definitions restate owned capabilities), added_failure_count 0; two non-blocking findings and one blocking finding (the stored-review source drops the review lifecycle filter the owner in obligations.py carries).</p></div>
+</div>
 <div class="r-comment" data-section="s53" data-id="c-run-r-20261130T022038353577-review-of-qwnw-a-live-hosts-obligations-stay-current-5e8962a194d5" data-who="reckon-build" data-when="2026-11-30T02:33:25.292Z">
     <div class="r-comment-body"><p>Independent review of r-20261130T014658857386-qwnw-a-live-hosts-obligations-stay-current at 5e8962a194d5: parsed six-dimension record scores goal_fidelity 18, evidence 18, scope_discipline 13, durability 18, fit 18, reuse 5 (total 90), with four non-blocking findings on reuse and undeclared scope; added_failure_count 0 from the reviewed run's own suite arms.</p></div>
 </div>
@@ -3894,9 +3900,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde" data-who="reckon-build" data-when="2026-11-15T06:53:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-reservation-or-lock-holds-only-while-its-holde.html</p></div>
-</div>
-<div class="r-comment" data-section="s52" data-id="c-run-r-20261130T032853225963-review-of-qwnw-a-waiting-host-announces-owed-work-965c0f916aa5" data-who="reckon-build" data-when="2026-11-30T03:51:07.458Z">
-    <div class="r-comment-body"><p>review of run r-20261130T014822967557-qwnw-a-waiting-host-announces-owed-work at head 965c0f916a: parsed record, all six dimensions scored, reuse 5 (three added definitions restate owned capabilities), added_failure_count 0; two non-blocking findings and one blocking finding (the stored-review source drops the review lifecycle filter the owner in obligations.py carries).</p></div>
 </div>
 </section>
 </main>
