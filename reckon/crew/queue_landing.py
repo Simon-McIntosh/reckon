@@ -620,12 +620,9 @@ def _is_environmental(guard: str) -> bool:
 #: file for a scoped command, the run armed no command at all, or it records no
 #: base revision to compare against. Re-measuring any of them spends a suite run
 #: and refuses the same way, so they are held until the head, command or primary
-#: they were judged at moves.
-_REPRODUCIBLE_MEASUREMENT_GUARDS = (
-    "the armed command measures the node's own test files, and the node names none",
-    "the run armed no suite command",
-    "the run records no base revision to compare against",
-)
+#: they were judged at moves. The reasons are the constants the measurement
+#: raises them from, so the text matched here cannot drift from the text raised.
+_REPRODUCIBLE_MEASUREMENT_GUARDS = landing_measure.REPRODUCIBLE_REFUSAL_REASONS
 
 
 def _is_reproducible_measurement_refusal(guard: str) -> bool:
@@ -1254,7 +1251,10 @@ def _measure_delivery(
             command="",
             suite={},
             population={},
-            unreadable="the run armed no suite command; configure one before landing",
+            unreadable=(
+                f"{landing_measure.REASON_ARMED_NO_SUITE_COMMAND}; "
+                "configure one before landing"
+            ),
             head=head,
             project=str(pointer.get("project") or ""),
         )
@@ -1268,7 +1268,7 @@ def _measure_delivery(
             command=command,
             suite={},
             population={},
-            unreadable="the run records no base revision to compare against",
+            unreadable=landing_measure.REASON_NO_BASE_REVISION,
             head=head,
             project=project,
         )
@@ -2924,6 +2924,19 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         if _landed_elsewhere(pointer, run_id):
             skipped.append({"run_id": run_id, "status": "landed-elsewhere"})
             continue
+        # A refusal the same head, armed command and primary reproduces is not
+        # measured again: the suite run would spend itself and refuse the same
+        # way. The hold is applied here, before grouping, so a held run that a
+        # sibling's delivery would make group-compatible is not measured on the
+        # grouped path either. The obligation was raised when it was first
+        # refused, so nothing is reported here.
+        if _reproducible_refusal_holds(
+            previous,
+            head=head,
+            command=str(pointer.get("suite_command") or "").strip(),
+            primary=conflict_primary,
+        ):
+            continue
         eligible.append(
             (
                 pointer,
@@ -2953,16 +2966,6 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         if run_id in grouped:
             continue
         command = str(pointer.get("suite_command") or "").strip()
-        # A refusal the same head, armed command and primary reproduces is not
-        # measured again: the suite run would spend itself and refuse the same
-        # way. The obligation was raised when it was first refused, so nothing
-        # is reported here. The gates above have already run, so a review that
-        # has since moved still raises its own refusal; only the measurement is
-        # held.
-        if _reproducible_refusal_holds(
-            previous, head=head, command=command, primary=primary
-        ):
-            continue
         measured = (
             _stored_measurement(run_id, head, command, primary, pointer)
             if primary

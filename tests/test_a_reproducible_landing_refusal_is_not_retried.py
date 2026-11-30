@@ -24,12 +24,13 @@ from pathlib import Path
 
 import pytest
 
-from reckon.crew import queue_landing, runs
+from reckon.crew import landing_measure, queue_landing, runs
 from reckon.crew import review as review_module
 
 PROJECT = "landing-fixture"
 SESSION = "owner"
 RUN = "r-refused-implementation"
+SIBLING = "r-sibling-implementation"
 
 SCOPED_COMMAND = "python -m pytest -q {node_test_files}"
 REASON = "measures the node's own test files"
@@ -86,8 +87,8 @@ def delivery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, objec
     return {"repo": repo, "base": base, "head": head}
 
 
-def _manifest(head: str) -> None:
-    manifest = runs.run_dir(RUN) / runs.DEFAULT_MANIFEST_NAME
+def _manifest(head: str, run: str = RUN) -> None:
+    manifest = runs.run_dir(run) / runs.DEFAULT_MANIFEST_NAME
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text(
         "node: implementation\nstatus: complete\ncommits:\n" + f"  - {head}\n",
@@ -95,12 +96,12 @@ def _manifest(head: str) -> None:
     )
 
 
-def _pointer(repo: Path, *, base: str) -> None:
-    manifest = runs.run_dir(RUN) / runs.DEFAULT_MANIFEST_NAME
+def _pointer(repo: Path, *, base: str, run: str = RUN) -> None:
+    manifest = runs.run_dir(run) / runs.DEFAULT_MANIFEST_NAME
     runs._write_json(
-        runs.pointer_path(RUN),
+        runs.pointer_path(run),
         {
-            "run_id": RUN,
+            "run_id": run,
             "project": PROJECT,
             "session": SESSION,
             "repo": str(repo),
@@ -120,7 +121,7 @@ def _pointer(repo: Path, *, base: str) -> None:
     )
 
 
-def _review(head: str, *, base: str) -> None:
+def _review(head: str, *, base: str, run: str = RUN) -> None:
     parsed = review_module.parse_review(
         "\n".join(
             f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
@@ -129,8 +130,8 @@ def _review(head: str, *, base: str) -> None:
     parsed.update(
         {
             "project": PROJECT,
-            "reviewed_run_id": RUN,
-            "review_run_id": "review-of-refused",
+            "reviewed_run_id": run,
+            "review_run_id": f"review-of-{run}",
             "reviewed_base_sha": base,
             "reviewed_head_sha": head,
         }
@@ -252,3 +253,100 @@ def test_a_timed_out_arm_is_measured_again_after_its_back_off(
 
     assert calls == [head], "a timed-out arm was not retried after its back-off"
     assert result["obligations"], result
+
+
+@pytest.mark.parametrize("reason", landing_measure.REPRODUCIBLE_REFUSAL_REASONS)
+def test_every_reproducible_refusal_kind_is_held(reason: str) -> None:
+    """Each refusal a delivery reproduces is held, matching the text it raises.
+
+    The classifier reads the same constants the measurement raises these
+    refusals from, so a wording change at a raise site cannot leave the hold
+    matching a phrase nothing produces any more.
+    """
+    guard = f"landing measure unreadable: {reason}"
+    assert queue_landing._is_reproducible_measurement_refusal(guard)
+    held = queue_landing._reproducible_refusal_holds(
+        {
+            "status": "refused",
+            "guard": guard,
+            "head": "a" * 40,
+            "command": "cmd",
+            "primary": "b" * 40,
+        },
+        head="a" * 40,
+        command="cmd",
+        primary="b" * 40,
+    )
+    assert held, reason
+
+
+def test_an_environmental_refusal_is_not_held() -> None:
+    """A refusal another attempt could read keeps its retry, not the hold."""
+    guard = (
+        "landing measure unreadable: the population of 40 files exceeded its 120s bound"
+    )
+    assert not queue_landing._is_reproducible_measurement_refusal(guard)
+    assert not queue_landing._reproducible_refusal_holds(
+        {
+            "status": "refused",
+            "guard": guard,
+            "head": "a" * 40,
+            "command": "cmd",
+            "primary": "b" * 40,
+        },
+        head="a" * 40,
+        command="cmd",
+        primary="b" * 40,
+    )
+
+
+def test_a_held_run_grouped_with_a_sibling_is_not_measured(
+    delivery: dict[str, object], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A reproducibly-refused run is held before grouping, not measured as a group.
+
+    A run a sibling's delivery makes group-compatible would otherwise be taken
+    by the grouper and measured on the grouped path, spending the suite run the
+    hold exists to save. The hold is applied before grouping, so the refused run
+    is never offered to the grouper.
+    """
+    repo = Path(delivery["repo"])
+    base = str(delivery["base"])
+    head = str(delivery["head"])
+    _manifest(head)
+    _pointer(repo, base=base)
+    _review(head, base=base)
+    monkeypatch.setattr(queue_landing, "_landing_code_stamp", lambda: "rule")
+
+    calls: list[str] = []
+    monkeypatch.setattr(queue_landing, "_measure_delivery", _measure_counter(calls))
+
+    # The first pass measures the run once and records its reproducible refusal.
+    queue_landing.land_once()
+    assert calls == [head]
+
+    # A sibling delivery in the same repo and project, at its own head, would
+    # group with the refused run once the refused run were eligible.
+    (repo / "marker.txt").write_text("sibling\n", encoding="utf-8")
+    _git(repo, "add", "marker.txt")
+    _git(repo, "commit", "-q", "-m", "feat: deliver a sibling revision")
+    sibling_head = _git(repo, "rev-parse", "HEAD")
+    _manifest(sibling_head, SIBLING)
+    _pointer(repo, base=base, run=SIBLING)
+    _review(sibling_head, base=base, run=SIBLING)
+
+    offered: list[list[str]] = []
+
+    def grouping(eligible):
+        offered.append([entry[1] for entry in eligible])
+        return [entry[1] for entry in eligible]
+
+    monkeypatch.setattr(queue_landing, "_queue_landing_groups", grouping)
+
+    result = queue_landing.land_once()
+
+    offered_ids = offered[-1] if offered else []
+    assert RUN not in offered_ids, "a reproducibly-refused run was offered to grouping"
+    requested = [str(entry) for entry in result.get("promotion_requested", [])]
+    assert RUN not in requested, requested
+    assert calls.count(head) == 1, "the held run was measured again"
