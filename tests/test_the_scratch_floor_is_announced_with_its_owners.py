@@ -244,14 +244,15 @@ def _station(
     tmp_path: Path,
     repository: Path,
     crew_home: Path,  # noqa: F811 - imported fixture
+    projects: Sequence[str] = (PROJECT,),
 ) -> station.Station:
-    """A station over the temporary crew home, driving one project's pass."""
+    """A station over the temporary crew home, driving each named project's pass."""
     store = station_store.StationStore(tmp_path / "runtime")
     store.heartbeat()
     return station.Station(
         store,
         home=crew_home / "crew",
-        projects=lambda: {PROJECT: repository / "docs"},
+        projects=lambda: dict.fromkeys(projects, repository / "docs"),
         duties=SimpleNamespace(
             committing=contextlib.nullcontext, request=lambda *a, **k: None
         ),
@@ -335,52 +336,88 @@ def _clock() -> float:
     return MOMENT.timestamp()
 
 
-def test_one_fleet_row_reaches_every_pane_once(tmp_path: Path) -> None:
-    """Two followers serving one pane draw the broadcast row once.
+PANE_SESSION = "pane-session"
+PANE_PROJECTS = (PROJECT, "proj-two", "proj-three")
 
-    The row carries no session, so it reaches every pane; the pane's shared
-    claim is what stops two followers of the same pane drawing it twice. This
-    is the delivery the station's own row path takes, not the producer stream.
+
+def _pane_rows(
+    node: station.Station,
+    *,
+    state: str,
+) -> list[Mapping[str, object]]:
+    """What a pane following three projects prints for one state.
+
+    One follower serves each project — the shape a session host arms — and all
+    three write one pane, so this is the pane's output and not one follower's
+    opinion of it.
     """
-    store = station_store.StationStore(tmp_path / "runtime")
-    store.heartbeat()
-    payload = {
-        "project": PROJECT,
-        "event": "transition",
-        "run_id": None,
-        "node": scratch_headroom_watch.SCRATCH_NODE,
-        "session": "",
-        "from_state": None,
-        "to_state": scratch_headroom_watch.SCRATCH_FLOOR_CROSSED,
-        "observed_at": MOMENT.isoformat(),
-        "lift_id": f"{scratch_headroom_watch.SCRATCH_FLOOR_CROSSED}:{2 * FLOOR_BYTES}",
-        "detail": f"scratch floor: {FREE_BYTES} bytes free, below twice the floor",
-    }
-    store.write_event(
-        audience="session-a",
-        at=MOMENT,
-        project=PROJECT,
-        run="",
-        kind="transition",
-        from_state="",
-        to_state=scratch_headroom_watch.SCRATCH_FLOOR_CROSSED,
-        payload=payload,
-    )
-
     drawn: list[Mapping[str, object]] = []
-    for _ in range(2):
+    for project in PANE_PROJECTS:
         pane = StationSubscriber(
-            station_store.StationStore(tmp_path / "runtime"),
-            PROJECT,
-            session="session-a",
-            clock=_clock,
+            node.store, project, session=PANE_SESSION, clock=_clock
         )
-        drawn.extend(
-            row
-            for row in pane.poll()
-            if row.get("to_state") == scratch_headroom_watch.SCRATCH_FLOOR_CROSSED
-        )
-    store.close()
+        drawn.extend(row for row in pane.poll() if row.get("to_state") == state)
+    return drawn
 
-    assert len(drawn) == 1, f"one broadcast row drew {len(drawn)} times"
-    assert drawn[0]["lift_id"] == payload["lift_id"]
+
+def test_a_pane_following_three_projects_draws_one_crossing_and_one_recovery(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    repo: Path,  # noqa: F811 - imported fixture, requested by name
+    crew_home: Path,  # noqa: F811 - imported fixture, requested by name
+) -> None:
+    """The fleet-wide crossing and its recovery each print once on the pane.
+
+    Every project's station reads the one scratch filesystem, so one crossing
+    reaches a pane following three projects three times. The pane draws it once:
+    the subscribers of one pane share one claim. The station's own published
+    rows are the positive control — the crossing was offered three times, and
+    the printed count is the claim's answer rather than a quiet tick. The
+    recovery is the same row path, so it is counted where the pane prints it
+    rather than where the station returns it.
+    """
+    _build_scratch_root(tmp_path, monkeypatch)
+    _write_run_scratch_pointers(crew_home)
+
+    node = _station(tmp_path, repo, crew_home, projects=PANE_PROJECTS)
+    try:
+        published = node.tick(now=MOMENT)
+        offered = [
+            row
+            for row in published
+            if row.get("to_state") == scratch_headroom_watch.SCRATCH_FLOOR_CROSSED
+        ]
+        crossed = _pane_rows(node, state=scratch_headroom_watch.SCRATCH_FLOOR_CROSSED)
+    finally:
+        _close(node)
+
+    assert len(offered) == len(PANE_PROJECTS), (
+        f"the crossing reached the pane {len(offered)} times, not once per project"
+    )
+    assert len(crossed) == 1, f"one crossing drew {len(crossed)} rows on the pane"
+    detail = str(crossed[0]["detail"])
+    assert str(FREE_BYTES) in detail, detail
+    assert "landing-base-abc" in detail, detail
+    assert f"session {SESSION_B}" in detail, detail
+
+    # The recovery: one row printed, through the same pane's row path.
+    _free_bytes(monkeypatch, ABOVE_FLOOR_BAVAIL)
+    node = _station(tmp_path, repo, crew_home, projects=PANE_PROJECTS)
+    try:
+        published = node.tick(now=MOMENT + timedelta(seconds=10))
+        offered = [
+            row
+            for row in published
+            if row.get("to_state") == scratch_headroom_watch.SCRATCH_FLOOR_RECOVERED
+        ]
+        recovered = _pane_rows(
+            node, state=scratch_headroom_watch.SCRATCH_FLOOR_RECOVERED
+        )
+    finally:
+        _close(node)
+
+    assert len(offered) == len(PANE_PROJECTS), (
+        f"the recovery reached the pane {len(offered)} times, not once per project"
+    )
+    assert len(recovered) == 1, f"one recovery drew {len(recovered)} rows on the pane"
+    assert "recovered" in str(recovered[0]["detail"]), recovered[0]

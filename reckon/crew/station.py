@@ -1322,6 +1322,7 @@ class Station:
             side = scratch_headroom_watch.sweep(
                 project,
                 seen=seen,
+                now=moment,
                 append=lambda _path, new: rows.extend(dict(row) for row in new),
             )
         except Exception as error:  # noqa: BLE001 - one bad read costs one row
