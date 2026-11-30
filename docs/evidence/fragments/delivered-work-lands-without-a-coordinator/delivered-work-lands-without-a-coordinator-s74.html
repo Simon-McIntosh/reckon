@@ -29,15 +29,18 @@
     checkout's environment. The population is the 167 test files that import
     <code>reckon.crew.recovery_classification</code> and
     <code>reckon.crew.promotion_requests</code>. The base arm at
-    <code>4e9b9bc178</code> reports
-    <code>19 failed, 1314 passed, 10 errors in 348.63s</code>; the head
-    arm at <code>7d73d9d428</code> reports
-    <code>19 failed, 1314 passed, 10 errors in 270.64s</code>, each carrying its
-    revision, its literal command and a closing <code>EXIT=</code> line. The
-    failing and erroring identifiers are the same 29 in both arms, so the head
-    adds no failure; both arms ran the same population on the same partition.
-    The node's own gate (<code>tests/test_a_promotion_obligation_advises_a_runnable_command.py</code>)
-    passes 6 of 6 at the head with <code>EXIT=0</code>.
+    <code>4e9b9bc17825926131baedab4faca791adbc0e20</code> reports
+    <code>19 failed, 1314 passed, 22 warnings, 10 errors in 348.63s (0:05:48)</code>;
+    the head arm at <code>7d73d9d428e30a77ed79915e34b3c162003e0f76</code>
+    reports
+    <code>19 failed, 1314 passed, 22 warnings, 10 errors in 270.64s (0:04:30)</code>,
+    each carrying its revision, its literal command and a closing
+    <code>EXIT=</code> line. The failing and erroring identifiers are the same
+    29 in both arms, so the head adds no failure; both arms ran the same
+    population on the same partition. The node's own gate
+    (<code>tests/test_a_promotion_obligation_advises_a_runnable_command.py</code>)
+    ran at <code>e2c966c02df212a620581719a9cf2672eca6b24f</code> and reports
+    <code>6 passed in 18.79s</code> with <code>EXIT=0</code>.
   </p>
   <p>
     The four cases the plan requires are in
