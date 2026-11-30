@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1296">
+<meta name="plan-version" content="1297">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4105,6 +4105,9 @@
 <div class="r-comment" data-section="s54" data-id="c-partial-r-20261130T041951475892-qwnw-a-station-refresh-finishes-in-its-bound-on-main" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-11-30T12:40:00+00:00">
     <div class="r-comment-body"><p>Run r-20261130T041951475892-qwnw-a-station-refresh-finishes-in-its-bound-on-main landed (39c2858017) three cost reductions: one run-store stamp and one promotion-request reading per pass, and a per-project reading opened on its own thread. It did not meet the endpoint. It timed the stage over a node-local copy of the crew home, where the base already ran about 5 s, so the negative control never reproduced the stall. On the live station, on code including this landing, a tick still ran 19 minutes at 11:26 local, 82% of it in the classify stage. The likely cause is per-run filesystem calls against the GPFS home (an exists() on the config home per run per call), which a node-local copy does not exhibit; the follow-up node must confirm or refute that. The section stays implementable.</p></div>
 </div>
+<div class="r-comment" data-section="s54" data-id="c-partial-r-20261130T123639724355-qwnw-a-station-refresh-on-the-live-home" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T00:20:00+00:00">
+    <div class="r-comment-body"><p>Run r-20261130T123639724355-qwnw-a-station-refresh-on-the-live-home landed as effe6a12df: one config-home reading per station pass and one supersede index per review store, removing the all-pairs review comparison that held the producer's obligations sweep. Its base measurement reproduced the stall on the live home (no completed read-only tick in 1,800 s; the live station published 60-157 s per-project refreshes). The full suite adds no failure against main. The 60 s bound is read from the live station after this deploys, and the review found the promotion-request queue at 62% of the tick stage, untouched by this change, so the section stays implementable.</p></div>
+</div>
 <div class="r-comment" data-section="s55" data-id="c-run-r-20261130T045052840460-review-of-qwnw-a-launch-stall-is-timed-from-its-attempt-1aa62d4d8b66" data-who="reckon-build" data-when="2026-11-30T05:16:08.039Z">
     <div class="r-comment-body"><p>review of r-20261130T041218911573-qwnw-a-launch-stall-is-timed-from-its-attempt at 1aa62d4d from base e8624be9: 88/120 across six dimensions (18/18/18/16/13/5), four non-blocking findings, added_failure_count 0 from the reviewed run's baseline_suite and after_suite gate logs (0 failures each).</p></div>
 </div>
@@ -4128,6 +4131,9 @@
 </div>
 <div class="r-comment" data-section="s57" data-id="c-run-r-20261130T192914673809-review-of-queued-work-needs-no-workaround-s57-d6320953ce13" data-who="reckon-build" data-when="2026-11-30T23:13:14.453Z">
     <div class="r-comment-body"><p>Reviewed r-20261130T131219985304-queued-work-needs-no-workaround-s57 at d6320953ce13 (base 660d81ef85); the repair at b4d971c438 makes §57's plan-review clause fire on the live follower by reading the count from the plan-review store, scoring goal_fidelity 17 / evidence 17 / scope_discipline 20 / durability 16 / fit 18 / reuse 19, 0 added failures, and two non-blocking findings (station path unenriched; halted plan review held silent).</p></div>
+</div>
+<div class="r-comment" data-section="s58" data-id="c-run-r-20261130T164621587176-review-of-queued-work-needs-no-workaround-s58-a6432d5bb53b" data-who="reckon-build" data-when="2026-11-30T23:14:10.049Z">
+    <div class="r-comment-body"><p>review of r-20261130T142541717944-queued-work-needs-no-workaround-s58 at head a6432d5bb53b; 6 dimensions scored, added_failure_count 0, one non-blocking finding, no blocking finding</p></div>
 </div>
 <div class="r-comment" data-section="s59" data-id="c-run-r-20261130T154006251959-review-of-queued-work-needs-no-workaround-s59-f6fa4ff194b2" data-who="reckon-build" data-when="2026-11-30T16:35:38.422Z">
     <div class="r-comment-body"><p>Reviewed r-20261130T131233157392-queued-work-needs-no-workaround-s59 at f6fa4ff194b23d6662518f935f042df6c56f43a5 (base 660d81ef852fed73af8ca7ce0f1d99427eecf760): scores goal_fidelity 13, evidence 15, scope_discipline 12, durability 12, fit 17, reuse 18; four findings, one blocking (the discard filter is absent from the snapshot path the stop hook reads), three non-blocking.</p></div>
@@ -4224,9 +4230,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde" data-who="reckon-build" data-when="2026-11-15T06:53:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-reservation-or-lock-holds-only-while-its-holde.html</p></div>
-</div>
-<div class="r-comment" data-section="s58" data-id="c-run-r-20261130T164621587176-review-of-queued-work-needs-no-workaround-s58-a6432d5bb53b" data-who="reckon-build" data-when="2026-11-30T23:14:10.049Z">
-    <div class="r-comment-body"><p>review of r-20261130T142541717944-queued-work-needs-no-workaround-s58 at head a6432d5bb53b; 6 dimensions scored, added_failure_count 0, one non-blocking finding, no blocking finding</p></div>
 </div>
 </section>
 </main>
