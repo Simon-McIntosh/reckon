@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import threading
 import time
 from collections import Counter
@@ -1691,7 +1692,14 @@ def failure_obligations(
                     "age_seconds": int(age),
                     "checked_at": checked_at,
                     "reason": f"{request.get('waiting_reason') or 'promotion is waiting'}; last checked {checked_at}",
-                    "next_command": f"reckon crew complete --run {request['run_id']} --gate {((request.get('options') or {}).get('gate') or 'not-run')}",
+                    "next_command": _replay_command(
+                        request,
+                        default_gate="not-run",
+                        outcome=str(
+                            request.get("waiting_reason")
+                            or "the promotion is still waiting"
+                        ),
+                    ),
                 }
             )
             continue
@@ -1713,7 +1721,36 @@ def failure_obligations(
                 "reason": STORE_LOCKED_OBLIGATION
                 if retry_owed
                 else str(request.get("error") or "promotion refused"),
-                "next_command": f"reckon crew complete --run {request['run_id']} --gate {((request.get('options') or {}).get('gate') or 'passed')}",
+                "next_command": _replay_command(
+                    request,
+                    default_gate="passed",
+                    outcome=str(request.get("error") or "promotion refused"),
+                ),
             }
         )
     return items
+
+
+def _replay_command(
+    request: Mapping[str, Any], *, default_gate: str, outcome: str
+) -> str:
+    """The ``complete`` invocation a persisted promotion request is replayed by.
+
+    A non-passing gate is refused without a summary, so the replayed command
+    carries the request's own recorded reason as its outcome; without it the
+    coordinator's replay is refused for a missing option before the promotion
+    ever runs. A failing gate also needs its classification, which the request
+    recorded when the run was first promoted.
+    """
+    options = request.get("options") or {}
+    gate = str(options.get("gate") or default_gate)
+    command = (
+        f"reckon crew complete --run {shlex.quote(str(request['run_id']))} "
+        f"--gate {gate}"
+    )
+    classification = str(options.get("failure_classification") or "").strip()
+    if gate == "failed" and classification:
+        command += f" --failure-classification {shlex.quote(classification)}"
+    if gate != "passed":
+        command += f" --outcome {shlex.quote(outcome.strip() or 'promotion refused')}"
+    return command

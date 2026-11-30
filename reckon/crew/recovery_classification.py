@@ -4099,7 +4099,27 @@ def _promotion_command(
     action = f"reckon crew complete --run {shlex.quote(run_id)} --gate {verdict} --wait"
     for commit in commits:
         action += f" --commit {shlex.quote(commit)}"
+    if verdict != "passed":
+        # A non-passing gate is refused without a summary, so the offer states
+        # the run's own outcome: a command that names the gate and no outcome
+        # is refused as printed and sends the coordinator to a second prompt.
+        action += f" --outcome {shlex.quote(_nonpassing_outcome(manifest))}"
     return action
+
+
+def _nonpassing_outcome(manifest: Mapping[str, Any]) -> str:
+    """The summary an advised non-passing promotion carries, never empty.
+
+    The run's landing line is what it says it produced; a manifest without one
+    (or with only a checkpoint) falls back to a statement of the gate the
+    command asserts, because the verb refuses an empty summary and the offer
+    must be runnable as printed.
+    """
+    stated = str(manifest.get("landing") or manifest.get("checkpoint") or "").strip()
+    return stated or (
+        "The run's gate is recorded as not passed; its commits are promoted on "
+        "the run's recorded evidence."
+    )
 
 
 def completion_offer(record: Mapping[str, Any], *, repair: bool = False) -> bool:
