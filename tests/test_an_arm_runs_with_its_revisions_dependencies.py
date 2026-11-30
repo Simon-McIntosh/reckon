@@ -24,6 +24,7 @@ fails by whether that environment can supply the package its test imports.
 
 from __future__ import annotations
 
+import shlex
 import subprocess
 import tomllib
 from pathlib import Path
@@ -313,3 +314,71 @@ def test_the_synced_environment_is_not_left_in_the_primary_checkout(
     after = set(primary.rglob("*"))
 
     assert after == before
+
+
+class SchedulerRecorder:
+    """A stand-in for the batch scheduler a partitioned arm is submitted to."""
+
+    def __init__(self, base: str, head: str) -> None:
+        self.base = base
+        self.head = head
+        self.scripts: list[str] = []
+
+    def __call__(self, argv, **options):
+        script = argv[argv.index("--wrap") + 1]
+        self.scripts.append(script)
+        tokens = shlex.split(script)
+        log = Path(tokens[-2])
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text("1 passed\nEXIT=0\n", encoding="utf-8")
+        return subprocess.CompletedProcess(list(argv), 0, "1 passed\n", "")
+
+    def script_for(self, revision: str) -> str:
+        matches = [item for item in self.scripts if f"archive {revision} " in item]
+        assert matches, f"no arm was submitted for {revision}"
+        return matches[0]
+
+
+def _measure_partitioned(delivery: dict, tmp_path: Path):
+    repo = delivery["repo"]
+    recorder = SchedulerRecorder(delivery["base"], delivery["head"])
+    measured = landing_measure.measure_run(
+        command="PYTHONPATH=. .venv/bin/python -m pytest -q tests/test_subject.py",
+        tree=tmp_path / "head-arm",
+        base_sha=delivery["base"],
+        head_sha=delivery["head"],
+        base_tree=tmp_path / "base-arm",
+        logs_dir=tmp_path / "logs",
+        test_files=[TEST_FILE],
+        project="fixture",
+        changed=[],
+        config={"landing": {"measure_partition": "all_debug"}},
+        repo=repo,
+        run=recorder,
+        timeout=60,
+    )
+    return measured, recorder
+
+
+def test_a_partitioned_head_arm_syncs_its_own_environment(adding_delivery, tmp_path):
+    """The head arm's job builds the environment its revision declares."""
+    measured, recorder = _measure_partitioned(adding_delivery, tmp_path)
+
+    assert measured.unreadable == ""
+    head_script = recorder.script_for(adding_delivery["head"])
+    assert "# environment: synced" in head_script
+    assert "uv sync" in head_script
+    base_script = recorder.script_for(adding_delivery["base"])
+    assert "# environment: primary" in base_script
+    assert "uv sync" not in base_script
+
+
+def test_a_partitioned_measurement_with_unchanged_pins_builds_nothing(
+    unchanged_pins, tmp_path
+):
+    """No arm of an unchanged-pin measurement syncs an environment."""
+    _, recorder = _measure_partitioned(unchanged_pins, tmp_path)
+
+    assert recorder.scripts
+    assert all("uv sync" not in script for script in recorder.scripts)
+    assert all("# environment: primary" in script for script in recorder.scripts)
