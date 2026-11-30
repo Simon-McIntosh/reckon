@@ -1,0 +1,34 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": "reckon/crew/admission/service.py:546 constructs PromotionService, reckon/crew/promotion_requests.py:1008 binds _execute as its executor, reckon/crew/promotion_requests.py:879 calls _recorded_promotion from within _execute",
+  "completed_at": "",
+  "dimension_dispositions": {},
+  "dispatched_at": "2026-11-30T10:41:46Z",
+  "findings": [],
+  "item_verdicts": {
+    "diff": "read commit by commit from faebf733 to 7466cae0; the two commits gained since the prior review at c1ade7228 are 16f624817c (promotion_requests.py + test, +92/-16) and 7466cae06d (evidence fragment, +45), and 16f624817c replaces the row-only lookup with run_store.promoted_revision",
+    "done_when": "the done_when names tests/test_a_replayed_acceptance_reports_the_promotion.py; all five cases pass at the head (suite-head.log, 5 passed, EXIT=0) and the same test file against the base module fails four (suite-base.log, 4 failed, EXIT=1), each log naming its revision, literal command and a closing EXIT= line",
+    "goal": "the node goal is that a replayed acceptance or review promotion for an already-promoted run settles as already promoted naming the promotion; reckon/crew/promotion_requests.py:851 reads run_store.promoted_revision and :857 returns already_promoted True naming the landing revision even when the row is gone",
+    "manifest": "read; status complete, six commits, the gate command, both focused arms (baseline_suite 4 failed / after_suite 0 failed), the importer population at the repair head and the negative-control log are recorded",
+    "write_paths": "the declared write paths name only the evidence fragment and a figures directory; the gained commits touch reckon/crew/promotion_requests.py and the test file, which the section's deliverable itself implies, plus the evidence fragment inside the declared paths"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a replayed acceptance or review promotion of an already-promoted run settles as already promoted naming the promotion; reckon/crew/promotion_requests.py:851 reads run_store.promoted_revision and :857 returns already_promoted True naming the landing revision even when the row is gone.\nVERDICT done_when: the done_when names tests/test_a_replayed_acceptance_reports_the_promotion.py; all five cases pass at head (suite-head.log, 5 passed, EXIT=0), the same test file against the base module fails four (suite-base.log, 4 failed, EXIT=1), and both logs carry revision, literal command and a closing EXIT=.\nVERDICT write_paths: the declared write paths name the evidence fragment and a figures directory; the gained commits edit reckon/crew/promotion_requests.py and the test file, which the section's deliverable implies, plus the evidence fragment which is inside the declared paths.\nVERDICT manifest: read; status complete, six commits, the gate command, both focused suite logs, the importer population at the repair head and the negative-control log are recorded.\nVERDICT diff: read commit by commit from faebf733 to 7466cae0; the two commits gained since c1ade7228 are 16f624817c and 7466cae06d, the first replacing the row-only revision lookup with run_store.promoted_revision and adding the landing-index test case, the second recording the arms in the evidence fragment.\nCALL_SITES: reckon/crew/admission/service.py:546, reckon/crew/promotion_requests.py:1008, reckon/crew/promotion_requests.py:879\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/promotion_requests.py:851 reads landed = run_store.promoted_revision(project, run_id) and :857 returns already_promoted True even when row is None, so a pointerless replay of a fully-retired run settles as promoted.\nSCORE evidence: 19\nJUSTIFICATION evidence: suite-head.log records 5 passed and the importer population gate-head-repair.log records 3 failed against the base arm's 6 (gate-base.log) sharing the three ids, so the manifest's added_failure_count of 0 is derived from the run's own arms.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: 16f624817c edits reckon/crew/promotion_requests.py and tests/test_a_replayed_acceptance_reports_the_promotion.py, outside the declared write paths but implied by the section's deliverable, and 7466cae06d stays in the declared evidence fragment.\nSCORE durability: 19\nJUSTIFICATION durability: negative-control-repair.log shows test_a_replayed_acceptance_reads_a_landing_whose_row_is_gone failing (1 failed, 4 passed, EXIT=1) when 16f624817c is reverted, so the assertion reddens on the regression it guards.\nSCORE fit: 18\nJUSTIFICATION fit: _recorded_promotion at reckon/crew/promotion_requests.py:792 keeps the module's local-import and docstring idiom and names by mechanism, and the fix reuses the store owner rather than adding a parallel lookup.\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/promotion_requests.py:851 now calls reckon/run_store.py:1176 promoted_revision(), the owner of the landing lookup the prior review found duplicated, so the addition extends rather than forks it.\n",
+  "review_run_id": "r-20261130T104103993457-review-of-delivered-work-lands-without-a-coordinator-s80-7466cae06dee",
+  "reviewed_base_sha": "faebf7338597ec295e2db7963d1387bc882371e7",
+  "reviewed_head_sha": "7466cae06dee59bbe2e5dbe32a4ef7450e170e56",
+  "reviewed_run_id": "r-20261130T091444695569-delivered-work-lands-without-a-coordinator-s80",
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T10:52:15.330684+00:00",
+  "total": 112
+}

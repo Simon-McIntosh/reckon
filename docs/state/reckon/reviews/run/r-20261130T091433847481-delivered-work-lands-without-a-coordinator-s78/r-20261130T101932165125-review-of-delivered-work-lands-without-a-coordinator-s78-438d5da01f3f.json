@@ -1,0 +1,69 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1412 landing_measure.measure_run",
+    "reckon/crew/landing_measure.py:3641 _link_environment call inside base_checkout"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T10:19:57Z",
+  "findings": [
+    {
+      "file": "gates.sh",
+      "line": 9,
+      "severity": "non-blocking",
+      "summary": "The base arm's command excludes the node's own importer test (BASE_LIST = grep -v test_an_arm_runs_with_its_revisions_dependencies.py) while the head arm includes it (HEAD_LIST = cat importers.txt), so the base arm ran 58 files and the head arm 59. The done_when's 'tests that import the changed modules add no failure against a base arm' is therefore not evidenced for the eight new cases inside the arm pair; the only base-revision reading of that file is the separate negative-control.log, which shows it failing at base as expected for new behaviour rather than as an added failure."
+    },
+    {
+      "file": "gates.sh",
+      "line": 35,
+      "severity": "non-blocking",
+      "summary": "Both arms (485 and 493 tests, ~340 s of CPU each) ran in place in a local mktemp tree under the fleet allocation (partition sun, job 1319168) rather than on all_debug as the done_when requires; gates.sh issues no sbatch/srun and neither arm log carries a scheduler line, so the 'base arm run on all_debug' condition is unread rather than met, and a whole-suite run on the fleet node contends with every coordinator on it."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 1370,
+      "severity": "non-blocking",
+      "summary": "prepare_measured_tree unlinks the measured tree's .venv symlink before calling sync_environment, so a failing uv sync (bad lock, no network, a full node) raises with the link already gone and no _ArmEnvironment returned; the release callback that restores the link is only registered on success, so the worktree the measurement was reading is left with no .venv and resolves nothing."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 3641,
+      "severity": "non-blocking",
+      "summary": "_link_environment is called outside base_checkout's try/finally and now calls sync_environment, which can raise BaseCheckoutError; before this change the function could not raise, so a sync failure here skips the finally that releases the base worktree and removes its scratch, leaking both from a measurement that never started."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T101932165125-review-of-delivered-work-lands-without-a-coordinator-s78-438d5da01f3f",
+  "reviewed_base_sha": "faebf7338597ec295e2db7963d1387bc882371e7",
+  "reviewed_checks": {
+    "call_sites": "answered",
+    "diff": "answered",
+    "done_when": "answered",
+    "goal": "answered",
+    "manifest": "answered",
+    "write_paths": "answered"
+  },
+  "reviewed_head_sha": "438d5da01f3ff93b064ffdd6d49473885244d09a",
+  "reviewed_run_id": "r-20261130T091433847481-delivered-work-lands-without-a-coordinator-s78",
+  "rubric": "landed",
+  "scores": {
+    "durability": 16,
+    "evidence": 13,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T10:37:20.646262+00:00",
+  "total": 102,
+  "verdicts": {
+    "diff": "Read commit by commit from faebf73385 to 438d5da01f: six commits, 391 lines added to landing_measure.py, a 384-line test file, and a 29-line evidence fragment; eceedddd40 and 842e721221 carry the source and tests, the last two commits are evidence-document only.",
+    "done_when": "The done_when names tests/test_an_arm_runs_with_its_revisions_dependencies.py covering five cases; the file adds eight cases covering all five plus the primary-untouched and two partitioned cases, and I re-ran it at the reviewed head (8 passed in 1.93s).",
+    "goal": "The node goal is 'an arm runs in an environment holding its revision's dependencies'; reckon/crew/landing_measure.py:1342 prepare_measured_tree and :1274 _link_environment now choose between the primary environment and a revision-synced one, and :2458 _measure_run threads the choice into every arm.",
+    "manifest": "Read; it states 8 passed for the node's test file, base arm 9 failed/485 passed, head arm 9 failed/493 passed with the same nine ids, and a negative control of 4 failed/4 passed, and it names both arm logs.",
+    "write_paths": "The manifest declares landing_measure.py, the test file and the evidence fragment; the diff touches exactly those three, and the source and test paths are outside the two evidence-only paths my brief listed but are the expected scope of a source node."
+  }
+}

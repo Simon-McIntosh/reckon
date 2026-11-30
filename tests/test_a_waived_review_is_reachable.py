@@ -30,6 +30,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
+from reckon.capability import assess_execution_fit
 from reckon.cli import main as cli_main
 from reckon.crew import recovery_review_subject as subject_module
 from reckon.crew import review as review_module
@@ -332,6 +333,33 @@ def test_a_waived_run_s_brief_names_the_waived_form(
     assert WAIVED_HEADING not in plain
     assert "added_failure_waiver" not in plain
     assert '"waived"' not in plain
+
+
+def test_a_waived_run_s_review_dispatch_is_not_refused_as_execution(
+    repository: Path, tmp_path: Path
+) -> None:
+    """The review a waived run owes can be dispatched to a read-only role.
+
+    Dispatch refuses a done-when that names an execution measure when the role
+    cannot execute. The waived form is added to the condition only for a waived
+    run, so if it named a test runner every waived run's review would be refused
+    at dispatch and its landing would wait on a review that never starts.
+    """
+    waived_run = "r-20261118T000500000000-node-a"
+    _write_run(repository, tmp_path, waived_run)
+    recorded = _complete(waived_run, repository, "--waive-suite-delta", WAIVER_REASON)
+    assert recorded.exit_code == 1, recorded.output
+    waived = json.loads(pointer_path(waived_run).read_text())
+
+    done_when = subject_module._review_dispatch_fields(waived, write=False)["done_when"]
+    # The condition still states the waived form, so the fit below is judged on
+    # the text a waived run's review is actually dispatched with.
+    assert '"waived"' in done_when
+    assert "added_failure_waiver" in done_when
+
+    fit = assess_execution_fit(done_when, role="review", execution_capable=False)
+    assert fit.matched_measure is None, fit.as_dict()
+    assert fit.allowed
 
 
 def test_a_waived_count_is_accepted_from_a_clean_promoted_row(

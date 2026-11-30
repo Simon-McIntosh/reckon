@@ -789,6 +789,60 @@ def _carried_delivery_settlement(
     }
 
 
+def _recorded_promotion(request: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The promotion the run store holds for a run whose pointer has gone.
+
+    Promotion removes the run's live pointer after recording the run's row in
+    the run store, which keeps the row hot and moves it into the store's
+    archive when a retention pass retires it. The committed ledger file rows
+    were once written to is no longer where a promotion is kept, so a replay
+    that finds no pointer reads the store first, archived rows included, and
+    falls back to the legacy file for a project that still keeps one.
+
+    The revision itself is read through the store's landing index, which is
+    kept apart from the row because retention can remove every copy of the row
+    and still hold the landing. A run whose row is gone therefore settles as
+    promoted naming the landing revision, with the row supplying the fuller
+    record where one survives. A promotion that neither a landing nor a row
+    records is not a promotion, and answers None so the caller reports the run
+    as unknown rather than as promoted.
+    """
+    from reckon import ledger, run_store
+    from reckon.crew import merge
+
+    run_id = str(request["run_id"])
+    project = str(request["project"])
+    rows = run_store.stored_run_rows(project, run_ids=[run_id]) or ()
+    row: Mapping[str, Any] | None = None
+    for stored in rows:
+        if isinstance(stored, Mapping) and str(stored.get("run_id") or "") == run_id:
+            row = stored
+            break
+    if row is None:
+        path = ledger.run_path(project, run_id, merge.project_repository(project))
+        row = _read(path) or None
+        if row is not None and row.get("run_id") != run_id:
+            raise CrewError(f"ledger row names a different run: {path}") from None
+    landed = run_store.promoted_revision(project, run_id) or ""
+    if row is None:
+        if not landed:
+            return None
+        # Every copy of the row is gone; the landing index is the whole record.
+        row = {"run_id": run_id, "project": project, "promoted_revision": landed}
+    promoted_revision = str(row.get("promoted_revision") or "").strip() or landed
+    if not promoted_revision and not str(row.get("promoted_by") or "").strip():
+        return None
+    return {
+        "run_id": run_id,
+        "project": project,
+        "promoted": True,
+        "already_promoted": True,
+        "promoted_revision": promoted_revision,
+        "record": dict(row),
+        "ledger": {"path": str(run_store.store_path())},
+    }
+
+
 def _execute(request: Mapping[str, Any]) -> dict[str, Any] | None:
     run_id = str(request["run_id"])
     options = request.get("options") or {}
@@ -818,26 +872,16 @@ def _execute(request: Mapping[str, Any]) -> dict[str, Any] | None:
     except CrewError:
         if runs.pointer_path(run_id).exists():
             raise
-        from reckon import ledger
-        from reckon.crew import merge
-
-        project = str(request["project"])
-        path = ledger.run_path(project, run_id, merge.project_repository(project))
-        row = _read(path)
-        if not row:
-            raise
-        if row.get("run_id") != run_id:
-            raise CrewError(f"ledger row names a different run: {path}") from None
-        # Promotion removes its pointer after persisting this row. A service
-        # receipt can be interrupted afterwards, so recover from that row
-        # without repeating the completed review operation.
-        return {
-            "run_id": run_id,
-            "promoted": True,
-            "already_promoted": True,
-            "record": row,
-            "ledger": {"path": str(path)},
-        }
+        # Promotion removes its pointer after recording the run, and a service
+        # receipt can be interrupted afterwards. Recover from that record
+        # without repeating the completed review operation; a run with no
+        # recorded promotion is still refused, naming the run.
+        recorded = _recorded_promotion(request)
+        if recorded is not None:
+            return recorded
+        raise CrewError(
+            f"no live run {run_id!r} and no recorded promotion for it"
+        ) from None
     operation = (
         acceptance.accept_clean_review
         if request["kind"] == "acceptance"

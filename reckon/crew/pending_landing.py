@@ -470,6 +470,42 @@ def write_pending(
         return
 
 
+def carry_the_recorded_gate(run_id: str, gate_check: Mapping[str, Any]) -> bool:
+    """Put the run's own passing gate on its pending landing record.
+
+    The record is written before the promotion runs, so it cannot carry the gate
+    the promotion resolves from the run's manifest. Without that gate the pass
+    that finishes an interrupted landing merges the head with no merged-head
+    check at all: it installs one only where the record names a gate. Writing
+    the resolved gate here, before this call's own merge, makes the pass that
+    finishes the landing check exactly what this call would have checked.
+
+    Returns whether the record now names the gate. A record that is absent, or
+    whose promotion resolved no passing gate, changes nothing.
+    """
+    check = dict(gate_check) if isinstance(gate_check, Mapping) else {}
+    if not str(check.get("command") or "").strip():
+        return False
+    if check.get("exit_status") != 0:
+        return False
+    path = _record_path(run_id)
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(record, dict):
+        return False
+    pointer = record.get("pointer")
+    pointer = dict(pointer) if isinstance(pointer, Mapping) else {}
+    pointer["automatic_landing_gate"] = check
+    record["pointer"] = pointer
+    try:
+        runs._write_json(path, record)
+    except OSError:
+        return False
+    return True
+
+
 def _cited_head(record: Mapping[str, Any]) -> str:
     """The revision the landing cited when it wrote this record, or "".
 

@@ -123,6 +123,11 @@ def replay_candidate(
         if arm.readable
         else "not-run"
     )
+    measured_elsewhere = (
+        ""
+        if verdict == "passed" or arm.timed_out
+        else _declared_elsewhere(pointer, candidate, command)
+    )
     reason = (
         "merged-head gate failed: " + ", ".join(arm.failure_ids)
         if arm.failure_ids
@@ -143,9 +148,11 @@ def replay_candidate(
         ),
         "log_path": str(log),
         "ran": arm.exit_status is not None,
-        "ok": verdict == "passed",
-        "reason": reason,
-        "finding": _merged_gate_finding(
+        "ok": verdict == "passed" or bool(measured_elsewhere),
+        "reason": measured_elsewhere or reason,
+        "finding": None
+        if measured_elsewhere
+        else _merged_gate_finding(
             "passed",
             verdict,
             integrated_revision=candidate,
@@ -156,8 +163,79 @@ def replay_candidate(
             replay_elapsed_seconds=arm.elapsed_seconds,
         ),
     }
+    if measured_elsewhere:
+        report["measured_elsewhere"] = measured_elsewhere
     runs._write_json(directory / "gate-report.json", report)
     return report
+
+
+def _gate_paths(command: str) -> list[str]:
+    """The repository paths a gate command names.
+
+    A gate may run anywhere in a tree named by its command, so the paths it
+    hands to its runner are the words carrying a separator or a source suffix.
+    Options and the program itself carry neither, and a leading environment
+    assignment is skipped so its ``=`` never reads as one.
+    """
+    from reckon.crew.promotion_records import _command_words
+
+    paths: list[str] = []
+    for word in _command_words(command):
+        if not word or word.startswith("-"):
+            continue
+        name, separator, _ = word.partition("=")
+        if separator and name.isidentifier():
+            continue
+        path = word.partition("::")[0].rstrip("/")
+        if not path or ("/" not in path and not path.endswith(".py")):
+            continue
+        paths.append(path)
+    return list(dict.fromkeys(paths))
+
+
+def _declared_elsewhere(
+    pointer: Mapping[str, Any], candidate: str, command: str
+) -> str:
+    """Why a gate that cannot run here is not a merge finding, or "".
+
+    A node fenced to another environment declares a reason with its gate, so
+    the run itself states that the command measures a tree the landing does not
+    hold. When the paths that command names are held by neither the merged tree
+    nor the run's own base, the merged-head re-run collects nothing because the
+    repository never held what the gate measures — not because the merge
+    removed it. Refusing there would refuse exactly the delivery whose evidence
+    had to be gathered elsewhere, and the re-run's absence of a verdict is not
+    evidence that the merge broke anything.
+
+    A gate the base tree does hold is refused as before: there the merged tree
+    can run it, and its failure is the divergence this re-run exists to find.
+    """
+    from reckon.crew.promotion_records import _paths_present_in_tree
+
+    declaration = pointer.get("gate_declaration")
+    declared = isinstance(declaration, Mapping) and bool(
+        str(declaration.get("reason") or "").strip()
+    )
+    base = str(pointer.get("base_sha") or "").strip()
+    paths = _gate_paths(command)
+    if not declared or not base or not paths:
+        return ""
+    repo = Path(str(pointer.get("repo") or ""))
+    if not repo.is_dir():
+        return ""
+    at_merge = _paths_present_in_tree(repo, candidate, paths)
+    at_base = _paths_present_in_tree(repo, base, paths)
+    if at_merge is None or at_base is None or at_merge or at_base:
+        return ""
+    return (
+        "the gate names "
+        + ", ".join(paths)
+        + ", which this repository holds at neither the run's base revision "
+        "nor the merged revision, and the run declared the gate for an "
+        "environment this landing does not have: the merged tree cannot run it, "
+        "so nothing it would prove is missing. The landing rests on the evidence "
+        "the run's own environment produced"
+    )
 
 
 def record_refusal(pointer: Mapping[str, Any], head: str, reason: str) -> None:

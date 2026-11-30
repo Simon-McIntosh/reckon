@@ -1,0 +1,75 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:_measure_delivery",
+    "reckon/crew/promotion_records.py:_evaluate_suite_delta",
+    "reckon/ledger.py:SUITE_DELTA_OUTCOMES[not-measured]"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T10:21:57Z",
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": "1892",
+      "severity": "non-blocking",
+      "text": "non-blocking: _delivery_changes_no_measured_input reads delivered_paths(repo, base_sha, head) without the primary= argument that queue_landing._measure_delivery passes at reckon/crew/queue_landing.py:1390, so for a run that merged the primary into its worktree the landing pass and the promotion path can classify different path sets and disagree on whether the pair was skipped; it fails toward measuring but the two records can diverge."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "183",
+      "severity": "non-blocking",
+      "text": "non-blocking: changes_no_measured_input re-implements the suite-reach classification the repository already owns in reckon/crew/promotion_records.py:877 _suite_reaching_paths and :1070 _writes_product_source, keyed differently (docs-anchored vs positive Python/tests/config list), so the two rules can drift and a path one calls unmeasured the other calls suite-reaching."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s77.html",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: every one of the five changed paths in the diff lies outside this node's declared write paths (an evidence fragment and a figure directory), and neither declared path was written; the declaration appears to be the dispatch's rather than the worker's defect, but a comparison against the declared scope shows zero overlap."
+    },
+    {
+      "file": "manifest.md",
+      "line": "16",
+      "severity": "non-blocking",
+      "text": "non-blocking: the negative_control_note states the three parametrized cases fail at base because the test imports landing_measure.NO_MEASURED_INPUT_REASON, which base does not define, so the import fails; gate/base.log shows the module imports and runs, and those cases fail at line 197 with AttributeError on Measurement.no_measured_input_changed, so the recorded reason is false even though the ids are genuinely base-only."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read commit by commit against faebf733; two commits add changes_no_measured_input plus record fields and two call sites in queue_landing and promotion_records, add the not-measured ledger outcome, and add the 217-line test module.",
+    "done_when": "the done_when names tests/test_a_run_changing_no_measured_input_lands.py with five cases; the module imports and runs at 67f8facf27 and gate/test.log records 6 passed EXIT=0, and the head/base arms over the 110 importing modules show zero head-only failures with the five negative-control ids failing at base only.",
+    "goal": "the node goal is that a reviewed delivered run whose only change is documentation lands without a suite pair and its record names no measured input changed, while any run touching a measured input is measured as today; reckon/crew/landing_measure.py:183 changes_no_measured_input and reckon/crew/queue_landing.py:1391 and reckon/crew/promotion_records.py:1892 implement exactly that two-branch rule.",
+    "manifest": "read; it reports status complete, the two commits, the node gate 6 passed at 67f8facf27, and the head/base arms, and its negative_control_note mis-describes why the three parametrized cases fail at base.",
+    "write_paths": "the node declared docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s77.html and docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s77; every one of the five changed paths lies outside them and neither declared path was written."
+  },
+  "justifications": {
+    "durability": "tests/test_a_run_changing_no_measured_input_lands.py:135 asserts a docs-only delivery lands with no base-arm or head-arm on disk, which reddens if reckon/crew/queue_landing.py:1391 stops skipping, and the classifier test at :150 pins literal paths against changes_no_measured_input.",
+    "evidence": "gate/test.log records 6 passed EXIT=0 at 67f8facf27 and gate/head.log against gate/base.log show zero head-only failures, but the manifest's negative_control_note claims a base ImportError the base log contradicts and the arm logs name no partition.",
+    "fit": "the helper follows the surrounding constant-plus-docstring idiom of reckon/crew/landing_measure.py:170 and uses the deferred landing_measure import already present in reckon/crew/promotion_records.py:1368, with no plan or ticket label.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:183 states the rule from the safe side so a path it cannot place is measured, and both call sites at reckon/crew/queue_landing.py:1391 and reckon/crew/promotion_records.py:1892 apply it without refusing the run.",
+    "reuse": "reckon/crew/promotion_records.py:877 _suite_reaching_paths and :1070 _writes_product_source already classify whether a change reaches the suite, and changes_no_measured_input at reckon/crew/landing_measure.py:183 adds a third, differently-keyed rule rather than extending either owner.",
+    "scope_discipline": "every changed path in the diff (reckon/crew/landing_measure.py, reckon/crew/queue_landing.py, reckon/crew/promotion_records.py, reckon/ledger.py, tests/test_a_run_changing_no_measured_input_lands.py) is outside the declared write paths and neither declared path was written."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a reviewed delivered run whose only change is documentation lands without a suite pair and its record names no measured input changed, while any run touching a measured input is measured as today; reckon/crew/landing_measure.py:183 changes_no_measured_input and reckon/crew/queue_landing.py:1391 and reckon/crew/promotion_records.py:1892 implement exactly that two-branch rule.\nVERDICT done_when: the done_when names tests/test_a_run_changing_no_measured_input_lands.py with five cases; the module imports and runs at 67f8facf27 and gate/test.log records 6 passed EXIT=0, and the head/base arms over the 110 importing modules show zero head-only failures with the five negative-control ids failing at base only.\nVERDICT write_paths: the node declared docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s77.html and docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s77; every one of the five changed paths lies outside them and neither declared path was written.\nVERDICT manifest: read; it reports status complete, the two commits, the node gate 6 passed at 67f8facf27, and the head/base arms, and its negative_control_note mis-describes why the three parametrized cases fail at base.\nVERDICT diff: read commit by commit against faebf733; two commits add changes_no_measured_input plus record fields and two call sites in queue_landing and promotion_records, add the not-measured ledger outcome, and add the 217-line test module.\nCALL_SITES: reckon/crew/queue_landing.py:_measure_delivery, reckon/crew/promotion_records.py:_evaluate_suite_delta, reckon/ledger.py:SUITE_DELTA_OUTCOMES[not-measured]\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:183 states the rule from the safe side so a path it cannot place is measured, and both call sites at reckon/crew/queue_landing.py:1391 and reckon/crew/promotion_records.py:1892 apply it without refusing the run.\nSCORE evidence: 14\nJUSTIFICATION evidence: gate/test.log records 6 passed EXIT=0 at 67f8facf27 and gate/head.log against gate/base.log show zero head-only failures, but the manifest's negative_control_note claims a base ImportError the base log contradicts and the arm logs name no partition.\nSCORE scope_discipline: 12\nJUSTIFICATION scope_discipline: every changed path in the diff (reckon/crew/landing_measure.py, reckon/crew/queue_landing.py, reckon/crew/promotion_records.py, reckon/ledger.py, tests/test_a_run_changing_no_measured_input_lands.py) is outside the declared write paths and neither declared path was written.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_run_changing_no_measured_input_lands.py:135 asserts a docs-only delivery lands with no base-arm or head-arm on disk, which reddens if reckon/crew/queue_landing.py:1391 stops skipping, and the classifier test at :150 pins literal paths against changes_no_measured_input.\nSCORE fit: 17\nJUSTIFICATION fit: the helper follows the surrounding constant-plus-docstring idiom of reckon/crew/landing_measure.py:170 and uses the deferred landing_measure import already present in reckon/crew/promotion_records.py:1368, with no plan or ticket label.\nSCORE reuse: 11\nJUSTIFICATION reuse: reckon/crew/promotion_records.py:877 _suite_reaching_paths and :1070 _writes_product_source already classify whether a change reaches the suite, and changes_no_measured_input at reckon/crew/landing_measure.py:183 adds a third, differently-keyed rule rather than extending either owner.\nFINDING reckon/crew/promotion_records.py:1892 non-blocking: _delivery_changes_no_measured_input reads delivered_paths(repo, base_sha, head) without the primary= argument that queue_landing._measure_delivery passes at reckon/crew/queue_landing.py:1390, so for a run that merged the primary into its worktree the landing pass and the promotion path can classify different path sets and disagree on whether the pair was skipped; it fails toward measuring but the two records can diverge.\nFINDING reckon/crew/landing_measure.py:183 non-blocking: changes_no_measured_input re-implements the suite-reach classification the repository already owns in reckon/crew/promotion_records.py:877 _suite_reaching_paths and :1070 _writes_product_source, keyed differently (docs-anchored vs positive Python/tests/config list), so the two rules can drift and a path one calls unmeasured the other calls suite-reaching.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s77.html:1 non-blocking: every one of the five changed paths in the diff lies outside this node's declared write paths (an evidence fragment and a figure directory), and neither declared path was written; the declaration appears to be the dispatch's rather than the worker's defect, but a comparison against the declared scope shows zero overlap.\nFINDING manifest.md:16 non-blocking: the negative_control_note states the three parametrized cases fail at base because the test imports landing_measure.NO_MEASURED_INPUT_REASON, which base does not define, so the import fails; gate/base.log shows the module imports and runs, and those cases fail at line 197 with AttributeError on Measurement.no_measured_input_changed, so the recorded reason is false even though the ids are genuinely base-only.",
+  "review_run_id": "r-20261130T102139079135-review-of-delivered-work-lands-without-a-coordinator-s77-67f8facf2759",
+  "reviewed_base_sha": "faebf7338597ec295e2db7963d1387bc882371e7",
+  "reviewed_head_sha": "67f8facf2759bff030113f5288b3998f64e5e3a1",
+  "reviewed_run_id": "r-20261130T091425558561-delivered-work-lands-without-a-coordinator-s77",
+  "scores": {
+    "durability": 17,
+    "evidence": 14,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 11,
+    "scope_discipline": 12
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T10:35:47.347908+00:00",
+  "total": 89
+}
