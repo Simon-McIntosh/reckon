@@ -1,0 +1,33 @@
+<section class="r-evidence" id="qwnw-s43-the-floor-is-announced-before-it-refuses">
+<h2 id="qwnw-s43-the-floor-is-announced-before-it-refuses-h">The scratch floor is announced before it refuses</h2>
+<p id="qwnw-s43-the-floor-is-announced-before-it-refuses-p1">When free space on the fleet node falls below twice the dispatch floor, every
+session's pane now draws one fleet-wide row naming the free bytes and the three
+largest owners with the sessions that own them, so a coordinator sees the space
+shrinking before any dispatch is refused. One row is drawn per crossing and one
+more when the space recovers above twice the floor; a fleet that sits below the
+threshold does not repeat the warning on every station tick.</p>
+<p id="qwnw-s43-the-floor-is-announced-before-it-refuses-p2">The row is folded by
+<code>reckon/crew/scratch_headroom_watch.py</code>, which reads the same headroom
+measure the refusal raises on — moved onto
+<code>dispatch_launch.worker_scratch_headroom</code> so the two cannot drift —
+and the station keeps the side it last announced. A fresh station that starts
+short of space announces on its first pass. The row carries no session, so every
+pane draws it, and a pane served by several followers draws it once through the
+shared claim a broadcast lift takes.</p>
+<p id="qwnw-s43-the-floor-is-announced-before-it-refuses-p3">The measure is
+<code>tests/test_the_scratch_floor_is_announced_with_its_owners.py</code>: two
+station ticks against a temporary scratch root below twice the floor write
+exactly one row, the second tick is the control that the memory holds the side,
+and a tick above writes one recovery row with the tick after it writing none.
+The first row is asserted to name the free bytes, the floor and the three
+largest owners with their run ids and sessions, while the fourth owner is shown
+to exist so its absence is the three-owner cut and not a census that found
+nothing. A second case drives two followers of one pane and asserts the
+broadcast row is drawn once.</p>
+<p id="qwnw-s43-the-floor-is-announced-before-it-refuses-p4">Measured at base
+revision eecc2136cc77 (baseline suite: 61 passed in 38.32s) and at head revision
+a9d596cd16ef (scoped gate: 63 passed in 38.99s; after suite: 63 passed in
+38.99s), with no failure id at head the base arm does not show. Negative
+control: with the station's scratch-floor fold disabled, the crossing test
+fails and the other four pass.</p>
+</section>
