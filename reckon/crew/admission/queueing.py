@@ -194,11 +194,13 @@ class PlanQueue:
                     continue
                 stored_any = True
                 row = plans.get(slug) or {}
-                session = (
-                    str(row.get("coordinator") or "")
-                    if row.get("live")
-                    else SERVICE_SESSION
-                )
+                # A plan keeps its coordinating session whether or not that
+                # session is live at this moment: one that is between turns is
+                # still the session the plan's requests belong to, and naming
+                # the service here would move the request off the one session
+                # whose obligation about it could still reach a person. The
+                # service names itself only for a plan that has no coordinator.
+                session = str(row.get("coordinator") or "") or SERVICE_SESSION
                 try:
                     result = store(
                         project,
