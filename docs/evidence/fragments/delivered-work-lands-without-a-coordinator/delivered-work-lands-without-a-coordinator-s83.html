@@ -1,0 +1,67 @@
+<section id="delivered-work-lands-without-a-coordinator-s83-landing">
+  <h2>A settled run with no worktree owes no workspace repair</h2>
+
+  <p><strong>What changed.</strong> A promoted run whose worktree, run directory
+  and live pointer had all left still raised a "repair workspace release"
+  obligation. The release reader asked for the run's manifest before asking
+  whether the worktree existed; with the run directory gone the manifest read
+  failed, and the reader refused with "the manifest is unreadable or does not
+  belong to this attempt". The classifier turned that refusal into an
+  unreadable row, so a coordinator was told to repair a run that had no files
+  left to repair and kept its turn open on nothing.</p>
+
+  <p>A workspace release frees the run's worktree, so an absent tree answers
+  the question on its own. <code>reckon/crew/pending_landing.py</code>
+  (<code>landed_workspace_refusal</code>) now returns before reading the
+  manifest when the named worktree no longer exists, whatever the record says.
+  The release path still requires the run's ledger row and a head on the
+  primary branch before it reaches this reader, so nothing the release must
+  account for is skipped.</p>
+
+  <p>A settled run whose tree survives and holds work the release cannot
+  account for still raises the repair, and the refusal now names the tree
+  alongside the uncommitted paths, so a coordinator knows which worktree to
+  inspect rather than only which file is dirty.</p>
+
+  <h3 id="delivered-work-lands-without-a-coordinator-s83-measured">Measured</h3>
+
+  <p>The gates ran on <code>all_debug</code> (SLURM job 1350935). Each arm ran
+  the node's new
+  <code>tests/test_a_settled_run_with_no_files_owes_no_repair.py</code> plus
+  all 32 test files that import
+  <code>reckon.crew.pending_landing</code>. Each log's header names its
+  revision, its tree, its literal command, the
+  <code>reckon.crew.pending_landing.__file__</code> the run imported, and the
+  working directory it resolved from; each ends with a bare
+  <code>EXIT=</code> line.</p>
+
+  <ul>
+    <li>Base arm at revision
+    <code>0ad148fbd17236cfdc5a8ad937016dfd8a8f99df</code>
+    (<code>base-gate.log</code>), source extracted with <code>git archive</code>
+    into a scratch tree: <code>3 failed, 189 passed in 308.25s (0:05:08)</code>,
+    <code>EXIT=1</code>. The module was imported from the scratch tree
+    (<code>/tmp/mcintos-gate-dt0o2b/base/reckon/crew/pending_landing.py</code>).</li>
+    <li>Head arm at revision
+    <code>85e23bb29d77f06d787c1ec4cddc67d2b44bcf2c</code>
+    (<code>head-gate.log</code>): <code>1 failed, 191 passed in 255.80s
+    (0:04:15)</code>, <code>EXIT=1</code>.</li>
+  </ul>
+
+  <p><strong>Added failures: none.</strong> The head's single failing id is the
+  base's one pre-existing failure,
+  <code>test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation</code>,
+  which fails in both arms untouched by this node.</p>
+
+  <h3 id="delivered-work-lands-without-a-coordinator-s83-negative">Negative control</h3>
+
+  <p>The base arm carries the node's two-case test file against the base
+  module. Both cases fail there and both pass at the head. The first is the
+  section's defect: a promoted run whose worktree, run directory and live
+  pointer are all gone is classified <code>unreadable</code> with a
+  <code>repair workspace release for r-promoted-files-gone: the manifest is
+  unreadable or does not belong to this attempt</code> obligation. The second
+  fails only on naming: the base refusal reads
+  <code>worktree has uncommitted files: ?? left-behind.txt</code> without the
+  tree's path, which the head adds.</p>
+</section>
