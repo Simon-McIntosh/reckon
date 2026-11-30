@@ -1192,11 +1192,19 @@ def _current_attempt_exit_receipt(
         recorded = pointer.get("attempt")
         if isinstance(recorded, int) and not isinstance(recorded, bool):
             attempt = recorded
+        elif isinstance(recorded, str) and recorded.isdigit():
+            attempt = int(recorded)
     if attempt is None:
         return None
-    return _run_exit_record(
+    receipt = _run_exit_record(
         pointer, f"attempt-{attempt}-exit.json", require_run_id=True
     )
+    if receipt is None:
+        return None
+    stamped = receipt.get("attempt")
+    if stamped is not None and stamped != attempt:
+        return None
+    return receipt
 
 
 def review_self_state(
