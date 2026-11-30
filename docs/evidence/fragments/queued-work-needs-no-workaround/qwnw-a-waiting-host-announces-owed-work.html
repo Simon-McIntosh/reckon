@@ -1,0 +1,95 @@
+<section id="qwnw-a-waiting-host-announces-owed-work-landing">
+  <h2>A waiting session host announces the work its session owes</h2>
+
+  <p><strong>What changed.</strong> <code>reckon/crew/session_host.py</code>
+  gains an owed-work pass that runs on every tick, before the census is
+  written, and writes one row per event to the host's standard error — the
+  session's monitor stream — and to the host's own log file. Three sources,
+  each the store that holds the event: a stored plan review of this session's
+  with unanswered findings; a run the ledger recorded as landed; and a landing
+  the automatic pass refused on a live pointer. Rows carry a stable identity
+  that the census persists under <code>announced</code>, so a reload announces
+  each event once. A pair that owes an announcement is owed a pane as well, so
+  the same pass starts its follower, and <code>adopt_live_work</code> now
+  considers the mounted projects beside the live ones, because a stored review
+  outlives every pointer.</p>
+
+  <p>The landed-run source reads the durable row a promotion writes under
+  <code>&lt;state&gt;/&lt;project&gt;/runs/&lt;run_id&gt;.json</code>. The live
+  pointer cannot be the source: a promotion retires it. The ledger aggregate is
+  not read either — loading it costs 6.88 s on imas-codex and 1.55 s on this
+  repository — so the pass lists the run rows and parses only those written
+  after the moment the host began watching. An older landing is history the
+  session already knows, which is what keeps a fresh host from replaying every
+  landing in the project.</p>
+
+  <p><strong>Why the scan is bounded.</strong> The first implementation scanned
+  every mounted project on every tick and read the ledger for promotions. Two
+  neighbouring cases then timed out waiting for the host to supervise: the pass
+  spent about twenty seconds in its first tick. The pass now visits a rotating
+  slice of the candidate projects, stopping at <code>0.4 s</code> and resuming
+  where it stopped, and each store answers from a cache keyed on its own
+  modification stamp — two stats for a review store, one for a landed-run
+  directory, whose stamp moves only when a landing adds a file.</p>
+
+  <h3 id="qwnw-a-waiting-host-announces-owed-work-measured">Measured</h3>
+
+  <p>The gate is
+  <code>tests/test_a_waiting_host_announces_owed_work.py</code>: three cases
+  against a temporary crew home, one mounted project, and a stub follower. The
+  first starts a host with no live run — asserting
+  <code>waiting_for_dispatch</code> — stores a review of this session's with two
+  unanswered findings beside a review of another session's, and ticks once. The
+  row <code>plan review r-review-1 of a-plan owes 2 unanswered findings</code>
+  reaches the stream, naming both finding ids; the other session's finding id
+  does not appear; and a follower for the pair is started.</p>
+
+  <p>The second case writes a refusal onto a live pointer before the host is
+  built and a landed run row stamped after it began watching, with a second row
+  stamped before that moment. The refusal row names the guard
+  (<code>the review of the head is not stored</code>), the landed run is
+  announced as <code>run r-run-landed for some-node is promoted and landed</code>,
+  and the older landing is silent. The third ticks twice over one stored review
+  and reads the row once.</p>
+
+  <p>At the head the file reads <code>3 passed in 4.29s</code>. The negative
+  control extracts the unchanged base revision into a scratch tree, copies the
+  same test file in, and runs it there: <code>3 failed in 0.71s</code>,
+  <code>EXIT=1</code>. The stored review is announced by nothing, the promotion
+  and the refusal write no row, and the second case fails with
+  <code>KeyError: ('proj', 'session-owner')</code> because no follower was
+  started for a session that owned a stored review.</p>
+
+  <p>The broader host population was run at the head:
+  <code>tests/test_session_host.py</code>,
+  <code>tests/test_a_session_host_never_blocks_in_its_read.py</code>,
+  <code>tests/test_a_session_host_reads_the_stations_live_work.py</code>,
+  <code>tests/test_a_session_host_reloads_onto_current_code.py</code>,
+  <code>tests/test_a_follower_stays_while_a_review_is_owed.py</code>,
+  <code>tests/test_a_running_host_restarts_only_its_own_followers.py</code>,
+  <code>tests/test_a_rearmed_host_follows_live_runs.py</code>,
+  <code>tests/test_a_session_monitor_carries_no_reload_noise.py</code>,
+  <code>tests/test_session_host_plugin.py</code>,
+  <code>tests/test_dispatch_session_host.py</code>,
+  <code>tests/test_no_test_reaches_the_live_session_host.py</code> and the new
+  file, reading <code>2 failed, 80 passed in 150.62s</code>. Both failures are
+  <code>tests/test_a_running_host_restarts_only_its_own_followers.py</code> —
+  <code>test_an_unmarked_foreign_child_is_not_restarted</code> and
+  <code>test_a_host_that_cannot_name_its_session_keeps_only_marked_children</code>
+  — and both are red at the base revision for a reason this change does not
+  touch: each waits on <code>drop_lines</code>, which reads the host's standard
+  error, while the drop line is written through <code>_append_log</code> to the
+  host's log file. The test file and that call are byte-identical at the base
+  revision, so the pair is a pre-existing failure rather than a delta.</p>
+
+  <p>The suite arms ran on the <code>all_debug</code> partition at the run's
+  armed scoped command. The baseline arm, at <code>41a1fd06a5</code>, runs the
+  two standing files and reads <code>58 passed in 39.43s</code>; the after arm,
+  at <code>2c1df23530</code>, adds the new file and reads
+  <code>61 passed in 42.38s</code>. Neither arm records a failure id. The
+  scoped re-run of that command against the integrated head reads
+  <code>61 passed in 38.84s</code>, <code>EXIT=0</code>.</p>
+
+  <p>Revisions: the change is committed at <code>2c1df23530</code>, and the base
+  revision both arms compare against is <code>41a1fd06a5</code>.</p>
+</section>
