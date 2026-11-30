@@ -1,0 +1,46 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T22:44:31Z",
+  "findings": [
+    {
+      "file": "tests/test_a_full_disk_does_not_hold_a_delivery.py",
+      "line": 311,
+      "severity": "non-blocking",
+      "text": "non-blocking: case 2's comment at tests/test_a_full_disk_does_not_hold_a_delivery.py:311 claims the full node's 18 setup errors were not read as failures, but the assertions at :312-313 read the retried measurement's arms, which are the clean retries; they would still hold if the first arm's setup errors had been charged, so they do not demonstrate what the comment claims (case 1 at :286-287 carries that guarantee instead)."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s73.html",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "non-blocking: the node delivered tests/test_a_full_disk_does_not_hold_a_delivery.py outside its declared write paths (only the evidence fragment and its figures directory), although the plan's done-when names that test as the deliverable; the dispatch's declared scope should have listed the test path, and this is a scope declaration gap rather than a worker overreach (the fence granted the whole worktree) or a defect in the landed code."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "pass - the test drives reckon/crew/queue_landing.py:land_once, whose production caller is reckon/crew/admission/landing.py:52, and the storage classification at reckon/crew/landing_measure.py:1821 and retry at :3007.",
+    "diff": "pass - the range 5e64d732a425b7beece17c6a40dfb8aff48c4328..05ec8f8c85 contains 10750710ad (test), 1fcf95fdc1 and 1c530a7483 (evidence prose that the later commits re-quote), and 05ec8f8c85 (names the negative control's revision), all inside 2 files.",
+    "done_when": "pass - the done-when names tests/test_a_full_disk_does_not_hold_a_delivery.py and its three cases plus base-vs-head arms on all_debug; logs/gate-base.log and logs/gate-head.log record 3 passed EXIT=0 at 5e64d732a4 and 10750710ad, and logs/negative-control-blind-storage.log records 1 failed EXIT=1.",
+    "goal": "pass - the goal is a delivered run whose landing measurement meets a full disk on one node is measured again with that node excluded and lands on the retry's clean reading; tests/test_a_full_disk_does_not_hold_a_delivery.py drives queue_landing.land_once and asserts landed == [RUN] with storage_retry.storage_node naming the full node.",
+    "manifest": "pass - the manifest records the four commits, both changed paths, the literal gate command and the base/head/negative-control log paths, with status complete.",
+    "write_paths": "fail - the declared paths are the evidence fragment and its figures directory; the diff also adds tests/test_a_full_disk_does_not_hold_a_delivery.py, which the plan's done-when requires but the declared list omits."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal is a delivered run whose landing measurement meets a full disk on one node is measured again with that node excluded and lands on the retry's reading; tests/test_a_full_disk_does_not_hold_a_delivery.py drives queue_landing.land_once and asserts the landing.\nVERDICT done_when: the done-when names tests/test_a_full_disk_does_not_hold_a_delivery.py; logs/gate-base.log and logs/gate-head.log record 3 passed EXIT=0 and the negative-control log records 1 failed EXIT=1.\nVERDICT write_paths: the declared paths are the evidence fragment and its figures directory; the diff also adds tests/test_a_full_disk_does_not_hold_a_delivery.py, required by the done-when but absent from the declared list.\nVERDICT manifest: read; it records status complete, the four commits, both changed paths and the literal gate command with the base, head and negative-control logs.\nVERDICT diff: read commit by commit against 5e64d732a425b7beece17c6a40dfb8aff48c4328; two files, a 333-line test and a 77-line evidence fragment.\nCALL_SITES: reckon/crew/admission/landing.py:52, reckon/crew/landing_measure.py:1821, reckon/crew/landing_measure.py:3007\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: tests/test_a_full_disk_does_not_hold_a_delivery.py:278-287 asserts the pass lands on the retry and carries no failure id from the full node's arm.\nSCORE evidence: 18\nJUSTIFICATION evidence: logs/gate-base.log and logs/gate-head.log each carry revision, literal command and EXIT=0; the head arm ran at 10750710ad, not the reviewed head, but the three later commits touch only the evidence HTML.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: the diff adds tests/test_a_full_disk_does_not_hold_a_delivery.py, which is outside the declared write paths though the plan's done-when requires it.\nSCORE durability: 17\nJUSTIFICATION durability: logs/negative-control-blind-storage.log shows case 1 failing when landing_measure.storage_failure is blinded, and removing the retry would settle the delivery unlanded at :278; the case-2 failure_ids assertions at :312-313 read the retry's arms rather than the full node's.\nSCORE fit: 18\nJUSTIFICATION fit: tests/test_a_full_disk_does_not_hold_a_delivery.py follows the tmp-repo subprocess idiom of tests/test_a_full_disk_is_not_a_test_failure.py and introduces no forbidden name.\nSCORE reuse: 19\nJUSTIFICATION reuse: the delivery-level test drives the existing reckon/crew/queue_landing.py:land_once and reckon/crew/landing_measure.py retry rather than reimplementing them; the only pre-existing full-disk test is arm-level (tests/test_a_full_disk_is_not_a_test_failure.py:151).\nFINDING tests/test_a_full_disk_does_not_hold_a_delivery.py:311 non-blocking: the comment claims the full node's 18 setup errors were not read as failures, but :312-313 assert on the retried arms, so they would hold even if those errors had been charged.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s73.html:1 non-blocking: the node delivered tests/test_a_full_disk_does_not_hold_a_delivery.py outside its declared write paths, a scope-declaration gap in the dispatch rather than overreach or a code defect.\n",
+  "review_run_id": "r-20261130T175519216647-review-of-delivered-work-lands-without-a-coordinator-s73-05ec8f8c85ef",
+  "reviewed_base_sha": "5e64d732a425b7beece17c6a40dfb8aff48c4328",
+  "reviewed_head_sha": "05ec8f8c85ef1136051f437592d5597097ac4a62",
+  "reviewed_run_id": "r-20261130T153316716487-delivered-work-lands-without-a-coordinator-s73",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T23:06:43.542630+00:00",
+  "total": 106
+}
