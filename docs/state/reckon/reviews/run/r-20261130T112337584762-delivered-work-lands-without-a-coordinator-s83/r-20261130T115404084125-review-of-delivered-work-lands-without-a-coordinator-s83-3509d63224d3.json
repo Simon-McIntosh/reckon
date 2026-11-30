@@ -1,0 +1,25 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T11:54:24Z",
+  "findings": [],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal, from node.json, is that a settled run whose worktree, run directory and live pointer have all left reads settled with no repair while a surviving tree with uncommitted work still owes the repair; reckon/crew/pending_landing.py:1685 now returns before reading the manifest when the named worktree is gone.\nVERDICT done_when: done_when names tests/test_a_settled_run_with_no_files_owes_no_repair.py and both cases; base-gate.log carries both cases FAILED and head-gate.log carries both passing, each log with revision, literal command and a closing EXIT= line.\nVERDICT write_paths: the declared paths are the evidence fragment and its figures directory; the diff also changes reckon/crew/pending_landing.py and adds tests/test_a_settled_run_with_no_files_owes_no_repair.py, which the section deliverable requires and a merge reconciles.\nVERDICT manifest: the reviewed manifest reports status complete, commits 85e23bb29d and 3509d63224d3, and quotes base-gate.log 3 failed/189 passed EXIT=1 beside head-gate.log 1 failed/191 passed EXIT=1 with the one head failure pre-existing in both arms.\nVERDICT diff: read commit by commit; 85e23bb29d moves the worktree-existence check above the manifest read and names the tree in both dirty and unintegrated refusals, and 3509d63224d3 adds the evidence fragment; no other change.\nCALL_SITES: reckon/crew/recovery_classification.py:3855 (classify_pointer, the settled-run classifier), reckon/crew/pending_landing.py:246 (the release closure)\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/pending_landing.py:1690 returns \"\" for a gone worktree before the manifest read, and :1722/:1725 name the surviving tree in the repair.\nSCORE evidence: 18\nJUSTIFICATION evidence: base-gate.log and head-gate.log record both new cases red at base and green at head with matching 192-test populations and a bare EXIT= line each.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: both source and test paths in the diff lie outside the node's declared evidence-only write paths, though both are the section's necessary fix scope and the brief reconciles them.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_settled_run_with_no_files_owes_no_repair.py:137 fails if the worktree check returns to below the manifest read, and :161 fails if the dirty-tree refusal drops the tree path, both shown red at base.\nSCORE fit: 19\nJUSTIFICATION fit: the change follows the surrounding release-reader idiom in reckon/crew/pending_landing.py:1677 and adds no plan-labelled symbol.\nSCORE reuse: 20\nJUSTIFICATION reuse: the change edits the existing landed_workspace_refusal owner rather than adding a new capability; no owner was forked and no new definition was introduced.\n",
+  "review_run_id": "r-20261130T115404084125-review-of-delivered-work-lands-without-a-coordinator-s83-3509d63224d3",
+  "reviewed_base_sha": "0ad148fbd17236cfdc5a8ad937016dfd8a8f99df",
+  "reviewed_head_sha": "3509d63224d3fc1c4b5f47a6b9c7becc32593e0a",
+  "reviewed_run_id": "r-20261130T112337584762-delivered-work-lands-without-a-coordinator-s83",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T12:14:20.228174+00:00",
+  "total": 110
+}
