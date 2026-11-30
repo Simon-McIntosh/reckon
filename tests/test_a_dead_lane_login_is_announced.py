@@ -15,21 +15,37 @@ hand-built pointer.
 
 from __future__ import annotations
 
+import contextlib
 import time
 import uuid
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from reckon import _backends
 from reckon.crew import dispatch_launch as dispatch_module
-from reckon.crew import lane_login_watch, queue_admission, runs
+from reckon.crew import (
+    lane_login_watch,
+    queue_admission,
+    runs,
+    station,
+    station_store,
+    ticker,
+)
 from reckon.crew.recovery_classification import classify_pointer
 from tests.test_a_queued_run_is_admitted import (  # noqa: F401 - fixture
     _config_for,
     _launcher,
     _queue,
     admit_repo,
+)
+from tests.test_resume_and_lane_change_follow_their_own_attempt import (  # noqa: F401
+    crew_home,
+    operator_home,
+    repo,
 )
 
 CODEX_REFUSAL = (
@@ -413,3 +429,144 @@ def test_the_picker_routes_away_from_a_dead_login_lane(
     assert any(reason.startswith("lane-login-dead") for reason in dead.reasons)
     assert "dead login" in " ".join(dead.reasons)
     assert by_name["live"].reasons == []
+
+
+# ── the fleet-wide announcement the station publishes ───────────────────────
+
+#: The row states a lane-login crossing is drawn with.
+PROJECT = "proj"
+MOMENT = datetime(2026, 11, 30, 3, 30, tzinfo=UTC)
+FIRST_FAILURE = "2026-11-30T03:20:14+00:00"
+
+
+def _station(
+    tmp_path: Path,
+    repository: Path,
+    crew_home: Path,  # noqa: F811 - imported fixture
+) -> station.Station:
+    """A station over the temporary crew home, driving one project's pass."""
+    store = station_store.StationStore(tmp_path / "runtime")
+    store.heartbeat()
+    return station.Station(
+        store,
+        home=crew_home / "crew",
+        projects=lambda: {PROJECT: repository / "docs"},
+        duties=SimpleNamespace(
+            committing=contextlib.nullcontext, request=lambda *a, **k: None
+        ),
+        sweeps=SimpleNamespace(request=lambda *a, **k: None),
+    )
+
+
+def _lane_rows(rows: Sequence[Mapping[str, object]]) -> list[Mapping[str, object]]:
+    return [
+        row for row in rows if row.get("to_state") in lane_login_watch.LANE_LOGIN_STATES
+    ]
+
+
+def test_one_tick_announces_a_dead_lane_once_and_one_tick_restores_it(
+    tmp_path: Path,
+    operator_home: Path,  # noqa: F811 - imported fixture, requested by name
+    repo: Path,  # noqa: F811 - imported fixture, requested by name
+    crew_home: Path,  # noqa: F811 - imported fixture, requested by name
+) -> None:
+    """A dead login is announced once per crossing, and its return once.
+
+    Two runs are killed by the same dead login, so the row must name both. Two
+    ticks while it stays dead must draw exactly one row: the second tick is the
+    control that the station's memory holds the lane, so the announcement is per
+    crossing rather than per tick. Replacing the credential clears the record on
+    the next read, and that tick draws one restored row and the one after none.
+    """
+    credential = operator_home / ".codex" / "auth.json"
+    credential.write_text('{"token": "before"}\n', encoding="utf-8")
+
+    lane_login_watch.mark_login_dead(
+        LANE,
+        refusal=CODEX_REFUSAL,
+        run_id="r-killed-one",
+        dialect=DIALECT,
+        recorded_at=FIRST_FAILURE,
+    )
+    second_mark = lane_login_watch.mark_login_dead(
+        LANE,
+        refusal=CODEX_REFUSAL,
+        run_id="r-killed-two",
+        dialect=DIALECT,
+        recorded_at="2026-11-30T04:30:00+00:00",
+    )
+    assert second_mark["killed_runs"] == [
+        "r-killed-one",
+        "r-killed-two",
+    ], second_mark
+
+    node = _station(tmp_path, repo, crew_home)
+    try:
+        first = _lane_rows(node.tick(now=MOMENT))
+        second = _lane_rows(node.tick(now=MOMENT + timedelta(seconds=5)))
+    finally:
+        node.reflex.stop()
+        node.store.close()
+
+    assert len(first) == 1, f"one crossing drew {len(first)} rows"
+    assert second == [], "a lane whose login stayed dead spoke again"
+    row = first[0]
+    assert row["to_state"] == lane_login_watch.LANE_LOGIN_DEAD, row
+    assert row["audience"] == "*", row
+    assert row["session"] == "", row
+    detail = str(row["detail"])
+    assert LANE in detail, detail
+    assert "03:20" in detail and "2026-11-30" in detail, detail
+    assert "r-killed-one" in detail and "r-killed-two" in detail, detail
+    assert "codex login" in detail, detail
+
+    credential.write_text('{"token": "after the operator signed in again"}\n')
+    node = _station(tmp_path, repo, crew_home)
+    try:
+        restored = _lane_rows(node.tick(now=MOMENT + timedelta(seconds=10)))
+        quiet = _lane_rows(node.tick(now=MOMENT + timedelta(seconds=15)))
+    finally:
+        node.reflex.stop()
+        node.store.close()
+
+    assert len(restored) == 1, f"one restore drew {len(restored)} rows"
+    assert restored[0]["to_state"] == lane_login_watch.LANE_LOGIN_RESTORED, restored[0]
+    assert LANE in str(restored[0]["detail"]), restored[0]
+    assert quiet == [], "a restored lane spoke again"
+
+
+def test_no_lane_announcement_without_a_crossing(
+    tmp_path: Path,
+    operator_home: Path,  # noqa: F811 - imported fixture, requested by name
+    repo: Path,  # noqa: F811 - imported fixture, requested by name
+    crew_home: Path,  # noqa: F811 - imported fixture, requested by name
+) -> None:
+    """A live fleet draws no lane row, and the renderer draws one when given one.
+
+    The positive control is the hand-built row: the absence of a row on a live
+    fleet means the station announced no crossing, not that the reader found
+    none to announce.
+    """
+    (operator_home / ".codex" / "auth.json").write_text('{"token": "live"}\n')
+
+    node = _station(tmp_path, repo, crew_home)
+    try:
+        assert _lane_rows(node.tick(now=MOMENT)) == []
+    finally:
+        node.reflex.stop()
+        node.store.close()
+
+    row = lane_login_watch._dead_row(
+        PROJECT,
+        LANE,
+        {
+            "backend": LANE,
+            "dialect": DIALECT,
+            "dead_since": FIRST_FAILURE,
+            "killed_runs": ["r-killed-one"],
+        },
+    )
+    painter = ticker.Ticker(project=PROJECT, width=200)
+    line = painter.render(row)
+    assert LANE in line, line
+    assert "codex login" in line, line

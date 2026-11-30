@@ -39,6 +39,11 @@ from typing import Any, NamedTuple
 
 from reckon._timestamps import parse_iso, parse_utc
 from reckon.crew import lane_document as _lane_document
+from reckon.crew.lane_login_watch import (
+    LANE_LOGIN_NODE,
+    LANE_LOGIN_STATES,
+    lane_login_clause,
+)
 from reckon.crew.recovery_vocabulary import (
     PLAN_REVIEW_NODE_PREFIX,
     REVIEW_NODE_PREFIX,
@@ -3612,6 +3617,11 @@ class Ticker:
         # what is left, which no pane word carries.
         if raw_to_state in SCRATCH_STATES:
             return self._scratch_floor_line(event)
+        # A lane-login broadcast is drawn as its own clause: it names the lane,
+        # when its login died, the runs it killed and the command that renews it,
+        # none of which a run-state word carries.
+        if raw_to_state in LANE_LOGIN_STATES:
+            return self._lane_login_line(event)
         # The compatibility lifecycle state may group several stops as blocked.
         # The row spells the cause-specific type when the producer supplied one.
         to_state = _pane_word(event) or _display_state(raw_to_state)
@@ -3907,6 +3917,24 @@ class Ticker:
             handle=run_id,
             hue_key=str(event.get("node") or run_id),
             clause=submission_clause(event),
+        )
+
+    def _lane_login_line(self, event: Mapping[str, Any]) -> str:
+        """One lane-login broadcast as a clause naming the lane and the fix.
+
+        The row is about a lane's credential rather than about a run, so it
+        carries no transition: its stage names the family, its job cell names the
+        lane, and the producer's clause names when the login died, the runs it
+        killed and the command that renews it. It is cut to the pane like any
+        other cell, so a long clause never wraps.
+        """
+        lane = str(event.get("lane") or "")
+        return self._clause_line(
+            event,
+            stage=LANE_LOGIN_NODE,
+            handle=lane or LANE_LOGIN_NODE,
+            hue_key=lane or LANE_LOGIN_NODE,
+            clause=lane_login_clause(event),
         )
 
     def _scratch_floor_line(self, event: Mapping[str, Any]) -> str:

@@ -914,6 +914,11 @@ _ANNOUNCED_RESETS_KEY = "announced-resets"
 #: so a fleet that sits below twice the floor is announced once per crossing.
 _SCRATCH_FLOOR_SIDE_KEY = "scratch-floor-side"
 
+#: The station value under which each project's last announced login-dead lanes
+#: are kept, so a broken login is announced once per crossing rather than once
+#: per tick.
+_LANE_LOGIN_ANNOUNCED_KEY = "lane-login-announced"
+
 #: The station value holding when the follower registries were last pruned.
 _FOLLOWER_PRUNE_KEY = "followers-pruned-at"
 
@@ -1335,6 +1340,48 @@ class Station:
     def _remember_scratch_floor_side(self, project: str, side: str) -> None:
         self.store.set_station_value(f"{_SCRATCH_FLOOR_SIDE_KEY}:{project}", side)
 
+    def _due_lane_login_events(
+        self, project: str, moment: datetime
+    ) -> tuple[list[dict[str, Any]], list[str], bool]:
+        """The lane login crossings now due, as fleet-wide station events.
+
+        A lane whose stored login refused a launch cannot serve, and until a
+        pane is told, every session keeps queueing work at it and reading the
+        failures as the nodes' own. The record the launcher writes is already
+        durable; this folds its crossings into the station's published events,
+        one row when a lane is newly dead and one when it is routable again.
+        The lanes last announced are kept in the station store, so a login that
+        stays broken speaks once rather than on every tick.
+        """
+        from reckon.crew import lane_login_watch
+
+        raw = self.store.station_value(f"{_LANE_LOGIN_ANNOUNCED_KEY}:{project}")
+        try:
+            seen = json.loads(raw) if raw else []
+        except ValueError:
+            seen = []
+        if not isinstance(seen, list):
+            seen = []
+        rows: list[dict[str, Any]] = []
+        try:
+            announced = lane_login_watch.announce(
+                project,
+                seen=[str(name) for name in seen if name],
+                append=lambda _path, new: rows.extend(dict(row) for row in new),
+            )
+        except Exception as error:  # noqa: BLE001 - one bad read costs one row
+            print(f"station-lane-login-failure: {project}: {error}", flush=True)
+            return [], [str(name) for name in seen if name], False
+        for row in rows:
+            row["audience"] = "*"
+            row["duty"] = ticker.transition_class(None, str(row.get("to_state") or ""))
+        return rows, announced, [str(name) for name in seen if name] != announced
+
+    def _remember_lane_login_announced(self, project: str, lanes: list[str]) -> None:
+        self.store.set_station_value(
+            f"{_LANE_LOGIN_ANNOUNCED_KEY}:{project}", json.dumps(sorted(lanes))
+        )
+
     def _prune_released_followers(self, moment: datetime) -> list[dict[str, Any]]:
         """Remove each project's registrations for sessions that ended long ago.
 
@@ -1498,11 +1545,17 @@ class Station:
                 events.extend(resets)
                 floor_rows, floor_side = self._due_scratch_floor_events(project, moment)
                 events.extend(floor_rows)
+                login_rows, login_announced, login_changed = (
+                    self._due_lane_login_events(project, moment)
+                )
+                events.extend(login_rows)
                 self.store.record_tick(project, events, next_known, at=moment)
                 if resets:
                     self._remember_announced_resets(project, announced)
                 if floor_side:
                     self._remember_scratch_floor_side(project, floor_side)
+                if login_changed:
+                    self._remember_lane_login_announced(project, login_announced)
                 published.extend(events)
                 # The reading a pane's settle is judged by, written on every tick
                 # rather than on change: a pane settles on emptiness, and a quiet
