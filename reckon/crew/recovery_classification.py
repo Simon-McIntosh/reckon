@@ -4111,15 +4111,16 @@ def _nonpassing_outcome(manifest: Mapping[str, Any]) -> str:
     """The summary an advised non-passing promotion carries, never empty.
 
     The run's landing line is what it says it produced; a manifest without one
-    (or with only a checkpoint) falls back to a statement of the gate the
-    command asserts, because the verb refuses an empty summary and the offer
-    must be runnable as printed.
+    (or with only a checkpoint) falls back to the cause of the verdict, because
+    the verb refuses an empty summary and the offer must be runnable as
+    printed.
     """
     stated = str(manifest.get("landing") or manifest.get("checkpoint") or "").strip()
-    return stated or (
-        "The run's gate is recorded as not passed; its commits are promoted on "
-        "the run's recorded evidence."
-    )
+    # A manifest that states neither is summarised by the cause of the verdict,
+    # not by a sentence: the obligation row carries this command against a
+    # bounded reply, so a long summary would push the row's own reason past the
+    # bound and leave the guard it names unreadable.
+    return stated or "no passing gate arm was recorded"
 
 
 def completion_offer(record: Mapping[str, Any], *, repair: bool = False) -> bool:
