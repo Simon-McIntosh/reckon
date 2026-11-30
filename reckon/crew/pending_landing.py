@@ -1685,6 +1685,15 @@ def landed_workspace_refusal(
         _presented_commits_without_a_declaration,
     )
 
+    # A workspace release frees the run's worktree, so a tree that is already
+    # gone holds nothing to free and the run owes no release whatever its record
+    # says. Reading the manifest first refused a promoted run whose worktree,
+    # run directory and live pointer had all left — naming a repair no
+    # coordinator could perform, which kept a turn open on nothing.
+    value = str(pointer.get("worktree") or "")
+    if not value or not Path(value).exists():
+        return ""
+    tree = Path(value)
     manifest = _fresh_manifest(pointer)
     if manifest is None:
         return "the manifest is unreadable or does not belong to this attempt"
@@ -1703,10 +1712,6 @@ def landed_workspace_refusal(
             return f"manifest commit {citation!r} does not resolve"
         if not merge._is_ancestor(repository, resolved, primary):
             return f"manifest commit {citation!r} is not on the primary branch"
-    value = str(pointer.get("worktree") or "")
-    if not value or not Path(value).exists():
-        return ""
-    tree = Path(value)
     claims = [
         run_id
         for run_id in routing._live_pointer_worktrees().get(tree.resolve(), ())
@@ -1714,9 +1719,13 @@ def landed_workspace_refusal(
     ]
     inspected = routing._inspect_workspace(repository, tree, primary, claims)
     if inspected["dirty"]:
-        return "worktree has uncommitted files: " + "; ".join(inspected["dirty"])
+        return f"worktree {tree} has uncommitted files: " + "; ".join(
+            inspected["dirty"]
+        )
     if inspected["classification"] != "integrated":
-        return "worktree cannot be released: " + str(inspected["classification"])
+        return f"worktree {tree} cannot be released: " + str(
+            inspected["classification"]
+        )
     return ""
 
 
