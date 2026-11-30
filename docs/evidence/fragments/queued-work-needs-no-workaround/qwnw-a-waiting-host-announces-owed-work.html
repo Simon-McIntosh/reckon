@@ -52,7 +52,8 @@
   and the older landing is silent. The third ticks twice over one stored review
   and reads the row once.</p>
 
-  <p>At the head the file reads <code>3 passed in 4.29s</code>. The negative
+  <p>At the head, <code>2c1df235305a</code>, the file reads
+  <code>3 passed in 3.05s</code>. The negative
   control extracts the unchanged base revision into a scratch tree, copies the
   same test file in, and runs it there: <code>3 failed in 0.71s</code>,
   <code>EXIT=1</code>. The stored review is announced by nothing, the promotion
@@ -84,11 +85,12 @@
 
   <p>The suite arms ran on the <code>all_debug</code> partition at the run's
   armed scoped command. The baseline arm, at <code>41a1fd06a5</code>, runs the
-  two standing files and reads <code>58 passed in 39.43s</code>; the after arm,
-  at <code>2c1df23530</code>, adds the new file and reads
-  <code>61 passed in 42.38s</code>. Neither arm records a failure id. The
-  scoped re-run of that command against the integrated head reads
-  <code>61 passed in 38.84s</code>, <code>EXIT=0</code>.</p>
+  two standing files and reads <code>58 passed in 39.43s</code>; the after arm
+  adds the new file and reads <code>61 passed in 42.38s</code> at
+  <code>2c1df235305a</code>. Neither arm records a failure id. The scoped
+  re-run of that command against the integrated head, also at
+  <code>2c1df235305a</code>, reads <code>61 passed in 38.84s</code>, with
+  <code>EXIT=0</code>.</p>
 
   <p>Revisions: the change is committed at <code>2c1df23530</code>, and the base
   revision both arms compare against is <code>41a1fd06a5</code>.</p>
