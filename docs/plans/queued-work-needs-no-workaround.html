@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1271">
+<meta name="plan-version" content="1272">
 <meta name="plan-modified" content="2026-11-30">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4031,6 +4031,9 @@
 <div class="r-comment" data-section="s6" data-id="c-run-r-20261114T200936152763-qwnw-a-section-a-run-has-delivered-is-not-ready" data-who="reckon-build" data-when="2026-11-15T09:21:10Z">
     <div class="r-comment-body"><p>readiness, batch dispatch and admission treat a section's node as not ready while that node has a live, delivered, promoted or landed implement/test run, name that run, and report a section declared done whose promoting run's head never reached the local integration branch. The promoted history is the ledger's own indexed read, every row it returns is a completed promotion so a gate of passed, not-run or failed all hold their node, and a promoted row takes its node out of the free set so a pointer released after the delivery cannot re-offer it. The hold is computed once in reckon/crew/section_holds.py and reaches admission through the roadmap's existing section verdict, so the three readers cannot drift. Code and tests 36defce82dcd09fab33eec9247e34811eae05979; evidence record 6048c47423fc6424132265288a37dfe824a48167.</p></div>
 </div>
+<div class="r-comment" data-section="s60" data-id="c-run-r-20261130T153159134928-review-of-queued-work-needs-no-workaround-s60-f2073e46530e" data-who="reckon-build" data-when="2026-11-30T16:22:26.316Z">
+    <div class="r-comment-body"><p>Independent review of r-20261130T131237980839-queued-work-needs-no-workaround-s60 — reviewed 660d81ef..f2073e4653, scored goal_fidelity 18, evidence 15, scope_discipline 19, durability 16, fit 17, reuse 5 (total 90), added_failure_count 0, with two non-blocking findings (option-value extraction duplicated from placement.py:395; landed-head direction of the guard unasserted); record stored and validated ok.</p></div>
+</div>
 <div class="r-comment" data-section="s61" data-id="c-run-r-20261130T143111976482-review-of-queued-work-needs-no-workaround-s61-cf29f1569d74" data-who="reckon-build" data-when="2026-11-30T15:41:30.287Z">
     <div class="r-comment-body"><p>Reviewed r-20261130T131243491302-queued-work-needs-no-workaround-s61 at head cf29f156 from base 660d81ef; record parsed with all 6 dimensions scored (total 106), reviewed_base_sha 660d81ef852fed73af8ca7ce0f1d99427eecf760 and reviewed_head_sha cf29f1569d74f667ae7f81d805573d2f5e804fc7, 2 non-blocking findings (hold-sentence composition duplicated from obligations.py:2258; gate omits the two tests that assert the queue wait split), added_failure_count 0.</p></div>
 </div>
@@ -4048,6 +4051,9 @@
 </div>
 <div class="r-comment" data-section="s62" data-id="c-close-s62" data-who="reckon-build" data-when="2026-11-30T14:46:52.475589+00:00">
     <div class="r-comment-body"><p>Landed r-20261130T131249132243-queued-work-needs-no-workaround-s62 on the measured suite pair; <a href="/reckon/evidence/archive/queued-work-needs-no-workaround-landed.html#queued-work-needs-no-workaround-s62">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s63" data-id="c-run-r-20261130T155734162952-review-of-queued-work-needs-no-workaround-s63-18d834f886b8" data-who="reckon-build" data-when="2026-11-30T16:25:09.511Z">
+    <div class="r-comment-body"><p>Review of r-20261130T131254744213-queued-work-needs-no-workaround-s63 at head 18d834f886, base 660d81ef: parsed, scores goal_fidelity 17 / evidence 14 / scope_discipline 13 / durability 15 / fit 18 / reuse 13, added_failure_count 0, three non-blocking findings; stored at review-records/r-20261130T131254744213-queued-work-needs-no-workaround-s63.json</p></div>
 </div>
 <div class="r-comment" data-section="s65" data-id="c-run-r-20261130T144835408624-review-of-queued-work-needs-no-workaround-s65-78a95d9ddc83" data-who="reckon-build" data-when="2026-11-30T15:56:06.260Z">
     <div class="r-comment-body"><p>Independent review of r-20261130T131306134831-queued-work-needs-no-workaround-s65 at head 78a95d9ddc scored goal_fidelity 19, evidence 19, scope_discipline 14, durability 14, fit 17, reuse 16 (added failures 0); three non-blocking findings: routing.py:3285 refusal's review-naming is unasserted, plan_review.py:3672 review_name overlaps _record_run_id, mcp_views.py:4654 the payload's `unanswered` field dropped observation findings.</p></div>
@@ -4085,11 +4091,8 @@
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde" data-who="reckon-build" data-when="2026-11-15T06:53:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-reservation-or-lock-holds-only-while-its-holde.html</p></div>
 </div>
-<div class="r-comment" data-section="s60" data-id="c-run-r-20261130T153159134928-review-of-queued-work-needs-no-workaround-s60-f2073e46530e" data-who="reckon-build" data-when="2026-11-30T16:22:26.316Z">
-    <div class="r-comment-body"><p>Independent review of r-20261130T131237980839-queued-work-needs-no-workaround-s60 — reviewed 660d81ef..f2073e4653, scored goal_fidelity 18, evidence 15, scope_discipline 19, durability 16, fit 17, reuse 5 (total 90), added_failure_count 0, with two non-blocking findings (option-value extraction duplicated from placement.py:395; landed-head direction of the guard unasserted); record stored and validated ok.</p></div>
-</div>
-<div class="r-comment" data-section="s63" data-id="c-run-r-20261130T155734162952-review-of-queued-work-needs-no-workaround-s63-18d834f886b8" data-who="reckon-build" data-when="2026-11-30T16:25:09.511Z">
-    <div class="r-comment-body"><p>Review of r-20261130T131254744213-queued-work-needs-no-workaround-s63 at head 18d834f886, base 660d81ef: parsed, scores goal_fidelity 17 / evidence 14 / scope_discipline 13 / durability 15 / fit 18 / reuse 13, added_failure_count 0, three non-blocking findings; stored at review-records/r-20261130T131254744213-queued-work-needs-no-workaround-s63.json</p></div>
+<div class="r-comment" data-section="s57" data-id="c-run-r-20261130T152614861789-review-of-queued-work-needs-no-workaround-s57-d04a266979f7" data-who="reckon-build" data-when="2026-11-30T16:31:54.246Z">
+    <div class="r-comment-body"><p>review of r-20261130T131219985304-queued-work-needs-no-workaround-s57 at head d04a266979: the run-review row and the late-help suppression land and are measured, the plan-review clause is unreachable because no producer sets open_findings, and two test files outside the declared scope were rewritten.</p></div>
 </div>
 </section>
 </main>
