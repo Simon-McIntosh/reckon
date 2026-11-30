@@ -914,22 +914,38 @@ _ANNOUNCED_RESETS_KEY = "announced-resets"
 _FOLLOWER_PRUNE_KEY = "followers-pruned-at"
 
 
-def _reload_note(message: str) -> None:
-    """Write one reload decision to the station's log.
+def _reload_note(message: str, sink: Callable[[str], None] | None = None) -> None:
+    """Write one reload decision, to ``sink`` when one is given.
 
     A reload that holds, defers or fires changes which code the whole fleet's
-    monitor runs, and a station that never reloads looks exactly like one that
-    reloaded onto code that did not help. Each decision is therefore written
-    where the station's own failures already go.
+    monitor runs, and a process that never reloads looks exactly like one that
+    reloaded onto code that did not help. Each decision is therefore recorded,
+    but where it lands depends on who is reading. A standing station owns its
+    standard error and the note goes there. A session host's standard error is
+    the stream its session reads as a monitor, so the host passes a sink that
+    writes to its own log file, and no reload line reaches the monitor.
     """
-    print(f"station-reload: {message}", file=sys.stderr, flush=True)
+    line = f"station-reload: {message}"
+    if sink is not None:
+        sink(line)
+        return
+    print(line, file=sys.stderr, flush=True)
 
 
 class StationReloader:
     """Replace the station with a proved image from the node's runtime root."""
 
-    def __init__(self, runtime_root: Path) -> None:
+    def __init__(
+        self,
+        runtime_root: Path,
+        *,
+        note: Callable[[str], None] | None = None,
+    ) -> None:
         self.runtime_root = runtime_root
+        # Where each reload decision is written. ``None`` keeps the station's
+        # own standard error; a host embedding this reloader supplies a sink
+        # that writes to its log file instead.
+        self.note = note
         self.import_root = Path(__file__).resolve().parents[2]
         self.source_root = Path(
             os.environ.get(SOURCE_ROOT_ENV, str(self.import_root))
@@ -965,6 +981,10 @@ class StationReloader:
     def start_window(self) -> None:
         """Enable the standing-service schedule around the image reloader."""
         self.window = follower_reload.ReloadWindow("station", self.identity)
+
+    def note_reload(self, message: str) -> None:
+        """Record one reload decision wherever this reloader was told to."""
+        _reload_note(message, self.note)
 
     def poll(self, duties: DutyBeat | None = None) -> None:
         """Check committed code after a tick and re-execute when it moves.
@@ -1026,7 +1046,7 @@ class StationReloader:
         now = time.monotonic()
         if self._held_since is None:
             self._held_since = now if self._clear_since is None else self._clear_since
-            _reload_note(
+            self.note_reload(
                 "holding a due reload until the derivations in flight land, "
                 f"for at most {RELOAD_HOLD_SECONDS:.0f}s"
             )
@@ -1060,12 +1080,12 @@ class StationReloader:
             self.deferred_identity = current
             self._arm_deferred_proof()
             os.close(pin)
-            _reload_note(
+            self.note_reload(
                 f"deferred the reload to {current}: its image does not import "
                 f"({reason}); the station keeps running {self.identity}"
             )
             return
-        _reload_note(f"re-executing from {self.identity} onto {current}")
+        self.note_reload(f"re-executing from {self.identity} onto {current}")
         environment = follower_reload.image_reexec_environment(
             self.source_root, current, pin
         )
