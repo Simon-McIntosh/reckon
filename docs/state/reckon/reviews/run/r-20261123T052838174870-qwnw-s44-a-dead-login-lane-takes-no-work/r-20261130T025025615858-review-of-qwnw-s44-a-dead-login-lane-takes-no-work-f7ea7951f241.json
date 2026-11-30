@@ -1,0 +1,81 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "319ef2f5e6c19b0c1e0fd7c33c25686d5bb29202",
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew/picker/__init__.py:505 (offered/excluded split over snapshot.candidates)",
+    "reckon/crew/dispatch_picker.py:618 (recording_snapshotter -> snapshot.candidates)",
+    "reckon/crew/admission/holds.py:1524 (widest_fitting_candidate over snapshot.candidates)",
+    "reckon/crew/admission/service.py:574 (admit_once -> selection.admit_once)",
+    "reckon/crew/admission/service.py:646 (admit_once -> selection.admit_once)",
+    "reckon/crew_run_commands.py:6938 (queue_admission.admit_once)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T02:51:18Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/holds.py",
+      "line": "142",
+      "severity": "non-blocking",
+      "text": "non-blocking: _lane_login_hold (and its call at admission/selection.py:600) is added outside the node's declared write paths, which named the reckon/crew/queue_admission.py facade; the owners are the correct implementation site because the facade only re-exports them, and the manifest says so, but the landed diff does not stay inside its fence."
+    },
+    {
+      "file": "tests/test_a_dead_lane_login_is_announced.py",
+      "line": "347",
+      "severity": "non-blocking",
+      "text": "non-blocking: the killed-run test asserts only that the hold reason is absent after the credential is replaced, never that the requeued request then launches, so a regression that drops the killed run instead of releasing it would still pass this test; the separate renewal test at :293 covers the launch path only for a different request."
+    },
+    {
+      "file": "reckon/crew/picker/snapshot.py",
+      "line": "1738",
+      "severity": "non-blocking",
+      "text": "non-blocking: the done_when asked for base/head arms over every tests/ file importing the changed modules, and the recorded arms cover only three files while roughly 130 tests import picker.snapshot or admission; the change is additive and the base/after arms show no failure id at head, but the evidence is narrower than the measure asserts."
+    }
+  ],
+  "head_log_revision": "e2b476414b11d0c83fe2d4f23d768ad7a5519695",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified production call sites: picker/__init__.py:505 offered/excluded split over snapshot.candidates, dispatch_picker.py:618 recording_snapshotter, admission/holds.py:1524 widest_fitting_candidate(candidates), admission/service.py:574,646 admit_once, crew_run_commands.py:6938 queue_admission.admit_once.",
+    "diff": "read three commits against base 319ef2f5e6: 5c5a459274 adds login_dead_reason, the picker reason, the admission _lane_login_hold and its selection.py call, and four routing tests; e2b476414b and f7ea7951f2 add the evidence fragment and its measured summaries.",
+    "done_when": "the done_when asks for a held-or-routed second dispatch with the dead login named, release plus re-queue on credential replacement, and base/head arms over every importer of the changed modules on all_debug; the manifest records the hold, release and requeue tests and green base/head arms, but the arms cover only three test files, not every importer.",
+    "goal": "the node's goal is that a lane recorded login-dead receives no new work and holds what is queued on it; reckon/crew/picker/snapshot.py:1738 marks the dead lane with a reason so picker/__init__.py:505 excludes it from the offered set, and reckon/crew/admission/selection.py:600 keeps a queued request on it with the dead login named instead of launching.",
+    "manifest": "read; status complete, commits 5c5a459274, e2b476414b, f7ea7951f2, changed_paths the six landed files, the scoped-gate command, three test_logs and the negative_control_log, baseline_suite (319ef2f5e6, 0 failures, completed true) and after_suite (e2b476414b, 0 failures, completed true).",
+    "write_paths": "the node's fence was reckon/crew/picker/snapshot.py, reckon/crew/queue_admission.py, tests/test_a_dead_lane_login_is_announced.py, the evidence fragment and a figures directory; the diff also edits lane_login_watch.py, admission/holds.py and admission/selection.py, which are outside that fence though each is the true owner of the behaviour the declared facade re-exports."
+  },
+  "justifications": {
+    "durability": "logs/negative_control.log shows all four routing tests failing at base 319ef2f5e6 with EXIT=1 (the second dispatch launches on the dead lane), so each added assertion reddens on the very regression it guards; the killed-run test's post-renewal check at tests/test_a_dead_lane_login_is_announced.py:347 asserts only the hold's absence, not that the requeued request launches.",
+    "evidence": "the scoped-gate log (rev 5c5a459274) reads 67 passed EXIT=0, the baseline arm (319ef2f5e6) reads 63 passed EXIT=0 and the after arm (e2b476414b) reads 67 passed EXIT=0, all recorded in the manifest; but the done_when asked for base/head arms over every tests/ file importing the changed modules, and the gate ran only three files against roughly 130 importers.",
+    "fit": "the hold at reckon/crew/admission/holds.py:142 uses the same record_hold/verdict-row shape as the neighbouring _lane_gate_hold, and the new reason prefix 'lane-login-dead:' rides beside review-excluded-backend and in-harness-backend; no plan, sprint or ticket identifier appears in any added name or comment.",
+    "goal_fidelity": "reckon/crew/picker/snapshot.py:1738 appends a lane-login-dead reason and reckon/crew/picker/__init__.py:505 drops every reason-carrying candidate from the offered set, so the dead lane is routed away from; reckon/crew/admission/selection.py:600 holds a queued request on it with the dead login named.",
+    "reuse": "reckon/crew/lane_login_watch.py:219 login_dead_reason is the single owner of the dead-login reason string, called by both the picker (snapshot.py:1738) and admission (holds.py:156), and the killed-run requeue reuses the existing _requeue_admitted_failures path rather than a second requeue.",
+    "scope_discipline": "git diff --stat 319ef2f5e6..f7ea7951f2 touches six paths; reckon/crew/lane_login_watch.py, reckon/crew/admission/holds.py and reckon/crew/admission/selection.py lie outside the node's declared fence (which named the reckon/crew/queue_admission.py facade), each explained in the manifest's evidence_inputs."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a lane recorded login-dead receives no new work and holds what is queued on it; reckon/crew/picker/snapshot.py:1738 marks the dead lane with a reason so picker/__init__.py:505 excludes it from the offered set, and reckon/crew/admission/selection.py:600 keeps a queued request on it with the dead login named instead of launching.\nVERDICT done_when: the done_when asks for a held-or-routed second dispatch with the dead login named, release plus re-queue on credential replacement, and base/head arms over every importer of the changed modules on all_debug; the manifest records those three tests and green base/head arms, but the arms cover three test files, not every importer.\nVERDICT write_paths: the fence was picker/snapshot.py, queue_admission.py, the new test, the fragment and a figures directory; the diff also edits lane_login_watch.py, admission/holds.py and admission/selection.py, outside that fence though each is the true owner the facade re-exports.\nVERDICT manifest: read; status complete, commits 5c5a459274 e2b476414b f7ea7951f2, changed_paths the six files, scoped-gate command, three test_logs and the negative_control_log, baseline_suite (319ef2f5e6, 0 failures) and after_suite (e2b476414b, 0 failures).\nVERDICT diff: read three commits against base 319ef2f5e6: 5c5a459274 adds login_dead_reason, the picker reason, the admission _lane_login_hold and its selection.py call plus four routing tests; the two later commits add the evidence fragment with measured summaries.\nCALL_SITES: reckon/crew/picker/__init__.py:505, reckon/crew/dispatch_picker.py:618, reckon/crew/admission/holds.py:1524, reckon/crew/admission/service.py:574, reckon/crew/admission/service.py:646, reckon/crew_run_commands.py:6938\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: snapshot.py:1738 appends the dead-lane reason and picker/__init__.py:505 drops reason-carrying candidates from the offered set, while selection.py:600 holds queued work on the dead lane, so both the goal's halves are met.\nSCORE evidence: 15\nJUSTIFICATION evidence: the scoped-gate log reads 67 passed EXIT=0 and the base/after arms read 63 and 67 passed EXIT=0 with the negative control at 4 failed EXIT=1, all recorded, but the arms cover three files rather than every importer the done_when names.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: the diff edits holds.py:142 and selection.py:600 (and lane_login_watch.py) outside the node's declared fence, each explained in the manifest but still outside it.\nSCORE durability: 18\nJUSTIFICATION durability: the negative control reddens all four routing tests at base 319ef2f5e6 EXIT=1, so each fails on the regression it guards, though the killed-run test at :347 checks only the hold's absence after renewal, not the launch.\nSCORE fit: 19\nJUSTIFICATION fit: holds.py:142 mirrors the neighbouring _lane_gate_hold record_hold/verdict shape and the 'lane-login-dead:' reason rides beside review-excluded-backend, with no forbidden identifier in any added name or comment.\nSCORE reuse: 19\nJUSTIFICATION reuse: lane_login_watch.py:219 login_dead_reason is the single owner of the reason string, called by both snapshot.py:1738 and holds.py:156, and the requeue reuses the existing _requeue_admitted_failures path.\nFINDING reckon/crew/admission/holds.py:142 non-blocking: _lane_login_hold and its call at selection.py:600 are added outside the declared fence, which named the queue_admission.py facade; the owners are the correct site but the diff does not stay inside its fence.\nFINDING tests/test_a_dead_lane_login_is_announced.py:347 non-blocking: the killed-run test asserts only the hold's absence after renewal, never that the requeued request launches, so a regression that drops it instead of releasing it would pass this test.\nFINDING reckon/crew/picker/snapshot.py:1738 non-blocking: the base/head arms cover three files while the done_when asked for every tests/ file importing the changed modules (~130 importers), so the evidence is narrower than the measure asserts.",
+  "review_run_id": "r-20261130T025025615858-review-of-qwnw-s44-a-dead-login-lane-takes-no-work-f7ea7951f241",
+  "reviewed_base_sha": "319ef2f5e6c19b0c1e0fd7c33c25686d5bb29202",
+  "reviewed_head_sha": "f7ea7951f241a0b4e35418be08fdb3e7fe44976c",
+  "reviewed_run_id": "r-20261123T052838174870-qwnw-s44-a-dead-login-lane-takes-no-work",
+  "reviewer": {
+    "backend": "clive",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261130T025025615858-review-of-qwnw-s44-a-dead-login-lane-takes-no-work-f7ea7951f241"
+  },
+  "reviewer_run_id": "r-20261130T025025615858-review-of-qwnw-s44-a-dead-login-lane-takes-no-work-f7ea7951f241",
+  "scores": {
+    "durability": 18,
+    "evidence": 15,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T03:01:29.761812+00:00",
+  "total": 104
+}
