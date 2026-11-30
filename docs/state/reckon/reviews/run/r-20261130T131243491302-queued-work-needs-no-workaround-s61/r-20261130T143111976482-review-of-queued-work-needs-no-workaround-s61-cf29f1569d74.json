@@ -1,0 +1,64 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "The reviewed run's own baseline_suite and after_suite records both report exit_status 0, completed true, failure_count 0 and failure_ids [], so the change adds no failures.",
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/mcp_views.py:4923",
+    "reckon/crew/queue_view.py:438",
+    "reckon/crew/ticker.py:972"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T15:08:49Z",
+  "findings": [
+    {
+      "file": "reckon/crew/queue_view.py",
+      "line": "205",
+      "severity": "non-blocking",
+      "text": "non-blocking: _hold_sentence duplicates the hold-sentence composition already written inline at reckon/crew/obligations.py:2258, so the docstring's claim that both surfaces compose one sentence is held only by two copies that can drift; a shared composer beside verdicts.hold_reason (reckon/crew/admission/verdicts.py:130) would give the rule one owner."
+    },
+    {
+      "file": "reckon/crew/queue_view.py",
+      "line": "283",
+      "severity": "non-blocking",
+      "text": "non-blocking: the branch changes wait_part and reason for every hold outside TURN_WAITING_HOLDS, yet the recorded gate ran neither tests/test_the_queue_view_counts_waits_by_cause.py nor tests/test_the_queue_reads_as_a_queue.py, the two tests that assert the published wait split the change alters."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "the single commit cf29f156 touches exactly three files; reckon/crew/queue_view.py adds TURN_WAITING_HOLDS and _hold_sentence and rewires _row's reason and wait_part, and the new test and evidence fragment carry the claims the manifest makes.",
+    "done_when": "the done_when names tests/test_a_held_queue_row_names_its_cause.py plus a base-revision negative control; negative-control.log:20 shows the base row reading \"queued at (roadmap priority unavailable)\" and failing the held-row assertion, while head-gate.log records 60 passed with EXIT=0 at the reviewed head.",
+    "goal": "the node goal is that a held queue row reads held-on-claim naming the holder run and the overlapping path; reckon/crew/queue_view.py:283-289 now composes the row's reason from the admission hold's own verdict and reason and counts the request in the held wait part.",
+    "manifest": "manifest.md records status complete, the literal gate command, head gate 60 passed, baseline arm 58 passed at 660d81ef, after arm 60 passed at cf29f156, and the negative control 1 failed / 1 passed with EXIT=1, and those figures reconcile with the four logs in the run directory.",
+    "write_paths": "the three delivered paths (reckon/crew/queue_view.py, tests/test_a_held_queue_row_names_its_cause.py, docs/evidence/fragments/queued-work-needs-no-workaround/s61.html) all lie inside the declared list; queue_admission.py is declared but untouched, so no delivered path is out of scope."
+  },
+  "justifications": {
+    "durability": "tests/test_a_held_queue_row_names_its_cause.py:110-114 reddens exactly on reverting reckon/crew/queue_view.py:283-289, as negative-control.log:6-20 shows at the base revision, though its :117 hold-verdict assertion holds at both revisions and guards nothing new.",
+    "evidence": "head-gate.log records 60 passed with EXIT=0 and negative-control.log:20 reproduces the base refusal at 660d81ef, but the gate omits tests/test_the_queue_view_counts_waits_by_cause.py and tests/test_the_queue_reads_as_a_queue.py, the two files that exercise queue_view row composition directly.",
+    "fit": "the new definitions follow the module's own idiom, a module-level frozenset beside the wait-part constants at reckon/crew/queue_view.py:66 with a #: comment, and no added name violates the repository naming rules.",
+    "goal_fidelity": "reckon/crew/queue_view.py:289 sets the row reason to the hold sentence and :288 moves the request into the held wait part the done_when asks for.",
+    "reuse": "reckon/crew/queue_view.py:205 repeats the \"verdict: reason\" composition already written inline at reckon/crew/obligations.py:2258, so the two surfaces the docstring promises cannot disagree rest on two copies rather than one composer.",
+    "scope_discipline": "every path in the cf29f156 diff lies inside the declared write paths and the branch is the only behaviour the goal implies."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a held queue row reads held-on-claim naming the holder run and the overlapping path; reckon/crew/queue_view.py:283-289 now composes the row's reason from the admission hold's own verdict and reason and counts the request in the held wait part.\nVERDICT done_when: the done_when names tests/test_a_held_queue_row_names_its_cause.py plus a base-revision negative control; negative-control.log:20 shows the base row reading \"queued at (roadmap priority unavailable)\" and failing the held-row assertion, while head-gate.log records 60 passed with EXIT=0 at the reviewed head.\nVERDICT write_paths: the three delivered paths (reckon/crew/queue_view.py, tests/test_a_held_queue_row_names_its_cause.py, docs/evidence/fragments/queued-work-needs-no-workaround/s61.html) all lie inside the declared list; queue_admission.py is declared but untouched, so no delivered path is out of scope.\nVERDICT manifest: manifest.md records status complete, the literal gate command, head gate 60 passed, baseline arm 58 passed at 660d81ef, after arm 60 passed at cf29f156, and the negative control 1 failed / 1 passed with EXIT=1, and those figures reconcile with the four logs in the run directory.\nVERDICT diff: the single commit cf29f156 touches exactly three files; reckon/crew/queue_view.py adds TURN_WAITING_HOLDS and _hold_sentence and rewires _row's reason and wait_part, and the new test and evidence fragment carry the claims the manifest makes.\nCALL_SITES: reckon/mcp_views.py:4923, reckon/crew/queue_view.py:438, reckon/crew/ticker.py:972\nSCORE goal_fidelity: 19\nSCORE evidence: 16\nSCORE scope_discipline: 20\nSCORE durability: 18\nSCORE fit: 17\nSCORE reuse: 16\nJUSTIFICATION goal_fidelity: reckon/crew/queue_view.py:289 sets the row reason to the hold sentence and :288 moves the request into the held wait part the done_when asks for.\nJUSTIFICATION evidence: head-gate.log records 60 passed with EXIT=0 and negative-control.log:20 reproduces the base refusal at 660d81ef, but the gate omits tests/test_the_queue_view_counts_waits_by_cause.py and tests/test_the_queue_reads_as_a_queue.py, the two files that exercise queue_view row composition directly.\nJUSTIFICATION scope_discipline: every path in the cf29f156 diff lies inside the declared write paths and the branch is the only behaviour the goal implies.\nJUSTIFICATION durability: tests/test_a_held_queue_row_names_its_cause.py:110-114 reddens exactly on reverting reckon/crew/queue_view.py:283-289, as negative-control.log:6-20 shows at the base revision, though its :117 hold-verdict assertion holds at both revisions and guards nothing new.\nJUSTIFICATION fit: the new definitions follow the module's own idiom, a module-level frozenset beside the wait-part constants at reckon/crew/queue_view.py:66 with a #: comment, and no added name violates the repository naming rules.\nJUSTIFICATION reuse: reckon/crew/queue_view.py:205 repeats the \"verdict: reason\" composition already written inline at reckon/crew/obligations.py:2258, so the two surfaces the docstring promises cannot disagree rest on two copies rather than one composer.\nFINDING reckon/crew/queue_view.py:205 non-blocking: _hold_sentence duplicates the hold-sentence composition already written inline at reckon/crew/obligations.py:2258, so the docstring's claim that both surfaces compose one sentence is held only by two copies that can drift; a shared composer beside verdicts.hold_reason (reckon/crew/admission/verdicts.py:130) would give the rule one owner.\nFINDING reckon/crew/queue_view.py:283 non-blocking: the branch changes wait_part and reason for every hold outside TURN_WAITING_HOLDS, yet the recorded gate ran neither tests/test_the_queue_view_counts_waits_by_cause.py nor tests/test_the_queue_reads_as_a_queue.py, the two tests that assert the published wait split the change alters.",
+  "review_run_id": "r-20261130T143111976482-review-of-queued-work-needs-no-workaround-s61-cf29f1569d74",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "cf29f1569d74f667ae7f81d805573d2f5e804fc7",
+  "reviewed_run_id": "r-20261130T131243491302-queued-work-needs-no-workaround-s61",
+  "scores": {
+    "durability": 18,
+    "evidence": 16,
+    "fit": 17,
+    "goal_fidelity": 19,
+    "reuse": 16,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T15:41:56.694621+00:00",
+  "total": 106
+}
