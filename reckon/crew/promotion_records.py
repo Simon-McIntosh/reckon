@@ -1344,6 +1344,76 @@ def _arm_missing_fields(
     return missing
 
 
+def _command_other_words(words: Sequence[str]) -> tuple[str, ...]:
+    """The words of a canonical command that are not test files."""
+    return tuple(
+        word
+        for word in words
+        if word.startswith("-") or not is_collectible_test_path(word)
+    )
+
+
+def _command_test_files(words: Sequence[str]) -> set[str]:
+    """The test files a canonical command names."""
+    return {
+        word
+        for word in words
+        if not word.startswith("-") and is_collectible_test_path(word)
+    }
+
+
+def _pair_differs_only_by_unheld_tests(
+    record: Mapping[str, Any],
+    baseline: Mapping[str, Any],
+    after: Mapping[str, Any],
+    *,
+    head: str,
+) -> bool:
+    """Whether two arms ran one command, each naming only files its tree holds.
+
+    A pair whose commands differ only by test files cannot have run the same
+    literal command, because a test the head creates is absent from the base
+    tree and a test the base holds may be deleted at the head. When every file
+    each arm names beyond the other's is absent from the other revision, the
+    difference is the tree's and not the command's, so the pair measured one
+    suite and is judged on the failure ids it reports.
+
+    Anything a reader cannot establish falls back to the ordinary refusal: a
+    command with no test file at all, a tree that cannot be read, or a file the
+    other revision does hold, which is a different suite rather than a
+    tree-dependent spelling of this one.
+    """
+    tree = _scope_tree(record)
+    base_sha = str(record.get("base_sha") or "").strip()
+    if tree is None or not base_sha:
+        return False
+    base_words = _canonical_suite_command(str(baseline.get("command") or ""), tree)
+    head_words = _canonical_suite_command(str(after.get("command") or ""), tree)
+    base_tests = _command_test_files(base_words)
+    head_tests = _command_test_files(head_words)
+    if not base_tests and not head_tests:
+        return False
+    if _command_other_words(base_words) != _command_other_words(head_words):
+        return False
+    head_only = sorted(head_tests - base_tests)
+    base_only = sorted(base_tests - head_tests)
+    if not head_only and not base_only:
+        return True
+    if head_only:
+        present_at_base = _paths_present_in_tree(tree, base_sha, head_only)
+        if present_at_base is None or present_at_base:
+            # A file the base already holds is a different suite, not a
+            # tree-dependent spelling of this one.
+            return False
+    if base_only:
+        if not head:
+            return False
+        present_at_head = _paths_present_in_tree(tree, head, base_only)
+        if present_at_head is None or present_at_head:
+            return False
+    return True
+
+
 def _measured_arm_tree(
     record: Mapping[str, Any],
 ) -> tuple[Path, Path, str, str] | None:
@@ -1990,6 +2060,23 @@ def _evaluate_suite_delta(
                 {"baseline_suite": baseline, "after_suite": after},
                 dry_run=dry_run,
             )
+    if missing and isinstance(baseline, Mapping) and isinstance(after, Mapping):
+        # A pair whose arms ran one command, each naming only files its own
+        # revision holds, is judged on the failure ids it reports rather than
+        # on a command comparison against the armed spelling. The difference
+        # between the two arms is the tree's — a test the head created, or one
+        # the base carries and the head deleted — so the pair measured one
+        # suite and needs no waiver. A failure the head adds is still refused
+        # from the delta below.
+        remaining = [
+            field
+            for field in missing
+            if not field.endswith(".command_matches_suite_command")
+        ]
+        if not remaining and _pair_differs_only_by_unheld_tests(
+            record, baseline, after, head=head
+        ):
+            missing = []
     if missing:
         if _run_changed_nothing(record):
             # An armed run that changed nothing has nothing for a suite pair to
