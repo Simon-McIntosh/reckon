@@ -756,17 +756,18 @@ def accept_clean_review(
             integrated_revision="HEAD",
             worktree_roots=(worktree,) if worktree else (),
         )
-    if str(report.get("integrated_verdict")) != "passed":
+    # The landing pass and this acceptance read one verdict: a gate excused as
+    # measured elsewhere is accepted by both, and both name why. Applying the
+    # excuse here covers acceptance's own re-run branch, which reaches the gate
+    # through the promotion module rather than the landing measure.
+    report = review_landing.excuse_gate_report(pointer, report)
+    gate_refusal = review_landing.gate_report_refusal(report)
+    if gate_refusal:
         return refuse(
             {
                 "run_id": run_id,
                 "accepted": False,
-                "reason": str(
-                    report.get("reason")
-                    or report.get("finding")
-                    or report.get("reason")
-                    or "the integrated gate did not pass at the merged head"
-                ),
+                "reason": gate_refusal,
                 "gate_report": report,
             }
         )
