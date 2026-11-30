@@ -1644,22 +1644,19 @@ def settle_requests_for(run_id: str, *, settled_as: str = "promoted") -> list[st
     return settled
 
 
-def _completion_advice(run_id: str, gate: str, outcome: str) -> str:
+def _completion_advice(run_id: str, gate: str) -> str:
     """The completion command a failed or overdue promotion advises.
 
     A non-passing gate is refused unless it also states ``--outcome``, so the
-    advice carries one taken from the request's own account. A command a
-    coordinator pastes that is refused for a missing option costs a second
-    round-trip to work out what the first one wanted.
+    advice carries the verdict it asserts. A command a coordinator pastes that
+    is refused for a missing option costs a second round-trip to work out what
+    the first one wanted.
     """
+    from .recovery_classification import _stated_verdict
+
     command = f"reckon crew complete --run {run_id} --gate {gate}"
     if gate != "passed":
-        command += (
-            " --outcome "
-            + shlex.quote(
-                outcome or "The promotion failed; the run directory holds its refusal."
-            )
-        )
+        command += " --outcome " + shlex.quote(_stated_verdict(gate))
     return command
 
 
@@ -1714,8 +1711,6 @@ def failure_obligations(
                     "next_command": _completion_advice(
                         request["run_id"],
                         (request.get("options") or {}).get("gate") or "not-run",
-                        f"{request.get('waiting_reason') or 'promotion is waiting'}; "
-                        f"last checked {checked_at}",
                     ),
                 }
             )
@@ -1741,7 +1736,6 @@ def failure_obligations(
                 "next_command": _completion_advice(
                     request["run_id"],
                     (request.get("options") or {}).get("gate") or "passed",
-                    str(request.get("error") or "promotion refused"),
                 ),
             }
         )
