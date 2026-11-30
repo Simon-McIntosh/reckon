@@ -6,10 +6,11 @@
     obligation map from the plans that pass weighed, so a plan it did not reach
     lost the reason its request was still held, and the session owning that
     request was told nothing while the hold stood. The map is now written whole
-    as before, but a reason is carried forward for every plan whose request is
-    still held, dropped when that plan is weighed again, and dropped as soon as
-    its request is released — so the reason describes the hold rather than the
-    pass that last happened to look.
+    as before, but the reasons recorded before the pass are read once at its
+    start: a plan the pass does not weigh keeps the reason it had, a plan it
+    does weigh has that reason dropped, and a plan whose request is no longer
+    held has no reason left in the map at all. The reason therefore describes
+    the hold rather than the pass that last happened to look.
   </p>
   <p>
     The test for "held on its plan's review" was written out three times: in the
@@ -25,22 +26,46 @@
     decisions in one pass, each walking the review store. The pass now memoises
     the coverage decision per plan and hands it to those steps.
   </p>
+  <p>
+    The first delivery of this change moved the obligations view's read scope.
+    The shared hold rule was inserted between the view's decorator and its entry
+    point, so the decorator landed on the helper, and a view that had read the
+    live pointers once read them three times, twice without its project. The
+    view's own regression case caught it, the decorator now stands on the entry
+    point it belongs to, and the helper opens no scope of its own. The gate that
+    accompanied that delivery could not see it, because its affected-file list
+    had been built from import statements while the case imports the module by
+    name at run time; both arms below resolve their lists over each revision's
+    own tree instead.
+  </p>
   <p id="delivered-work-lands-without-a-coordinator-s70-measure">
-    Measure: both arms ran the 327 test files that import the modules this change
-    touches, on this allocation, each carrying its revision, its literal command
-    and a closing <code>EXIT=</code> line. The head arm at
-    <code>88c7e58ffbb2914b06f65b70b904a2aaea8927e7</code> reports
-    <code>50 failed, 2305 passed, 6 warnings in 640.63s (0:10:40)</code>; the
-    base arm at <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code> (a
-    <code>git archive</code> of that revision, with the new test file copied
-    in) reports
-    <code>66 failed, 2289 passed, 6 warnings in 574.65s (0:09:34)</code>.
-    Comparing the
-    failure ids, every failure the head arm carries is also present at base: the
-    head adds none. The base arm's extra sixteen are the three cases this node
-    adds, which fail there by design, plus thirteen cases that read the host's
-    own <code>/tmp</code> accounting or the fleet sampler and did not fail at
-    head.
+    Measure: both arms ran in one <code>all_debug</code> job, each from a
+    <code>git archive</code> of its own revision with <code>PYTHONPATH</code>
+    rooted at that archive, so neither arm imported the worktree's code; each
+    header names the module its arm imported, inside that arm's own archive. The
+    population is every test file whose imports reach a module this change
+    touches, resolved per revision: 388 files at head and 387 at base, the
+    difference being this node's own test file, which does not exist at the base
+    revision. The head arm at
+    <code>b854d0db009f91d02add9938647f3c958a15d575</code> reports
+    <code>64 failed, 2611 passed, 6 warnings in 680.06s (0:11:20)</code>; the
+    base arm at <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code> reports
+    <code>61 failed, 2610 passed, 6 warnings in 672.73s (0:11:12)</code>. Each
+    log carries its revision, its literal command, the module it imported and a
+    closing <code>EXIT=1</code> line.
+  </p>
+  <p>
+    The head arm carries three failures the base arm does not, and all three are
+    timeouts rather than assertion failures: a 300 s bound inside the plan HTML
+    parser while the metadata sweep of live plans ran, a 20 s wait for a pane to
+    settle, and a blocked landing thread join. All three arise under eight
+    parallel workers. Re-run alone, from an archive of each revision, those
+    three files report <code>22 passed in 507.63s (0:08:27)</code> at
+    <code>b854d0db009f91d02add9938647f3c958a15d575</code> and
+    <code>22 passed in 493.42s (0:08:13)</code> at
+    <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code> — the same result at
+    both revisions, so the head's three are load artifacts and not a regression.
+    Every other failure the head arm carries is present at the base arm.
   </p>
   <p>
     The four cases the plan requires are in
@@ -48,15 +73,20 @@
     reason recorded on one pass is still recorded after a pass that weighs
     another plan; the reason clears when the plan's hold ends; the reflex and the
     obligations view name the same requests as held; and one pass over a held
-    plan reads its coverage once.
+    plan reads its coverage once. All four pass at head, and the three
+    behavioural cases fail at the base revision as required.
   </p>
   <p>
-    Negative control: at the base revision the first case fails with
-    <code>the unweighed held plan lost its recorded reason</code>, and the
-    coverage case fails reporting two reads for one pass. The agreement case
-    fails there with
-    <code>AttributeError: module 'reckon.crew.obligations' has no attribute
+    Negative control: at the base revision,
+    <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code>, run from a
+    <code>git archive</code> of that revision with this node's own test file
+    copied in, reports <code>3 failed, 1 passed in 0.74s</code>. The pass that weighs
+    another plan fails with
+    <code>the unweighed held plan lost its recorded reason</code>; the coverage
+    case fails reporting two reads for one pass; and the agreement case fails
+    with <code>AttributeError: module 'reckon.crew.obligations' has no attribute
     'held_plan_review_requests'</code>, which is the missing shared rule rather
-    than a behavioural difference.
+    than a behavioural difference. The fourth case passes there because a
+    released hold already cleared its map.
   </p>
 </section>
