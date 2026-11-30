@@ -88,6 +88,18 @@
   recorded in the manifest's <code>outside_scope</code> for the coordinator to
   answer.</p>
 
+  <p><strong>The station suite, judged by delta.</strong> Every test whose name
+  mentions the station was run at both revisions on a compute partition with
+  four workers: the base revision gives <code>5 failed, 224 passed, 5 errors</code>
+  and the change gives <code>2 failed, 228 passed</code>, in 102&nbsp;s and
+  99&nbsp;s. The two failures at head are the two the base also fails &mdash;
+  an assertion in <code>test_a_slow_station_still_reads_as_alive</code> and a
+  <code>/tmp</code> collision in <code>test_the_station_starts_where_workers_run</code>
+  &mdash; so no test this change touches went from passing to failing, and the
+  base's three extra failures are the node's own new cases. The base arm's five
+  errors are files the extraction did not carry, and none of them is a test the
+  head arm fails.</p>
+
   <p>The three-tick live arm the plan's done-when asks for also needs the change
   merged and running on the fleet station, which this node cannot do.</p>
 </section>
