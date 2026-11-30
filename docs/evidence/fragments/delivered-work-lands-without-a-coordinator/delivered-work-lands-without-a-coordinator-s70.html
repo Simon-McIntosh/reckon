@@ -44,17 +44,18 @@
     rooted at that archive, so neither arm imported the worktree's code; each
     header names the module its arm imported, inside that arm's own archive. The
     population is every test file whose imports reach a module this change
-    touches, resolved per revision by parsing each test file's imports rather
-    than by matching import statements as text, so a parenthesised multi-line
+    touches, resolved per revision through the repository's own
+    <code>importer_population</code> rather than by matching import statements
+    as text, so a parenthesised multi-line
     <code>from reckon.crew import (a, b)</code> names the same modules as the
     one-line form and a run-time <code>importlib.import_module</code> of a
-    changed module is caught by a scan of the same file: 405 files at head and
-    404 at base, the difference being this node's own test file, which does not
+    changed module is caught by a scan of the same file: 406 files at head and
+    405 at base, the difference being this node's own test file, which does not
     exist at the base revision. The head arm at
-    <code>36069355527bec423757c734daf55a10b9514d9f</code> reports
-    <code>63 failed, 2919 passed, 6 warnings in 755.39s (0:12:35)</code>; the
+    <code>c53943da1d53bb6db3d28269396994c4ff8d7013</code> reports
+    <code>60 failed, 2925 passed, 6 warnings in 699.70s (0:11:39)</code>; the
     base arm at <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code> reports
-    <code>61 failed, 2917 passed, 6 warnings in 700.76s (0:11:40)</code>. Each
+    <code>61 failed, 2920 passed, 6 warnings in 692.69s (0:11:32)</code>. Each
     log carries its revision, its literal command, the module it imported and a
     closing <code>EXIT=1</code> line.
   </p>
@@ -67,7 +68,7 @@
     does not see — among them <code>tests/test_a_pass_computes_coverage_once.py</code>
     and <code>tests/test_a_queued_request_is_checked_once.py</code>, the cases
     for the memoised coverage decision and the shared hold rule this node is
-    about. Thirteen files that import a sibling module under the admission
+    about. Twelve files that import a sibling module under the admission
     package, and never a module this change touches, were present in it
     although the measure's sentence does not reach them. The two corrections
     nearly cancel, which is why the first gate's 387 and 388 read as almost the
@@ -80,36 +81,40 @@
   </p>
   <figure>
     <img src="/reckon/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate-population.svg"
-         alt="Test files the first gate ran beside the test files whose imports name a changed module, at the base and the head revision: 387 against 404 and 388 against 405"
+         alt="Test files the first gate ran beside the test files whose imports name a changed module, at the base and the head revision: 387 against 405 and 388 against 406"
          width="1200">
     <figcaption>
       The first measurement at each revision beside the population the measure's
-      sentence names. The gap is 17 files at each revision, but its cause is
-      not a 17-file oversight: thirty files were missing and thirteen were never
+      sentence names. The gap is 18 files at each revision, but its cause is
+      not an 18-file oversight: thirty files were missing and twelve were never
       in scope. Both re-armed arms ran the feature-colour population exactly.
     </figcaption>
   </figure>
   <p>
-    The head arm carries three failures the base arm does not: two 300 s
-    pytest-timeout bounds, in the metadata sweep over live plans and in the
-    resident-memory case over fifty admission passes, and one assertion in the
-    case that an obligations read must not open the files of ended runs. None
-    of the three is an assertion about the behaviour this change adds, and each
-    passes when its own files run alone from an archive of each revision: the
-    history case reports <code>14 passed in 209.51s (0:03:29)</code> at
-    <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code> and
+    The committed population list was one file short for a related reason: the
+    reader this node first used beside the figure looked for an exact quoted
+    module name, so <code>tests/test_ranking_the_queue_classifies_no_run.py</code>,
+    which patches <code>"reckon.crew.plan_review._plan_inventory_item"</code>,
+    was counted by neither edition. The list is now read through the
+    repository's own population reader,
+    <code>importer_population</code> in the landing measure, which keeps a file
+    that names a changed module as a qualified string; the sizes are 406 at
+    head and 405 at base, and the check beside the figure fails if the
+    committed list stops matching that reader.
+  </p>
+  <p>
+    Every failure the head arm carries is present at the base arm, so the
+    change adds none: the head arm's 60 failures are 60 of the base arm's 61.
+    The base arm's extra failure is the history assertion in
+    <code>tests/test_hot_path_reads_only_live_runs.py</code>, which passes when
+    that file runs alone from an archive of each revision:
+    <code>14 passed in 209.51s (0:03:29)</code> at
+    <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code> but
     <code>14 passed in 201.04s (0:03:21)</code> at
-    <code>36069355527bec423757c734daf55a10b9514d9f</code>, and the two files
-    carrying the timeouts report <code>22 passed in 493.42s (0:08:13)</code> at
-    the base revision and <code>22 passed in 507.63s (0:08:27)</code> at
-    <code>b854d0db009f91d02add9938647f3c958a15d575</code>, which differs from
-    the head above by this evidence fragment alone. So the history assertion
-    turns on which unrelated files share its worker rather than on the change,
-    and the read it reaches — the hold-worktree screen's ledger read — is not
-    code this change touches. The base arm carries one failure the head arm does
-    not, an admission-service readiness bound in the case that a pass stops after
-    its launches, which is the same load class. Every other failure the head arm
-    carries is present at the base arm.
+    <code>36069355527bec423757c734daf55a10b9514d9f</code>. So the history
+    assertion turns on which unrelated files share its worker rather than on
+    the change, and the read it reaches — the hold-worktree screen's ledger
+    read — is not code this change touches.
   </p>
   <p>
     The four cases the plan requires are in
@@ -122,8 +127,8 @@
     file alone, each arm from a <code>git archive</code> of its own revision,
     the base revision <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code>
     reports <code>3 failed, 1 passed in 0.61s</code> and the head
-    <code>e096a55e59a165f0febe2e7306b06365806ebe28</code> reports
-    <code>4 passed in 0.52s</code>.
+    <code>c53943da1d53bb6db3d28269396994c4ff8d7013</code> reports
+    <code>4 passed in 0.51s</code>.
   </p>
   <p>
     Negative control: at the base revision,
@@ -143,22 +148,27 @@
     <code>gate_population.py</code>. Its first version sat in a run directory,
     so the repository held nothing that would catch a later edit: the drawing's
     only guard compared the re-armed capture count against the capture list it
-    also plotted. The committed check scans the tree with the same import
-    reader the population was built with and requires that scan to be
-    <code>population-head.txt</code>, the head and base lists to differ by
-    exactly this node's own test file, the fragment to state those two sizes,
-    and the drawing to load the repository's save gate from the figure that
-    owns it rather than carrying a copy. The drawing reads its head count from
-    that scan.
+    also plotted. The committed check reads the population through the
+    repository's own <code>importer_population</code> and requires that answer
+    to be <code>population-head.txt</code>, the head and base lists to differ
+    by exactly this node's own test file, the fragment to state those two
+    sizes, and the drawing to take the save-gate loader from the lane figure
+    that already carries it and to load the gate through that loader, rather
+    than restating either. The drawing reads its head count from that scan.
   </p>
   <p>
-    Negative controls for both halves. Pointed at a copy of this fragment in
-    which the head population reads the first gate's <code>388</code> instead
-    of the scan's <code>405</code>, the check reports <code>fragment states 388
-    head files, the scan finds 405</code> and exits 1. Pointed at the drawing
+    Negative controls for both halves, each exiting 1. Pointed at a copy of this
+    fragment stating the previous <code>405</code> head and <code>404</code>
+    base, the check reports <code>fragment states 405 head files, the scan
+    finds 406</code> and <code>fragment states 404 base files, the list holds
+    405</code>. Pointed at a copy of the captures holding the previous lists,
+    it reports <code>population-head.txt is not the scan: 406 scanned, 405
+    listed</code>, naming
+    <code>tests/test_ranking_the_queue_classifies_no_run.py</code> as unlisted.
+    Pointed at the drawing
     as it stood before this repair, restored from the parent commit, it reports
-    that the drawing does not load the shared save gate and carries its own
-    copy of it, and exits 1. Against this fragment and this drawing the same
-    check passes at 405 and 404.
+    that the drawing carries its own copy of the save-gate loader and does not
+    take it from the figure that owns it, and exits 1. Against this fragment
+    and this drawing the same check passes at 406 and 405.
   </p>
 </section>
