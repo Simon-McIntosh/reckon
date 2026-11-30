@@ -29,12 +29,23 @@
   in the run's <code>logs/negative-control-mutation.log</code>, which names the
   mutation and its revision.</p>
 
-  <p><strong>Measure.</strong> The importer population of the modules the test
-  drives — 63 test files importing
+  <p><strong>Measure.</strong> The importer population of the two modules the
+  test drives — 63 test files importing
   <code>reckon.crew.promotion_records</code> or
   <code>reckon/crew_run_commands.py</code> — was run on <code>all_debug</code>
-  at both revisions, from one job, each arm extracting its own tree. Because
-  the change adds a test file and no product module, the two arms run identical
-  product code; comparing their failing test ids shows the head adds none.
-  <span id="delivered-work-lands-without-a-coordinator-s69-figures">MEASURE-PLACEHOLDER</span></p>
+  at both revisions, from one job (1349477), each arm extracting its own tree
+  and importing the module from that tree. Because the change adds a test file
+  and no product module, the two arms run identical product code. The base arm
+  at <code>ca7d6b19213a45bbe435c096421587b80a4b9a2a</code> reports <span
+  id="delivered-work-lands-without-a-coordinator-s69-figures">20 failed, 766
+  passed in 895.10s</span>; the head arm at
+  <code>05f83e3ff8a676f805eea7548e051b7a59fa02fe</code> reports <code>20
+  failed, 766 passed in 921.31s</code>. Comparing the failing test ids, the
+  head adds none and clears none: the same 20 ids fail at both revisions, none
+  of them in the changed module. The node's own gate,
+  <code>tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py</code>,
+  passes at the head with <code>3 passed in 7.52s</code> and
+  <code>EXIT=0</code>. Each log opens with its revision, tree, literal command,
+  working directory and the module path it imported, and closes with a bare
+  <code>EXIT=</code> line.</p>
 </section>
