@@ -17,13 +17,13 @@ person to close the record by hand.
 from __future__ import annotations
 
 import json
-import os
 import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from reckon import _backends
+from reckon._store import write_atomically
 from reckon.crew.run_paths import crew_home
 from reckon.node_exclusive_lock import exclusive_lock
 
@@ -70,9 +70,8 @@ def _read_all() -> dict[str, Any]:
 def _write_all(state: Mapping[str, Any]) -> None:
     path = _record_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
-    os.replace(temporary, path)
+    payload = json.dumps(state, indent=2, sort_keys=True)
+    write_atomically(path, lambda handle: handle.write(payload), fsync=False)
 
 
 def _matching_line(text: str, marker: str) -> str | None:
