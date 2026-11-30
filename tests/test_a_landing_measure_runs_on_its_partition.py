@@ -299,7 +299,10 @@ def test_a_timed_out_batch_job_is_cancelled_by_its_reported_id(
             run=runner,
             project="fixture",
         )
-    assert calls.count(["scancel", "12345"]) == 2
+    # The base arm's timeout ends the attempt, so its job is the only one this
+    # measure submits and the only one there is to cancel.
+    assert calls.count(["scancel", "12345"]) == 1
+    assert [call[0] for call in calls].count("sbatch") == 1
     assert measured.suite["base"]["timed_out"]
     assert "exceeded" in measured.unreadable
 

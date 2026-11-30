@@ -1975,7 +1975,9 @@ exit "$status"
     return run
 
 
-def arm_refusal(name: str, arm: Arm, bound_seconds: float) -> tuple[str, str]:
+def arm_refusal(
+    name: str, arm: Arm, bound_seconds: float, *, detail: bool = False
+) -> tuple[str, str]:
     """The refusal this arm states, or ``("", "")`` when it may be read.
 
     An arm is read here, immediately after it is produced, so a measurement
@@ -1983,6 +1985,12 @@ def arm_refusal(name: str, arm: Arm, bound_seconds: float) -> tuple[str, str]:
     later arm would hold a scheduler node only to answer a question no reader
     will ask. The second value is the node a storage refusal charges, which the
     caller excludes when it measures the delivery again.
+
+    ``detail`` reports the arm's own recorded reason for an arm that produced no
+    reading, instead of the bare absence reported without one. The landing's
+    armed pair has no other account of why it could not be read, so it asks for
+    the detail; the measurement's arms carry their reasons into the refusal
+    through the branches above and keep the terse form.
     """
     if arm.storage_failure:
         # The node could not supply the storage the suite needs, so the errors
@@ -2029,6 +2037,8 @@ def arm_refusal(name: str, arm: Arm, bound_seconds: float) -> tuple[str, str]:
             f"the {name} arm could not be launched: {arm.unreadable_reason}",
             "",
         )
+    if detail and arm.unreadable_reason:
+        return f"the {name} arm {arm.unreadable_reason}", ""
     return f"the {name} arm did not run", ""
 
 
@@ -2572,7 +2582,7 @@ def armed_observations(
     # Read each arm as soon as it is produced, so a baseline that already ended
     # the attempt does not hold a scheduler node for an after arm nobody will
     # read.
-    unreadable, _storage_node = arm_refusal("measured baseline", base_arm, timeout)
+    unreadable, _storage_node = arm_refusal("measured baseline", base_arm, timeout, detail=True)
     if unreadable:
         head_arm = _unsubmitted_arm(head_argv)
     else:
@@ -2589,7 +2599,7 @@ def armed_observations(
             if head_tests or not scoped
             else _empty_arm(head_argv)
         )
-        unreadable, _storage_node = arm_refusal("measured after", head_arm, timeout)
+        unreadable, _storage_node = arm_refusal("measured after", head_arm, timeout, detail=True)
     if unreadable:
         return {"unreadable": unreadable}
 
