@@ -1026,9 +1026,7 @@ def _landing_refused_rows(project: str, session: str) -> list[dict[str, Any]]:
         rows.append(
             {
                 "kind": OWED_LANDING_REFUSED_KIND,
-                "identity": (
-                    f"{OWED_LANDING_REFUSED_KIND}:{project}:{run_id}:{head}"
-                ),
+                "identity": (f"{OWED_LANDING_REFUSED_KIND}:{project}:{run_id}:{head}"),
                 "run_id": run_id,
                 "plan": str(pointer.get("plan") or ""),
                 "line": (
