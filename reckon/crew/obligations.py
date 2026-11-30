@@ -5336,7 +5336,6 @@ def session_scratch_items(
     return items
 
 
-@operational_read
 def held_plan_review_requests(
     live_pointers: Iterable[Mapping[str, Any]],
     *,
@@ -5362,6 +5361,7 @@ def held_plan_review_requests(
     return review_holds
 
 
+@operational_read
 def obligations(
     project: str, session: str, *, fields: Iterable[str] | None = None
 ) -> dict[str, Any]:
