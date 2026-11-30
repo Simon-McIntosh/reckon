@@ -3654,6 +3654,101 @@ def unanswered_findings_by_unit(
     return grouped
 
 
+def _review_order(record: Mapping[str, Any]) -> tuple[int, str]:
+    """The (plan version, stamp) a stored review is ordered by, oldest first.
+
+    A design review and a content review of one plan version are told apart by
+    the moment each was stored, and reviews of successive versions by the
+    version integer, so ordering on both lists the newest review last whatever
+    order the store handed the records out in.
+    """
+    try:
+        version = int(record.get("plan_version") or 0)
+    except (TypeError, ValueError):
+        version = 0
+    return (version, str(record.get("timestamp") or ""))
+
+
+def review_name(record: Mapping[str, Any]) -> str:
+    """Return the id a stored review is named by, or an empty string.
+
+    A review is named by the run that produced it. A hand-written record that
+    carries no review run is named by the stem of the file it was read from, so
+    a reader that must say which review raised a finding has a name for every
+    record the store can hold.
+    """
+    name = str(record.get("review_run_id") or record.get("run_id") or "").strip()
+    if name:
+        return name
+    return Path(str(record.get("review_path") or "")).stem
+
+
+def unanswered_by_review(
+    project: str,
+    plan_slug: str,
+    *,
+    plan_path: str | Path | None = None,
+    base_dir: str | Path | None = None,
+) -> list[dict[str, Any]]:
+    """Every live review's unanswered findings, each row naming its review.
+
+    A plan can owe an answer on more than one stored review: a design review's
+    findings stay live while a content review stored later reads the content
+    about to be built. The plan-review view answers what the plan still owes, so
+    it lists every stored review of the plan that still gates a section, not
+    only the newest, and each row names the review the finding ids are answered
+    on.
+
+    A review still gates a section while its derived lifecycle is hot, which is
+    the same predicate the dispatch gate reads; a landed or superseded review's
+    findings are the archive and are not listed, so the view and the refusal
+    cannot disagree about what is owed. The ids are the findings that block a
+    unit, read through :func:`unanswered_findings_by_unit`, so a finding raised
+    on a unit the review did not trace holds nothing and is not listed. Rows are
+    newest review first.
+    """
+    from reckon.crew import review_lifecycle
+
+    records = list_plan_reviews(project, plan_slug, base_dir=base_dir)
+    if not records:
+        return []
+    path: Path | None = None
+    state: Mapping[str, Any] | None = None
+    if plan_path is not None and str(plan_path).strip():
+        candidate = Path(plan_path)
+        if candidate.is_file():
+            path = candidate
+            try:
+                state = _as_state(candidate)
+            except (OSError, ValueError):
+                state = None
+    rows: list[dict[str, Any]] = []
+    for record in sorted(records, key=_review_order):
+        if not review_lifecycle.is_hot(
+            record, plan_state=state, later_records=records
+        ):
+            continue
+        blocked = unanswered_findings_by_unit(record, plan_path=path)
+        ids: list[str] = []
+        for unit in sorted(blocked):
+            for finding_id in blocked[unit]:
+                if finding_id not in ids:
+                    ids.append(finding_id)
+        if not ids:
+            continue
+        rows.append(
+            {
+                "review_run_id": review_name(record),
+                "rubric": str(record.get("rubric") or ""),
+                "design": is_design_review(record),
+                "plan_version": int(record.get("plan_version") or 0),
+                "finding_ids": ids,
+            }
+        )
+    rows.reverse()
+    return rows
+
+
 def _finding_by_id(
     record: Mapping[str, Any], finding_id: str
 ) -> Mapping[str, Any] | None:

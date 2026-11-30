@@ -3258,10 +3258,12 @@ def require_plan_reviewed(
     ):
         hot.append(design)
     unanswered: list[str] = []
+    by_review: list[str] = []
     for source in hot:
         blocked = plan_review.unanswered_findings_by_unit(
             source, plan_path=resource.path
         )
+        raised: list[str] = []
         for unit, ids in blocked.items():
             # A finding blocks only the section it is about, plus the document
             # unit, which is about the plan as a whole and so blocks every
@@ -3275,13 +3277,19 @@ def require_plan_reviewed(
             ):
                 continue
             for finding in ids:
+                if finding not in raised:
+                    raised.append(finding)
                 if finding not in unanswered:
                     unanswered.append(finding)
+        if raised:
+            by_review.append(
+                f"{plan_review.review_name(source)}: {', '.join(raised)}"
+            )
     if unanswered:
         return _plan_review_verdict(
             enforce,
             f"the review of plan {node.plan!r} leaves {len(unanswered)} "
-            f"finding(s) unanswered: {', '.join(unanswered)}; answer each by "
+            f"finding(s) unanswered: {'; '.join(by_review)}; answer each by "
             "acting on it or declining it with a reason, as in "
             f"`{plan_review.answer_invocation(project, node.plan, unanswered[0])}`",
         )

@@ -2975,7 +2975,8 @@ def _crew(
     earlier runs recorded, so it spends nothing, and holding only where
     exhaustion was actually reported.
     The plan-review view needs project and plan, and returns the newest stored
-    record, its unanswered finding ids, and delivered reports.
+    record, the unanswered finding ids of every stored review that still gates
+    a section — each row naming its review — and delivered reports.
     ``lanes`` reports which configured endpoints will currently serve a dispatch
     and how much of each five-hour and weekly quota window remains. Consult it
     before choosing a lane; it reports availability only and never selects,
