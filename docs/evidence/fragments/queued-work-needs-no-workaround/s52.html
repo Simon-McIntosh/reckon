@@ -16,18 +16,20 @@
   starts its follower. Each row carries a stable identity, kept on the census so
   a reload announces an event once rather than again.</p>
 
-  <p>Three sources, each read from the store that holds it. A stored plan review
-  of this session's with unanswered findings, from
-  <code>plan_review.list_plan_reviews</code> plus
-  <code>plan_review.unanswered_findings</code>, with the row naming the
-  unanswered ids and the answer invocation for the first. A landed run, from the
-  durable row a promotion writes under the ledger's <code>runs</code> directory:
-  the live pointer is retired at promotion, so it cannot be the source, and the
-  ledger aggregate is not read because loading it costs seconds on a large
-  project. And a refusal, from <code>admission_landing.status</code> on a live
-  pointer, naming the guard that refused and the remedy, so the refusal reaches
-  the run's own session rather than only the lander's report, as section 21
-  asks.</p>
+  <p>Three sources, each read from the store that holds it, and each filtered by
+  the owner of the judgement it depends on rather than by a copy of it. A stored
+  plan review of this session's, through
+  <code>plan_review.unanswered_findings</code> and the lifecycle derivation's own
+  live predicate: a plan that has landed, or a review a later one of the same
+  plan has superseded, is archive, so the row names the unanswered ids and the
+  answer invocation for the first only while the review is still owed. A landed
+  run, from the durable row a promotion writes, listed through the ledger's own
+  run-file reader: the live pointer is retired at promotion, so it cannot be the
+  source, and the ledger aggregate is not read because loading it costs seconds
+  on a large project. And a refusal that the obligations derivation still holds,
+  under its own resume, current-head and landed-head guards, naming the guard
+  that refused and the remedy, so the refusal reaches the run's own session
+  rather than only the lander's report, as section 21 asks.</p>
 
   <p>Two bounds keep the scan off the tick's critical path. A pass visits a
   rotating slice of the candidate projects — the live ones plus the mounted ones,

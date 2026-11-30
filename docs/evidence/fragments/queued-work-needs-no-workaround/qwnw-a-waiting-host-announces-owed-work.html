@@ -18,8 +18,9 @@
   <code>&lt;state&gt;/&lt;project&gt;/runs/&lt;run_id&gt;.json</code>. The live
   pointer cannot be the source: a promotion retires it. The ledger aggregate is
   not read either — loading it costs 6.88 s on imas-codex and 1.55 s on this
-  repository — so the pass lists the run rows and parses only those written
-  after the moment the host began watching. An older landing is history the
+  repository — so the pass lists the run rows through the ledger's own run-file
+  reader and parses only those written after the moment the host began
+  watching. An older landing is history the
   session already knows, which is what keeps a fresh host from replaying every
   landing in the project.</p>
 
@@ -35,7 +36,7 @@
   <h3 id="qwnw-a-waiting-host-announces-owed-work-measured">Measured</h3>
 
   <p>The gate is
-  <code>tests/test_a_waiting_host_announces_owed_work.py</code>: three cases
+  <code>tests/test_a_waiting_host_announces_owed_work.py</code>: eight cases
   against a temporary crew home, one mounted project, and a stub follower. The
   first starts a host with no live run — asserting
   <code>waiting_for_dispatch</code> — stores a review of this session's with two
@@ -52,7 +53,21 @@
   and the older landing is silent. The third ticks twice over one stored review
   and reads the row once.</p>
 
-  <p>At the head, <code>2c1df235305a</code>, the file reads
+  <p>Five further cases were added after an independent review found that the
+  pass answered three questions the codebase already owns with copies of its
+  own answers. A review whose plan has landed and a review a later one of the
+  same plan has superseded are each stored with an open finding beside a review
+  of a live plan, and only the live plan's finding is announced. A refusal
+  stamped at a head the run has moved past is silent, while the same refusal at
+  the run's current head is announced. A refusal whose head the primary branch
+  has already taken is silent, with the derivation's own landed guard patched to
+  answer so. And a landed run row is written outside the ledger's
+  <code>runs</code> directory and handed to the pass only by the ledger's own
+  run-file reader, so a second reader of that layout would announce nothing.</p>
+
+<p>At the repair head, <code>5e166dc79a</code>, the file reads
+  <code>8 passed in 1.88s</code> and <code>EXIT=0</code>. At the head of the
+  first round, <code>2c1df235305a</code>, it read
   <code>3 passed in 3.05s</code>. The negative
   control extracts the unchanged base revision into a scratch tree, copies the
   same test file in, and runs it there: <code>3 failed in 0.71s</code>,
@@ -60,6 +75,14 @@
   and the refusal write no row, and the second case fails with
   <code>KeyError: ('proj', 'session-owner')</code> because no follower was
   started for a session that owned a stored review.</p>
+
+<p>The repair round's negative control extracts its own base revision,
+  <code>965c0f916a</code>, into a scratch tree, copies the answering commit's
+  test file in, and runs it there: <code>5 failed, 3 passed in 2.09s</code>,
+  <code>EXIT=1</code>. The five failures are exactly the cases the answering
+  commit added — the landed review, the superseded review, both refusal guards,
+  and the ledger's own listing — so each guard the finding named is what its
+  case is measuring, not an artefact of the scratch tree.</p>
 
   <p>The broader host population was run at the head:
   <code>tests/test_session_host.py</code>,
@@ -92,6 +115,16 @@
   <code>2c1df235305a</code>, reads <code>61 passed in 38.84s</code>, with
   <code>EXIT=0</code>.</p>
 
-  <p>Revisions: the change is committed at <code>2c1df23530</code>, and the base
-  revision both arms compare against is <code>41a1fd06a5</code>.</p>
+<p>The repair round re-measured both arms on the <code>rigel</code> partition,
+  each resolved over its own tree. The baseline arm at
+  <code>41a1fd06a5</code>, running the two standing files, reads
+  <code>58 passed in 47.64s</code>; the after arm at
+  <code>5e166dc79a</code> adds the new file and reads
+  <code>66 passed in 49.15s</code>, five more than the first round's after arm
+  because five cases were added. Neither arm records a failure id and both exit
+  zero.</p>
+
+  <p>Revisions: the change is committed at <code>2c1df23530</code> and the
+  review-repair at <code>5e166dc79a</code>, and the base revision both arms
+  compare against is <code>41a1fd06a5</code>.</p>
 </section>
