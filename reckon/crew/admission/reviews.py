@@ -25,6 +25,7 @@ from .shared import (
     contextmanager,
     datetime,
     hashlib,
+    held_on_plan_review,
     json,
     parse_utc,
     plan_review_units,
@@ -646,13 +647,9 @@ def _release_plan_review_holds(
     """
     released: list[str] = []
     for pointer in live:
-        if str(pointer.get("phase") or "") != HELD_PHASE:
+        if not held_on_plan_review(pointer):
             continue
         hold = pointer.get("queue_hold")
-        if not isinstance(hold, Mapping) or not hold.get("automatic"):
-            continue
-        if str(hold.get("reason") or "") != PLAN_REVIEW_HELD_REASON:
-            continue
         if _plan_review_owed(pointer, config_for=config_for) is not None:
             continue
         prior = str(hold.get("prior_phase") or "")

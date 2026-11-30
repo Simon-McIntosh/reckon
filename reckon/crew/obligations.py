@@ -5337,6 +5337,31 @@ def session_scratch_items(
 
 
 @operational_read
+def held_plan_review_requests(
+    live_pointers: Iterable[Mapping[str, Any]],
+    *,
+    session: str,
+    project: str,
+) -> dict[tuple[str, str], list[dict[str, Any]]]:
+    """The requests one session has held on their plans' review, by plan.
+
+    Grouped by ``(owner project, plan)``: one composed review answers every
+    request a plan holds, so the caller owes one duty per plan rather than one
+    per request. The hold is read through the rule the reflex reads, so the
+    plan the pass must weigh is the plan this view reports.
+    """
+    review_holds: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for pointer in live_pointers:
+        if not queue_admission.held_on_plan_review(pointer):
+            continue
+        if str(pointer.get("session") or "") != session:
+            continue
+        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
+        owner = str(pointer.get("project") or project)
+        review_holds.setdefault((owner, plan), []).append(dict(pointer))
+    return review_holds
+
+
 def obligations(
     project: str, session: str, *, fields: Iterable[str] | None = None
 ) -> dict[str, Any]:
@@ -5564,20 +5589,9 @@ def _obligations_view(
     # stored review are one duty per plan, not one per request: one composed
     # review answers every one of them, so the row names how many wait and the
     # command that releases them.
-    review_holds: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for pointer in live_pointers:
-        if pointer.get("phase") != queue_admission.HELD_PHASE:
-            continue
-        if str(pointer.get("session") or "") != session:
-            continue
-        hold = pointer.get("queue_hold")
-        if not isinstance(hold, dict) or not hold.get("automatic"):
-            continue
-        if str(hold.get("reason") or "") != queue_admission.PLAN_REVIEW_HELD_REASON:
-            continue
-        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
-        owner = str(pointer.get("project") or project)
-        review_holds.setdefault((owner, plan), []).append(pointer)
+    review_holds = held_plan_review_requests(
+        live_pointers, session=session, project=project
+    )
     if review_holds:
         from reckon.crew import plan_review
 
