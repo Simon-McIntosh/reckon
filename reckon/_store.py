@@ -68,7 +68,7 @@ import re
 import secrets
 import warnings
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager, suppress
 from contextvars import ContextVar
 from datetime import UTC, date, datetime
@@ -150,6 +150,38 @@ class CorruptEnvelopeError(Exception):
 # ── Path helpers ───────────────────────────────────────────────────────────
 
 
+_HOME_READINGS: ContextVar[list[Path] | None] = ContextVar(
+    "reckon_config_home_reading", default=None
+)
+
+
+@contextmanager
+def one_home_reading() -> Iterator[None]:
+    """Answer every config-home resolution in this block from one reading.
+
+    Resolving the home stats the XDG candidate on the shared filesystem, and a
+    station pass asks for it once per run per call, and every run-scoped path
+    below it asks again: a per-project refresh of a large fleet paid thousands
+    of stats on one directory that does not move while the pass runs. The first
+    resolution of the block is kept and the rest are answered from it.
+
+    The pin belongs to the calling thread's context and is never shared between
+    two passes running at once; a nested block joins the one already open. A
+    caller resolving a foreign environment keeps its own answer, because that
+    reading is about another process's home rather than this pass's.
+    """
+    enclosing = _HOME_READINGS.get()
+    if enclosing is not None:
+        yield None
+        return
+    pin: list[Path] = []
+    token = _HOME_READINGS.set(pin)
+    try:
+        yield None
+    finally:
+        _HOME_READINGS.reset(token)
+
+
 def _config_home(env: Mapping[str, str] | None = None) -> Path:
     """Resolve the reckon config home directory (mounts.json + state/).
 
@@ -171,13 +203,18 @@ def _config_home(env: Mapping[str, str] | None = None) -> Path:
     ~/.config/reckon, every caller keeps reading ~/docs-server unchanged.
     """
     source = os.environ if env is None else env
+    pin = _HOME_READINGS.get() if env is None else None
+    if pin:
+        return pin[0]
     value = source.get("RECKON_HOME")
     if value:
-        return Path(value).expanduser().resolve()
-    xdg = Path.home() / ".config" / "reckon"
-    if xdg.exists():
-        return xdg
-    return Path.home() / "docs-server"
+        path = Path(value).expanduser().resolve()
+    else:
+        xdg = Path.home() / ".config" / "reckon"
+        path = xdg if xdg.exists() else Path.home() / "docs-server"
+    if pin is not None:
+        pin.append(path)
+    return path
 
 
 def cache_root(kind: str, override: str | Path | None = None) -> Path:
