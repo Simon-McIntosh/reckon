@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1220">
+<meta name="plan-version" content="1221">
 <meta name="plan-modified" content="2026-11-30">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -3718,6 +3718,9 @@
 <div class="r-comment" data-section="s43" data-id="c-run-r-20261130T023038563975-review-of-qwnw-s43-the-floor-is-announced-before-it-refuses-a5e5760dedee" data-who="reckon-build" data-when="2026-11-30T02:42:49.786Z">
     <div class="r-comment-body"><p>Reviewed r-20261123T052747748639-qwnw-s43-the-floor-is-announced-before-it-refuses from base eecc2136cc77 to head a5e5760ded, focusing on the three commits gained since head df57bb27; stored parsed, scoring goal_fidelity 16, evidence 17, scope_discipline 17, durability 15, fit 18, reuse 15 (total 98), added_failure_count 1 with added_failure_ids ["tests/test_one_station_per_node_runs_the_tick.py::test_one_station_keeps_every_session_transition_once_across_restart"] derived from the reviewed run's own base and head arm logs and attributed by reruns at both revisions.</p></div>
 </div>
+<div class="r-comment" data-section="s43" data-id="c-run-r-20261123T052747748639-qwnw-s43-the-floor-is-announced-before-it-refuses" data-who="reckon-build" data-when="2026-11-30T02:27:43Z">
+    <div class="r-comment-body"><p>The station now draws one fleet-wide row on every session&#x27;s pane when free space falls below twice the dispatch floor, naming the free bytes and the three largest owners with their sessions, once per crossing plus one recovery row above it.</p></div>
+</div>
 <div class="r-comment" data-section="s44" data-id="c-run-r-20261130T015850208421-review-of-qwnw-s44-a-login-refusal-marks-its-lane-56f9e488d722" data-who="reckon-build" data-when="2026-11-30T02:12:25.180Z">
     <div class="r-comment-body"><p>review of r-20261123T052811840008-qwnw-s44-a-login-refusal-marks-its-lane at base eecc2136cc772fa1af451f3e4fb1e18b8c5ff1e3 / head 56f9e488d722e5e4ebf920898088c0180f95fac0 — parsed record, 6 dimensions scored, 3 non-blocking findings, 0 added failures</p></div>
 </div>
@@ -3728,7 +3731,7 @@
     <div class="r-comment-body"><p>review of r-20261123T052838174870-qwnw-s44-a-dead-login-lane-takes-no-work at base 319ef2f5e6c19b0c1e0fd7c33c25686d5bb29202 / head f7ea7951f241a0b4e35418be08fdb3e7fe44976c — parsed record, 6 dimensions scored, 3 non-blocking findings, 0 added failures</p></div>
 </div>
 <div class="r-comment" data-section="s44" data-id="c-run-r-20261123T052838174870-qwnw-s44-a-dead-login-lane-takes-no-work" data-who="reckon-build" data-when="2026-11-30T02:49:15.685Z">
-    <div class="r-comment-body"><p>The picker&#x27;s candidate scan now excludes a lane recorded login-dead (reason &quot;lane-login-dead:&quot; naming the lane and its refusal), and the admission pass holds a queued request on such a lane with verdict &quot;held-on-dead-login&quot; naming the dead login instead of launching; both read the one durable record that clears on a credential change, after which the held request launches and the killed run is re-queued by the existing launch-failure requeue path. Scoped gate at head 5c5a459274 on all_debug: 0 failures, EXIT=0; suite baseline 319ef2f5e6 and after arm e2b476414b each 0 failures, EXIT=0, no head-only failure id.</p></div>
+    <div class="r-comment-body"><p>The picker's candidate scan now excludes a lane recorded login-dead (reason "lane-login-dead:" naming the lane and its refusal), and the admission pass holds a queued request on such a lane with verdict "held-on-dead-login" naming the dead login instead of launching; both read the one durable record that clears on a credential change, after which the held request launches and the killed run is re-queued by the existing launch-failure requeue path. Scoped gate at head 5c5a459274 on all_debug: 0 failures, EXIT=0; suite baseline 319ef2f5e6 and after arm e2b476414b each 0 failures, EXIT=0, no head-only failure id.</p></div>
 </div>
 <div class="r-comment" data-section="s45" data-id="c-run-r-20261123T171936812019-review-of-qwnw-admission-tests-do-not-age-out-17d3e9adb47d" data-who="reckon-build" data-when="2026-11-23T17:38:46.997Z">
     <div class="r-comment-body"><p>Independent review of r-20261123T113005093668-qwnw-admission-tests-do-not-age-out at head 17d3e9adb47d6f470831bfa6f9afb42b21413c5d (base 1a01424ccd) stores a parsed record scoring goal_fidelity 18, evidence 18, scope_discipline 19, durability 14, fit 18, reuse 20, with one non-blocking finding and zero added failures.</p></div>
