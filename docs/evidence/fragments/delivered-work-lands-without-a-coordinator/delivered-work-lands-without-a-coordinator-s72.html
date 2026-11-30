@@ -1,0 +1,97 @@
+<section id="delivered-work-lands-without-a-coordinator-s72" class="evidence-fragment">
+  <h2>§72 — A landing stops measuring once its attempt is lost</h2>
+
+  <p>A landing measure runs each of its test-command arms as its own scheduler
+  whose result it reads before the next one is submitted, because a later arm's
+  bound is sized from the earlier one's. The measure did not do that: it
+  submitted the base arm and the head arm together, and it submitted the armed
+  pair the same way. So an attempt whose first arm timed out, or met a full
+  disk on its node, spent a second job's queue time and a second tree before
+  anyone read the first, and the refusal a coordinator was handed named the arm
+  it read last — an arm that had never been given the chance to run — while
+  the reading that actually decided the attempt was lost.</p>
+
+  <p><strong>What changed.</strong> Each arm is taken in turn.
+  <code>measure_run</code> reads the base arm before the head arm of each pair
+  is submitted, and <code>armed_observations</code> reads its measured baseline
+  before submitting the arm that runs after it; an arm that cannot be read ends
+  the attempt and no later arm is submitted for it. The refusal states which
+  arm it read and why that arm could not be granted: a timeout names the
+  scheduler job and the limit it carried, a storage failure names the node it
+  ran on, and a job that never reached the scheduler, a setup the arm's own
+  script reported, or an arm the runner could not launch each keep their own
+  account. An arm that was never submitted says so: <em>not submitted: an
+  earlier arm decided the attempt</em>.</p>
+
+  <p><strong>The armed pair keeps its own account.</strong> The measurement's
+  arms report a terse absence, and the shared reader was reporting the armed
+  pair the same way, so a log with no exit receipt, or one whose receipt
+  disagreed with the job that wrote it, said only that the arm did not run.
+  The armed pair has no other account of the failure and now records the reason
+  its own reader found, while the measurement's arms keep their terse form.</p>
+
+  <p><strong>The advised completion can be pasted.</strong> A completion
+  pasted from an advised obligation was refused whenever the gate it asserts
+  does not pass, because that form requires an <code>--outcome</code> and the
+  advice carried none. Both advice surfaces now state the verdict the command
+  asserts. The outcome is the verdict rather than the run's prose on purpose:
+  an obligation row holds its refusal and its command inside one bounded
+  record, and an account copied from a manifest pushes the refusal out of the
+  row, where the reader loses the finding the duty exists to report.</p>
+
+  <p><strong>The cases.</strong> Four cases in
+  <code>tests/test_a_lost_landing_attempt_stops_measuring.py</code> pin the
+  behaviour: a measurement whose first arm times out submits no second arm and
+  its refusal names the first; a storage refusal read from an arm's tree
+  extraction is judged environmental by the landing pass and retried off that
+  node; the armed observations' storage refusal is read as environmental; and
+  the command a promotion-failed obligation advises, run against a fixture run,
+  is not refused for a missing option.</p>
+
+  <p><strong>Negative control.</strong> At revision 4d8af33b54, before the
+  change and carrying this node's own test file, all four cases fail: the
+  first reads <em>a second arm was submitted after the first had already
+  decided the attempt</em> with <code>assert 2 == 1</code>, the storage case
+  submits a fourth job where it expects three, the armed storage case cannot
+  find the run, and the advised command carries no <code>--outcome</code>
+  (<code>4 failed in 1.11s</code>, <code>EXIT=1</code>, <code>gate/negative-control.log</code>).
+  At the delivered head, revision 502b29386e, the same file reports
+  <code>4 passed in 0.86s</code> (<code>gate/newtest-head.log</code>).</p>
+
+  <p><strong>Gate.</strong> The tests that import the changed modules were run
+  on <code>all_debug</code>, each arm from a node-local archive of its own
+  revision, three shards per arm, and the failing ids are compared between the
+  base and the head of each shard.</p>
+
+  <table>
+    <thead>
+      <tr><th>shard</th><th>revision</th><th>result the log records</th><th>log</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>00</td><td><code>4d8af33b54</code></td><td><code>7 failed, 486 passed, 8 warnings, 10 errors in 204.17s (0:03:24)</code></td><td><code>gate/base-00b.log</code></td></tr>
+      <tr><td>00</td><td><code>502b29386e</code></td><td><code>3 failed, 490 passed, 8 warnings, 10 errors in 234.72s (0:03:54)</code></td><td><code>gate/head-00d.log</code></td></tr>
+      <tr><td>01</td><td><code>4d8af33b54</code></td><td><code>16 failed, 553 passed in 421.62s (0:07:01)</code></td><td><code>gate/base-01.log</code></td></tr>
+      <tr><td>01</td><td><code>502b29386e</code></td><td><code>15 failed, 554 passed in 436.58s (0:07:16)</code></td><td><code>gate/head-01c.log</code></td></tr>
+      <tr><td>02</td><td><code>4d8af33b54</code></td><td><code>17 failed, 1012 passed, 11 warnings in 995.83s (0:16:35)</code></td><td><code>gate/base-02.log</code></td></tr>
+      <tr><td>02</td><td><code>502b29386e</code></td><td><code>17 failed, 1012 passed, 11 warnings in 977.54s (0:16:17)</code></td><td><code>gate/head-02c.log</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>Each shard runs the same population at both revisions, so the failing ids
+  are compared directly. No shard has a failing id at the head that its base
+  arm does not also fail, and the four cases this change adds are the only ids
+  the base arm fails that the head does not (shard 00); shard 01 gains one
+  passing case, a test its own tree repairs, and shard 02 is unchanged apart
+  from its timing.</p>
+
+  <p><strong>The earlier record's readings.</strong> The landing record for the
+  full-disk section quoted arm readings whose logs had not been retained with
+  its run, so no reader could recheck them. Its readings were measured again
+  on <code>all_debug</code> at their own revisions, the logs are retained under
+  the run's <code>logs/</code> (<code>s67-population-base.log</code>,
+  <code>s67-population-head.log</code>, <code>s67-node-test-base.log</code>,
+  <code>s67-node-test-head.log</code>, plus the storage-reader probe at both
+  revisions), and that record now cites them. Its live gate incident stays
+  described as the earlier node's account, with no log cited for it, because
+  those logs do not exist.</p>
+</section>
