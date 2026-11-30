@@ -434,10 +434,13 @@ def _claude_pid() -> int | None:
     return None
 
 
-def _live_session_host_pid() -> int | None:
-    """The running host recorded for this hook's harness process, if any.
+def _live_session_host_record() -> tuple[Mapping[str, Any], int] | None:
+    """The running host record for this hook's harness, and its pid.
 
     The host's state-directory override takes precedence over the crew home.
+    The record is returned whole so a reader can tell what the host is doing —
+    whether it holds a follower for this session, or waits for a dispatch —
+    rather than only that it is alive.
     """
     owner_pid = _claude_pid()
     if owner_pid is None:
@@ -461,7 +464,59 @@ def _live_session_host_pid() -> int | None:
     host_pid = record.get("pid")
     if isinstance(host_pid, bool) or not isinstance(host_pid, int):
         return None
-    return host_pid if module._process_is_running(host_pid) else None
+    if not module._process_is_running(host_pid):
+        return None
+    return record, host_pid
+
+
+def _live_session_host_pid() -> int | None:
+    """The running host recorded for this hook's harness process, if any."""
+    found = _live_session_host_record()
+    return None if found is None else found[1]
+
+
+def _host_follows(
+    record: Mapping[str, Any], *, project: str, session: str
+) -> bool:
+    """Whether the host holds a live follower for this session's pair."""
+    children = record.get("children")
+    if not isinstance(children, list):
+        return False
+    for child in children:
+        if not isinstance(child, Mapping):
+            continue
+        if (
+            str(child.get("project") or "") == project
+            and str(child.get("session") or "") == session
+            and child.get("pid") is not None
+        ):
+            return True
+    return False
+
+
+def session_host_note(*, project: str, session: str) -> str:
+    """The header note a live host earns when it is not delivering this session.
+
+    A host that holds no follower is not news a coordinator must act on — the
+    host re-arms one with the session's next dispatch — but naming it is what
+    stops the session arming a second follower by hand, the duplicate the
+    one-follower rule forbids. A host already delivering a follower for the
+    pair needs no note.
+    """
+    found = _live_session_host_record()
+    if found is None:
+        return ""
+    record, host_pid = found
+    if _host_follows(record, project=project, session=session):
+        return ""
+    if record.get("waiting_for_dispatch"):
+        waiting = "and is waiting for a dispatch to re-arm one"
+    else:
+        waiting = "and re-arms one with the session's next dispatch"
+    return (
+        f"your session host (pid {host_pid}) is live, holds no follower for "
+        f"this session, {waiting}"
+    )
 
 
 def _descends_from(pid: int | None, ancestor: int | None) -> bool:
@@ -1269,13 +1324,15 @@ def not_fresh_line(
     else:
         reason = "no producer"
     live_lease = state == module.STALE_SNAPSHOT and producer_lease_is_live(project)
-    host_pid = (
-        _live_session_host_pid() if live_lease or state == module.NO_FOLLOWER else None
-    )
+    # A live host owns this session's follower whatever the reading says: the
+    # host re-arms the follower with the next dispatch and a manual arming
+    # would duplicate it.
+    host_pid = _live_session_host_pid()
     if host_pid is not None:
         remedy = (
-            f"the session host (pid {host_pid}) is live and re-arms this "
-            "session's follower with the session's next dispatch"
+            f"a live session host (pid {host_pid}) re-arms this session's "
+            "follower with the session's next dispatch, so arm no follower "
+            "by hand"
         )
     elif live_lease:
         remedy = (
@@ -1474,6 +1531,12 @@ def _inject_list(
             },
             sort_keys=True,
         )
+    if note:
+        # A note naming a live host is news the duties alone cannot carry: the
+        # same list under a host that has gained or lost its follower must be
+        # spoken once more, or the session reads the list without the line
+        # that tells it not to arm a second one.
+        reading += json.dumps({"note": note}, sort_keys=True)
     digest = duty_digest(
         [*items, *acknowledged],
         reloading=reloading,
@@ -1611,6 +1674,7 @@ def _prompt(payload: dict[str, Any]) -> int:
             session=session,
             obligations=recheck_worktree_held_rows(station["payload"], project=project),
             reloading=False,
+            note=session_host_note(project=project, session=session),
         )
         return 0
     document = module.read_snapshot(project, session)
@@ -1626,6 +1690,7 @@ def _prompt(payload: dict[str, Any]) -> int:
                 module.live_payload(document), project=project
             ),
             reloading=False,
+            note=session_host_note(project=project, session=session),
         )
         return 0
     reload_started_at, deferral = module.watch_reload_state(project)

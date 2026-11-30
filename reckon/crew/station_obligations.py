@@ -317,6 +317,38 @@ def follower_rows(project: str) -> list[dict[str, Any]]:
     return list(runs.list_followers(project))
 
 
+def live_host_sessions(project: str) -> set[str]:
+    """Sessions a live session host still attends on this machine.
+
+    A session whose follower has settled holds no live registration, so the
+    follower list alone names nothing for it and its stored row would be
+    dropped. Its host keeps a census child for the pair even after the follower
+    ends, and that record is the only place an unattended-but-alive session is
+    named. Only a record whose owner still lives counts, so a host that stopped
+    takes its sessions with it rather than pinning their rows forever.
+    """
+    from reckon.crew import session_host
+
+    sessions: set[str] = set()
+    try:
+        census = session_host.live_census()
+    except OSError:
+        return sessions
+    for record in census:
+        children = record.get("children")
+        if not isinstance(children, list):
+            continue
+        for child in children:
+            if not isinstance(child, Mapping):
+                continue
+            if str(child.get("project") or "") != project:
+                continue
+            session = str(child.get("session") or "")
+            if session:
+                sessions.add(session)
+    return sessions
+
+
 def payload_identity(payload: Mapping[str, Any]) -> str:
     """A digest of a payload that does not move as its duties age.
 
@@ -479,6 +511,7 @@ def refresh(
             for row in registrations
             if row.get("live") and row.get("session")
         }
+        | live_host_sessions(project)
     )
     ended = {
         str(row.get("session") or ""): str(row.get("reason") or "")
