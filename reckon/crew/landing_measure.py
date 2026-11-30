@@ -62,6 +62,7 @@ from typing import Any
 
 from reckon.clones import changed_paths
 from reckon.crew.dispatch_launch import worker_scratch_root
+from reckon.crew.node import CrewError, duration_refusal, parse_duration
 from reckon.crew.review import failure_ids_covered
 
 #: How many times an added id is re-run alone at each revision.
@@ -1075,40 +1076,6 @@ _UNBOUNDED_SPELLINGS = frozenset({"unlimited", "unbounded", "none", "infinite"})
 _UNSET = object()
 
 
-def parse_gate_duration(value: Any) -> float | None:
-    """A declared gate duration in seconds, or ``None`` when it cannot be read.
-
-    A duration is written the way a scheduler states one — ``01:15:00`` — or as
-    a number with an ``s``/``m``/``h`` suffix, either a number of seconds, an
-    unsuffixed count, ``900``. Anything else is unread, so a malformed
-    declaration is refused rather than quietly treated as no duration at all.
-    """
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        return float(value) if value > 0 else None
-    text = str(value).strip()
-    if not text:
-        return None
-    clock = re.fullmatch(r"(\d+):([0-5]\d)(?::([0-5]\d))?", text)
-    if clock:
-        hours = int(clock.group(1))
-        minutes = int(clock.group(2))
-        seconds = int(clock.group(3) or 0)
-        total = hours * 3600 + minutes * 60 + seconds
-        return float(total) if total > 0 else None
-    suffixed = re.fullmatch(r"(\d+)\s*([smh])", text, re.IGNORECASE)
-    if suffixed:
-        amount = int(suffixed.group(1))
-        total = amount * {"s": 1, "m": 60, "h": 3600}[suffixed.group(2).lower()]
-        return float(total) if total > 0 else None
-    plain = re.fullmatch(r"\d+", text)
-    if plain:
-        total = int(text)
-        return float(total) if total > 0 else None
-    return None
-
-
 def partition_max_seconds(
     partition: str,
     config: Mapping[str, Any] | None = None,
@@ -1121,7 +1088,8 @@ def partition_max_seconds(
     names is unbounded: an unknown ceiling admits, it never refuses. A ceiling
     the config does name but whose value cannot be read is refused, because a
     typo there must not quietly remove the limit the declaration is checked
-    against.
+    against. The duration is read by the one crew parser every other reader
+    uses, so its refusal is the same message given everywhere.
     """
     landing = (config or {}).get("landing")
     declared = (
@@ -1133,14 +1101,15 @@ def partition_max_seconds(
             isinstance(raw, str) and raw.strip().lower() in _UNBOUNDED_SPELLINGS
         ):
             return None
-        seconds = parse_gate_duration(raw)
-        if seconds is None:
+        try:
+            return float(parse_duration(raw))
+        except CrewError:
+            accepted = ", ".join(sorted(_UNBOUNDED_SPELLINGS))
             raise ValueError(
-                f"landing.partition_max_seconds[{partition!r}] is {raw!r}, which "
-                "is not a duration; write seconds (3600), a clock (01:00:00), a "
-                "suffix (1h), or one of " + ", ".join(sorted(_UNBOUNDED_SPELLINGS))
-            )
-        return seconds
+                f"landing.partition_max_seconds[{partition!r}] is {raw!r}; "
+                + duration_refusal(raw)
+                + f"; or unbounded as one of {accepted}"
+            ) from None
     return DEFAULT_PARTITION_MAX_SECONDS.get(partition)
 
 
@@ -1432,8 +1401,20 @@ def gate_profile(
 
 
 def gate_profile_time_seconds(profile: Mapping[str, Any]) -> float | None:
-    """A profile's default time limit in seconds, or None when it declares none."""
-    return parse_gate_duration(profile.get("time"))
+    """A profile's default time limit in seconds, or None when it declares none.
+
+    The time is read by the one crew duration parser. A profile whose time is
+    absent, zero or unreadable declares no default, so the caller's own bound
+    stands.
+    """
+    raw = profile.get("time")
+    if raw is None or isinstance(raw, bool) or not str(raw).strip():
+        return None
+    try:
+        seconds = float(parse_duration(raw))
+    except CrewError:
+        return None
+    return seconds if seconds > 0 else None
 
 
 def gate_bound_seconds(

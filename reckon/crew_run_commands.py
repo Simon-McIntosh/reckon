@@ -4704,6 +4704,7 @@ def crew_declare_gate(
     than submitted as a job the scheduler would end mid-run.
     """
     from reckon.crew import landing_measure, queue_landing
+    from reckon.crew.node import CrewError, parse_duration
 
     duration_text = str(duration).strip()
     if not str(command).strip() and not str(partition).strip() and not duration_text:
@@ -4713,12 +4714,10 @@ def crew_declare_gate(
         )
     declared_seconds: float | None = None
     if duration_text:
-        declared_seconds = landing_measure.parse_gate_duration(duration_text)
-        if declared_seconds is None:
-            raise click.UsageError(
-                f"--duration {duration_text!r} is not a duration; write seconds "
-                "(4500), a clock (01:15:00) or a suffix (75m)"
-            )
+        try:
+            declared_seconds = float(parse_duration(duration_text))
+        except CrewError as exc:
+            raise click.UsageError(str(exc)) from None
     _accept_a_matching_project(run_id, project)
     from reckon.crew import runs as runs_module
     from reckon.crew.promotion_records import (

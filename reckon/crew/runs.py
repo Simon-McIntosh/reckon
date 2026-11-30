@@ -1418,11 +1418,15 @@ def queue_dispatch(
         return record, position
 
 
+#: The sentence a resume advice uses to state the allowance for its attempt.
+#: The scanner finds the span in the prose; the span's own value is read by the
+#: crew's one duration parser, so an advice and a node declaration agree about
+#: what a duration means.
 _RESUME_BUDGET = re.compile(
     r"\b(?:time\s+)?(?:budget|fence)\s+(?:is\s+)?"
     r"(?:extended|extends?)\s+(?:to|by)\s+"
     r"(?P<amount>\d+(?:\.\d+)?)\s*"
-    r"(?P<unit>seconds?|minutes?|hours?|[smh])\b",
+    r"(?P<unit>seconds?|minutes?|hours?|s|m|h)\b",
     re.IGNORECASE,
 )
 
@@ -1444,14 +1448,11 @@ def _attempt_budget_seconds(run_id: str, record: Mapping[str, Any]) -> int | Non
     match = _RESUME_BUDGET.search(advice)
     if match is None:
         return default
-    amount = float(match.group("amount"))
-    unit = match.group("unit").lower()
-    multiplier = 1
-    if unit.startswith("m"):
-        multiplier = 60
-    elif unit.startswith("h"):
-        multiplier = 3600
-    return int(amount * multiplier)
+    stated = f"{match.group('amount')}{match.group('unit')[0].lower()}"
+    try:
+        return parse_duration(stated)
+    except CrewError:
+        return default
 
 
 # Live pointers are re-read by every follower and producer on every pass, and

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -24,8 +23,6 @@ from reckon import ledger
 # times that allowance preserves substantial overruns as useful calibration
 # evidence while withholding durations likely dominated by time outside work.
 MAX_DECLARED_BUDGET_MULTIPLE = 4.0
-_DECLARED_DURATION = re.compile(r"^(\d+)([smh])$")
-_DURATION_UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600}
 
 
 @dataclass(frozen=True)
@@ -140,12 +137,16 @@ def _observation(
         return "invalid_measurement"
     time_budget = str(run.get("time_budget") or "").strip()
     if time_budget:
-        match = _DECLARED_DURATION.fullmatch(time_budget)
-        budget_seconds = (
-            int(match.group(1)) * _DURATION_UNIT_SECONDS[match.group(2)]
-            if match
-            else None
-        )
+        # Imported here because the crew facade imports this module while it is
+        # still initialising, before its submodule search path exists.
+        from reckon.crew.node import CrewError, parse_duration
+
+        try:
+            budget_seconds = parse_duration(time_budget)
+        except CrewError:
+            # A budget this reader cannot read bounds nothing here; the run is
+            # still judged on its own measurement rather than withheld.
+            budget_seconds = None
         if (
             budget_seconds is not None
             and worker_seconds > budget_seconds * MAX_DECLARED_BUDGET_MULTIPLE
