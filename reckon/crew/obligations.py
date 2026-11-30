@@ -2098,6 +2098,11 @@ def _without_discarded_runs(
     hold — would otherwise outlive the decision it asks for, and the command it
     prints would be the discard the coordinator has already run. The marker is
     the run's own account of its departure, read once per run a row names.
+
+    A published payload is built without this derivation, so the hook that
+    serves one applies the same rule to the rows it carries; the two read the
+    same markers because the marker is the discard's own on-disk account of
+    its departure, not a fact either surface computes.
     """
     from reckon.crew import promotion
 

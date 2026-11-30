@@ -265,6 +265,63 @@ def test_a_discarded_run_is_listed_nowhere(repository: Path) -> None:
     )
 
 
+def test_a_discarded_run_raises_no_duty_on_the_served_payload(
+    repository: Path,
+) -> None:
+    """The served hook payload drops a discarded run, as the crew view does.
+
+    A station publishes its payload without the obligations derivation, so the
+    drop that view applies is not carried in what the hook reads. Without the
+    same drop here a coordinator who has already discarded a run is asked for
+    it again on the surface a turn actually reads.
+    """
+    from reckon.hooks import coordinator_obligations as hook
+
+    _run_dir(DISCARDED_RUN)
+    _pointer(
+        DISCARDED_RUN,
+        repository,
+        phase="launch-failed",
+        pid=_pid_the_kernel_cannot_issue(),
+    )
+    runs._write_json(
+        promotion.discard_spool_path(DISCARDED_RUN),
+        {"run_id": DISCARDED_RUN, "reason": "discarded as told"},
+    )
+    payload = {
+        "obligations": [
+            {
+                "run_id": DISCARDED_RUN,
+                "kind": "launch-failed",
+                "age_seconds": 600,
+                "reason": "the run never started",
+                "next_command": f"reckon crew discard {DISCARDED_RUN}",
+            },
+            {
+                "run_id": REFUSED_RUN,
+                "kind": "promotion-failed",
+                "age_seconds": 120,
+                "reason": "the promotion was refused",
+                "next_command": f"reckon crew show {REFUSED_RUN}",
+            },
+        ],
+        "summary": {"count": 2, "oldest_age_seconds": 600},
+    }
+
+    # The fixture really is the discarded state: the marker is on disk.
+    assert promotion.discard_recorded(DISCARDED_RUN) is True
+
+    served = hook.recheck_worktree_held_rows(payload, project=PROJECT)
+
+    served_ids = [str(item.get("run_id") or "") for item in served["obligations"]]
+    assert DISCARDED_RUN not in served_ids, (
+        f"a discarded run's duty reached the served payload: {served['obligations']}"
+    )
+    assert REFUSED_RUN in served_ids, served["obligations"]
+    assert served["summary"]["count"] == 1, served["summary"]
+    assert served["summary"]["oldest_age_seconds"] == 120, served["summary"]
+
+
 def test_a_genuine_refusal_still_raises_a_command_that_runs(repository: Path) -> None:
     """A refusal nobody answered keeps its duty, and its command is accepted."""
     tree, delivered, base = _detached_worktree(repository, "refused-tree")

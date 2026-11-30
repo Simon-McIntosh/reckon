@@ -28,4 +28,14 @@
   printed. At the base revision the landed run is listed as
   <code>promotion-failed</code>, and the discarded run keeps its
   <code>launch-failed</code> row telling the coordinator to discard it again.</p>
+
+  <p>The crew view is not the only surface that lists duties. A station
+  publishes its payload without the derivation that builds that view, so the
+  drop is applied again where every payload is read, before any other row
+  reading: the hook that serves a prompt and decides a stop drops a duty whose
+  run carries a discard marker, and the header it serves is recounted so the
+  count and the oldest age name the rows actually shown. The marker itself is
+  read from the discard's own record in either place it is written, the run's
+  directory or the shared spool a request that never had a directory is
+  recorded in.</p>
 </section>

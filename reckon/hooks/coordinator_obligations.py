@@ -1944,6 +1944,78 @@ def _settlement_candidate(item: Any) -> bool:
     )
 
 
+def _counted_payload(payload: dict[str, Any], kept: Sequence[Any]) -> dict[str, Any]:
+    """The payload carrying ``kept`` as its duties, with the header recounted."""
+    summary = payload.get("summary")
+    summary = dict(summary) if isinstance(summary, Mapping) else {}
+    summary["count"] = len(kept)
+    summary["oldest_age_seconds"] = max(
+        (
+            int(item.get("age_seconds") or 0)
+            for item in kept
+            if isinstance(item, Mapping)
+        ),
+        default=0,
+    )
+    return {**payload, "obligations": list(kept), "summary": summary}
+
+
+_DISCARD_MARKER_NAME = "discard.json"
+_DISCARD_SPOOL_DIRNAME = "discards"
+_RUNS_DIRNAME = "runs"
+
+
+def _discard_recorded(run_id: str) -> bool:
+    """Whether a deliberate discard is recorded for this run.
+
+    Read from the files themselves: this runs on the prompt path, which loads
+    no crew module, and a discard's record is the fleet's on-disk contract
+    rather than a fact computed here. Both places are read, because a discard
+    must not create a run directory and a request it discards may never have
+    had one. An unreadable marker answers ``False``, as the crew view reads it:
+    a departure the fleet cannot corroborate is one nobody recorded.
+    """
+    home = snapshot_module().crew_home()
+    for path in (
+        home / _RUNS_DIRNAME / run_id / _DISCARD_MARKER_NAME,
+        home / _DISCARD_SPOOL_DIRNAME / f"{run_id}.json",
+    ):
+        try:
+            if path.is_file():
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _without_discarded_duties(payload: dict[str, Any]) -> dict[str, Any]:
+    """The payload minus duties whose run a coordinator has already discarded.
+
+    A discard records its departure before the run's pointer goes, so a duty
+    built from a record the run left behind outlives the decision it asks for
+    and prints the command the coordinator has already run. The crew view drops
+    those rows in the derivation that builds it; a payload served from a
+    station snapshot is built without that derivation, so the same drop runs
+    here, before any other reading of the rows.
+    """
+    items = payload.get("obligations") or ()
+    if not items:
+        return payload
+    discarded: dict[str, bool] = {}
+    kept: list[Any] = []
+    for item in items:
+        run_id = str(item.get("run_id") or "") if isinstance(item, Mapping) else ""
+        if run_id and _RUN_ID.fullmatch(run_id):
+            if run_id not in discarded:
+                discarded[run_id] = _discard_recorded(run_id)
+            if discarded[run_id]:
+                continue
+        kept.append(item)
+    if len(kept) == len(items):
+        return payload
+    return _counted_payload(payload, kept)
+
+
 def recheck_worktree_held_rows(
     payload: dict[str, Any], *, project: str
 ) -> dict[str, Any]:
@@ -1952,6 +2024,10 @@ def recheck_worktree_held_rows(
     Every reading of a held answer passes through here, so this is where it is
     settled against the fleet as it reads now. A row is dropped when:
 
+    * its duty's run carries a discard marker. A published payload is built
+      without the obligations derivation, so the drop the derivation applies
+      before it counts its rows is applied here instead, and a coordinator who
+      has already discarded a run is not shown a duty asking for it again;
     * its duty's run holds no live pointer. The pointer was there when the
       answer was computed; its removal is the run landing or ending, which no
       held answer can see until its producer ticks again (``snapshot_module``
@@ -1981,7 +2057,9 @@ def recheck_worktree_held_rows(
     evidence it was raised on, and dropping a duty on an unreadable file would
     turn a damaged ledger into a silent omission.
     """
-    payload = snapshot_module().without_departed_run_duties(payload)
+    payload = _without_discarded_duties(
+        snapshot_module().without_departed_run_duties(payload)
+    )
     items = payload.get("obligations") or ()
     if not any(_settlement_candidate(item) for item in items):
         return payload
@@ -2023,18 +2101,7 @@ def recheck_worktree_held_rows(
         kept.append(item)
     if not dropped and not changed:
         return payload
-    summary = payload.get("summary")
-    summary = dict(summary) if isinstance(summary, Mapping) else {}
-    summary["count"] = len(kept)
-    summary["oldest_age_seconds"] = max(
-        (
-            int(item.get("age_seconds") or 0)
-            for item in kept
-            if isinstance(item, Mapping)
-        ),
-        default=0,
-    )
-    return {**payload, "obligations": kept, "summary": summary}
+    return _counted_payload(payload, kept)
 
 
 def reapply_acknowledgements(
