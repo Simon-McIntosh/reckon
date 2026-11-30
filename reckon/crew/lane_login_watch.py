@@ -216,6 +216,27 @@ def login_is_dead(backend: str) -> bool:
     return login_state(backend) is not None
 
 
+def login_dead_reason(backend: str) -> str | None:
+    """The reason a request waits because the lane's login is dead, or ``None``.
+
+    The routing readers — the picker's candidate scan and the admission pass —
+    ask this one question so a lane that cannot authenticate is refused the same
+    way wherever work would be sent to it. The reason names the lane and quotes
+    the refusal, so a coordinator reading a held request knows which login to
+    renew rather than that some lane somewhere is unhappy.
+    """
+    state = login_state(backend)
+    if state is None:
+        return None
+    name = str(backend or "")
+    refusal = str(state.get("refusal") or "").strip()
+    detail = f": {refusal}" if refusal else ""
+    return (
+        f"lane {name!r} has a dead login{detail} — the lane takes no new work "
+        "until its credential is renewed"
+    )
+
+
 def dead_lanes() -> dict[str, dict[str, Any]]:
     """Every lane currently marked login-dead, with credential changes applied."""
     cleared: list[str] = []

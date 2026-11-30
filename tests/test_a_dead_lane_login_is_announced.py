@@ -23,8 +23,14 @@ import pytest
 
 from reckon import _backends
 from reckon.crew import dispatch_launch as dispatch_module
-from reckon.crew import lane_login_watch, runs
+from reckon.crew import lane_login_watch, queue_admission, runs
 from reckon.crew.recovery_classification import classify_pointer
+from tests.test_a_queued_run_is_admitted import (  # noqa: F401 - fixture
+    _config_for,
+    _launcher,
+    _queue,
+    admit_repo,
+)
 
 CODEX_REFUSAL = (
     "Failed to refresh token: request failed: your refresh token was already "
@@ -219,3 +225,191 @@ def test_a_launch_that_writes_its_first_turn_releases_the_lane(homes) -> None:
     _launch_and_reap(operator.parent / "harness", body)
 
     assert lane_login_watch.login_is_dead(BACKEND) is False
+
+
+# --- the routing half: a lane recorded login-dead takes no new work ---
+
+#: The lane the admission fixtures queue work on.
+LANE = "clive"
+
+
+@pytest.fixture()
+def dead_lane(admit_repo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A queued-work fleet whose lane login is recorded dead.
+
+    The lane's credential is a real file under a temporary operator home, so
+    the record carries a fingerprint whose change is what clears it: replacing
+    the file is the stand-in for the operator signing in again.
+    """
+    operator = tmp_path / "operator-home"
+    (operator / ".codex").mkdir(parents=True)
+    credential = operator / ".codex" / "auth.json"
+    credential.write_text('{"token": "before"}\n', encoding="utf-8")
+    monkeypatch.setenv("HOME", str(operator))
+    lane_login_watch.mark_login_dead(
+        LANE,
+        refusal=CODEX_REFUSAL,
+        run_id="r-killed",
+        dialect=DIALECT,
+    )
+    assert lane_login_watch.login_is_dead(LANE) is True
+    return credential
+
+
+def _held_detail(result: dict, run_id: str) -> str:
+    """The hold reason a pass recorded for one request."""
+    return str((result.get("hold_detail") or {}).get(run_id) or "")
+
+
+def test_a_dispatch_to_a_dead_lane_is_held_with_the_dead_login_named(
+    admit_repo: Path, dead_lane: Path
+) -> None:
+    """A queued request on a lane whose login died is held, not launched.
+
+    The lane cannot authenticate, so admitting the request would stage a launch
+    that exits before its first turn. The pass leaves it queued and names the
+    dead login in the hold, so a coordinator reading it knows which credential
+    to renew.
+    """
+    _, resolve = _config_for()
+    runs.queue_dispatch(_queue(admit_repo, node_id="routed", run_id="r-routed"))
+    recorded: list = []
+
+    result = queue_admission.admit_once(
+        config_for=resolve, launcher=_launcher(recorded)
+    )
+
+    assert result["launched"] == []
+    assert recorded == []
+    assert "r-routed" in result["held"]
+    detail = _held_detail(result, "r-routed")
+    assert "dead login" in detail
+    assert "refresh token" in detail.casefold()
+    pointer = runs.read_pointer("r-routed")
+    assert pointer["phase"] == "queued"
+    assert "dead login" in str(pointer.get("reason") or "")
+
+
+def test_replacing_the_credential_releases_the_held_request(
+    admit_repo: Path, dead_lane: Path
+) -> None:
+    """Renewing the lane's login lets the held request launch on the next pass.
+
+    The hold is re-asked on every pass, so nothing has to clear it by hand: the
+    record reads its credential changed, the pass records no hold, and the
+    request goes to the launcher.
+    """
+    _, resolve = _config_for()
+    runs.queue_dispatch(_queue(admit_repo, node_id="released", run_id="r-released"))
+    held = queue_admission.admit_once(config_for=resolve, launcher=_launcher([]))
+    assert "r-released" in held["held"]
+
+    dead_lane.write_text('{"token": "after the operator signed in again"}\n')
+
+    recorded: list = []
+    result = queue_admission.admit_once(
+        config_for=resolve, launcher=_launcher(recorded)
+    )
+
+    assert lane_login_watch.login_is_dead(LANE) is False
+    assert result["launched"] == ["r-released"]
+    assert recorded
+    assert runs.read_pointer("r-released")["phase"] != "queued"
+
+
+def test_the_killed_run_is_requeued_after_the_credential_is_replaced(
+    admit_repo: Path, dead_lane: Path
+) -> None:
+    """The run the dead login killed is re-queued and released with the lane.
+
+    A launch the reaper marked ``launch-failed`` is written back as a queued
+    request by the next pass. While the lane is dead that request is held with
+    the dead login named; once the credential is replaced the hold names it no
+    more, so the request is free to launch without a coordinator acting.
+    """
+    _, resolve = _config_for()
+    request = _queue(admit_repo, node_id="killed", run_id="r-killed")
+    pointer = dict(request)
+    pointer["phase"] = "launch-failed"
+    pointer["admit_request"] = request
+    pointer["launch_failures"] = [{"kind": "launch-failed"}]
+    runs._write_json(runs.pointer_path("r-killed"), pointer)
+
+    first = queue_admission.admit_once(config_for=resolve, launcher=_launcher([]))
+    assert "r-killed" in first["requeued"]
+    assert "r-killed" in first["held"]
+    assert "dead login" in _held_detail(first, "r-killed")
+    assert runs.read_pointer("r-killed")["phase"] == "queued"
+
+    dead_lane.write_text('{"token": "renewed"}\n')
+
+    second = queue_admission.admit_once(config_for=_config_for()[1], launcher=_launcher([]))
+    assert "dead login" not in _held_detail(second, "r-killed")
+    assert "dead login" not in str(
+        runs.read_pointer("r-killed").get("reason") or ""
+    )
+
+
+def test_the_picker_routes_away_from_a_dead_login_lane(
+    homes, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A lane recorded login-dead is excluded from the picker's candidates.
+
+    The picker offers only lanes it can launch onto; a dead lane would exit
+    before its first turn. Its candidate carries the dead login as a reason and
+    is therefore not offered, while a live lane beside it stays offered, so the
+    pick routes the work away from the dead login rather than to it.
+    """
+    from reckon.crew import routing
+    from reckon.crew.node import TaskNode
+    from reckon.crew.picker import snapshot
+    from reckon.crew.picker.types import PickRequest
+
+    lane_login_watch.mark_login_dead(
+        "clive", refusal=CODEX_REFUSAL, run_id="r-x", dialect=DIALECT
+    )
+    config = {
+        "local_backend": "nobody",
+        "roles": {"implement": {}},
+        "backends": {"clive": {"model": "m-a"}, "live": {"model": "m-b"}},
+    }
+    monkeypatch.setattr(snapshot, "estimated_context_tokens", lambda *a, **k: 0)
+    monkeypatch.setattr(snapshot, "_fit", lambda *a, **k: [])
+    monkeypatch.setattr(
+        snapshot,
+        "_serving_observation",
+        lambda backend: {"status": "served", "detail": ""},
+    )
+    monkeypatch.setattr(
+        routing, "_estimated_hours", lambda *a, **k: (None, "unavailable")
+    )
+    request = PickRequest(
+        project="p",
+        node=TaskNode(
+            id="pick-node",
+            goal="pick a lane",
+            plan="one",
+            role="implement",
+            spec_level="exact",
+            done_when="a lane is picked",
+            write_paths=[],
+        ),
+        session="s",
+    )
+
+    candidates = snapshot.candidates(
+        request,
+        config,
+        tmp_path,
+        records=[],
+        budget_snapshot={"backends": [], "groups": []},
+        verdict_inputs={},
+        cached_only=True,
+    )
+    by_name = {candidate.backend: candidate for candidate in candidates}
+
+    dead = by_name["clive"]
+    assert dead.reasons
+    assert any(reason.startswith("lane-login-dead") for reason in dead.reasons)
+    assert "dead login" in " ".join(dead.reasons)
+    assert by_name["live"].reasons == []

@@ -20,6 +20,7 @@ from reckon.crew import (
     budget_reset,
     dispatch_picker,
     lane_document,
+    lane_login_watch,
     paid_lanes,
     recovery,
     resumption,
@@ -1728,6 +1729,15 @@ def candidates(
         # backend, so a role overlay that changes the launch is honoured.
         if backend.get("launch") == recovery.IN_HARNESS_LAUNCH:
             reasons.append("in-harness-backend")
+        # A lane whose stored login refused a launch cannot serve this one
+        # either, so it is not offered to Jev: every launch on it would exit
+        # before its first turn. Removing it routes the pick to a lane that can
+        # authenticate, or leaves the request waiting when none can. The record
+        # clears on a credential change, so the lane is offered again once it is
+        # signed in.
+        login_dead = lane_login_watch.login_dead_reason(name)
+        if login_dead:
+            reasons.append("lane-login-dead: " + login_dead)
         verdict = budget_by_backend.get(name) or {
             "held": False,
             "state": budget.BudgetState(name).as_dict(),
