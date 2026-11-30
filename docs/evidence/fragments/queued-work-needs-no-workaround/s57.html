@@ -1,0 +1,68 @@
+<section id="s57-a-monitor-shows-work-not-review-churn">
+  <h2>A monitor shows the work, not the reviews' churn, in event order</h2>
+
+  <p><strong>What changed.</strong> The Monitor stream drew a review run's own
+  deliveries and landings as rows of their own, so one dispatched run with a
+  code review and a figure review printed a cluster of rows in which the work
+  the coordinator dispatched was hard to follow. A plan review printed a launch
+  and a landing whether or not it had stored any finding, so a clean review
+  asked the reader to look at nothing. And an ordering gap let a halt recorded
+  before a run's landing reach the stream after the landing, which reads as a
+  fresh failure of work that had already finished.</p>
+
+  <p>Three rules in <code>reckon/crew/ticker.py</code>. A run review's progress
+  is the review state of the run it reads: its launch is drawn as that run's
+  <code>in review</code> row, its later transitions add nothing, and a second
+  review of a run already drawn in review adds no second row. A plan review
+  draws a row only where its event carries an unanswered findings count above
+  zero, and only at the row that reports its record is stored — so a clean
+  review prints nothing. A help row about a run whose landing has already been
+  drawn is dropped, and a batch of held rows released together is emitted in
+  the order of the events they report rather than the order their holds
+  expired.</p>
+
+  <p>A row that carries no findings count keeps the pane's earlier behaviour:
+  the count is not guessed at, so a producer that does not state it is drawn as
+  it was.</p>
+
+  <h3 id="s57-measured">Measured</h3>
+
+  <p>One recorded sequence is replayed through the pane's row policy and at
+  the base revision <code>660d81ef85</code>. The sequence is a dispatch with
+  its launch, delivery and landing; a code review and a figure review of that
+  run, each working to its stored record; a clean plan review; a plan review
+  with two unanswered findings; and a halt the dispatched run recorded before
+  its landing but delivered after it.</p>
+
+  <table id="s57-arms">
+    <caption>Each arm replays the same sequence through the row policy. The
+    printed words are in the order the pane drew them.</caption>
+    <thead><tr><th>revision</th><th>rows the pane printed</th></tr></thead>
+    <tbody>
+      <tr><td><code>660d81ef85</code> (base)</td>
+        <td><code>working, delivered, in review, delivered, landed, in review,
+        landed, working, working, landed, help</code> — the reviews' own
+        deliveries and landings, the clean plan review's rows, and the late
+        halt row after the landing</td></tr>
+      <tr><td>this change</td>
+        <td><code>working, delivered, in review, landed, landed</code> — the
+        dispatched run's states with its review drawn on its own row, the one
+        row for the findings-bearing plan review, and no halt row</td></tr>
+    </tbody>
+  </table>
+
+  <p>The two <code>landed</code> rows are the plan review that stored findings
+  and the dispatched run, in that order: the findings were stored before the
+  run landed, and the pane draws them in the order the events happened. The
+  clean plan review contributes no row. No row carries either review run's id.</p>
+
+  <p>The committed stream file
+  <code>docs/evidence/fragments/queued-work-needs-no-workaround/s57-monitor-stream.txt</code>
+  is parsed back into the 175 events it renders and replayed through the same
+  policy: the 13 implement rows it prints are 13 distinct run-and-state pairs,
+  so an implement run's state change is drawn once.</p>
+
+  <p>The negative control is the base-revision arm above: the same sequence
+  prints separate review rows and the late help row there, and the new test
+  fails on it with the words quoted in the table.</p>
+</section>
