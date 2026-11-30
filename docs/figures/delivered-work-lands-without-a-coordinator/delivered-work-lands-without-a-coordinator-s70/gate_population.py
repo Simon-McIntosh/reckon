@@ -1,10 +1,13 @@
-"""The gate population the measure names, read from a tree, and its checks.
+"""The gate population the measure names, read by the owner that builds it.
 
 The measure states that the gate ran every test file whose imports reach a
-module this change touches. This module reads that population by parsing each
-test file's imports, so a parenthesised multi-line ``from reckon.crew import
-(a, b)`` names the same modules as the one-line form, and a run-time
-``importlib.import_module("pkg.mod")`` is caught by a scan of the same text.
+module this change touches. That population is the repository's own answer:
+``reckon.crew.landing_measure.importer_population`` resolves a test file's
+imports from its syntax tree and also keeps a file that names a changed module
+by a qualified string, which is how a ``monkeypatch.setattr`` of
+``"reckon.crew.plan_review._plan_inventory_item"`` reaches the change without
+importing it. This module reads through that owner rather than restating its
+rules, so a repair there reaches the figure and this check alike.
 
 The drawing imports this module for its population, and this module holds the
 checks that keep the claim attached to the tree rather than to a list someone
@@ -14,8 +17,9 @@ memorised:
   * the committed list differs from the base list by exactly this node's own
     test file, which is what the fragment says the difference is;
   * the fragment states those two sizes;
-  * the drawing loads the repository's shared save gate from the figure that
-    owns it instead of carrying its own copy.
+  * the drawing loads the repository's shared save gate through the figure that
+    owns the loader, and carries neither its own gate nor its own copy of the
+    loader.
 
 Run: python gate_population.py [--tree PATH] [--fragment PATH] [--drawing PATH]
 """
@@ -23,8 +27,8 @@ Run: python gate_population.py [--tree PATH] [--fragment PATH] [--drawing PATH]
 from __future__ import annotations
 
 import argparse
-import ast
 import re
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -37,67 +41,26 @@ FRAGMENT = (
 )
 TREE = HERE.parents[3]
 
+# The owner lives in the tree being measured, not in this figure directory.
+if str(TREE) not in sys.path:
+    sys.path.insert(0, str(TREE))
+
+from reckon.crew.landing_measure import importer_population  # noqa: E402
+
 NODE_TEST = "tests/test_a_held_plans_reason_survives_an_unweighed_pass.py"
 
-CHANGED = {
-    "reckon.crew.obligations",
-    "reckon.crew.plan_review",
-    "reckon.crew.queue_admission",
-    "reckon.crew.admission.shared",
-    "reckon.crew.admission.reviews",
-}
-# The packages and leaves a changed module can be imported from by name.
-PARENTS = {module.rsplit(".", 1)[0] for module in CHANGED}
-LEAVES = {module.rsplit(".", 1)[1] for module in CHANGED}
+CHANGED = (
+    "reckon/crew/obligations.py",
+    "reckon/crew/plan_review.py",
+    "reckon/crew/queue_admission.py",
+    "reckon/crew/admission/shared.py",
+    "reckon/crew/admission/reviews.py",
+)
 
 
-def imported_modules(tree: ast.AST | None) -> set[str]:
-    names: set[str] = set()
-    if tree is None:
-        return names
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            names.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            names.add(node.module)
-            names.update(
-                f"{node.module}.{alias.name}"
-                for alias in node.names
-                if alias.name != "*"
-            )
-    return names
-
-
-def dynamic_strings(text: str) -> set[str]:
-    return {
-        module for module in CHANGED if f'"{module}"' in text or f"'{module}'" in text
-    }
-
-
-def reaches(names: set[str], strings: set[str]) -> bool:
-    if strings:
-        return True
-    for name in names:
-        if name in CHANGED:
-            return True
-        parent, _, leaf = name.rpartition(".")
-        if parent in PARENTS and leaf in LEAVES:
-            return True
-    return False
-
-
-def scan(tree: Path) -> list[str]:
+def scan(tree: Path = TREE) -> list[str]:
     """Every test file under ``tree`` whose imports reach a changed module."""
-    hits = []
-    for path in sorted((tree / "tests").rglob("test_*.py")):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        try:
-            parsed = ast.parse(text)
-        except SyntaxError:
-            parsed = None
-        if reaches(imported_modules(parsed), dynamic_strings(text)):
-            hits.append(str(path.relative_to(tree)))
-    return hits
+    return list(importer_population(CHANGED, tree))
 
 
 def load_list(name: str) -> list[str]:
@@ -144,6 +107,12 @@ def check(tree: Path = TREE, fragment: Path = FRAGMENT, drawing: Path = DRAWING)
     source = drawing.read_text(encoding="utf-8")
     if "load_guard(" not in source:
         problems.append("the drawing does not load the repository's shared save gate")
+    if re.search(r"^def load_guard", source, re.MULTILINE):
+        problems.append("the drawing carries its own copy of the save-gate loader")
+    if "working-workers.py" not in source:
+        problems.append(
+            "the drawing does not take the save-gate loader from the figure that owns it"
+        )
     if re.search(r"^def _check_labels", source, re.MULTILINE):
         problems.append("the drawing carries its own copy of the save gate")
     return problems

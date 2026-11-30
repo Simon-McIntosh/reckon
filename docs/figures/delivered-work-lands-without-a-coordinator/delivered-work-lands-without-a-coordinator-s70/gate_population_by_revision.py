@@ -10,9 +10,10 @@ The population is not read from a list this script also plots: the head count
 is a live scan of the tree by gate_population, the base count is the committed
 list that scan's own check ties to the head by this node's test file, and
 gate_population.check refuses a fragment, a capture or a drawing that has
-drifted from the tree. The save gate is the repository's — loaded from the
-figure that owns it, with this figure's bars handed to it as the data the
-labels must stay clear of.
+drifted from the tree. The save gate is the repository's, and its loader is the
+one the lane figure already carries — taken from there rather than written
+again here — with this figure's bars handed to it as the data the labels must
+stay clear of.
 """
 
 from __future__ import annotations
@@ -36,6 +37,11 @@ GUARD = (
     / "a-project-reads-as-one-picture"
     / "work-in-flight-sits-on-its-section/section_row_readers.py"
 )
+LANE_FIGURE = (
+    HERE.parents[1]
+    / "work-flows-to-the-lane"
+    / "work-flows-to-the-lane-s67/working-workers.py"
+)
 
 WIDTH_IN = 14.0
 HEIGHT_IN = 7.2
@@ -49,9 +55,9 @@ REVISIONS = ("base", "head")
 REVISION_LABELS = {"base": "ca7d6b19", "head": "36069355"}
 
 
-def load_guard(path=GUARD):
-    """Import the repository's figure save gate from the module that owns it."""
-    spec = importlib.util.spec_from_file_location("figure_save_gate", path)
+def load_figure_module(name: str, path: Path):
+    """Import a figure module by path; the repository does not package these."""
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -127,7 +133,7 @@ def main() -> None:
         fontsize=TICK_PT,
         bbox_to_anchor=(0.5, 0.99),
     )
-    gate = load_guard()
+    gate = load_figure_module("lane_figure", LANE_FIGURE).load_guard(GUARD)
     gate.DATA_LINES[:] = tops
     gate.DATA_MARKERS[:] = []
     gate._check(figure, axis)
