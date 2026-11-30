@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .. import lane_login_watch as _lane_login_watch
 from . import launching as _launching
 from . import ordering as _ordering
 from . import service as _service
@@ -136,6 +137,23 @@ def _lane_gate_hold(
             gate.get("detail") or gate.get("reason") or gate.get("state") or "held"
         )
     return None
+
+
+def _lane_login_hold(pointer: Mapping[str, Any]) -> str | None:
+    """The reason the request waits because its lane's login is dead, or ``None``.
+
+    A lane that refused a launch's login cannot serve the next request sent to
+    it either, so admitting one is a relaunch that exits before its first turn.
+    Reading the durable lane record here, beside the lane-gate question, leaves
+    the request queued with the dead login named instead of cycling it through
+    release, launch-failure and re-queue for as long as the lane stays signed
+    out. The record clears on a credential change, so the pass that next runs
+    after the operator signs in records no hold and the request launches.
+    """
+    backend = str(pointer.get("backend") or "")
+    if not backend:
+        return None
+    return _lane_login_watch.login_dead_reason(backend)
 
 
 def _record_metered_hold(run_id: str, hold: BudgetHold) -> None:
