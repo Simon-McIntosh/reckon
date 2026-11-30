@@ -182,6 +182,40 @@ REPRODUCIBLE_REFUSAL_REASONS = (
 #: the program it starts.
 _ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
+#: The statuses a test runner exits when it collected no test at all: pytest
+#: exits 4 when a named path does not exist and 5 when it collected nothing.
+_NO_TESTS_COLLECTED_STATUSES = frozenset({4, 5})
+
+#: Pytest's own statement that no test ran. A usage error also exits 4 but
+#: states a usage line instead, so it is a command that could not be read
+#: rather than a tree that holds none of the tests the command names.
+_NO_TESTS_RAN = re.compile(r"(?mi)^(?:no tests ran\b|collected 0 items\b)")
+_USAGE_ERROR = re.compile(r"(?mi)^ERROR: usage:")
+
+
+def collects_no_tests(output: str, exit_status: int | None) -> bool:
+    """Whether one arm ran and collected no test at all.
+
+    A landing arm's own tree may hold none of the tests its armed command
+    names: the command is the run's, resolved in the run's worktree, and the
+    landing re-runs it in the landing's tree, which need not carry those files.
+    Pytest then collects nothing and exits 4 (a named path is absent) or 5 (it
+    ran none), printing a summary that says so. That arm measured nothing
+    rather than failing to be read, and the landing proceeds on the run's own
+    recorded pair.
+
+    A usage error is the same exit status and says nothing about the tree, so
+    it is not read as an empty collection: the command itself could not be
+    read, and the arm is refused as before.
+    """
+    if exit_status not in _NO_TESTS_COLLECTED_STATUSES:
+        return False
+    text = output or ""
+    if _USAGE_ERROR.search(text):
+        return False
+    return bool(_NO_TESTS_RAN.search(text))
+
+
 _RUN = subprocess.run
 _SCHEDULER_RUN = subprocess.run
 
@@ -471,6 +505,10 @@ class Arm:
     #: an arm never measured the code: the errors its runner reported are the
     #: node's, so they are not read as test failures and the arm is unrunnable.
     storage_failure: str = ""
+    #: Whether the arm ran and collected no test at all, because its own tree
+    #: holds none of the tests the command names. Such an arm has nothing to
+    #: measure rather than a result that could not be read.
+    collected_nothing: bool = False
 
     @property
     def readable(self) -> bool:
@@ -503,6 +541,7 @@ class Arm:
             "time_limit": self.time_limit,
             "node": self.node,
             "storage_failure": self.storage_failure,
+            "collected_nothing": self.collected_nothing,
         }
 
 
@@ -1425,6 +1464,7 @@ def _arm(
             timed_out=bool(getattr(finished, "timed_out", False)),
             job_id=str(getattr(finished, "job_id", "") or ""),
             time_limit=str(getattr(finished, "time_limit", "") or ""),
+            collected_nothing=collects_no_tests(output, int(finished.returncode)),
         )
 
 
@@ -2047,7 +2087,12 @@ exit "$status"
 
 
 def arm_refusal(
-    name: str, arm: Arm, bound_seconds: float, *, detail: bool = False
+    name: str,
+    arm: Arm,
+    bound_seconds: float,
+    *,
+    detail: bool = False,
+    empty_tree_is_nothing: bool = False,
 ) -> tuple[str, str]:
     """The refusal this arm states, or ``("", "")`` when it may be read.
 
@@ -2062,6 +2107,14 @@ def arm_refusal(
     armed pair has no other account of why it could not be read, so it asks for
     the detail; the measurement's arms carry their reasons into the refusal
     through the branches above and keep the terse form.
+
+    ``empty_tree_is_nothing`` reads an arm that collected no test because its
+    tree holds none the command names as having nothing to measure, rather than
+    as an arm that could not be read. It belongs to the population measurement,
+    which has the run's own recorded pair to fall back on. The landing's armed
+    pair does not: it runs to replace a pair that is missing or names another
+    command, so an arm collecting nothing there leaves the landing with no pair
+    at all and keeps its refusal.
     """
     if arm.storage_failure:
         # The node could not supply the storage the suite needs, so the errors
@@ -2075,6 +2128,12 @@ def arm_refusal(
             arm.node,
         )
     if arm.readable:
+        return "", ""
+    if arm.collected_nothing and empty_tree_is_nothing:
+        # The arm ran and its tree holds none of the tests the command names,
+        # so it has nothing to measure. That is not an arm that could not be
+        # read: the landing proceeds on the run's own recorded pair, clean or
+        # waived, and the importer population still decides the landing.
         return "", ""
     if arm.timed_out:
         # The job and its limit are named inside the guard so a reader learns
@@ -2110,6 +2169,16 @@ def arm_refusal(
         )
     if detail and arm.unreadable_reason:
         return f"the {name} arm {arm.unreadable_reason}", ""
+    if arm.exit_status is not None:
+        # The arm ran and returned a status, so it is not absent: the refusal
+        # names how it ended rather than saying it did not run.
+        return (
+            (
+                f"the {name} arm ran and exited {arm.exit_status} "
+                "without a readable result"
+            ),
+            "",
+        )
     return f"the {name} arm did not run", ""
 
 
@@ -2287,7 +2356,9 @@ def measure_run(
         if base_tests or not scoped
         else _empty_arm(base_argv)
     )
-    unreadable, deciding_node = arm_refusal("base", suite_base, base_suite_bound)
+    unreadable, deciding_node = arm_refusal(
+        "base", suite_base, base_suite_bound, empty_tree_is_nothing=True
+    )
     storage_node = storage_node or deciding_node
     if unreadable:
         suite_head = _unsubmitted_arm(head_argv)
@@ -2305,7 +2376,9 @@ def measure_run(
             if head_tests or not scoped
             else _empty_arm(head_argv)
         )
-        unreadable, deciding_node = arm_refusal("head", suite_head, head_suite_bound)
+        unreadable, deciding_node = arm_refusal(
+            "head", suite_head, head_suite_bound, empty_tree_is_nothing=True
+        )
         storage_node = storage_node or deciding_node
     # The population runs the armed command extended with the importers, so an
     # importer the armed command already names is not named again: a file run
@@ -2356,7 +2429,10 @@ def measure_run(
                 else _empty_arm(population_base_command)
             )
             unreadable, deciding_node = arm_refusal(
-                "population base", population_base, population_base_bound
+                "population base",
+                population_base,
+                population_base_bound,
+                empty_tree_is_nothing=True,
             )
             storage_node = storage_node or deciding_node
             if unreadable:
@@ -2376,7 +2452,10 @@ def measure_run(
                     else _empty_arm(population_head_command)
                 )
                 unreadable, deciding_node = arm_refusal(
-                    "population head", population_head, population_head_bound
+                    "population head",
+                    population_head,
+                    population_head_bound,
+                    empty_tree_is_nothing=True,
                 )
                 storage_node = storage_node or deciding_node
     else:
@@ -2526,6 +2605,12 @@ def arm_observation(
         "log_path": arm.log_path,
         "measured_by": measured_by,
     }
+    if arm.collected_nothing:
+        # The arm ran but its tree held none of the tests its command names,
+        # so its zero is "nothing to measure" rather than a clean suite. A
+        # reader is told which, so an empty collection is never taken for a
+        # clean run of a suite that was present.
+        observation["collected_nothing"] = True
     if arm.node:
         observation["node"] = arm.node
     named = list(left_out)
@@ -2653,7 +2738,9 @@ def armed_observations(
     # Read each arm as soon as it is produced, so a baseline that already ended
     # the attempt does not hold a scheduler node for an after arm nobody will
     # read.
-    unreadable, _storage_node = arm_refusal("measured baseline", base_arm, timeout, detail=True)
+    unreadable, _storage_node = arm_refusal(
+        "measured baseline", base_arm, timeout, detail=True
+    )
     if unreadable:
         head_arm = _unsubmitted_arm(head_argv)
     else:
@@ -2670,7 +2757,9 @@ def armed_observations(
             if head_tests or not scoped
             else _empty_arm(head_argv)
         )
-        unreadable, _storage_node = arm_refusal("measured after", head_arm, timeout, detail=True)
+        unreadable, _storage_node = arm_refusal(
+            "measured after", head_arm, timeout, detail=True
+        )
     if unreadable:
         return {"unreadable": unreadable}
 
