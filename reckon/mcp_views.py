@@ -4636,9 +4636,23 @@ def serve_crew_view(
                 "view": view,
                 "detail": str(exc),
             }
+        # The newest record answers what the plan's content is reviewed
+        # against; the findings a plan still owes are read from every live
+        # review, because a design review's stay live beside a later content
+        # review's. ``unanswered`` is the union of those, and the per-review
+        # rows name the record each id is answered on.
+        unanswered_by_review = plan_review.unanswered_by_review(
+            project, plan, plan_path=plan_path
+        )
+        unanswered: list[str] = []
+        for row in unanswered_by_review:
+            for finding_id in row["finding_ids"]:
+                if finding_id not in unanswered:
+                    unanswered.append(finding_id)
         payload = {
             "record": record,
-            "unanswered": plan_review.unanswered_findings(record) if record else [],
+            "unanswered": unanswered,
+            "unanswered_by_review": unanswered_by_review,
             "delivered": plan_review.delivered_reports(project, plan),
         }
         if record is None:
