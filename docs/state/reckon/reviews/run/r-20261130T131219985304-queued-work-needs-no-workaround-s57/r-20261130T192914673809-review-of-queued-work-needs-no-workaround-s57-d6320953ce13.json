@@ -1,0 +1,61 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew_follow_commands.py:1486 (_fleet_replay feeds the enriched row to PaneRowPath.feed \u2014 the session monitor's live replay)",
+    "reckon/crew_follow_commands.py:2666 (_follow_watch_lines gap rows, enriched)",
+    "reckon/crew_follow_commands.py:2751 (_follow_watch_lines live rows, enriched)",
+    "reckon/crew_follow_commands.py:1229 (_with_stored_findings_count reads plan_review.list_plan_reviews/unanswered_findings)",
+    "reckon/crew/station_subscriber.py:831 (station path constructs the same PaneRowPath but does not enrich)",
+    "reckon/crew/ticker.py:3195 (PaneRowPath.feed, the row path both surfaces use)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T22:44:24Z",
+  "findings": [
+    {
+      "file": "reckon/crew/station_subscriber.py",
+      "line": "831",
+      "severity": "non-blocking",
+      "text": "non-blocking: the station subscriber feeds events straight to the same ticker.PaneRowPath (self.path.feed(event, now=moment)) without the follower's _with_stored_findings_count, so on the station surface a plan review's transition rows still carry no count, are held, and a clean review is replayed and drawn as working, landed. The fix that makes the endpoint fire covers only the follower path in reckon/crew_follow_commands.py:1486/2666/2751."
+    },
+    {
+      "file": "reckon/crew/ticker.py",
+      "line": "2597",
+      "severity": "non-blocking",
+      "text": "non-blocking: a plan review row whose count is unknown is held in _plan_states and, when its pane word is not a landing word, returns nothing (ticker.py:2598). A plan review that stops before it lands (blocked, failed, or any help word) is therefore swallowed and never printed, so a plan review that dies shows the coordinator no help row; it only reappears if a later landing releases the hold."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit from d04a266979 to d6320953: b4d971c438 adds _with_stored_findings_count and the plan-review hold/replay in ticker.py plus three live-path tests; d6320953ce adds the evidence-fragment section recording the live arms and the count's source.",
+    "done_when": "The done_when names tests/test_a_monitor_shows_work_in_order.py; at d6320953 the six tests are present (three added in this range: a clean stored review prints nothing, one with two findings prints its landing, and the unenriched negative-control draws working+landed), and the manifest's after_suite records 64 passed, EXIT=0.",
+    "goal": "The node goal is section 57's endpoint; the gained repair at reckon/crew_follow_commands.py:1229 reads a plan review's unanswered count from the store the dispatch gate reads and attaches it at all three follower feed sites, so the plan-review clause in reckon/crew/ticker.py:2589 now fires on the live follower stream rather than only against a fixture-supplied field.",
+    "manifest": "Read at the run directory; status complete, commits 849bf848f4/d04a266979/b4d971c438/d6320953ce, baseline_suite and after_suite arms 0 failures, negative_control_log named, zero added failures.",
+    "write_paths": "The four declared paths are reckon/crew/ticker.py, reckon/crew_follow_commands.py, tests/test_a_monitor_shows_work_in_order.py and docs/evidence/fragments/queued-work-needs-no-workaround/s57.html; the gained diff d04a266979..d6320953 touches exactly those four."
+  },
+  "justifications": {
+    "durability": "tests/test_a_monitor_shows_work_in_order.py:293 and :301 drive the production store, reader and policy independently and would redden if the enrichment stopped attaching a count or the hold stopped suppressing a clean review; the stream-replay test at :318 remains a relation between the events it replays and cannot fail on this change.",
+    "evidence": "The gate tests/test_a_monitor_shows_work_in_order.py records a base arm red with EXIT=1 (negative-control.log: '2 failed, 1 passed') reproducing separate review rows and the late help row, plus an after arm of 64 passed at d6320953 with exit 0.",
+    "fit": "reckon/crew_follow_commands.py:1229 is a module-level private helper with a lazy import and a docstring in the module's existing voice, and introduces no plan, ticket or version identifiers in any symbol, comment or filename.",
+    "goal_fidelity": "reckon/crew_follow_commands.py:1229 enriches each plan-review row from plan_review.list_plan_reviews and unanswered_findings, so reckon/crew/ticker.py:2589 suppresses a clean review and prints the findings-bearing review's landing on the live follower path.",
+    "reuse": "reckon/crew_follow_commands.py:1229 calls plan_review.list_plan_reviews and plan_review.unanswered_findings and ticker.plan_review_unanswered rather than re-reading the store or re-deriving the count rule; a search of reckon for another event-level unanswered-count enrichment found none.",
+    "scope_discipline": "git diff --stat d04a266979..d6320953 lists only ticker.py, crew_follow_commands.py, the new test and s57.html \u2014 every path inside the declared write paths, with the two sibling test edits from earlier commits already reviewed at d04a266979."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T192914673809-review-of-queued-work-needs-no-workaround-s57-d6320953ce13",
+  "reviewed_at": "2026-12-01T00:00:00Z",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "d6320953ce13c8ae53f9e93d228eae52a672ce32",
+  "reviewed_run_id": "r-20261130T131219985304-queued-work-needs-no-workaround-s57",
+  "scores": {
+    "durability": 16,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 17,
+    "reuse": 19,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T23:13:40.340145+00:00",
+  "total": 107
+}
