@@ -956,12 +956,17 @@ command = spec["command"]
 # directories the fence grants, but a source that is not one of those — a file
 # grant, or a directory the composing host never classified as one — refuses
 # here, naming each absent path and this node, rather than surfacing as
-# bubblewrap's own message about the first one it reached.
+# bubblewrap's own message about the first one it reached. A -try mount is
+# optional by its own declaration, such as a GPU node a CPU node lacks, and is
+# left to bubblewrap to skip.
 absent = []
 index = 1
 while index < len(prefix) and prefix[index] != "--":
     option = prefix[index]
-    if option in ("--bind", "--dev-bind", "--bind-try", "--dev-bind-try"):
+    if option in ("--bind-try", "--dev-bind-try"):
+        index += 3
+        continue
+    if option in ("--bind", "--dev-bind"):
         source = prefix[index + 1]
         if not os.path.lexists(source) and source != overlay:
             absent.append(source)
