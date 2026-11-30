@@ -1226,6 +1226,50 @@ def follower_row_path(
     )
 
 
+def _with_stored_findings_count(event: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Attach the unanswered findings a plan review's stored record holds.
+
+    A plan review's transition row names the review, not what the review found:
+    the producer writes the run's states and nothing about its record, so a
+    pane cannot tell a clean review from one that stored findings and draws
+    both. The record is stored before the review's landing is written, so the
+    count is read here — from the store the dispatch gate reads — and attached
+    to the row under the field the row policy keys on. A node that is not a
+    plan review, a record not yet stored, and a store that cannot be read all
+    leave the row as it stands: a count nobody supplied is unknown, never zero.
+    """
+    node = str(event.get("node") or "")
+    run_id = str(event.get("run_id") or "")
+    if not node or not run_id:
+        return event
+    from reckon.crew import plan_review
+    from reckon.crew import ticker as ticker_module
+    from reckon.crew.recovery_vocabulary import PLAN_REVIEW_NODE_PREFIX
+
+    if not node.startswith(PLAN_REVIEW_NODE_PREFIX):
+        return event
+    if ticker_module.plan_review_unanswered(event) is not None:
+        return event
+    project = str(event.get("project") or "")
+    slug = node[len(PLAN_REVIEW_NODE_PREFIX) :].strip()
+    if not project or not slug:
+        return event
+    try:
+        records = plan_review.list_plan_reviews(project=project, plan_slug=slug)
+    except (OSError, RuntimeError, ValueError):
+        return event
+    for record in records:
+        if str(record.get("review_run_id") or "").strip() != run_id:
+            continue
+        return {
+            **event,
+            ticker_module.PLAN_REVIEW_FINDINGS_FIELD: len(
+                plan_review.unanswered_findings(record)
+            ),
+        }
+    return event
+
+
 def _follow_boundary(stream_path: Path) -> int:
     """The byte after the last complete record when the boundary is taken.
 
@@ -1439,7 +1483,7 @@ def _fleet_replay(
         # settle window and release it later, and a mark added to the returned
         # rows would be absent from a row that was not returned at all.
         row["replay"] = True
-        printed.extend(path.feed(row, now=clock()))
+        printed.extend(path.feed(_with_stored_findings_count(row), now=clock()))
         # The pane's memory is what a later replay is judged against, so it
         # follows every row this replay delivers rather than only the ones drawn
         # as transitions: a row the policy holds for its settle window is still
@@ -2663,7 +2707,9 @@ def _follow_watch_lines(
                 # they name.
                 for row in gap_rows:
                     row["replay"] = True
-                    for printed in path.feed(row, now=clock()):
+                    for printed in path.feed(
+                        _with_stored_findings_count(row), now=clock()
+                    ):
                         yield printed
             else:
                 # A first arming has no place in this stream, so it has no gap
@@ -2748,7 +2794,9 @@ def _follow_watch_lines(
                 line = runs.read_whole_line(stream)
                 if line:
                     event = runs.parse_stream_line(line)
-                    for printed in path.feed(event, now=clock()):
+                    for printed in path.feed(
+                        _with_stored_findings_count(event), now=clock()
+                    ):
                         yield printed
                     yield from _tick(
                         stream_path=stream_path,

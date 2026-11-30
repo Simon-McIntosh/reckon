@@ -1963,6 +1963,11 @@ class RowPolicy:
         # request under the id it already had, so one request's attempts and
         # re-queues share an id while two requests do not.
         self._refusals: dict[str, set[str]] = {}
+        # run id -> the states a plan review has reported before the row that
+        # carries its unanswered-findings count. A review's count is known only
+        # once it stores its record, so its live states are held here until its
+        # landing says whether it stored anything to report.
+        self._plan_states: dict[str, list[Mapping[str, Any]]] = {}
 
     @staticmethod
     def _pane_lift_claim(session: str) -> Callable[[str, str], bool] | None:
@@ -2510,7 +2515,13 @@ class RowPolicy:
             self._reported[run_id] = str(event.get("to_state") or "")
         return out
 
-    def feed(self, event: Mapping[str, Any], *, now: float) -> list[Mapping[str, Any]]:
+    def feed(
+        self,
+        event: Mapping[str, Any],
+        *,
+        now: float,
+        _draw_review: bool = False,
+    ) -> list[Mapping[str, Any]]:
         """Take one delivered row and return the rows that should print for it.
 
         The pass decides how a row is held, and the last word is
@@ -2528,12 +2539,23 @@ class RowPolicy:
             # state the pane never drew into the memory the round-trip rule
             # reads. It reaches the pane as it stands, once.
             return [event]
-        out = self._mark_carried(self._feed(event, now=now))
+        out = self._mark_carried(self._feed(event, now=now, _draw_review=_draw_review))
         self._note_shown(out)
         return out
 
-    def _feed(self, event: Mapping[str, Any], *, now: float) -> list[Mapping[str, Any]]:
-        """The policy's own pass over one row; ``feed`` records what printed."""
+    def _feed(
+        self,
+        event: Mapping[str, Any],
+        *,
+        now: float,
+        _draw_review: bool = False,
+    ) -> list[Mapping[str, Any]]:
+        """The policy's own pass over one row; ``feed`` records what printed.
+
+        ``_draw_review`` releases a plan review row that was held for the count
+        its landing did not state, so a row following the decision is judged by
+        the rules every other row is judged by.
+        """
         out: list[Mapping[str, Any]] = []
         self._release_expired(now, out)
         # The rows this pass has already released are what the pane shows for
@@ -2557,14 +2579,32 @@ class RowPolicy:
             return out
 
         # A plan review draws a row only where it stored findings a coordinator
-        # must read. A clean review has nothing to report and prints nothing;
-        # the row that carries the findings is the review storing its record,
-        # so every live state before it prints nothing either.
-        if is_plan_review(event) and run_id:
+        # must read. Its count is known only when it stores its record, so the
+        # states it reports before that row are held rather than drawn: a clean
+        # review then prints nothing at all, and one that stored findings
+        # prints the single row that says so. A review whose landing carries no
+        # count either (an image that does not state it, or a store this pane
+        # cannot read) is drawn as it was before, so no end of a review is lost
+        # to a count nobody supplied.
+        if is_plan_review(event) and run_id and not _draw_review:
             unanswered = plan_review_unanswered(event)
-            if unanswered is not None and (
-                unanswered == 0 or _pane_word(event) not in LANDING_PANE_WORDS
-            ):
+            if unanswered is None:
+                # The review's states are held unjudged, so the memory the
+                # generic rules read is the one the pane had before the review
+                # started: the landing that releases them replays each row
+                # exactly as it would have been judged on arrival.
+                pending = self._plan_states.setdefault(run_id, [])
+                pending.append(event)
+                if _pane_word(event) not in LANDING_PANE_WORDS:
+                    return out
+                self._plan_states.pop(run_id, None)
+                # The landing states no count either, so this review is drawn
+                # as it was before holding was introduced: every state it
+                # reported prints, in the order it reported them.
+                for held in pending:
+                    out.extend(self.feed(held, now=now, _draw_review=True))
+            self._plan_states.pop(run_id, None)
+            if unanswered == 0 or _pane_word(event) not in LANDING_PANE_WORDS:
                 self._reported[run_id] = to_state
                 return out
 

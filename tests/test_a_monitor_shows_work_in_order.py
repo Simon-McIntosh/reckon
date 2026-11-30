@@ -237,6 +237,88 @@ def test_the_rows_follow_the_order_of_the_events_they_report() -> None:
     assert "help" not in _words(printed), _words(printed)
 
 
+# The live path: a plan review's transition rows name the review and nothing
+# about its record, so the follower attaches the unanswered count it reads from
+# the store the dispatch gate reads. These tests drive that follower helper and
+# the policy together, against a review store of their own.
+PLAN = "a-plan"
+PLAN_REVIEW_RUN = f"r-plan-review-of-{PLAN}"
+PLAN_REVIEW_NODE = f"plan-review-of-{PLAN}"
+
+
+def _stored_review(tmp_path, monkeypatch, *, unanswered: int) -> None:
+    monkeypatch.setenv("RECKON_HOME", str(tmp_path / "home"))
+    from reckon.crew import plan_review
+
+    plan_review.store_plan_review(
+        {
+            "project": "proj",
+            "plan_slug": PLAN,
+            "plan_version": 1,
+            "reviewed_revision": "abc1234",
+            "findings": [{"id": f"F{index + 1}"} for index in range(unanswered)],
+            "responses": {},
+            "review_run_id": PLAN_REVIEW_RUN,
+        }
+    )
+
+
+def _live_plan_review_rows(run_id: str = PLAN_REVIEW_RUN):
+    """The station's rows for one plan review, carrying no findings count."""
+    return [
+        (0.0, _row(run_id, PLAN_REVIEW_NODE, None, "dispatched", project="proj")),
+        (
+            10.0,
+            _row(run_id, PLAN_REVIEW_NODE, "dispatched", "working", project="proj"),
+        ),
+        (60.0, _row(run_id, PLAN_REVIEW_NODE, "working", "recorded", project="proj")),
+    ]
+
+
+def _follow_and_print(rows, *, enrich: bool):
+    from reckon import crew_follow_commands as follow
+
+    path = ticker.PaneRowPath(own_session=SESSION)
+    printed: list[dict] = []
+    for moment, event in rows:
+        delivered = follow._with_stored_findings_count(event) if enrich else event
+        printed.extend(path.feed(delivered, now=moment))
+    printed.extend(path.flush(now=1e9))
+    return printed
+
+
+def test_a_clean_stored_plan_review_prints_nothing(tmp_path, monkeypatch) -> None:
+    _stored_review(tmp_path, monkeypatch, unanswered=0)
+
+    printed = _follow_and_print(_live_plan_review_rows(), enrich=True)
+
+    assert printed == [], _words(printed)
+
+
+def test_a_stored_plan_review_with_findings_prints_its_landing(
+    tmp_path, monkeypatch
+) -> None:
+    _stored_review(tmp_path, monkeypatch, unanswered=2)
+
+    printed = _follow_and_print(_live_plan_review_rows(), enrich=True)
+
+    # The one row is its landing: the store holds findings the coordinator must
+    # read, and the launch before it says nothing the landing does not.
+    assert _words(printed) == ["landed"], _words(printed)
+    assert printed[0].get("run_id") == PLAN_REVIEW_RUN
+
+
+def test_without_the_stored_count_a_clean_review_is_drawn(
+    tmp_path, monkeypatch
+) -> None:
+    """The unenriched rows are this change's negative control on the live path."""
+    _stored_review(tmp_path, monkeypatch, unanswered=0)
+
+    printed = _follow_and_print(_live_plan_review_rows(), enrich=False)
+
+    assert _words(printed) == ["working", "landed"], _words(printed)
+
+
 # The committed stream file is the pane's own rendered output, so its rows are
 # parsed back into the events the policy reads. The pane's job cell drops the
 # review prefix from a review run's node; a review row is therefore rebuilt
