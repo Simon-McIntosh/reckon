@@ -2187,12 +2187,76 @@ def measured_remedy_items(
                     item["next_command"] = command + " --gate passed"
             else:
                 item["next_command"] = offered
+        if pointer:
+            item["next_command"] = _landing_for_a_passing_head(
+                str(item.get("next_command") or ""), pointer
+            )
         # An action form from a cached snapshot describes its previous command.
         if "next_action" in item:
             item["next_action"] = item["next_command"]
         item.pop("next_action_form", None)
         checked.append(item)
     return checked
+
+
+def _option_values(tokens: Sequence[str], option: str) -> list[str]:
+    """Every value a repeated option carries, in either spelling."""
+    prefix = f"{option}="
+    values: list[str] = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if token == option and index + 1 < len(tokens):
+            values.append(tokens[index + 1])
+            index += 2
+            continue
+        if token.startswith(prefix):
+            values.append(token[len(prefix) :])
+        index += 1
+    return values
+
+
+def _landing_for_a_passing_head(
+    command: str, pointer: Mapping[str, Any]
+) -> str:
+    """Name the landing a passing promotion of an unlanded head requires.
+
+    ``crew complete --gate passed`` promotes a run as landed, and the verb
+    refuses a head the primary branch does not carry unless ``--land`` is
+    named. An obligation row replayed from a stored request keeps that
+    request's own options, which carry no landing, so a run with a passing gate
+    and nothing landed prints a command that is refused exactly as printed.
+
+    The question is answered from the checkout's own primary branch, never the
+    remote, so rendering a view stays a local read. A checkout with no remote
+    configures no branch to be off and keeps the command as composed.
+    """
+    tokens = shlex.split(command)
+    if tokens[:3] != ["reckon", "crew", "complete"]:
+        return command
+    if "--land" in tokens or "--dry-run" in tokens:
+        return command
+    if _option_values(tokens, "--gate") != ["passed"]:
+        return command
+    checkout = claim_repository(pointer)
+    if checkout is None:
+        return command
+    from reckon.crew import merge, promotion_release
+
+    remote = merge._run(checkout, "config", "--get", "remote.origin.url")
+    if remote.returncode != 0 or not remote.stdout.strip():
+        return command
+    head = promotion_release._run_promoted_revision(
+        pointer, _option_values(tokens, "--commit")
+    )
+    if not head:
+        return command
+    on_branch = recovery_classification._head_on_primary_branch(
+        checkout, head, _utc_now().timestamp()
+    )
+    if on_branch is not False:
+        return command
+    return command + " --land"
 
 
 def _scope_held_item(
