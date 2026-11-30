@@ -1,0 +1,63 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/obligations.py:2106 measured_remedy_items (reached through _partition_acknowledged and obligations())",
+    "reckon/crew_run_commands.py:1379 crew obligations CLI",
+    "reckon/mcp_views.py:769 MCP obligations view"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T15:56:46Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "2202",
+      "severity": "non-blocking",
+      "text": "_option_values re-implements the option-value extraction the repository already owns at reckon/crew/placement.py:395 option_values, which reads both the --name=value and --name value spellings, without extending it, so two readers of one token shape can drift."
+    },
+    {
+      "file": "tests/test_every_printed_remedy_runs_as_printed.py",
+      "line": "256",
+      "severity": "non-blocking",
+      "text": "all three seeded runs have heads off the primary branch, so nothing asserts that a head already on the primary branch keeps the plain command; a regression that always appended --land would leave every added test green and the landed direction of the guard at reckon/crew/obligations.py:2257 unguarded."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read both commits against base 660d81ef: 7b9758ad4f adds obligations._option_values, obligations._landing_for_a_passing_head and a four-line call at obligations.py:2190, plus the 272-line test; f2073e4653 adds the 49-line evidence fragment; nothing outside the declared paths.",
+    "done_when": "the done_when names tests/test_every_printed_remedy_runs_as_printed.py for three delivered states plus the declared negative control; the manifest records scoped gate 61 passed / 0 failed, baseline arm 58 passed at 660d81ef, after arm 61 passed at f2073e4653, and negative-control.log at EXIT=1 with the declared refusal text; the literal base-revision control does not reproduce because 0e5e96e5b3, an ancestor of the base, already carried --outcome, which the manifest states and substitutes with an in-process mutation of the head code.",
+    "goal": "the node's goal is that every remedy command the obligations print is accepted by the CLI exactly as printed; at f2073e4653 the passing-gate remedy for an unlanded head is composed at reckon/crew/obligations.py:2257 by appending --land when recovery_classification._head_on_primary_branch answers False, so the stored-request command that previously printed unchanged from obligations.py:2190 no longer omits it.",
+    "manifest": "read; status complete, commits 7b9758ad4f and f2073e4653, baseline_suite and after_suite both completed with failure_count 0 against logs ending EXIT=0 (baseline_arm-headed.log 58 passed, after_arm-headed.log 61 passed), negative_control_log named and ending EXIT=1, and outside_scope lists eleven pre-existing failures reproduced at the base.",
+    "write_paths": "the three declared paths are reckon/crew/obligations.py, tests/test_every_printed_remedy_runs_as_printed.py and docs/evidence/fragments/queued-work-needs-no-workaround/s60.html; the delivered diff at 660d81ef..f2073e4653 touches exactly those three and nothing else."
+  },
+  "justifications": {
+    "durability": "tests/test_every_printed_remedy_runs_as_printed.py:263 and :271 assert \"--land\" in the printed command, which reddens if the change reverts, but no test seeds a head already on the primary branch, so the landed direction of the guard at obligations.py:2257 is unasserted.",
+    "evidence": "the after arm after_arm-headed.log reads 61 passed at f2073e4653 and baseline_arm-headed.log reads 58 passed at 660d81ef, but the done-when's literal base-revision negative control does not reproduce (0e5e96e5b3 pre-dates the base) and is substituted with an in-process mutation recorded at negative-control.log.",
+    "fit": "the helpers at obligations.py:2202 and :2219 follow the module's private-underscore convention and carry no plan label, and the call sits beside the existing next_command assignment; the composition lives in the view layer rather than in the shared promotion composer recovery_classification._promotion_command.",
+    "goal_fidelity": "reckon/crew/obligations.py:2257 appends --land only when the checkout's primary branch does not carry the head, and the not-run and awaiting states already carried their required options, so the endpoint is met for the three states the plan names.",
+    "reuse": "the token walk at obligations.py:2202 re-implements the capability owned by reckon/crew/placement.py:395 option_values without extending it, while reckon/crew/obligations.py:2219 reuses merge._run, recovery_classification._head_on_primary_branch and promotion_release._run_promoted_revision rather than re-deriving them.",
+    "scope_discipline": "commits 7b9758ad4f and f2073e4653 touch only reckon/crew/obligations.py, tests/test_every_printed_remedy_runs_as_printed.py and docs/evidence/fragments/queued-work-needs-no-workaround/s60.html, all declared."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that every remedy command the obligations print is accepted by the CLI exactly as printed; at f2073e4653 the passing-gate remedy for an unlanded head is composed at reckon/crew/obligations.py:2257 by appending --land when recovery_classification._head_on_primary_branch answers False, so the stored-request command that previously printed unchanged from obligations.py:2190 no longer omits it.\nVERDICT done_when: the done_when names tests/test_every_printed_remedy_runs_as_printed.py for three delivered states plus the declared negative control; the manifest records scoped gate 61 passed / 0 failed, baseline arm 58 passed at 660d81ef, after arm 61 passed at f2073e4653, and negative-control.log at EXIT=1 with the declared refusal text; the literal base-revision control does not reproduce because 0e5e96e5b3, an ancestor of the base, already carried --outcome, which the manifest states and substitutes with an in-process mutation of the head code.\nVERDICT write_paths: the three declared paths are reckon/crew/obligations.py, tests/test_every_printed_remedy_runs_as_printed.py and docs/evidence/fragments/queued-work-needs-no-workaround/s60.html; the delivered diff at 660d81ef..f2073e4653 touches exactly those three and nothing else.\nVERDICT manifest: read; status complete, commits 7b9758ad4f and f2073e4653, baseline_suite and after_suite both completed with failure_count 0 against logs ending EXIT=0 (baseline_arm-headed.log 58 passed, after_arm-headed.log 61 passed), negative_control_log named and ending EXIT=1, and outside_scope lists eleven pre-existing failures reproduced at the base.\nVERDICT diff: read both commits against base 660d81ef: 7b9758ad4f adds obligations._option_values, obligations._landing_for_a_passing_head and a four-line call at obligations.py:2190, plus the 272-line test; f2073e4653 adds the 49-line evidence fragment; nothing outside the declared paths.\nCALL_SITES: reckon/crew/obligations.py:2106 measured_remedy_items (reached through _partition_acknowledged and obligations()), reckon/crew_run_commands.py:1379 crew obligations CLI, reckon/mcp_views.py:769 MCP obligations view\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:2257 appends --land only when the checkout's primary branch does not carry the head, and the not-run and awaiting states already carried their required options, so the endpoint is met for the three states the plan names.\nSCORE evidence: 15\nJUSTIFICATION evidence: the after arm after_arm-headed.log reads 61 passed at f2073e4653 and baseline_arm-headed.log reads 58 passed at 660d81ef, but the done-when's literal base-revision negative control does not reproduce (0e5e96e5b3 pre-dates the base) and is substituted with an in-process mutation recorded at negative-control.log.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: commits 7b9758ad4f and f2073e4653 touch only reckon/crew/obligations.py, tests/test_every_printed_remedy_runs_as_printed.py and docs/evidence/fragments/queued-work-needs-no-workaround/s60.html, all declared.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_every_printed_remedy_runs_as_printed.py:263 and :271 assert \"--land\" in the printed command, which reddens if the change reverts, but no test seeds a head already on the primary branch, so the landed direction of the guard at obligations.py:2257 is unasserted.\nSCORE fit: 17\nJUSTIFICATION fit: the helpers at obligations.py:2202 and :2219 follow the module's private-underscore convention and carry no plan label, and the call sits beside the existing next_command assignment; the composition lives in the view layer rather than in the shared promotion composer recovery_classification._promotion_command.\nSCORE reuse: 5\nJUSTIFICATION reuse: the token walk at obligations.py:2202 re-implements the capability owned by reckon/crew/placement.py:395 option_values without extending it, while reckon/crew/obligations.py:2219 reuses merge._run, recovery_classification._head_on_primary_branch and promotion_release._run_promoted_revision rather than re-deriving them.\nFINDING reckon/crew/obligations.py:2202 non-blocking: _option_values re-implements the option-value extraction the repository already owns at reckon/crew/placement.py:395 option_values, which reads both the --name=value and --name value spellings, without extending it, so two readers of one token shape can drift.\nFINDING tests/test_every_printed_remedy_runs_as_printed.py:256 non-blocking: all three seeded runs have heads off the primary branch, so nothing asserts that a head already on the primary branch keeps the plain command; a regression that always appended --land would leave every added test green and the landed direction of the guard at reckon/crew/obligations.py:2257 unguarded.",
+  "review_run_id": "r-20261130T153159134928-review-of-queued-work-needs-no-workaround-s60-f2073e46530e",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "f2073e46530e168eef3f7ca2fea6b6d6a660518d",
+  "reviewed_run_id": "r-20261130T131237980839-queued-work-needs-no-workaround-s60",
+  "reviewer": {
+    "backend": "deepseek-v4.1-flash",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261130T153159134928-review-of-queued-work-needs-no-workaround-s60-f2073e46530e"
+  },
+  "scores": {
+    "durability": 16,
+    "evidence": 15,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T16:10:00.000000+00:00",
+  "total": 90
+}
