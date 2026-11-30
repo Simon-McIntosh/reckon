@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A landing refused for a reason a retry would repeat is not measured again</title>
+</head>
+<body>
+  <main class="evidence-fragment">
+    <h2 id="delivered-work-lands-without-a-coordinator-s76--finding">A reproducible measurement refusal was re-measured after every code move</h2>
+    <p>A landing whose measurement cannot be read is refused and judged again on a later pass. That suits a refusal another attempt can read, such as a timeout or a base checkout that could not be built. It does not suit a refusal that depends only on the delivery: a delivered run whose armed command measures the node's own test files, where the node names none, states the same thing at every head, command and primary revision.</p>
+    <p>The pass nevertheless re-measured it. The hold a refusal kept was keyed on the identity of the code that judged it and of the review record it read, so every merge or deploy — which moves the code identity — released the refusal, and the next pass spent a suite run to refuse it the same way. The obligation was raised again with it.</p>
+    <h3 id="delivered-work-lands-without-a-coordinator-s76--change">What changed</h3>
+    <ul>
+      <li>A measurement refusal is now read for whether a second measurement of the same head, armed command and primary would reproduce it. The refusals that state the delivery's own scope are classified reproducible: the scoped command with no node test file, a run that armed no command, and a run that records no base revision.</li>
+      <li>The refusal record now keeps the armed command and the primary revision it judged, beside the head it already kept.</li>
+      <li>Before a measurement is taken, a reproducible refusal that still matches the head, command and primary skips the measurement and reports nothing. It is not re-raised because it was raised once, when first refused.</li>
+      <li>If the head, the armed command or the primary moves, the refusal no longer matches and the run is measured again.</li>
+      <li>An environmental refusal — a bound exceeded, an unbuildable base, an arm a node could not run — keeps its doubling back-off, and a refusal for a finding or a missing review is judged again when its rule or record moves, both as before.</li>
+    </ul>
+    <h3 id="delivered-work-lands-without-a-coordinator-s76--evidence">Evidence</h3>
+    <p>Three cases pass at the head: the reproducible refusal is measured once and not again after the code identity moves; the same run is measured again once its head moves; and a timed-out arm is retried once its back-off has elapsed.</p>
+    <p id="delivered-work-lands-without-a-coordinator-s76--negative-control">Negative control: at the base revision the first case fails with <code>a reproducible refusal was measured a second time</code>, the pass having measured the unchanged head again after the code identity moved. The run is recorded in the run's <code>negative-control-base.log</code>, which names the base revision, its tree, the module as imported, the literal command and a closing <code>EXIT=</code> line.</p>
+    <p id="delivered-work-lands-without-a-coordinator-s76--arms">The base and head arms run the test files that import the changed module on <code>all_debug</code>; their figures are in <code>base-arm.log</code> and <code>head-arm.log</code>, each opening with its revision, tree and literal command and closing with its exit status.</p>
+  </main>
+</body>
+</html>
