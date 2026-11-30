@@ -17,6 +17,7 @@ from reckon import (
     _backends,
     flight,
 )
+from reckon.crew import lane_login_watch
 from reckon.crew.node import (
     _TERMINAL_RUN_PHASES,
     CompetenceLimit,
@@ -330,6 +331,13 @@ def observe(run_id: str, *, config: Mapping[str, Any] | None = None) -> dict[str
                     failures = list(record.get("launch_failures") or ())
                     failures.append(failure)
                     record["launch_failures"] = failures
+                    if failure.get("kind") == lane_login_watch.LANE_LOGIN_FAILURE_KIND:
+                        lane_login_watch.mark_login_dead(
+                            str(failure.get("backend") or ""),
+                            refusal=str(failure.get("lane_login_refusal") or ""),
+                            run_id=str(record.get("run_id") or ""),
+                            dialect=str(failure.get("dialect") or ""),
+                        )
                 else:
                     record["phase"] = "orphaned"
                     record["detail"] = (
