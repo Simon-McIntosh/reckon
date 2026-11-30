@@ -817,7 +817,9 @@ function _PlanCard({ plan, role, focal, onClick }) {
 // both sides to author them. If plan A's depends_on lists B, B's effective
 // blocks should include A — even if B.blocks doesn't mention A explicitly.
 // Memoised on inventory identity so it's recomputed only when the list rebuilds.
-function _buildReverseIndex(inventory) {
+// An archived research or evidence page is left out of every fan unless the
+// reader shows archived pages; the page being read is the focal and always shows.
+function _buildReverseIndex(inventory, showArchived = true) {
   const revDeps = {};    // slug → [slugs that depend on this slug] → effective blocks
   const revBlocks = {};  // slug → [slugs that say they block this slug] → effective depends_on
   const researchInputs = {};
@@ -830,13 +832,14 @@ function _buildReverseIndex(inventory) {
     for (const b of (p.blocks || [])) {
       (revBlocks[_refSlug(b)] = revBlocks[_refSlug(b)] || []).push(key);
     }
-    if (p.type === "research") {
+    const hiddenArchive = !showArchived && (p.archived === "1" || p.archived === true || p.archived === "true");
+    if (p.type === "research" && !hiddenArchive) {
       for (const ref of (p.informs || [])) {
         const target = _refSlug(ref);
         (researchInputs[target] = researchInputs[target] || []).push(key);
       }
     }
-    if (p.type === "evidence") {
+    if (p.type === "evidence" && !hiddenArchive) {
       for (const ref of [...(p.evidence_for || []), ...(p.verifies || [])]) {
         const source = _refSlug(ref);
         (evidenceOutputs[source] = evidenceOutputs[source] || []).push(key);
@@ -896,7 +899,8 @@ function RadialFan({ focalSlug, onNav, compact = false }) {
   const M = window.STATE;
   if (!M) return null;
   const bySlug = React.useMemo(() => Object.fromEntries(M.inventory.map(p => [_artifactKey(p), p])), [M.inventory]);
-  const revIdx = React.useMemo(() => _buildReverseIndex(M.inventory), [M.inventory]);
+  const [showArchived] = window.ReckonShell.plans.useShowArchived();
+  const revIdx = React.useMemo(() => _buildReverseIndex(M.inventory, showArchived), [M.inventory, showArchived]);
   const focal = bySlug[focalSlug];
 
   const containerRef = React.useRef(null);
