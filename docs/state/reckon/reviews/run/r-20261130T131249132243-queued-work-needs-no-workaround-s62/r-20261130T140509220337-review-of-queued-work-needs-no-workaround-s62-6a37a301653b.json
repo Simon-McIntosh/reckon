@@ -1,0 +1,27 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T14:05:32Z",
+  "findings": [
+    "non-blocking: reckon/crew/recovery_review_dispatch.py:4167 reads resume.delivery_hold, which returns any unreleased hold regardless of whether it still covers the run's current delivery; a resume hold that names an earlier head (resume.covers_delivery returns false once the run delivers a new head, resume.py:68) still blocks the review of the new head, diverging from the head-aware reading resume.py:135 and queue_landing.py:2747 make of the same field. It fails closed and is recoverable by releasing the hold, so it does not hold the node."
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's done_when asks that a coordinator hold stops the review reflex composing a review, and that releasing the hold composes exactly one review of the corrected head; recovery_review_dispatch.py:4150 adds _coordinator_hold_refusal which returns dispatched=False, held=True for a held run.\nVERDICT done_when: the test at tests/test_a_held_head_is_not_reviewed.py:184 drives a delivered run, takes a hold, shows no review and no worktree, commits a correction, releases the hold and shows exactly one review keyed to the corrected head; the base-revision negative control in logs/negative-control-base.log reddens on the held case with dispatched True.\nVERDICT write_paths: the diff 660d81ef..6a37a301 touches only reckon/crew/recovery_review_dispatch.py and tests/test_a_held_head_is_not_reviewed.py, both inside the declared paths.\nVERDICT manifest: read; it records the scoped gate 60 passed exit 0, baseline 0 failed, after 0 failed, and a negative-control log ending EXIT=1 with one failing id.\nVERDICT diff: read commit by commit; one commit, two files, +304 lines, a hold guard on the reflex plus its end-to-end test.\nCALL_SITES: reckon/crew/recovery_watch.py, reckon/crew/recovery_review_acceptance.py, reckon/crew/pending_landing.py, reckon/crew/review.py, reckon/crew_dispatch_commands.py, reckon/crew/obligations.py:1579\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: recovery_review_dispatch.py:4150 returns dispatched False while a hold stands and composes again on release, which is the deliverable.\nSCORE evidence: 18\nJUSTIFICATION evidence: the gate tests/test_a_held_head_is_not_reviewed.py and the negative control at 660d81ef are both recorded, and the base arm shows the held case failing at dispatched True.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the diff touches only the two declared source and test paths and carries nothing the done_when does not imply.\nSCORE durability: 19\nJUSTIFICATION durability: the negative control at tests/test_a_held_head_is_not_reviewed.py:224 reinstates the defect and the assertion reddens, so the test fails if the guard is removed.\nSCORE fit: 18\nJUSTIFICATION fit: recovery_review_dispatch.py:4150 follows the sibling _measurement_run_refusal and _settled_delivery_refusal idiom, returning a dict|None refusal composed the same way.\nSCORE reuse: 17\nJUSTIFICATION reuse: the guard delegates the is-held predicate to resume.delivery_hold (resume.py:55), the owner, but rebuilds the 'held by ... : reason' text that resume.hold_reason (resume.py:108) already produces rather than calling it.\nFINDING reckon/crew/recovery_review_dispatch.py:4167 non-blocking: reads resume.delivery_hold, which ignores covers_delivery, so a resume hold naming an earlier head still blocks the review of a newer delivery the hold no longer covers.\n",
+  "review_run_id": "r-20261130T140509220337-review-of-queued-work-needs-no-workaround-s62-6a37a301653b",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "6a37a301653b2d954782ef64d8ef8690bb6c6f26",
+  "reviewed_run_id": "r-20261130T131249132243-queued-work-needs-no-workaround-s62",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 17,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T14:36:06.275042+00:00",
+  "total": 111
+}
