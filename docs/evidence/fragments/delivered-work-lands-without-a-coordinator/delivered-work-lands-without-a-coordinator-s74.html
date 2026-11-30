@@ -24,7 +24,7 @@
     non-passing gate without a summary.
   </p>
   <p id="delivered-work-lands-without-a-coordinator-s74-measure">
-    Measure: both arms ran in one <code>all_debug</code> job (1349796), each
+    Measure: both arms ran in one <code>all_debug</code> job (1349816), each
     extracted with <code>git archive</code> from the worktree's own object store
     with <code>PYTHONPATH</code> set to that archive, so the module under test
     is the arm's revision rather than the primary checkout's environment. The
@@ -32,15 +32,17 @@
     <code>reckon.crew.recovery_classification</code> and
     <code>reckon.crew.promotion_requests</code>. The base arm at
     <code>4e9b9bc17825926131baedab4faca791adbc0e20</code> reports
-    <code>19 failed, 1314 passed, 22 warnings, 10 errors in 276.45s (0:04:36)</code>;
-    the head arm at <code>1876f5cc3b3e1e0d8fd9307ee43345e37885abf2</code>
+    <code>19 failed, 1314 passed, 22 warnings, 10 errors in 285.17s (0:04:45)</code>;
+    the head arm at <code>9c2c23bea76af0cad38857f05991b2f132abb912</code>
     reports
-    <code>19 failed, 1314 passed, 22 warnings, 10 errors in 265.44s (0:04:25)</code>,
+    <code>19 failed, 1314 passed, 22 warnings, 10 errors in 273.99s (0:04:33)</code>,
     each carrying its revision, its literal command and a closing
     <code>EXIT=</code> line. The failing and erroring identifiers are the same
    29 in both arms, so the head adds no failure. The node's own gate
     (<code>tests/test_a_promotion_obligation_advises_a_runnable_command.py</code>)
-    ran at the delivery head and reports nine passed with <code>EXIT=0</code>.
+    ran at the head the arms measured and reports nine passed with
+    <code>EXIT=0</code>; the only change after the arms is this paragraph,
+    which no test imports.
   </p>
   <p>
     The four cases the plan requires are in
