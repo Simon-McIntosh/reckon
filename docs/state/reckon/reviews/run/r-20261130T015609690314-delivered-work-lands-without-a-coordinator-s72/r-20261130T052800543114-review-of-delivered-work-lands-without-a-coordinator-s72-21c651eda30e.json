@@ -10,6 +10,13 @@
   ],
   "completed_at": "",
   "dispatched_at": "2026-11-30T05:28:31Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s73",
+      "recorded_at": "2026-11-30T05:48:42.060586+00:00"
+    }
+  },
   "findings": [
     "reckon/crew/promotion_records.py:2015 non-blocking: the new reclassification of an unreadable landing measure as an environmental `landing measure unreadable: ... arm could not run on ...` refusal has no assertion that fails if it is removed. No test hands _evaluate_suite_delta measured arms carrying that text (grep over tests/ for `arm could not run on` returns nothing; the only unreadable fixture in test_a_dry_run_reports_what_the_real_call_refuses.py:293 reads `the armed command could not be read here`, which the branch skips), so a regression would leave the suite green while a full disk again held a delivery against its code. The s72 fragment itself says the landing-level retry is the full-disk section's subject and `not claimed here`, so this behaviour change is both untested and outside the section the evidence says it implements.",
     "reckon/crew/landing_measure.py:1993 non-blocking: the `detail` parameter added to arm_refusal and used only by armed_observations has no assertion on the detail branch \u2014 tests/test_a_measured_arm_reads_its_receipt_past_scheduler_lines.py:304 asserts only that `baseline` appears in the refusal, so dropping `if detail and arm.unreadable_reason` and falling through to `did not run` would leave every test green while the armed pair again lost the reason the arm recorded."
