@@ -1,16 +1,9 @@
 <section id="delivered-work-lands-without-a-coordinator-s67-landing">
   <h2>A full disk on the arm's node is not a test failure</h2>
 
-  <p>At the pinned base revision, an arm log carrying eighteen pytest setup
-  errors reads as eighteen failing test files. The probe recorded in
-  <code>logs/negative-control-counted-at-base.log</code> shows the base parser
-  returning <code>18</code> ids from a log whose only content is
-  <code>ERROR tests/test_sample_NN.py - OSError: could not create numbered dir
-  with prefix reckon-home … after 10 tries</code>, and the arm that carried it
-  still reporting <code>readable: True</code>. Nothing in the record says the
-  node's storage produced them, so the delivery is charged for the node.</p>
-
-  <p><strong>What changed.</strong> The arm reader in
+  <p>A node whose temporary directory is full makes pytest report a setup error
+  against every test file it found, and a reader that counts those lines charges
+  the delivery for the node. The arm reader in
   <code>reckon/crew/landing_measure.py</code> now looks for the node's own
   storage words — <em>no space left on device</em>, <em>disk quota
   exceeded</em>, <code>ENOSPC</code>, and pytest's numbered-directory failure.
@@ -22,6 +15,10 @@
   could not run on 98dci4-clu-3142: could not create numbered dir with prefix
   reckon-home after 10 tries</em>, and no test id is read from that arm.</p>
 
+  <p><strong>The reading at the base revision.</strong> A probe kept under the retaining run directory hands eighteen <code>ERROR</code> lines of that shape to the arm reader at revision d7f54a14d1, before the change exists (<code>logs/s67-storage-reader-base.log</code>). The reader takes eighteen ids from the log and reports the arm readable, so the node's failure is charged to the delivery: the log records <code># readable: True</code>, <code># failure ids read: 18</code> and <code># first id: tests/test_sample_01.py</code>.</p>
+
+  <p><strong>The same log at the repair head.</strong> Handed to the reader at revision d3b638bcc4, the same text yields no id and the arm records the storage line itself, so the delivery is not charged for it (<code>logs/s67-storage-reader-head.log</code>). The log records <code># readable: False</code>, <code># failure ids read: 0</code> and the <code>OSError</code> line pytest wrote.</p>
+
   <p><strong>The re-measurement.</strong> A partitioned measure whose arm met
   a storage failure is taken again with that node excluded: the exclusion
   reaches the scheduler as <code>--exclude=&lt;node&gt;</code> through the one
@@ -32,18 +29,12 @@
   pass judges a storage refusal environmental and measures the delivery again
   later, on whatever node it runs on then.</p>
 
-  <p><strong>The defect reproduced on this node's own gate.</strong> The first
-  two gate submissions are kept under the run directory. The first
-  (<code>logs/sbatch-gate2.log</code>) landed on
-  <code>98dci4-clu-3141</code> and every arm died before pytest ran —
-  <code>tar: … Cannot open: No space left on device</code> — and the arm logs
-  recorded <code>no tests ran</code>, <code>EXIT=4</code>. The second ran on
-  <code>98dci4-clu-3143</code>, then at 98 per cent full, and the head arm
-  reported 9 failures and 36 errors, every error being
-  <code>OSError: could not create numbered dir with prefix reckon-home in
-  /tmp/pytest-of-mcintos/pytest-43 after 10 tries</code>. That is the incident
-  the section describes, met live, and it is what the change now refuses to
-  charge to the delivery.</p>
+  <p><strong>Where the defect was met.</strong> The earlier node met it live on
+  its own gate submissions, arms that never reached pytest because the node they
+  landed on could not unpack its tree. Those gate logs were not retained with
+  the run and are not cited here; the probe above reproduces the same log shape
+  deterministically at both revisions, and that is the reading this section
+  rests on.</p>
 
   <p><strong>Merge.</strong> Several landing sections reached the primary branch
   while this node waited, and they touch the same module: a gate profile that
@@ -54,29 +45,25 @@
   scheduler's limit; the node exclusion is one more token on the outer
   submission, so it is carried unchanged whether the script is inline or a
   file, and the storage classification reads the arm's log either way. The
-  merge keeps both header readers —
-  the three-line block the sweep reads and the host line a storage failure is
-  attributed from — and threads the node exclusion through the one submission
-  form, so a retry excludes the failed node and still carries the profile's
-  partition, reservation, gres, memory and CPU count.</p>
+  merge keeps both header readers — the three-line block the sweep reads and
+  the host line a storage failure is attributed from — and threads the node
+  exclusion through the one submission form, so a retry excludes the failed
+  node and still carries the profile's partition, reservation, gres, memory and
+  CPU count.</p>
 
-  <p><strong>Measure.</strong> At the delivered head, every test that imports
-  the module was run on <code>all_debug</code>, each from a node-local archive
-  of its own revision. At <code>origin/main bf4010a572</code>, 47 files:
-  <code>9 failed, 431 passed in 450.17s (0:07:30)</code>. At the merged head
-  <code>1f7e3575c5</code>, the same population plus this node's own test, 48
-  files: <code>9 failed, 435 passed in 399.89s (0:06:39)</code>. The nine
-  failing ids are identical at both revisions, so the change adds none, and
-  the four extra passes are this node's four cases.</p>
+  <p><strong>Measure, base arm.</strong> At revision bf4010a572, every test that imports the module was run on <code>all_debug</code> from a node-local archive of its own revision, 48 files: <code>9 failed, 431 passed in 129.42s (0:02:09)</code> (<code>logs/s67-population-base.log</code>).</p>
 
-  <p>The suite pair the dispatch names ran over its own trees as well. At
-  <code>d7f54a14d1</code>: <code>56 passed, 2 errors in 22.16s</code>; at
-  <code>d3b638bcc4</code>: <code>62 passed, 2 errors in 24.92s</code>. Both
-  arms carry the same two <code>test_staged_write_inventory</code> setup
-  errors: that test asks git for its tree's file list, and a tree unpacked from
-  an archive is not a repository. The six extra passes are this node's cases.
-  The importer population measured before the merge over the same files
-  reported the same result and is superseded by these arms.</p>
+  <p><strong>Measure, after arm.</strong> At revision 1f7e3575c5 the same population plus this node's own test file, 49 files, records <code>9 failed, 435 passed in 142.95s (0:02:22)</code> (<code>logs/s67-population-head.log</code>). The nine failing ids are identical at both revisions, so the change adds none. The head arm adds this node's own test file to the population, and the two arms' totals differ by four because the merged head's other files are not the base's.</p>
+
+  <p><strong>The node's own test at the base revision.</strong> The delivered test file carried into a tree of revision d7f54a14d1 fails every case, six in all, each on a reader or a list element the change introduces: <code>6 failed in 0.55s</code> with the capture closing on <code>EXIT=1</code> (<code>logs/s67-node-test-base.log</code>).</p>
+
+  <p><strong>The same selection at the repair head.</strong> At revision d3b638bcc4 it passes: <code>6 passed in 2.29s</code>, the capture closing on <code>EXIT=0</code> (<code>logs/s67-node-test-head.log</code>).</p>
+
+  <p><strong>Superseded selection.</strong> An earlier, smaller selection was
+  also measured at the two revisions for this node, and its logs were not
+  retained with the run. The population and node-test arms above are the wider
+  selection and are retained, so they supersede it; no figure from the
+  unretained pair is quoted here.</p>
 
   <p><strong>One reader for an arm's node.</strong> The storage attribution
   reads the arm's node through the same header reader the delayed sweep uses,
@@ -84,17 +71,8 @@
   printed no header does the attribution fall back to this host, and a line in
   the log's body shaped like a host header does not name a node.</p>
 
-  <p><strong>Negative control.</strong> The node's own test, copied into the
-  base tree, reports <code>4 failed in 0.45s</code> (<code>EXIT=1</code>): the
-  four cases fail there on the attributes and the argument the change
-  introduces. The counting probe above shows the reading that failure
-  replaces. The attribution case has the same control, filed under
-  <code>logs/negative-control-attribution.log</code>: against a bare host-line
-  search it reports <code>1 failed, 5 passed in 2.52s</code>, the failing case
-  being the one that requires a line in the log's body not to name a node.</p>
-
   <p><strong>What does not change.</strong> An arm log with ordinary
   <code>FAILED</code> lines is read exactly as before — the case that asserts
-  it passes at both revisions — and an arm that ran in place keeps its node's
-  name in the record without any exclusion.</p>
+  it passes at both revisions — and an arm that ran in place keeps its resting
+  node's name in the record without any exclusion.</p>
 </section>
