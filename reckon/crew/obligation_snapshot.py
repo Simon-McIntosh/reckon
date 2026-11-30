@@ -2004,6 +2004,13 @@ class FleetState:
     merged_sections: dict[str, list[dict[str, Any]]] = dataclass_field(
         default_factory=dict
     )
+    # Stored plan reviews whose findings still await an answer, sliced by the
+    # session that owns them. They are derived once per sweep here for the same
+    # reason the other fleet inputs are: the plan-review store and the plan
+    # states are read once, and each session's payload takes its own slice.
+    plan_review_findings: dict[str, list[dict[str, Any]]] = dataclass_field(
+        default_factory=dict
+    )
     unlanded_source: list[dict[str, Any]] = dataclass_field(default_factory=list)
     # The refusals an ended dispatcher left behind, and the project's sessions a
     # live process still carries. Both are a property of the fleet, derived once
@@ -2137,6 +2144,9 @@ def _build_fleet_state(project: str, *, now: datetime | None = None) -> FleetSta
                     orphan_live_sessions=orphan_live_sessions,
                 )
     state.findings = list(skipped_records)
+    state.plan_review_findings = module.plan_review_unanswered_items_by_session(
+        project, now=instant
+    )
     return state
 
 
@@ -2378,6 +2388,7 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
             apply_stuck_verdict(item, pointer, passes=passes, now=state.now)
     items.extend(state.sub_floor.get(session, []))
     items.extend(state.held_worktrees.get(session, []))
+    items.extend(state.plan_review_findings.get(session, []))
     items.extend(state.merged_sections.get(session, []))
     from reckon.crew.promotion_requests import failure_obligations
 
