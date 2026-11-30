@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="268">
+<meta name="plan-version" content="269">
 <meta name="plan-modified" content="2026-11-30">
 </head>
 <body>
@@ -1257,6 +1257,9 @@
 </div>
 <div class="r-comment" data-section="s72" data-id="c-run-r-20261130T052800543114-review-of-delivered-work-lands-without-a-coordinator-s72-21c651eda30e" data-who="reckon-build" data-when="2026-11-30T05:46:02.534Z">
     <div class="r-comment-body"><p>Independent review of r-20261130T015609690314-delivered-work-lands-without-a-coordinator-s72 at 21c651eda30e scores all six dimensions of the diff 4d8af33b54..21c651eda30e: goal_fidelity 19, evidence 18, scope_discipline 16, durability 15, fit 18, reuse 19, with 0 added failures. It finds the plan §72 deliverable fully implemented and evidenced (eight cases, 7 failed/1 passed at base, 8 passed at head, 21 base / 14 head failing ids with none head-only), and files two non-blocking findings: the promotion_records.py:2015 storage reclassification and the landing_measure.py:1993 detail branch carry no test that would redden if removed.</p></div>
+</div>
+<div class="r-comment" data-section="s72" data-id="c-run-r-20261130T015609690314-delivered-work-lands-without-a-coordinator-s72" data-who="reckon-build" data-when="2026-11-30T04:57:03Z">
+    <div class="r-comment-body"><p>A landing measure now reads each arm before submitting the next, so an attempt whose suite base arm, suite head arm or population base arm cannot be read for a reason other than the node&#x27;s storage submits no later arm, and its refusal names the arm that decided it — the eight cases in tests/test_a_lost_measurement_attempt_stops_measuring.py give 7 failed, 1 passed in 1.04s at base 4d8af33b54 and 8 passed in 1.13s at head 542f25bb18 — while a storage refusal is still measured again with that node excluded; the tests importing the changed modules add no failure over three all_debug shards (21 failing ids at base, 14 at head, none head-only).</p></div>
 </div>
 <div class="r-comment" data-section="s76" data-id="c-run-r-20261130T042640354618-review-of-delivered-work-lands-without-a-coordinator-s76-8cc2545b8f4c" data-who="reckon-build" data-when="2026-11-30T04:39:20.779Z">
     <div class="r-comment-body"><p>Review of r-20261130T033330758986-delivered-work-lands-without-a-coordinator-s76 at d394e7f6fe..8cc2545b8f, parsed, scores goal_fidelity 19 evidence 19 scope_discipline 13 durability 18 fit 18 reuse 18, 0 added failures, 3 non-blocking findings (grouped path bypasses the reproducible hold; guard strings duplicated from landing_measure.py; section 76 declares docs-only write paths for a code fix).</p></div>
