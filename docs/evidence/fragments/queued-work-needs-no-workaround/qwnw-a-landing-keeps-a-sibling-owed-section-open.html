@@ -1,0 +1,46 @@
+<section id="qwnw-a-landing-keeps-a-sibling-owed-section-open-landing">
+  <h2>A landing keeps a section open when a sibling is dispatched mid-flight</h2>
+
+  <p><strong>What changed.</strong> A landing decided whether it was its
+  section's last open node, and then wrote the declaration. The decision read
+  the live pointers; the write happened afterwards. A sibling node dispatched
+  in the window between the two was invisible to that read, so the landing
+  declared the section done while the sibling still owed half its endpoint.</p>
+
+  <p>In <code>reckon/crew/promotion_scope.py</code>,
+  <code>_close_a_landed_section</code> now asks <code>nodes_awaiting_landing</code>
+  at the moment of the write, after the plan has been read, and when any other
+  node of the section is queued, waiting, working or delivered and unlanded it
+  records the landing as a partial delivery: the section stays implementable
+  and carries a comment naming the nodes still to land. The check that proves
+  the run is one of the section's nodes was split into
+  <code>_landing_own_node_id</code>, so the same node id that excludes a repair
+  pointer is available to the write-time read.</p>
+
+  <h3 id="qwnw-a-landing-keeps-a-sibling-owed-section-open-measured">Measured</h3>
+
+  <p><code>tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py</code>
+  starts a real <code>crew complete --land</code> of a section's only node and,
+  while the promotion is in flight, writes a second node's live pointer for the
+  same section. After the landing the section reads <code>implementable</code>
+  and the comment names the sibling. The same landing without the sibling
+  declares the section <code>done</code>.</p>
+
+  <table id="qwnw-a-landing-keeps-a-sibling-owed-section-open-arms">
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>scoped gate</td><td><code>c9dc33b3027e</code></td>
+        <td>60 passed in 41.27s</td></tr>
+      <tr><td>base arm</td><td><code>e8624be9d744</code></td>
+        <td>58 passed in 40.56s</td></tr>
+      <tr><td>head arm</td><td><code>14f336cef4dd</code></td>
+        <td>60 passed in 42.69s</td></tr>
+    </tbody>
+  </table>
+
+  <p>Negative control at the base revision <code>e8624be9d7</code>: the
+  in-flight sibling case declares the section <code>done</code>, and the run
+  ends <code>1 failed, 1 passed</code> with
+  <code>test_a_sibling_dispatched_mid_flight_keeps_the_section_open</code>
+  failing.</p>
+</section>
