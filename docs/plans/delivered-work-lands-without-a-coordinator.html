@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="295">
+<meta name="plan-version" content="296">
 <meta name="plan-modified" content="2026-11-30">
 </head>
 <body>
@@ -1291,7 +1291,10 @@
     <div class="r-comment-body"><p>review of r-20261130T015605317875-delivered-work-lands-without-a-coordinator-s71 complete at reviewed base ca7d6b19213a45bbe435c096421587b80a4b9a2a and head 8cab57ef2bbebf91faccc8350babeb9b9f022dfa with scores goal_fidelity 16, evidence 14, scope_discipline 16, durability 18, fit 18, reuse 15, added_failure_count 0, and four non-blocking findings; record stored under the reviewed run's review-records/ directory.</p></div>
 </div>
 <div class="r-comment" data-section="s71" data-id="c-run-r-20261130T101810106232-review-of-delivered-work-lands-without-a-coordinator-s71-e84ccc4258e6" data-who="reckon-build" data-when="2026-11-30T10:37:05.530Z">
-    <div class="r-comment-body"><p>Reviewed r-20261130T015605317875-delivered-work-lands-without-a-coordinator-s71 over 8cab57ef..e84ccc4258 (five named files): the own-gate clause lands as _declared_elsewhere, but the replay sets ok true while integrated_verdict stays &quot;not-run&quot;, so the delivery lands through the landing pass and is still refused by accept_clean_review at recovery_review_acceptance.py:759 — one blocking finding, scores 13/17/14/14/16/16.</p></div>
+    <div class="r-comment-body"><p>Reviewed r-20261130T015605317875-delivered-work-lands-without-a-coordinator-s71 over 8cab57ef..e84ccc4258 (five named files): the own-gate clause lands as _declared_elsewhere, but the replay sets ok true while integrated_verdict stays "not-run", so the delivery lands through the landing pass and is still refused by accept_clean_review at recovery_review_acceptance.py:759 — one blocking finding, scores 13/17/14/14/16/16.</p></div>
+</div>
+<div class="r-comment" data-section="s71" data-id="c-run-r-20261130T015605317875-delivered-work-lands-without-a-coordinator-s71" data-who="reckon-build" data-when="2026-11-30T09:51:51Z">
+    <div class="r-comment-body"><p>A landing measure reads storage only from a line a storage source emitted, carries a lander-composed run&#x27;s own passing gate onto its pending record, and re-runs it at the merged head; a gate the run declared for an environment the landing does not hold is no longer a merge finding when neither the merged revision nor the run&#x27;s base holds the tests it names, so a waived completion lands through the pass and names its waiver while a gate the base does hold is still refused.</p></div>
 </div>
 <div class="r-comment" data-section="s72" data-id="c-run-r-20261130T033657526175-review-of-delivered-work-lands-without-a-coordinator-s72-df030ed3b6ff" data-who="reckon-build" data-when="2026-11-30T04:10:18.906Z">
     <div class="r-comment-body"><p>Parsed review of 4d8af33b54b0b680cab2d96e1a45f60952018235..df030ed3b6ff5de40ae2db723f6fa68084b2641b stored at both declared paths: scores goal_fidelity 19, evidence 15, scope_discipline 17, durability 15, fit 18, reuse 19; added_failure_count 0, no added failure ids; three non-blocking findings; both records ok=true under clarification-free crew check --review.</p></div>
