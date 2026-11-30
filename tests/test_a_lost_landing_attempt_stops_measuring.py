@@ -126,8 +126,12 @@ def _scheduler(monkeypatch: pytest.MonkeyPatch, answers: list[tuple[str, int, st
             return real_run(argv, **options)
         if any(argument == "--job-name=landing-arm-sweep" for argument in argv):
             return subprocess.CompletedProcess(argv, 0, "900000\n", "")
-        text, status, stdout = state["answers"].pop(0)
-        # The submission reader stashed the arm's log on the state above.
+        # An unexpected extra submission is answered green rather than popped
+        # from an empty list, so the case fails on the assertion that counts
+        # the submissions and not on a stub that ran out of answers.
+        text, status, stdout = (
+            state["answers"].pop(0) if state["answers"] else (GREEN, 0, JOB)
+        )
         log = state["submissions"][len(state["submissions"]) - 1]["log"]
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text(text, encoding="utf-8")
