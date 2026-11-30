@@ -1,0 +1,32 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T06:32:51Z",
+  "findings": [
+    {
+      "file": "reckon/crew/fragment_reconcile.py",
+      "line": "64",
+      "severity": "non-blocking",
+      "text": "non-blocking: log_record reads only a cited log's revision and runner summary, never the 'partition:' line in its header, so the claim this repair exists to make -- that every arm ran on all_debug -- is the one fact the promotion check cannot falsify. A fragment naming all_debug while a cited log header recorded the fleet allocation would still pass reconcile; the fix is to read the header's partition line into LogRecord and assert it against the fragment's claim."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the gained commit exists to rerun the node's gate arms on the all_debug partition after a blocking finding that they had run in the fleet coordination allocation; docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html:107-117 states that repair, and all five logs it cites carry a header line reading 'partition: all_debug job: 1349867 node: 98dci4-clu-3141', so the defect is repaired in the fragment text and in the logs behind it.\nVERDICT done_when: the done_when asks for tests/test_a_completion_waiver_reaches_the_landing.py to pass, both arms on all_debug, and logs carrying revision, literal command and a closing EXIT= line; suite-head.log records 3 passed in 7.18s, EXIT=0 at 54eb58d22e on all_debug, population-base.log 8 failed, 430 passed in 808.05s EXIT=1 and population-head.log 7 failed, 434 passed in 687.26s EXIT=1, both on all_debug, and every cited log carries its literal command and EXIT= line.\nVERDICT write_paths: the node declared docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html and docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75; the gained commit touches only the declared fragment path (+38/-14) and the figures directory is untouched, which is correct because the done_when states a measure that is textual rather than a plot.\nVERDICT manifest: read; it now records suite-base.log, suite-head.log, population-base.log, population-head.log and negative-control-suite.log, states every arm ran on all_debug job 1349867 at node 98dci4-clu-3141, and carries a repair_negative_control_note naming repair-negative-control.log, whose five FAIL lines reproduce the pre-repair mismatch.\nVERDICT diff: one commit (4a0eedf790) against base 54eb58d22e, one file, +38/-14: the fragment's case, negative-control, measure and a new partition paragraph now cite the all_debug rerun's figures and explain why suite-base.log reads 'no tests ran in 0.00s' EXIT=4; no code or test file changes in the gained commit.\nCALL_SITES: reckon/crew/reports.py:_fragment_reconciliation_findings, reckon/crew/reports.py:3416, reckon/crew/fragment_reconcile.py:reconcile\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html:107-117 states the partition repair, and each of the five cited logs' fourth header line names all_debug job 1349867 node 98dci4-clu-3141, verified by reading them.\nSCORE evidence: 18\nJUSTIFICATION evidence: every figure the fragment states reconciles exactly with its log's tail (population-base.log: '8 failed, 430 passed in 808.05s (0:13:28)'; population-head.log: '7 failed, 434 passed in 687.26s (0:11:27)'; negative-control-suite.log: '1 failed, 2 passed in 3.10s'), and the base failing-id set is a strict superset of the population-head one, so the head adds no failure; the node's own base arm is an empty baseline (EXIT=4, 'no tests ran'), which the fragment states and the per-tree rule explains.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the gained commit changes only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s75.html, which is one of the node's two declared write paths.\nSCORE durability: 15\nJUSTIFICATION durability: the fragment's figures are guarded by reckon/crew/fragment_reconcile.py:150 reconcile, reached at promotion through reckon/crew/reports.py:_fragment_reconciliation_findings; I ran it on the reviewed fragment and manifest: it returns no problems at head and five failures against the pre-repair fragment at 54eb58d22e, so the guard genuinely reddens on the regression it was added for; it scores below 20 because reconcile checks only revision and summary and cannot falsify the partition claim the repair exists to make.\nSCORE fit: 19\nJUSTIFICATION fit: the new paragraph follows the sibling fragments' structure and voice (p elements with dwlw- ids, mechanism stated rather than plan labels) and adds no name any naming rule forbids.\nSCORE reuse: 20\nJUSTIFICATION reuse: the commit adds no new mechanism; it reuses the existing fragment layout and the existing owner reckon/crew/fragment_reconcile.py for verifying the figures, and there is no other fragment-verification capability in the repository.\nFINDING reckon/crew/fragment_reconcile.py:64 non-blocking: log_record reads only a cited log's revision and runner summary, never the 'partition:' line in its header, so the claim this repair exists to make -- that every arm ran on all_debug -- is the one fact the promotion check cannot falsify. A fragment naming all_debug while a cited log header recorded the fleet allocation would still pass reconcile; the fix is to read the header's partition line into LogRecord and assert it against the fragment's claim.\n",
+  "review_run_id": "r-20261130T063225404912-review-of-delivered-work-lands-without-a-coordinator-s75-4a0eedf790d1",
+  "reviewed_base_sha": "54eb58d22e3079e8b7310ae394cad574d8697781",
+  "reviewed_head_sha": "4a0eedf790d16820cf8e072b1e44e0838a198822",
+  "reviewed_run_id": "r-20261130T033323738512-delivered-work-lands-without-a-coordinator-s75",
+  "scores": {
+    "durability": 15,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T06:42:20.417051+00:00",
+  "total": 112
+}
