@@ -1,0 +1,50 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T15:56:47Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": 6026,
+      "severity": "blocking",
+      "text": "the discard filter runs only in _obligations_view; reckon/crew/obligation_snapshot.py:2415 builds the hook payload's duties without it, so a discarded run's duty still renders on the stop-hook surface."
+    },
+    {
+      "file": "tests/test_obligations_never_ask_for_done_work.py",
+      "line": 226,
+      "severity": "non-blocking",
+      "text": "the working-run assertion passes at the base revision, so it guards nothing and deleting the working-phase branch leaves it green."
+    },
+    {
+      "file": "reckon/crew/promotion_requests.py",
+      "line": 1702,
+      "severity": "non-blocking",
+      "text": "a redundant function-local import of Path shadows the module-level import at line 23."
+    },
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s59.html",
+      "line": 20,
+      "severity": "non-blocking",
+      "text": "the fragment claims no view can list a discarded run's command, which the unfiltered snapshot path contradicts."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal is that the obligations list never asks for work already done; the diff adds _run_moved_past_work in reckon/crew/promotion_requests.py:1661 and _without_discarded_runs in reckon/crew/obligations.py:2091.\nVERDICT done_when: the done_when names tests/test_obligations_never_ask_for_done_work.py with four fixtures and a base negative control; the manifest's tests line names that file and after-suite-s59.log records 62 passed under EXIT=0.\nVERDICT write_paths: the plan declares obligations.py, the coordinator_obligations hook, the new test and the s59 fragment; the diff adds promotion_requests.py, outside that set, and leaves the hook untouched.\nVERDICT manifest: read; it states complete, names its scoped gate and negative-control log, records both suite arms at 0 failures, and files one pre-existing unrelated failure under outside_scope.\nVERDICT diff: read commit by commit against 660d81ef85; one commit touches four files, adding 411 lines and removing 3, the production change being the pointer settlement and the discard filter.\nCALL_SITES: reckon/crew_run_commands.py:1379, reckon/mcp_views.py:769, reckon/crew/obligations.py:5504, reckon/crew/obligations.py:6052, reckon/crew/obligation_snapshot.py:2418, reckon/hooks/coordinator_obligations.py:194\nSCORE goal_fidelity: 13\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:6026 filters discarded runs only in the derivation, while reckon/crew/obligation_snapshot.py:2415 renders the same duties unfiltered for the hook the plan named as a write path.\nSCORE evidence: 15\nJUSTIFICATION evidence: scoped-gate-s59.log and after-suite-s59.log each end EXIT=0 at f6fa4ff194 and negative-control-s59.log records 2 failed at 660d81ef85, but one measured fact still passes at base.\nSCORE scope_discipline: 12\nJUSTIFICATION scope_discipline: the diff adds 55 lines to reckon/crew/promotion_requests.py, a product file outside the four paths the plan declared.\nSCORE durability: 12\nJUSTIFICATION durability: tests/test_obligations_never_ask_for_done_work.py:187 and :263 fail if the settlement or the filter is reverted, but :226 stays green without the working branch.\nSCORE fit: 17\nJUSTIFICATION fit: _run_moved_past_work sits beside the _settled_state it extends at reckon/crew/promotion_requests.py:1661 and follows its return-code idiom, with only a redundant local Path import at line 1702.\nSCORE reuse: 18\nJUSTIFICATION reuse: the change reuses promotion.discard_recorded at reckon/crew/promotion.py:3754, runs.record_process_alive, _run_head and _head_on_primary_branch, and extends the _settled_state owner rather than adding a second settlement reader.\nFINDING reckon/crew/obligations.py:6026 blocking: the discard filter runs only in _obligations_view; reckon/crew/obligation_snapshot.py:2415 builds the hook payload's duties without it, so a discarded run's duty still renders on the stop-hook surface.\nFINDING tests/test_obligations_never_ask_for_done_work.py:226 non-blocking: the working-run assertion passes at the base revision, so it guards nothing and deleting the working-phase branch leaves it green.\nFINDING reckon/crew/promotion_requests.py:1702 non-blocking: a redundant function-local import of Path shadows the module-level import at line 23.\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/s59.html:20 non-blocking: the fragment claims no view can list a discarded run's command, which the unfiltered snapshot path contradicts.\n",
+  "review_run_id": "r-20261130T154006251959-review-of-queued-work-needs-no-workaround-s59-f6fa4ff194b2",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "f6fa4ff194b23d6662518f935f042df6c56f43a5",
+  "reviewed_run_id": "r-20261130T131233157392-queued-work-needs-no-workaround-s59",
+  "scores": {
+    "durability": 12,
+    "evidence": 15,
+    "fit": 17,
+    "goal_fidelity": 13,
+    "reuse": 18,
+    "scope_discipline": 12
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T16:46:02.111286+00:00",
+  "total": 87
+}
