@@ -4632,7 +4632,7 @@ def crew_complete(
         # lands the reviewed head.
         from reckon.crew import pending_landing
 
-        landing_gate = _gate_the_recorded_run_passed(result, gate)
+        landing_gate = _gate_the_recorded_run_passed(result, gate, no_impl_change)
         if landing_gate is not None:
             pending_landing.carry_the_recorded_gate(run_id, landing_gate)
         report, exit_code = _land_a_promoted_run(
@@ -5525,19 +5525,32 @@ def _refuse_a_landing_its_population_measure_refuses(
     raise click.exceptions.Exit(1)
 
 
-def _gate_the_recorded_run_passed(
-    promoted: Mapping[str, Any], gate: str
-) -> dict[str, Any] | None:
-    """The passing gate a promotion resolved for the run it is landing.
+def _LANDING_BEAT_REASON() -> str:
+    """The reason string the landing beat composes its own command with."""
 
-    ``crew complete --land`` accepts the run's verdict and its commits, and a
-    lander composes that command with no gate flags at all: the command that
+    from reckon.crew.queue_landing import LANDING_BEAT_REASON
+
+    return LANDING_BEAT_REASON
+
+
+def _gate_the_recorded_run_passed(
+    promoted: Mapping[str, Any], gate: str, no_impl_change: str
+) -> dict[str, Any] | None:
+    """The passing gate a lander-composed command leaves for the merged head.
+
+    ``crew complete --land`` accepts the run's verdict and its commits. A
+    lander composes that command with no gate flags at all, so the command that
     measured the change is the one the run's own manifest records, which the
     promotion fills its evidence from. That resolved check rides the receipt, so
     a merged-head measurement has a command to run. Only a passing verdict has
     one to re-run, and a non-passing verdict, a check naming no command, or a
     check whose exit status is not zero leaves the merged head unmeasured.
+
+    A coordinator naming the gate itself is not this case: it states what the
+    merged head is to be measured with, and its own check is the one to use.
     """
+    if str(no_impl_change or "") != _LANDING_BEAT_REASON():
+        return None
     if str(gate or "").strip().lower() != "passed":
         return None
     record = promoted.get("record") if isinstance(promoted, Mapping) else None

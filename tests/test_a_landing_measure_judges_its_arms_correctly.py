@@ -217,6 +217,26 @@ def test_a_landers_composed_landing_re_runs_the_gate_and_lands(
     assert recorded["integrated_gate_check"]["integrated_verdict"] == "passed"
 
 
+def test_only_a_lander_composed_landing_carries_its_recorded_gate() -> None:
+    """A coordinator that names the gate itself states what the merge is measured with."""
+    from reckon.crew.queue_landing import LANDING_BEAT_REASON
+    from reckon.crew_run_commands import _gate_the_recorded_run_passed
+
+    check = {
+        "command": "python -m pytest -q tests/test_node.py",
+        "exit_status": 0,
+        "log_path": "/tmp/gate.log",
+    }
+    promoted = {"record": {"gate_check": check}}
+
+    carried = _gate_the_recorded_run_passed(promoted, "passed", LANDING_BEAT_REASON)
+    assert carried == check
+    assert (
+        _gate_the_recorded_run_passed(promoted, "passed", "the fixture moves no plan")
+        is None
+    )
+
+
 def test_an_interrupted_landing_records_the_gate_it_must_re_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
