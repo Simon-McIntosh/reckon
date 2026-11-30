@@ -188,12 +188,13 @@ def test_a_follower_reload_writes_its_log_and_leaves_the_monitor_clean(
 
     captured = capsys.readouterr()
     monitor = captured.out + captured.err
-    log_path = follower_reload.follower_reload_log_path(project)
-    log = log_path.read_text(encoding="utf-8") if log_path.exists() else ""
 
     assert execs == ["exec"], "the re-execution onto the proved image did not run"
     assert "deferred its reload" not in monitor, monitor
-    assert "started its reload" not in monitor, monitor
+    assert "re-executing from" not in monitor, monitor
+
+    log_path = follower_reload.follower_reload_log_path(project)
+    log = log_path.read_text(encoding="utf-8") if log_path.exists() else ""
     assert "deferred its reload: the new image does not import" in log, log
     assert f"re-executing from {OLD} onto {NEWER}" in log, log
 
