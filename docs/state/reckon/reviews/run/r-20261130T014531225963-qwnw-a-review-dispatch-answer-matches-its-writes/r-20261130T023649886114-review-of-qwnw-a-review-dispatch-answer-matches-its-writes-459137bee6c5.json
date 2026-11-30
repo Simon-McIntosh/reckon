@@ -1,0 +1,56 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/runs.py:store_brief",
+    "reckon/crew_run_commands.py:_compose_run_review",
+    "reckon/crew/recovery_review_dispatch.py:_dispatch_composed_review",
+    "reckon/crew/recovery_review_dispatch.py:_dispatch_text_review_for_run",
+    "reckon/crew/recovery_review_dispatch.py:dispatch_review_for_run",
+    "reckon/crew/recovery_review_acceptance.py:dispatch_awaiting_reviews"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T02:38:29Z",
+  "findings": [
+    {
+      "disposition": "folded",
+      "file": "reckon/crew/recovery_review_acceptance.py",
+      "line": 1597,
+      "severity": "non-blocking",
+      "summary": "The retired-review pre-pass wired into dispatch_awaiting_reviews is untested: the node's tests call retire_withheld_reviews directly, so removing the sweep invocation at recovery_review_acceptance.py:1597-1606 would redden no test even though it is what retires withheld pointers in production."
+    },
+    {
+      "disposition": "exempted",
+      "file": "reckon/crew_run_commands.py",
+      "line": 385,
+      "severity": "non-blocking",
+      "summary": "Two production files (reckon/crew_run_commands.py and reckon/crew/recovery_review_acceptance.py) lie outside the section's declared write paths; both are required to make the endpoint hold and are disclosed in the run's outside_scope, but the declared path crew_dispatch_commands.py was not the file the defect lived in."
+    },
+    {
+      "disposition": "folded",
+      "file": "tests/test_a_refused_review_dispatch_leaves_nothing_behind.py",
+      "line": 417,
+      "severity": "non-blocking",
+      "summary": "The new test file has no trailing newline, which ruff format --check would rewrite; the repository declares itself a ruff-clean target, so this is a new formatting finding introduced by this commit."
+    }
+  ],
+  "notes": "Gate at the delivered head 459137bee6: scoped-gate-1796005674820671285.log records 64 passed in 39.82s, EXIT=0. After arm at 5aa5582a52: 64 passed, EXIT=0; base arm at 12c6c5cd72: 58 passed, EXIT=0. Negative controls at base: 2 failed, EXIT=1 (held dispatch answered refused, retire_withheld_reviews absent). added_failure_count is 0 as after_suite failure_ids == baseline_suite failure_ids == [].",
+  "project": "reckon",
+  "review_run_id": "r-20261130T023649886114-review-of-qwnw-a-review-dispatch-answer-matches-its-writes-459137bee6c5",
+  "reviewed_base_sha": "12c6c5cd72cce708d7d0e0bde9d48d2745ff00d7",
+  "reviewed_head_sha": "459137bee6c5a530482989ef4c10f2df1ac337e3",
+  "reviewed_run_id": "r-20261130T014531225963-qwnw-a-review-dispatch-answer-matches-its-writes",
+  "scores": {
+    "durability": 16,
+    "evidence": 18,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T02:49:33.046163+00:00",
+  "total": 102,
+  "verdicts": []
+}
