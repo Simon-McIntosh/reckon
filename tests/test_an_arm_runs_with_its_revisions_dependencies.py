@@ -183,10 +183,9 @@ class Recorder:
             entry.name.replace("_", "-").startswith(ADDED_PACKAGE)
             for entry in site.iterdir()
         )
-        imports = (
-            (tree / TEST_FILE).is_file()
-            and "nova_one_ids" in (tree / TEST_FILE).read_text(encoding="utf-8")
-        )
+        imports = (tree / TEST_FILE).is_file() and "nova_one_ids" in (
+            tree / TEST_FILE
+        ).read_text(encoding="utf-8")
         self.arms.append(
             {
                 "tree": str(tree),
@@ -204,9 +203,7 @@ class Recorder:
 def _measure(delivery: dict, tmp_path: Path):
     repo = delivery["repo"]
     recorder = Recorder()
-    with landing_measure.base_checkout(
-        repo, delivery["base"]
-    ) as base_tree:
+    with landing_measure.base_checkout(repo, delivery["base"]) as base_tree:
         measured = landing_measure.measure_run(
             command="PYTHONPATH=. .venv/bin/python -m pytest -q tests/test_subject.py",
             tree=delivery["head_tree"],
@@ -227,7 +224,14 @@ def _measure(delivery: dict, tmp_path: Path):
 
 def _head_worktree(delivery: dict, tmp_path: Path) -> None:
     head_tree = tmp_path / "head-worktree"
-    _git(delivery["repo"], "worktree", "add", "--detach", str(head_tree), delivery["head"])
+    _git(
+        delivery["repo"],
+        "worktree",
+        "add",
+        "--detach",
+        str(head_tree),
+        delivery["head"],
+    )
     (head_tree / ".venv").symlink_to(delivery["primary"])
     delivery["head_tree"] = head_tree
 
@@ -264,9 +268,7 @@ def test_the_base_arm_of_that_measurement_runs_in_the_primary_environment(
     assert Path(base["environment"]) == adding_delivery["primary"].resolve()
 
 
-def test_a_base_arm_declaring_a_subset_builds_no_environment(
-    adding_delivery, tmp_path
-):
+def test_a_base_arm_declaring_a_subset_builds_no_environment(adding_delivery, tmp_path):
     """A subset declaration is measured in the shared environment, unbuilt."""
     _head_worktree(adding_delivery, tmp_path)
     _, recorder, base_tree = _measure(adding_delivery, tmp_path)

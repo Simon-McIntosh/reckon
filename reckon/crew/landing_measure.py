@@ -1111,7 +1111,9 @@ def _workspace_members(text: str) -> tuple[str, ...]:
     """The workspace member paths one ``.pyproject.toml`` declares."""
     data = _pyproject_toml(text)
     tool = data.get("tool")
-    workspace = tool.get("uv", {}).get("workspace", {}) if isinstance(tool, Mapping) else {}
+    workspace = (
+        tool.get("uv", {}).get("workspace", {}) if isinstance(tool, Mapping) else {}
+    )
     members = workspace.get("members") if isinstance(workspace, Mapping) else None
     if not isinstance(members, list):
         return ()
@@ -1297,11 +1299,15 @@ def _link_environment(
     link = tree / ".venv"
     if link.exists() or link.is_symlink():
         return
-    if environment.exists() and not needs_synced_environment(tree, environment):
+    # No primary environment means no environment this tree could share, and
+    # nothing to compare its declaration against: the arm keeps the behaviour
+    # it had, failing with the command's own error rather than syncing a copy
+    # the repository never asked for.
+    if not environment.exists():
+        return
+    if not needs_synced_environment(tree, environment):
         with contextlib.suppress(OSError):
             link.symlink_to(environment)
-        return
-    if not environment.exists() and not declared_dependencies(tree):
         return
     sync_environment(tree, runner=runner, timeout=timeout)
 
@@ -1351,10 +1357,11 @@ def prepare_measured_tree(
     from reckon.crew.fleet_supervisor import resolved_environment
 
     environment = resolved_environment(repo)
-    if environment.exists() and not needs_synced_environment(tree, environment):
+    if not environment.exists():
+        return _ArmEnvironment()
+    if not needs_synced_environment(tree, environment):
         return _ArmEnvironment()
     link = tree / ".venv"
-    replaced = environment.exists()
     if link.exists() or link.is_symlink():
         if not link.is_symlink():
             # A real environment the landing did not build belongs to whoever
@@ -1365,7 +1372,7 @@ def prepare_measured_tree(
     return _ArmEnvironment(
         built=True,
         path=built,
-        replaced_link=environment if replaced else None,
+        replaced_link=environment,
     )
 
 
@@ -2095,7 +2102,9 @@ def _partition_runner(
 
     def _declared(revision: str) -> frozenset[str]:
         if revision not in declared_at:
-            declared_at[revision] = _revision_declared_dependencies(shared_repo, revision)
+            declared_at[revision] = _revision_declared_dependencies(
+                shared_repo, revision
+            )
         return declared_at[revision]
 
     def _locked(revision: str) -> bool:
@@ -2122,12 +2131,12 @@ def _partition_runner(
         declared = _declared(revision)
         if not declared or environment_covers(environment, declared):
             return (
-                'printf \'# environment: primary\\n\'\n'
+                "printf '# environment: primary\\n'\n"
                 f'ln -s {quote(str(environment))} "$scratch/tree/.venv"\n'
             )
         frozen = " --frozen" if _locked(revision) else ""
         return (
-            'printf \'# environment: synced\\n\'\n'
+            "printf '# environment: synced\\n'\n"
             'UV_PROJECT_ENVIRONMENT="$scratch/tree/.venv" '
             f'uv sync --project "$scratch/tree"{frozen} --quiet\n'
         )
