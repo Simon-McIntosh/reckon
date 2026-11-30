@@ -4050,8 +4050,29 @@ def _promotion_command(
     if not completion_offer(record, repair=True):
         return f"reckon crew observe --run {shlex.quote(run_id)}"
     manifest = _fresh_manifest(record) or {}
+
+    def not_run_outcome() -> str:
+        """The outcome a ``--gate not-run`` completion has to state.
+
+        A non-passing gate is refused without ``--outcome``, so every offer
+        below that asserts ``not-run`` carries one, taken from the run's own
+        account rather than left for the reader to invent. The value is quoted
+        so the printed command runs as written.
+        """
+        return shlex.quote(
+            str(
+                manifest.get("landing")
+                or manifest.get("checkpoint")
+                or "Completed the run without a passing gate; its account is in "
+                "the run directory."
+            )
+        )
+
     if _is_review_run(record):
-        return f"reckon crew complete --run {shlex.quote(run_id)} --gate not-run --wait"
+        return (
+            f"reckon crew complete --run {shlex.quote(run_id)} --gate not-run "
+            f"--wait --outcome {not_run_outcome()}"
+        )
     if not manifest_commits:
         manifest_commits = manifest.get("commits") or ()
     commits = _canonical_commits(
@@ -4097,6 +4118,8 @@ def _promotion_command(
         return f"reckon crew complete --run {shlex.quote(run_id)} --gate passed --wait"
     verdict = "passed" if completion_offer(record) else "not-run"
     action = f"reckon crew complete --run {shlex.quote(run_id)} --gate {verdict} --wait"
+    if verdict == "not-run":
+        action += f" --outcome {not_run_outcome()}"
     for commit in commits:
         action += f" --commit {shlex.quote(commit)}"
     return action
