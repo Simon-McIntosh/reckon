@@ -1,0 +1,67 @@
+{
+  "absent": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew_follow_commands.py:1729",
+    "reckon/crew_follow_commands.py:3857"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T02:26:25Z",
+  "findings": [
+    {
+      "file": "reckon/crew/watch_unit.py",
+      "line": 1338,
+      "severity": "non-blocking",
+      "text": "non-blocking: reckon/crew/watch_unit.py:1338 _recorded_producer_runs re-derives the live-foreign-seat yes/no by calling obligation_snapshot's delegating wrapper and testing bool(host), where watch_unit.py:396 already owns that judgement as seat_names_a_live_foreign_producer ('a caller that needs only the yes/no ... read one judgement'); two encodings of one rule can drift apart."
+    },
+    {
+      "file": "tests/test_a_live_slow_producer_is_not_lost.py",
+      "line": 137,
+      "severity": "non-blocking",
+      "text": "non-blocking: tests/test_a_live_slow_producer_is_not_lost.py:137 asserts len(received) <= 1, which admits zero, so a regression that emitted no producer-slow status at all passes and skips the whole shape block at lines 138-144; the evidence fragment s69.html states 'exactly one status record', which the assertion does not enforce."
+    },
+    {
+      "file": "tests/test_a_live_slow_producer_is_not_lost.py",
+      "line": 164,
+      "severity": "non-blocking",
+      "text": "non-blocking: tests/test_a_live_slow_producer_is_not_lost.py:164 asserts row['remedy'] == watcher_ensure_line(PROJECT), deriving its expectation from the same production function the code calls, so a change to that function moves both sides and the assertion stays green; only row['remedy'] in row['line'] at line 165 is independent of it."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "reckon/crew_follow_commands.py:1729 constructs ProducerSnapshotNotices and reckon/crew_follow_commands.py:3857-3873 honours pane_line for producer-health events.",
+    "diff": "Read commit by commit against 9d4c71af: 0b3c55be9c adds the liveness branch and the two tests, 9f1d8ff90e adds only the evidence fragment; three paths, all declared.",
+    "done_when": "The done_when names tests/test_a_live_slow_producer_is_not_lost.py; the gate recorded in the manifest runs that file and the log records 60 passed, and the base arm records the same file failing with 2 failures.",
+    "goal": "The reviewed node's goal is 'A pane reports a lost producer only when the producer has stopped, and once'; reckon/crew/watch_unit.py:1234-1319 implements exactly that for an aged publication.",
+    "manifest": "Read; it reports status complete, both suite arms, the 60-passed gate, and the negative control at the base revision with the quoted ten-lost-rows reproduction.",
+    "write_paths": "The diff touches only reckon/crew/watch_unit.py, tests/test_a_live_slow_producer_is_not_lost.py and docs/evidence/fragments/queued-work-needs-no-workaround/s69.html, all inside the declared write paths."
+  },
+  "justifications": {
+    "durability": "negative-control.log records both new tests failing at the base revision (alive case ten lost rows over twenty minutes, stopped case ten where one is required, 2 failed EXIT=1), so the assertions redden on the regression, though assert len(received) <= 1 at tests/test_a_live_slow_producer_is_not_lost.py:137 admits zero and so would not catch a silent status record being dropped.",
+    "evidence": "The gate command in the manifest runs tests/test_a_live_slow_producer_is_not_lost.py and scoped-gate-1796091652676970018.log:10 records '60 passed in 43.82s', with baseline_suite-1796091452230577828.log:10 recording '58 passed in 41.86s' at the base revision and after_suite-1796091527335766238.log:10 '60 passed in 41.36s' at the head.",
+    "fit": "The change follows the _notice/event/pane_line idiom already used for producer health at reckon/crew/watch_unit.py:1331 and emits the producer-slow event the pane consumer already handles at reckon/crew_follow_commands.py:3860.",
+    "goal_fidelity": "reckon/crew/watch_unit.py:1274-1319 _older_than_bound draws a lost row with the re-arm remedy only when the recorded producer has stopped, once per episode, and draws none while it runs, which is the goal sentence.",
+    "reuse": "_recorded_producer_runs at reckon/crew/watch_unit.py:1321 composes obligation_snapshot._records_the_live_producer and live_foreign_seat rather than reimplementing pid liveness, but line 1338 re-derives the boolean seat wrap that reckon/crew/watch_unit.py:396 already owns as seat_names_a_live_foreign_producer.",
+    "scope_discipline": "git diff --stat 9d4c71af..9f1d8ff90e changes only reckon/crew/watch_unit.py, tests/test_a_live_slow_producer_is_not_lost.py and docs/evidence/fragments/queued-work-needs-no-workaround/s69.html, each inside the declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the reviewed node's goal is 'A pane reports a lost producer only when the producer has stopped, and once'; reckon/crew/watch_unit.py:1234-1319 implements exactly that for an aged publication.\nVERDICT done_when: the done_when names tests/test_a_live_slow_producer_is_not_lost.py; the gate recorded in the manifest runs that file and the evidence fragment records 60 passed.\nVERDICT write_paths: the diff touches only reckon/crew/watch_unit.py, tests/test_a_live_slow_producer_is_not_lost.py and docs/evidence/fragments/queued-work-needs-no-workaround/s69.html, all inside the declared write paths.\nVERDICT manifest: read; it reports status complete, both suite arms, the 60-passed gate, and the negative control at the base revision with the quoted ten-lost-rows reproduction.\nVERDICT diff: read commit by commit against 9d4c71af: 0b3c55be9c adds the liveness branch and the two tests, 9f1d8ff90e adds only the evidence fragment; three paths, all declared.\nCALL_SITES: reckon/crew_follow_commands.py:1729, reckon/crew_follow_commands.py:3857\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/watch_unit.py:1274-1319 _older_than_bound draws a lost row with the re-arm remedy only when the recorded producer has stopped, once per episode, and draws none while it runs.\nSCORE evidence: 18\nJUSTIFICATION evidence: the gate log scoped-gate-1796091652676970018.log:10 records '60 passed in 43.82s' and the suite arms record '58 passed in 41.86s' at base and '60 passed in 41.36s' at head.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff --stat 9d4c71af..9f1d8ff90e changes only the three declared paths.\nSCORE durability: 17\nJUSTIFICATION durability: negative-control.log records both new tests failing at the base revision (2 failed, EXIT=1), though tests/test_a_live_slow_producer_is_not_lost.py:137 admits zero status records.\nSCORE fit: 16\nJUSTIFICATION fit: reckon/crew/watch_unit.py:1331 _notice and the producer-slow event already handled at reckon/crew_follow_commands.py:3860 carry the new rows in the existing idiom.\nSCORE reuse: 15\nJUSTIFICATION reuse: reckon/crew/watch_unit.py:1338 re-derives the boolean seat judgement owned by seat_names_a_live_foreign_producer at watch_unit.py:396 rather than calling it.\nFINDING reckon/crew/watch_unit.py:1338 non-blocking: _recorded_producer_runs re-derives the live-foreign-seat yes/no instead of calling seat_names_a_live_foreign_producer (watch_unit.py:396), so two encodings of one judgement can drift.\nFINDING tests/test_a_live_slow_producer_is_not_lost.py:137 non-blocking: len(received) <= 1 admits zero status records, so a dropped producer-slow record passes and the whole shape block is skipped, while s69.html claims exactly one.\nFINDING tests/test_a_live_slow_producer_is_not_lost.py:164 non-blocking: row['remedy'] == watcher_ensure_line(PROJECT) derives its expectation from the same production function, so both sides move together under a change to it.\n",
+  "review_run_id": "r-20261201T022414561513-review-of-queued-work-needs-no-workaround-s69-9f1d8ff90e5f",
+  "reviewed_base_sha": "9d4c71af0b223bc8139d610580b7da0a0fc99bd4",
+  "reviewed_head_sha": "9f1d8ff90e5f88f044f2790d6182405b8ee368ba",
+  "reviewed_run_id": "r-20261201T020023785108-queued-work-needs-no-workaround-s69",
+  "rubric": "landed-node",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 15,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T02:39:12.178375+00:00",
+  "total": 105
+}
