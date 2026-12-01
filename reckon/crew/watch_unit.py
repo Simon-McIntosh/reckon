@@ -1190,6 +1190,10 @@ class ProducerSnapshotNotices:
     sampled_at: float | None = None
     reported_at: float | None = None
     lost: bool = False
+    # Set once the pane has reported an aged snapshot whose recorded producer
+    # is still running. Nothing is lost, so the row is a status record the pane
+    # does not print, and it is drawn once rather than repeated at the bound.
+    reported_live_stale: bool = False
     # The start instant of the slow tick this pane already reported, so a
     # sample inside the same tick draws nothing and a tick that ends and is
     # replaced by a fresh long one is news again. Empty when the store named no
@@ -1217,13 +1221,12 @@ class ProducerSnapshotNotices:
             # the tick alone decides what to draw and the loss path is not
             # reached.
             return self._alive_tick_rows(tick)
+        document = snapshots.read_snapshot(self.project, self.session)
         if station is not None:
             age = station["heartbeat_age_seconds"]
             bound = snapshots.STATION_STALE_SECONDS
         if station is None or (station["source"] == "snapshot" and station["stale"]):
-            own_age = snapshots.snapshot_age_seconds(
-                snapshots.read_snapshot(self.project, self.session)
-            )
+            own_age = snapshots.snapshot_age_seconds(document)
             if station is None or (
                 own_age is not None and own_age <= snapshots.FRESHNESS_WINDOW_SECONDS
             ):
@@ -1232,38 +1235,108 @@ class ProducerSnapshotNotices:
         if age is None:
             return []
         if age > bound:
-            if self.reported_at is not None and moment - self.reported_at < bound:
-                return []
-            self.lost = True
-            self.reported_at = moment
-            remedy = watcher_ensure_line(self.project)
-            details = {
-                "event": "producer-lost",
-                "remedy": remedy,
-                "line": (
-                    f"producer {self.project} lost: snapshot age {age}s "
-                    f"exceeds {bound:g}s; re-arm with: {remedy}"
-                ),
-            }
-        elif self.lost:
+            return self._older_than_bound(
+                moment, age=age, bound=bound, document=document
+            )
+        if self.lost:
             self.lost = False
             self.reported_at = None
+            self.reported_live_stale = False
             details = {
                 "event": "producer-restored",
                 "line": f"producer {self.project} restored: snapshot age {age}s",
             }
+            return [self._notice(details, age=age, bound=bound)]
+        self.reported_live_stale = False
+        return []
+
+    def _older_than_bound(
+        self,
+        moment: float,
+        *,
+        age: int,
+        bound: float,
+        document: Mapping[str, Any] | None,
+    ) -> list[dict[str, Any]]:
+        """The rows for an aged publication, told apart by its recorded producer.
+
+        An aged snapshot is not by itself a lost producer. The process that
+        published it can be running while nothing republished -- a station
+        working through a long tick, or a session with no station at all -- so
+        the recorded process decides the reading, as the obligations hook
+        already does. A live producer earns one status record that names the age
+        and carries no remedy, and the pane does not print it. A recorded
+        process that has stopped is a loss, drawn once rather than repeated at
+        the bound: repeating it drew about 120 rows in one pane while nothing
+        needed re-arming. Only a publication that records no process keeps the
+        old cadence, because its age is then the only evidence a reader has.
+        """
+        pid = None
+        if isinstance(document, Mapping):
+            producer = document.get("producer")
+            if isinstance(producer, Mapping):
+                pid = producer.get("pid")
+        if pid is not None:
+            if self._recorded_producer_runs(document):
+                if self.reported_live_stale:
+                    return []
+                self.reported_live_stale = True
+                self.lost = False
+                self.reported_at = None
+                details = {
+                    "event": "producer-slow",
+                    # Nothing is wrong with the process, so the pane is not
+                    # handed a line; the JSON stream keeps the age and pid.
+                    "pane_line": False,
+                    "pid": pid,
+                    "line": (
+                        f"producer {self.project} slow: snapshot age {age}s "
+                        f"exceeds {bound:g}s, but producer pid {pid} is running, "
+                        "so no restart is needed"
+                    ),
+                }
+                return [self._notice(details, age=age, bound=bound)]
+            # The recorded process has stopped: a loss, drawn once per episode.
+            if self.lost:
+                return []
         else:
-            return []
-        return [
-            {
-                "project": self.project,
-                "session": self.session,
-                "run_id": None,
-                "age_seconds": age,
-                "bound_seconds": bound,
-                **details,
-            }
-        ]
+            # No process recorded, so age alone is the evidence and the remedy
+            # is repeated at its bound, as it always was.
+            if self.reported_at is not None and moment - self.reported_at < bound:
+                return []
+            self.reported_at = moment
+        self.lost = True
+        self.reported_live_stale = False
+        remedy = watcher_ensure_line(self.project)
+        details = {
+            "event": "producer-lost",
+            "remedy": remedy,
+            "line": (
+                f"producer {self.project} lost: snapshot age {age}s "
+                f"exceeds {bound:g}s; re-arm with: {remedy}"
+            ),
+        }
+        return [self._notice(details, age=age, bound=bound)]
+
+    def _recorded_producer_runs(self, document: Mapping[str, Any] | None) -> bool:
+        """Whether the process a snapshot records is alive on this host.
+
+        A producer on another node records that node's pid, which this process
+        table cannot answer for, so a live foreign seat stands in for it: an
+        absent local pid is not evidence of absence, and the loss is left to
+        the reader that can see that producer.
+        """
+        from reckon.crew import obligation_snapshot as snapshots
+
+        producer = {}
+        if isinstance(document, Mapping):
+            recorded = document.get("producer")
+            if isinstance(recorded, Mapping):
+                producer = recorded
+        if snapshots._records_the_live_producer(producer):
+            return True
+        host, _ = snapshots.live_foreign_seat(self.project)
+        return bool(host)
 
     def _alive_tick_rows(self, own: Mapping[str, Any]) -> list[dict[str, Any]]:
         """Rows for a station whose own reading shows a fresh beat.
@@ -1306,11 +1379,15 @@ class ProducerSnapshotNotices:
                 )
             ]
         if self.slow_tick is None and not self.lost:
+            # A current publication ends any quiet stretch without a row: a
+            # live producer that was merely ageing drew no loss to undo.
+            self.reported_live_stale = False
             return []
         recovered_from_loss = self.lost
         self.slow_tick = None
         self.lost = False
         self.reported_at = None
+        self.reported_live_stale = False
         return [
             self._notice(
                 {
