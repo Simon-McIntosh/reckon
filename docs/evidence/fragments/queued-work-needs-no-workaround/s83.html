@@ -1,0 +1,57 @@
+<section id="queued-work-needs-no-workaround-s83-landing">
+  <h2>A review delivers its record after its granted directory is replaced</h2>
+
+  <p id="queued-work-needs-no-workaround-s83-what">A run review is granted a
+  writable directory inside the run it reviews, and it writes its record there
+  before it finishes. When that directory was replaced while the review ran,
+  the record could not be written at all: the review saw the granted path as a
+  read-only file system and reported itself blocked.</p>
+
+  <p id="queued-work-needs-no-workaround-s83-why">The fence binds each granted
+  root into the worker's mount namespace with <code>--bind</code>, and the
+  kernel pins a mount to the destination inode at mount time. A host-side
+  replacement creates a new inode at the same path, while the mount still
+  serves the old, unlinked directory, which the sandbox sees as read-only.
+  Nothing in the worker can recover: every write to the granted path fails, so
+  a review that had already validated its record could only wait. The figure
+  review started beside it wrote into the new directory because its own bind
+  had been composed after the replacement.</p>
+
+  <p id="queued-work-needs-no-workaround-s83-fix">The grant is now composed
+  through the reviewed run's own directory rather than through the record
+  directory inside it (<code>reckon/_worker_fence.py</code>,
+  <code>_review_record_grant_root</code> <code>_review_record_grant_seals</code>).
+  The run directory is the inode that survives a replacement of what it holds,
+  so the write lands in whatever <code>review-records/</code> stands at the
+  granted path when the review writes. That grant is wider than the leaf, so
+  every entry the run directory already held — its manifest, its brief, its
+  streams — is bound read-only after the writable grant
+  (<code>fence_argv</code>), which keeps a review from rewriting the run it
+  reviews. A sibling that is itself a mount point refuses the grant rather than
+  sealing something that hides content beneath it. A record declared in the
+  reviewer's own run directory is told apart by the manifest's directory and is
+  not widened at all.</p>
+
+  <p id="queued-work-needs-no-workaround-s83-measure">Measured by
+  <code>tests/test_a_review_delivers_past_a_replaced_directory.py</code>. The
+  test composes the fence through the production path a run review's dispatch
+  uses, executes it under bubblewrap, waits for the fenced command to report
+  itself ready, replaces the record directory, and then lets the command write.
+  It asserts the record is present and parseable at the granted path in the
+  replacement directory, that the review's own manifest ends
+  <code>complete</code>, that an append to the reviewed run's manifest was
+  refused, and that the reviewed manifest is unchanged.</p>
+
+  <p id="queued-work-needs-no-workaround-s83-figures">The scoped gate at
+  8c240f53f5 records <q>59 passed in 39.84s</q>, and the after arm at the same
+  head records <q>59 passed in 41.58s</q> against the base arm at ceee2c59,
+  whose command drops the test file this node adds, which records
+  <q>58 passed in 39.42s</q>.</p>
+
+  <p id="queued-work-needs-no-workaround-s83-control">Against the base revision
+  the same test fails: the fenced command reports
+  <code>record-write-failed</code>, the kernel answers <code>Read-only file
+  system</code> for the granted record path, and no record is present at the
+  granted path. The failing run is logged to
+  <code>negative-control.log</code> in this run's directory.</p>
+</section>
