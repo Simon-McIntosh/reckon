@@ -1,0 +1,92 @@
+<section id="queued-work-needs-no-workaround-s86-landing">
+  <h2>A section closes only once its head is on the primary branch</h2>
+
+  <p><strong>What changed.</strong> A promotion recorded a run's landing and
+  declared its section done before the merge that carries the run had run, and
+  then released the requests waiting on the section. When that merge conflicted
+  — three runs on 2026-11-30 and 2026-12-01 were promoted and committed
+  <code>close: section done</code> while their code was not on the branch — the
+  section read done over a branch that did not carry the work, and anything
+  waiting on it was let go against a tree missing the code.</p>
+
+  <p>The promotion's section declaration now asks the remote primary branch
+  whether the head it asserts is an ancestor, through
+  <code>merge.head_on_remote_branch</code>, and leaves the declaration exactly
+  as it was when it is not
+  (<code>reckon/crew/promotion_scope.py</code>,
+  <code>reckon/crew/promotion.py</code>). A checkout with no configured remote
+  falls back to its own branch, which is the branch a landing there would move,
+  and an unreadable remote refuses the declaration rather than assuming it.</p>
+
+  <p>The declaration then happens where the merge does. The
+  <code>--land</code> path and the landing pass both declare the section after
+  the head is merged and pushed, through the same landing beat that records the
+  delivery, and release the section's waiters only then
+  (<code>reckon/crew_run_commands.py</code>,
+  <code>reckon/crew/pending_landing.py</code>). A landing declares only a
+  section the plan carries as implementable, so a repository whose plan declares
+  nothing for a run closes nothing and its merge still lands; a genuine refusal
+  to write the declaration leaves the pending record in place for a later pass.</p>
+
+  <p>The landing beat lists the section's open nodes after it reads the plan
+  (<code>reckon/crew/queue_landing.py</code>), so a sibling dispatched while the
+  landing was reading still keeps the section open.</p>
+
+  <h3 id="queued-work-needs-no-workaround-s86-measured">Measured</h3>
+
+  <p><code>tests/test_a_section_closes_only_on_main.py</code> builds a real
+  origin and checkout, promotes a run whose merge conflicts because the primary
+  branch moved the same file, and asserts the branch and the section after it.
+  The first arm asserts the section stays <code>implementable</code> and the
+  request waiting on it stays in <code>awaiting-upstream</code>. The second
+  merges the head by hand, as a coordinator does when the repair will not
+  arrive, runs the landing pass, and asserts the section reads
+  <code>done</code>, the branch carries the run's file, and the waiter is
+  released to <code>queued</code>.</p>
+
+  <table id="queued-work-needs-no-workaround-s86-arms">
+    <caption>Each arm is a log whose first lines name the revision and command
+    and whose last line reads <code>EXIT=&lt;code&gt;</code>.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>the node's two arms</td>
+        <td><code>f413a6ea0b</code>, working tree</td>
+        <td>2 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the scoped gate</td>
+        <td><code>f413a6ea0b</code></td>
+        <td>60 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the suite, head arm</td>
+        <td><code>f413a6ea0b</code></td>
+        <td>60 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the suite, base arm</td>
+        <td><code>fca1d6ee6d</code></td>
+        <td>58 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the negative control</td>
+        <td><code>fca1d6ee6d</code>, extraction</td>
+        <td>2 failed, <code>EXIT=1</code></td></tr>
+      <tr><td>the declared mutation</td>
+        <td><code>f413a6ea0b</code>, guard forced open</td>
+        <td>2 failed, <code>EXIT=1</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The base arm's command omits the new test file because the file does not
+  exist at that revision; both arms run the same two invariant tests over
+  themselves, so the arms compare the same set rather than the arms plus the
+  new file.</p>
+
+  <h3 id="queued-work-needs-no-workaround-s86-control">Negative control</h3>
+
+  <p>At the base revision, both arms fail at the same assertion: after the
+  promotion whose merge conflicted, the plan's declarations read
+  <code>done</code> where the node asserts <code>implementable</code> — the
+  section is declared done while the merge has not happened. The base arm's log
+  names both failing ids and no passing arm does.</p>
+
+  <p>The declared mutation is the guard itself: with
+  <code>_head_is_on_the_primary_branch</code> forced to answer that the head
+  landed, the head revision reproduces the base behaviour and both arms fail at
+  the same place. A passing suite therefore does not stand by itself here: the
+  guard is what makes the two arms pass, and disabling it restores the defect
+  the node exists to close.</p>
+</section>
