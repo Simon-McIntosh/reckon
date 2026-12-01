@@ -553,6 +553,23 @@ def _filed_review_record(
     return None
 
 
+def _stored_review_record_delivered(record: Mapping[str, Any]) -> bool:
+    """Whether the store holds the complete record a review run filed.
+
+    The review run's own manifest is not the record a review delivers; the
+    record in the store is. Read through the delivery module's one predicate,
+    so a classification cannot disagree with the promotion gate about what a
+    given review run delivered. A refusal raised by that reader is no delivery,
+    which is the same answer its ``False`` gives.
+    """
+    from reckon.crew.recovery_review_delivery import review_record_delivered
+
+    try:
+        return review_record_delivered(record)
+    except (CrewError, OSError, ValueError):
+        return False
+
+
 def _the_probe_did_not_answer(observation: Mapping[str, Any] | None) -> bool:
     """Whether the declared condition's probe produced no answer at all.
 
@@ -1810,6 +1827,22 @@ def classify_pointer(
     # withdraw a predecessor's manifest word cannot take this evidence with
     # them.
     filed_review = _filed_review_record(record, alive=alive)
+    # A review's record is its whole deliverable, and the record outranks the
+    # run's own manifest. A reviewer's manifest is rewritten in place, so a
+    # reader can meet it mid-write and find no field it can parse; the filed
+    # record still answers what the run delivered, and reading the unparseable
+    # file instead drew a help row for a review that needed nothing. The
+    # supervisor's filed receipt is asked first because it is the run's own
+    # account; when there is none — a duplicate or a promoted review whose
+    # record reached the store by another path — the store's delivery predicate
+    # answers the same question, and every reading below that would name the
+    # run as halted is withheld by this one.
+    stored_review_record = (
+        filed_review is None
+        and alive is False
+        and _pointer_role(record) == REVIEW_ROLE
+        and _stored_review_record_delivered(record)
+    )
     # A manifest a previous attempt wrote is not this attempt's report; while the
     # current attempt lives or moves the run is read from that liveness rather
     # than from the old status word. Computed here, after the exit record has
@@ -2441,6 +2474,22 @@ def classify_pointer(
         action = (
             f"promote the completed {REVIEW_ROLE} run; its filed review is at "
             f"{stored_path}"
+        )
+    elif stored_review_record:
+        # The reviewer has ended and the store holds the complete record it
+        # filed, so the run delivered whatever its own manifest says — or
+        # whatever a reader met of it mid-write. Reading the file instead named
+        # the run unreadable and raised a help row for a review that owed
+        # nothing, which is the gap this arm closes.
+        classification = "promotable"
+        detail = (
+            f"the {REVIEW_ROLE} run's worker has ended and the store holds the "
+            "complete record it filed; the record is the run's deliverable, so "
+            "it reads delivered whatever its own manifest says"
+        )
+        action = (
+            f"promote the completed {REVIEW_ROLE} run; its filed review is in "
+            "the store"
         )
     elif _attempt_awaits_its_worker(record) and (
         not manifest_status or manifest_status in NON_TERMINAL_MANIFEST_STATUSES
