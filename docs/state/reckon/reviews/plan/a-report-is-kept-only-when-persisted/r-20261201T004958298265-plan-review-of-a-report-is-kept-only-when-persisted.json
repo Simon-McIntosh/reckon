@@ -1,0 +1,60 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T00:50:25Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-report-is-kept-only-when-persisted.html:156",
+      "id": "done_when-1",
+      "reason": "the node would record a finished, zero-error dry run over real items (expire count non-zero from ordinary aged folders, so its negative control passes) while the moved backlog \u00a76 and \u00a74 exist to expire stays kept forever.",
+      "text": "\u00a712's done-when enumerates the record's required content and omits the conditions \u00a74 places on the same record: setting the staging root in each moved project's flight configuration (line 123), reporting none of the moved imas-efit or nova folders as outside the permitted roots (line 125), and breaking the expire count down per project (line 124). Measured today the precondition does not hold: nova's docs/state/nova/flight.yaml carries no staging_root and imas-efit has no flight.yaml, and reckon/crew/routing.py:2030-2039 keeps every symlinked item with reason \"symlink target \u2026 lies outside the permitted roots; left alone\" when staging_root is None, so a run that satisfies \u00a712's own list still leaves every moved folder unexpired",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-report-is-kept-only-when-persisted.html:153",
+      "id": "wiring-1",
+      "reason": "the declared waits are the queue's only ordering signal and the audit's only record of what a section builds on, so s12 silently inheriting three completed upstreams leaves the plan's wiring incomplete for the next reader.",
+      "text": "\u00a712 carries no plan-section-depends-on entry, although its single deliverable executes \u00a74's classifier, classifies \u00a72's persist records and measures \u00a76's moved folders; the plan's own convention declares a depends-on wherever a section consumes another's output (s3, s4, s5, s9, s10, s11 all do)",
+      "type": "wiring",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "1ff860ba4eed4cec1a05f2d0f05841d2cc22557b",
+  "plan_fingerprint": "a83a32ce6ad6019cb105e5712bc09060b5ec6199c304d67136ccc5fd133d7573",
+  "plan_slug": "a-report-is-kept-only-when-persisted",
+  "plan_version": 44,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261201T004958298265-plan-review-of-a-report-is-kept-only-when-persisted",
+  "reviewed_blob_sha": "4f8e2ad81b6f0a4c3d350f8a5d8db57b4059f3e5",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the only path \u00a712 names is the record it creates, whose directory exists (the file is the deliverable); the two plan hrefs in _document resolve as the-crew-home-has-a-bound.html and crew-state-stays-bounded.html, and the 24 November review it cites by date exists.",
+    "done_when": "a finding \u2014 \u00a712's done-when enumerates the record's contents but drops \u00a74's staging-root setup, its moved-folder expectation and its per-project breakdown, so a dry run with the staging roots unset passes.",
+    "evidence_paths": "pass \u2014 the record is committed under docs/evidence/fragments/a-report-is-kept-only-when-persisted/ and the job log sits under the node's run directory; both survive the run.",
+    "naming": "pass \u2014 \u00a712 names no symbol and carries no ticket number, version tag or changelog prose; its title states the endpoint.",
+    "reasoning": "pass \u2014 both root causes it states are supported (the cited record is absent, and the fleet-node placement it rejects is the heavy-work rule's own exclusion), and it prescribes no code path or step sequence; the reachability gap it leaves is recorded under done_when.",
+    "single_goal": "pass \u2014 \u00a712 names one deliverable, one dry run over the real store and the record it writes.",
+    "wiring": "a finding \u2014 \u00a712 declares no depends-on entry though its run consumes \u00a74's classifier (reckon/crew/report_retention.py) and \u00a76's moved folders, so the plan records none of the three sections it relies on."
+  },
+  "section_digests": {
+    "_document": "a219d1c99f856f2ba43eb0a82b4a08f38f3486408e704645514a5b494b27d7ce",
+    "s1": "ee47fe5018715e3fb4b9e9312fa9f5edd9cb7704d33128b5fb7faff903354379",
+    "s10": "953d845dafa553e1f724807b4badf9e918feff8bd24b01f1be6fa99144f586e2",
+    "s11": "a48e55f0ae007044196b2f075f2c1ad39a41a9ad86520a90ab9b265cbf229bcf",
+    "s12": "dd1fe60382bb3d80b43c3774a7576feed4b36e88ad180c144aee8ee2cb136dfa",
+    "s2": "9396d7300c138b3407fc2803876606122442333cef7e2724797bf8da6d1fe47c",
+    "s3": "c87823744a63909821eae7b0be527c1d07f3add90ec9aaaec1ed327978197387",
+    "s4": "0135c54654765e34c225b2005ed6c7260ffcd2724f3222ebf808142a3e452e49",
+    "s5": "ea0c5f9bc3e471e0925d285043420f83f16fd469b2f4c95e1f12610224366cef",
+    "s6": "6c471b14972a42e0101dac6f6557f756abdebee752fe914375756de57c03b742",
+    "s7": "038663d5d93759e7305e472f2bc3eba15c8afb4b27c9b27b5f1c48201758c8ff",
+    "s8": "2f83ef1d6d95623619a92a03b54e49558ccb9be404f7eefa8206c9180fdade49",
+    "s9": "f48cb23f1968981b30bcc5b2250e01a93b777cd3fdef279dd04dc3a8623710d4"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T00:57:16.768298+00:00",
+  "total": null
+}
