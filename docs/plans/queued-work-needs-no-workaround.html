@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1364">
+<meta name="plan-version" content="1366">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -702,11 +702,11 @@
 <p><strong>Done when.</strong> A new test, <code>tests/test_a_job_cleanup_prints_a_count.py</code>, runs a gate job's cleanup over a scratch tree of 1,000 files and directories, and the job's log gains at most five lines, naming the count; a path the cleanup cannot remove is still named. Negative control: at the base revision, the log gains a line per removed path.</p>
 <p>Write paths: <code>reckon/crew/landing_measure.py</code>, <code>tests/test_a_job_cleanup_prints_a_count.py</code>, <code>docs/evidence/fragments/queued-work-needs-no-workaround/s84.html</code>.</p>
 
-    <h2 id="s85">§85 — A duty for an archived run or a removed worktree leaves the list on the next read</h2>
+    <h2 id="s85">§85 — A duty for an archived run leaves the list on the next read</h2>
 <section data-reckon="section" data-id="s85" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
-<p><strong>Why.</strong> Reported by pulsed-busbar-19 on 1 December, and seen in this session all night. A blocked figure review, <code>r-20261201T015426527997-review-of-pulsed-busbar-design-report-s7-39cedcfd25eb-figure</code>, was discarded (pointer gone, run archived) and then acknowledged, yet the session's obligations kept listing it as blocked with <code>observed_at</code> frozen at 02:09:22Z and a remedy naming a manifest path that no longer existed; the stop hook kept blocking the turn on it while that session worked to a 12-hour deadline. In this session, worktree-held duties for sections 55, 70, 76, 77 and 67 stayed on the list after the worktrees had been removed and <code>crew gc</code> named no record for them, each clearing tens of minutes later.</p>
-<p><strong>Endpoint.</strong> A duty whose run has no live pointer and is archived, or whose worktree is no longer registered or present, is absent from the obligations list and the stop hook on the next read after that change. An acknowledgement of an archived run is honoured by the obligations view.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_a_duty_for_an_archived_run_leaves_the_list.py</code>, raises a blocked duty for a run and a worktree-held duty for a landed run, then archives the first run and removes the second's worktree, and reads the session's obligations once more: neither duty is listed, and the stop hook's answer carries neither. A run that is archived and acknowledged is listed nowhere. Negative control: at the base revision, both duties are still listed on that read.</p>
+<p><strong>Why.</strong> Reported by pulsed-busbar-19 on 1 December, and seen in this session all night. A blocked figure review, <code>r-20261201T015426527997-review-of-pulsed-busbar-design-report-s7-39cedcfd25eb-figure</code>, was discarded (pointer gone, run archived) and then acknowledged, yet the session's obligations kept listing it as blocked with <code>observed_at</code> frozen at 02:09:22Z and a remedy naming a manifest path that no longer existed; the stop hook kept blocking the turn on it while that session worked to a 12-hour deadline. Worktree-held duties in this session also stayed listed after their trees were removed, but the read already drops a vanished tree (fenced by <code>tests/test_a_worktree_held_row_is_rechecked_at_read.py</code>); those rows lasted only as long as the stored answer was stale, and are not this section.</p>
+<p><strong>Endpoint.</strong> A duty whose run has no live pointer and is archived is absent from the obligations list and the stop hook on the next read after the run is archived. An acknowledgement of an archived run is honoured by the obligations view.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_duty_for_an_archived_run_leaves_the_list.py</code>, raises a blocked duty for a run, archives the run by discarding it, and reads the session's obligations once more: the duty is not listed, and the stop hook's answer does not carry it. A second blocked run is archived and then acknowledged, and the view and the hook list it nowhere. Negative control: at the base revision, the first run's blocked duty is still listed on that read.</p>
 <p>Write paths: <code>reckon/crew/obligation_snapshot.py</code>, <code>reckon/crew/obligations.py</code>, <code>tests/test_a_duty_for_an_archived_run_leaves_the_list.py</code>, <code>docs/evidence/fragments/queued-work-needs-no-workaround/s85.html</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
@@ -831,10 +831,16 @@
     <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §67 §69 §72 §73 §74 §77 §78 §79 §80 §81 §82 §83</pre>
     <p class="r-fu-outcome"><p>Sections 73, 77, 78 and 79 landed or are landing. Replaced by f-qwnw-021, built from the current declarations.</p></p>
     </article>
-<article class="r-fu" data-id="f-qwnw-021" data-status="open" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-qwnw-021" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="2026-12-01T03:43:34+00:00" data-resolved-by="">
     <h4 class="r-fu-title">Land sections 67, 69, 72 and 74, and build sections 80 to 84</h4>
     <div class="r-fu-body"><p>Sections 67, 69, 72 and 74 have delivered nodes in review or landing. Sections 80 and 83 are queued or working. Sections 81, 82 and 84 are the gate-summary, queued-review and job-cleanup defects; 81 was re-pointed at its real cause, a gate log closed by both the gate's and its wrapper's exit line.</p></div>
     <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §67 §69 §72 §74 §80 §81 §82 §83 §84</pre>
+    <p class="r-fu-outcome"><p>Sections 67, 69 and 72 landed. Replaced by f-qwnw-022, built from the current declarations and adding section 85.</p></p>
+    </article>
+<article class="r-fu" data-id="f-qwnw-022" data-status="open" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Land sections 74 and 80 to 84, and build section 85</h4>
+    <div class="r-fu-body"><p>Sections 74, 80, 81, 83 and 84 have delivered nodes in review or landing, and 82 is working. Section 85, a duty for an archived run that stayed on the list and held a session's turn end, waits for its review.</p></div>
+    <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §74 §80 §81 §82 §83 §84 §85</pre>
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
@@ -4408,6 +4414,9 @@
 <div class="r-comment" data-section="s83" data-id="c-s83-second-case-20261201" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T01:58:00+00:00">
     <div class="r-comment-body"><p>A second case on 1 December: the review <code>r-20261201T012108938302-review-of-queued-work-needs-no-workaround-s79-e48b703f664b</code> finished and validated its record, then found both delivery paths unreachable. Its manifest records that the reviewed run's <code>review-records</code> directory was removed while the review ran, most likely by the reviewed run's own supervisor cleanup after that run exited at 02:17 local; the review's mount then read <code>review-records//deleted</code>, its read-only parent refused <code>mkdir</code>, and the section 75 run's directory was likewise absent. A scheduler job could write into the path but its writes did not persist. The record was kept in the review's own run directory. So the replacement is not only a later bind: a reviewed run's cleanup can remove a directory a running review was granted.</p></div>
 </div>
+<div class="r-comment" data-section="s84" data-id="c-run-r-20261201T025945550819-review-of-queued-work-needs-no-workaround-s84-a9b612dea428" data-who="reckon-build" data-when="2026-12-01T03:37:21.033Z">
+    <div class="r-comment-body"><p>Independent review of run r-20261201T022904489634-queued-work-needs-no-workaround-s84 at base 0ab1cadbb0325f5022759cfed02ab21c04bce95d and head a9b612dea428a3e28ef4d41c8a32356cc3f1dcf3: parsed, scores goal_fidelity 18, evidence 17, scope_discipline 20, durability 17, fit 19, reuse 18 (total 109), added_failure_count 0 read from both suite-arm logs, three non-blocking findings.</p></div>
+</div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261115T013916575004-review-of-qwnw-a-reservation-or-lock-holds-only-while-its-holde-c225824d918d" data-who="reckon-build" data-when="2026-11-15T02:48:33.595Z">
     <div class="r-comment-body"><p>review of r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde at head c225824d918dddc8abdc9c8929f35fc978a3258e against base e393d4098a36e6e67be0bb1ead9285fe34cf63d9 — six dimensions scored, 7 findings (1 blocking), added_failure_count 0</p></div>
 </div>
@@ -4419,9 +4428,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde" data-who="reckon-build" data-when="2026-11-15T06:53:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-reservation-or-lock-holds-only-while-its-holde.html</p></div>
-</div>
-<div class="r-comment" data-section="s84" data-id="c-run-r-20261201T025945550819-review-of-queued-work-needs-no-workaround-s84-a9b612dea428" data-who="reckon-build" data-when="2026-12-01T03:37:21.033Z">
-    <div class="r-comment-body"><p>Independent review of run r-20261201T022904489634-queued-work-needs-no-workaround-s84 at base 0ab1cadbb0325f5022759cfed02ab21c04bce95d and head a9b612dea428a3e28ef4d41c8a32356cc3f1dcf3: parsed, scores goal_fidelity 18, evidence 17, scope_discipline 20, durability 17, fit 19, reuse 18 (total 109), added_failure_count 0 read from both suite-arm logs, three non-blocking findings.</p></div>
 </div>
 </section>
 </main>
