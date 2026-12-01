@@ -1,0 +1,83 @@
+<section id="queued-work-needs-no-workaround-s67-attempt-retires-nothing">
+<h2>Preparing a new attempt never loses the account of how the run ended</h2>
+<p>The run directory carries two kinds of record of a run's end. The canonical
+<code>exit.json</code> is the surface every reader answers the run's end from,
+so it is cleared before a new supervisor starts; the immutable
+<code>attempt-&lt;n&gt;-&lt;name&gt;</code> receipts are the account each
+immutable attempt leaves behind. In the incident a finished review lost its
+canonical record while its pointer still lived: its supervisor's account was
+filed as <code>attempt-1-exit.json</code>, a later observation of the same end
+was written to the canonical <code>exit.json</code>, and the next launch
+removed the canonical without filing what it held. The two differed — the later
+observation knew 4235 stream records, the filed one 11 — so the run's account of
+how it ended survived nowhere.</p>
+<p>Two separate things were measured before either was changed. <b>A compose
+never touches the run it finds.</b> Driving the base revision's compose against
+a finished live review run removes, changes and adds nothing in its directory,
+in either of the endpoint's two answers or in the promotion-waiting phase;
+replaying the incident's own archived run through the same compose with
+<code>Path.unlink</code> and <code>dispatch_launch._prepare_attempt_records</code>
+hooked prints neither. The compose therefore needed no repair, only the fence
+its two cases now give it.</p>
+<p><b>The loss is in attempt preparation.</b>
+<code>dispatch_launch._prepare_attempt_records</code> is reached by a fresh
+dispatch, a resume and a lane change of a run. It archived the canonical record
+under the attempt's own name only when that path did not already exist, then
+unlinked the canonical unconditionally, so a differing account was removed with
+nothing replacing it.</p>
+<p>It now removes a canonical record only once that content survives.</p>
+<ul>
+<li>A canonical record whose content equals the attempt receipt already filed
+is that attempt's own copy, so clearing it loses nothing and it is cleared as
+before.</li>
+<li>A canonical record whose attempt has no receipt yet is filed under the
+attempt's own name, as before.</li>
+<li>A canonical record that differs from the attempt receipt already filed —
+the stop case above — is filed beside it as
+<code>attempt-&lt;n&gt;-&lt;stem&gt;-retired.json</code>, with a numbered suffix
+if a retired copy of that attempt is already there. That name carries the
+attempt it belongs to and is matched by no reader of an attempt's receipt,
+which is the point: a second account of one end is not a canonical receipt of
+that attempt, so leaving it under <code>attempt-&lt;n&gt;-&lt;name&gt;</code>
+would let a reader take the elder account for the current one.</li>
+<li>A record that is filed nowhere is not removed at all. A snapshot that
+cannot be written leaves the canonical record in place rather than destroying
+the only copy of what the run did.</li>
+</ul>
+<p>Test: <code>tests/test_a_compose_leaves_the_run_it_found.py</code>, three
+cases. Two are the compose cases: a review report directory and its sidecar, a
+run directory carrying the canonical <code>exit.json</code>,
+<code>attempt-1-exit.json</code> and <code>worker.json</code>, and a live
+pointer for the plan's review node are built once, and the plan's content
+review is composed twice — once while the review is still working, once with
+its manifest reading <code>complete</code>. After each, every file in the run's
+directory is byte-identical to before, no file has been added or removed, and
+the canonical <code>exit.json</code> is still present.</p>
+<p>The third case prepares a new attempt. The run's canonical exit record is
+rewritten with a later account of the same attempt's end — a different
+<code>recorded_by</code> and a different stream record count from the attempt
+receipt already filed — and then a resume of the run is prepared. Afterwards
+the canonical record's content is present in the run directory, the canonical
+name no longer carries it, and the attempt's own receipt is byte-identical to
+what it was. At the base revision that case fails with the record's content
+present nowhere, which is the reproduced negative control; the two compose
+cases pass at both revisions, which is the control for that half.</p>
+<p><b>The population.</b> Every test file that imports
+<code>reckon.crew.dispatch_launch</code> — 82 at this revision, 81 at the base,
+because the file holding the three cases is new — was run at both revisions on
+<code>all_debug</code>, each arm from a <code>git archive</code> tree of its own
+revision so that both are built the same way and neither depends on the
+repository's own metadata. The arms carry the same 26 failing or erroring ids:
+none added at the head, none gone, and the head passes three more cases, which
+are this file's three. Each arm reports 23 failed, 5 skipped and 3 errors; the
+head reports 859 passed against the base's 856.</p>
+<p>The measurement, including the compose drive, the incident replay and the
+restricted copy drive that reproduces the loss, is recorded at
+<code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T150532748938-queued-work-needs-no-workaround-s67/negative-control.log</code>.</p>
+<p><b>Boundary measured while writing the compose fence.</b> A pointer still
+<code>queued</code> whose manifest has already turned
+<code>complete</code> takes the re-request path rather than either compose
+answer, and that path rewrites the queued run's <code>node.json</code> in
+place. It rewrites the request the pointer names rather than a working run's
+record, so it is outside this section's cases. It is left as it is.</p>
+</section>

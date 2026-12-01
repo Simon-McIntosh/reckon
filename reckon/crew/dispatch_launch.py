@@ -3537,6 +3537,15 @@ def _prepare_attempt_records(
     holder by the arm that found it, so a worker reached by its session is
     named by its session rather than by a recorded pid the table no longer
     holds.
+
+    A canonical record is removed only once its content is filed, because it is
+    the only copy the run's readers answer the run's end from. The account a
+    canonical record carries can be the newer one: a stop that observed the
+    same attempt's end writes the canonical record afresh while the attempt's
+    own receipt keeps the supervisor's earlier sighting. Filing that under the
+    attempt's own name would overwrite the elder account, and filing it at a
+    free attempt number would name a second attempt that never happened, so it
+    takes a name beside the attempt's receipt instead.
     """
     from reckon.crew.recovery_liveness import live_worker_reading
 
@@ -3579,17 +3588,59 @@ def _prepare_attempt_records(
             except (TypeError, ValueError):
                 recorded_attempt = max(1, attempt - 1)
             archived["attempt"] = recorded_attempt
-            archived_path = _attempt_artifact_path(
-                run_directory, name, recorded_attempt
-            )
             # An immutable receipt already at this number is that attempt's own
             # account of itself, written when it ended. The canonical record
             # being retired here is a copy of it, so overwriting would replace
             # the elder account with a younger copy of the same content and, if
             # the numbers arrive out of order, with a different attempt's.
-            if not archived_path.exists():
-                _supervisor_write(archived_path, archived)
-        current.unlink(missing_ok=True)
+            if _file_retired_record(
+                run_directory, name, archived, attempt=recorded_attempt
+            ):
+                current.unlink(missing_ok=True)
+            # Otherwise nothing was filed, so this record is the only copy of
+            # what it holds and removing it would destroy that account.
+        else:
+            current.unlink(missing_ok=True)
+
+
+def _file_retired_record(
+    run_directory: Path,
+    name: str,
+    record: Mapping[str, Any],
+    *,
+    attempt: int,
+) -> bool:
+    """File a canonical record so its content survives before it is removed.
+
+    Returns whether the content now lives in the run directory under an
+    attempt's own name. An attempt's receipt is never overwritten, and a second
+    account of one attempt is never filed as another attempt: it takes its own
+    name beside the receipt, which no reader of the attempt's receipt picks up.
+    """
+    archived_path = _attempt_artifact_path(run_directory, name, attempt)
+    if not archived_path.exists():
+        return _supervisor_write(archived_path, record)
+    if _filed_record_holds(archived_path, record):
+        return True
+    stem = Path(name).stem
+    number = 0
+    while True:
+        number += 1
+        suffix = "" if number == 1 else f"-{number}"
+        retired_path = run_directory / f"attempt-{attempt}-{stem}-retired{suffix}.json"
+        if not retired_path.exists():
+            return _supervisor_write(retired_path, record)
+        if _filed_record_holds(retired_path, record):
+            return True
+
+
+def _filed_record_holds(path: Path, record: Mapping[str, Any]) -> bool:
+    """Whether the file already carries exactly this record."""
+    try:
+        filed = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(filed, Mapping) and dict(filed) == dict(record)
 
 
 def _attempt_is_current(run_directory: Path, attempt: int) -> bool:
