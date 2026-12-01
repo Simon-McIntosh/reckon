@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1369">
+<meta name="plan-version" content="1370">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4415,7 +4415,10 @@
     <div class="r-comment-body"><p>A second case on 1 December: the review <code>r-20261201T012108938302-review-of-queued-work-needs-no-workaround-s79-e48b703f664b</code> finished and validated its record, then found both delivery paths unreachable. Its manifest records that the reviewed run's <code>review-records</code> directory was removed while the review ran, most likely by the reviewed run's own supervisor cleanup after that run exited at 02:17 local; the review's mount then read <code>review-records//deleted</code>, its read-only parent refused <code>mkdir</code>, and the section 75 run's directory was likewise absent. A scheduler job could write into the path but its writes did not persist. The record was kept in the review's own run directory. So the replacement is not only a later bind: a reviewed run's cleanup can remove a directory a running review was granted.</p></div>
 </div>
 <div class="r-comment" data-section="s83" data-id="c-run-r-20261201T033341997446-review-of-queued-work-needs-no-workaround-s83-deab16ef54e5" data-who="reckon-build" data-when="2026-12-01T04:05:08.107Z">
-    <div class="r-comment-body"><p>Independent review of queued-work-needs-no-workaround-s83 at base ceee2c59ccd15094e59c39efda7f2c8b7379cb26 and head deab16ef54e5ee623a3b732b05276e839cc903bf: the fence now binds a review&#x27;s record grant through the reviewed run&#x27;s directory and seals its pre-existing siblings read-only, and the added test exercises the replacement under bubblewrap and fails at the base revision; scores goal_fidelity 19, evidence 18, scope_discipline 20, durability 18, fit 19, reuse 19, with two non-blocking findings and no blocking finding.</p></div>
+    <div class="r-comment-body"><p>Independent review of queued-work-needs-no-workaround-s83 at base ceee2c59ccd15094e59c39efda7f2c8b7379cb26 and head deab16ef54e5ee623a3b732b05276e839cc903bf: the fence now binds a review's record grant through the reviewed run's directory and seals its pre-existing siblings read-only, and the added test exercises the replacement under bubblewrap and fails at the base revision; scores goal_fidelity 19, evidence 18, scope_discipline 20, durability 18, fit 19, reuse 19, with two non-blocking findings and no blocking finding.</p></div>
+</div>
+<div class="r-comment" data-section="s83" data-id="c-run-r-20261201T020045529760-queued-work-needs-no-workaround-s83" data-who="reckon-build" data-when="2026-12-01T03:33:22.136Z">
+    <div class="r-comment-body"><p>A run review&#x27;s record grant is composed through the reviewed run&#x27;s directory, whose existing entries are sealed read-only after it, so a record directory replaced after the bind still receives the record and the run under review stays untouched; reproduced by tests/test_a_review_delivers_past_a_replaced_directory.py, which fails at the base revision.</p></div>
 </div>
 <div class="r-comment" data-section="s84" data-id="c-run-r-20261201T025945550819-review-of-queued-work-needs-no-workaround-s84-a9b612dea428" data-who="reckon-build" data-when="2026-12-01T03:37:21.033Z">
     <div class="r-comment-body"><p>Independent review of run r-20261201T022904489634-queued-work-needs-no-workaround-s84 at base 0ab1cadbb0325f5022759cfed02ab21c04bce95d and head a9b612dea428a3e28ef4d41c8a32356cc3f1dcf3: parsed, scores goal_fidelity 18, evidence 17, scope_discipline 20, durability 17, fit 19, reuse 18 (total 109), added_failure_count 0 read from both suite-arm logs, three non-blocking findings.</p></div>
