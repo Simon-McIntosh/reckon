@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1391">
+<meta name="plan-version" content="1392">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4478,6 +4478,12 @@
 <div class="r-comment" data-section="s84" data-id="c-run-r-20261201T022904489634-queued-work-needs-no-workaround-s84" data-who="reckon-build" data-when="2026-12-01T02:59:10.238Z">
     <div class="r-comment-body"><p>A gate or landing job's EXIT trap now calls a clear_scratch function instead of `rm -rvf`: over a 1,000-entry scratch tree the job log gains one line ("scratch cleanup: removed 1000 paths") where the base printed 1,000, and a path that cannot be removed is still named (tests/test_a_job_cleanup_prints_a_count.py, 3 passed).</p></div>
 </div>
+<div class="r-comment" data-section="s88" data-id="c-run-r-20261201T062533051624-review-of-queued-work-needs-no-workaround-s88-afbfb6f3b4ea" data-who="reckon-build" data-when="2026-12-01T06:41:45.133Z">
+    <div class="r-comment-body"><p>Independent review of r-20261201T054701286308-queued-work-needs-no-workaround-s88 at eb94f79ad2db40cc370482cbc3162a80c95b7e1b..afbfb6f3b4ea3352a9bfeb9c88242ba520d148df is stored parsed: scores goal_fidelity 18, evidence 18, scope_discipline 19, durability 18, fit 18, reuse 17 (total 108), added_failure_count 0, no blocking finding, and three non-blocking findings (the unreadable-head branch at recovery_review_dispatch.py:4187 has no test; station_hold_reason at resume.py:135 disagrees with the new guard on an unreadable head; the declared evidence fragment s88.html was not written). The record is stored at both declared paths under review-records/ and never in the worktree.</p></div>
+</div>
+<div class="r-comment" data-section="s88" data-id="c-run-r-20261201T054701286308-queued-work-needs-no-workaround-s88" data-who="reckon-build" data-when="2026-12-01T06:25:29.064Z">
+    <div class="r-comment-body"><p>The review refusal now asks whether a coordinator hold still covers the head the review would read, so a run delivered by a resumed attempt is reviewed at its new head instead of waiting for a landing pass to release a hold that named the superseded one; the new test delivers five runs of one session in a row and the reflex&#x27;s own pass composes a review for 5 of 5 within the 120 s sweep cadence, against 0 of 5 at the base revision.</p></div>
+</div>
 <div class="r-comment" data-section="s89" data-id="c-run-r-20261201T061718474683-review-of-queued-work-needs-no-workaround-s89-488baab6f5c2" data-who="reckon-build" data-when="2026-12-01T06:25:16.122Z">
     <div class="r-comment-body"><p>none</p></div>
 </div>
@@ -4495,9 +4501,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde" data-who="reckon-build" data-when="2026-11-15T06:53:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-reservation-or-lock-holds-only-while-its-holde.html</p></div>
-</div>
-<div class="r-comment" data-section="s88" data-id="c-run-r-20261201T062533051624-review-of-queued-work-needs-no-workaround-s88-afbfb6f3b4ea" data-who="reckon-build" data-when="2026-12-01T06:41:45.133Z">
-    <div class="r-comment-body"><p>Independent review of r-20261201T054701286308-queued-work-needs-no-workaround-s88 at eb94f79ad2db40cc370482cbc3162a80c95b7e1b..afbfb6f3b4ea3352a9bfeb9c88242ba520d148df is stored parsed: scores goal_fidelity 18, evidence 18, scope_discipline 19, durability 18, fit 18, reuse 17 (total 108), added_failure_count 0, no blocking finding, and three non-blocking findings (the unreadable-head branch at recovery_review_dispatch.py:4187 has no test; station_hold_reason at resume.py:135 disagrees with the new guard on an unreadable head; the declared evidence fragment s88.html was not written). The record is stored at both declared paths under review-records/ and never in the worktree.</p></div>
 </div>
 </section>
 </main>
