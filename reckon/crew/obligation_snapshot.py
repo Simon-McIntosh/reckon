@@ -2330,7 +2330,10 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
     # tell the same request's stall from the same reading.
     verdicts = module.admission_verdicts()
     for row in state.rows:
-        if str(row.get("session") or "") != session:
+        charged = module.duty_charge_session(
+            row, state.pointers.get(str(row.get("run_id") or ""))
+        )
+        if charged != session:
             continue
         run_id = str(row.get("run_id") or "")
         classification = str(row.get("classification") or "")
