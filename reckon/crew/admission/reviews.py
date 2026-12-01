@@ -86,7 +86,9 @@ def _hold_pointer(
         current["waits"] = list(refs)
         current["wait_projects"] = dict(projects)
         current["phase"] = AWAITING_UPSTREAM_PHASE
-        current["waits_at"] = _service._utc_now()
+        now = _service._utc_now()
+        current["waits_at"] = now
+        current["waiting_since"] = now
         return current
 
     try:
@@ -198,11 +200,26 @@ def _move_pointer(run_id: str, phase: str) -> bool:
     A pointer that cannot be written stays where it is and is attempted again
     on the next pass; the pass never treats an unwritten move as done, so a
     request is not launched from a phase the store never recorded.
+
+    A move out of a waiting phase into the queue ends a hold: the span the
+    request spent waiting is not launchable time, so it is excluded from the
+    ageing clock before the new stamp is written. Every route that releases a
+    wait — a landing, a discarded upstream, the release tick, a dispatch's own
+    queue-time check — reaches this one writer, so the queue cannot order a
+    released request by time it spent unable to launch.
     """
+    from .. import queue_order
 
     def move(current: dict[str, Any]) -> dict[str, Any]:
+        prior = str(current.get("phase") or "")
+        now = _service._now()
+        if phase == QUEUED_PHASE and prior in WAITING_UPSTREAM_PHASES:
+            queue_order.exclude_waiting_from_age(current, released_at=now)
+            current.pop("waiting_since", None)
+        elif phase in WAITING_UPSTREAM_PHASES:
+            current["waiting_since"] = now.isoformat()
         current["phase"] = phase
-        current["waits_at"] = _service._utc_now()
+        current["waits_at"] = now.isoformat()
         return current
 
     try:
@@ -679,7 +696,16 @@ def _release_plan_review_holds(
                 raise _RederivationRefusedError(f"{type(exc).__name__}: {exc}") from exc
             started = parse_utc((current.get("queue_hold") or {}).get("started_at"))
             queued_at = parse_utc(current.get("queued_at"))
-            if started is not None and queued_at is not None:
+            # A hold taken while the request was launchable is its own span,
+            # excluded here. One taken while it was already waiting on an
+            # upstream is inside that wait, which the release from the wait
+            # excludes whole; shifting here as well would count the review
+            # span twice.
+            if (
+                prior_phase == QUEUED_PHASE
+                and started is not None
+                and queued_at is not None
+            ):
                 current["queued_at"] = (queued_at + (released_at - started)).isoformat()
             if rederived:
                 _apply_section_rederivation(current, rederived, digests)
