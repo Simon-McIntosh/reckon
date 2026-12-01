@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="queued-work-needs-no-workaround">
   <meta name="plan-title" content="Queued work needs no workaround">
   <meta name="plan-summary" content="15 coordinator sessions reported 131 harness workarounds on 14 November. Each section removes one family, so a plan queues in one batch and runs.">
-  <meta name="plan-status" content="active">
+  <meta name="plan-status" content="shipped">
   <meta name="plan-roi" content="high">
   <meta name="plan-effort-hours" content="30.0">
   <meta name="plan-capability-version" content="1.0">
@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1405">
+<meta name="plan-version" content="1407">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -871,10 +871,11 @@
     <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §74 §80 §81 §82 §83 §84 §85</pre>
     <p class="r-fu-outcome"><p>Sections 80 to 84 landed. Replaced by f-qwnw-023, which adds sections 86 to 89.</p></p>
     </article>
-<article class="r-fu" data-id="f-qwnw-023" data-status="open" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-qwnw-023" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="2026-12-01T11:36:00+00:00" data-resolved-by="">
     <h4 class="r-fu-title">Land section 74 and build sections 85 to 89</h4>
     <div class="r-fu-body"><p>Section 74 has a delivered node in landing. Section 85 is reviewed. Sections 86 to 89 come from temporary-divertor's report: a section declared done before its code merged, a promoted run whose pending merge nothing could land, a review reflex that composed no review for five runs, and a review whose subject landed while it ran.</p></div>
     <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §74 §85 §86 §87 §88 §89</pre>
+    <p class="r-fu-outcome"><p>Sections 74 and 85 to 89 landed; every section of the plan is done. Done, no followup: the chain closes here.</p></p>
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
@@ -971,6 +972,12 @@
 <div class="r-comment" data-section="s21" data-id="c-run-r-20261115T075142344721-qwnw-a-dispatch-answers-in-ten-seconds-whole" data-who="reckon-build" data-when="2026-11-15T13:38:48Z">
     <div class="r-comment-body"><p>A dispatch preview, a batch and a lane change's re-plan answer project document stamps from the working tree instead of the two bounded git history queries; the suppression is a ContextVar so it is not shared with a concurrent reader; and the batch keys its one-derivation cache on the project and derives from the registered mount. The two measure files fail four of four at the base revision and pass four of four at head, and each answering commit is reverted in turn to prove the case that names it goes red without it. The ten-second bound is not met and the record says so.</p></div>
 </div>
+<div class="r-comment" data-section="s21" data-id="c-landed-s21-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T075142344721-qwnw-a-dispatch-answers-in-ten-seconds-whole, whose commit 660dac92b1 is on main. Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s21" data-id="c-close-s21" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T075142344721-qwnw-a-dispatch-answers-in-ten-seconds-whole, whose commit 660dac92b1 is on main. Recorded at closure from the runs' own records.</p></div>
+</div>
 <div class="r-comment" data-section="s22" data-id="c-run-r-20261115T133502372130-review-of-qwnw-a-code-review-brief-carries-findings-under-its-paths-10e7b2f1aa8f" data-who="reckon-build" data-when="2026-11-15T14:04:07.783Z">
     <div class="r-comment-body"><p>review of r-20261115T083000485371-qwnw-a-code-review-brief-carries-findings-under-its-paths at base 6cc82823b5917cc458b5064ee49efb1cba97e093 and head 10e7b2f1aa8f1c662cb42e1e4ab9f8dbe2a976ba is stored as a parsed record with six scores (goal_fidelity 18, evidence 10, scope_discipline 10, durability 17, fit 18, reuse 5), added_failure_count 0 from the run's own base and head gate logs, and five findings — one blocking (the delivered manifest is a stub the manifest audit refuses) and four non-blocking (head-arm log names the base revision and no all_debug run exists; the diff leaves the declared write paths; _finding_is_beneath duplicates an existing containment rule; the view-equality assertion cannot catch the startswith/boundary divergence)</p></div>
 </div>
@@ -979,6 +986,12 @@
 </div>
 <div class="r-comment" data-section="s22" data-id="c-run-r-20261115T083000485371-qwnw-a-code-review-brief-carries-findings-under-its-paths" data-who="reckon-build" data-when="2026-11-15T13:03:19Z">
     <div class="r-comment-body"><p>A composed code review brief now carries every open finding stored at or beneath its named paths, matching a dotted module name to its file and package and reporting an unreadable store as unreadable instead of "none"; measure 3 passed with a temporary findings store on all_debug and locally, base arm 2 failed 1 passed.</p></div>
+</div>
+<div class="r-comment" data-section="s22" data-id="c-landed-s22-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T083000485371-qwnw-a-code-review-brief-carries-findings-under-its-paths, whose commit a11bd1381a is on main (land commit b8c5a33025). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s22" data-id="c-close-s22" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T083000485371-qwnw-a-code-review-brief-carries-findings-under-its-paths, whose commit a11bd1381a is on main (land commit b8c5a33025). Recorded at closure from the runs' own records.</p></div>
 </div>
 <div class="r-comment" data-section="s23" data-id="c-run-r-20261115T132212320962-review-of-qwnw-queued-requests-wait-only-over-unmergeable-paths-320cca3bfb49" data-who="reckon-build" data-when="2026-11-15T13:59:45.992Z">
     <div class="r-comment-body"><p>review of r-20261115T094551177324-qwnw-queued-requests-wait-only-over-unmergeable-paths read 281c035950bf811367c61d92909c7089eaa05bba..320cca3bfb49e362c7b1505e737b919f06a15f97 and recorded status parsed with scores goal_fidelity 20, evidence 13, scope_discipline 20, durability 18, fit 17, reuse 18, added_failure_count 0, and four non-blocking findings</p></div>
@@ -995,6 +1008,12 @@
 <div class="r-comment" data-section="s23" data-id="c-run-r-20261117T085715913989-review-of-qwnw-queued-requests-wait-only-over-unmergeable-paths-acaec955738f" data-who="reckon-build" data-when="2026-11-17T08:58:50.454Z">
     <div class="r-comment-body"><p>Independent review of r-20261115T094551177324-qwnw-queued-requests-wait-only-over-unmergeable-paths at head acaec955738f709fd916bd561590350ec62a9f16 from base 281c035950bf811367c61d92909c7089eaa05bba: the admission pre-check now reads runs._claim_paths_share at reckon/crew/admission/holds.py:282, the gate's two tests and its red base control are recorded, and five non-blocking findings are filed (two docstring claims in holds.py, the duplicated policy cache at selection.py:426, a phase assertion that cannot fail alone at tests/test_a_queued_hold_reads_only_unmergeable_paths.py:85, and manifest.md:11 naming a gate that cannot measure the change).</p></div>
 </div>
+<div class="r-comment" data-section="s23" data-id="c-landed-s23-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T094551177324-qwnw-queued-requests-wait-only-over-unmergeable-paths, whose commit 5750248105 is on main (land commit 45967c6c63). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s23" data-id="c-close-s23" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T094551177324-qwnw-queued-requests-wait-only-over-unmergeable-paths, whose commit 5750248105 is on main (land commit 45967c6c63). Recorded at closure from the runs' own records.</p></div>
+</div>
 <div class="r-comment" data-section="s24" data-id="c-run-r-20261117T123859366770-review-of-qwnw-a-node-may-change-any-mergeable-file-0432821ea85a" data-who="reckon-build" data-when="2026-11-17T12:43:58.623Z">
     <div class="r-comment-body"><p>Reviewed run r-20261115T094618237010-qwnw-a-node-may-change-any-mergeable-file at base 4dc26dde5ce40643f7135a6c01dfad19a952d240..head 0432821ea85a63e9894ddc869cbffc4ba6046925: scores goal_fidelity 17, evidence 14, scope_discipline 19, durability 14, fit 9, reuse 13; five findings, two blocking (ruff format --check and a W292 finding the commit adds to paths the base was clean on), three non-blocking (dead `patterns` parameter at reckon/crew/prompts.py:930 so a project's own exclusive patterns never reach the brief, the done_when's dispatch-acceptance item unasserted at tests/test_a_node_may_change_any_mergeable_file.py:178, and a second git-diff lister at reckon/crew/recovery_review_subject.py:736 beside recovery_review_dispatch.py:1547).</p></div>
 </div>
@@ -1006,6 +1025,12 @@
 </div>
 <div class="r-comment" data-section="s24" data-id="c-run-r-20261115T094618237010-qwnw-a-node-may-change-any-mergeable-file" data-who="reckon-build" data-when="2026-11-17T12:07:52Z">
     <div class="r-comment-body"><p>The dispatch brief now presents the worktree as writable and the declared write paths as where the change is expected, naming only the classes git cannot reconcile (docs/plans/*.html, docs/evidence/archive/, docs/state/, docs/figures/, pyproject.toml, uv.lock, *.receipt, plus any pattern the project declares) as writable when a dispatch declares them; a dispatch declaring no path states "Expected: the repository itself" instead of printing "none" under a heading that claimed nothing lay outside it. The delivered-run review brief now carries the node's declared paths, the numstat diff over the reviewed range and every changed path outside the declaration. Measure: 6 tests in tests/test_a_node_may_change_any_mergeable_file.py, 4 of them red without their fix (fragment brief reads "nothing outside them", no-write-path brief reads "none", the review brief has no scope block, and a project-declared pattern is missing from the brief) and 6 green at head; ruff format --check and W292 clean on the three staged paths.</p></div>
+</div>
+<div class="r-comment" data-section="s24" data-id="c-landed-s24-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T094618237010-qwnw-a-node-may-change-any-mergeable-file, whose commit 9c00916421 is on main (land commit b40b3951ae). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s24" data-id="c-close-s24" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T094618237010-qwnw-a-node-may-change-any-mergeable-file, whose commit 9c00916421 is on main (land commit b40b3951ae). Recorded at closure from the runs' own records.</p></div>
 </div>
 <div class="r-comment" data-section="s25" data-id="c-run-r-20261115T133159620544-review-of-qwnw-a-commits-field-is-read-in-every-form-codex-0d06d1dbb285" data-who="reckon-build" data-when="2026-11-15T13:39:24Z">
     <div class="r-comment-body"><p>Independent review records all six dimensions at 20/20 with no findings; armed logs show zero added failures between the reviewed base and head.</p></div>
@@ -1019,11 +1044,23 @@
 <div class="r-comment" data-section="s25" data-id="c-run-r-20261115T161159004383-qwnw-a-commit-keyed-list-item-is-read-codex" data-who="reckon-build" data-when="2026-11-15T16:22:53Z">
     <div class="r-comment-body"><p>Read keyed and mixed commit-list entries through the shared parser; exact commits promote without editing, unresolved ids refuse with accepted-form guidance; focused all_debug gate 8 passed versus base 4 failed and 4 passed.</p></div>
 </div>
+<div class="r-comment" data-section="s25" data-id="c-landed-s25-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T125905161264-qwnw-a-commits-field-is-read-in-every-form-codex, whose commit f8d1773800 is on main; r-20261115T161159004383-qwnw-a-commit-keyed-list-item-is-read-codex, whose commit 9fd3a70258 is on main. Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s25" data-id="c-close-s25" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T125905161264-qwnw-a-commits-field-is-read-in-every-form-codex, whose commit f8d1773800 is on main; r-20261115T161159004383-qwnw-a-commit-keyed-list-item-is-read-codex, whose commit 9fd3a70258 is on main. Recorded at closure from the runs' own records.</p></div>
+</div>
 <div class="r-comment" data-section="s26" data-id="c-run-r-20261115T153037319479-review-of-qwnw-a-run-that-merged-the-primary-branch-lands-codex-001c0c2b24c9" data-who="reckon-build" data-when="2026-11-15T15:38:10Z">
     <div class="r-comment-body"><p>Parsed review of de9cb49abfab034cdbadafcec9f46c3fc6b4fbaf..001c0c2b24c9dc033af7ffbd0484feb17f185611 scores every dimension 20/20, with no findings and zero added failures from source arm logs.</p></div>
 </div>
 <div class="r-comment" data-section="s26" data-id="c-run-r-20261115T151107926805-qwnw-a-run-that-merged-the-primary-branch-lands-codex" data-who="reckon-build" data-when="2026-11-15T15:29:26Z">
     <div class="r-comment-body"><p>Landing infers 4 owned commits (three commits and the merge), excludes all 40 imported primary commits in both ledger and obligation commands, accepts either manifest variant, and refuses unmerged full or abbreviated citations; final armed gate 65 passed in 39.80s versus base 58 passed; negative control reproduces the imported-primary refusal.</p></div>
+</div>
+<div class="r-comment" data-section="s26" data-id="c-landed-s26-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T151107926805-qwnw-a-run-that-merged-the-primary-branch-lands-codex, whose commit 0a27d4b750 is on main. Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s26" data-id="c-close-s26" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T151107926805-qwnw-a-run-that-merged-the-primary-branch-lands-codex, whose commit 0a27d4b750 is on main. Recorded at closure from the runs' own records.</p></div>
 </div>
 <div class="r-comment" data-section="s27" data-id="c-run-r-20261115T161450574212-review-of-qwnw-a-merged-section-still-declared-open-is-an-obligation-codex-b96997ddbb78" data-who="reckon-build" data-when="2026-11-15T16:24:41Z">
     <div class="r-comment-body"><p>Reviewed base 872191237211007bbd1b060135f3ac65f12d44c3 through head b96997ddbb7816881df1102f43604329a98676bb; all six dimensions scored, zero added failures, one non-blocking snapshot-assertion finding and no blocking findings.</p></div>
@@ -1031,11 +1068,23 @@
 <div class="r-comment" data-section="s27" data-id="c-run-r-20261115T154941461288-qwnw-a-merged-section-still-declared-open-is-an-obligation-codex" data-who="reckon-build" data-when="2026-11-15T16:13:51Z">
     <div class="r-comment-body"><p>Merged implementable sections now yield one session duty naming both waiters; done releases both on admission and deferred/partial/unmerged controls hold (9 focused tests passed). [Landing evidence](/reckon/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-merged-section-still-declared-open-is-an-obligation-codex.html#qwnw-a-merged-section-still-declared-open-is-an-obligation-codex-landing).</p></div>
 </div>
+<div class="r-comment" data-section="s27" data-id="c-landed-s27-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T154941461288-qwnw-a-merged-section-still-declared-open-is-an-obligation-codex, whose commit 9ecfdfac0f is on main. Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s27" data-id="c-close-s27" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261115T154941461288-qwnw-a-merged-section-still-declared-open-is-an-obligation-codex, whose commit 9ecfdfac0f is on main. Recorded at closure from the runs' own records.</p></div>
+</div>
 <div class="r-comment" data-section="s28" data-id="c-run-r-20261116T083154869472-review-of-qwnw-answering-edits-stay-covered-613209e020a6" data-who="reckon-build" data-when="2026-11-16T08:55:18.595Z">
     <div class="r-comment-body"><p>Reviewed r-20261116T040927961207-qwnw-answering-edits-stay-covered at cb557f9711 to 613209e020; scores 19 17 8 18 18 18; added_failure_count 0; three non-blocking findings.</p></div>
 </div>
 <div class="r-comment" data-section="s28" data-id="c-run-r-20261116T040927961207-qwnw-answering-edits-stay-covered" data-who="reckon-build" data-when="2026-11-16T07:53:31.309Z">
     <div class="r-comment-body"><p>An acted answer to a review finding now covers the units that finding blocks at the commit it cites, so an answered edit keeps its section covered whatever its size and a later edit owes a review again; 3 cases admit both answered requests with no review composed, hold only the later-edited section, and hold a declined-answer section; base arm 2 failed / 1 passed, head 3 passed.</p></div>
+</div>
+<div class="r-comment" data-section="s28" data-id="c-landed-s28-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261116T040927961207-qwnw-answering-edits-stay-covered, whose commit 5e7e6b8712 is on main (land commit aaa0a50980). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s28" data-id="c-close-s28" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261116T040927961207-qwnw-answering-edits-stay-covered, whose commit 5e7e6b8712 is on main (land commit aaa0a50980). Recorded at closure from the runs' own records.</p></div>
 </div>
 <div class="r-comment" data-section="s29" data-id="c-run-r-20261116T011654706913-review-of-qwnw-red-file-rereview-keeps-its-lane-64762192ed24" data-who="reckon-build" data-when="2026-11-16T01:25:32.540Z">
     <div class="r-comment-body"><p>Reviewed run r-20261115T224847840617-qwnw-red-file-rereview-keeps-its-lane at base d0d77f07e2dcc64d74713755aebe748602f9a06f and head 64762192ed24d73ecd2830b20c0c6cba88151811 is parsed and stored at the reviewed run's review-records directory: goal_fidelity 16, evidence 15, scope_discipline 19, durability 18, fit 17, reuse 20 (total 105), added failures 0, and three findings — one blocking, that its manifest's manifest.md:7 commits line cites object ids no git object store holds, so promotion's _resolve_commits would refuse the run.</p></div>
@@ -3908,6 +3957,12 @@
 <div class="r-comment" data-section="s29" data-id="c-run-r-20261118T063055690305-qwnw-red-file-direct-resume-needs-an-observed-death" data-who="reckon-build" data-when="2026-11-19T16:32:03Z">
     <div class="r-comment-body"><p>tests/test_direct_resume_needs_an_observed_death.py reads 9 passed at head 85b7034 as an all_debug batch job (job 1335623) with env -u SLURM_JOB_ID -u SLURM_JOBID in the command it runs, against 1 failed and 8 passed at base 05b3eea9c31c. One cause, test wrong: the print-only lane-change case compared runs.read_pointer's stored reading against the _lane_pointer fixture's unsplit record, while every live-pointer write moves dispatch-time detail (argv among it) into the run's own dispatch-detail.json and replaces it with that path, so the two sides were different shapes of one unchanged run. No product line changed and no assertion was deleted or weakened; the case now reads both sides through runs.read_pointer and also compares the pointer file's bytes, a guard falsified by an injected reshaping write (1 failed, 8 passed).</p></div>
 </div>
+<div class="r-comment" data-section="s29" data-id="c-landed-s29-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Section 29 landed as a fan-out of 431 per-file runs, one per red test file; 418 of them carry commits that are on main (for example r-20261115T224648363511-qwnw-red-file-the-queue-reports-its-own-stalls as 4460ed84e2), and the rest ended without a landing. Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s29" data-id="c-close-s29" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Section 29 landed as a fan-out of 431 per-file runs, one per red test file; 418 of them carry commits that are on main (for example r-20261115T224648363511-qwnw-red-file-the-queue-reports-its-own-stalls as 4460ed84e2), and the rest ended without a landing. Recorded at closure from the runs' own records.</p></div>
+</div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261123T024235106666-review-of-qwnw-a-dispatch-takes-omitted-fields-from-its-section-9ac4f0defca0" data-who="reckon-build" data-when="2026-11-23T02:51:46.447Z">
     <div class="r-comment-body"><p>An independent review of the four commits the node gained since it was reviewed finds the duplicate negative-control reader is correctly removed and the section's control is read only by the plan reader that owns it (at the merged head); it scores goal_fidelity 17, evidence 14, scope_discipline 19, durability 13, fit 17, reuse 20, and records three non-blocking findings — the removed negative-control assertion leaves the section-only batch case unguarded, the evidence fragment dropped the node's declared base-refusal control, and a comment at dispatch_batch.py:738 describes merged behaviour the branch does not yet have.</p></div>
 </div>
@@ -3938,11 +3993,23 @@
 <div class="r-comment" data-section="s31" data-id="c-run-r-20261119T045024367328-qwnw-a-sweep-failure-is-owed-by-the-runs-session" data-who="reckon-build" data-when="2026-11-19T14:34:21.319Z">
     <div class="r-comment-body"><p>station obligations now raise a stored sweep failure for the session each run's live pointer names rather than for the session whose sweep recorded it, and raise nothing for a pointer naming no session while keeping the entry stored; the new gate reads 3 passed at head 4aa8e5f62c (the source the docs commit after it leaves untouched) against 2 failed and 1 passed at base 7c481b65f2, and the 24 station-obligation importers read 6 failed and 133 passed against the base's 7 failed and 129 passed with every head failure also failing at base.</p></div>
 </div>
+<div class="r-comment" data-section="s31" data-id="c-landed-s31-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T045024367328-qwnw-a-sweep-failure-is-owed-by-the-runs-session, whose commit 8537b293ed is on main (land commit fc82989e35). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s31" data-id="c-close-s31" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T045024367328-qwnw-a-sweep-failure-is-owed-by-the-runs-session, whose commit 8537b293ed is on main (land commit fc82989e35). Recorded at closure from the runs' own records.</p></div>
+</div>
 <div class="r-comment" data-section="s32" data-id="c-run-r-20261120T075421960812-review-of-qwnw-a-failed-producer-start-names-its-reason-fc513bd260b4" data-who="reckon-build" data-when="2026-11-20T08:10:16.322Z">
     <div class="r-comment-body"><p>Reviewed r-20261119T184428067524-qwnw-a-failed-producer-start-names-its-reason at 28fbf2bc..fc513bd2: the goal and all four done_when facts are landed, the base arm and the declared mutation each fail all four node ids, and the landed review scores goal_fidelity 19, evidence 17, scope_discipline 19, durability 17, fit 16, reuse 17 with two non-blocking findings.</p></div>
 </div>
 <div class="r-comment" data-section="s32" data-id="c-run-r-20261119T184428067524-qwnw-a-failed-producer-start-names-its-reason" data-who="reckon-build" data-when="2026-11-19T20:10:58.684Z">
     <div class="r-comment-body"><p>A producer that cannot start now names its reason and holds no launch: the supervising wrapper appends the producer's standard error to the watch log and records its last line with the exit status in a start-failure record beside it, the registration drops the dead pid without advancing its lease, each session holding work in the project reads one `producer-start-failed` duty quoting that line, and a launch met by a failing start is admitted with `producer_armed: false` in its watch state and a warning instead of the arming-lock refusal; all four node tests fail at 28fbf2b and pass at head (4 passed), the declared mutation returns all four at EXIT=1, and the scoped gate is 62 passed at EXIT=0.</p></div>
+</div>
+<div class="r-comment" data-section="s32" data-id="c-landed-s32-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T184428067524-qwnw-a-failed-producer-start-names-its-reason, whose commit fc4922bc79 is on main (land commit 0f61b8178f). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s32" data-id="c-close-s32" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T184428067524-qwnw-a-failed-producer-start-names-its-reason, whose commit fc4922bc79 is on main (land commit 0f61b8178f). Recorded at closure from the runs' own records.</p></div>
 </div>
 <div class="r-comment" data-section="s33" data-id="c-run-r-20261120T075905546375-review-of-qwnw-a-gate-run-starts-inside-the-sandbox-f4b3b5b963ac" data-who="reckon-build" data-when="2026-11-20T08:10:19.893Z">
     <div class="r-comment-body"><p>Attached an independent review of r-20261119T184740433049-qwnw-a-gate-run-starts-inside-the-sandbox at base 28fbf2bc2f / head f4b3b5b963: six dimensions scored (goal_fidelity 13, evidence 13, scope_discipline 19, durability 10, fit 15, reuse 14), six findings, one blocking (tests/test_a_gate_run_starts_inside_the_sandbox.py:103 supplies temp_overlay itself so no test falsifies the emission at reckon/_worker_fence.py:2225).</p></div>
@@ -3959,11 +4026,23 @@
 <div class="r-comment" data-section="s33" data-id="c-run-r-20261119T184740433049-qwnw-a-gate-run-starts-inside-the-sandbox" data-who="reckon-build" data-when="2026-11-19T20:10:51Z">
     <div class="r-comment-body"><p>A submitted job's carried fence now names the bind over the node's temp root as temp_overlay, logs which temp directory stood in for it, and refuses any writable bind source the composing host did not hand as a directory, naming the absent path and the node under status 126; a one-test pytest gate submitted from this fenced worker to all_debug ran on node 98dci4-clu-3141.iter.org with EXIT=0, at an earlier branch head whose content d69a83d45c carries, and the base form of the source check fails the same sandboxed command with bubblewrap's own bind error, 1 failed of 2.</p></div>
 </div>
+<div class="r-comment" data-section="s33" data-id="c-landed-s33-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T184740433049-qwnw-a-gate-run-starts-inside-the-sandbox, whose commit d69a83d45c is on main (land commit 2c1d73b4de). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s33" data-id="c-close-s33" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T184740433049-qwnw-a-gate-run-starts-inside-the-sandbox, whose commit d69a83d45c is on main (land commit 2c1d73b4de). Recorded at closure from the runs' own records.</p></div>
+</div>
 <div class="r-comment" data-section="s34" data-id="c-run-r-20261119T204435795097-review-of-qwnw-a-promoted-run-settles-as-promoted-c82bf60013d1" data-who="reckon-build" data-when="2026-11-19T21:07:11.609Z">
     <div class="r-comment-body"><p>Independent review of r-20261119T184800234721-qwnw-a-promoted-run-settles-as-promoted at 28fbf2bc..c82bf600 scored goal_fidelity 18, evidence 14, scope_discipline 19, durability 14, fit 16, reuse 5, added_failure_count 0, with four non-blocking findings (missing-file and vanished-pointer arms unexercised; raising-site helper duplicates reckon/crew/admission/attempts.py:36; _mark_pointer widened to every CrewError; _outcome_already_recorded can itself raise inside the except handler).</p></div>
 </div>
 <div class="r-comment" data-section="s34" data-id="c-run-r-20261119T184800234721-qwnw-a-promoted-run-settles-as-promoted" data-who="reckon-build" data-when="2026-11-19T20:10:52.096Z">
     <div class="r-comment-body"><p>A promoted promotion request now settles as promoted with no error wherever its record is held: the commit list is read from the run store by run identity and a returned location that is a database or an absent run file reads as no commit, a vanished pointer no longer fails the close, a fault after the recorded outcome leaves it in place, and a recorded failure names the raising module, function and line. Four cases pass at the head (gate green 62 passed, EXIT=0); with the commit list read from the returned location as JSON the same file records 3 failed, EXIT=1, UnicodeDecodeError at the store header.</p></div>
+</div>
+<div class="r-comment" data-section="s34" data-id="c-landed-s34-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T184800234721-qwnw-a-promoted-run-settles-as-promoted, whose commit f8294e366b is on main (land commit c03a706400). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s34" data-id="c-close-s34" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T184800234721-qwnw-a-promoted-run-settles-as-promoted, whose commit f8294e366b is on main (land commit c03a706400). Recorded at closure from the runs' own records.</p></div>
 </div>
 <div class="r-comment" data-section="s35" data-id="c-run-r-20261120T075952383246-review-of-qwnw-a-loaded-node-publishes-a-current-disk-reading-68d13e40de27" data-who="reckon-build" data-when="2026-11-20T08:08:51.981Z">
     <div class="r-comment-body"><p>The review of 68d13e40de278d26b49a6965366c65f3a96404fd is stored as a parsed record scoring goal_fidelity 18, evidence 14, scope_discipline 19, durability 14, fit 17, reuse 15, with no added failures against the reviewed run's 0-failure suite arms and two non-blocking findings (the scratch sweep is starvable by the pass budget, and the non-blocking duty vocabulary was extended in the hook mirror but not in its owner).</p></div>
@@ -3973,6 +4052,12 @@
 </div>
 <div class="r-comment" data-section="s35" data-id="c-run-r-20261119T184810689491-qwnw-a-loaded-node-publishes-a-current-disk-reading" data-who="reckon-build" data-when="2026-11-19T20:10:58Z">
     <div class="r-comment-body"><p>The sampler publishes the disk reading as the first step of a pass whose every step is clamped to a 90-second pass bound, and the unowned-scratch sweep runs as its own step after the row is written, so consecutive published readings are separated by the wait plus the pass bound — 60 + 90 seconds inside the 180-second freshness limit — where the base ordering separated them by 18.3 seconds against an 8-second limit at the same scale; a reading that does go stale now names the row's sampler process and the age of the reading and holds no stop hook.</p></div>
+</div>
+<div class="r-comment" data-section="s35" data-id="c-landed-s35-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T184810689491-qwnw-a-loaded-node-publishes-a-current-disk-reading, whose commit 0ca74c4869 is on main (land commit 056e2200dd). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s35" data-id="c-close-s35" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261119T184810689491-qwnw-a-loaded-node-publishes-a-current-disk-reading, whose commit 0ca74c4869 is on main (land commit 056e2200dd). Recorded at closure from the runs' own records.</p></div>
 </div>
 <div class="r-comment" data-section="s36" data-id="c-run-r-20261123T020609043644-review-of-qwnw-a-stored-contract-is-not-parked-by-one-refusal-098238543a43" data-who="reckon-build" data-when="2026-11-23T02:20:59.493Z">
     <div class="r-comment-body"><p>Review of r-20261121T205225660866 at head 098238543a: scores goal_fidelity 19, evidence 17, scope_discipline 19, durability 18, fit 18, reuse 8; three non-blocking findings (duplicated node-contract predicate, literal placeholders in the queue-edit remedy, pass counter not comparing the contract), none blocking.</p></div>
@@ -3986,6 +4071,12 @@
 <div class="r-comment" data-section="s37" data-id="c-run-r-20261120T204802120637-qwnw-a-landed-plan-write-survives-a-promotion" data-who="reckon-build" data-when="2026-11-20T21:35:52.272Z">
     <div class="r-comment-body"><p>Added tests/test_a_landed_plan_write_survives_a_promotion.py, which interleaves a section append with a landing comment in both orders: 2 passed there, 60 passed on the scoped gate and 58 on the base arm, and the negative control (the disagreement guard removed) fails with the appended section missing.</p></div>
 </div>
+<div class="r-comment" data-section="s37" data-id="c-landed-s37-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261120T204802120637-qwnw-a-landed-plan-write-survives-a-promotion, whose commit 8563e2e16f is on main (land commit 4d2ba275e3). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s37" data-id="c-close-s37" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261120T204802120637-qwnw-a-landed-plan-write-survives-a-promotion, whose commit 8563e2e16f is on main (land commit 4d2ba275e3). Recorded at closure from the runs' own records.</p></div>
+</div>
 <div class="r-comment" data-section="s38" data-id="c-run-r-20261121T074430524728-review-of-qwnw-a-relative-brief-launches-from-any-directory-97674dad7c12" data-who="reckon-build" data-when="2026-11-21T08:19:44.148Z">
     <div class="r-comment-body"><p>review scored 111, 3 finding(s)</p></div>
 </div>
@@ -3995,11 +4086,23 @@
 <div class="r-comment" data-section="s38" data-id="c-run-r-20261120T204920841876-qwnw-a-relative-brief-launches-from-any-directory" data-who="reckon-build" data-when="2026-11-21T08:33:21Z">
     <div class="r-comment-body"><p>A brief named by a relative path is resolved once at dispatch against the request's repository, so the admit service reads the same file from any working directory; and a request whose launch keeps failing stops being re-queued after queue.launch_failure_limit (default 3) failed launches in a row, staying launch-failed with the last failure recorded. Measure: this node's test is 3 failed / 2 passed at base 3ab436fe and 5 passed at head; both suite arms carry 0 failures.</p></div>
 </div>
+<div class="r-comment" data-section="s38" data-id="c-landed-s38-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261120T204920841876-qwnw-a-relative-brief-launches-from-any-directory, whose commit 47644df567 is on main (land commit 855140bd0d). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s38" data-id="c-close-s38" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261120T204920841876-qwnw-a-relative-brief-launches-from-any-directory, whose commit 47644df567 is on main (land commit 855140bd0d). Recorded at closure from the runs' own records.</p></div>
+</div>
 <div class="r-comment" data-section="s39" data-id="c-run-r-20261120T212506484432-review-of-qwnw-a-per-file-gate-log-counts-every-failure-793e6e60ad6d" data-who="reckon-build" data-when="2026-11-20T21:49:17.266Z">
     <div class="r-comment-body"><p>Review of r-20261120T204937395980-qwnw-a-per-file-gate-log-counts-every-failure at 793e6e60ad (base 3ab436fe38) scores goal_fidelity 19, evidence 17, scope_discipline 20, durability 18, fit 18, reuse 20 (total 112), with 0 added failures; three non-blocking findings: the evidence fragment cites the after arm at 59e524393d where its log names 793e6e60ad, the no-summary refusal message still says "last run", and the per-file marker regex can match a test's own printed output.</p></div>
 </div>
 <div class="r-comment" data-section="s39" data-id="c-run-r-20261120T204937395980-qwnw-a-per-file-gate-log-counts-every-failure" data-who="reckon-build" data-when="2026-11-20T21:23:26.684Z">
     <div class="r-comment-body"><p>A gate log of marked per-file runs now counts every file: three runs whose first two fail and third passes read 2 failures and both ids where the last-run reader read 0, a marked run with no summary leaves the gate unmeasured, and an unmarked log is still read at its last attempt; the scoped gate and both suite arms completed at 0 failures.</p></div>
+</div>
+<div class="r-comment" data-section="s39" data-id="c-landed-s39-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261120T204937395980-qwnw-a-per-file-gate-log-counts-every-failure, whose commit 59e524393d is on main (land commit 1b9727bb0e). Recorded at closure from the runs' own records.</p></div>
+</div>
+<div class="r-comment" data-section="s39" data-id="c-close-s39" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261120T204937395980-qwnw-a-per-file-gate-log-counts-every-failure, whose commit 59e524393d is on main (land commit 1b9727bb0e). Recorded at closure from the runs' own records.</p></div>
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261115T005738501568-review-of-qwnw-a-declared-write-path-fences-nothing-bc0fa81931ba" data-who="reckon-build" data-when="2026-11-15T02:35:19.779Z">
     <div class="r-comment-body"><p>review record stored at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261114T200800793250-qwnw-a-declared-write-path-fences-nothing/review-records/r-20261114T200800793250-qwnw-a-declared-write-path-fences-nothing.at-bc0fa81931bac1c9bfc484536c8eff74b279d8e5.json ; no commit, this node writes outside the repository</p></div>
@@ -4012,6 +4115,12 @@
 </div>
 <div class="r-comment" data-section="s40" data-id="c-run-r-20261120T204947437230-qwnw-the-figure-twin-check-reads-the-head-tree" data-who="reckon-build" data-when="2026-11-21T09:06:00Z">
     <div class="r-comment-body"><p>The figure-twin check now reads the tree at the run's reviewed head and refuses a PNG twin only where the base tree did not hold one; the new test's twin-added-then-removed case passes (8 passed, 0 failed) and the negative control, with the check reading each commit's additions, refuses it (1 failed).</p></div>
+</div>
+<div class="r-comment" data-section="s40" data-id="c-landed-s40-closure" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261120T204947437230-qwnw-the-figure-twin-check-reads-the-head-tree: promoted passed (2189513a6c) and merged onto main as 92cc8c451a. Recorded at closure from the git history.</p></div>
+</div>
+<div class="r-comment" data-section="s40" data-id="c-close-s40" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T11:40:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261120T204947437230-qwnw-the-figure-twin-check-reads-the-head-tree: promoted passed (2189513a6c) and merged onto main as 92cc8c451a. Recorded at closure from the git history.</p></div>
 </div>
 <div class="r-comment" data-section="s41" data-id="c-run-r-20261123T020444508628-review-of-qwnw-every-landed-state-write-survives-a-promotion-d4c7392c283a" data-who="reckon-build" data-when="2026-11-23T02:18:41.575Z">
     <div class="r-comment-body"><p>review of r-20261121T152833581690-qwnw-every-landed-state-write-survives-a-promotion at d4c7392c28: scores goal_fidelity 18, evidence 13, scope_discipline 20, durability 15, fit 18, reuse 18 (total 102); zero added failures from the reviewed run's own suite pair; one non-blocking finding on the negative control's fidelity to the done_when.</p></div>
