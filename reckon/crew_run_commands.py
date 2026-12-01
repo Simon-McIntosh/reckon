@@ -1,4 +1,5 @@
 import inspect
+import json
 import os
 import re
 import time
@@ -5329,6 +5330,24 @@ def _refuse_a_plain_complete_off_the_branch(
     )
 
 
+def _promotion_verdict_refusal(error: BaseException) -> dict[str, Any] | None:
+    """The dry-run verdict a refusal carries, when the judgement made one.
+
+    A promotion dry run reports its verdict by exiting non-zero with the
+    judgement as JSON on the refusal, so a member that cannot land now is
+    distinguishable from the pass's own refusal -- a live worker, a busy store,
+    a missing run -- which is raised as plain text. Only the judgement is a
+    verdict about the member; the rest is retried on the next pass.
+    """
+    try:
+        detail = json.loads(str(error))
+    except ValueError:
+        return None
+    if isinstance(detail, dict) and detail.get("would_promote") is False:
+        return detail
+    return None
+
+
 def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
     """Complete every member, then use the ordinary publication callback once.
 
@@ -5403,6 +5422,10 @@ def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
                     f"the group was saved with"
                 )
                 continue
+            # A dry run that returns a verdict is a judgement the member cannot land
+            # now; any other refusal is the pass's own and propagates exactly as
+            # before, so a group held by a live worker or a transient condition
+            # is retried intact.
             try:
                 dry = _execute_command(
                     {
@@ -5413,9 +5436,19 @@ def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
                     }
                 )
             except runs.CrewError as exc:
-                moved[run_id] = f"it is no longer eligible to land: {exc}"
+                verdict = _promotion_verdict_refusal(exc)
+                if verdict is None:
+                    raise
+                moved[run_id] = "it is no longer eligible to land: " + str(
+                    verdict.get("refusals") or verdict.get("error") or verdict
+                )
                 continue
-            if not dry.get("would_promote"):
+            if "would_promote" not in dry:
+                raise runs.CrewError(
+                    f"group member {run_id} dry run returned no promotion verdict: "
+                    f"{dry}"
+                )
+            if dry["would_promote"] is False:
                 moved[run_id] = "it is no longer eligible to land: " + str(
                     dry.get("error") or dry.get("reason") or dry
                 )

@@ -254,14 +254,20 @@ def test_a_clean_merge_with_an_added_gate_failure_publishes_nothing(fleet):
     assert git(fleet.repo, "rev-parse", "HEAD") == fleet.base
 
 
-def test_a_promotion_refusal_precedes_every_group_write(fleet):
+def test_a_promotion_refusal_dissolves_the_group_before_a_measure(fleet):
     fleet.deliver("alpha", 1)
     member = fleet.deliver("beta", 2)
     fleet.refused.add(member["pointer"]["run_id"])
-    with pytest.raises(runs.CrewError, match="synthetic promotion refusal"):
-        commands._complete_landing_group(_request(fleet))
+
+    outcome = commands._complete_landing_group(_request(fleet))
+
+    assert outcome["dissolved"] is True, outcome
+    assert "synthetic promotion refusal" in outcome["error"]
     assert not fleet.calls and not fleet.measured
     assert git(fleet.repo, "rev-parse", "HEAD") == fleet.base
+    assert not pending_landing.group_path("r-alpha-1").exists()
+    for delivered in fleet.members:
+        assert "landing_group" not in runs.read_pointer(delivered["pointer"]["run_id"])
 
 
 def test_recovery_finishes_the_whole_group_after_a_promotion_interrupt(
