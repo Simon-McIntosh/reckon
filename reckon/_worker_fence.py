@@ -2663,10 +2663,14 @@ def fence_argv(
     # the writable grant, because a grant is the last word on its own path, and
     # before the other seals below, which narrow paths inside it. The record
     # directory itself is not in this set, so the review writes there and the
-    # run's manifest and streams stay untouched.
+    # run's manifest and streams stay untouched. A seal tolerates its entry
+    # vanishing between composition and launch: the reviewed run's directory
+    # changes under a queued or retried launch (a refused review dispatch
+    # removes the brief it composed), an absent entry holds nothing to
+    # protect, and a strict bind would refuse every replay of this argv.
     for seal in review_seals.values():
         if seal.exists():
-            fenced += ["--ro-bind", str(seal), str(seal)]
+            fenced += ["--ro-bind-try", str(seal), str(seal)]
     # The paths git cannot merge are sealed here, after the writable grants: a
     # grant is the last word on its own path, so a seal emitted before the
     # grant that covers it would be re-opened. A run with no declared write
