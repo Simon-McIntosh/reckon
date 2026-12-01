@@ -127,6 +127,18 @@ _INTERVAL_UNIT_SECONDS = {
 #: because it only touches the local crew home.
 SERVICE_AFTER = "network.target"
 
+#: The environment variable carrying the tool path the probes resolve through.
+#: A unit started by the manager inherits none of the installing shell's
+#: environment, so the account probes must be handed the invoking user's path
+#: explicitly or they cannot launch the tool they probe with.
+PATH_ENV = "PATH"
+
+#: The phrase the probe funnel uses when the tool it launches could not be
+#: started at all -- the process never started, so nothing was measured. The
+#: funnel folds every failure into one reason string, so the publisher
+#: classifies the recorded reason instead of launching again to find out.
+LAUNCH_FAILURE_PREFIX = "account-limit read failed to run"
+
 OBSERVED = "observed"
 UNKNOWN = "unknown"
 
@@ -550,6 +562,32 @@ def write_document_atomically(
     return resolved
 
 
+def probe_failed_to_launch(failure: Any) -> bool:
+    """Whether a recorded probe failure was its tool failing to launch.
+
+    A tool that could not be launched is an environment fault rather than a
+    reading of the account: the probe measured nothing, and the fault can be
+    repaired in a minute. Such a failure is therefore not allowed to suppress
+    the next pass, so a repaired environment shows on the next refresh instead
+    of a full staleness horizon later.
+    """
+    return isinstance(failure, str) and failure.startswith(LAUNCH_FAILURE_PREFIX)
+
+
+def _recent_attempt_suppresses(probe: Mapping[str, Any], *, now: datetime) -> bool:
+    """Whether a recorded probe attempt is recent enough to skip this pass.
+
+    The guard bounds how often one account is read, so a provider is not
+    hammered between refreshes. A recorded launch failure is exempt: it names
+    nothing about the account, and re-launching costs the one instant it takes
+    the process to fail to start.
+    """
+    if probe_failed_to_launch(probe.get("failure")):
+        return False
+    stamp = _parse_stamp(probe.get("attempted_at"))
+    return stamp is not None and (now - stamp).total_seconds() < DEFAULT_STALE_SECONDS
+
+
 def _previous_probe_candidates(
     previous: Mapping[str, Any] | None,
 ) -> dict[str, list[Candidate]]:
@@ -866,17 +904,15 @@ def publish_document(
                     and all(block.get("state") == UNKNOWN for block in windows.values())
                     for windows in member_windows.values()
                 )
-            attempts = [
-                _parse_stamp(
-                    old_entries.get(name, {}).get("probe", {}).get("attempted_at")
-                )
+            prior_probes = [
+                old_entries.get(name, {}).get("probe")
                 for name in members
                 if isinstance(old_entries.get(name), Mapping)
             ]
             recent = any(
-                stamp is not None
-                and (now - stamp).total_seconds() < DEFAULT_STALE_SECONDS
-                for stamp in attempts
+                _recent_attempt_suppresses(probe, now=now)
+                for probe in prior_probes
+                if isinstance(probe, Mapping)
             )
             prior = next(
                 (
@@ -1331,11 +1367,18 @@ def render_service_unit(
     under the environment the command was invoked from. ``WorkingDirectory`` is
     the checkout root, which puts that tree on the module search path even
     where the package is not installed into the interpreter's environment.
+
+    The account probes launch the backend's own tool by name, and a unit the
+    manager starts inherits none of the installing shell's environment, so the
+    invoking user's ``PATH`` is forwarded as the watch services forward theirs.
+    Without it a probe cannot start the tool it reads the account through and
+    reports the account unknown.
     """
     interpreter = str(executable or sys.executable)
     working_directory = str(root or checkout_root())
     argv = [interpreter, "-m", "reckon.crew.paid_lanes", "--once"]
     forwarded = dict(environment or {})
+    forwarded.setdefault(PATH_ENV, os.environ.get(PATH_ENV) or os.defpath)
     home = os.environ.get(RECKON_HOME_ENV)
     if home:
         forwarded.setdefault(RECKON_HOME_ENV, str(Path(home).expanduser().resolve()))
