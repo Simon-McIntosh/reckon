@@ -1,0 +1,33 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T00:52:08Z",
+  "findings": [
+    {
+      "file": "tests/test_a_section_added_after_queueing_is_queued.py",
+      "id": "f7c41a9b0e2",
+      "line": 100,
+      "severity": "non-blocking",
+      "text": "_add_section declares waits only for s1 (waits={\"s1\": [PLAN#name]}), so the endpoint's 'queues that section with its declared waits' is never asserted for the section being added; a regression that filed a new section without its own waits would leave both cases green, and a section added with a wait on another unbuilt section is the case that would catch it."
+    }
+  ],
+  "project": "reckon",
+  "review": "VERDICT goal: the node's goal is that a plan which already has queued requests and later gains an implementable section has that section filed by the next admission pass under the plan's coordinating session, and held when its review is owed; reckon/crew/admission/queueing.py:64-82 (_queueing_config) removes the enforcing-mode read that suppressed the filing and :179-192 hands the store the reporting-mode copy, leaving the section records otherwise untouched.\nVERDICT done_when: the done_when names tests/test_a_section_added_after_queueing_is_queued.py; that file queues s1 waiting on s2, adds s2, runs one pass and asserts s2 is filed under the coordinator (:196-215), then with the gate enforced and no stored review asserts s2 is filed held with reviews.PLAN_REVIEW_HELD_REASON and that nothing launched (:218-244); scoped-gate-1796085585076681561.log records 60 passed at b80c06df54 and negative-control.log records the second case red with s2 absent under the base behaviour.\nVERDICT write_paths: the declared paths are reckon/crew/admission/queueing.py, tests/test_a_section_added_after_queueing_is_queued.py and two fragment spellings plus a figure directory; git diff --stat 07a9b9b2..34cfdd27 names exactly three paths, all inside that list, and the figure directory is untouched.\nVERDICT manifest: read; it records status complete, commits 61b79d1184, cf07a78b3f, b80c06df54 and 34cfdd27, the new test passing, both suite arms with revision/command/log_path/exit_status and zero failures, the negative-control log path, and the scoped gate's 60 passed.\nVERDICT diff: read commit by commit against base 07a9b9b2; 61b79d1184 changes reckon/crew/admission/queueing.py (+30 -1) and adds the 244-line test, and the three later commits are docs-only evidence-fragment edits, so the code under test at head 34cfdd27 is the code gated at b80c06df54.\nCALL_SITES: reckon/crew/admission/selection.py:134, reckon/crew/dispatch_batch.py:1511, reckon/crew/admission/reviews.py:443\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/admission/queueing.py:179-192 passes the reporting-mode copy to store, so a section declared after its plan was queued is filed rather than skipped on the review answer; the test reads s2 back from the live pointer store.\nSCORE evidence: 18\nJUSTIFICATION evidence: scoped-gate-1796085585076681561.log runs tests/test_a_section_added_after_queueing_is_queued.py with 60 passed and EXIT=0 at b80c06df54, and negative-control.log records the held case red with s2 absent, so the gate exercises filing and holding rather than only a response shape.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: git diff --stat 07a9b9b2..34cfdd27 names only reckon/crew/admission/queueing.py, the new test and the evidence fragment, all declared, and no plan, state or index is edited.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_section_added_after_queueing_is_queued.py:236 fails with s2 absent when the fill is restored to passing the project config through, but neither case declares waits on the newly added section, so a regression that dropped a new section's declared waits would not redden either assertion.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/admission/queueing.py:64-82 follows the module's lazy-import and docstring idiom, and the helper and its local callable describe the mechanism without a plan or section identifier.\nSCORE reuse: 20\nJUSTIFICATION reuse: a search of reckon/flight.py and reckon/crew for an existing reporting-mode configuration helper found only flight.plan_review_gate_enforces, so _queueing_config neither duplicates nor forks an owned mechanism.\nFINDING tests/test_a_section_added_after_queueing_is_queued.py:100 non-blocking: _add_section declares waits only for s1, so the endpoint's \"queues that section with its declared waits\" is never asserted for the section being added; a regression that filed a new section without its own waits would leave both cases green, and a section added with a wait on another unbuilt section is the case that would catch it.",
+  "review_run_id": "r-20261201T005141804318-review-of-queued-work-needs-no-workaround-s73-34cfdd278d18",
+  "reviewed_base_sha": "07a9b9b22c3398dfd3a9f530e52e07188c0cc303",
+  "reviewed_head_sha": "34cfdd278d18956c211c810be1658ef436e80023",
+  "reviewed_run_id": "r-20261130T231032234090-queued-work-needs-no-workaround-s73",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T01:02:30.318291+00:00",
+  "total": 112
+}
