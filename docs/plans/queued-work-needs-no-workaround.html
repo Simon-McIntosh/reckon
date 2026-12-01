@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1390">
+<meta name="plan-version" content="1391">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -719,8 +719,8 @@
     <h2 id="s87">§87 — A promoted run whose merge is pending is merged or names why</h2>
 <section data-reckon="section" data-id="s87" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
 <p><strong>Why.</strong> In the same report, <code>r-20261201T041354874861-design-checks-s4</code> was promoted with a pending-landing record (attempts 0, head temporary-divertor 9b404b8) and its live pointer already removed. <code>crew complete --land</code> refused (<q>cannot land without a live pointer</q>) and <code>crew merge --run</code> refused (<q>no live run</q>), so the coordinator merged with plain git about three minutes after the promotion. The landing pass already finishes such a run (<code>pending_landing.finish_pending_landings</code>, fenced by <code>tests/test_a_finished_pending_landing_retires_its_run.py</code>), and had most likely not run yet; the defect is that a coordinator who will not wait has no reckon command to do it.</p>
-<p><strong>Endpoint.</strong> A coordinator can land a promoted run whose live pointer is gone, and whose pending-landing record names its head, through reckon: <code>crew merge --run</code> or <code>crew complete --land</code> merges that head and clears the record, instead of refusing for want of a live run.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_a_pending_landing_is_merged_or_named.py</code>, promotes a run, removes its live pointer and leaves a pending-landing record naming its head, then runs <code>crew merge --run</code> for it with a passing gate: the head is on the primary branch and the record is cleared, and a later landing pass finds nothing to finish. Negative control: at the base revision, <code>crew merge --run</code> refuses the run as having no live run.</p>
+<p><strong>Endpoint.</strong> A coordinator can land a promoted run whose live pointer is gone, and whose pending-landing record names its head, through reckon: <code>crew merge --run</code> or <code>crew complete --land</code> finishes that landing exactly as the landing pass does (the head merged, the section's declaration recorded, any pointer retired and landed worktrees released, then the record cleared), instead of refusing for want of a live run.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_pending_landing_is_merged_or_named.py</code>, promotes a run, removes its live pointer and leaves a pending-landing record naming its head, then runs <code>crew merge --run</code> for it with a passing gate: the head is on the primary branch, the section the run implements is declared done, the record is cleared, and a later landing pass finds nothing to finish. Negative control: at the base revision, <code>crew merge --run</code> refuses the run as having no live run.</p>
 <p>Write paths: <code>reckon/crew/pending_landing.py</code>, <code>reckon/crew/queue_landing.py</code>, <code>reckon/crew_run_commands.py</code>, <code>tests/test_a_pending_landing_is_merged_or_named.py</code>, <code>docs/evidence/fragments/queued-work-needs-no-workaround/s87.html</code>.</p>
 
     <h2 id="s88">§88 — Every delivered run gets its review composed</h2>
