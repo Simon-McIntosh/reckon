@@ -1,0 +1,49 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc",
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/obligations.py:5622 _obligations_view",
+    "reckon/crew/obligation_snapshot.py:2169 fleet_state"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T00:07:28Z",
+  "findings": [],
+  "head_log_revision": "7f4a8842194f014a82f20628966279d8db39fe29",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "read both production call sites, obligations.py:5622 and obligation_snapshot.py:2169, and confirmed each receives the per-session mapping unchanged.",
+    "diff": "read the single commit 7f4a884219 against base 7e70bee1d4: obligations.py adds _plan_coordinator_sessions, replaces the composer-session lookup with a coordinator-or-own-session lookup, and drops the reviews-empty short circuit; the new 188-line test module.",
+    "done_when": "the done_when names a four-case test module and requires the coordinator's obligations to carry one item, the follower payload one row, another session none, and the item to clear after both answers; tests/test_a_stored_plan_review_reaches_its_coordinator.py:131-186 asserts all four and the premise at :124-127.",
+    "goal": "the node's goal is that a stored plan review with unanswered findings reaches the plan's coordinating session; reckon/crew/obligations.py:5542-5549 resolves the coordinator by slug and raises the plan-review-unanswered item on that session.",
+    "manifest": "read; status complete, commits 7f4a884219, changed_paths the two landed files, tests naming the three-file scoped gate, test_logs naming the scoped gate and both gate logs (all EXIT=0) plus negative_control.log (EXIT=1).",
+    "write_paths": "the declared set is reckon/crew/obligations.py, reckon/crew/plan_review.py, the new test file and the s70 evidence fragment; git diff 7e70bee1d4..7f4a884219 touches only obligations.py and the test file, both inside the fence."
+  },
+  "justifications": {
+    "durability": "tests/test_a_stored_plan_review_reaches_its_coordinator.py:131-186 fails when the coordinator attribution is removed, and negative_control.log records the base obligations.py reddening three cases (3 failed, 1 passed, EXIT=1).",
+    "evidence": "the done_when names tests/test_a_stored_plan_review_reaches_its_coordinator.py; scoped-gate-1796082424265682551.log reads \"62 passed\" EXIT=0 at 7f4a884, and the module carries four test cases, so the gate measures the done_when.",
+    "fit": "the new helper at reckon/crew/obligations.py:5478 follows the module's lazy-import idiom (plan_review, review_lifecycle) and its name states the mechanism with no plan or ticket identifier.",
+    "goal_fidelity": "reckon/crew/obligations.py:5511 and :5542-5549 attribute an open unanswered stored review to the plan's coordinator via _plan_coordinator_sessions, falling back to the record's own session, which is exactly the plan's endpoint.",
+    "reuse": "reckon/crew/obligations.py:5495 calls reckon/crew/plan_coordinator.py:256 resolve_plan_coordinators, the one coordinator resolver the rest of the fleet reads, rather than forking a second resolver.",
+    "scope_discipline": "git diff --stat 7e70bee1d4..7f4a884219 lists only reckon/crew/obligations.py (+46/-13) and the new test file (+188), both inside the declared write paths."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T235627813917-review-of-queued-work-needs-no-workaround-s70-7f4a8842194f",
+  "reviewed_base_sha": "7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc",
+  "reviewed_head_sha": "7f4a8842194f014a82f20628966279d8db39fe29",
+  "reviewed_run_id": "r-20261130T231013905152-queued-work-needs-no-workaround-s70",
+  "reviewer_run_id": "r-20261130T235627813917-review-of-queued-work-needs-no-workaround-s70-7f4a8842194f",
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T00:18:06.406309+00:00",
+  "total": 118
+}
