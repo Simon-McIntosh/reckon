@@ -153,6 +153,7 @@ def _landed_run(
             {
                 "run_id": run_id,
                 "session": session,
+                "role": "implement",
                 "node": "some-node",
                 "plan": PLAN,
             }
@@ -290,7 +291,7 @@ def test_a_waiting_host_announces_a_stored_reviews_unanswered_findings(
 def test_a_promoted_run_and_a_refused_landing_are_announced(
     project: dict[str, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A landing the ledger records, and a refusal on a live pointer, each land a row."""
+    """A refusal reaches the stream; a landing is left to the live follower."""
     _refused_pointer(project)
 
     host = _host(project)
@@ -299,21 +300,29 @@ def test_a_promoted_run_and_a_refused_landing_are_announced(
     _landed_run(project, host, run_id=EARLIER_RUN, before_watching=True)
     try:
         host.tick()
-        monitor = capsys.readouterr().err
+        captured = capsys.readouterr()
+        log = host._log_path.read_text(encoding="utf-8")
     finally:
         host.stop("test ended")
 
-    assert f"run {PROMOTED_RUN} for some-node is promoted and landed" in monitor, (
-        f"the landed promotion was not announced: {monitor!r}"
+    assert f"landing refused for run {REFUSED_RUN}" in captured.err, (
+        f"the refused landing was not announced: {captured.err!r}"
     )
-    assert f"landing refused for run {REFUSED_RUN}" in monitor, (
-        f"the refused landing was not announced: {monitor!r}"
-    )
-    assert "the review of the head is not stored" in monitor, (
+    assert "the review of the head is not stored" in captured.err, (
         "the refusal row must name the guard that refused"
     )
-    assert EARLIER_RUN not in monitor, (
+    # The refused pointer makes this pair live, so the host runs a follower and
+    # leaves the landing to it, which draws the run's own row. The host records
+    # the landing instead, and the pane row itself is measured by
+    # ``test_a_landing_reaches_only_its_owner.py`` where no follower is live.
+    assert "some-node" in log and "is promoted and landed" in log, (
+        f"the landed promotion was not recorded: {log!r}"
+    )
+    assert EARLIER_RUN not in log, (
         "a landing from before the host began watching is not news"
+    )
+    assert "some-node" not in captured.out, (
+        "a live follower owns the pane row; the host must not draw it too"
     )
 
 
@@ -489,6 +498,7 @@ def test_landed_runs_are_read_through_the_ledgers_own_listing(
             {
                 "run_id": PROMOTED_RUN,
                 "session": SESSION,
+                "role": "implement",
                 "node": "some-node",
                 "plan": PLAN,
             }
@@ -505,10 +515,10 @@ def test_landed_runs_are_read_through_the_ledgers_own_listing(
     monkeypatch.setattr(ledger, "_run_files", lambda project, root=None: [path])
     try:
         host.tick()
-        monitor = capsys.readouterr().err
+        pane = capsys.readouterr().out
     finally:
         host.stop("test ended")
 
-    assert f"run {PROMOTED_RUN} for some-node is promoted and landed" in monitor, (
-        f"the ledger's own run listing was not read: {monitor!r}"
+    assert "some-node" in pane and "landed" in pane, (
+        f"the ledger's own run listing was not read: {pane!r}"
     )
