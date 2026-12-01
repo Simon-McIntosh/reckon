@@ -2063,9 +2063,9 @@ def _landing_beat(pointer: Mapping[str, Any], run_id: str) -> str:
     # The coordinator's partial-delivery record outranks this run's own landing:
     # it says the section is not finished, so the landing records itself and
     # leaves the declaration as it was.
-    from reckon.crew.promotion_scope import _section_records_a_partial_delivery
+    from reckon.crew.section_obligations import section_carries_partial_delivery
 
-    keep_open = bool(outstanding) or _section_records_a_partial_delivery(
+    keep_open = bool(outstanding) or section_carries_partial_delivery(
         _state, section, run_id
     )
     anchor = node_id or run_id

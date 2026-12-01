@@ -1744,37 +1744,6 @@ def _partial_delivery_comment(
     }
 
 
-def _section_records_a_partial_delivery(
-    state: Mapping[str, Any], section: str, run_id: str
-) -> bool:
-    """Whether the plan carries a partial-delivery comment for this run.
-
-    A coordinator records one when only part of a section landed, and it names
-    the run it judged. That run's own landing must not override the judgement
-    by declaring the section done.
-    """
-    from reckon._plan_html import section_record_id
-    from reckon.crew.section_obligations import PARTIAL_DELIVERY_COMMENT_PREFIX
-
-    wanted = section_record_id(section)
-    names = {
-        PARTIAL_DELIVERY_COMMENT_PREFIX + run_id,
-        PARTIAL_DELIVERY_COMMENT_PREFIX + re.sub(r"[^A-Za-z0-9._-]+", "-", run_id),
-    }
-    for key, items in (state.get("comments") or {}).items():
-        if section_record_id(key) != wanted:
-            continue
-        for item in items:
-            if not isinstance(item, Mapping):
-                continue
-            if (
-                str(item.get("id") or "") in names
-                and str(item.get("body") or "").strip()
-            ):
-                return True
-    return False
-
-
 def _close_a_landed_section(
     *,
     project: str,
@@ -1830,7 +1799,9 @@ def _close_a_landed_section(
     outstanding = nodes_awaiting_landing(
         project, plan, section, node_id=own_node_id, run_id=run_id
     )
-    if not outstanding and _section_records_a_partial_delivery(state, key, run_id):
+    from reckon.crew.section_obligations import section_carries_partial_delivery
+
+    if not outstanding and section_carries_partial_delivery(state, key, run_id):
         # The coordinator judged this run's delivery partial. Its landing is
         # already recorded; declaring the section done would override that
         # judgement and read the remaining work as finished.

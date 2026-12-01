@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextvars
 import copy
+import re
 from collections import defaultdict
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -27,6 +28,35 @@ DECLARATION_DUTY_KIND = "section-declaration-owed"
 # ordinary plan writer. The run id scopes that judgement to this delivery, so
 # another merged node in the same section still owes its own accounting.
 PARTIAL_DELIVERY_COMMENT_PREFIX = "c-partial-"
+
+
+def section_carries_partial_delivery(
+    state: Mapping[str, Any], section: str, run_id: str
+) -> bool:
+    """Whether the plan records a partial delivery for this run's section.
+
+    A coordinator records one when only part of a section landed. It names the
+    run it judged, so that run's own landing must not declare the section done
+    over the judgement, and the section's declaration duty is not owed for it.
+    The id is derived from the run, which a writer may spell raw or with its
+    punctuation replaced, so both spellings are matched. This is the one
+    partial-delivery predicate: every site that decides on the record calls it
+    rather than scanning the comments itself.
+    """
+    wanted = section_record_id(section)
+    names = {
+        PARTIAL_DELIVERY_COMMENT_PREFIX + run_id,
+        PARTIAL_DELIVERY_COMMENT_PREFIX + re.sub(r"[^A-Za-z0-9._-]+", "-", run_id),
+    }
+    return any(
+        isinstance(comment, Mapping)
+        and str(comment.get("id") or "") in names
+        and str(comment.get("body") or "").strip()
+        for key, comments in (state.get("comments") or {}).items()
+        if section_record_id(key) == wanted
+        for comment in comments
+    )
+
 
 #: A watched directory's stat identity: its inode and modification time, which
 #: move whenever a file is added to, removed from or renamed over in it.
@@ -209,13 +239,7 @@ def merged_section_items_by_session(
         )
         if declaration != "implementable":
             continue
-        partial_id = PARTIAL_DELIVERY_COMMENT_PREFIX + run_id
-        if any(
-            comment.get("id") == partial_id and str(comment.get("body") or "").strip()
-            for key, comments in (state.get("comments") or {}).items()
-            if section_record_id(key) == section
-            for comment in comments
-        ):
+        if section_carries_partial_delivery(state, section, run_id):
             continue
         if revision not in reachable:
             reachable[revision] = _revision_is_ancestor(checkout, revision, "HEAD")
