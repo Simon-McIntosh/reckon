@@ -234,12 +234,8 @@ def _gate_beside_red_suite_arms(
     or a run with no passing log beside its arms is left to the ordinary
     refusal.
     """
-    from reckon import ledger
     from reckon.crew.promotion_checks import _fresh_manifest
-    from reckon.crew.promotion_records import (
-        _manifest_relative_path,
-        _recorded_exit_status,
-    )
+    from reckon.crew.promotion_records import _gate_log_beside_red_suite_arms
 
     command = str(gate_check.get("command") or "").strip()
     if not command:
@@ -247,45 +243,10 @@ def _gate_beside_red_suite_arms(
     manifest = _fresh_manifest(record)
     if manifest is None:
         return None
-    baseline = manifest.get("baseline_suite")
-    after = manifest.get("after_suite")
-    if not isinstance(baseline, Mapping) or not isinstance(after, Mapping):
+    passing = _gate_log_beside_red_suite_arms(record, manifest)
+    if not passing:
         return None
-    # An arm that never reached a count measured nothing, and a pair that never
-    # measured cannot show the head added no failure.
-    if ledger.suite_observation_is_uncounted(
-        baseline
-    ) or ledger.suite_observation_is_uncounted(after):
-        return None
-    if ledger.added_failure_ids(baseline, after):
-        return None
-    manifest_path = str(record.get("manifest_path") or "")
-    arm_logs = {
-        (
-            _manifest_relative_path(arm.get("log_path"), manifest_path=manifest_path)
-        ).resolve()
-        for arm in (baseline, after)
-        if str(arm.get("log_path") or "").strip()
-    }
-    negative = str(manifest.get("negative_control_log") or "").strip()
-    negative_path = (
-        _manifest_relative_path(negative, manifest_path=manifest_path).resolve()
-        if negative
-        else None
-    )
-    for entry in manifest.get("test_logs") or []:
-        if not str(entry).strip():
-            continue
-        resolved = _manifest_relative_path(entry, manifest_path=manifest_path)
-        if resolved.resolve() in arm_logs or resolved.resolve() == negative_path:
-            continue
-        try:
-            text = resolved.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            continue
-        if _recorded_exit_status(text) == 0:
-            return {"command": command, "log_path": str(resolved), "exit_status": 0}
-    return None
+    return {"command": command, "log_path": passing, "exit_status": 0}
 
 
 #: The checkout has no branch checked out, so the branch a remote comparison

@@ -16,7 +16,15 @@ This module drives acceptance and promotion against one temporary repository:
 * a suite pair whose two arms ran one command, the head naming one extra test
   file the base cannot hold, is judged on its failure ids and accepted without
   a waiver.
-* a head arm that adds a failure is refused naming it;
+* a head arm that adds a failure is refused naming it, through acceptance's
+  own fallback rather than through the promotion delta;
+* acceptance and promotion resolve a manifest's gate log through one reader:
+  the same log when the run's own gate is listed first, last, beside a run's
+  negative control, or is the head arm's own log, and the negative control is
+  never a candidate;
+* acceptance and promotion judge a suite pair's command alike: a head arm
+  naming only a test file the base cannot hold is one suite, and a head arm
+  adding a word that names no test file is not;
 * a run with no passing gate log beside its arms is refused as before.
 
 The negative control runs the first case at the base revision, where acceptance
@@ -31,7 +39,12 @@ from pathlib import Path
 import pytest
 
 from reckon import crew, ledger
-from reckon.crew import recovery_review_acceptance, runs
+from reckon.crew import (
+    promotion_checks,
+    promotion_records,
+    recovery_review_acceptance,
+    runs,
+)
 from reckon.crew import review as review_module
 from reckon.crew.node import CrewError
 from reckon.crew.runs import pointer_path
@@ -71,6 +84,9 @@ def _write_manifest(
     baseline: dict[str, object],
     after: dict[str, object],
     gate_log: Path | None,
+    other_logs: list[Path] | None = None,
+    gate_last: bool = False,
+    negative_control_log: Path | None = None,
 ) -> Path:
     manifest = tmp_path / "manifests" / f"{RUN_ID}.md"
     manifest.parent.mkdir(parents=True, exist_ok=True)
@@ -80,10 +96,14 @@ def _write_manifest(
         f"commits: [{head}]",
         "changed_paths: candidate.txt",
         f"tests: {GATE}",
-        "test_logs:",
     ]
-    if gate_log is not None:
-        lines.append(f"  - {gate_log}")
+    if negative_control_log is not None:
+        lines.append(f"negative_control_log: {negative_control_log}")
+    lines.append("test_logs:")
+    logs = ([gate_log] if gate_log is not None else []) + list(other_logs or [])
+    if gate_last:
+        logs = list(other_logs or []) + ([gate_log] if gate_log is not None else [])
+    lines.extend(f"  - {log}" for log in logs)
     lines.append(f"baseline_suite: {json.dumps(baseline)}")
     lines.append(f"after_suite: {json.dumps(after)}")
     manifest.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -189,6 +209,41 @@ def test_red_arms_accept_on_the_runs_own_passing_gate(
     assert accepted_log.endswith("/gate.log"), accepted_log
     assert Path(accepted_log).read_text().rstrip().endswith("EXIT=0")
     assert row["gate_check"]["exit_status"] == 0
+
+
+def test_red_arms_that_add_a_failure_are_not_accepted_on_a_gate_log(
+    repository: Path, tmp_path: Path
+) -> None:
+    """A passing log beside the arms never excuses a failure the head added."""
+    base = _git(repository, "rev-parse", "HEAD")
+    head = _land_run_commit(repository)
+    gate = _gate_log(tmp_path)
+    red = _red_log(tmp_path)
+    manifest = _write_manifest(
+        tmp_path,
+        head=head,
+        baseline=_arm(base, [PREEXISTING], log_path=red),
+        after=_arm(head, [PREEXISTING, ADDED], log_path=red),
+        gate_log=gate,
+    )
+    _pointer(
+        repository, base=base, head=head, manifest=manifest, worktree=str(repository)
+    )
+    _store_review(
+        dict.fromkeys(review_module.REVIEW_DIMENSIONS, 20), base=base, head=head
+    )
+
+    gate_check, _commits = recovery_review_acceptance._recorded_gate_passed(
+        runs.read_pointer(RUN_ID)
+    )
+    assert gate_check is None
+
+    report = recovery_review_acceptance.accept_clean_review(runs.read_pointer(RUN_ID))
+
+    assert report is not None and report["accepted"] is False, report
+    assert "no passing gate to re-run" in report["reason"]
+    assert pointer_path(RUN_ID).is_file()
+    assert ledger.runs(PROJECT, root=repository) == []
 
 
 def _write_pair(repository: Path, tmp_path: Path, *, test_body: str) -> tuple[str, str]:
@@ -305,3 +360,173 @@ def test_a_run_with_no_passing_gate_log_is_refused(
 
     assert report is not None and report["accepted"] is False, report
     assert "no passing gate to re-run" in report["reason"]
+
+
+def _promotion_gate_check(record: dict[str, object]) -> dict[str, object]:
+    """The gate check a promotion fills from the run's manifest, through its reader."""
+    gate_check, _commits = promotion_records._default_gate_evidence_from_manifest(
+        record, verdict="passed", gate_check=None, commits=()
+    )
+    return gate_check
+
+
+def _shape_logs(tmp_path: Path, shape: str) -> tuple[dict[str, object], Path, Path]:
+    """The manifest arguments that place the run's gate log as ``shape`` names.
+
+    Returns the writer's keyword arguments, the run's own gate log and the other
+    log the shape places beside it. The other log failed, so a path that reads it
+    as the gate reports a non-zero status rather than agreeing by accident.
+    """
+    gate = _gate_log(tmp_path)
+    other = tmp_path / "other.log"
+    other.write_text("FAILED tests/test_arm_population.py::test_red\nEXIT=1\n")
+    arguments: dict[str, object] = {"gate_log": gate}
+    if shape == "gate_first":
+        arguments["other_logs"] = [other]
+    elif shape == "gate_last":
+        arguments["other_logs"] = [other]
+        arguments["gate_last"] = True
+    elif shape == "negative_control":
+        arguments["other_logs"] = [other]
+        arguments["negative_control_log"] = other
+    elif shape != "gate_is_head_arm_log":
+        raise AssertionError(f"unknown gate-log shape {shape!r}")
+    return arguments, gate, other
+
+
+@pytest.mark.parametrize(
+    ("shape", "acceptance_expects"),
+    [
+        ("gate_first", "gate"),
+        ("gate_last", "gate"),
+        ("negative_control", "gate"),
+        ("gate_is_head_arm_log", "gate"),
+    ],
+)
+def test_both_paths_resolve_the_manifests_gate_log(
+    repository: Path, tmp_path: Path, shape: str, acceptance_expects: str
+) -> None:
+    """Acceptance and promotion resolve a manifest's gate log through one reader."""
+    base = _git(repository, "rev-parse", "HEAD")
+    head = _land_run_commit(repository)
+    arguments, gate, other = _shape_logs(tmp_path, shape)
+    if shape == "gate_is_head_arm_log":
+        # The run's own gate log is also its head arm's log, so that arm passed
+        # and no fallback is needed: both paths read the arm's own evidence.
+        after = _arm(head, [PREEXISTING], log_path=gate)
+    else:
+        after = _arm(head, [PREEXISTING])
+    manifest = _write_manifest(
+        tmp_path,
+        head=head,
+        baseline=_arm(base, [PREEXISTING]),
+        after=after,
+        **arguments,  # type: ignore[arg-type]
+    )
+    _pointer(
+        repository, base=base, head=head, manifest=manifest, worktree=str(repository)
+    )
+    _store_review(
+        dict.fromkeys(review_module.REVIEW_DIMENSIONS, 20), base=base, head=head
+    )
+    pointer = runs.read_pointer(RUN_ID)
+
+    accepted_gate, _commits = recovery_review_acceptance._recorded_gate_passed(pointer)
+    assert accepted_gate is not None, "acceptance read no gate beside the red arms"
+    assert Path(str(accepted_gate["log_path"])).name == f"{acceptance_expects}.log"
+
+    promoted_gate = _promotion_gate_check(pointer)
+    assert Path(str(promoted_gate.get("log_path"))).name == "gate.log"
+    # One manifest has one gate log whichever path reads it: a run whose gate
+    # log sits behind a failing log still promotes on the log that passed, so
+    # the two paths name the same evidence for one delivery.
+    assert (
+        Path(str(promoted_gate["log_path"])).resolve()
+        == Path(str(accepted_gate["log_path"])).resolve()
+    )
+
+    # Both paths read one candidate list. The negative control is never on it —
+    # a deliberately failing log refuses every sound run it is read as the gate
+    # of — and the run's own gate log always is.
+    candidates = promotion_records._manifest_gate_log_candidates(
+        promotion_checks._fresh_manifest(pointer) or {},
+        manifest_path=str(pointer["manifest_path"]),
+    )
+    if shape == "negative_control":
+        assert other.resolve() not in {path.resolve() for path in candidates}
+    assert gate.resolve() in {path.resolve() for path in candidates}
+
+
+def _pair_pointer(
+    repository: Path,
+    tmp_path: Path,
+    *,
+    head_command: str,
+    test_body: str,
+) -> tuple[dict[str, object], str, dict[str, object], dict[str, object]]:
+    """A delivered run whose arms name different test selections of one suite."""
+    base, head = _write_pair(repository, tmp_path, test_body=test_body)
+    gate = _gate_log(tmp_path)
+    red = _red_log(tmp_path)
+    manifest = _write_manifest(
+        tmp_path,
+        head=head,
+        baseline=_arm(base, [PREEXISTING], log_path=red),
+        after=_arm(head, [PREEXISTING], command=head_command, log_path=red),
+        gate_log=gate,
+    )
+    _pointer(
+        repository, base=base, head=head, manifest=manifest, worktree=str(repository)
+    )
+    pointer = runs.read_pointer(RUN_ID)
+    baseline = {"command": SUITE}
+    after = {"command": head_command}
+    return pointer, head, baseline, after
+
+
+def test_a_pair_differing_only_by_unheld_tests_is_a_match_on_both_paths(
+    repository: Path, tmp_path: Path
+) -> None:
+    """The head names one test file the base cannot hold; both paths match."""
+    pointer, head, baseline, after = _pair_pointer(
+        repository,
+        tmp_path,
+        head_command=f"{SUITE} tests/test_new.py",
+        test_body="def test_new():\n    pass\n",
+    )
+
+    assert promotion_records._pair_differs_only_by_unheld_tests(
+        pointer, baseline, after, head=head
+    )
+    assert promotion_records._pair_commands_match(pointer, baseline, after, head=head)
+    assert (
+        recovery_review_acceptance._gate_beside_red_suite_arms(
+            pointer, {"command": GATE}
+        )
+        is not None
+    )
+
+
+def test_a_pair_differing_by_a_non_test_word_is_no_match_on_both_paths(
+    repository: Path, tmp_path: Path
+) -> None:
+    """The head adds a word naming no test file, so the pair is a different suite."""
+    pointer, head, baseline, after = _pair_pointer(
+        repository,
+        tmp_path,
+        head_command=f"{SUITE} --maxfail=5",
+        test_body="def test_new():\n    pass\n",
+    )
+
+    assert not promotion_records._pair_differs_only_by_unheld_tests(
+        pointer, baseline, after, head=head
+    )
+    assert not promotion_records._pair_commands_match(
+        pointer, baseline, after, head=head
+    )
+    assert (
+        recovery_review_acceptance._gate_beside_red_suite_arms(
+            pointer, {"command": GATE}
+        )
+        is None
+    )
