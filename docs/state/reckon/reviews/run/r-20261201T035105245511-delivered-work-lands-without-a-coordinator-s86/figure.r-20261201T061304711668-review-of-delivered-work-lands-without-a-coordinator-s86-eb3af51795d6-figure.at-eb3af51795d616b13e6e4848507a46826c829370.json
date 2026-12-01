@@ -1,0 +1,54 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T06:14:45Z",
+  "finding_dispositions": {
+    "1": {
+      "kind": "exempted",
+      "reason": "readable at a glance on the default light page and the same repair that clears the blocking theme finding should set this grey in one pass, so landing it separately gains nothing"
+    },
+    "2": {
+      "kind": "exempted",
+      "reason": "the diagram is legible on the default page and would be restructured only in an authoring pass; the blocking theme finding is the defect worth a repair round"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s86/shared-gate-log.svg",
+      "line": null,
+      "severity": "blocking",
+      "summary": "The rendered PNG (1399x720) has a fully transparent background - every edge pixel is (0,0,0,0) - and hard-codes dark ink: the row labels 'promotion' and 'review acceptance' and the log names 'failed.log' and 'gate.log' are #1a1a1a, the column heads 'before'/'after' and the footer are #555555. The docs SPA ships a selectable dark theme ([data-theme=\"dark\"], --bg #0b0c0f, docs/_shared/foundation.css:59-66) and no shared CSS rule gives an <img> a background, so on that theme #1a1a1a measures 1.12:1 and #555555 2.62:1 against the page. A dark-theme reader keeps the red and green verdicts and the grey sub-labels but loses which reader, which log and which column they belong to, which is the figure's whole subject. The repair is an opaque light panel behind the ink, or a second rendering for the dark theme."
+    },
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s86/shared-gate-log.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The explanatory sub-labels ('listed first, exited 1', 'the log that passed') are #929292, which measures 3.11:1 on the default white page at 16-18 px - below the 4.5:1 floor. The one line under each log that says why that log was chosen is therefore the least legible text in the figure. A grey near #6e6e6e clears it (7.0:1 on white, 3.4:1 on the dark page) without competing with the row labels."
+    },
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s86/shared-gate-log.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figure depicts tabular information - for each of two readers, in each of two states, which log is named and what verdict follows - laid out as two labelled rows and two labelled columns of free-standing text. A table of three columns (reader | before | after) would state the same thing with less ink and let a reader compare the before and after cells along one line, which the two verdict call-outs ('one delivery, two verdicts' / 'one delivery, one verdict') are doing in prose because the layout cannot."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261201T061304711668-review-of-delivered-work-lands-without-a-coordinator-s86-eb3af51795d6-figure",
+  "reviewed_base_sha": "3de46e7cf4ef9b8faafdad590a1fac7525e8f942",
+  "reviewed_head_sha": "eb3af51795d616b13e6e4848507a46826c829370",
+  "reviewed_run_id": "r-20261201T035105245511-delivered-work-lands-without-a-coordinator-s86",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Fails. Measured from the rendered pixels against the two backgrounds the docs page can carry: subtitle grey #929292 is 3.11:1 on the default white page, below the 4.5:1 floor for 16-18 px regular text (finding 2); and on the dark theme (#0b0c0f) the #1a1a1a row labels and log names are 1.12:1 while the #555555 column heads and footer are 2.62:1 (finding 1). On white the ink measures 17.4:1 (#1a1a1a) and 7.46:1 (#555555), which is fine.",
+    "data_ink": "Passes: every mark is text; no fills, gradients or shading. Red and green carry the two verdicts but both are also spelled out as words, so no meaning rests on colour alone.",
+    "decoration": "Passes: no gradient, background fill, border, shadow or styled theme. The canvas is fully transparent (alpha 0 at every edge pixel), which adds no decoration - though that transparency is what lets the dark ink disappear on a dark page (finding 1).",
+    "label_collision": "Passes: measured text bounding boxes all lie inside the 1399x720 canvas with margin (x from 71 to 1328, y from 61 to 643); no two text boxes overlap and none sits over another mark or the canvas edge.",
+    "legibility": "Passes on the default light page: 16-26 px text in two clear rows (promotion, review acceptance) under two clear column heads (before, after), each cell stating a log name and a verdict. Fails on the SPA's dark theme, where the two row labels and both log names render at 1.12:1 and disappear, leaving 'refused' and 'accepted' with nothing saying which reader or which log (blocking finding 1).",
+    "table_form": "Fails: the picture is a 2x2 matrix - two readers (promotion, review acceptance) against two states (before, after), one log name and one verdict per cell - drawn as free-standing labels rather than as a table (finding 3, non-blocking)."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T06:26:56.705647+00:00",
+  "total": null
+}
