@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1372">
+<meta name="plan-version" content="1373">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4440,6 +4440,9 @@
 </div>
 <div class="r-comment" data-section="s81" data-id="c-run-r-20261201T034024347715-review-of-queued-work-needs-no-workaround-s81-75a523f5ef00" data-who="reckon-build" data-when="2026-12-01T04:06:25.979Z">
     <div class="r-comment-body"><p>review-of-queued-work-needs-no-workaround-s81 scored goal_fidelity 20, evidence 19, scope_discipline 20, durability 19, fit 16, reuse 20 against c97c5260a069..75a523f5ef with one non-blocking finding (stale docstring at reckon/crew/review.py:2947); added_failure_count 0</p></div>
+</div>
+<div class="r-comment" data-section="s81" data-id="c-run-r-20261201T030832363844-queued-work-needs-no-workaround-s81" data-who="reckon-build" data-when="2026-12-01T03:39:46.114Z">
+    <div class="r-comment-body"><p>Fixed the gate-log run cutter (reckon/crew/review.py:last_run_text): adjacent EXIT=&lt;n&gt; records with only whitespace between now form one closing tail, so a log carrying &quot;61 passed&quot; plus the gate script&#x27;s and the srun wrapper&#x27;s EXIT=0 lines is accepted (pytest_summary_failure_total 0, was None); a log with no summary is still refused and a multi-process capture still sums per process (9 failures across two processes).</p></div>
 </div>
 </section>
 </main>
