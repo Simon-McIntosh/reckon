@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="341">
+<meta name="plan-version" content="343">
 <meta name="plan-modified" content="2026-12-01">
 </head>
 <body>
@@ -630,10 +630,10 @@
 
     <h2 id="s86">§86 — Acceptance reads its gate through promotion&#x27;s own readers, and its added-failure guard is tested</h2>
 <section data-reckon="section" data-id="s86" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-<p>§84 landed at <code>0621620f8e</code> with a review scoring reuse 5, below the floor, and two non-blocking findings: the acceptance fallback's added-failure guard is exercised by no test, and its gate-log choice and its command partition re-implement readers that promotion already owns (<code>_default_gate_log_from_manifest</code> and the partition inside <code>_canonical_suite_command</code>). The repair round that review started was committed on §84's run as <code>9746086070</code> and <code>c6e5ee3084</code> after the ledger row was written, so it was not landed and has not been reviewed.</p>
-<p><strong>Deliverable.</strong> Review acceptance chooses a delivery's gate log and partitions its suite command through the same readers promotion uses, so the two can never choose differently, and the added-failure guard on the acceptance fallback is covered by a test that fails when the guard is removed. Behaviour is otherwise unchanged.</p>
-<p><strong>Done when.</strong> <code>tests/test_a_clean_delivery_is_accepted_on_a_red_main.py</code> passes with a case in which a delivery whose own gate passed but whose head arm adds a failure is refused by review acceptance, naming the failure; acceptance and promotion resolve the same gate log for the same manifest in a case that asserts both; and no second implementation of the gate-log choice or the command partition remains. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. The node's base and head gate logs sit under its run directory, and each carries its revision, its literal command and a closing <code>EXIT=</code> line.</p>
-<p><strong>Negative control.</strong> With the added-failure guard on the acceptance fallback removed, the refusal case fails: the delivery is accepted.</p>
+<p>§84 landed at <code>0621620f8e</code> with a review scoring reuse 5, below the floor, and two non-blocking findings: the acceptance fallback's added-failure guard is exercised by no test, and acceptance chooses the gate log and splits the suite command with its own logic rather than promotion's. The repair round that review started was committed on §84's run as <code>9746086070</code> and <code>c6e5ee3084</code> after the ledger row was written, so it was not landed and has not been reviewed.</p>
+<p><strong>Deliverable.</strong> Review acceptance and promotion choose the same gate log for any manifest and judge any suite pair's command match the same way, so the two can never disagree about one delivery, and the added-failure guard on the acceptance fallback is covered by a test that fails when the guard is removed. Behaviour is otherwise unchanged.</p>
+<p><strong>Done when.</strong> <code>tests/test_a_clean_delivery_is_accepted_on_a_red_main.py</code> passes, covering: a delivery whose own gate passed but whose head arm adds a failure is refused by review acceptance, naming the failure; for manifests that list their gate log first, last and beside a negative-control log, acceptance and promotion resolve the same gate log; and for a pair whose head arm adds only a test file the base cannot hold, and for one whose head arm adds a non-test word to the command, acceptance and promotion return the same match verdict. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. The node's base and head gate logs sit under its run directory, and each carries its revision, its literal command and a closing <code>EXIT=</code> line.</p>
+<p><strong>Negative control.</strong> With the added-failure guard on the acceptance fallback removed, the refusal case fails: the delivery is accepted. With acceptance's command match made to ignore non-test words, the non-test-word case fails: acceptance and promotion disagree.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
@@ -679,10 +679,16 @@
     <pre class="r-fu-prompt">/reckon-build delivered-work-lands-without-a-coordinator §73</pre>
     <p class="r-fu-outcome"><p>Section 81 landed on 30 November. The open work is now carried by the followup that names sections 73, 84 and 85.</p></p>
     </article>
-<article class="r-fu" data-id="f-dwl-s85" data-status="open" data-written-by="reckon-edit" data-written-at="2026-11-30" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-dwl-s85" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-11-30" data-recommends-skill="" data-resolved-at="2026-12-01T00:47:42+00:00" data-resolved-by="reckon-build">
     <h4 class="r-fu-title">Land sections 73, 84 and 85, then measure the live fleet&#x27;s day</h4>
     <div class="r-fu-body"><p>Open: section 73 (a full disk on one node does not hold the delivery; building), section 84 (a delivery that adds no failure is accepted while main carries failures; building) and section 85 (a landing group whose member moves is rebuilt, not refused forever; awaiting its read-back review). Section 10, the 24-hour live-fleet measurement, waits on all of them.</p></div>
     <pre class="r-fu-prompt">/reckon-build delivered-work-lands-without-a-coordinator §85</pre>
+    <p class="r-fu-outcome"><p>Sections 73 and 84 landed on 1 December. The open work is now carried by the followup that names sections 85 and 86.</p></p>
+    </article>
+<article class="r-fu" data-id="f-dwl-s86" data-status="open" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Land sections 85 and 86, then measure the live fleet&#x27;s day</h4>
+    <div class="r-fu-body"><p>Open: section 85 (a landing group whose member moves is rebuilt, not refused forever) and section 86 (acceptance and promotion choose the same gate log and judge a pair alike, and the acceptance fallback's added-failure guard is tested). Section 10, the 24-hour live-fleet measurement, waits on both.</p></div>
+    <pre class="r-fu-prompt">/reckon-build delivered-work-lands-without-a-coordinator §86</pre>
     </article>
 </section>
 
