@@ -2287,9 +2287,7 @@ def _review_record_grant_root(
     return parent
 
 
-def _review_record_grant_seals(
-    granted: Path, record_directory: Path
-) -> list[Path]:
+def _review_record_grant_seals(granted: Path, record_directory: Path) -> list[Path]:
     """The entries of a review's run directory that the grant must leave sealed.
 
     The grant is the reviewed run's own directory, whose manifest, streams and

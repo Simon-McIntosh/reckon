@@ -29,9 +29,8 @@ from pathlib import Path
 import pytest
 
 from reckon import _worker_fence
-from reckon.crew import dispatch_admission, recovery_review_subject
+from reckon.crew import dispatch_admission, recovery_review_subject, runs
 from reckon.crew import review as review_module
-from reckon.crew import runs
 
 PROJECT = "reckon"
 REVIEWED_ID = "r-20261201T030000000000-reviewed-run"
@@ -88,6 +87,7 @@ class Store:
         self.base = root
         self.home = root / "home"
         self.home.mkdir(parents=True, exist_ok=True)
+
     def point_the_stores(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("RECKON_HOME", str(self.base))
         # The run directories resolve through the configured crew home, so they
@@ -151,6 +151,7 @@ class Store:
         stub.write_text(_STUB)
         stub.chmod(0o755)
         return stub
+
 
 def _wait_for(path: Path, *, timeout: float = 15.0) -> None:
     deadline = time.monotonic() + timeout
