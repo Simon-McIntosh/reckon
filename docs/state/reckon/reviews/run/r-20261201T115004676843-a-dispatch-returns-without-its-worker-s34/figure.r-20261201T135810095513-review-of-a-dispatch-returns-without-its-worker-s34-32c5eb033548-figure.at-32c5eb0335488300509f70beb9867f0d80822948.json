@@ -1,0 +1,34 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T13:58:30Z",
+  "findings": [
+    {
+      "file": "docs/figures/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34/draw_claim_age_decision.py",
+      "line": 71,
+      "severity": "non-blocking",
+      "summary": "The white 'kept' labels (drawn at line 71 on row one and line 118 on row two) sit on the #929292 grey bar and measure 3.11:1 against it, below the 4.5:1 required for their rendered ~22 px normal-weight text and only just above the 3:1 large-text floor. Both labels are readable as rendered, so the defect does not hold the node; darkening the grey or drawing the label in ink would clear 4.5:1."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261201T135810095513-review-of-a-dispatch-returns-without-its-worker-s34-32c5eb033548-figure",
+  "review_type": "figure",
+  "reviewed_base_sha": "13a317c497ff7a9600cb95aa9d8f801e6b3426fa",
+  "reviewed_head_sha": "32c5eb0335488300509f70beb9867f0d80822948",
+  "reviewed_run_id": "r-20261201T115004676843-a-dispatch-returns-without-its-worker-s34",
+  "reviewer_notes": "Judged only from the rendered PNG image-0.png, 1399x720; no SVG was read. Marker check with a positive control: the 20-minute marker (ink #333 on grey) yields 187 ink pixels, and the 61-minute marker (now a white fill with an ink edge, per the markerfacecolor/markeredgecolor change) yields 59 ink plus 104 white pixels, so the marker-detection instrument is discriminated before the earlier blue-on-blue invisibility is declared fixed. Label separation: the 61-minute marker's white fill spans columns 1261-1272 and the white 'released' text spans columns 1293-1361 inside the blue bar (bar 1255-1371), a 21 px gap, so the marker and its label no longer collide. Clipping margins: overall non-white ink lies within left 181, right 1384, top 35, bottom 671 of the 1399x720 canvas, so nothing is clipped. Caption states the decision regions and the two driven cases explicitly and does not merely repeat the title.",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Marginal. The white 'kept' labels on the #929292 grey measure 3.11:1, below 4.5:1 for their rendered size but readable; every other label clears its background (white on the #2f6db3 blue, and #333 ink on white). Recorded as a non-blocking finding.",
+    "data_ink": "Pass. Flat filled bars and short in-bar text carry the data; there are no extraneous marks and ink is proportional to the data shown.",
+    "decoration": "Pass. White background, no gradient, no background fill, no frame; the dashed vertical rules at 15 and 60 are data thresholds (stranded bound and ceiling), not decoration.",
+    "label_collision": "Pass. No label is clipped (all margins clear the canvas), none overlaps another label, and the 'released' label now clears the 61-minute marker by 21 px, so the earlier label-over-point defect is gone.",
+    "legibility": "Pass. Two horizontal age rows with in-bar kept/released labels and the two threshold rules read at a glance, and both driven cases are now visibly marked: the 20-minute dot sits on the grey kept bar and the 61-minute white-edged dot sits on the blue released bar.",
+    "table_form": "Pass. The information is a decision region over a continuous age axis whose horizontal position carries the meaning, so it is not naturally a table."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T14:07:45.072456+00:00",
+  "total": null
+}
