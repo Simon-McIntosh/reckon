@@ -1,0 +1,60 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T03:06:09Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-report-is-kept-only-when-persisted.html:156",
+      "id": "done_when-1",
+      "reason": "the closure condition is a snapshot of a moving quantity, the fuse the plan's own convention forbids, so the gate can fail on unrelated fleet activity or pass while hiding a removal; it should be replaced by a check of the dry run's own output (no removal printed, or every item the dry run named as expire-cited still existing).",
+      "text": "s12 closes on \"the store's item count and total size afterwards equal those before the run\", but the store is written continuously by the fleet (the reports root was modified 2026-11-30 13:27 and every project directory grows during a run), so any item count and size taken before the dry run and again afterwards will differ whenever another run writes in between, and equal counts would not show that the dry run deleted nothing if a concurrent write happened to balance a removal",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-report-is-kept-only-when-persisted.html:155",
+      "id": "reasoning-1",
+      "reason": "a node following the section as written produces a record that reports an empty imas-efit backlog as compliant, hiding the loss of the moved tree; the section should state how a moved item whose target is missing is reported, so the record distinguishes \"expires\" from \"already gone\".",
+      "text": "the section instructs the coordinator to declare each moved project's staging root and then measures the real store \"per project, the count and bytes it would expire\", but imas-efit's staging target /work/projects/imas_gpu/crew-reports/imas-efit does not exist (`ls` reports No such file or directory; the parent holds only nova) while all 15 of imas-efit's home report entries are symlinks into it that dangle (`test -e` fails on 15 of 15, nova's resolve and total 33 G), so the record would carry zero bytes for the project \u00a71 puts at 294.8 GB and the record's \"none of the moved folders as outside the permitted roots\" case would pass on dangling links",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "20b935011557e0434b6842d3b27cfe06f3fb360c",
+  "plan_fingerprint": "b33b6ef58dbd9f693396917bc6c53a196f386c63bfacfff18ae8e888acbe7a58",
+  "plan_slug": "a-report-is-kept-only-when-persisted",
+  "plan_version": 47,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261201T025748767841-plan-review-of-a-report-is-kept-only-when-persisted",
+  "reviewed_blob_sha": "84ee12bb24560ecb4df0f1947d7be1d28edfccf4",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the review citation r-20261124T065958793160 resolves to its report (which does raise the missing record), the record path it says is absent is absent (the fragments folder holds six other files and not that one), and the fleet-node clause it corrects is present in \u00a74 at plan.html:124.",
+    "done_when": "a finding \u2014 s12's done-when closes on \"the store's item count and total size afterwards equal those before the run\", an ambient measurement of a store every fleet run writes to (plan.html:156).",
+    "evidence_paths": "pass \u2014 the record lands at docs/evidence/fragments/a-report-is-kept-only-when-persisted/an-unpersisted-report-expires.html and the job log under the run directory, both durable paths a later reader can open; all_debug is a real partition (`sinfo` lists it at a 1:00:00 limit, so the 30-minute bound fits).",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or version tags; the section discusses endpoints and the record's content.",
+    "reasoning": "a finding \u2014 the endpoint the record measures is not reachable for one of the two projects the section is about: imas-efit's staging target /work/projects/imas_gpu/crew-reports/imas-efit does not exist, and all 15 of imas-efit's home report entries are dangling symlinks into it, while nova's target resolves.",
+    "single_goal": "pass \u2014 the section's one endpoint is the \u00a74 record; the staging-root declarations are a coordinator-owned precondition it names, and the gate measures the record.",
+    "wiring": "pass \u2014 s12 declares plan-section-depends-on [s2, s4, s6], which are exactly the classifier (s4), the persist records (s2) and the moved folders (s6) its deliverable consumes, and no undeclared upstream is used."
+  },
+  "section_digests": {
+    "_document": "a219d1c99f856f2ba43eb0a82b4a08f38f3486408e704645514a5b494b27d7ce",
+    "s1": "ee47fe5018715e3fb4b9e9312fa9f5edd9cb7704d33128b5fb7faff903354379",
+    "s10": "953d845dafa553e1f724807b4badf9e918feff8bd24b01f1be6fa99144f586e2",
+    "s11": "a48e55f0ae007044196b2f075f2c1ad39a41a9ad86520a90ab9b265cbf229bcf",
+    "s12": "a43905e0fc135d1aa62750d9b23154a1defabd5380fc6155a8eaf94152ec331e",
+    "s2": "9396d7300c138b3407fc2803876606122442333cef7e2724797bf8da6d1fe47c",
+    "s3": "c87823744a63909821eae7b0be527c1d07f3add90ec9aaaec1ed327978197387",
+    "s4": "0135c54654765e34c225b2005ed6c7260ffcd2724f3222ebf808142a3e452e49",
+    "s5": "ea0c5f9bc3e471e0925d285043420f83f16fd469b2f4c95e1f12610224366cef",
+    "s6": "6c471b14972a42e0101dac6f6557f756abdebee752fe914375756de57c03b742",
+    "s7": "038663d5d93759e7305e472f2bc3eba15c8afb4b27c9b27b5f1c48201758c8ff",
+    "s8": "2f83ef1d6d95623619a92a03b54e49558ccb9be404f7eefa8206c9180fdade49",
+    "s9": "f48cb23f1968981b30bcc5b2250e01a93b777cd3fdef279dd04dc3a8623710d4"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T03:20:14.370888+00:00",
+  "total": null
+}
