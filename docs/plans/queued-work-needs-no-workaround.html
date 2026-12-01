@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1389">
+<meta name="plan-version" content="1390">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4478,6 +4478,12 @@
 <div class="r-comment" data-section="s84" data-id="c-run-r-20261201T022904489634-queued-work-needs-no-workaround-s84" data-who="reckon-build" data-when="2026-12-01T02:59:10.238Z">
     <div class="r-comment-body"><p>A gate or landing job's EXIT trap now calls a clear_scratch function instead of `rm -rvf`: over a 1,000-entry scratch tree the job log gains one line ("scratch cleanup: removed 1000 paths") where the base printed 1,000, and a path that cannot be removed is still named (tests/test_a_job_cleanup_prints_a_count.py, 3 passed).</p></div>
 </div>
+<div class="r-comment" data-section="s89" data-id="c-run-r-20261201T061718474683-review-of-queued-work-needs-no-workaround-s89-488baab6f5c2" data-who="reckon-build" data-when="2026-12-01T06:25:16.122Z">
+    <div class="r-comment-body"><p>none</p></div>
+</div>
+<div class="r-comment" data-section="s89" data-id="c-run-r-20261201T054706841458-queued-work-needs-no-workaround-s89" data-who="reckon-build" data-when="2026-12-01T06:17:12.060Z">
+    <div class="r-comment-body"><p>A review record declared against its subject run's live directory is now resolved through that run's archived home before the delivery reader opens it, so a review finishing after its subject was promoted and archived promotes itself, files its record into the committed store and leaves no pointer; the scoped gate at 417db0124 records 59 passed, the after arm 59 passed in 43.46s and the base arm 58 passed in 42.35s.</p></div>
+</div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261115T013916575004-review-of-qwnw-a-reservation-or-lock-holds-only-while-its-holde-c225824d918d" data-who="reckon-build" data-when="2026-11-15T02:48:33.595Z">
     <div class="r-comment-body"><p>review of r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde at head c225824d918dddc8abdc9c8929f35fc978a3258e against base e393d4098a36e6e67be0bb1ead9285fe34cf63d9 — six dimensions scored, 7 findings (1 blocking), added_failure_count 0</p></div>
 </div>
@@ -4490,11 +4496,8 @@
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde" data-who="reckon-build" data-when="2026-11-15T06:53:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-reservation-or-lock-holds-only-while-its-holde.html</p></div>
 </div>
-<div class="r-comment" data-section="s89" data-id="c-run-r-20261201T061718474683-review-of-queued-work-needs-no-workaround-s89-488baab6f5c2" data-who="reckon-build" data-when="2026-12-01T06:25:16.122Z">
-    <div class="r-comment-body"><p>none</p></div>
-</div>
-<div class="r-comment" data-section="s89" data-id="c-run-r-20261201T054706841458-queued-work-needs-no-workaround-s89" data-who="reckon-build" data-when="2026-12-01T06:17:12.060Z">
-    <div class="r-comment-body"><p>A review record declared against its subject run's live directory is now resolved through that run's archived home before the delivery reader opens it, so a review finishing after its subject was promoted and archived promotes itself, files its record into the committed store and leaves no pointer; the scoped gate at 417db0124 records 59 passed, the after arm 59 passed in 43.46s and the base arm 58 passed in 42.35s.</p></div>
+<div class="r-comment" data-section="s88" data-id="c-run-r-20261201T062533051624-review-of-queued-work-needs-no-workaround-s88-afbfb6f3b4ea" data-who="reckon-build" data-when="2026-12-01T06:41:45.133Z">
+    <div class="r-comment-body"><p>Independent review of r-20261201T054701286308-queued-work-needs-no-workaround-s88 at eb94f79ad2db40cc370482cbc3162a80c95b7e1b..afbfb6f3b4ea3352a9bfeb9c88242ba520d148df is stored parsed: scores goal_fidelity 18, evidence 18, scope_discipline 19, durability 18, fit 18, reuse 17 (total 108), added_failure_count 0, no blocking finding, and three non-blocking findings (the unreadable-head branch at recovery_review_dispatch.py:4187 has no test; station_hold_reason at resume.py:135 disagrees with the new guard on an unreadable head; the declared evidence fragment s88.html was not written). The record is stored at both declared paths under review-records/ and never in the worktree.</p></div>
 </div>
 </section>
 </main>
