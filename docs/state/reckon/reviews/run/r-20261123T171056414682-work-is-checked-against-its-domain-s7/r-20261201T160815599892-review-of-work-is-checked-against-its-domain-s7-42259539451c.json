@@ -1,0 +1,43 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T16:09:12Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/work-is-checked-against-its-domain/work-is-checked-against-its-domain-s7.html",
+      "line": 309,
+      "severity": "non-blocking",
+      "text": "non-blocking: the added guard reads only the two pinned historical revisions (PARENT da4b78563a and REPAIRED 816661a614) through `git show`, never the working tree or HEAD, so it passes unchanged when the overstatement is reintroduced at any later revision \u2014 it reproduces the historical contrast but cannot red: the record's durability at promotion is unchanged, which the guard-limit paragraph at line 313 itself states."
+    },
+    {
+      "file": "docs/evidence/fragments/work-is-checked-against-its-domain/work-is-checked-against-its-domain-s7.html",
+      "line": 288,
+      "severity": "non-blocking",
+      "text": "non-blocking: the gate paragraph moved its head arm to 816661a614 at line 284 but the range that establishes the two arms read no differing path still says `bf5ff985..da4b78563a`; the claim holds (both ranges contain only this fragment, verified with git diff --stat) but the cited end revision no longer matches the stated head, so a reader verifying the conclusion is pointed at the wrong revision."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T171056414682-work-is-checked-against-its-domain-s7/manifest.md",
+      "line": 10,
+      "severity": "non-blocking",
+      "text": "non-blocking: the `tests:` line is a prose description ('none \u2014 evidence-only node...') rather than the literal gate command, and both baseline_suite and after_suite omit the `failure_count` field the manifest contract requires; the literal command survives in the JSON `command` fields and the log headers, so nothing is unrecoverable, but the gate receipt reads a description where a re-runnable command is expected."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261201T160815599892-review-of-work-is-checked-against-its-domain-s7-42259539451c",
+  "reviewed_base_sha": "816661a61479f9f5f1de046a47d1e9717e57f527",
+  "reviewed_head_sha": "42259539451cefdcf0be59a50c4b03199ed38bc4",
+  "reviewed_run_id": "r-20261123T171056414682-work-is-checked-against-its-domain-s7",
+  "scores": {
+    "durability": 7,
+    "evidence": 15,
+    "fit": 17,
+    "goal_fidelity": 17,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T16:17:44.685844+00:00",
+  "total": 96
+}
