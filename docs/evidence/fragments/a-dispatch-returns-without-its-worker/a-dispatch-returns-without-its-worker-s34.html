@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="artifact-kind" content="evidence">
+  <meta name="plan-evidence-for" content="reckon:a-dispatch-returns-without-its-worker">
+  <title>A long-lived claim holder releases its launch past the ceiling | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<main class="plan-doc">
+<section id="a-dispatch-returns-without-its-worker-s34-ceiling">
+  <h2>A long-lived claim holder releases its launch past the ceiling</h2>
+  <p><strong>Why.</strong> A door process such as the project watcher publishes a launch
+  claim and then outlives every launch it starts. A launch it took and never spawned left
+  the claim standing at <code>claim-published</code> for hours: no worker record, no
+  stream, no advance of the step, and a holder still alive. The stranded-launch bound
+  releases a launch only when its holder is dead, reused or foreign, so the door's
+  liveness kept a launch that was not happening in flight until a coordinator discarded
+  it by hand.</p>
+
+  <p><strong>What changed.</strong> A launch with no spawn evidence whose claim is still
+  at a pre-worker step, and whose step has not advanced for the ceiling of one hour, is
+  now an unreached launch whatever its holder. Inside the ceiling the rule is unchanged:
+  past <code>STRANDED_LAUNCH_BOUND_SECONDS</code> a dead, reused or foreign holder releases
+  it, and a live local holder that predates the claim keeps it. The ceiling reads the
+  claim's own <code>step_at</code>, so the advance the launch makes on reaching its
+  worker is what stops the clock.</p>
+
+  <figure>
+    <img src="/reckon/figures/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34/claim-age-decision.svg"
+         alt="Claim step age against release rule for a live local holder and for no live holder">
+    <figcaption>Decision regions by claim step age. A live local holder that predates
+    the claim keeps a launch up to the one-hour ceiling; a launch with no such holder is
+    released past the fifteen-minute stranded bound. The two cases the node's test drives
+    are marked: 20 minutes kept, 61 minutes released.</figcaption>
+  </figure>
+
+  <p><strong>Measure.</strong> The node's test runs on a temporary crew home with the
+  holder a live process that predates the claim. At 61 minutes the claim reads as an
+  unreached launch, admission releases the pointer and run directory, and the recorded
+  refusal names the launch span at <code>claim-published</code>. At 20 minutes the pointer
+  stays. The negative control runs the same test against the base revision, where the
+  61-minute case reads as starting and keeps its pointer.</p>
+</section>
+</main>
+</body>
+</html>
