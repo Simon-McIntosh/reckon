@@ -1,0 +1,48 @@
+<section id="queued-work-needs-no-workaround-s68">
+  <h2>§68 — a completion request never lands a head older than the run's own</h2>
+
+  <p><strong>What the section asked for.</strong> A promotion resolves the
+  revision it asserts from the commits the request names, preferring them over
+  the worktree's <code>HEAD</code> because a cited commit is the diff the
+  promotion already measured. That preference is right while the request names
+  the head, and wrong once the run's worktree has advanced: the request still
+  carries the old commit, so the promotion and its landing promote and carry a
+  revision the run has since moved past. The section asked that a completion
+  request land and promote only the run's head as it stands when the request is
+  driven, refusing a request whose named commits do not include it and naming
+  both revisions, without declaring the run's section done.</p>
+
+  <p><strong>What landed.</strong>
+  <code>reckon/crew/promotion_requests.py</code> gains
+  <code>_refuse_a_head_the_request_does_not_name()</code>, called at the top of
+  <code>_execute()</code> before any promotion work. For a settleable request
+  (<code>complete</code> or <code>command</code>) that names at least one
+  commit, it reads the run's own worktree <code>HEAD</code>, canonicalises each
+  named commit through the same citation reader the promotion uses, and refuses
+  with a <code>CrewError</code> naming both the commits the request named and
+  the head when the head is not among them. The drain records that as
+  <code>promotion-refused</code> through its ordinary refusal path, so no ledger
+  row is written and no landing pass follows. A request naming no commit
+  presents nothing to compare and is left to the promotion's own guards; a run
+  whose worktree has gone names no head, so the check steps aside.</p>
+
+  <p><strong>Evidence.</strong> The new case
+  <code>tests/test_a_completion_request_lands_only_the_current_head.py</code>
+  files a landing request naming the run's head, adds a second commit to the
+  run's worktree, and drives the request through the promotion service. The
+  request is refused naming both shas, the run's pointer survives (so the run
+  was not promoted), the primary branch carries neither commit, and the
+  section's declaration is unchanged at <code>implementable</code>. A second
+  case files a request naming the reviewed head with no later commit and
+  confirms it promotes, merges and pushes that head to the primary branch.</p>
+
+  <p><strong>Negative control.</strong> At the base revision the head comparison
+  is absent: the same stale request promotes the run, removes its pointer, and
+  closes the section declaration to <code>done</code>, so the new case fails on
+  the assertion that the pointer survives. The pre-existing land step still
+  refuses the merge of a head behind its worktree, so in this fixture the base
+  arm's damage is the promotion and the plan closure rather than a pushed
+  commit. The declared suite (the new test and the two repository-wide
+  inventory cases) passes at both revisions: 2 passed at the base arm (the
+  new test absent) and 3 passed at the head, no failure in either.</p>
+</section>
