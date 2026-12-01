@@ -312,7 +312,12 @@ def readable_queued_at(record: Mapping[str, Any], *, now: datetime) -> str:
     return now.astimezone(UTC).isoformat()
 
 
-def exclude_waiting_from_age(record: dict[str, Any], *, released_at: datetime) -> None:
+def exclude_waiting_from_age(
+    record: dict[str, Any],
+    *,
+    released_at: datetime,
+    since: datetime | None = None,
+) -> None:
     """Move a released request's arrival stamp past the span it spent waiting.
 
     Ageing reads ``queued_at`` and is meant to count only the time a request
@@ -326,10 +331,17 @@ def exclude_waiting_from_age(record: dict[str, Any], *, released_at: datetime) -
     existed; the span it held is added to ``queued_at``, so the span the order
     ranks by is time the request could actually launch.
 
+    ``since`` names the span's start when the caller records it elsewhere — a
+    plan-review hold records its start on the hold rather than on the pointer —
+    so every release path excludes a span the same way instead of repeating the
+    arithmetic.
+
     A record missing either stamp is left as it stands: without a start there is
     no span to exclude, and the arrival it already carries is the best reading.
     """
-    waited_since = parse_utc(record.get("waiting_since") or record.get("waits_at"))
+    waited_since = since or parse_utc(
+        record.get("waiting_since") or record.get("waits_at")
+    )
     queued_at = parse_utc(record.get("queued_at"))
     if waited_since is None or queued_at is None:
         return

@@ -10,6 +10,11 @@ excluded. The plan-review hold already moves ``queued_at`` forward by the span
 it held; this covers the upstream and readiness waits the same way, so a request
 released from hours of waiting is ordered behind prioritised work until it has
 itself been launchable for the starvation bound.
+
+Waiting for a free lane slot is not such a hold: a request kept in the queue by
+a full lane is launchable work and still ages. A move between the two waiting
+phases is one continuous hold, so it keeps the start it recorded rather than
+counting only the tail of the wait as launchable.
 """
 
 from __future__ import annotations
@@ -279,6 +284,43 @@ def test_a_request_released_after_a_long_readiness_wait_is_not_ageing(
     order = _order(datetime.now(UTC))
     assert order.index("r-n3") < order.index("r-n2"), (
         "45 minutes held on a readiness gate are not launchable time"
+    )
+
+
+def test_a_request_waiting_only_for_a_lane_slot_is_ageing(plan_repo: Path) -> None:
+    stored = _queue(plan_repo, [("n1", "s1"), ("n3", "s3")])
+    assert stored["r-n1"]["phase"] == queue_admission.QUEUED_PHASE
+    _backdate("r-n1", LAUNCHABLE_THEN)
+    _prioritise("r-n3")
+
+    order = _order(datetime.now(UTC))
+    assert order.index("r-n1") < order.index("r-n3"), (
+        "waiting for a free lane slot is launchable time, so 31 minutes of it "
+        "still reach the starvation bound"
+    )
+
+
+def test_a_move_between_waiting_phases_keeps_the_wait_start(plan_repo: Path) -> None:
+    stored = _queue(plan_repo, [("n2", "s2"), ("n3", "s3")])
+    assert stored["r-n2"]["phase"] == queue_admission.AWAITING_UPSTREAM_PHASE
+    _backdate("r-n2", WAIT_FOR_UPSTREAM)
+    started = runs.read_pointer("r-n2")["waiting_since"]
+
+    assert queue_admission._move_pointer("r-n2", queue_admission.BLOCKED_UPSTREAM_PHASE)
+    moved = runs.read_pointer("r-n2")
+    assert moved["phase"] == queue_admission.BLOCKED_UPSTREAM_PHASE
+    assert str(moved.get("waiting_since")) == str(started), (
+        "a move between waiting phases is one continuous hold, so it keeps the "
+        "start it already recorded"
+    )
+
+    _prioritise("r-n3")
+    _release(plan_repo)
+    assert runs.read_pointer("r-n2")["phase"] == queue_admission.QUEUED_PHASE
+
+    order = _order(datetime.now(UTC))
+    assert order.index("r-n3") < order.index("r-n2"), (
+        "the wait spans both phases, and the whole 45 minutes is excluded"
     )
 
 
