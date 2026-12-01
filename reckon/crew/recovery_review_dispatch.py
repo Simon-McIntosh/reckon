@@ -4156,9 +4156,12 @@ def _coordinator_hold_refusal(
     before the run lands. A review composed while the hold is unreleased reads
     the head that is about to be corrected, so each correction costs two
     reviews — one of the head being corrected and one of the corrected head.
-    The reflex therefore composes nothing while the hold stands, and composes
-    again for the run's current head once the hold is released. A plan review
-    and a review of a review are not run deliveries and are left alone.
+    The reflex therefore composes nothing while the hold covers the run's
+    delivered head, and composes again for that head once the hold no longer
+    does — released, or left behind by a resume whose attempt has since
+    delivered a new head. A hold is composed against one revision only when it
+    names one; a hand-taken hold names none and covers every delivery. A plan
+    review and a review of a review are not run deliveries and are left alone.
     """
     if record.get("subject") == "plan" or _is_review_run(record):
         return None
@@ -4167,9 +4170,24 @@ def _coordinator_hold_refusal(
     hold = resume_module.delivery_hold(record)
     if hold is None:
         return None
+    # A hold taken by a resume names the revision that resume delivered, and
+    # that is the only delivery a resume's hold defers. Once the resumed
+    # attempt delivers a new head, the hold covers nothing this run still
+    # carries — the lander already reads it that way through
+    # ``resume.covers_delivery`` — so refusing to review the new head on the
+    # strength of the old hold leaves the run owed a review no pass will
+    # compose, for as long as the hold is on the record. A hold taken by hand
+    # names no head and covers every delivery until it is released, so its
+    # refusal stands. A head that cannot be read keeps the refusal: a reader
+    # that cannot show the hold has stopped covering the delivery withholds.
     run_id = str(record.get("run_id") or "")
     if not run_id:
         return None
+    named_head = str(hold.get("head") or "").strip()
+    if named_head:
+        head = _run_head_for_review(record)
+        if head and not resume_module.covers_delivery(hold, head):
+            return None
     by = str(hold.get("by") or resume_module.DEFAULT_HOLDER)
     taken_for = str(hold.get("reason") or "").strip()
     reason = (
