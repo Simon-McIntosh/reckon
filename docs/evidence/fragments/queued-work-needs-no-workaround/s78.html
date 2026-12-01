@@ -1,0 +1,68 @@
+<section id="qwnw-review-of-a-promoted-run-retires-before-launch-s78">
+  <h2>§78 — A queued review whose subject has been promoted is retired where its session sees it</h2>
+
+  <p>A review run's only writable path is its record file inside the reviewed
+  run's <code>review-records</code> directory. A promotion removes the reviewed
+  run's pointer from the fleet, so a review held for lane allowance across a
+  promotion becomes undispatchable: when the lane reopened, the launch was
+  refused because the record path no longer existed, the request stayed queued
+  beside a recorded refusal, and a later admission pass discarded it. The
+  discard was written where the archive reads it rather than where a session
+  looks. The figure review
+  <code>r-20261130T162437051419-review-of-hydrogen-reference-equilibrium-s1-bc1ce04f44e1-figure</code>
+  sat that way for six hours: its session's obligations read <q>stuck: refused
+  for 22014s</q> and the departure itself reached nobody.</p>
+
+  <figure>
+    <img src="/reckon/figures/queued-work-needs-no-workaround/queued-work-needs-no-workaround-s78/review-lifecycle.svg"
+         alt="Two lanes over the same queue stages. Before: the launch is attempted after the subject is promoted, is refused, and the discard lands in the archive while an obligation keeps counting. After: the release pass retires the review before any launch, the discard is recorded, and one follower row names the review and its subject with no obligation raised.">
+  </figure>
+
+  <p>The release stage now reads a queued review's own declaration before any
+  candidate is selected for launch. The declaration names the subject run,
+  which the review module's own location rule resolves; when that run has no
+  live pointer and the ledger records it as promoted, the pass discards the
+  review and records the departure with the landed subject on its marker. The
+  row the session sees is the ordinary <code>queued</code> to
+  <code>discarded</code> transition, which already names a review's subject
+  through the reviewed-run resolver and now fires before a launch attempt rather
+  than after one. The retired run ids travel as bare strings, so the verdict log
+  does not read them as upstream retirements and no duty is raised for either
+  run. A review that already carries a node-contract refusal keeps the existing
+  retirement, which raises the disposal duty: that session was told about the
+  refusal, and the review may have carried findings.</p>
+
+  <p>The test at
+  <code>tests/test_a_review_of_a_promoted_run_is_retired.py</code> queues a
+  review whose subject promotion record is on disk and whose pointer carries no
+  refusal, runs one admission pass, and asserts that the launcher was never
+  called, the pointer is gone, the departure marker records the landed subject,
+  the session's follower draws exactly one row for the review naming the
+  subject run, and the session's obligations carry nothing for either run. A
+  second pass draws no further row, and a review of a subject still in the fleet
+  is admitted exactly as before.</p>
+
+  <p>At the base revision the same test's first assertion fails: the pass
+  attempts the launch, and the session's obligations list the review as a queued
+  request of that session. A probe that prints the pass result and the duty list
+  records both arms: base calls the launcher once, leaves the pointer queued and
+  lists the review in the session's duties; the head calls the launcher zero
+  times, retires the review, and leaves the duties empty. The composed gate over
+  the review, admission, held-request and obligation suites is
+  <strong>49 passed, 2 failed</strong> at the head, against
+  <strong>47 passed, 4 failed</strong> at the base: the two failures at the head
+  are the same two at both revisions (the pre-existing
+  <code>test_a_refused_review_of_a_live_run_is_not_retired</code> and
+  <code>test_a_review_whose_subject_never_landed_is_not_retired</code> cases in
+  <code>tests/test_a_review_of_a_landed_run_is_retired.py</code>, which fail
+  identically at the base export), and the two cases that flip are the new
+  retirement and its report-once sibling. The new module's third case, a review
+  of a run still in the fleet, passes at both revisions because the base admits
+  it as the head does.</p>
+
+  <p>Logs:
+  <code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T001955889143-queued-work-needs-no-workaround-s78/logs/gate-base.log</code>,
+  <code>.../logs/gate-after.log</code>,
+  <code>.../negative-control-base.log</code>, and
+  <code>.../negative-control-after.log</code>.</p>
+</section>

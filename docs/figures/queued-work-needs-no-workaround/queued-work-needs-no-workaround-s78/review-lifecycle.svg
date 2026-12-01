@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="35.56cm" height="18.29cm"
+     viewBox="0 0 1400 720" role="img">
+  <desc>Lifecycle of a queued review whose subject run is promoted while the
+  review waits for a lane slot. Before: the pass attempts a launch, the launch
+  is refused, the discard lands in the archive and the session keeps a refused
+  obligation.</desc>
+
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1a1a1a">
+    <text x="60" y="92" font-size="24" font-weight="bold">before</text>
+    <text x="60" y="372" font-size="24" font-weight="bold">after</text>
+
+    <!-- BEFORE -->
+    <g>
+      <rect x="60" y="120" width="210" height="64" rx="6" fill="none" stroke="#929292" stroke-width="1.6"/>
+      <text x="165" y="150" font-size="19" text-anchor="middle">queued</text>
+      <text x="165" y="172" font-size="15" text-anchor="middle" fill="#4d4d4d">review of a run</text>
+
+      <rect x="310" y="120" width="220" height="64" rx="6" fill="none" stroke="#929292" stroke-width="1.6"/>
+      <text x="420" y="150" font-size="19" text-anchor="middle">held for allowance</text>
+      <text x="420" y="172" font-size="15" text-anchor="middle" fill="#4d4d4d">no lane slot</text>
+
+      <rect x="570" y="120" width="220" height="64" rx="6" fill="none" stroke="#929292" stroke-width="1.6"/>
+      <text x="680" y="150" font-size="19" text-anchor="middle">subject promoted</text>
+      <text x="680" y="172" font-size="15" text-anchor="middle" fill="#4d4d4d">its run directory leaves the fleet</text>
+
+      <rect x="830" y="120" width="240" height="64" rx="6" fill="none" stroke="#b3261e" stroke-width="1.6"/>
+      <text x="950" y="150" font-size="19" text-anchor="middle" fill="#b3261e">launch attempted, refused</text>
+      <text x="950" y="172" font-size="15" text-anchor="middle" fill="#4d4d4d">the record path has gone</text>
+
+      <rect x="1110" y="120" width="230" height="64" rx="6" fill="none" stroke="#929292" stroke-width="1.6"/>
+      <text x="1225" y="150" font-size="19" text-anchor="middle">discard in the archive</text>
+      <text x="1225" y="172" font-size="15" text-anchor="middle" fill="#4d4d4d">session never told</text>
+
+      <g stroke="#929292" stroke-width="1.6" fill="none">
+        <path d="M270 152 H304 M262 148 L270 152 L262 156"/>
+        <path d="M530 152 H564 M522 148 L530 152 L522 156"/>
+        <path d="M790 152 H824 M782 148 L790 152 L782 156"/>
+        <path d="M1070 152 H1104 M1062 148 L1070 152 L1062 156"/>
+      </g>
+      <text x="950" y="216" font-size="17" text-anchor="middle" fill="#b3261e">obligation: stuck, refused for 22014s</text>
+    </g>
+
+    <!-- AFTER -->
+    <g>
+      <rect x="60" y="400" width="210" height="64" rx="6" fill="none" stroke="#929292" stroke-width="1.6"/>
+      <text x="165" y="430" font-size="19" text-anchor="middle">queued</text>
+      <text x="165" y="452" font-size="15" text-anchor="middle" fill="#4d4d4d">review of a run</text>
+
+      <rect x="310" y="400" width="220" height="64" rx="6" fill="none" stroke="#929292" stroke-width="1.6"/>
+      <text x="420" y="430" font-size="19" text-anchor="middle">held for allowance</text>
+      <text x="420" y="452" font-size="15" text-anchor="middle" fill="#4d4d4d">no lane slot</text>
+
+      <rect x="570" y="400" width="220" height="64" rx="6" fill="none" stroke="#929292" stroke-width="1.6"/>
+      <text x="680" y="430" font-size="19" text-anchor="middle">subject promoted</text>
+      <text x="680" y="452" font-size="15" text-anchor="middle" fill="#4d4d4d">its run directory leaves the fleet</text>
+
+      <rect x="830" y="400" width="240" height="64" rx="6" fill="none" stroke="#2e8b57" stroke-width="2.4"/>
+      <text x="950" y="430" font-size="19" text-anchor="middle" fill="#2e8b57">retired before any launch</text>
+      <text x="950" y="452" font-size="15" text-anchor="middle" fill="#4d4d4d">no launch attempted</text>
+
+      <rect x="1110" y="400" width="230" height="64" rx="6" fill="none" stroke="#2e8b57" stroke-width="2.4"/>
+      <text x="1225" y="430" font-size="19" text-anchor="middle" fill="#2e8b57">one follower row</text>
+      <text x="1225" y="452" font-size="15" text-anchor="middle" fill="#4d4d4d">retired, subject named</text>
+
+      <g stroke="#929292" stroke-width="1.6" fill="none">
+        <path d="M270 432 H304 M262 428 L270 432 L262 436"/>
+        <path d="M530 432 H564 M522 428 L530 432 L522 436"/>
+        <path d="M790 432 H824 M782 428 L790 432 L782 436"/>
+        <path d="M1070 432 H1104 M1062 428 L1070 432 L1062 436"/>
+      </g>
+      <text x="950" y="496" font-size="17" text-anchor="middle" fill="#2e8b57">no obligation raised</text>
+    </g>
+  </g>
+</svg>
