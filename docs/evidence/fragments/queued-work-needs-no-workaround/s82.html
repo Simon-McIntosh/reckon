@@ -1,0 +1,69 @@
+<section id="queued-work-needs-no-workaround-s82-landing">
+  <h2>A review the lane parked is waiting, not missing</h2>
+
+  <p><strong>What changed.</strong> The obligations view recognised a review
+  request only in the lane's own <code>queued</code> phase. An admission pass
+  that parks a request on a gate writes it <code>held</code>, and a request
+  whose section names an unreleased upstream sits in an upstream phase. Both
+  are a review the coordinator already dispatched and no worker has started, so
+  no review record exists for the head and the run read
+  <code>review-missing</code> — a duty naming a dispatch the reflex had made,
+  sending the coordinator to inspect a reflex that did its job.</p>
+
+  <p><strong>The cause, reproduced at the base revision.</strong> The node
+  extracted the base tree and ran its own test file against the base module.
+  The held case failed with
+  <code>assert ['review-missing'] == ['review-queued']</code>, as did the
+  upstream-phase case and the two cases that read a held request before and
+  after its removal: four failures, three passes, <code>EXIT=1</code>. The
+  three passes are the cases that do not involve a parked request: the control
+  with no request at all, the request in the lane's own queue, and a parked
+  request composed for a different run, which must leave this run missing.</p>
+
+  <p><strong>The repair.</strong> In <code>reckon/crew/obligations.py</code> the
+  phases a request waits in — the lane's queue, a gate hold, and the upstream
+  waits — are one set, and every reading of the request consults it: the duty
+  field builder, the launched-candidate filter and the in-flight test. So a
+  parked request suppresses <code>review-missing</code> exactly as a queued one
+  does, and never reads as a review already running. A request that stands in
+  no admission order names the phase it is in and quotes the reason the
+  request carries, rather than reporting a queue position nothing is counting
+  down.</p>
+
+  <h3 id="queued-work-needs-no-workaround-s82-measured">Measured</h3>
+
+  <table id="queued-work-needs-no-workaround-s82-arms">
+    <caption>Each arm is a log whose first lines name the revision, tree and
+    command and whose last line reads <code>EXIT=&lt;code&gt;</code>.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>the node's case file, working tree</td>
+        <td>the run's working tree</td>
+        <td>7 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the node's case file at the base</td>
+        <td><code>0ab1cadbb032</code>, extraction</td>
+        <td>4 failed, 3 passed, <code>EXIT=1</code></td></tr>
+      <tr><td>the gate, head arm</td>
+        <td><code>5b6449a3d19c</code>, extraction</td>
+        <td>65 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the gate, base arm</td>
+        <td><code>0ab1cadbb032</code>, extraction</td>
+        <td>58 passed, <code>EXIT=0</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The head arm runs the node's own case file beside the two files that
+  travel with it; the base arm runs only the two, because the case file does
+  not exist before this node, and both are green, so the difference between
+  the arms is the waiting-phase set and nothing the base arm was already
+  resting on succeeds only because of it. The neighbour that records the
+  queued case, <code>tests/test_a_queued_review_is_not_missing.py</code>, runs
+  beside the node's file in the working tree: fifteen cases between the two
+  files, all passing.</p>
+
+  <p><strong>One reading left as it was.</strong> Two suite failures are
+  present at the base revision as well —
+  <code>test_obligations_reads_scoring_without_observing_or_dispatching</code>
+  and <code>test_one_derivation_lists_the_live_directory_once</code> — and they
+  fail identically there, so this node neither caused nor repaired them.</p>
+</section>
