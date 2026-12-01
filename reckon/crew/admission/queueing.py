@@ -61,6 +61,27 @@ def _default_config(project: str, root: Path) -> Mapping[str, Any]:
     return flight.resolve(project, checkout_path=str(root)).config
 
 
+def _queueing_config(config: Mapping[str, Any]) -> Mapping[str, Any]:
+    """A project's configuration as the fill reads it.
+
+    The fill files a section into the queue, and the queue's own admission
+    decides when that request may launch. Reading the plan-review gate in its
+    enforcing mode here would leave a section whose review is owed with no
+    request at all, and nothing files it when the review later lands: a pass
+    holds and releases requests that exist. So the fill reads the gate in its
+    reporting mode and files the section, and the admission pass judges the
+    request against the gate itself — holding a request it will not launch
+    until a stored review covers it.
+    """
+    from reckon import flight
+
+    if not flight.plan_review_gate_enforces(config):
+        return config
+    reporting = dict(config)
+    reporting[flight.PLAN_REVIEW_GATE_KEY] = flight.PLAN_REVIEW_GATE_DEFAULT
+    return reporting
+
+
 def _plan_identity(docs: Path, slug: str, held: bool) -> tuple[Any, ...]:
     """What one plan's sections and hold would have to move for a refill.
 
@@ -155,6 +176,14 @@ class PlanQueue:
             if not flight.service_queues_plans(config):
                 entry["reason"] = "service queueing is off for this project"
                 continue
+            queue_config = _queueing_config(config)
+
+            def config_for_queueing(
+                _project: str, _config: Mapping[str, Any] = queue_config
+            ) -> Mapping[str, Any]:
+                """This project's configuration as the queue fill reads it."""
+                return _config
+
             key = (project, str(root))
             remembered = dict(self._filled.get(key) or {})
             held = queue_edit.plan_holds(project)
@@ -204,7 +233,7 @@ class PlanQueue:
                         project,
                         slug,
                         session=session,
-                        config_for=config_of,
+                        config_for=config_for_queueing,
                         repo_root=root,
                         queued_by=SERVICE_SESSION,
                         live=live,
