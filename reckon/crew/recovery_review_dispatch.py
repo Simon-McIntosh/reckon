@@ -3156,6 +3156,113 @@ def _standing_plan_review(
     return ""
 
 
+def _plan_review_pointer_state(
+    project: str, plan_slug: str, pointer: Mapping[str, Any]
+) -> str:
+    """Why one live plan-review pointer does or does not stand for its plan.
+
+    The same three readings :func:`_standing_plan_review` skips a pointer for,
+    returned as names rather than as a bare skip, so the answer a blocked
+    compose gives can say which reading it applied: the record is stored
+    (``delivered``), the worker has ended (``finished``), or the review reads a
+    plan version the plan has written past (``superseded``). Anything else is
+    ``working`` and stands for the plan.
+    """
+    run_id = str(pointer.get("run_id") or "")
+    if _delivered_plan_review(project, plan_slug, run_id):
+        return "delivered"
+    if _plan_review_worker_finished(pointer):
+        return "finished"
+    if not _plan_review_reads_current(pointer, project, plan_slug):
+        return "superseded"
+    return "working"
+
+
+def _settled_plan_review(
+    project: str,
+    plan_slug: str,
+    *,
+    rubric: str | None = None,
+    pointers: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """The plan review that has stopped working but still holds the review node.
+
+    A review whose record is stored has delivered, and one whose worker has
+    ended has finished. Neither is in flight, so the compose gate lets the next
+    review be attempted — but each leaves the run's live pointer on disk until
+    its promotion ends the run, and a dispatch of that node is answered with
+    the pointer it already has rather than launching a second run. Without this
+    read, the compose composed a run directory, met that answer, and reported
+    ``lane-paused`` while the directory stayed behind reading as a review that
+    was still coming.
+
+    So the pointer is named here, before anything is composed, with the one
+    fact that stops it and the cause a reader can act on. A pointer whose phase
+    is terminal is not returned: no run holds that node, so the dispatch is
+    free to launch, and refusing it would invent a hold the node does not have.
+    """
+    from reckon.crew.node import _TERMINAL_RUN_PHASES
+
+    if pointers is None:
+        pointers = scoped_pointers(project=project)
+    live = list_live(project=project) if pointers is None else pointers
+    wanted = str(rubric or "").strip().lower()
+    for pointer in live:
+        node = pointer.get("node")
+        if not isinstance(node, Mapping):
+            continue
+        if _plan_review_pointer_slug(pointer) != plan_slug:
+            continue
+        if wanted:
+            standing_rubric = _plan_review_rubric(pointer)
+            if standing_rubric and standing_rubric != wanted:
+                continue
+        if str(pointer.get("phase") or "") in _TERMINAL_RUN_PHASES:
+            continue
+        state = _plan_review_pointer_state(project, plan_slug, pointer)
+        if state == "working":
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        return {
+            "run_id": run_id,
+            "state": state,
+            "reason": _settled_plan_review_reason(run_id, state),
+        }
+    return None
+
+
+def _settled_plan_review_reason(run_id: str, state: str) -> str:
+    """The sentence a compose blocked by a settled review answers with."""
+    from reckon.crew import promotion_requests
+
+    record = promotion_requests.read_promotion(run_id)
+    phase = str((record or {}).get("phase") or "")
+    if phase in promotion_requests.QUEUED:
+        return (
+            f"the plan's earlier review run {run_id!r} has delivered and its "
+            "promotion is requested, and its live pointer still holds this "
+            "plan's review node; no second review is composed until that "
+            "promotion ends it"
+        )
+    if state == "delivered":
+        return (
+            f"the plan's earlier review run {run_id!r} has delivered and still "
+            "holds its live pointer; no second review is composed until its "
+            "promotion ends it"
+        )
+    if state == "finished":
+        return (
+            f"the plan's earlier review run {run_id!r} has finished and still "
+            "holds its live pointer; no second review is composed until its "
+            "promotion ends it"
+        )
+    return (
+        f"the plan's earlier review run {run_id!r} still holds its live pointer "
+        "while reading a plan version the plan has written past; no second "
+        "review is composed until that run ends"
+    )
+
+
 def _standing_review_report(
     record: Mapping[str, Any], *, run_id: str
 ) -> dict[str, Any] | None:
@@ -3296,6 +3403,22 @@ def _dispatch_text_review_for_run(
                     "dispatched": False,
                     "review_run_id": standing,
                     "reason": "a plan review is already in flight as a live run",
+                }
+            # A review that has delivered or finished stands for nothing, so the
+            # gate above let this compose reach here — but its pointer still
+            # holds the review node, and the dispatch would answer with that run
+            # instead of launching. Read it before anything is composed, so the
+            # answer names the cause and no run directory is left behind.
+            settled = _settled_plan_review(
+                record["project"], record["plan_slug"], rubric=rubric
+            )
+            if settled is not None:
+                return {
+                    "run_id": str(record.get("run_id") or ""),
+                    "dispatched": False,
+                    "refused": True,
+                    "standing_review_run_id": settled["run_id"],
+                    "reason": settled["reason"],
                 }
             # The composed fields are held so the one exit below can discard the
             # run directory they composed when the dispatch launched nothing:
