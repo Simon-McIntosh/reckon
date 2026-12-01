@@ -1,0 +1,64 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/dispatch_launch.py:_prepare_attempt_records",
+    "reckon/crew/dispatching/launch.py:_prepare_attempt_records",
+    "reckon/crew/recovery_review_dispatch.py:dispatch_review_for_run"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T00:56:22Z",
+  "findings": [
+    {
+      "file": "tests/test_a_compose_leaves_the_run_it_found.py",
+      "line": "276",
+      "severity": "non-blocking",
+      "text": "non-blocking: the case asserts the canonical content survives only as membership among the run directory's JSON values, so a change that filed it under a free attempt number would pass every assertion while destroying the endpoint's guarantee that a second account of one attempt never takes an attempt receipt's name."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T150532748938-queued-work-needs-no-workaround-s67/manifest.md",
+      "line": "21",
+      "severity": "non-blocking",
+      "text": "non-blocking: the artifacts line reports the after arm as 60 passed while after_arm.log records 61 passed, so the run's own evidence summary disagrees with the log it cites."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read all three commits against the base; the fix replaces the unconditional unlink of a canonical record with a file-then-unlink pair through the new `_file_retired_record` and `_filed_record_holds`, and the new test file adds three cases.",
+    "done_when": "the done_when names tests/test_a_compose_leaves_the_run_it_found.py, keeps the compose cases and adds the differing-content attempt case; the file carries all three cases and the manifest records the scoped gate and the base and after arms at d55ecd90 with zero failures.",
+    "goal": "the re-pointed section's goal \u2014 preparing a new attempt never removes the canonical exit record unless its content survives under an attempt's own name, and a compose that finds a live run leaves it unchanged \u2014 is delivered: reckon/crew/dispatch_launch.py:3596 files the record through `_file_retired_record` before `current.unlink` can run, and the compose half is fenced by the two cases in tests/test_a_compose_leaves_the_run_it_found.py:227.",
+    "manifest": "read the reviewed run's manifest; it states status complete, three commits, the scoped gate command and its result, the base and after suites, and the negative control as reproduced, with the after-arm pass count misstated as 60 against the log's 61.",
+    "write_paths": "read the declared set; every path the three commits touch is inside it, and recovery_review_dispatch.py needed no change."
+  },
+  "justifications": {
+    "durability": "tests/test_a_compose_leaves_the_run_it_found.py:276 fails on the base revision because the canonical content is present nowhere, but it asserts survival only by membership in `filed.values()` and never pins the documented retired name, so filing the same content as a free attempt number would pass while violating the endpoint.",
+    "evidence": "the scoped gate and both arms are recorded at their revisions in the reviewed manifest, and the negative control log's section 6 shows the new case red at 5e64d732 with EXIT=1, though the manifest's artifacts line miscounts the after arm as 60 passed against the log's 61.",
+    "fit": "reckon/crew/dispatch_launch.py:3599 follows the module's existing `_supervisor_write` and `_attempt_artifact_path` idiom and its helpers carry mechanism-named identifiers with no plan label.",
+    "goal_fidelity": "reckon/crew/dispatch_launch.py:3596 removes the canonical record only when `_file_retired_record` returns true, so a differing account is filed beside the attempt receipt rather than destroyed.",
+    "reuse": "`_file_retired_record` builds on `_supervisor_write` and `_attempt_artifact_path`; a search over reckon/crew found no other owner of a write-JSON-if-content-differs capability, and `_free_attempt_number` is the near neighbour it deliberately does not use.",
+    "scope_discipline": "the three committed paths are all in the declared write set and nothing else is touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the re-pointed section's goal \u2014 preparing a new attempt never removes the canonical exit record unless its content survives under an attempt's own name, and a compose that finds a live run leaves it unchanged \u2014 is delivered: reckon/crew/dispatch_launch.py:3596 files the record through `_file_retired_record` before `current.unlink` can run, and the compose half is fenced by the two cases in tests/test_a_compose_leaves_the_run_it_found.py:227.\nVERDICT done_when: the done_when names tests/test_a_compose_leaves_the_run_it_found.py, keeps the compose cases and adds the differing-content attempt case; the file carries all three cases and the manifest records the scoped gate and the base and after arms at d55ecd90 with zero failures.\nVERDICT write_paths: read the declared set; every path the three commits touch is inside it, and recovery_review_dispatch.py needed no change.\nVERDICT manifest: read the reviewed run's manifest; it states status complete, three commits, the scoped gate command and its result, the base and after suites, and the negative control as reproduced, with the after-arm pass count misstated as 60 against the log's 61.\nVERDICT diff: read all three commits against the base; the fix replaces the unconditional unlink of a canonical record with a file-then-unlink pair through the new `_file_retired_record` and `_filed_record_holds`, and the new test file adds three cases.\nCALL_SITES: reckon/crew/dispatch_launch.py:_prepare_attempt_records, reckon/crew/dispatching/launch.py:_prepare_attempt_records, reckon/crew/recovery_review_dispatch.py:dispatch_review_for_run\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_launch.py:3596 removes the canonical record only when `_file_retired_record` returns true, so a differing account is filed beside the attempt receipt rather than destroyed.\nSCORE evidence: 17\nJUSTIFICATION evidence: the scoped gate and both arms are recorded at their revisions in the reviewed manifest, and the negative control log's section 6 shows the new case red at 5e64d732 with EXIT=1, though the manifest's artifacts line miscounts the after arm as 60 passed against the log's 61.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the three committed paths are all in the declared write set and nothing else is touched.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_compose_leaves_the_run_it_found.py:276 fails on the base revision because the canonical content is present nowhere, but it asserts survival only by membership in `filed.values()` and never pins the documented retired name, so filing the same content as a free attempt number would pass while violating the endpoint.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/dispatch_launch.py:3599 follows the module's existing `_supervisor_write` and `_attempt_artifact_path` idiom and its helpers carry mechanism-named identifiers with no plan label.\nSCORE reuse: 20\nJUSTIFICATION reuse: `_file_retired_record` builds on `_supervisor_write` and `_attempt_artifact_path`; a search over reckon/crew found no other owner of a write-JSON-if-content-differs capability, and `_free_attempt_number` is the near neighbour it deliberately does not use.\nFINDING tests/test_a_compose_leaves_the_run_it_found.py:276 non-blocking: the case asserts the canonical content survives only as membership among the run directory's JSON values, so a change that filed it under a free attempt number would pass every assertion while destroying the endpoint's guarantee that a second account of one attempt never takes an attempt receipt's name.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T150532748938-queued-work-needs-no-workaround-s67/manifest.md:21 non-blocking: the artifacts line reports the after arm as 60 passed while after_arm.log records 61 passed, so the run's own evidence summary disagrees with the log it cites.",
+  "review_checks": {},
+  "review_run_id": "r-20261201T005416046863-review-of-queued-work-needs-no-workaround-s67-ce12990df697",
+  "reviewed_base_sha": "5e64d732a425b7beece17c6a40dfb8aff48c4328",
+  "reviewed_head_sha": "ce12990df697f279c5b3fae8c951f93f99420efd",
+  "reviewed_run_id": "r-20261130T150532748938-queued-work-needs-no-workaround-s67",
+  "scores": {
+    "durability": 16,
+    "evidence": 17,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T01:13:23.833039+00:00",
+  "total": 111
+}
