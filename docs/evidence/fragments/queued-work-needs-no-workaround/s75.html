@@ -1,0 +1,36 @@
+<section id="queued-work-needs-no-workaround-s75">
+  <h2>§75 — a commit reckon's services make on the primary branch reaches origin</h2>
+
+  <p><strong>What the section asked for.</strong> A promotion records what will
+  happen to a run on the project's primary branch, and review answers commit
+  there too. Commits left on the local branch were visible only to the checkout
+  that made them: on 30 November a project's promote and release commits sat
+  unpushed for six hours while every other clone read stale plan state.</p>
+
+  <p><strong>What landed.</strong> <code>reckon/crew/promotion_requests.py</code>
+  gains <code>publish_primary()</code>, which pushes a project's primary branch
+  to <code>origin</code> and confirms the remote head, and is called at the end
+  of every promotion pass after the pass's own commit — on its success and on
+  its failure alike, because a pass that committed and then refused owes the
+  same push. A push that cannot land writes a durable record naming the project,
+  the checkout, the commits the remote lacks, and the push's error, and
+  <code>unpublished_obligations()</code> projects that record into the
+  project's duties, naming the commits and the error. The next pass offers the
+  same commits to the remote and clears the record and the duty when the push
+  succeeds. A checkout with no <code>origin</code> remote is skipped, so a
+  project that never publishes raises no duty.</p>
+
+  <p><strong>Evidence.</strong> The new cases drive the durable promotion queue
+  against a temporary repository whose origin is bare, so the promotion is a
+  real pass. One promotion writes its landing comment and ledger commit on the
+  primary branch; after the pass, origin's <code>main</code> reads the same
+  commit, and the project's obligations carry no unpublished-commit row. With a
+  pre-receive hook refusing every push, the same pass leaves one obligation
+  naming the commit and the hook's own refusal text; removing the hook and
+  running a later pass publishes both that commit and the later one, and the
+  duty is gone. At the base revision the promotion commit sits on local
+  <code>main</code> and origin's <code>main</code> does not carry it — the
+  first case fails with <em>origin did not carry the commit the promotion
+  made</em>, and the second finds no obligation at all, which is this node's
+  negative control.</p>
+</section>

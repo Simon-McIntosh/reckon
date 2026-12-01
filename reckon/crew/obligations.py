@@ -6175,9 +6175,17 @@ def _obligations_view(
         )
     )
     items.extend(_held_worktrees(project, session, now=now))
-    from reckon.crew.promotion_requests import failure_obligations
+    from reckon.crew.promotion_requests import (
+        failure_obligations,
+        unpublished_obligations,
+    )
 
     items.extend(failure_obligations(project, session, now=now))
+    # A commit a reckon service made on the primary branch and could not push
+    # is the project's duty rather than a run's: every session working the
+    # project reads the stale branch, so each is shown the same row until a
+    # pass publishes them.
+    items.extend(unpublished_obligations(project, now=now))
     items.extend(session_scratch_items(project, session, now=now))
     # A main checkout's index can stage a path as deleted while HEAD and the
     # working tree both hold the file, and the next plain commit there records
