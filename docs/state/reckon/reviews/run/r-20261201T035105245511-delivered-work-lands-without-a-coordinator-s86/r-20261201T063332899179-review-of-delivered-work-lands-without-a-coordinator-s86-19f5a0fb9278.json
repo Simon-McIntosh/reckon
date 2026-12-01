@@ -1,0 +1,50 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T06:34:15Z",
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": 1492,
+      "severity": "non-blocking",
+      "text": "The docstring of _pair_commands_match states that promotion's arm comparison and acceptance's fallback both judge a pair through this function, but promotion's arm comparison at promotion_records.py:2218 calls _pair_differs_only_by_unheld_tests directly. The two agree today because the wrapper only adds a literal-equality shortcut that cannot change the verdict for the inputs reaching :2218, but the stated single entry point is not real: a future change to the wrapper's shortcut would not reach promotion, which is the divergence section 86 exists to prevent."
+    },
+    {
+      "file": "tests/test_a_clean_delivery_is_accepted_on_a_red_main.py",
+      "line": 498,
+      "severity": "non-blocking",
+      "text": "The 'by promotion alike' half of the pair deliverable is asserted on the internal predicate _pair_differs_only_by_unheld_tests (and on _pair_commands_match), not through promotion's arm-comparison branch at promotion_records.py:2218. No assertion reddens if that branch stopped judging the pair the same way, so the pair half is durable for acceptance and for the predicates but not for promotion's decision path."
+    },
+    {
+      "file": "reckon/crew/recovery_review_acceptance.py",
+      "line": 219,
+      "severity": "non-blocking",
+      "text": "The delivered diff edits this file and tests/test_a_clean_delivery_is_accepted_on_a_red_main.py, neither of which the node declared as a write path. Both are required by the section deliverable (acceptance must call promotion's readers, and the done_when names the test), so the node stayed in its expected section scope, but the declared paths understated the change and an audit by declared paths alone would read it as out of scope."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261201T063332899179-review-of-delivered-work-lands-without-a-coordinator-s86-19f5a0fb9278",
+  "reviewed_base_sha": "3de46e7cf4ef9b8faafdad590a1fac7525e8f942",
+  "reviewed_head_sha": "19f5a0fb92782326d44e3850c36507591a92562a",
+  "reviewed_run_id": "r-20261201T035105245511-delivered-work-lands-without-a-coordinator-s86",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T06:44:38.158993+00:00",
+  "total": 106,
+  "verdicts": {
+    "diff": "Read commit by commit from 3de46e7cf4 to 19f5a0fb92: 25d0b09604 and 04f9d19276 carry the source change, cfc4f67439..19f5a0fb92 carry the evidence fragment and its table; nothing outside the four named paths changed.",
+    "done_when": "Read the done_when against tests/test_a_clean_delivery_is_accepted_on_a_red_main.py:214, :406, :487 and :510; the added-failure guard, the four manifest shapes and both pair verdicts are asserted, and the manifest's arms record 4 passed at 3de46e7cf4 and 11 passed at 680cfd77b7.",
+    "goal": "Read the node goal and plan section 86: acceptance and promotion must choose one gate log per manifest and judge a suite pair's command alike; the repair at 04f9d19276 routes both paths through _gate_log_beside_red_suite_arms in reckon/crew/promotion_records.py:485, and the negative control reproduces the earlier disagreement.",
+    "manifest": "Read the delivered manifest; it records baseline 4 passed, after 11 passed, the base/head gate logs, the importer population at 18/18 identical failures on all_debug, and three mutation logs under the run directory.",
+    "write_paths": "Read the declared paths (evidence fragment, figure directory, promotion_records.py); the diff also edits reckon/crew/recovery_review_acceptance.py and the gate test file, both required by the section deliverable though the declared list names neither."
+  }
+}
