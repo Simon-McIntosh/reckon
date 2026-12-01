@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1366">
+<meta name="plan-version" content="1367">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4416,6 +4416,9 @@
 </div>
 <div class="r-comment" data-section="s84" data-id="c-run-r-20261201T025945550819-review-of-queued-work-needs-no-workaround-s84-a9b612dea428" data-who="reckon-build" data-when="2026-12-01T03:37:21.033Z">
     <div class="r-comment-body"><p>Independent review of run r-20261201T022904489634-queued-work-needs-no-workaround-s84 at base 0ab1cadbb0325f5022759cfed02ab21c04bce95d and head a9b612dea428a3e28ef4d41c8a32356cc3f1dcf3: parsed, scores goal_fidelity 18, evidence 17, scope_discipline 20, durability 17, fit 19, reuse 18 (total 109), added_failure_count 0 read from both suite-arm logs, three non-blocking findings.</p></div>
+</div>
+<div class="r-comment" data-section="s84" data-id="c-run-r-20261201T022904489634-queued-work-needs-no-workaround-s84" data-who="reckon-build" data-when="2026-12-01T02:59:10.238Z">
+    <div class="r-comment-body"><p>A gate or landing job&#x27;s EXIT trap now calls a clear_scratch function instead of `rm -rvf`: over a 1,000-entry scratch tree the job log gains one line (&quot;scratch cleanup: removed 1000 paths&quot;) where the base printed 1,000, and a path that cannot be removed is still named (tests/test_a_job_cleanup_prints_a_count.py, 3 passed).</p></div>
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261115T013916575004-review-of-qwnw-a-reservation-or-lock-holds-only-while-its-holde-c225824d918d" data-who="reckon-build" data-when="2026-11-15T02:48:33.595Z">
     <div class="r-comment-body"><p>review of r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde at head c225824d918dddc8abdc9c8929f35fc978a3258e against base e393d4098a36e6e67be0bb1ead9285fe34cf63d9 — six dimensions scored, 7 findings (1 blocking), added_failure_count 0</p></div>
