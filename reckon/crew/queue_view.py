@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from reckon._timestamps import parse_utc
-from reckon.crew import runs
+from reckon.crew import runs, stranded_wait
 
 # The pane's own module, read here for two things it owns: the phases a
 # launched run holds while it is working, which its working rows count on, and
@@ -133,6 +133,48 @@ def _upstream_plans(waits: Sequence[str]) -> list[str]:
     return plans
 
 
+def _unbuilt_of(
+    pointer: Mapping[str, Any], live: Sequence[Mapping[str, Any]]
+) -> list[str]:
+    """The sections one request waits on that nobody has taken.
+
+    Read from the request's own record, which the admission pass writes when it
+    reads the wait, so this view pays no plan read. A section that has been
+    queued since that pass is checked against the live set here, so the fault
+    clears as soon as the work is taken rather than on the next pass.
+    """
+    recorded = [str(ref) for ref in pointer.get("upstream_unbuilt") or ()]
+    if not recorded:
+        return []
+    return stranded_wait.sections_still_unbuilt(
+        recorded,
+        project=str(pointer.get("project") or ""),
+        live=live,
+    )
+
+
+def _idle_upstream(
+    members: Sequence[Mapping[str, Any]],
+) -> tuple[list[str], list[str]]:
+    """The sections nobody has taken and the plans they belong to.
+
+    A request the admission pass has read carries the sections still unbuilt,
+    and its plan names come from those sections, so a landed section cannot be
+    named. A request the pass has not read yet carries only its own wait list,
+    which is read as before rather than dropped.
+    """
+    sections: list[str] = []
+    plans: list[str] = []
+    for row in members:
+        unbuilt = [str(ref) for ref in row.get("unbuilt") or () if str(ref)]
+        if unbuilt:
+            sections.extend(unbuilt)
+            plans.extend(_upstream_plans(unbuilt))
+        else:
+            plans.extend(_upstream_plans(row.get("waits") or ()))
+    return sorted(set(sections)), sorted(set(plans))
+
+
 def _wait_summary(
     rows: Sequence[Mapping[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -160,13 +202,9 @@ def _wait_summary(
             "oldest_waited_seconds": max(ages) if ages else None,
         }
         if part == IDLE:
-            entry["upstream_plans"] = sorted(
-                {
-                    plan
-                    for row in members
-                    for plan in _upstream_plans(row.get("waits") or ())
-                }
-            )
+            sections, plans = _idle_upstream(members)
+            entry["upstream_plans"] = plans
+            entry["upstream_sections"] = sections
         summary.append(entry)
     return summary
 
@@ -255,6 +293,7 @@ def _row(
     moment: datetime,
     placement: Mapping[str, Any],
     waits: Sequence[str],
+    live: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """One waiting request as this read publishes it.
 
@@ -294,6 +333,9 @@ def _row(
     if position is not None:
         row["position"] = int(position)
     row["waited_seconds"] = _waited_seconds(pointer, moment)
+    unbuilt = _unbuilt_of(pointer, live)
+    if unbuilt:
+        row["unbuilt"] = unbuilt
     if hold is not None:
         row["hold"] = hold
     if waits:
@@ -414,6 +456,7 @@ def queue_view(
             moment=moment,
             placement=placements.get(str(pointer.get("run_id") or "")) or {},
             waits=section_waits_for(pointer),
+            live=pointers,
         )
         rows.append(row)
         if _is_review_run(pointer):
@@ -445,6 +488,7 @@ def queue_view(
         else {
             "waits": idle["count"],
             "upstream_plans": idle["upstream_plans"],
+            "unbuilt_sections": idle["upstream_sections"],
         }
     )
     document: dict[str, Any] = {

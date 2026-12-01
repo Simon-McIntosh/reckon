@@ -200,7 +200,6 @@ _EXPORTS = {
             "_plan_html",
             "_record_release_failure",
             "_rederive_waits",
-            "_release_section_key",
             "_release_tick",
             "_release_waiters",
             "_resolve_and_move",
