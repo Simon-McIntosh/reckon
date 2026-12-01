@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1377">
+<meta name="plan-version" content="1378">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4420,6 +4420,12 @@
 <div class="r-comment" data-section="s81" data-id="c-run-r-20261201T030832363844-queued-work-needs-no-workaround-s81" data-who="reckon-build" data-when="2026-12-01T03:39:46.114Z">
     <div class="r-comment-body"><p>Fixed the gate-log run cutter (reckon/crew/review.py:last_run_text): adjacent EXIT=&lt;n&gt; records with only whitespace between now form one closing tail, so a log carrying "61 passed" plus the gate script's and the srun wrapper's EXIT=0 lines is accepted (pytest_summary_failure_total 0, was None); a log with no summary is still refused and a multi-process capture still sums per process (9 failures across two processes).</p></div>
 </div>
+<div class="r-comment" data-section="s82" data-id="c-run-r-20261201T034520656483-review-of-queued-work-needs-no-workaround-s82-80161c61dcd7" data-who="reckon-build" data-when="2026-12-01T04:44:29.160Z">
+    <div class="r-comment-body"><p>Review of run r-20261201T022850201941-queued-work-needs-no-workaround-s82 at head 80161c61dcd76dc49c67f240346c9ee1f8eb5223 scores 99/120 (goal 19, evidence 15, scope 20, durability 18, fit 19, reuse 8) with three non-blocking findings — no added test failures (0), and the change does what §82 asks: a parked or upstream-waiting review request now reads review-queued rather than review-missing.</p></div>
+</div>
+<div class="r-comment" data-section="s82" data-id="c-run-r-20261201T022850201941-queued-work-needs-no-workaround-s82" data-who="reckon-build" data-when="2026-12-01T03:41:56.375Z">
+    <div class="r-comment-body"><p>A review request the lane parks on a gate, or one waiting on an upstream, now reads as a waiting review instead of a missing one — the waiting phases are one set that every reading of the request consults, so review-missing is raised only for a run with no review request at all (7 node cases; base reproduction 4 failed / 3 passed, head gate 65 passed, base gate 58 passed).</p></div>
+</div>
 <div class="r-comment" data-section="s83" data-id="c-s83-second-case-20261201" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T01:58:00+00:00">
     <div class="r-comment-body"><p>A second case on 1 December: the review <code>r-20261201T012108938302-review-of-queued-work-needs-no-workaround-s79-e48b703f664b</code> finished and validated its record, then found both delivery paths unreachable. Its manifest records that the reviewed run's <code>review-records</code> directory was removed while the review ran, most likely by the reviewed run's own supervisor cleanup after that run exited at 02:17 local; the review's mount then read <code>review-records//deleted</code>, its read-only parent refused <code>mkdir</code>, and the section 75 run's directory was likewise absent. A scheduler job could write into the path but its writes did not persist. The record was kept in the review's own run directory. So the replacement is not only a later bind: a reviewed run's cleanup can remove a directory a running review was granted.</p></div>
 </div>
@@ -4446,9 +4452,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde" data-who="reckon-build" data-when="2026-11-15T06:53:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-reservation-or-lock-holds-only-while-its-holde.html</p></div>
-</div>
-<div class="r-comment" data-section="s82" data-id="c-run-r-20261201T034520656483-review-of-queued-work-needs-no-workaround-s82-80161c61dcd7" data-who="reckon-build" data-when="2026-12-01T04:44:29.160Z">
-    <div class="r-comment-body"><p>Review of run r-20261201T022850201941-queued-work-needs-no-workaround-s82 at head 80161c61dcd76dc49c67f240346c9ee1f8eb5223 scores 99/120 (goal 19, evidence 15, scope 20, durability 18, fit 19, reuse 8) with three non-blocking findings — no added test failures (0), and the change does what §82 asks: a parked or upstream-waiting review request now reads review-queued rather than review-missing.</p></div>
 </div>
 </section>
 </main>
