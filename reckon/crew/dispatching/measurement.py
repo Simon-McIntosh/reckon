@@ -19,6 +19,30 @@ MEASUREMENT_LANDING_ROLES = frozenset(
 )
 
 
+def section_declaration_of(state: Mapping[Any, Any], section: str) -> tuple[str, str]:
+    """The plan's own key and declaration for ``section``, or ``("", "")``.
+
+    The read half of the plan's declaration lookup, split out so a caller
+    holding an already-read plan answers from that same reading instead of
+    normalising the declarations map a second time. The key is the spelling the
+    plan's author wrote, which is what a write addresses; the declaration is
+    compared in the ledger's own normal form, because a dispatch names a section
+    ("sN", "§N", "section N") and the map is keyed however the plan was written.
+    """
+    from reckon.ledger import normalize_section
+
+    declarations = state.get("section_declarations")
+    if not isinstance(declarations, Mapping):
+        return "", ""
+    wanted = normalize_section(section)
+    for identity, value in declarations.items():
+        if normalize_section(identity) != wanted:
+            continue
+        declared = (value.get("status") or "") if isinstance(value, Mapping) else value
+        return str(identity), str(declared or "").strip().lower()
+    return "", ""
+
+
 def _section_declaration(
     project: str, slug: str, *, repo: Path | None, section: str
 ) -> str:
@@ -35,7 +59,6 @@ def _section_declaration(
     the declaration map is keyed however the plan's author wrote it.
     """
     from reckon import _store as store_module
-    from reckon.ledger import normalize_section
 
     if not slug or not section:
         return ""
@@ -43,21 +66,8 @@ def _section_declaration(
         plan, _version = store_module.read_plan(project, slug, root=repo)
     except Exception:  # noqa: BLE001 - the plan's own validation reports it
         return ""
-    declarations = plan.get("section_declarations")
-    if not isinstance(declarations, Mapping):
-        return ""
-    wanted = normalize_section(section)
-    declared = next(
-        (
-            value
-            for identity, value in declarations.items()
-            if normalize_section(identity) == wanted
-        ),
-        "",
-    )
-    if isinstance(declared, Mapping):
-        declared = declared.get("status") or ""
-    return str(declared or "").strip().lower()
+    _key, declared = section_declaration_of(plan, section)
+    return declared
 
 
 def _measurement_flag_refusal(

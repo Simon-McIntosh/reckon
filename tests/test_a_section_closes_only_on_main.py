@@ -85,19 +85,20 @@ def chain_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return repository
 
 
-def _deliver_section_with_a_conflicting_head(repository: Path) -> dict:
-    """A complete run at a head the primary branch has moved away from.
+def _deliver_section(repository: Path, *, move_the_primary: bool) -> dict:
+    """A complete run at a head committed from the revision it started at.
 
-    The run's head is committed from the revision the run started at, and the
-    primary branch has since changed the same file. Merging the head therefore
+    When the primary branch has since changed the same file, merging the head
     conflicts, which is the state the branch is left in by a merge that cannot
-    be finished where it starts.
+    be finished where it starts. When it has not, the same delivery lands
+    cleanly, which is the route a successful ``--land`` takes.
     """
     base = _git(repository, "rev-parse", "HEAD")
-    (repository / "shared.txt").write_text("the primary branch's version\n")
-    _git(repository, "add", "shared.txt")
-    _git(repository, "commit", "-q", "-m", "chore: the primary branch moves")
-    _git(repository, "push", "-q", "origin", "main")
+    if move_the_primary:
+        (repository / "shared.txt").write_text("the primary branch's version\n")
+        _git(repository, "add", "shared.txt")
+        _git(repository, "commit", "-q", "-m", "chore: the primary branch moves")
+        _git(repository, "push", "-q", "origin", "main")
 
     worktree = repository.parent / "run-tree"
     _git(repository, "worktree", "add", "-q", "--detach", str(worktree), base)
@@ -265,7 +266,7 @@ def test_a_conflicting_landing_leaves_the_section_open_and_its_waiter_held(
     queue_admission._RELEASE_TICK_LAST["at"] = 0.0
     _queue_the_waiter(chain_repo)
     assert _waiter_phase() == queue_admission.AWAITING_UPSTREAM_PHASE
-    run = _deliver_section_with_a_conflicting_head(chain_repo)
+    run = _deliver_section(chain_repo, move_the_primary=True)
     remote_before = _git(chain_repo.parent / "origin.git", "rev-parse", "main")
 
     result = _complete_land(run)
@@ -290,7 +291,7 @@ def test_the_landing_that_carries_the_head_declares_the_section_and_releases_it(
     _skip_the_guard_if_declared(monkeypatch)
     queue_admission._RELEASE_TICK_LAST["at"] = 0.0
     _queue_the_waiter(chain_repo)
-    run = _deliver_section_with_a_conflicting_head(chain_repo)
+    run = _deliver_section(chain_repo, move_the_primary=True)
     assert _complete_land(run).exit_code != 0
     assert _declarations(chain_repo)[SECTION] == "implementable"
 
@@ -306,6 +307,63 @@ def test_the_landing_that_carries_the_head_declares_the_section_and_releases_it(
     )
     queue_admission._release_tick(now=2000.0)
     assert _waiter_phase() == queue_admission.QUEUED_PHASE
+
+
+def test_a_clean_land_declares_the_section_and_releases_its_waiter(
+    chain_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The successful ``--land`` route declares the section itself.
+
+    The arms above reach the declaration through a conflicted landing and the
+    pass that finishes it. This one lands the same delivery cleanly in one call,
+    so the declaration and the waiter release that the merge makes are measured
+    on their own rather than only after a repair.
+    """
+    _skip_the_guard_if_declared(monkeypatch)
+    queue_admission._RELEASE_TICK_LAST["at"] = 0.0
+    _queue_the_waiter(chain_repo)
+    run = _deliver_section(chain_repo, move_the_primary=False)
+
+    result = _complete_land(run)
+
+    assert result.exit_code == 0, result.output
+    assert _is_ancestor(chain_repo.parent / "origin.git", run["head"], "main")
+    assert _git(chain_repo.parent / "origin.git", "show", "main:shared.txt") == (
+        "the run's version"
+    )
+    assert _declarations(chain_repo)[SECTION] == "done"
+    queue_admission._release_tick(now=2000.0)
+    assert _waiter_phase() == queue_admission.QUEUED_PHASE
+
+
+def test_the_landing_reads_the_declarations_through_the_lookup_its_owner_owns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One lookup answers both the dispatch and the landing.
+
+    The declaration map is normalised and matched in one place, so a landing
+    cannot read a section the dispatch would not. A local copy of that lookup
+    would answer this call and leave the owner uncalled, which is what this arm
+    measures.
+    """
+    from reckon.crew.dispatching import measurement
+
+    seen: dict[str, object] = {}
+    real = measurement.section_declaration_of
+
+    def read(state, section):
+        seen["state"] = state
+        return real(state, section)
+
+    monkeypatch.setattr(measurement, "section_declaration_of", read)
+    key, refused = promotion_scope._section_declaration(
+        {"section_declarations": {"s1": "implementable"}}, "§1"
+    )
+
+    assert seen, (
+        "the landing matched the declarations without the lookup its owner publishes"
+    )
+    assert (key, refused) == ("s1", "")
 
 
 def _ledger_rows(repository: Path) -> list[dict]:

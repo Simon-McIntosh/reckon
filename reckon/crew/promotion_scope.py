@@ -64,7 +64,9 @@ from reckon.crew.runs import (
 from reckon.evidence import EXECUTABLE_SECTION_ROLES
 
 _ZERO_COUNT = re.compile(r"0+")
-_BRANCH_WRITES: ContextVar[dict | None] = ContextVar("promotion_branch_writes", default=None)
+_BRANCH_WRITES: ContextVar[dict | None] = ContextVar(
+    "promotion_branch_writes", default=None
+)
 _BRANCH_WRITER_CHANGED = threading.Condition()
 
 
@@ -95,7 +97,10 @@ def _branch_write_key(checkout: Path) -> str:
             if contents.startswith("ref:"):
                 common = _common_git_directory(directory).resolve()
                 branch = contents
-    return "promotion-branch-" + hashlib.sha256(f"{common}\n{branch}".encode()).hexdigest()[:24]
+    return (
+        "promotion-branch-"
+        + hashlib.sha256(f"{common}\n{branch}".encode()).hexdigest()[:24]
+    )
 
 
 def _acquire_branch_write(checkout: Path | None) -> None:
@@ -1806,18 +1811,19 @@ def _section_declaration(state: Mapping[str, Any], section: str) -> tuple[str, s
     ``("", reason)`` otherwise, so one reading answers both the coordinator's own
     declaration write and a landing that has to know whether there is anything
     of its own to close.
+
+    The declaration map is read through the lookup the dispatch side owns, so
+    the section a dispatch reads and the section a landing writes are matched by
+    one normal form rather than two that could drift.
     """
-    wanted = _section_identity(section)
-    declarations = state.get("section_declarations")
-    if not isinstance(declarations, Mapping):
+    from reckon.crew.dispatching.measurement import section_declaration_of
+
+    key, declared = section_declaration_of(state, section)
+    if not key:
         return "", "no_declaration"
-    for candidate, value in declarations.items():
-        if _section_identity(candidate) != wanted:
-            continue
-        if str(value or "").strip().lower() != "implementable":
-            return "", "not_implementable"
-        return str(candidate), ""
-    return "", "no_declaration"
+    if declared != "implementable":
+        return "", "not_implementable"
+    return key, ""
 
 
 def _landing_declares_the_section(
@@ -2194,10 +2200,14 @@ def _record_landing_comment(
             _acquire_branch_write(Path(root) if root is not None else None)
             scope = _BRANCH_WRITES.get()
             if scope is not None and not scope.get("plan_checked"):
-                _branch_plan_text_edits().update(_refuse_unrelated_plan_edit(
-                    project=project, plan=plan, root=root,
-                    checkout=Path(root) if root is not None else None,
-                ))
+                _branch_plan_text_edits().update(
+                    _refuse_unrelated_plan_edit(
+                        project=project,
+                        plan=plan,
+                        root=root,
+                        checkout=Path(root) if root is not None else None,
+                    )
+                )
                 scope["plan_checked"] = True
             _store.write_plan(
                 project, plan, payload, version, root, artifact_type="plan"
@@ -3536,9 +3546,15 @@ def _commit_preserving_plan_text(
 
 
 def _commit_landing_writes(
-    *, run_id: str, verdict: str, checkout: Path, paths: Sequence[Path],
-    subject: str | None = None, body: str | None = None,
-    store_row_written: bool = False, plan_text_edits: Mapping[Path, str] | None = None,
+    *,
+    run_id: str,
+    verdict: str,
+    checkout: Path,
+    paths: Sequence[Path],
+    subject: str | None = None,
+    body: str | None = None,
+    store_row_written: bool = False,
+    plan_text_edits: Mapping[Path, str] | None = None,
     expected_contents: Mapping[Path, bytes] | None = None,
 ) -> dict[str, Any]:
     """Commit available landing writes under the lazy branch lease."""
@@ -3548,8 +3564,13 @@ def _commit_landing_writes(
         _acquire_branch_write(checkout)
         try:
             return _commit_branch_writes(
-                run_id=run_id, verdict=verdict, checkout=checkout, paths=paths,
-                subject=subject, body=body, store_row_written=store_row_written,
+                run_id=run_id,
+                verdict=verdict,
+                checkout=checkout,
+                paths=paths,
+                subject=subject,
+                body=body,
+                store_row_written=store_row_written,
                 plan_text_edits=plan_text_edits,
                 expected_contents=expected_contents,
             )

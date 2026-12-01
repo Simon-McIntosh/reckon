@@ -32,6 +32,16 @@
   (<code>reckon/crew/queue_landing.py</code>), so a sibling dispatched while the
   landing was reading still keeps the section open.</p>
 
+  <p>The declaration map is matched in one place. The dispatch side already
+  owned that lookup, so it grew a read half,
+  <code>section_declaration_of(state, section)</code>, that answers from a plan
+  the caller has already read
+  (<code>reckon/crew/dispatching/measurement.py</code>), and the landing calls
+  it rather than normalising the map a second time
+  (<code>reckon/crew/promotion_scope.py</code>). The dispatch and the landing
+  therefore agree on which section a spelling names, and a repair to that
+  matching reaches both.</p>
+
   <h3 id="queued-work-needs-no-workaround-s86-measured">Measured</h3>
 
   <p><code>tests/test_a_section_closes_only_on_main.py</code> builds a real
@@ -42,7 +52,12 @@
   merges the head by hand, as a coordinator does when the repair will not
   arrive, runs the landing pass, and asserts the section reads
   <code>done</code>, the branch carries the run's file, and the waiter is
-  released to <code>queued</code>.</p>
+  released to <code>queued</code>. A third arm lands the same delivery cleanly
+  in one <code>--land</code> call, so the declaration and the release the merge
+  itself makes are measured rather than only the ones a later pass makes. A
+  fourth arm replaces the shared lookup with a recorder and asserts the landing
+  called it, so a local copy of that lookup fails the arm even though it would
+  answer the same values.</p>
 
   <table id="queued-work-needs-no-workaround-s86-arms">
     <caption>Each arm is a log whose first lines name the revision and command
