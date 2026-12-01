@@ -1,0 +1,53 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T13:26:24Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-a-dispatch-returns-without-its-worker-s34-853e13e52a20",
+      "recorded_at": "2026-12-01T13:57:24.513720+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34/draw_claim_age_decision.py",
+      "line": 150,
+      "severity": "blocking",
+      "summary": "The 61-minute marker is drawn with color=RELEASED (#2f6db3) at x=61, which lies inside the released bar of the same blue, so the point is invisible: pixel sampling of the rendered PNG finds 252 exact (47,109,179) pixels and no contrasting marker pixels around x=61, y=row:line baseline, against a positive control at x=20 where the same-size marker is drawn in #333 and yields 164 ink pixels on the grey bar. The caption states both test cases are marked, so a reader is told a point exists that the figure does not show. Use a contrasting marker colour (as the 20-minute dot does) so the released case is visible."
+    },
+    {
+      "file": "docs/figures/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34/draw_claim_age_decision.py",
+      "line": 77,
+      "severity": "non-blocking",
+      "summary": "The 'released' label's left edge lands at x~1268, exactly on the 61-minute marker centre (x~1268) and 13 px inside the grey/blue boundary at 60; the label is therefore drawn over the point it annotates. This is masked today only because that point is invisible (see the line 150 finding). If the marker is recoloured to be visible, the label will collide with it; shift the label right or move the marker clear of the text."
+    },
+    {
+      "file": "docs/figures/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34/draw_claim_age_decision.py",
+      "line": 71,
+      "severity": "non-blocking",
+      "summary": "The white 'kept' labels (lines 71 and 116) sit on the #929292 grey at 3.11:1, below the 4.5:1 required for normal-size text at the rendered ~22 px label, and only marginally above the 3:1 large-text floor. They are readable, so this does not hold the node, but the grey could be darkened or the label drawn in ink to clear 4.5:1."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261201T132604034569-review-of-a-dispatch-returns-without-its-worker-s34-853e13e52a20-figure",
+  "review_type": "figure",
+  "reviewed_base_sha": "13a317c497ff7a9600cb95aa9d8f801e6b3426fa",
+  "reviewed_head_sha": "853e13e52a201e3c276052a38a6a3aeb598b86c7",
+  "reviewed_run_id": "r-20261201T115004676843-a-dispatch-returns-without-its-worker-s34",
+  "reviewer_notes": "Judge from the rendered PNG only (image-0.png, 1399x720). No SVG read. Positive control: the 20-minute marker is detected (164 ink pixels) so the marker-detection instrument is discriminated before the 61-minute absence is reported. Margins: topmost ink row 35, bottommost 671 of 720, leftmost col 182, rightmost 1384 of 1399, so nothing is clipped. Caption explains the decision regions and is not merely a repeat of the title.",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Fail in two places. White in-bar labels on the #929292 grey measure 3.11:1 (below the 4.5:1 normal-text requirement, since the 14 pt labels render at about 22 px, under the 24 px large-text threshold). The 61-minute marker is the special case of 1:1. All other text clears its background.",
+    "data_ink": "Pass. Flat filled bars and short text carry the data with no extraneous marks; ink is proportional to the data-ink ratio rule.",
+    "decoration": "Pass. No gradient, background fill or decorative styling. The dashed vertical rules at 15 and 60 are data thresholds (stranded bound and ceiling), not decoration.",
+    "label_collision": "Fail. No label is clipped (top, bottom, left and right margins all clear the canvas), but the 'released' label's left edge sits on the 61-minute marker centre, so the label is drawn on top of the point it annotates.",
+    "legibility": "Legible at a glance: two horizontal age rows with in-bar kept/released labels and the two threshold rules, and the 20-minute case is clearly marked. Defect: the 61-minute case is not legible because its marker is drawn in the released blue on the released bar and cannot be seen.",
+    "table_form": "Pass. The information is a decision region over a continuous age axis and the horizontal position of each transition carries the meaning; it is not naturally a table."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T13:39:00.854450+00:00",
+  "total": null
+}
