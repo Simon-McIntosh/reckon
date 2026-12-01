@@ -34,6 +34,11 @@ from reckon.crew import (
 RUN_ID = "r-long-lived-holder"
 PROJECT = "sample"
 
+# The ceiling is one hour, expressed as a literal so the case is constructed
+# against a revision that does not carry the ceiling constant: the negative
+# control then reads the release rule itself rather than a missing name.
+CEILING_SECONDS = 3660
+
 
 def _at(seconds: float) -> str:
     return datetime.fromtimestamp(seconds, UTC).isoformat()
@@ -110,7 +115,7 @@ def test_a_claim_step_past_the_ceiling_is_released_whatever_its_holder(
     crew_home: Path, holder: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _predates_claim(monkeypatch, holder)
-    pointer, now = _launch(recovery_liveness.LAUNCH_SPAN_CEILING_SECONDS + 60, holder)
+    pointer, now = _launch(CEILING_SECONDS, holder)
 
     # The holder is alive and began before the claim: the holder rules alone
     # would keep this launch for ever.
