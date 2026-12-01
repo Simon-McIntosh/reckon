@@ -1,0 +1,37 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T03:42:10Z",
+  "findings": [
+    {
+      "file": "tests/test_a_review_delivers_past_a_replaced_directory.py",
+      "line": 232,
+      "severity": "non-blocking",
+      "text": "the assertion compares stored['reviewed_run_id'] against REVIEWED_ID, the same constant the test handed the stub and the composer; it is true whatever the fence does, so it guards only against truncation and adds no durability beside the record_path.is_file() check that precedes it"
+    },
+    {
+      "file": "reckon/_worker_fence.py",
+      "line": 2303,
+      "severity": "non-blocking",
+      "text": "_review_record_grant_seals seals only the siblings that exist when the fence is composed, while the grant widens to the whole reviewed run directory; a review can therefore create new files in the run it reviews after launch, so the containment is weaker than the docstring's 'cannot modify the run it reviews'"
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261201T033341997446-review-of-queued-work-needs-no-workaround-s83-deab16ef54e5",
+  "reviewed_base_sha": "ceee2c59ccd15094e59c39efda7f2c8b7379cb26",
+  "reviewed_head_sha": "deab16ef54e5ee623a3b732b05276e839cc903bf",
+  "reviewed_run_id": "r-20261201T020045529760-queued-work-needs-no-workaround-s83",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T04:05:33.124466+00:00",
+  "total": 113
+}
