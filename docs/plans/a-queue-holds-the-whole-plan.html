@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="414">
+<meta name="plan-version" content="415">
 <meta name="plan-modified" content="2026-12-01">
 </head>
 <body>
@@ -1098,6 +1098,9 @@
 </div>
 <div class="r-comment" data-section="s54" data-id="c-run-r-20261201T161530500103-review-of-a-queue-holds-the-whole-plan-s54-8b6d0d45e4c5" data-who="reckon-build" data-when="2026-12-01T16:28:32.487Z">
     <div class="r-comment-body"><p>Independent review of the second commit 8b6d0d45e4 gained since the prior review at a8612082dd58: scores goal_fidelity 19, evidence 17, scope_discipline 17, durability 18, fit 18, reuse 18 (total 107), zero added failures, one non-blocking reuse finding on reckon/crew/queue_edit.py:1024; the delta closes all three findings the prior review raised and the head arm now passes all six cases.</p></div>
+</div>
+<div class="r-comment" data-section="s54" data-id="c-run-r-20261201T115037758689-a-queue-holds-the-whole-plan-s54" data-who="reckon-build" data-when="2026-12-01T16:14:33Z">
+    <div class="r-comment-body"><p>Upstream and readiness waiting no longer count as ageing - a request records when its hold began in a field the wait re-derivation leaves alone, the single writer that releases a wait adds that whole span to queued_at, a move between waiting phases keeps the span it already recorded, and the plan-review release excludes its own span through that same writer, so in the admission pass&#x27;s own order a request released after 45 minutes awaiting upstream or its own plan&#x27;s readiness gate sorts behind a prioritised request queued after it, a request that waited 31 minutes only for a free lane slot still ages ahead of that prioritised request, and a plan-review hold keeps its existing order (head arm 6 passed; base arm 3 failed and 3 passed, the failures being the two 45-minute releases and the wait carried across both waiting phases).</p></div>
 </div>
 <div class="r-comment" data-section="s6" data-id="c-20261023-s6-driver" data-who="reckon-build" data-when="2026-10-23T08:00:00Z">
     <div class="r-comment-body"><p>Content review of v1 on 2026-10-23, finding reasoning-2, declined for the first wave: §6 says a delivered run lands mechanically but names no process that performs the landing or wakes on its conditions. Which process does it is the author's design choice. Name it before dispatching §6.</p></div>
