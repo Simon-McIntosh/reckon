@@ -33,8 +33,16 @@
   cases: the plan gains s2 after s1 was queued waiting on it, and one further
   admission pass files s2 under the plan's coordinating session; and with the
   gate enforced and no stored review, that pass files s2 as a held request
-  whose hold reason is the plan review, launching nothing. Against the base
-  revision, whose queue fill passes the project's own configuration straight
-  through, the second case fails with s2 absent from the live requests while
-  s1 is present — the section left out of the queue.</p>
+  whose hold reason is the plan review, launching nothing.</p>
+
+  <p id="queued-work-needs-no-workaround-s73-figures">The scoped gate at
+  cf07a78b3fc2 records <q>60 passed in 39.71s</q>, and the after arm at the
+  same head cf07a78b3fc2 records <q>60 passed in 39.12s</q> against the base
+  arm at 07a9b9b22c33, whose command drops the test file this node adds, which
+  records <q>58 passed in 37.45s</q>.</p>
+
+  <p id="queued-work-needs-no-workaround-s73-control">Against a queue fill that
+  passes the project's own configuration straight through, as the base revision
+  does, the second case fails with s2 absent from the live requests while s1 is
+  present — the section left out of the queue.</p>
 </section>
