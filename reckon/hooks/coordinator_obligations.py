@@ -1963,6 +1963,7 @@ def _counted_payload(payload: dict[str, Any], kept: Sequence[Any]) -> dict[str, 
 _DISCARD_MARKER_NAME = "discard.json"
 _DISCARD_SPOOL_DIRNAME = "discards"
 _RUNS_DIRNAME = "runs"
+_ARCHIVE_DIRNAME = "archive"
 
 
 def _discard_recorded(run_id: str) -> bool:
@@ -1975,14 +1976,21 @@ def _discard_recorded(run_id: str) -> bool:
     as the crew view reads it: a departure the fleet cannot corroborate is one
     nobody recorded.
 
+    A discarded run's directory is later retired into the archive by the
+    terminal cleanup, and the marker moves with it. Both homes are read, so a
+    discard stays recorded after the move rather than reading as no departure
+    at all once the live directory is gone.
+
     The crew's reader is ``reckon.crew.promotion.discard_recorded``, and the
-    two paths above are that record's layout. The test that drives both places
-    asserts the crew reads each of them as a discard, so a layout change there
-    fails a check rather than leaving this reader quietly answering ``False``.
+    three paths above are that record's layout. The test that drives both
+    places asserts the crew reads each of them as a discard, so a layout change
+    there fails a check rather than leaving this reader quietly answering
+    ``False``.
     """
     home = snapshot_module().crew_home()
     for path in (
         home / _RUNS_DIRNAME / run_id / _DISCARD_MARKER_NAME,
+        home / _ARCHIVE_DIRNAME / _RUNS_DIRNAME / run_id / _DISCARD_MARKER_NAME,
         home / _DISCARD_SPOOL_DIRNAME / f"{run_id}.json",
     ):
         try:
