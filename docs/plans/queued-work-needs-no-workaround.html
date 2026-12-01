@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1349">
+<meta name="plan-version" content="1351">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -674,11 +674,11 @@
 <p><strong>Done when.</strong> A new test, <code>tests/test_a_partial_landing_leaves_its_section_open.py</code>, records a partial-delivery comment for a run on an implementable section, then promotes and retires the run. The section still reads implementable and the landing is recorded; without the comment the same promotion declares the section done. Negative control: at the base revision, the section reads done after the promotion.</p>
 <p>Write paths: <code>reckon/crew/promotion_scope.py</code>, <code>tests/test_a_partial_landing_leaves_its_section_open.py</code>, <code>docs/evidence/fragments/queued-work-needs-no-workaround/s80.html</code>.</p>
 
-    <h2 id="s81">§81 — A gate log&#x27;s pytest summary is found wherever it is, and job cleanup does not bury it</h2>
+    <h2 id="s81">§81 — A gate log closed by its wrapper's exit line still reads as passed</h2>
 <section data-reckon="section" data-id="s81" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
-<p><strong>Why.</strong> On 1 December section 58's landing was refused with <q>the cited log reaches no pytest summary</q>. The log's line 10 read <q>59 passed in 39.18s</q>, followed by 20,313 <q>removed directory</q> lines from the gate job's verbose scratch cleanup, about 3.4 MB in all. A synthetic log of the same pattern is accepted by the summary reader, so the refusal comes from elsewhere on the path that read this log. The job cleanup itself is §84.</p>
-<p><strong>Endpoint.</strong> A promotion's gate check accepts a cited log that carries a passing pytest summary, whatever follows the summary and however large the log is.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_a_gate_summary_is_found_under_cleanup.py</code>, builds a log of the refused log's shape and size (a header, a pytest summary reading <q>59 passed</q> near the top, then about 3.4 MB of <q>removed directory</q> lines and an <code>EXIT=0</code> line), cites it as a run's after-suite log, and the promotion's gate check accepts it; a log with no summary is still refused. The node first reproduces the refusal at the base revision through the same promotion path and names its cause in its evidence, or blocks with what it found. Negative control: at the base revision, the promotion refuses the first log as reaching no pytest summary.</p>
+<p><strong>Why.</strong> On 1 December section 58's landing was refused with <q>the cited log reaches no pytest summary</q>. The log's line 10 read <q>59 passed in 39.18s</q>, followed by 20,313 <q>removed directory</q> lines from the gate job's verbose scratch cleanup, about 3.4 MB in all. Section 67's landing was refused the same way, and stayed refused after the cleanup lines were removed. The cause is the log's ending: both the gate script and the <code>srun</code> wrapper that runs it print an <code>EXIT=0</code> line, so the log ends with two, and the summary reader treats the second as closing a process that reported no summary. With the wrapper's line removed the same log reads <q>0 failures</q>. The job cleanup itself is §84.</p>
+<p><strong>Endpoint.</strong> A promotion's gate check accepts a cited log that carries a passing pytest summary, whatever follows the summary, including the exit line a job's wrapper prints after the gate's own.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_gate_summary_is_found_under_cleanup.py</code>, builds a log shaped like the refused ones (a header, a pytest summary reading <q>61 passed</q>, then the gate script's <code>EXIT=0</code> line and the wrapper's second <code>EXIT=0</code> line), cites it as a run's after-suite log, and the promotion's gate check accepts it; a log with no summary is still refused, and a gate that ran several test processes into one capture still sums each process's figures. Negative control: at the base revision, the promotion refuses the first log as reaching no pytest summary.</p>
 <p>Write paths: <code>reckon/crew/promotion_evidence.py</code>, <code>reckon/crew/review.py</code>, <code>tests/test_a_gate_summary_is_found_under_cleanup.py</code>, <code>docs/evidence/fragments/queued-work-needs-no-workaround/s81.html</code>.</p>
 
     <h2 id="s82">§82 — A run whose review is queued is not reported as missing its review</h2>
@@ -818,10 +818,16 @@
     <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §54 §57 §58 §59 §66 §67 §68 §69 §70 §71 §72 §73 §74 §75 §76 §77 §78 §79</pre>
     <p class="r-fu-outcome"><p>Sections 54, 57 to 59, 66, 68, 70, 71, 75 and 76 landed or closed. Replaced by f-qwnw-020, which adds sections 80 to 83.</p></p>
     </article>
-<article class="r-fu" data-id="f-qwnw-020" data-status="open" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-qwnw-020" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="2026-12-01T02:25:34+00:00" data-resolved-by="">
     <h4 class="r-fu-title">Land sections 67, 72 to 74 and 77 to 79, and build sections 69 and 80 to 83</h4>
     <div class="r-fu-body"><p>Sections 67, 72, 73, 74, 77, 78 and 79 have delivered or working nodes. Section 69 waits for its review. Sections 80 to 83 are new: a partial landing that closed its section, a gate summary buried under job cleanup, a queued review reported as missing, and a review whose granted path was replaced after launch.</p></div>
     <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §67 §69 §72 §73 §74 §77 §78 §79 §80 §81 §82 §83</pre>
+    <p class="r-fu-outcome"><p>Sections 73, 77, 78 and 79 landed or are landing. Replaced by f-qwnw-021, built from the current declarations.</p></p>
+    </article>
+<article class="r-fu" data-id="f-qwnw-021" data-status="open" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Land sections 67, 69, 72 and 74, and build sections 80 to 84</h4>
+    <div class="r-fu-body"><p>Sections 67, 69, 72 and 74 have delivered nodes in review or landing. Sections 80 and 83 are queued or working. Sections 81, 82 and 84 are the gate-summary, queued-review and job-cleanup defects; 81 was re-pointed at its real cause, a gate log closed by both the gate's and its wrapper's exit line.</p></div>
+    <pre class="r-fu-prompt">/reckon-build queued-work-needs-no-workaround §67 §69 §72 §74 §80 §81 §82 §83 §84</pre>
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
