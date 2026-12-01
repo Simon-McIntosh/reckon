@@ -1,0 +1,64 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/session_host.py:_announce_owed_work",
+    "reckon/crew/session_host.py:owed_work_rows",
+    "reckon/crew/session_host.py:_ask_live_view",
+    "reckon/crew/recovery_watch.py:format_watch_transition"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T01:21:36Z",
+  "findings": [
+    {
+      "file": "reckon/crew/session_host.py",
+      "line": "923",
+      "severity": "non-blocking",
+      "text": "non-blocking: _landing_row_text assembles the transition event by hand instead of calling the existing builder recovery_watch.py:3021 _watch_transition, so a field the renderer gains must be added in two places."
+    },
+    {
+      "file": "tests/test_a_waiting_host_announces_owed_work.py",
+      "line": "302",
+      "severity": "non-blocking",
+      "text": "non-blocking: the file is outside the declared write paths and is absent from every recorded gate log (the scoped gate and both suite arms run only the new file, test_staged_write_inventory and test_every_shared_home_lock), so its rewritten assertion is unpinned by the recorded evidence even though I ran it at head and it reads 8 passed."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read both commits from 55218cf3118c to e48b703f664b; 0c990076b4 changes reckon/crew/session_host.py, adds tests/test_a_landing_reaches_only_its_owner.py and rewrites one assertion in tests/test_a_waiting_host_announces_owed_work.py, and e48b703f66 adds docs/evidence/fragments/queued-work-needs-no-workaround/s79.html.",
+    "done_when": "tests/test_a_landing_reaches_only_its_owner.py records one promoted implement run and one promoted plan review under one session, ticks the host, and asserts exactly one pane row for the implement run, no review row, and no landing on the error stream; the recorded head gate reads 59 passed with EXIT=0.",
+    "goal": "The goal is that a landing reaches a landing's session pane only for a run the session dispatched for implementation, drawn as that run's own state row; reckon/crew/session_host.py:1026 keeps only implement-role landed records and reckon/crew/session_host.py:923 renders each through the pane's own formatter.",
+    "manifest": "read; it records the scoped gate at 0c990076b4 as 59 passed EXIT=0, both suite arms as 58 and 59 passed with zero failures, and a negative control that fails at base with EXIT=1; it also reports the waiting-host test file was run locally, but that file appears in no recorded gate log.",
+    "write_paths": "the manifest declares reckon/crew/session_host.py, tests/test_a_landing_reaches_only_its_owner.py and the s79 evidence fragment; the diff also edits tests/test_a_waiting_host_announces_owed_work.py, which lies outside that declared set."
+  },
+  "justifications": {
+    "durability": "the negative control at base 55218cf311 fails the new test's first assertion with EXIT=1, so the change is guarded by an assertion that reddens on the reverted code.",
+    "evidence": "tests/test_a_landing_reaches_only_its_owner.py asserts exactly one implement pane row, no review row and a silent error stream, and the recorded gate log shows 59 passed at EXIT=0.",
+    "fit": "reckon/crew/session_host.py:923 follows the module's existing late-import and mechanism-note idiom and introduces no plan or stage label.",
+    "goal_fidelity": "reckon/crew/session_host.py:1026 keeps only implement-role landings and :923 draws them on the pane, which is the endpoint plainly.",
+    "reuse": "reckon/crew/session_host.py:923 reuses recovery_watch.format_watch_transition for the row but hand-builds the transition mapping that recovery_watch.py:3021 _watch_transition already owns.",
+    "scope_discipline": "tests/test_a_waiting_host_announces_owed_work.py:302 is edited outside the declared write paths, although the edit is forced by the behaviour change the goal requires."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal is that a landing reaches a landing's session pane only for a run the session dispatched for implementation, drawn as that run's own state row; reckon/crew/session_host.py:1026 keeps only implement-role landed records and reckon/crew/session_host.py:923 renders each through the pane's own formatter.\nVERDICT done_when: tests/test_a_landing_reaches_only_its_owner.py records one promoted implement run and one promoted plan review under one session, ticks the host, and asserts exactly one pane row for the implement run, no review row, and no landing on the error stream; the recorded head gate reads 59 passed with EXIT=0.\nVERDICT write_paths: the manifest declares reckon/crew/session_host.py, tests/test_a_landing_reaches_only_its_owner.py and the s79 evidence fragment; the diff also edits tests/test_a_waiting_host_announces_owed_work.py, which lies outside that declared set.\nVERDICT manifest: read; it records the scoped gate at 0c990076b4 as 59 passed EXIT=0, both suite arms as 58 and 59 passed with zero failures, and a negative control that fails at base with EXIT=1; it also reports the waiting-host test file was run locally, but that file appears in no recorded gate log.\nVERDICT diff: read both commits from 55218cf3118c to e48b703f664b; 0c990076b4 changes reckon/crew/session_host.py, adds tests/test_a_landing_reaches_only_its_owner.py and rewrites one assertion in tests/test_a_waiting_host_announces_owed_work.py, and e48b703f66 adds docs/evidence/fragments/queued-work-needs-no-workaround/s79.html.\nCALL_SITES: reckon/crew/session_host.py:_announce_owed_work, reckon/crew/session_host.py:owed_work_rows, reckon/crew/session_host.py:_ask_live_view, reckon/crew/recovery_watch.py:format_watch_transition\nREVIEWED_BASE_SHA: 55218cf3118c6e5f410b3fc6da4b8ef6699ec1c8\nREVIEWED_HEAD_SHA: e48b703f664b6ca1319ab3de96dd80ea6e64efa4\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/session_host.py:1026 keeps only implement-role landings and :923 draws them on the pane, which is the endpoint plainly.\nSCORE evidence: 18\nJUSTIFICATION evidence: tests/test_a_landing_reaches_only_its_owner.py asserts exactly one implement pane row, no review row and a silent error stream, and the recorded gate log shows 59 passed at EXIT=0.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: tests/test_a_waiting_host_announces_owed_work.py:302 is edited outside the declared write paths, although the edit is forced by the behaviour change the goal requires.\nSCORE durability: 18\nJUSTIFICATION durability: the negative control at base 55218cf311 fails the new test's first assertion with EXIT=1, so the change is guarded by an assertion that reddens on the reverted code.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/session_host.py:923 follows the module's existing late-import and mechanism-note idiom and introduces no plan or stage label.\nSCORE reuse: 12\nJUSTIFICATION reuse: reckon/crew/session_host.py:923 reuses recovery_watch.format_watch_transition for the row but hand-builds the transition mapping that recovery_watch.py:3021 _watch_transition already owns.\nFINDING reckon/crew/session_host.py:923 non-blocking: _landing_row_text assembles the transition event by hand instead of calling the existing builder recovery_watch.py:3021 _watch_transition, so a field the renderer gains must be added in two places.\nFINDING tests/test_a_waiting_host_announces_owed_work.py:302 non-blocking: the file is outside the declared write paths and is absent from every recorded gate log (the scoped gate and both suite arms run only the new file, test_staged_write_inventory and test_every_shared_home_lock), so its rewritten assertion is unpinned by the recorded evidence even though I ran it at head and it reads 8 passed.",
+  "review_run_id": "r-20261201T012108938302-review-of-queued-work-needs-no-workaround-s79-e48b703f664b",
+  "reviewed_base_sha": "55218cf3118c6e5f410b3fc6da4b8ef6699ec1c8",
+  "reviewed_head_sha": "e48b703f664b6ca1319ab3de96dd80ea6e64efa4",
+  "reviewed_run_id": "r-20261201T002008765436-queued-work-needs-no-workaround-s79",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 12,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T01:58:22.303188+00:00",
+  "total": 100
+}
