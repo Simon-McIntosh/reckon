@@ -1,0 +1,37 @@
+<article class="r-evidence" data-node="an-unpersisted-report-expires">
+  <h3 id="an-unpersisted-report-expires-title">An unpersisted report expires</h3>
+
+  <p><strong>What was measured.</strong> One dry run of the reports store, as SLURM job <code>1352557</code> on partition <code>all_debug</code>, node <code>98dci4-clu-3141</code>, at revision <code>d461952df64b3249a2531b38bdcbbaaa16bdb27d</code>. It ran in place against the workstation's real store (<code>/home/ITER/mcintos/.config/reckon/crew/reports</code>) and removed nothing, because no invocation carried <code>--apply</code>. The literal command, as the job log records it:</p>
+
+  <pre><code>/home/ITER/mcintos/Code/reckon/.venv/bin/python -c 'from reckon.cli import main; main()' crew gc --repo /home/ITER/mcintos/Code/reckon --pretty --staging-root imas-efit=/work/projects/imas_gpu/crew-reports/imas-efit --staging-root nova=/work/projects/imas_gpu/crew-reports/nova</code></pre>
+
+  <p>The job's log is <code>expiry-dry-run.log</code> under the node's run directory, <code>~/.config/reckon/crew/runs/r-20261201T025648076456-a-report-is-kept-only-when-persisted-s12/</code>; it carries the revision, both commands, the wall time of each pass and the closing <code>EXIT=0</code>. The run's JSON is <code>expiry-dry-run.json</code> and its per-item account is <code>expiry-dry-run-summary.txt</code>, beside it.</p>
+
+  <p><strong>The store, by project.</strong> Every item the pass walked, judged by the rule: kept while a persisted record, a citation or a live run pointer names it, otherwise expired at its plan's close or 30 days after its newest write. Byte figures follow a moved item's link to its target, which is what the item is for retention.</p>
+
+  <table>
+    <thead><tr><th>Project</th><th>Items</th><th>Expiring</th><th>Expiring bytes</th><th>Kept</th><th>Already gone</th><th>Bytes walked</th><th>Bytes in home</th></tr></thead>
+    <tbody>
+      <tr><td>RabbitPy</td><td>4</td><td>4</td><td>121.1 KiB</td><td>0</td><td>0</td><td>121.1 KiB</td><td>121.1 KiB</td></tr>
+      <tr><td>imas-ambix</td><td>36</td><td>31</td><td>6.2 MiB</td><td>5</td><td>0</td><td>100.7 MiB</td><td>100.7 MiB</td></tr>
+      <tr><td>imas-codex</td><td>56</td><td>43</td><td>44.4 MiB</td><td>13</td><td>0</td><td>48.4 MiB</td><td>48.4 MiB</td></tr>
+      <tr><td>imas-efit</td><td>51</td><td>24</td><td>1.3 MiB</td><td>12</td><td>15</td><td>2.0 MiB</td><td>2.0 MiB</td></tr>
+      <tr><td>imas-standard-names</td><td>1</td><td>1</td><td>14.9 KiB</td><td>0</td><td>0</td><td>14.9 KiB</td><td>14.9 KiB</td></tr>
+      <tr><td>nova</td><td>104</td><td>76</td><td>6.7 GiB</td><td>22</td><td>6</td><td>31.7 GiB</td><td>902.0 KiB</td></tr>
+      <tr><td>power_convertor</td><td>19</td><td>17</td><td>13.7 MiB</td><td>2</td><td>0</td><td>13.7 MiB</td><td>13.7 MiB</td></tr>
+      <tr><td>reckon</td><td>65</td><td>38</td><td>67.2 MiB</td><td>27</td><td>0</td><td>80.3 MiB</td><td>80.3 MiB</td></tr>
+    </tbody>
+  </table>
+
+  <p>The whole store is 336 items, 34,304,655,654 bytes followed and 258,132,501 bytes actually in home. Of the 336, <strong>234 would expire, carrying 7,282,804,321 bytes</strong>, and <strong>21 are already gone</strong>. Nothing in the run is an empty tree: the expire count is not zero and the largest items are real research folders — <code>nova/s19-review</code> at 3.07 GB and 69 days, <code>nova/attribution</code> at 1.89 GB and 86 days, <code>nova/null-identification</code> at 1.57 GB and 82 days.</p>
+
+  <p><strong>What is kept, and why.</strong> 81 items survive: 58 working material not yet past its window, 22 cited by a project document, 1 carrying no write time. The cited items are kept <em>only</em> because a document names them — <code>imas-ambix/serving-lane-relaunch.md</code>, <code>imas-ambix/dsv41-tune</code>, <code>imas-codex/search-rerank</code> and 19 others — and they are the case the rule exists for: an artifact a plan reads has to outlive its page.</p>
+
+  <p><strong>The moved folders.</strong> No existing moved folder is reported as outside the permitted roots: with the two projects' roots supplied, none is left alone on that ground. The 21 moved items whose target is gone — 15 in imas-efit, 6 in nova — are reported as <code>already-gone</code> whatever else would have kept them, and the link itself is left where it is; the dry run's own output shows the store's links still present afterwards (see below).</p>
+
+  <p><strong>Nothing was removed.</strong> The dry run's output records 0 items removed, and every one of the 336 items it named is present afterwards, checked by <code>lstat</code> on each item's own path — 204 directories, 66 files and 66 links, of which 21 point at a target that is gone and are counted present at their own path. Presence: <code>336 present, 0 vanished</code>, <code>PRESENT=OK</code>.</p>
+
+  <p><strong>A defect the first run found.</strong> The first measurement, job <code>1352539</code> at revision <code>a0237ee213</code>, produced byte-identical output with and without the roots supplied, which is how it read: the option that supplies a project's staging root reached the sweep and was never applied, so nova's 37 moved folders were reported as outside their own root. The repair, committed as <code>d461952df6</code>, applies the supplied root to the project's context before its items are judged, and pins both halves in a case: a project declaring no root leaves its moved folders alone, and the same store judged with a root supplied expires the one past its window. The first run's artifacts are kept beside the record as <code>run1-*</code>. The measure above is the second run, at the repaired revision; the same pass with no root supplied still reports nova's 37 as outside the permitted roots, which is the flight declaration's absence and not a judgement about the folders.</p>
+
+  <p><strong>What remains.</strong> The staging roots above came from the CLI override, not from the projects' own configuration: <code>docs/state/imas-efit/flight.yaml</code> and <code>docs/state/nova/flight.yaml</code> declare no <code>reports.staging_root</code>, and they are outside this node's write scope. Declaring each project's root there is the coordinator's action, after which a plain <code>crew gc</code> reaches the same figures as the command above. Beyond that, 29 report directories holding 428 items and 40,753,856 bytes were left unjudged because no mounted docs tree names them (the store's loose top level, <code>review-2026-09</code>, <code>ship-s13</code>, the <code>s16</code> and <code>s19</code> gates and others); they are counted in the store totals but no item inside them was classified.</p>
+</article>
