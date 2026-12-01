@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1334">
+<meta name="plan-version" content="1335">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4294,6 +4294,9 @@
 </div>
 <div class="r-comment" data-section="s73" data-id="c-run-r-20261201T005141804318-review-of-queued-work-needs-no-workaround-s73-34cfdd278d18" data-who="reckon-build" data-when="2026-12-01T01:06:15.132Z">
     <div class="r-comment-body"><p>Independent review of r-20261130T231032234090-queued-work-needs-no-workaround-s73 at 34cfdd278d: the admission fill now files a section added after its plan was queued under the plan's coordinating session and admission holds it for an owed review; scores goal_fidelity 19, evidence 18, scope_discipline 19, durability 17, fit 19, reuse 20, with one non-blocking finding on the test file's unasserted new-section waits.</p></div>
+</div>
+<div class="r-comment" data-section="s73" data-id="c-run-r-20261130T231032234090-queued-work-needs-no-workaround-s73" data-who="reckon-build" data-when="2026-12-01T00:46:49.777Z">
+    <div class="r-comment-body"><p>The admission queue fill now reads each project&#x27;s config with the plan-review gate in its reporting mode (reckon/crew/admission/queueing.py `_queueing_config`), so a section declared after its plan was already queued is filed as a request recorded under the plan&#x27;s coordinating session and, when its review is owed, is filed held (`held-on-plan-review`) for the admission pass to release once a stored review covers it, instead of being left out of the queue entirely; the scoped gate passes 60 tests at b80c06df54 and the negative control (the fill passing the project&#x27;s own config straight through, as the base revision does) fails with s2 absent from the live requests while s1 is present.</p></div>
 </div>
 <div class="r-comment" data-section="s75" data-id="c-run-r-20261130T231044133624-queued-work-needs-no-workaround-s75" data-who="reckon-build" data-when="2026-12-01T00:42:33.957Z">
     <div class="r-comment-body"><p>A promotion pass now publishes the commit it made on the project's primary branch before the pass ends, and a push that cannot land leaves a durable project duty naming the commits and the error that a later pass retried: the new test drives a real promotion pass against a bare origin and finds origin's main at the promotion commit (1 commit ahead at the pass's start, 0 ahead after) with no unpublished-commit duty; with a pre-receive hook refusing every push the same pass leaves 1 duty naming the landed commit and the hook's own "the remote refused this push" text, and removing the hook plus a later pass publishes 2 commits in one push, leaves origin's main equal to local main and 0 duties. At the base revision origin did not carry the promotion commit: both cases fail (2 failed, EXIT=1).</p></div>
