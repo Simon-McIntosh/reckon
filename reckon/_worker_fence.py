@@ -2251,6 +2251,68 @@ def scheduler_declared_directories(
     return directories
 
 
+def _review_record_grant_root(
+    target: Path, *, manifest_directory: Path | None
+) -> Path | None:
+    """The stable directory a review's record grant is bound through, or None.
+
+    A run review's declared record path sits inside a ``review-records/``
+    directory of the run it reviews, so the fence is handed that directory as a
+    writable root. A bind is fixed at launch: bubblewrap pins the mount at the
+    destination inode, so a directory replaced while the worker runs reads back
+    as the old, unlinked directory and every write to it fails ``read-only file
+    system``, so the review cannot deliver the record it was granted.
+
+    Binding the directory's *parent* survives that replacement, because the
+    parent is the inode that stays, and the worker lands in whatever
+    ``review-records/`` now sits inside it. That grant is wider than the leaf,
+    so :func:`fence_argv` re-binds every sibling the parent already holds
+    read-only when it composes the grant: the review can create a record but
+    cannot modify the run it reviews. A parent holding a sibling mount cannot
+    carry that seal, so it is refused.
+
+    Every other root answers ``None``: a directory named otherwise, a parent
+    that is not a crew run directory, and a record declared in the reviewer's
+    own run directory, which is already writable and is no grant to widen.
+    """
+    from reckon.crew.review import RUN_REVIEW_RECORD_DIRNAME
+
+    if target.name != RUN_REVIEW_RECORD_DIRNAME:
+        return None
+    parent = target.parent
+    if manifest_directory is not None and parent == manifest_directory:
+        return None
+    if not parent.name.startswith("r-") or not parent.is_dir():
+        return None
+    return parent
+
+
+def _review_record_grant_seals(granted: Path, record_directory: Path) -> list[Path]:
+    """The entries of a review's run directory that the grant must leave sealed.
+
+    The grant is the reviewed run's own directory, whose manifest, streams and
+    harness state are the run's record; only the record directory inside it is
+    the review's to write; see :func:`_review_record_grant_root`. Each existing
+    sibling is returned resolved so the caller can bind it read-only after the
+    writable grant, which is what keeps a review from rewriting the run it
+    reviews. A sibling that is a mount point is refused rather than sealed,
+    because a read-only bind over a mount says nothing about what is below it.
+    """
+    destination = resolved_destination(record_directory)
+    seals: list[Path] = []
+    for sibling in sorted(granted.iterdir()):
+        if resolved_destination(sibling) == destination:
+            continue
+        if os.path.ismount(sibling):
+            raise BackendError(
+                f"refusing to grant {granted} writable for a review: its "
+                f"sibling {sibling} is a mount point, so sealing it read-only "
+                "would not stop a write beneath it"
+            )
+        seals.append(resolved_destination(sibling))
+    return seals
+
+
 def fence_argv(
     argv: Sequence[str],
     *,
@@ -2287,6 +2349,14 @@ def fence_argv(
     :func:`worktree_git_write_roots`. A *declared* grant is judged before
     anything is composed: a filesystem root or a project root is refused by
     name rather than granted; see :func:`declared_grant_refusal`.
+
+    A run review's record directory is the one root bound through its parent
+    rather than at itself: a mount is pinned to the destination inode at launch,
+    so a directory replaced at that path afterwards leaves writes failing
+    ``read-only file system``. The run directory holding it is granted, with
+    every entry it already held sealed read-only after the grant, so the record
+    directory stays writable after a replacement while the run under review
+    stays untouched; see :func:`_review_record_grant_root`.
 
     A protected path is bound at its resolved target rather than at its own
     path, because bubblewrap cannot create a mount point below a symlink; see
@@ -2535,7 +2605,27 @@ def fence_argv(
     # loop resolves them, so the rule that decides which roots the fence binds
     # writable is the same one the dialect is handed and an argv's ``--add-dir``
     # agrees with a bind emitted here; see :func:`fence_writable_roots`.
-    for target in fence_writable_roots(roots):
+    manifest_directory = (
+        None
+        if manifest_path is None
+        else resolved_destination(Path(manifest_path).parent)
+    )
+    review_seals: dict[str, Path] = {}
+    for handed in fence_writable_roots(roots):
+        # A review's record directory is bound through the run directory that
+        # holds it, so replacing the record directory after launch does not
+        # leave the grant pinned to an unlinked inode; that run directory's
+        # other entries are sealed read-only after the grants below. See
+        # :func:`_review_record_grant_root`.
+        grant_root = _review_record_grant_root(
+            handed, manifest_directory=manifest_directory
+        )
+        if grant_root is not None:
+            for seal in _review_record_grant_seals(grant_root, handed):
+                review_seals.setdefault(str(seal), seal)
+            target = grant_root
+        else:
+            target = handed
         key = str(target)
         # The filesystem is read-only apart from these binds, so every handed
         # root is granted rather than only the ones an overlay happened to
@@ -2568,6 +2658,15 @@ def fence_argv(
         fenced += ["--bind", key, key]
         if target.is_dir() or target in by_construction:
             directory_sources.append(key)
+    # A review's record grant is carried by its reviewed run's directory, so
+    # every entry that directory already held is sealed read-only here — after
+    # the writable grant, because a grant is the last word on its own path, and
+    # before the other seals below, which narrow paths inside it. The record
+    # directory itself is not in this set, so the review writes there and the
+    # run's manifest and streams stay untouched.
+    for seal in review_seals.values():
+        if seal.exists():
+            fenced += ["--ro-bind", str(seal), str(seal)]
     # The paths git cannot merge are sealed here, after the writable grants: a
     # grant is the last word on its own path, so a seal emitted before the
     # grant that covers it would be re-opened. A run with no declared write
