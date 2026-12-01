@@ -1,0 +1,38 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T00:07:28Z",
+  "findings": [
+    {
+      "file": "reckon/hooks/coordinator_obligations.py",
+      "line": 1984,
+      "severity": "non-blocking",
+      "text": "_discard_recorded still hardcodes the marker name and spool dirname (_DISCARD_MARKER_NAME, _DISCARD_SPOOL_DIRNAME) rather than reusing promotion's constants; the gained test now pins both locations so a layout change fails a check, but the capability remains duplicated instead of extending promotion.discard_recorded (reckon/crew/promotion.py:3754)."
+    },
+    {
+      "file": "tests/test_obligations_never_ask_for_done_work.py",
+      "line": 241,
+      "severity": "non-blocking",
+      "text": "the direct failure_obligations call at :236 settles the working request to SETTLED in place, so the following _duties_for assertion at :241 passes on the settled request rather than exercising the live-worker settlement; the real guard is the new assertion at :237 and this one is now redundant."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that no obligation asks for work already done -- a landed, working or discarded run listed nowhere and a genuine refusal's printed command runs as printed; the gained commits e36bc1351e and 05fde857d3 guard the working settlement the refusal is put to at reckon/crew/promotion_requests.py:1690 and pin the hook's discard reader at reckon/hooks/coordinator_obligations.py:1968.\nVERDICT done_when: the done_when names tests/test_obligations_never_ask_for_done_work.py with landed/working/discarded/genuine fixtures and a base-revision negative control; after-suite-s59.log records 64 passed EXIT=0 at 05fde857d3 and negative-control-reuse-s59.log records the working case failing EXIT=1 when its settlement is removed.\nVERDICT write_paths: the plan declares reckon/crew/obligations.py, reckon/hooks/coordinator_obligations.py, tests/test_obligations_never_ask_for_done_work.py and the s59 fragment; the commits gained since the last review touch only the hook and the test, both inside that set.\nVERDICT manifest: read; status complete, baseline_suite 58 passed and after_suite 64 passed both EXIT=0, and three negative-control logs (the declared base control, working-settlement removal, marker-layout rename) each record a red arm.\nVERDICT diff: read commit by commit against 41e288f7cd; e36bc1351e rewrites the hook _discard_recorded docstring with no behaviour change and adds the direct duty-builder assertion plus the two-marker parametrization, and 05fde857d3 gives the working fixture a delivered head main has not taken so only the live-worker settlement can keep the refusal from raising a duty.\nCALL_SITES: reckon/hooks/coordinator_obligations.py:2065, reckon/hooks/coordinator_obligations.py:1664, reckon/hooks/coordinator_obligations.py:1675, reckon/hooks/coordinator_obligations.py:1689, reckon/hooks/coordinator_obligations.py:1718, reckon/hooks/coordinator_obligations.py:2196, reckon/hooks/coordinator_obligations.py:2203, reckon/hooks/coordinator_obligations.py:2298\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/hooks/coordinator_obligations.py:1978 documents the crew's reader, and the gained tests make the working and discard settlements hold on both the crew view and the served payload.\nSCORE evidence: 19\nJUSTIFICATION evidence: after-suite-s59.log ends 64 passed EXIT=0 at 05fde857d3, baseline-suite-s59.log 58 passed EXIT=0 at 660d81ef85, and negative-control-reuse-s59.log records 1 failed EXIT=1 with the working assertion named.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: e36bc1351e and 05fde857d3 touch only reckon/hooks/coordinator_obligations.py and tests/test_obligations_never_ask_for_done_work.py, both declared write paths.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_obligations_never_ask_for_done_work.py:237 reddens when the WORKING_RUN_PHASES settlement is deleted and :339 reddens when the marker layout changes, both shown in the negative-control logs; the settled-request side effect leaves :241 redundant.\nSCORE fit: 19\nJUSTIFICATION fit: the hook docstring follows the surrounding explanation style at reckon/hooks/coordinator_obligations.py:1969 and the test uses the module's existing _pointer/_refused_promotion fixtures, with no plan labels or forbidden names.\nSCORE reuse: 15\nJUSTIFICATION reuse: reckon/hooks/coordinator_obligations.py:1984 still duplicates promotion.discard_recorded (reckon/crew/promotion.py:3754) by hardcoded layout, improved by the new pinning test but not extending the owner.\nFINDING reckon/hooks/coordinator_obligations.py:1984 non-blocking: _discard_recorded hardcodes the marker name and spool dirname rather than reusing promotion's constants; the new test pins both locations, but the capability stays duplicated instead of extending promotion.discard_recorded at reckon/crew/promotion.py:3754.\nFINDING tests/test_obligations_never_ask_for_done_work.py:241 non-blocking: the direct failure_obligations call at :236 settles the working request to SETTLED in place, so the following _duties_for assertion passes on the settled request rather than exercising the live-worker settlement; the guard is the assertion at :237.\n",
+  "review_run_id": "r-20261130T235456892103-review-of-queued-work-needs-no-workaround-s59-05fde857d32b",
+  "reviewed_base_sha": "41e288f7cd88878bcff6a4b754e8273a6a058d02",
+  "reviewed_head_sha": "05fde857d32ba33237a788d363ffda596e9b7b7f",
+  "reviewed_run_id": "r-20261130T131233157392-queued-work-needs-no-workaround-s59",
+  "scores": {
+    "durability": 18,
+    "evidence": 19,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 15,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T00:25:29.899388+00:00",
+  "total": 110
+}

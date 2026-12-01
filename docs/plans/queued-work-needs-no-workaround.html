@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1312">
+<meta name="plan-version" content="1313">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4155,6 +4155,9 @@
 </div>
 <div class="r-comment" data-section="s59" data-id="c-run-r-20261130T184054997211-review-of-queued-work-needs-no-workaround-s59-41e288f7cd88" data-who="reckon-build" data-when="2026-11-30T23:05:42.594Z">
     <div class="r-comment-body"><p>review of r-20261130T131233157392-queued-work-needs-no-workaround-s59 at reviewed_base_sha 660d81ef852fed73af8ca7ce0f1d99427eecf760 and reviewed_head_sha 41e288f7cd88878bcff6a4b754e8273a6a058d02 stored parsed: goal_fidelity 18, evidence 16, scope_discipline 13, durability 11, fit 16, reuse 5; added_failure_count 0 with an empty id list; no blocking finding, three non-blocking (the working-run assertion passes at base; the hook duplicates promotion.discard_recorded; a redundant local Path import). The prior review's blocking finding that the hook payload was unfiltered is fixed by 41e288f7cd.</p></div>
+</div>
+<div class="r-comment" data-section="s59" data-id="c-run-r-20261130T235456892103-review-of-queued-work-needs-no-workaround-s59-05fde857d32b" data-who="reckon-build" data-when="2026-12-01T00:25:10.897Z">
+    <div class="r-comment-body"><p>Reviewed r-20261130T131233157392-queued-work-needs-no-workaround-s59 over the commits it gained since its prior review (41e288f7cd..05fde857d3): scores goal_fidelity 19, evidence 19, scope_discipline 20, durability 18, fit 19, reuse 15; added_failure_count 0 with an empty id list; no blocking finding, two non-blocking (the hook&#x27;s discard reader still duplicates promotion&#x27;s constants; the working case&#x27;s trailing _duties_for assertion is made redundant by the direct failure_obligations call settling the request). Both new guards fail when their code is reverted, per the source run&#x27;s negative-control logs.</p></div>
 </div>
 <div class="r-comment" data-section="s6" data-id="c-run-r-20261115T074901494118-review-of-qwnw-a-section-a-run-has-delivered-is-not-ready-126ffd5c0c28" data-who="reckon-build" data-when="2026-11-15T08:29:28.231Z">
     <div class="r-comment-body"><p>reviewed run r-20261114T200936152763-qwnw-a-section-a-run-has-delivered-is-not-ready at base 34e8cf65b53bd57225fc6acbf74230a493a3527e and head 126ffd5c0c28b28651f22eb215a12f621ed29a22: a parsed record scores six dimensions (goal_fidelity 13, evidence 18, scope_discipline 17, durability 15, fit 16, reuse 5), carries four findings (one blocking at reckon/crew/section_holds.py:185 where the promoted-history feed keeps only gate "passed" rows and so misses 212 not-run and 146 failed promoted implement/test rows measured in the real reckon ledger; three non-blocking at :170, :254 and :79) and added_failure_count 0</p></div>
