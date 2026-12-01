@@ -11,8 +11,9 @@ point opens once and the host inherits, each naming a ``project`` and a
 ``session``. For every request the host runs ``reckon crew follow --project P
 --session S`` with no ``--lifetime``. The follower's stdout is the host's, so a
 ticker line reaches the pane exactly as the follower prints it; the host itself
-writes nothing there, and a child's stderr goes to a log on the shared home
-where a later session can read it.
+writes only a landing row there, drawn in the pane's own columns for a run its
+session dispatched and no live follower is left to draw, and a child's stderr
+goes to a log on the shared home where a later session can read it.
 
 A child is always the host's direct child, started with a parent-death signal
 and with the host recorded as its owner, so it ends with the host or with the
@@ -63,6 +64,7 @@ import sys
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -77,6 +79,7 @@ from reckon.crew.runs import (
     follower_state,
     process_alive,
 )
+from reckon.crew.worker_behaviour import IMPLEMENT_ROLE
 
 STATE_DIR_ENV = "RECKON_SESSION_HOST_STATE_DIR"
 LOG_DIR_ENV = "RECKON_SESSION_HOST_LOG_DIR"
@@ -917,6 +920,56 @@ def _run_pointers(project: str, session: str) -> list[Mapping[str, Any]]:
     ]
 
 
+def _landing_row_text(
+    project: str, session: str, record: Mapping[str, Any], *, run_id: str
+) -> str:
+    """One landed run drawn as the run's own state row, the way the pane draws it.
+
+    A landing is not a sentence beside a run; it is that run's row reaching its
+    final word. Rendering it through the pane's own renderer keeps the row's
+    columns and words identical to the row the follower draws from a live
+    transition, so a reader sees one kind of row whichever reader drew it.
+
+    The counters are this session's own live figures, as every session-scoped
+    row carries them. A landing whose figures cannot be read still draws: the
+    row's subject is the run and its word, and withholding it would lose the
+    only reader a session has between dispatches.
+    """
+    from reckon.crew import recovery_watch
+
+    agent = record.get("agent")
+    agent = agent if isinstance(agent, Mapping) else {}
+    try:
+        counts = recovery_watch._live_project_session_counts(project, session)
+    except Exception:  # noqa: BLE001 - an unreadable fleet is no reason to hide a landing
+        counts = {}
+    event = {
+        "project": project,
+        "event": "transition",
+        "observed_at": datetime.now(UTC).isoformat(),
+        "run_id": run_id,
+        "node": str(record.get("node") or ""),
+        "session": session,
+        "role": IMPLEMENT_ROLE,
+        "backend": str(record.get("backend") or agent.get("backend") or ""),
+        "lane": str(record.get("lane") or ""),
+        "time_budget": str(record.get("time_budget") or ""),
+        "model": str(agent.get("model") or ""),
+        "effort": str(agent.get("effort") or ""),
+        "alias": str(agent.get("alias") or ""),
+        "from_state": "complete",
+        "to_state": "recorded",
+        "classification": None,
+        "working": int(counts.get("working") or 0),
+        "reviewing": int(counts.get("reviewing") or 0),
+        "blocked": int(counts.get("blocked") or 0),
+        "promotion_queued": int(counts.get("promotion_queued") or 0),
+        "unpromoted": int(counts.get("unpromoted") or 0),
+        "stuck": int(counts.get("stuck") or 0),
+    }
+    return recovery_watch.format_watch_transition(event)
+
+
 def _landed_run_rows(
     project: str, session: str, *, since: float
 ) -> list[dict[str, Any]]:
@@ -930,6 +983,11 @@ def _landed_run_rows(
     after ``since`` are parsed. A caller passes the moment it started watching,
     which is what makes an old landing the session already knows about silent
     while a new one is news.
+
+    Only a run the session dispatched for implementation is this source's
+    news. A review's promotion is not: the session neither dispatched it for
+    implementation nor has anything to act on, and its effect on the pane is
+    the reviewed run's own row, which the follower draws.
     """
     from reckon import ledger
 
@@ -965,6 +1023,8 @@ def _landed_run_rows(
             continue
         if str(record.get("session") or "") != session:
             continue
+        if str(record.get("role") or IMPLEMENT_ROLE) != IMPLEMENT_ROLE:
+            continue
         run_id = str(record.get("run_id") or path.stem)
         node = str(record.get("node") or "")
         plan = str(record.get("plan") or "")
@@ -975,10 +1035,10 @@ def _landed_run_rows(
                 "identity": f"{OWED_PROMOTION_KIND}:{project}:{run_id}",
                 "run_id": run_id,
                 "plan": plan,
-                "line": (
-                    f"[crew] run {run_id}{where} is promoted and landed"
-                    f"{' on ' + plan if plan else ''}"
-                ),
+                "pane_row": _landing_row_text(project, session, record, run_id=run_id),
+                # The log names the run and its node; the pane row above is what
+                # the session reads, and it is the run's own row.
+                "line": f"[crew] run {run_id}{where} is promoted and landed",
             }
         )
     return rows
@@ -1296,10 +1356,11 @@ class SessionHost:
     def _append_log(self, line: str) -> None:
         """Append one diagnostic line to this host's log file.
 
-        The host writes nothing to the pane's stdout, and only a failure the
-        session must act on reaches its stderr. Everything else a later reader
-        might want -- reload decisions and routine supervision news -- lands
-        here, beside the stderr a child writes, so it is one file to read.
+        The pane's stdout carries only a landing row the host draws itself, and
+        only a failure the session must act on reaches its stderr. Everything
+        else a later reader might want -- reload decisions, routine supervision
+        news, and a landing a live follower owns the row for -- lands here,
+        beside the stderr a child writes, so it is one file to read.
         """
         try:
             self._log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1601,15 +1662,28 @@ class SessionHost:
 
     # -- start-up -----------------------------------------------------------
 
+    def _pair_has_live_child(self, project: str, session: str) -> bool:
+        """Whether a running follower already draws this pair's rows.
+
+        A live child reads the run's own transition and draws its row, so the
+        host must not draw the same landing beside it. A settled child, or none,
+        is the gap. The pane is where a landing belongs; the host drawing it
+        while a follower is live would put one event on a session's pane twice.
+        """
+        child = self._children.get((project, session))
+        return child is not None and child.pid is not None and not child.settled
+
     def _announce_owed_work(self) -> None:
         """Write one row per owed event this session has not yet been told of.
 
         The host holds a follower over owed work, but a follower settles when
         the fleet drains, and the events this announces are the ones stored
-        after that: a review's findings, a landed promotion, a refused landing.
-        So the host announces them itself, on its own stream, which the session
-        reads as its monitor. Each identity is kept on the census, so a tick
-        that finds the same events again writes nothing.
+        after that: a review's findings, a refused landing, and a landing the
+        session's own implement run reached. So the host announces them itself.
+        A landing is drawn as the run's own state row on the pane; every other
+        event is news the pane has no row for, so it goes to the monitor stream.
+        Each identity is kept on the census, so a tick that finds the same
+        events again writes nothing.
         """
         sessions = [
             (session, mark)
@@ -1635,8 +1709,19 @@ class SessionHost:
                         continue
                     self._announced.add(identity)
                     line = str(row.get("line") or "")
-                    if line:
-                        # The session's monitor stream, which is where a row it
+                    pane_row = str(row.get("pane_row") or "")
+                    if pane_row:
+                        # A landing is the run's own row, so it belongs on the
+                        # pane in the pane's own columns -- not beside it on the
+                        # error stream. A live follower draws that row from the
+                        # run's transition itself, so the host draws it only
+                        # when none is running, which is the gap this pass fills.
+                        if not self._pair_has_live_child(project, session):
+                            sys.stdout.write(f"{pane_row}\n")
+                            sys.stdout.flush()
+                    elif line:
+                        # Every other owed event is news the pane has no row
+                        # for: the session's monitor stream is where a row it
                         # must act on belongs. The pane's stdout stays the
                         # children's, so a row never interleaves with a pane.
                         sys.stderr.write(f"{line}\n")
