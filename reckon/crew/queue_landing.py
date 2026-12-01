@@ -915,8 +915,14 @@ def _refusal_holds(
     back-off has elapsed, with the code and the review unchanged, because
     waiting for either to move would hold a run behind a busy host. A refusal
     recorded before the stamps were kept carries none of them, so it says
-    nothing about the current rule and the run is judged once more.
+    nothing about the current rule and the run is judged once more. A dissolved
+    landing group never holds either: it released its members to be judged on
+    their own, and neither stamp moves to release them again.
     """
+    from reckon.crew.pending_landing import DISSOLVED_GROUP_GUARD
+
+    if str(previous.get("guard") or "").startswith(DISSOLVED_GROUP_GUARD):
+        return False
     if not code_stamp or not review_stamp:
         return False
     if (
