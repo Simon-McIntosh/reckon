@@ -7,7 +7,7 @@ import json
 import shlex
 import subprocess
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -380,23 +380,19 @@ def _review_record_check(
     return check
 
 
-def _default_gate_log_from_manifest(
+def _manifest_gate_log_candidates(
     manifest: Mapping[str, Any], *, manifest_path: str
-) -> str:
-    """The log a passing gate defaults to when the caller names none, or "".
+) -> list[Path]:
+    """Every log a manifest offers as its own gate, in the order it states them.
 
-    A run's own manifest already states which log carries its passing suite
-    evidence, so the default is read from there rather than guessed. The
-    ``after_suite`` arm's own log wins when the arm names one: that arm is the
-    run's statement of what it measured at its head. Otherwise the first
-    ``test_logs`` entry stands in, which is the order the worker wrote them in.
+    The ``after_suite`` arm's own log comes first when the arm names one: that
+    arm is the run's statement of what it measured at its head. The
+    ``test_logs`` entries follow in the order the worker wrote them.
 
-    The manifest's ``negative_control_log`` is never taken as a default under
-    either rule. A negative control is a deliberately failing run kept to prove
-    the check can fail, so its failing ids are by construction ones the head
-    arm does not carry, and a gate read from it refuses every sound run. A
-    manifest that offers no log but its negative control therefore has no
-    default at all, and its refusal names the flag that supplies one.
+    The manifest's ``negative_control_log`` is never a candidate under either
+    rule. A negative control is a deliberately failing run kept to prove the
+    check can fail, so its failing ids are by construction ones the head arm
+    does not carry, and a gate read from it refuses every sound run.
     """
     negative = str(manifest.get("negative_control_log") or "").strip()
     negative_path = (
@@ -404,30 +400,78 @@ def _default_gate_log_from_manifest(
         if negative
         else None
     )
+    candidates: list[Path] = []
     after = manifest.get("after_suite")
     if isinstance(after, Mapping):
         after_log = str(after.get("log_path") or "").strip()
         if after_log:
             resolved = _manifest_relative_path(after_log, manifest_path=manifest_path)
             if negative_path is None or resolved.resolve() != negative_path:
-                return str(resolved)
+                candidates.append(resolved)
+    for entry in manifest.get("test_logs") or []:
+        if not str(entry).strip():
+            continue
+        resolved = _manifest_relative_path(entry, manifest_path=manifest_path)
+        if negative_path is not None and resolved.resolve() == negative_path:
+            continue
+        if resolved not in candidates:
+            candidates.append(resolved)
+    return candidates
+
+
+def _default_gate_log_from_manifest(
+    manifest: Mapping[str, Any], *, manifest_path: str
+) -> str:
+    """The log a passing gate defaults to when the caller names none, or "".
+
+    A run's own manifest already states which log carries its passing suite
+    evidence, so the default is read from there rather than guessed: the first candidate
+    :func:`_manifest_gate_log_candidates` states. A manifest that offers no log
+    but its negative control therefore has no default at all, and its refusal
+    names the flag that supplies one.
+    """
+    candidates = _manifest_gate_log_candidates(manifest, manifest_path=manifest_path)
+    if candidates:
+        return str(candidates[0])
+    negative = str(manifest.get("negative_control_log") or "").strip()
     logs = [
         str(entry).strip()
         for entry in (manifest.get("test_logs") or [])
         if str(entry).strip()
     ]
-    for entry in logs:
-        resolved = _manifest_relative_path(entry, manifest_path=manifest_path)
-        if negative_path is not None and resolved.resolve() == negative_path:
-            continue
-        return str(resolved)
-    if logs and negative_path is not None:
+    if logs and negative:
         raise CrewError(
             "the manifest's only test log is its negative_control_log "
             f"({negative}), a deliberately failing run that cannot stand as a "
             "gate; pass --gate-log-path naming the log holding the run's "
             "passing gate evidence"
         )
+    return ""
+
+
+def _passing_gate_log_from_manifest(
+    manifest: Mapping[str, Any],
+    *,
+    manifest_path: str,
+    exclude: Collection[Path] = (),
+) -> str:
+    """The first candidate log the manifest offers that exited zero, or "".
+
+    An arm's own log states the run's suite result and is not a second opinion
+    on it, so a caller measuring an arm pair passes those logs as ``exclude``.
+    """
+    excluded = {Path(path).resolve() for path in exclude}
+    for candidate in _manifest_gate_log_candidates(
+        manifest, manifest_path=manifest_path
+    ):
+        if candidate.resolve() in excluded:
+            continue
+        try:
+            text = candidate.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if _recorded_exit_status(text) == 0:
+            return str(candidate)
     return ""
 
 
@@ -720,6 +764,19 @@ def _canonical_suite_command(value: Any, tree: Path | None) -> tuple[str, ...]:
     if interpreter is not None:
         anchor = Path(changed_into).expanduser() if changed_into is not None else tree
         words[interpreter] = _resolved_interpreter(words[interpreter], anchor)
+    others, test_files = _partition_command_words(words)
+    return tuple(others + test_files)
+
+
+def _partition_command_words(
+    words: Sequence[str],
+) -> tuple[list[str], list[str]]:
+    """A canonical command's words, split into its test files and the rest.
+
+    One classification serves every reader that asks which words of a suite
+    command name tests, so a change to what counts as a collectible test file
+    reaches the command match and the pair comparison together.
+    """
     test_files = sorted(
         word
         for word in words
@@ -730,7 +787,7 @@ def _canonical_suite_command(value: Any, tree: Path | None) -> tuple[str, ...]:
         for word in words
         if word.startswith("-") or not is_collectible_test_path(word)
     ]
-    return tuple(others + test_files)
+    return others, test_files
 
 
 def _same_tree(first: str | Path | None, second: str | Path | None) -> bool:
@@ -1344,22 +1401,31 @@ def _arm_missing_fields(
     return missing
 
 
-def _command_other_words(words: Sequence[str]) -> tuple[str, ...]:
-    """The words of a canonical command that are not test files."""
-    return tuple(
-        word
-        for word in words
-        if word.startswith("-") or not is_collectible_test_path(word)
-    )
+def _pair_commands_match(
+    record: Mapping[str, Any],
+    baseline: Mapping[str, Any],
+    after: Mapping[str, Any],
+    *,
+    head: str,
+) -> bool:
+    """Whether two arms of one pair ran the same suite command.
 
+    Two spellings are the same command when they are the same literal text, or
+    when they differ only by test files neither revision can hold for the other:
+    a test the head creates is absent from the base tree, so the two arms cannot
+    name one literal command while measuring one suite. Any other difference —
+    a flag, an option, a word that names no test file — is a different command
+    and the pair did not measure one suite.
 
-def _command_test_files(words: Sequence[str]) -> set[str]:
-    """The test files a canonical command names."""
-    return {
-        word
-        for word in words
-        if not word.startswith("-") and is_collectible_test_path(word)
-    }
+    Promotion's arm comparison and review acceptance's fallback both judge a
+    pair through this function, so the two paths cannot come to different
+    conclusions about one delivery.
+    """
+    base_text = _normalized_command(baseline.get("command"))
+    head_text = _normalized_command(after.get("command"))
+    if base_text and base_text == head_text:
+        return True
+    return _pair_differs_only_by_unheld_tests(record, baseline, after, head=head)
 
 
 def _pair_differs_only_by_unheld_tests(
@@ -1389,11 +1455,12 @@ def _pair_differs_only_by_unheld_tests(
         return False
     base_words = _canonical_suite_command(str(baseline.get("command") or ""), tree)
     head_words = _canonical_suite_command(str(after.get("command") or ""), tree)
-    base_tests = _command_test_files(base_words)
-    head_tests = _command_test_files(head_words)
+    base_others, base_named = _partition_command_words(base_words)
+    head_others, head_named = _partition_command_words(head_words)
+    base_tests, head_tests = set(base_named), set(head_named)
     if not base_tests and not head_tests:
         return False
-    if _command_other_words(base_words) != _command_other_words(head_words):
+    if base_others != head_others:
         return False
     head_only = sorted(head_tests - base_tests)
     base_only = sorted(base_tests - head_tests)

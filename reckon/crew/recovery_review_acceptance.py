@@ -238,7 +238,8 @@ def _gate_beside_red_suite_arms(
     from reckon.crew.promotion_checks import _fresh_manifest
     from reckon.crew.promotion_records import (
         _manifest_relative_path,
-        _recorded_exit_status,
+        _pair_commands_match,
+        _passing_gate_log_from_manifest,
     )
 
     command = str(gate_check.get("command") or "").strip()
@@ -252,40 +253,33 @@ def _gate_beside_red_suite_arms(
     if not isinstance(baseline, Mapping) or not isinstance(after, Mapping):
         return None
     # An arm that never reached a count measured nothing, and a pair that never
-    # measured cannot show the head added no failure.
+    # measured cannot show that the head added no failure.
     if ledger.suite_observation_is_uncounted(
         baseline
     ) or ledger.suite_observation_is_uncounted(after):
         return None
     if ledger.added_failure_ids(baseline, after):
         return None
+    # A gate stands beside a pair that measured one suite. The two arms are
+    # judged through the reader promotion's own arm comparison uses, so the two
+    # paths cannot read one pair differently: a difference only in test files
+    # the other revision cannot hold is the tree's, and any other difference is
+    # a different command that the run's gate cannot stand for.
+    head, _tree = _review_head_and_tree(record)
+    if not _pair_commands_match(record, baseline, after, head=head):
+        return None
     manifest_path = str(record.get("manifest_path") or "")
-    arm_logs = {
-        (
-            _manifest_relative_path(arm.get("log_path"), manifest_path=manifest_path)
-        ).resolve()
+    arm_logs = [
+        _manifest_relative_path(arm.get("log_path"), manifest_path=manifest_path)
         for arm in (baseline, after)
         if str(arm.get("log_path") or "").strip()
-    }
-    negative = str(manifest.get("negative_control_log") or "").strip()
-    negative_path = (
-        _manifest_relative_path(negative, manifest_path=manifest_path).resolve()
-        if negative
-        else None
+    ]
+    passing = _passing_gate_log_from_manifest(
+        manifest, manifest_path=manifest_path, exclude=arm_logs
     )
-    for entry in manifest.get("test_logs") or []:
-        if not str(entry).strip():
-            continue
-        resolved = _manifest_relative_path(entry, manifest_path=manifest_path)
-        if resolved.resolve() in arm_logs or resolved.resolve() == negative_path:
-            continue
-        try:
-            text = resolved.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            continue
-        if _recorded_exit_status(text) == 0:
-            return {"command": command, "log_path": str(resolved), "exit_status": 0}
-    return None
+    if not passing:
+        return None
+    return {"command": command, "log_path": passing, "exit_status": 0}
 
 
 #: The checkout has no branch checked out, so the branch a remote comparison
