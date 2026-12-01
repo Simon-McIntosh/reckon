@@ -1,0 +1,48 @@
+<section id="delivered-work-lands-without-a-coordinator-s86-landing">
+  <h2>Acceptance reads its gate through promotion's own readers</h2>
+
+  <p id="delivered-work-lands-without-a-coordinator-s86-what">Review
+  acceptance's fallback for a delivery whose suite arms are red carried its own
+  copy of two classifications promotion's record readers already own: which log
+  of a manifest is the run's own gate, and which words of a suite command name
+  test files. It read <code>test_logs</code> in a loop of its own, filtered the
+  negative control itself, and compared the two arms' commands by no rule at
+  all — so a change to the candidate order or to what counts as a collectible
+  test file would have reached one path and not the other.</p>
+
+  <p id="delivered-work-lands-without-a-coordinator-s86-fix">The fallback now
+  takes its candidate list from <code>_manifest_gate_log_candidates</code> in
+  <code>reckon/crew/promotion_records.py</code> — the same ordered list the
+  default gate log is read from — and its passing log from
+  <code>_passing_gate_log_from_manifest</code>. It also judges the pair's
+  command through <code>_pair_commands_match</code>, which reaches promotion's
+  own unheld-test verdict, so a head arm that adds a word naming no test file is
+  a different command on both paths instead of being accepted on the run's gate
+  log alone. The repair round committed on the delivered run's own worktree as
+  <code>9746086070</code> and <code>c6e5ee3084</code> was never landed; this
+  node carries it, the same two readers, applied on the primary branch.</p>
+
+  <p id="delivered-work-lands-without-a-coordinator-s86-measure">Measured by
+  <code>tests/test_a_clean_delivery_is_accepted_on_a_red_main.py</code>. At
+  <code>3de46e7cf4</code> the file records <q>4 passed in 3.19s</q>; at
+  <code>25d0b09604</code> it records <q>11 passed in 3.14s</q>, the seven added
+  cases being the guard, the four manifest shapes and the two pair verdicts. The
+  importer population, the 79 test files that import the two changed modules,
+  records <q>18 failed, 621 passed, 10 warnings in 207.21s (0:03:27)</q> at the
+  base revision and <q>18 failed, 628 passed, 10 warnings in 215.03s
+  (0:03:35)</q> at the head, with identical failure sets, so the node adds no
+  failure. Both arms ran on <code>all_debug</code> as job 1352451.</p>
+
+  <p id="delivered-work-lands-without-a-coordinator-s86-control">Three
+  mutations, each applied to the committed tree at <code>25d0b09604</code>, run,
+  and reverted. With the added-failure guard on the acceptance fallback removed
+  the delivery whose head arm adds a failure is accepted, and
+  <code>test_red_arms_that_add_a_failure_are_not_accepted_on_a_gate_log</code>
+  fails. With acceptance's pair match made to ignore non-test words the pair is
+  judged a match, and
+  <code>test_a_pair_differing_by_a_non_test_word_is_no_match_on_both_paths</code>
+  fails. With the pair match made to require exact equality the head-only test
+  file is judged no match, and
+  <code>test_a_pair_differing_only_by_unheld_tests_is_a_match_on_both_paths</code>
+  fails. Each mutation's run is in the run directory beside its gate logs.</p>
+</section>
