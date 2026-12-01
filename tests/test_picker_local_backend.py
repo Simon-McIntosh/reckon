@@ -1,4 +1,4 @@
-"""Automatic offers use the configured local harness and respect its reservation."""
+"""Automatic offers use the configured local harness and state its reservation."""
 
 import copy
 import json
@@ -119,15 +119,29 @@ def test_an_explicit_local_wrapper_choice_is_kept(repo, monkeypatch, local_fligh
 
 
 @pytest.mark.parametrize("role", ["implement", "review"])
-def test_selecting_a_local_wrapper_does_not_bypass_its_reservation(
+def test_selecting_a_local_wrapper_carries_the_reservation_beside_it(
     live_facts, local_flight, role
 ):
+    """The wrapper shares the Claude CLI but draws on its own served model.
+
+    So the reserved lane's policy is evidence beside that candidate rather than
+    a rule that removes it: an implement node is offered the wrapper with the
+    policy's own words in its preferences, and a review is offered it with no
+    reservation term at all, because that reservation reaches no review.
+    """
     local_flight["local_backend"] = "clive"
     options = _options(live_facts, local_flight, _request(role=role))
     selected = next(c for c in options if c.backend == "clive")
     assert selected.local
-    assert selected.reservation["family"] == "claude"
-    assert any(reason.startswith("reserved-lane:") for reason in selected.reasons)
+    assert selected.reasons == []
+    if role == "implement":
+        assert selected.reserved
+        assert selected.reservation["family"] == "claude"
+        assert any(
+            reason.startswith("reserved-lane:") for reason in selected.preferences
+        )
+    else:
+        assert selected.reservation is None
 
 
 def test_a_local_backend_can_name_a_derived_entry(live_facts, local_flight):
