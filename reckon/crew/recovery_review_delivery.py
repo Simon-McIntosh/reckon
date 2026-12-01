@@ -24,6 +24,7 @@ from reckon.crew.runs import (
     _mutate_pointer,
     _utc_now,
     list_live,
+    resolve_run_path,
     run_dir,
     runs_dir,
 )
@@ -241,17 +242,27 @@ def _delivered_record_location(
     directory name is not read as a delivery. Without that second rule the
     reader would fall through to the store, where a live review's record has
     not been filed yet, and report the run as owing a review it is owed none of.
+
+    The declaration is spelled against the reviewed run's *live* directory,
+    because that is where the composer named it. A subject run promoted before
+    its review delivered is archived, which moves that directory out of the
+    runs root while leaving the declaration unchanged, so the path is resolved
+    through the run's archived home before it is compared with the directory
+    the caller now holds. Without that the reader matches the live spelling
+    against the archived directory, finds nothing there, and reports the
+    record as unreadable while it sits intact one rename away.
     """
-    if run_directory is not None:
-        located = review_module.run_review_record_location(declared, run_directory)
-        if located is not None:
-            return located
     candidate = Path(str(declared))
     if candidate.parent.name != review_module.RUN_REVIEW_RECORD_DIRNAME:
         return None
+    resolved = resolve_run_path(candidate)
+    if run_directory is not None:
+        located = review_module.run_review_record_location(resolved, run_directory)
+        if located is not None:
+            return located
     if candidate.parent.parent.parent != runs_dir():
         return None
-    return candidate
+    return resolved
 
 
 def _review_record_delivery_directory(

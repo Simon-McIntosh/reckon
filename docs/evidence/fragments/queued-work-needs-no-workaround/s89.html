@@ -1,0 +1,56 @@
+<section id="queued-work-needs-no-workaround-s89-landing">
+  <h2>A review of a landed run is promoted after its subject is archived</h2>
+
+  <p id="queued-work-needs-no-workaround-s89-what">A run review files its record
+  inside the directory of the run it reviewed, at a path its dispatch composed
+  against that run's <em>live</em> directory. A review whose worker outlives its
+  subject stores the record and finishes after the subject run has been promoted
+  and its directory renamed into the crew home's archive. The review's own
+  promotion then could not read the record it had just written: it resolved the
+  live declaration against the archived directory, found nothing there, and
+  refused with <q>the review run stored no readable record for head …
+  for the run it read</q>. The review's pointer was left standing for a
+  coordinator to retire by hand.</p>
+
+  <p id="queued-work-needs-no-workaround-s89-why">Archiving is a rename of
+  <code>&lt;runs&gt;/&lt;run id&gt;</code> into
+  <code>&lt;crew home&gt;/archive/runs/&lt;run id&gt;</code>. The declaration on
+  the review's pointer keeps its live spelling, because that is where the
+  composer named it. The delivery reader compared that live path with the
+  reviewed run's directory as it now stands — the archived one — and the two
+  spellings cannot match, so the record read as absent while it sat intact one
+  rename away. The same reader feeds the self-promotion's delivery verdict and
+  the promotion-time filing into the committed store, so both were affected by
+  one missed resolution.</p>
+
+  <p id="queued-work-needs-no-workaround-s89-fix">A declared record path is now
+  resolved through the runs module's archival resolver before it is compared
+  with the directory the caller holds
+  (<code>reckon/crew/recovery_review_delivery.py</code>,
+  <code>_delivered_record_location</code>). The resolved path is what is
+  returned, so every later reader opens the copy that exists rather than the
+  live spelling that was moved. The declaration's shape is still checked against
+  the runs root first, so a repository path that happens to carry the
+  <code>review-records</code> name is not read as a delivery, and a store-path
+  declaration keeps taking the store arm of
+  <code>_review_store_record_paths</code> unchanged.</p>
+
+  <p id="queued-work-needs-no-workaround-s89-measure">Measured by
+  <code>tests/test_a_review_of_a_landed_run_is_promoted.py</code>. The test
+  stores a complete review record in the reviewed run's
+  <code>review-records</code> directory, renames that run's directory into the
+  archive, then writes the review's complete manifest and exit record and runs
+  the review sweep. It asserts the review promotes itself with
+  <code>promoted_by: review-self</code>, that its record is filed into the
+  committed store under the review run's identity, that its pointer is gone, and
+  that the subject's archived copy survives. The scoped gate at 417db0124 records
+  <q>59 passed in 39.06s</q>; the after arm at the same head records
+  <q>59 passed in 43.46s</q>, and the base arm at eb94f79ad2, whose command drops
+  the test file this node adds, records <q>58 passed in 42.35s</q>.</p>
+
+  <p id="queued-work-needs-no-workaround-s89-control">Against the base revision
+  the same test fails: the sweep returns an empty <code>self_promoted</code> and
+  a <q>stored no readable record for head aaaa…</q> refusal, and the review's
+  pointer is still on disk. The failing run is logged to
+  <code>logs/negative-control.log</code> in this run's directory.</p>
+</section>
