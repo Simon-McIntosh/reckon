@@ -573,6 +573,24 @@ def crew_merge(
     _accept_a_matching_project(run_id, project)
     try:
         repository = merge.project_repository(project)
+    except merge.MergeError as exc:
+        raise click.ClickException(str(exc)) from exc
+    # A run promoted with an owed merge has no live pointer for the promotion
+    # checks below to read, and the landing pass still owes it a merge. The
+    # command finishes the same record the pass does, so a coordinator who will
+    # not wait for the pass has the reckoning rather than plain git.
+    if run_id:
+        from reckon.crew import pending_landing
+
+        finished = pending_landing.finish_a_pending_landing(
+            run_id, head=head, repository=repository
+        )
+        if finished is not None:
+            _emit_crew_result(finished, pretty)
+            if not finished.get("ok"):
+                raise click.exceptions.Exit(1)
+            return
+    try:
         promotion_options = {
             "run_id": run_id,
             "gate": gate,

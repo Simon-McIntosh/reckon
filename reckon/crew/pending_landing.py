@@ -2684,6 +2684,86 @@ def finish_pending_landings(
     return results + [row for row in retired_pointers if row["run_id"] not in handled]
 
 
+def finish_a_pending_landing(
+    run_id: str, *, head: str = "", repository: Path | None = None
+) -> dict[str, Any] | None:
+    """Finish the one landing a promoted run still owes, or None when it owes none.
+
+    ``crew merge --run`` reaches a run whose promotion already retired its live
+    pointer, and the pointer is what that command's own promotion check reads,
+    so it refused a run whose merge was merely outstanding. The landing pass
+    already finishes exactly this record, so the command runs that pass over the
+    one run rather than growing a second lander beside it.
+
+    A caller that names the head it means to land gets a refusal when the record
+    cites a different revision: finishing the record merges the revision a
+    review read, so landing another head silently would merge work nobody asked
+    for.
+    """
+    from reckon.crew import merge
+
+    record = _read(_record_path(run_id))
+    if record is None:
+        return None
+    cited = _cited_head(record)
+    requested = ""
+    if head and repository is not None:
+        try:
+            requested = merge._rev_parse(repository, head)
+        except merge.MergeError:
+            requested = ""
+    if requested and cited and requested != cited:
+        return {
+            "ok": False,
+            "merged": False,
+            "run_id": run_id,
+            "head": cited,
+            "pending_landing": str(_record_path(run_id)),
+            "error": (
+                f"the pending landing for {run_id} cites head {cited}, not "
+                f"{requested}; finishing it merges the revision a review read, "
+                "so name that head or drop it"
+            ),
+        }
+    rows = finish_pending_landings(only_run=run_id)
+    row = next((item for item in rows if item.get("run_id") == run_id), None)
+    report: dict[str, Any] = {
+        "ok": bool(row and row.get("status") == "finished"),
+        "merged": False,
+        "run_id": run_id,
+        "pending_landing": str(_record_path(run_id)),
+    }
+    if row is None:
+        report["status"] = "nothing-to-finish"
+        report["error"] = (
+            f"the pending landing for {run_id} was not finished by the landing "
+            "pass; nothing was merged"
+        )
+        return report
+    report["status"] = str(row.get("status") or "")
+    report["head"] = str(row.get("head") or cited)
+    if row.get("commit"):
+        report["commit"] = str(row["commit"])
+        report["merged"] = True
+        if repository is not None:
+            project = str(record.get("project") or "")
+            report["release"] = merge.release_landed_worktrees(
+                repository,
+                str(row["commit"]),
+                head=report["head"],
+                projects=[project] if project else None,
+            )
+    for key in ("error", "paths", "reason", "repair", "main_revision"):
+        if row.get(key):
+            report[key] = row[key]
+    if not report["ok"]:
+        report["error"] = report.get("error") or (
+            f"the pending landing for {run_id} is {report['status']} and its "
+            "head has not been merged"
+        )
+    return report
+
+
 def _released_pending_delivery(
     pointer: Mapping[str, Any], record: Mapping[str, Any], head: str
 ) -> bool:
