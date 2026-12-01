@@ -2090,6 +2090,37 @@ def _acknowledgement_condition_ended(record: Mapping[str, Any]) -> bool:
     return observation.get("state") == "met" or observation.get("answered") is False
 
 
+def _without_discarded_runs(
+    items: Sequence[Mapping[str, Any]],
+) -> list[Mapping[str, Any]]:
+    """Drop duties whose run a coordinator has already discarded.
+
+    A discard writes its marker before the run's pointer goes, so a duty built
+    from a record the run left behind — a launch failure, a refusal, a stale
+    hold — would otherwise outlive the decision it asks for, and the command it
+    prints would be the discard the coordinator has already run. The marker is
+    the run's own account of its departure, read once per run a row names.
+
+    A published payload is built without this derivation, so the hook that
+    serves one applies the same rule to the rows it carries; the two read the
+    same markers because the marker is the discard's own on-disk account of
+    its departure, not a fact either surface computes.
+    """
+    from reckon.crew import promotion
+
+    discarded: dict[str, bool] = {}
+    kept: list[Mapping[str, Any]] = []
+    for item in items:
+        run_id = str(item.get("run_id") or "")
+        if run_id:
+            if run_id not in discarded:
+                discarded[run_id] = promotion.discard_recorded(run_id)
+            if discarded[run_id]:
+                continue
+        kept.append(item)
+    return kept
+
+
 def _partition_acknowledged(
     items: list[dict[str, Any]],
     acknowledgements: Mapping[str, Mapping[str, Any]],
@@ -6161,6 +6192,7 @@ def _obligations_view(
     items.extend(_unlanded_source_items(project))
     acknowledgements = _acknowledgements_in_force(project, now=now)
     items, acknowledged = _partition_acknowledged(items, acknowledgements)
+    items = _without_discarded_runs(items)
     items.sort(
         key=lambda item: (
             -int(item["age_seconds"]),
