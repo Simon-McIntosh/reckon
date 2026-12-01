@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1353">
+<meta name="plan-version" content="1354">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4313,6 +4313,9 @@
 </div>
 <div class="r-comment" data-section="s72" data-id="c-run-r-20261201T013759127076-review-of-queued-work-needs-no-workaround-s72-993a1cba70fc" data-who="reckon-build" data-when="2026-12-01T01:49:39.803Z">
     <div class="r-comment-body"><p>Independent review of r-20261130T231026068764-queued-work-needs-no-workaround-s72 at 993a1cba70 against base 7e70bee1 — the stalled-wait feature names exactly the unbuilt sections on all three surfaces and clears correctly; scores goal_fidelity 19, evidence 16, scope_discipline 14, durability 19, fit 16, reuse 5, no added failures, four non-blocking findings (section-ref projection duplicated with admission/readiness.py:534; ticker.py changed but undeclared; fragment states 62 tests where the head log reads 63; negative_control_log cites the repair control rather than the declared base-revision control).</p></div>
+</div>
+<div class="r-comment" data-section="s72" data-id="c-run-r-20261201T015931202120-review-of-queued-work-needs-no-workaround-s72-e74128308297" data-who="reckon-build" data-when="2026-12-01T02:28:13.352Z">
+    <div class="r-comment-body"><p>A second-opinion review of r-20261130T231026068764-queued-work-needs-no-workaround-s72 at e74128308297, read against base 7e70bee1d4: goal_fidelity 19, evidence 18, scope_discipline 14, durability 19, fit 16, reuse 19; added_failure_count 0 from the run&#x27;s own 58-passed base arm and 64-passed head arm. The four findings of the previous review round (993a1cba70) are each answered by e741283082: the section-ref projection now delegates to admission/readiness._section_ref and the release trigger&#x27;s private copy is deleted, ticker.py appears in changed_paths and outside_scope, the evidence fragment states the head&#x27;s 64, and negative_control_log cites the declared base-revision control. One non-blocking finding stands: the obligations duty-kind constant is defined in stranded_wait.py.</p></div>
 </div>
 <div class="r-comment" data-section="s73" data-id="c-run-r-20261201T005141804318-review-of-queued-work-needs-no-workaround-s73-34cfdd278d18" data-who="reckon-build" data-when="2026-12-01T01:06:15.132Z">
     <div class="r-comment-body"><p>Independent review of r-20261130T231032234090-queued-work-needs-no-workaround-s73 at 34cfdd278d: the admission fill now files a section added after its plan was queued under the plan's coordinating session and admission holds it for an owed review; scores goal_fidelity 19, evidence 18, scope_discipline 19, durability 17, fit 19, reuse 20, with one non-blocking finding on the test file's unasserted new-section waits.</p></div>
