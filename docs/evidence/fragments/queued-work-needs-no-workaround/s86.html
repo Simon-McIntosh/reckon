@@ -64,24 +64,27 @@
     and whose last line reads <code>EXIT=&lt;code&gt;</code>.</caption>
     <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
     <tbody>
-      <tr><td>the node's two arms</td>
-        <td><code>f413a6ea0b</code>, working tree</td>
+      <tr><td>the node's four arms</td>
+        <td><code>e22c3bf7cd</code>, working tree</td>
         <td>2 passed, <code>EXIT=0</code></td></tr>
       <tr><td>the scoped gate</td>
-        <td><code>f413a6ea0b</code></td>
-        <td>60 passed, <code>EXIT=0</code></td></tr>
+        <td><code>8fda3f0776</code></td>
+        <td>62 passed, <code>EXIT=0</code></td></tr>
       <tr><td>the suite, head arm</td>
-        <td><code>f413a6ea0b</code></td>
-        <td>60 passed, <code>EXIT=0</code></td></tr>
+        <td><code>8fda3f0776</code></td>
+        <td>62 passed, <code>EXIT=0</code></td></tr>
       <tr><td>the suite, base arm</td>
         <td><code>fca1d6ee6d</code></td>
         <td>58 passed, <code>EXIT=0</code></td></tr>
       <tr><td>the negative control</td>
         <td><code>fca1d6ee6d</code>, extraction</td>
         <td>2 failed, <code>EXIT=1</code></td></tr>
+      <tr><td>the lookup control</td>
+        <td><code>8fda3f0776</code>, landing reverted</td>
+        <td>1 failed, 1 passed, <code>EXIT=1</code></td></tr>
       <tr><td>the declared mutation</td>
-        <td><code>f413a6ea0b</code>, guard forced open</td>
-        <td>2 failed, <code>EXIT=1</code></td></tr>
+        <td><code>8fda3f0776</code>, guard forced open</td>
+        <td>2 failed, 2 passed, <code>EXIT=1</code></td></tr>
     </tbody>
   </table>
 
@@ -104,4 +107,13 @@
   the same place. A passing suite therefore does not stand by itself here: the
   guard is what makes the two arms pass, and disabling it restores the defect
   the node exists to close.</p>
+
+  <p>The lookup arm's control reverts that arm's answering commit in a scratch
+  tree, leaving the test file at the repair's head. The owner is present and
+  answers the same values, but the landing no longer calls it, and the arm
+  fails naming exactly that; the clean-land arm passes in the same run, so the
+  failure is the lookup and not the scratch tree. Restoring the owner module
+  alone, as the second run in the same log does, leaves the arm failing, which
+  places the repair on the landing side rather than on the presence of the
+  owner.</p>
 </section>
