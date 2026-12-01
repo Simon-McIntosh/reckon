@@ -2034,6 +2034,8 @@ def _landing_beat(pointer: Mapping[str, Any], run_id: str) -> str:
     upstream, working, or delivered and unlanded records itself and its
     evidence and leaves the declaration as it was, so the sibling's request
     still reads as live work rather than as a dispatch of a finished section.
+    A partial-delivery comment the coordinator recorded for this run is the same
+    statement about the section, so it also keeps the declaration open.
     """
     node = pointer.get("node") if isinstance(pointer.get("node"), Mapping) else {}
     plan = str(node.get("plan") or "").strip()
@@ -2057,6 +2059,15 @@ def _landing_beat(pointer: Mapping[str, Any], run_id: str) -> str:
     outstanding = pending_landing.nodes_awaiting_landing(
         project, plan, section, node_id=node_id, run_id=run_id
     )
+    _state, version = _store.read_plan(project, plan, repo)
+    # The coordinator's partial-delivery record outranks this run's own landing:
+    # it says the section is not finished, so the landing records itself and
+    # leaves the declaration as it was.
+    from reckon.crew.promotion_scope import _section_records_a_partial_delivery
+
+    keep_open = bool(outstanding) or _section_records_a_partial_delivery(
+        _state, section, run_id
+    )
     anchor = node_id or run_id
     record_href = f"/{project}/evidence/archive/{plan}-landed.html#{anchor}"
     if outstanding:
@@ -2076,7 +2087,9 @@ def _landing_beat(pointer: Mapping[str, Any], run_id: str) -> str:
             f"<p>Landed {escape(run_id)} on the measured suite pair; "
             f'<a href="{record_href}">evidence</a></p>'
         )
-        comment_id = f"c-close-{section}"
+        # A run the coordinator recorded as a partial delivery lands without
+        # closing, so its comment is a landing rather than a close.
+        comment_id = f"c-landed-{run_id}" if keep_open else f"c-close-{section}"
     ops = [
         {
             "op": "append_evidence",
@@ -2088,7 +2101,7 @@ def _landing_beat(pointer: Mapping[str, Any], run_id: str) -> str:
         },
         *(
             []
-            if outstanding
+            if keep_open
             else [
                 {
                     "op": "set",
@@ -2109,7 +2122,6 @@ def _landing_beat(pointer: Mapping[str, Any], run_id: str) -> str:
             },
         },
     ]
-    _data, version = _store.read_plan(project, plan, repo)
     try:
         result = _edit_plan_tool(
             project,
