@@ -2711,7 +2711,18 @@ def finish_a_pending_landing(
         try:
             requested = merge._rev_parse(repository, head)
         except merge.MergeError:
-            requested = ""
+            return {
+                "ok": False,
+                "merged": False,
+                "run_id": run_id,
+                "head": cited,
+                "pending_landing": str(_record_path(run_id)),
+                "error": (
+                    f"head {head} could not be resolved in {repository}, so a "
+                    f"pending landing citing {cited or 'no revision'} cannot be "
+                    "checked against it; nothing was merged"
+                ),
+            }
     if requested and cited and requested != cited:
         return {
             "ok": False,
@@ -2742,6 +2753,12 @@ def finish_a_pending_landing(
         return report
     report["status"] = str(row.get("status") or "")
     report["head"] = str(row.get("head") or cited)
+    if report["status"] == "already-landed":
+        # The branch already carries the head and the pass cleared the record,
+        # so the landing the caller asked for is in place rather than owed.
+        report["ok"] = True
+        report["merged"] = True
+        return report
     if row.get("commit"):
         report["commit"] = str(row["commit"])
         report["merged"] = True

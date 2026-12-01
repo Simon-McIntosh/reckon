@@ -161,7 +161,7 @@ def _promoted_run_without_its_pointer(
     }
 
 
-def _merge_run(run: dict):
+def _merge_run(run: dict, *, head: str | None = None):
     return CliRunner().invoke(
         cli.main,
         [
@@ -172,7 +172,7 @@ def _merge_run(run: dict):
             "--run",
             run["run_id"],
             "--head",
-            run["head"],
+            head or run["head"],
             "--message",
             "land the reviewed head",
             "--body",
@@ -207,3 +207,24 @@ def test_a_pending_landing_is_finished_by_merge(
     assert not record_path.exists()
     later = pending_landing.finish_pending_landings(only_run=run["run_id"])
     assert [row for row in later if row.get("run_id") == run["run_id"]] == [], later
+
+
+def test_a_head_the_record_does_not_cite_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Finishing the record merges the revision a review read and no other."""
+    run = _promoted_run_without_its_pointer(tmp_path, monkeypatch)
+    record_path = pending_landing._record_path(run["run_id"])
+    remote_before = _git(run["origin"], "rev-parse", "main")
+    other_head = _git(run["repository"], "rev-parse", "HEAD")
+    assert other_head != run["head"]
+
+    result = _merge_run(run, head=other_head)
+
+    assert result.exit_code != 0, result.output
+    report = json.loads(result.output)
+    assert report["ok"] is False, report
+    assert "cites head" in report["error"], report
+    assert report["head"] == run["head"], report
+    assert _git(run["origin"], "rev-parse", "main") == remote_before
+    assert record_path.is_file()
