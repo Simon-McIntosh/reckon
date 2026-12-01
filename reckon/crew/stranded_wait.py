@@ -8,7 +8,11 @@ the second is a prompt to the owner after a threshold, and the third is work
 already lost and is retired on the pass that finds it.
 
 The class is derived here from the same per-ref state the admission pass already
-resolves, so a wait is never judged twice. Nothing in this module writes.
+resolves, so a wait is never judged twice.
+
+The module writes exactly one thing: the single watch-stream row a beginning
+condition announces (:func:`announce_unbuilt_wait`). Every other reading here is
+store-and-plan work that returns a value to its caller.
 """
 
 from __future__ import annotations
@@ -144,6 +148,11 @@ def section_cannot_land(
 def section_key(ref: str, project: str) -> tuple[str, str, str] | None:
     """The ``(project, plan, section)`` a section wait names.
 
+    This is the one owner of the section-ref grammar: the admission pass's
+    release trigger (:mod:`reckon.crew.admission.release`) and every reader
+    here call it, so the ref spelling is decided in one place and cannot drift
+    between the route that releases a waiter and the view that reports it.
+
     ``None`` for every other kind of ref: a ``run:``, ``gate:`` or
     ``readiness:`` wait is a different promise and has its own reader, so a
     caller asking which sections a request waits on asks exactly the ones the
@@ -151,9 +160,17 @@ def section_key(ref: str, project: str) -> tuple[str, str, str] | None:
     """
     from reckon._schema import parse_plan_ref
 
-    from .admission.shared import normalize_section
+    from .admission.shared import (
+        GATE_REF_PREFIX,
+        READINESS_REF_PREFIX,
+        REQUEST_REF_PREFIX,
+        normalize_section,
+    )
 
-    plan_ref, separator, section = str(ref).partition("#")
+    text = str(ref)
+    if text.startswith((GATE_REF_PREFIX, REQUEST_REF_PREFIX, READINESS_REF_PREFIX)):
+        return None
+    plan_ref, separator, section = text.partition("#")
     if not separator or not section or "#" in section or "@" in section:
         return None
     parsed = parse_plan_ref(plan_ref)

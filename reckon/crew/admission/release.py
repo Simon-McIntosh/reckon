@@ -126,7 +126,7 @@ def _live_runs_on(
             if named:
                 wanted_runs.add(named)
             continue
-        key = _release_section_key(str(ref), project)
+        key = _stranded_wait.section_key(str(ref), project)
         if key is not None:
             wanted.add((key[1], key[2]))
     if not wanted and not wanted_runs:
@@ -261,7 +261,7 @@ def resolve_waits(
             if reason:
                 stranded_reasons.append(reason)
                 continue
-            key = _release_section_key(ref, owner_project)
+            key = _stranded_wait.section_key(ref, owner_project)
             if key is not None:
                 unlanded.append(f"{key[1]}#{key[2]}")
         wait_class, wait_detail = _stranded_wait.classify(
@@ -330,21 +330,6 @@ def _record_release_failure(run_id: str, detail: str) -> bool:
     return True
 
 
-def _release_section_key(ref: str, project: str) -> tuple[str, str, str] | None:
-    """Identify a section wait by project, plan, and normalized section."""
-    from reckon._schema import parse_plan_ref
-
-    if ref.startswith((GATE_REF_PREFIX, REQUEST_REF_PREFIX, "readiness:")):
-        return None
-    plan_ref, separator, section = ref.partition("#")
-    if not separator or not section or "#" in section or "@" in section:
-        return None
-    parsed = parse_plan_ref(plan_ref)
-    if parsed is None or parsed.stage or parsed.followup:
-        return None
-    return parsed.project or project, parsed.slug, normalize_section(section)
-
-
 def _release_waiters(
     refs: Iterable[str],
     *,
@@ -375,14 +360,14 @@ def _release_waiters(
             "failed": {},
         }
     section_keys = (
-        {key for ref in landed if (key := _release_section_key(ref, project))}
+        {key for ref in landed if (key := _stranded_wait.section_key(ref, project))}
         if project
         else set()
     )
     exact_refs = {
         ref
         for ref in landed
-        if not project or _release_section_key(ref, project) is None
+        if not project or _stranded_wait.section_key(ref, project) is None
     }
     # A listing hands out the memo's read-only view, and this pass derives a
     # phase and two obligation fields onto each candidate it releases, so the
@@ -404,7 +389,7 @@ def _release_waiters(
         waiter_project = str(pointer.get("project") or "").strip()
         if not any(
             ref in exact_refs
-            or _release_section_key(ref, waiter_project) in section_keys
+            or _stranded_wait.section_key(ref, waiter_project) in section_keys
             for ref in waits
         ):
             continue
@@ -600,7 +585,7 @@ def _file_idle_upstreams(
     docs = Path(repo_root) / "docs"
     wanted: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for ref in refs:
-        key = _release_section_key(ref, project)
+        key = _stranded_wait.section_key(ref, project)
         if key is None:
             continue
         wanted.setdefault((key[0], key[1]), []).append((ref, key[2]))

@@ -1,0 +1,38 @@
+<section id="queued-work-needs-no-workaround-s72">
+  <h2>§72 — a stalled queue reaches the session whose request waits, naming the unbuilt sections</h2>
+
+  <p><strong>What the section asked for.</strong> A request stored
+  <code>awaiting-upstream</code> whose unlanded upstream sections nobody has
+  queued was invisible to the session that could take them. Two of its four
+  upstream sections had landed, and the plan held the other two behind an open
+  decision, so the queue read refused them and nothing built them. The wait
+  stood until the session that queued it happened to look: the heartbeat read a
+  wait with no section named, and the queue view's fault named only the plans
+  its waits belonged to.</p>
+
+  <p><strong>What landed.</strong>
+  <code>reckon/crew/stranded_wait.py</code> gains
+  <code>unbuilt_sections()</code>, which groups a request's section waits by
+  plan, reads each plan's readiness inventory once through the pass cache, and
+  returns exactly the sections that have not landed. The admission pass stamps
+  that set on the waiting pointer as <code>upstream_unbuilt</code> and appends
+  one watch-stream row when the condition begins, so a condition that holds
+  draws one row rather than one per pass.
+  <code>reckon/crew/obligations.py</code> raises one <code>wait-unbuilt</code>
+  duty for the owning session naming the sections and the command that queues
+  them, and <code>reckon/crew/queue_view.py</code> carries the same set into
+  the fault and the pane, which name the sections instead of the plan. The
+  section-ref parser these readers need was moved to one owner,
+  <code>stranded_wait.section_key()</code>, which the release trigger now calls
+  as well, so the grammar has one definition rather than two copies.</p>
+
+  <p><strong>Evidence.</strong> The new case queues a request waiting on four
+  sections of one plan: two declared done, two held by an open decision. The
+  owning session's obligations carry one item naming exactly the two unbuilt
+  sections and no landed one, the watch stream carries one row, and the queue
+  view's fault and pane name the same two. Queuing those two sections, with the
+  decision settled, clears the item and the recorded set. At the base revision
+  the same test fails all four checks with <code>EXIT=1</code>; the head passes
+  62 tests across the node's test file and the two repository-wide inventory
+  cases, with 58 passing at the base arm over the files that exist there.</p>
+</section>

@@ -294,3 +294,31 @@ def test_queuing_the_two_sections_clears_the_item(stalled_repo: Path) -> None:
     _launch()
     assert _unbuilt_items() == []
     assert runs.read_pointer("r-wait")["upstream_unbuilt"] == []
+
+
+def test_one_reader_owns_the_section_ref_grammar() -> None:
+    from reckon.crew import stranded_wait
+    from reckon.crew.admission import release
+
+    assert stranded_wait.section_key(f"{PLAN}#s3", PROJECT) == (
+        PROJECT,
+        PLAN,
+        "\u00a73",
+    )
+    assert stranded_wait.section_key(f"{PROJECT}:{PLAN}#s3", PROJECT) == (
+        PROJECT,
+        PLAN,
+        "\u00a73",
+    )
+    for other in (
+        "gate:plan-a#s1",
+        "run:r-1",
+        "readiness:plan-a#s1",
+        "plan-a#s3@x",
+        PLAN,
+    ):
+        assert stranded_wait.section_key(other, PROJECT) is None
+
+    assert not hasattr(release, "_release_section_key"), (
+        "the release trigger calls the one owner rather than keeping its own copy"
+    )
