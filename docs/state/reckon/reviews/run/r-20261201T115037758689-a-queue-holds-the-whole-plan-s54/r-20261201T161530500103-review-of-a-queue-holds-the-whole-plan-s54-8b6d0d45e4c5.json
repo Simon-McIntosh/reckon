@@ -1,0 +1,65 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/admission/release.py:312 _resolve_and_move -> reviews.py:197 _move_pointer (the writer that applies the exclusion)",
+    "reckon/crew/admission/reviews.py:197 _move_pointer (stamps waiting_since on entry, excludes on release from a waiting phase)",
+    "reckon/crew/admission/reviews.py:705-710 _release_plan_review_holds (calls exclude_waiting_from_age with the hold's start)",
+    "reckon/crew/dispatching/requests.py dispatch queue-time check -> queue_admission._resolve_and_move"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T16:15:57Z",
+  "findings": [
+    {
+      "file": "reckon/crew/queue_edit.py",
+      "line": "1024",
+      "severity": "non-blocking",
+      "text": "non-blocking: the coordinator hold release in _change_hold repeats the same queued_at += (ended - started) shift inline instead of calling queue_order.exclude_waiting_from_age, and does so unconditionally for prior_phase 'awaiting-upstream' as well as 'queued'; for a hold taken while awaiting an upstream the span is then excluded again when the wait releases at reviews.py:222-224 (which reads the whole wait from waiting_since), so the same span is counted twice. The delta unified two of the three release paths and its commit message says 'both release paths', but this third pre-existing copy was not folded in. Non-blocking because it is outside the delta's changed files and the node's declared scope; it belongs in a follow-up that routes _change_hold through the shared writer with the same queued-phase guard."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified the change against reckon/crew/admission/release.py:312 _resolve_and_move -> reviews.py:197 _move_pointer (the writer that applies the exclusion), reviews.py:705-710 _release_plan_review_holds, and reckon/crew/dispatching/requests.py queue-time check, all reaching the landed code.",
+    "diff": "read commit 8b6d0d45e4 against a8612082dd: reviews.py:224 gates the waiting_since stamp on prior not in WAITING_UPSTREAM_PHASES, reviews.py:705-710 replaces the inline shift with the shared writer, queue_order.py:314-340 adds the since parameter, and the test adds 42 lines for the lane-slot and cross-phase cases.",
+    "done_when": "the done_when names tests/test_upstream_wait_is_not_ageing.py and matched base/head arms; logs/head-new-test.txt records 6 passed EXIT=0, logs/base-new-test.txt records 3 failed / 3 passed EXIT=1 with the upstream case ordering ['r-n2','r-n3'], and both module arms carry 208 passed / 2 failed with identical ids.",
+    "goal": "the delta's goal is to keep one wait span across waiting phases and share the exclusion; reckon/crew/admission/reviews.py:224 keeps waiting_since on a waiting-to-waiting move and reviews.py:705-710 calls queue_order.exclude_waiting_from_age for the plan-review release, closing the three prior findings.",
+    "manifest": "read; status complete, commits a8612082dd and 8b6d0d45e4, changed_paths the three landed files, tests the literal pytest command, test_logs the four gate logs, negative_control_log logs/base-new-test.txt, outside_scope the two pre-existing surface failures.",
+    "write_paths": "the delta touches exactly reckon/crew/admission/reviews.py, reckon/crew/queue_order.py and tests/test_upstream_wait_is_not_ageing.py, which is the section's expected source scope though outside its declared evidence-fragment and figures pair."
+  },
+  "justifications": {
+    "durability": "tests/test_upstream_wait_is_not_ageing.py:307-310 reads waiting_since before calling _move_pointer at reviews.py:197 and compares it after the move, so it reddens if reviews.py:224 re-stamps on a waiting-to-waiting transition; the lane-slot case at :290 is a control that passes on both revisions.",
+    "evidence": "logs/head-new-test.txt records 6 passed EXIT=0 at 8b6d0d45 and logs/base-new-test.txt records 3 failed / 3 passed EXIT=1 at 8c8ffede with the upstream case ordering ['r-n2','r-n3'], and both module arms carry the same 208 passed / 2 failed ids; the delta's own red state is inferred from reviews.py:224 (the pre-fix elif re-stamped unconditionally) rather than separately logged against a8612082.",
+    "fit": "the added parameter at reckon/crew/queue_order.py:315 and the docstring at reckon/crew/admission/reviews.py:207-211 describe the mechanism with no plan, sprint or ticket identifier and no author attribution, and since/exclude_waiting_from_age name what they carry.",
+    "goal_fidelity": "the delta closes all three findings the prior review at a8612082 raised: reckon/crew/admission/reviews.py:224 now keeps waiting_since across a waiting-to-waiting move, reviews.py:705-710 and queue_order.py:314-340 route the plan-review release through the one exclusion writer, and the lane-slot and cross-phase cases are added to tests/test_upstream_wait_is_not_ageing.py:290,321, so the node now satisfies every case the plan's done_when names.",
+    "reuse": "the delta moves the plan-review release onto reckon/crew/queue_order.py:315 exclude_waiting_from_age, removing the inline copy the prior review flagged, but reckon/crew/queue_edit.py:1024 still repeats the same queued_at-plus-span shift for a coordinator hold and does not reuse the writer.",
+    "scope_discipline": "git diff a8612082dd..8b6d0d45e4 lists only reckon/crew/admission/reviews.py, reckon/crew/queue_order.py and tests/test_upstream_wait_is_not_ageing.py, all inside the section's expected source scope though outside its declared evidence-fragment and figures fence."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the delta's goal is to keep one wait span across waiting phases and share the exclusion; reckon/crew/admission/reviews.py:224 keeps waiting_since on a waiting-to-waiting move and reviews.py:705-710 calls queue_order.exclude_waiting_from_age for the plan-review release, closing the three prior findings.\nVERDICT done_when: the done_when names tests/test_upstream_wait_is_not_ageing.py and matched base/head arms; logs/head-new-test.txt records 6 passed EXIT=0, logs/base-new-test.txt records 3 failed / 3 passed EXIT=1 with the upstream case ordering ['r-n2','r-n3'], and both module arms carry 208 passed / 2 failed with identical ids.\nVERDICT write_paths: the delta touches exactly reckon/crew/admission/reviews.py, reckon/crew/queue_order.py and tests/test_upstream_wait_is_not_ageing.py, which is the section's expected source scope though outside its declared evidence-fragment and figures pair.\nVERDICT manifest: read; status complete, commits a8612082dd and 8b6d0d45e4, changed_paths the three landed files, tests the literal pytest command, test_logs the four gate logs, negative_control_log logs/base-new-test.txt, outside_scope the two pre-existing surface failures.\nVERDICT diff: read commit 8b6d0d45e4 against a8612082dd: reviews.py:224 gates the waiting_since stamp on prior not in WAITING_UPSTREAM_PHASES, reviews.py:705-710 replaces the inline shift with the shared writer, queue_order.py:314-340 adds the since parameter, and the test adds 42 lines for the lane-slot and cross-phase cases.\nCALL_SITES: reckon/crew/admission/release.py:312 _resolve_and_move -> reviews.py:197 _move_pointer, reckon/crew/admission/reviews.py:197 _move_pointer (stamps waiting_since and excludes on release), reckon/crew/admission/reviews.py:705-710 _release_plan_review_holds, reckon/crew/dispatching/requests.py dispatch queue-time check -> queue_admission._resolve_and_move\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/admission/reviews.py:224 and :705-710 plus queue_order.py:314-340 close all three prior findings, so the node now satisfies every case the plan's done_when names.\nSCORE evidence: 17\nJUSTIFICATION evidence: logs/head-new-test.txt records 6 passed EXIT=0 and logs/base-new-test.txt records 3 failed / 3 passed EXIT=1 with order ['r-n2','r-n3'], and both module arms carry identical 208 passed / 2 failed ids.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: git diff a8612082dd..8b6d0d45e4 lists only reckon/crew/admission/reviews.py, reckon/crew/queue_order.py and tests/test_upstream_wait_is_not_ageing.py.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_upstream_wait_is_not_ageing.py:307-310 compares waiting_since read before _move_pointer with the value after it, so it reddens if reviews.py:224 re-stamps on a waiting-to-waiting move.\nSCORE fit: 18\nJUSTIFICATION fit: the since parameter at reckon/crew/queue_order.py:315 and docstring at reckon/crew/admission/reviews.py:207-211 state the mechanism with no plan or ticket identifier and no author attribution.\nSCORE reuse: 18\nJUSTIFICATION reuse: the plan-review release now reuses reckon/crew/queue_order.py:315 exclude_waiting_from_age, but reckon/crew/queue_edit.py:1024 still repeats the same queued_at-plus-span shift for a coordinator hold.\nFINDING reckon/crew/queue_edit.py:1024 non-blocking: the coordinator hold release repeats the queued_at-plus-span shift inline and does so unconditionally for a hold taken while awaiting an upstream, so that span is excluded twice once the wait releases; the delta unified two of three release paths, not both.\n",
+  "review_run_id": "r-20261201T161530500103-review-of-a-queue-holds-the-whole-plan-s54-8b6d0d45e4c5",
+  "reviewed_base_sha": "a8612082dd5840212dad1b914247d7377c3409a2",
+  "reviewed_head_sha": "8b6d0d45e4c5d71d072d6bcb2c0bf9f66e60e864",
+  "reviewed_run_id": "r-20261201T115037758689-a-queue-holds-the-whole-plan-s54",
+  "reviewer": {
+    "backend": "local",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261201T161530500103-review-of-a-queue-holds-the-whole-plan-s54-8b6d0d45e4c5"
+  },
+  "reviewer_run_id": "r-20261201T161530500103-review-of-a-queue-holds-the-whole-plan-s54-8b6d0d45e4c5",
+  "rubric": "dimension-scores",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T16:29:03.890937+00:00",
+  "total": 107
+}
