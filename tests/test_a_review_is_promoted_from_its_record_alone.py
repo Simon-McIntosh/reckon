@@ -221,3 +221,35 @@ def test_a_log_opening_with_both_fence_notices_states_its_revision(
 
     assert record.revision == "0123456789abcdef0123456789abcdef01234567"
     assert record.summary == "63 passed in 37.76s"
+
+
+def test_a_log_opening_with_the_scratch_settlement_states_its_revision(
+    tmp_path: Path,
+) -> None:
+    """A landing job's scratch settlement is the launch's line, not the log's.
+
+    A landing job settles its node's stale run scratch before it takes the
+    measurement, so a gate log can open with the removals and the summary line
+    that pass printed. Read as the log's first record, those lines hide the
+    revision and the command a later check reads from the head.
+    """
+    from reckon.crew.fragment_reconcile import log_record
+
+    log = tmp_path / "gate.log"
+    log.write_text(
+        "srun: task re-enters the worker fence; this is the shim, reached by "
+        "name or by absolute path.\n"
+        "fence: temp directory /tmp/scratch/unused is absent on node.example; "
+        "the task's own empty temp directory stands in for it\n"
+        "scratch settle on node.example: removed 0, freed 0 bytes\n"
+        "# revision: 0123456789abcdef0123456789abcdef01234567\n"
+        "# tree: /tmp/tree\n"
+        "# command: PYTHONPATH=. .venv/bin/python -m pytest -q tests/test_one.py\n"
+        "63 passed in 37.76s\n",
+        encoding="utf-8",
+    )
+
+    record = log_record(log)
+
+    assert record.revision == "0123456789abcdef0123456789abcdef01234567"
+    assert record.summary == "63 passed in 37.76s"
