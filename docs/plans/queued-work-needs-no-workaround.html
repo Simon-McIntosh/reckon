@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1394">
+<meta name="plan-version" content="1395">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4507,6 +4507,9 @@
 </div>
 <div class="r-comment" data-section="s85" data-id="c-run-r-20261201T065742345103-review-of-queued-work-needs-no-workaround-s85-621722ad6aee" data-who="reckon-build" data-when="2026-12-01T07:10:11.328Z">
     <div class="r-comment-body"><p>Independently reviewed r-20261201T054645120182-queued-work-needs-no-workaround-s85 at base aa8872007a9a6d48c5164a94bba7c015c25c2384 and head 621722ad6aee257417c355873db115fbb240f562; all six dimensions scored, zero added failures (base arm 58 passed, after arm 60 passed, both EXIT=0), one non-blocking finding that the archive path literal at reckon/hooks/coordinator_obligations.py:1993 duplicates the layout owned by reckon/crew/runs.py:119 (run_dir).</p></div>
+</div>
+<div class="r-comment" data-section="s85" data-id="c-run-r-20261201T054645120182-queued-work-needs-no-workaround-s85" data-who="reckon-build" data-when="2026-12-01T06:53:12.800Z">
+    <div class="r-comment-body"><p>The stop hook&#x27;s prompt-path discard reader (reckon/hooks/coordinator_obligations.py::_discard_recorded) now also reads a run&#x27;s discard.json under archive/runs/&lt;run&gt;/, so a discarded run&#x27;s blocked duty leaves a stored station answer once its directory is archived while a run archived without a discard keeps its duty; scoped gate at fa8c30fa records 60 passed in 43.49s, base arm 58 passed in 41.83s, after arm 60 passed in 41.95s, zero added failures.</p></div>
 </div>
 </section>
 </main>
