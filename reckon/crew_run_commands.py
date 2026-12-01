@@ -3,7 +3,7 @@ import json
 import os
 import re
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -2737,6 +2737,25 @@ def crew_retention_sweep(project, limit, apply, install_timer, pretty):
     _emit_crew_result(report, pretty)
 
 
+def _staging_root_overrides(values: Sequence[str]) -> dict[str, str] | None:
+    """Parse ``PROJECT=PATH`` staging-root options into a mapping.
+
+    One malformed value refuses the whole pass rather than being dropped: a
+    measurement that silently judged a project against its unset config would
+    report moved folders as outside the permitted roots and read as a finding
+    about the store rather than about the command line.
+    """
+    roots: dict[str, str] = {}
+    for value in values:
+        project, separator, path = value.partition("=")
+        if not separator or not project.strip() or not path.strip():
+            raise click.ClickException(
+                f"--staging-root takes PROJECT=PATH, not {value!r}"
+            )
+        roots[project.strip()] = path.strip()
+    return roots or None
+
+
 @crew.command(name="gc")
 @click.option(
     "--repo",
@@ -2812,6 +2831,17 @@ def crew_retention_sweep(project, limit, apply, install_timer, pretty):
         "are recorded. This is the pass the schedule runs."
     ),
 )
+@click.option(
+    "--staging-root",
+    "staging_roots",
+    multiple=True,
+    metavar="PROJECT=PATH",
+    help=(
+        "Judge this project's moved items against PATH instead of the root its "
+        "flight config declares. Repeat once per project; it is for a one-off "
+        "measurement of a store whose project declarations follow."
+    ),
+)
 @click.option("--pretty", is_flag=True, help="Indent the JSON for reading.")
 def crew_gc(
     repo,
@@ -2824,6 +2854,7 @@ def crew_gc(
     run_id,
     pin_unique_commits,
     maintain,
+    staging_roots,
     pretty,
 ):
     """Report workspaces whose integrated state makes them disposable; remove on request."""
@@ -2862,6 +2893,7 @@ def crew_gc(
                 apply=apply,
                 pin_unique_commits=pin_unique_commits,
                 run_id=run_id,
+                staging_roots=_staging_root_overrides(staging_roots),
             )
     except crew_module.CrewError as exc:
         partial = getattr(exc, "partial", None)

@@ -906,6 +906,71 @@ def sweep_exec_identities(*, apply: bool) -> dict[str, Any]:
     return report
 
 
+def _report_store_summary(
+    rows: Sequence[Mapping[str, Any]],
+    skipped: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Totals over every report item a pass walked, plus the projects it could not.
+
+    A verdict row carries the item's size and state, so the store's figures are
+    summed from the same rows a reader can check one item at a time. ``items``
+    and ``bytes`` count what lives in the home store, following a moved item's
+    link to its target, which is what the item is for retention. ``home_bytes``
+    excludes moved items, so the space the store itself occupies in home is
+    stated separately from the material it only points at. A project the pass
+    could not judge is reported under ``skipped`` rather than dropped, because
+    a total that silently leaves a project out is read as a whole one.
+    """
+    totals: dict[str, Any] = {
+        "items": 0,
+        "bytes": 0,
+        "home_bytes": 0,
+        "kept": 0,
+        "expiring": 0,
+        "expiring_bytes": 0,
+        "already_gone": 0,
+        "projects": {},
+    }
+    by_project: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        name = str(row.get("project") or "")
+        bucket = by_project.setdefault(
+            name,
+            {
+                "items": 0,
+                "bytes": 0,
+                "home_bytes": 0,
+                "kept": 0,
+                "expiring": 0,
+                "expiring_bytes": 0,
+                "already_gone": 0,
+            },
+        )
+        size = int(row.get("size") or 0)
+        moved = Path(str(row.get("path") or "")).is_symlink()
+        verdict = str(row.get("verdict") or "")
+        for target in (totals, bucket):
+            target["items"] += 1
+            target["bytes"] += size
+            if not moved:
+                target["home_bytes"] += size
+        if verdict == "expiring":
+            for target in (totals, bucket):
+                target["expiring"] += 1
+                target["expiring_bytes"] += size
+        elif verdict == "already-gone":
+            for target in (totals, bucket):
+                target["already_gone"] += 1
+        else:
+            for target in (totals, bucket):
+                target["kept"] += 1
+    totals["projects"] = by_project
+    totals["skipped"] = [dict(row) for row in skipped]
+    totals["skipped_items"] = sum(int(row.get("items") or 0) for row in skipped)
+    totals["skipped_bytes"] = sum(int(row.get("bytes") or 0) for row in skipped)
+    return totals
+
+
 def garbage_collect(
     *,
     repo: str | Path,
@@ -916,6 +981,7 @@ def garbage_collect(
     pin_unique_commits: bool = False,
     now: datetime | None = None,
     run_id: str | None = None,
+    staging_roots: Mapping[str, str | Path] | None = None,
 ) -> dict[str, Any]:
     """Inspect or remove disposable workspaces and promoted transient state.
 
@@ -926,7 +992,10 @@ def garbage_collect(
     ``run_id`` confines the pass to that run's own tree and to that run's
     pointer and run directory, so clearing one held tree can never reach a
     peer's; a recorded tree that is gone or no longer registered is reported as
-    already removed rather than refused.
+    already removed rather than refused. ``staging_roots`` supplies a project's
+    staging root for this pass instead of the one its flight config declares,
+    so a one-off measurement can judge moved folders before that project's
+    declaration is deployed.
     """
     if retention_days < 0:
         raise CrewError("retention days cannot be negative")
@@ -1275,6 +1344,8 @@ def garbage_collect(
                     shutil.rmtree(directory)
                     report["removed"] = True
                 run_reports.append(report)
+        report_item_verdicts: list[dict[str, Any]] = []
+        report_store_skipped: list[dict[str, Any]] = []
         report_tree_rows = _plan_review_raw_reports(
             repo_root=repo_root,
             project=project,
@@ -1291,6 +1362,9 @@ def garbage_collect(
             live_ids=live_ids,
             ledgered=ledgered,
             retention_days=retention_days,
+            verdict_rows=report_item_verdicts,
+            skipped_projects=report_store_skipped,
+            staging_roots=staging_roots,
         )
         raw_report_reports = [
             row for row in report_tree_rows if row["family"] == "plan-review"
@@ -1441,6 +1515,10 @@ def garbage_collect(
         "report_trees": report_tree_rows,
         "report_trees_removed": sum(
             1 for item in report_tree_rows if item.get("removed")
+        ),
+        "report_items": report_item_verdicts,
+        "report_store": _report_store_summary(
+            report_item_verdicts, report_store_skipped
         ),
         "lock_files": lock_reports,
         "lock_files_removed": sum(1 for item in lock_reports if item.get("removed")),
