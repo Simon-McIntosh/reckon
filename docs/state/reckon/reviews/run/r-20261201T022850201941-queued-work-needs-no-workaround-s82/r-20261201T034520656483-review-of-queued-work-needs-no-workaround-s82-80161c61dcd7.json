@@ -1,0 +1,65 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "baseline_suite (0ab1cadbb032, 58 passed, EXIT=0) and after_suite (5b6449a3d19c, 65 passed, EXIT=0) are the reviewed run's own arms; no failing id appears at the head arm that the baseline arm does not carry.",
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/mcp_views.py:4712",
+    "reckon/hooks/coordinator_obligations.py:201"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T04:13:04Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s82.html",
+      "line": "61",
+      "severity": "non-blocking",
+      "text": "docs/evidence/fragments/queued-work-needs-no-workaround/s82.html:61 non-blocking: the fragment states the neighbour file's fifteen cases pass \"in the working tree\", but no gate or suite log runs that file \u2014 its only appearance in the four logs is a scratch-cleanup line \u2014 so the node's own receipt for a done_when clause is absent; I re-ran it at 80161c61 (15 passed) and the claim holds, so this is a missing receipt rather than a false one."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "346",
+      "severity": "non-blocking",
+      "text": "reckon/crew/obligations.py:346 non-blocking: REVIEW_REQUEST_WAITING_PHASE re-lists the members that PARKED_REQUEST_PHASES at obligations.py:161 already owns, so a phase added there in future will not be read as a waiting review and the defect this node repairs returns by drift; composing the new set as the queue phase plus PARKED_REQUEST_PHASES keeps one owner."
+    },
+    {
+      "file": "tests/test_a_lane_held_review_is_not_missing.py",
+      "line": "210",
+      "severity": "non-blocking",
+      "text": "tests/test_a_lane_held_review_is_not_missing.py:210 non-blocking: the held and upstream pointers are hand-built to the shape admission writes rather than produced through reckon/crew/admission/reviews.py:505, so a change to what the admission pass stores when it parks a request would not redden this file even though the duty would then read wrong."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read both commits against 0ab1cadbb032 \u2014 5b6449a3d1 changes reckon/crew/obligations.py (+61/-7) and adds the 280-line test file, 80161c61dc adds the 69-line evidence fragment (+69/-0); there are no other paths and the fragment is new rather than a rewrite of a cumulative record.",
+    "done_when": "the done_when names tests/test_a_lane_held_review_is_not_missing.py, the neighbour file, and a base reproduction; the gate runs the new file beside two travel files (65 passed head arm, 58 base arm) and negative-control-base.log records 4 failed / 3 passed with EXIT=1, but the neighbour-file clause is asserted only in prose at docs/evidence/fragments/queued-work-needs-no-workaround/s82.html:61 with no log, though I re-ran it at 80161c61 and got 15 passed.",
+    "goal": "the node's goal is that a run whose review is queued or held is not reported as missing its review; reckon/crew/obligations.py:346 makes the lane queue, a gate hold and the upstream waits one waiting set that the duty builder, the launched-candidate filter and the in-flight test all consult, and my own run of the node's case file at 80161c61 gives 7 passed.",
+    "manifest": "read at the reviewed run directory; it records status complete, commits 5b6449a3d19c and 80161c61dc, the 3-file gate command with both suite arms at zero failures, and negative-control-base.log as its red receipt.",
+    "write_paths": "the node declared reckon/crew/obligation_snapshot.py, reckon/crew/obligations.py, tests/test_a_lane_held_review_is_not_missing.py and the s82 fragment; the diff touches the last three and nothing outside them."
+  },
+  "justifications": {
+    "al_fidelity": "reckon/crew/obligations.py:1801 returns False for a review pointer in the waiting set, so a held request reaches review-queued instead of review-missing, and my independent run at 80161c61 shows all seven cases pass.",
+    "idence": "negative-control-base.log records the base reproduction and scoped-gate-1796095846625529608.log records 65 passed at 5b6449a3, but no log records tests/test_a_queued_review_is_not_missing.py, whose continued pass the done_when requires and the fragment claims at s82.html:61.",
+    "ope_discipline": "git diff 0ab1cadbb032..80161c61 touches only reckon/crew/obligations.py, tests/test_a_lane_held_review_is_not_missing.py and the s82 fragment, all four declared paths' subset, and obligation_snapshot.py was left untouched because it needed no change.",
+    "rability": "tests/test_a_lane_held_review_is_not_missing.py:244 removes the held request and re-reads, so reinstating the single-phase reading reddens it exactly as negative-control-base.log shows (4 failed), though the held pointer at line 234 is hand-built rather than produced by reckon/crew/admission/reviews.py:505.",
+    "t": "reckon/crew/obligations.py:337-350 reads as the surrounding module constants do \u2014 a documented frozenset drawn from the admission pass \u2014 and introduce no plan, ticket or version name.",
+    "use": "reckon/crew/obligations.py:346 re-enumerates the held and upstream phases that obligations.py:161's PARKED_REQUEST_PHASES already owns rather than composing from it, so the two sets can drift, though the new set does take its values from the admission pass rather than spelling them."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a run whose review is queued or held is not reported as missing its review; reckon/crew/obligations.py:346 makes the lane queue, a gate hold and the upstream waits one waiting set that the duty builder, the launched-candidate filter and the in-flight test all consult, and my own run of the node's case file at 80161c61 gives 7 passed.\nVERDICT done_when: the done_when names tests/test_a_lane_held_review_is_not_missing.py, the neighbour file, and a base reproduction; the gate runs the new file beside two travel files (65 passed head arm, 58 base arm) and negative-control-base.log records 4 failed / 3 passed with EXIT=1, but the neighbour-file clause is asserted only in prose at docs/evidence/fragments/queued-work-needs-no-workaround/s82.html:61 with no log, though I re-ran it at 80161c61 and got 15 passed.\nVERDICT write_paths: the node declared reckon/crew/obligation_snapshot.py, reckon/crew/obligations.py, tests/test_a_lane_held_review_is_not_missing.py and the s82 fragment; the diff touches the last three and nothing outside them.\nVERDICT manifest: read at the reviewed run directory; it records status complete, commits 5b6449a3d19c and 80161c61dc, the 3-file gate command with both suite arms at zero failures, and negative-control-base.log as its red receipt.\nVERDICT diff: read both commits against 0ab1cadbb032 \u2014 5b6449a3d1 changes reckon/crew/obligations.py (+61/-7) and adds the 280-line test file, 80161c61dc adds the 69-line evidence fragment (+69/-0); there are no other paths and the fragment is new rather than a rewrite of a cumulative record.\nCALL_SITES: reckon/mcp_views.py:4712, reckon/hooks/coordinator_obligations.py:201\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:1801 returns False for a review pointer in the waiting set, so a held request reaches review-queued instead of review-missing, and my independent run at 80161c61 shows all seven cases pass.\nSCORE evidence: 15\nJUSTIFICATION evidence: negative-control-base.log records the base reproduction and scoped-gate-1796095846625529608.log records 65 passed at 5b6449a3, but no log records tests/test_a_queued_review_is_not_missing.py, whose continued pass the done_when requires and the fragment claims at s82.html:61.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff 0ab1cadbb032..80161c61 touches only reckon/crew/obligations.py, tests/test_a_lane_held_review_is_not_missing.py and the s82 fragment, all four declared paths' subset, and obligation_snapshot.py was left untouched because it needed no change.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_lane_held_review_is_not_missing.py:244 removes the held request and re-reads, so reinstating the single-phase reading reddens it exactly as negative-control-base.log shows (4 failed), though the held pointer at line 234 is hand-built rather than produced by reckon/crew/admission/reviews.py:505.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/obligations.py:337-350 reads as the surrounding module constants do \u2014 a documented frozenset drawn from the admission pass \u2014 and introduce no plan, ticket or version name.\nSCORE reuse: 8\nJUSTIFICATION reuse: reckon/crew/obligations.py:346 re-enumerates the held and upstream phases that obligations.py:161's PARKED_REQUEST_PHASES already owns rather than composing from it, so the two sets can drift, though the new set does take its values from the admission pass rather than spelling them.\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/s82.html:61 non-blocking: the fragment states the neighbour file's fifteen cases pass \"in the working tree\", but no gate or suite log runs that file \u2014 its only appearance in the four logs is a scratch-cleanup line \u2014 so the node's own receipt for a done_when clause is absent; I re-ran it at 80161c61 (15 passed) and the claim holds, so this is a missing receipt rather than a false one.\nFINDING reckon/crew/obligations.py:346 non-blocking: REVIEW_REQUEST_WAITING_PHASE re-lists the members that PARKED_REQUEST_PHASES at obligations.py:161 already owns, so a phase added there in future will not be read as a waiting review and the defect this node repairs returns by drift; composing the new set as the queue phase plus PARKED_REQUEST_PHASES keeps one owner.\nFINDING tests/test_a_lane_held_review_is_not_missing.py:210 non-blocking: the held and upstream pointers are hand-built to the shape admission writes rather than produced through reckon/crew/admission/reviews.py:505, so a change to what the admission pass stores when it parks a request would not redden this file even though the duty would then read wrong.\n",
+  "review_run_id": "r-20261201T034520656483-review-of-queued-work-needs-no-workaround-s82-80161c61dcd7",
+  "reviewed_base_sha": "0ab1cadbb0325f5022759cfed02ab21c04bce95d",
+  "reviewed_head_sha": "80161c61dcd76dc49c67f240346c9ee1f8eb5223",
+  "reviewed_run_id": "r-20261201T022850201941-queued-work-needs-no-workaround-s82",
+  "scores": {
+    "durability": 18,
+    "evidence": 15,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 8,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T04:36:46+00:00",
+  "total": 99
+}
