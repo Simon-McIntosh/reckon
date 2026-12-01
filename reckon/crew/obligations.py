@@ -337,6 +337,20 @@ DUTY_ROW_FIELDS = (
 # duty returns to review-missing so the coordinator sees it again.
 REVIEW_QUEUED_DUTY_KIND = "review-queued"
 
+#: The phases a queued request carries while the lane has not started it.
+#: ``held`` is what an admission pass gives a request it parks on a gate, and a
+#: request whose section awaits an unreleased upstream sits in one of the
+#: upstream phases; all of them are the same wait — the review exists and no
+#: worker is running it yet — so a duty naming a review that has not been
+#: dispatched must not read missing over any of them.
+REVIEW_REQUEST_WAITING_PHASE = frozenset(
+    {
+        queue_admission.QUEUED_PHASE,
+        queue_admission.HELD_PHASE,
+        *queue_admission.WAITING_UPSTREAM_PHASES,
+    }
+)
+
 # A review the run's record names and the fleet lists as working is work already
 # moving: the reviewer holds a live pointer, and the only reading the coordinator
 # can take is its own account. Nothing this session runs shortens the wait, so
@@ -1666,7 +1680,7 @@ def _launched_candidates(
     return [
         candidate
         for candidate in pointers
-        if str(candidate.get("phase") or "") != queue_admission.QUEUED_PHASE
+        if str(candidate.get("phase") or "") not in REVIEW_REQUEST_WAITING_PHASE
     ]
 
 
@@ -1785,10 +1799,11 @@ def _current_review_in_flight(pointer: Mapping[str, Any]) -> bool:
         return False
     if not review_pointer:
         return False
-    if str(review_pointer.get("phase") or "") == queue_admission.QUEUED_PHASE:
-        # Accepted by the lane and waiting to launch: no review is working on
-        # the revision yet, so the duty is not suppressed as in flight — it is
-        # listed as queued while the run waits for its slot.
+    if str(review_pointer.get("phase") or "") in REVIEW_REQUEST_WAITING_PHASE:
+        # Accepted by the lane and not started: no review is working on the
+        # revision yet, whether it waits for a lane slot, for a gate that parks
+        # it, or for an upstream its section names. The duty is not suppressed
+        # as in flight — it is listed as queued while the run waits.
         return False
     expected = recovery._review_dispatch_fields(pointer)["write_paths"]
     head_keyed = expected[1:]
@@ -3178,7 +3193,7 @@ def _queued_review_run_fields(
     queued = [
         candidate
         for candidate in live_pointers
-        if str(candidate.get("phase") or "") == queue_admission.QUEUED_PHASE
+        if str(candidate.get("phase") or "") in REVIEW_REQUEST_WAITING_PHASE
     ]
     review_run_id = _in_flight_review(pointer, queued)
     if not review_run_id:
@@ -3206,8 +3221,40 @@ def _queued_review_run_fields(
             "session's"
         )
     else:
-        fields["next_command"] = "a review is queued for this run, awaiting a lane slot"
+        fields["next_command"] = _waiting_review_command(review_pointer)
     return fields
+
+
+def _waiting_review_command(review_pointer: Mapping[str, Any] | None) -> str:
+    """The sentence a review's wait carries when it holds no queue place.
+
+    Only a request in the lane's own queue has a place to report. One the
+    admission service has parked — held on a gate, or waiting on an upstream
+    its section names — stands in no order, so the duty names the wait it is
+    actually in and quotes the reason the request carries for the hold, rather
+    than reporting an admission queue it is not in.
+    """
+    if not isinstance(review_pointer, Mapping):
+        return "a review is waiting for this run in the queue, awaiting a lane slot"
+    phase = str(review_pointer.get("phase") or "")
+    if (
+        phase not in REVIEW_REQUEST_WAITING_PHASE
+        or phase == queue_admission.QUEUED_PHASE
+    ):
+        return "a review is queued for this run, awaiting a lane slot"
+    reason = _waiting_review_reason(review_pointer)
+    sentence = f"a review is waiting for this run in the queue (phase: {phase})"
+    return f"{sentence}: {reason}" if reason else sentence
+
+
+def _waiting_review_reason(review_pointer: Mapping[str, Any]) -> str:
+    """The reason a parked request gives for its wait, or empty."""
+    hold = review_pointer.get("queue_hold")
+    if isinstance(hold, Mapping):
+        reason = str(hold.get("reason") or "").strip()
+        if reason:
+            return reason
+    return str(review_pointer.get("reason") or "").strip()
 
 
 def _selected_review(
