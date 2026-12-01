@@ -1,0 +1,76 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/admission/launching.py:605",
+    "reckon/crew/admission/selection.py:121",
+    "reckon/crew/queue_admission.py:132",
+    "reckon/crew/recovery.py:125",
+    "reckon/crew/recovery_classification.py:1013",
+    "reckon/crew/recovery_classification.py:2357",
+    "reckon/crew/recovery_classification.py:3308",
+    "reckon/crew/recovery_review_dispatch.py:975",
+    "reckon/crew/recovery_review_dispatch.py:3289"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T13:59:36Z",
+  "findings": [
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T115004676843-a-dispatch-returns-without-its-worker-s34/manifest.md",
+      "line": 19,
+      "severity": "non-blocking",
+      "summary": "The artifacts line claims a 12-pass sibling run with no log beside the manifest, and both recorded arm commands (:12) run tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py, neither of which imports recovery_liveness; the done-when's matched-importer clause and its two named sibling tests (tests/test_a_live_launch_holder_is_not_stranded.py, tests/test_a_launch_stopped_at_its_claim_is_redispatched.py) are therefore measured by no recorded arm. This reviewer ran the three files at the reviewed head in a scratch extraction and got 12 passed, so the substance holds while the record does not carry it; the round that restated the arm figures could have added the three-file command instead."
+    },
+    {
+      "file": "tests/test_a_long_lived_claim_holder_releases_its_launch.py",
+      "line": 138,
+      "severity": "non-blocking",
+      "summary": "refusal['holder']['holder_pid'] == holder compares the pid the test itself wrote into claim.json against the pid the refusal echoes back, so both sides move together and the assertion survives any refusal that simply copies the claim; it detects a dropped copy rather than a wrong reading. The independent guards on the same object are :136 (the launch-span-exceeded reason) and :125 (the release decision that fails at base)."
+    },
+    {
+      "file": "docs/figures/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34/draw_claim_age_decision.py",
+      "line": 71,
+      "severity": "non-blocking",
+      "summary": "The white 'kept' labels at :71 and :118 sit on the #929292 kept bar at about 3.1:1 contrast, below the 4.5:1 floor for body-size text and only just above the 3:1 large-text floor; they remain legible in the 140 dpi render, so this is polish carried from the earlier figure reviews rather than a legibility failure."
+    },
+    {
+      "file": "docs/figures/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34/draw_claim_age_decision.py",
+      "line": 81,
+      "severity": "non-blocking",
+      "summary": "The in-bar 'released' label on row one is set at fontsize 12 while every other label in the figure is 14 or 16, so one word is visibly smaller than its neighbour in the rendered image; the placement at x=66.2 does clear the 61-minute marker, which was the reason for the change."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_a_long_lived_claim_holder_releases_its_launch.py:125 fails at the base revision (negative-control-base-61min-literal.log: 'assert False is True', stranded_at_61min False, pointer_exists True), so the assertion reddens if the ceiling branch is removed, and :133-134 and :136-137 are independent of the values the test itself wrote; :138 echoes the claim's own holder_pid back.",
+    "evidence": "The arms are recorded with revision, literal command and EXIT=0 and their summaries match the fragment (after_suite-1796133160088707939.log 60 passed, baseline_suite-1796133085099742968.log 58 passed), but the done-when's matched-importer and sibling clause is measured by no recorded arm because both commands at manifest.md:12 run two files that do not import recovery_liveness.",
+    "fit": "LAUNCH_SPAN_CEILING_SECONDS at reckon/crew/recovery_liveness.py:84 is a named seconds constant with a mechanism comment beside STRANDED_LAUNCH_BOUND_SECONDS, and the figure keeps its vector-path idiom, but 4e080a8eb9 introduces a single fontsize=12 label (draw_claim_age_decision.py:81) among labels set at 14.",
+    "goal_fidelity": "reckon/crew/recovery_liveness.py:899 consults _launch_span_ceiling_exceeded before any holder rule, so a claim unadvanced past 3600 s is released even while the door that published it is alive, which is the goal sentence.",
+    "reuse": "The change extends _stranded_launch and reuses dispatch_claims.read_claim and the existing release path at reckon/crew/admission/launching.py:605; a search of reckon/crew for an existing claim-step or launch-span ceiling found no owner it duplicates.",
+    "scope_discipline": "Every path in 13a317c497..32c5eb0335 is one of the five the node declared, and the two gained commits add no file and touch nothing outside the figure directory and the fragment."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261201T135802568324-review-of-a-dispatch-returns-without-its-worker-s34-32c5eb033548",
+  "reviewed_base_sha": "853e13e52a201e3c276052a38a6a3aeb598b86c7",
+  "reviewed_head_sha": "32c5eb0335488300509f70beb9867f0d80822948",
+  "reviewed_run_id": "r-20261201T115004676843-a-dispatch-returns-without-its-worker-s34",
+  "reviewer_notes": "Reviewed only the commits gained since the last review, 853e13e52a..32c5eb0335 (4e080a8eb9 marker and label, 32c5eb0335 fragment arm restatement), with the earlier-reviewed body of the node read for context. Verified the two gained commits' claims: rendered claim-age-decision.svg at 140 dpi with ImageMagick and inspected the image (the 61-minute dot is a white marker with an ink edge, clear of the ceiling rule and of the moved 'released' word, with every label legible and nothing clipped); the 20-minute and 61-minute cases are both visible, so the figcaption's claim now holds. Checked the two arm logs end to end: baseline_suite-1796133085099742968.log opens with revision 13a317c497, its literal command and ends EXIT=0 with 58 passed in 38.26s; after_suite-1796133160088707939.log opens with revision 4e080a8eb9 and ends EXIT=0 with 60 passed in 38.72s, matching the fragment at :55-61 exactly. The negative control negative-control-base-61min-literal.log is genuine: module.__file__ and cwd are the base scratch tree, the 61-minute case is placed from a literal 3660 s, and the arm fails on the release assertion with stranded_at_61min False and pointer_exists True. Ran the three tests the done-when names at the reviewed head in a scratch extraction under TMPDIR: 12 passed in 1.29s. Did not re-run the recorded arms and did not modify the node's tree; the reading bound held.",
+  "scores": {
+    "durability": 18,
+    "evidence": 14,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T14:10:17.794154+00:00",
+  "total": 109,
+  "verdicts": {
+    "diff": "Read commit by commit against 853e13e52a: 4e080a8eb9 redraws the 61-minute marker white with an ink edge and moves the in-bar 'released' word to x=66.2 at fontsize 12, regenerating the SVG; 32c5eb0335 rewrites the fragment's Measure paragraph to the repair head's arms (60 passed 38.72s at 4e080a8eb9, 58 passed 38.26s at 13a317c497) and the two log names. Both are inside the declared figure and evidence paths.",
+    "done_when": "The done-when's readings are asserted at tests/test_a_long_lived_claim_holder_releases_its_launch.py:125-138 (61 minutes released, pointer and run directory gone, refusal reason launch-span-exceeded) and :141-156 (20 minutes kept), backed by after_suite-1796133160088707939.log (60 passed, EXIT=0) and negative-control-base-61min-literal.log (1 failed, EXIT=1, stranded_at_61min False, pointer_exists True). The importer clause is not measured by the recorded arms: both arm commands at manifest.md:12 run tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py, neither of which imports recovery_liveness, and the two named sibling tests appear in no log.",
+    "goal": "The node's goal is that a launch whose claim step outlives the one-hour ceiling is released whatever its holder; the landed change does that at reckon/crew/recovery_liveness.py:899 (_stranded_launch returns True once _launch_span_ceiling_exceeded fires, before the holder rules are consulted), and the commits gained since the last review (4e080a8eb9, 32c5eb0335) only make the figure legible and restate the arms the repair round measured.",
+    "manifest": "Read manifest.md: status complete, nine commits, the two arm logs with revisions and EXIT=0, a bare-path negative_control_log, a negative_control_note describing the literal-3660 base arm, and the rubric lines. Its artifacts line (:19) claims a 12-pass sibling run with no log under the run directory, and the recorded arms (:12) omit the recovery_liveness importers and the two siblings the done-when names.",
+    "write_paths": "The node declared reckon/crew/recovery_liveness.py, the new test, the evidence fragment, the figure directory and the SVG; the full diff 13a317c497..32c5eb0335 touches exactly those five paths, and the two gained commits touch only the figure script, its regenerated SVG and the fragment."
+  }
+}
