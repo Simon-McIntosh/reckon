@@ -2940,7 +2940,7 @@ def process_runs(log_text: str) -> list[tuple[str, str]] | None:
 
 
 def last_run_text(log_text: str) -> str:
-    """The log's last run, read after its second-to-last ``EXIT=`` line.
+    """The log's last run, read after the ``EXIT=`` record that precedes it.
 
     A capture that runs two commands into one log appends one ``EXIT=<n>``
     record per command, so the run whose status the receipt asserts is the text
@@ -2948,11 +2948,28 @@ def last_run_text(log_text: str) -> str:
     holds one run and is returned whole: there is no earlier run to cut away,
     and cutting at the only record would discard the output the status belongs
     to.
+
+    Several records may close one run: a job wrapper that runs the gate script
+    and prints its own status writes a second ``EXIT=<n>`` immediately after
+    the gate's, so the two together close the run that ended above them rather
+    than separating it from a later one. Records with nothing but whitespace
+    between them are one closing tail, and the run is the text after the record
+    that precedes the tail. An ``EXIT=`` line separated from the next by any
+    output of its own still marks a boundary, because text there is a run that
+    began after it.
     """
     records = list(_EXIT_RECORD_LINE_RE.finditer(log_text))
     if len(records) < 2:
         return log_text
-    return log_text[records[-2].end() :]
+    head = len(records) - 1
+    while (
+        head > 0
+        and not log_text[records[head - 1].end() : records[head].start()].strip()
+    ):
+        head -= 1
+    if head == 0:
+        return log_text
+    return log_text[records[head - 1].end() :]
 
 
 def _per_file_failure_ids(
