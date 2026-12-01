@@ -22,6 +22,7 @@ from .shared import (
     RELEASE_FAILURE_KEY,
     RELEASE_TICK_SECONDS,
     REQUEST_REF_PREFIX,
+    REVIEW_ROLE,
     SATISFIED,
     WAITING_UPSTREAM_PHASES,
     Any,
@@ -704,18 +705,104 @@ def advance_waiting_requests(
         return _advance_waiting_requests(live, config_for=config_for)
 
 
+def _review_subject_run(pointer: Mapping[str, Any]) -> str:
+    """The run a queued review writes its record under, or empty.
+
+    A run review delivers its record inside the reviewed run's
+    ``review-records`` directory, so that declaration names the run the review
+    is about. The run directory is read through the review module's own rules,
+    so a change to what counts as a review's record path reaches this
+    retirement too.
+    """
+    from reckon.crew import recovery_review_delivery
+
+    node = pointer.get("node") or {}
+    if str(node.get("role") or "") != REVIEW_ROLE:
+        return ""
+    run_directory = recovery_review_delivery._declared_record_directory(pointer)
+    return run_directory.name if run_directory is not None else ""
+
+
+def _retire_reviews_of_promoted_runs(live: list[dict[str, Any]]) -> list[str]:
+    """Retire queued reviews whose subject run has already been promoted.
+
+    A review whose subject is promoted is undispatchable whatever its lane: the
+    only path it may write is under a run directory the promotion removed. The
+    refusal, and the discard that follows it a pass later, arrive after a
+    launch attempt, so a review held for allowance across a promotion is
+    attempted, refused and only then dropped — and the drop is recorded where a
+    session does not look. Retiring it here, before any candidate is selected
+    for launch, records the departure where every discard is read and leaves no
+    refused obligation for the session to acknowledge.
+
+    Only a run the ledger records as promoted counts. A subject that merely
+    left the fleet may be resumed or repaired, and retiring its review would
+    discard work with somewhere still to go. The retired run ids are returned
+    as bare strings: a mapping would be read as an upstream retirement and raise
+    a duty, and this departure is the session's to see on its stream rather than
+    a duty to answer.
+    """
+    from reckon.crew import recovery_review_dispatch
+
+    from . import holds as _holds
+
+    retired: list[str] = []
+    for row in live:
+        phase = str(row.get("phase") or "")
+        if phase not in (*WAITING_UPSTREAM_PHASES, QUEUED_PHASE):
+            continue
+        run_id = str(row.get("run_id") or "")
+        subject = _review_subject_run(row)
+        if not run_id or not subject or subject == run_id:
+            continue
+        if any(str(other.get("run_id") or "") == subject for other in live):
+            continue
+        project = str(row.get("project") or "") or None
+        if not runs._promoted_record_project(subject, project):
+            continue
+        if _holds._landed_review_subject(row, live=live):
+            # A review already refused on its record path keeps the retirement
+            # that names a duty to dispose of what it would have carried: the
+            # session has already been told about that refusal. Only a review
+            # no launch has touched is retired silently here.
+            continue
+        reason = (
+            f"retired without launching: its subject {subject!r} was promoted "
+            f"before the review was admitted, so the reviewed run is no longer "
+            f"in the fleet and the record path the review writes has gone "
+            f"with it"
+        )
+        recovery_review_dispatch._discard_stranded_review(
+            run_id, reason=reason, fields={"landed_subject": subject}
+        )
+        if runs.pointer_path(run_id).is_file():
+            # The discard refused; the request keeps its place and the next
+            # pass tries again rather than reporting a retirement that never
+            # happened.
+            continue
+        row["phase"] = "retired"
+        retired.append(run_id)
+    return retired
+
+
 def _advance_waiting_requests(
     live: list[dict[str, Any]],
     *,
     config_for: Callable[[str, Path], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    retired_reviews = _retire_reviews_of_promoted_runs(live)
     candidates = [
         (row, dict(row))
         for row in live
         if str(row.get("phase") or "") in (*WAITING_UPSTREAM_PHASES, QUEUED_PHASE)
     ]
     if not candidates:
-        return {"promoted": [], "blocked": [], "obligations": [], "retired": []}
+        return {
+            "promoted": [],
+            "blocked": [],
+            "obligations": [],
+            "retired": retired_reviews,
+        }
     cache: dict[str, Any] = {}
     # One plan read per pass, shared by every request it derives for.
     derived_cache: dict[tuple[str, str, str, tuple[str, ...], bool], list[str]] = {}
@@ -875,7 +962,7 @@ def _advance_waiting_requests(
     return {
         "promoted": promoted,
         "blocked": blocked,
-        "retired": retired,
+        "retired": [*retired_reviews, *retired],
         "obligations": [
             {"run_id": run_id, "detail": detail}
             for run_id, detail in obligations.items()
