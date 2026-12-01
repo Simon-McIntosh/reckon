@@ -1,0 +1,69 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/landing_measure.py:425",
+    "reckon/crew/landing_measure.py:2326",
+    "reckon/crew/queue_landing.py:1730",
+    "reckon/crew/review_landing.py:150",
+    "reckon/crew/standing_suite.py:244"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T03:06:11Z",
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 98,
+      "severity": "non-blocking",
+      "summary": "The failure branch names at most four paths (the error text piped through head -n 4) and silently drops the rest, so with five or more failures the endpoint's 'any path it could not remove' is narrower than stated: the summary line counts the remainder but never names it."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 91,
+      "severity": "non-blocking",
+      "summary": "The count runs find over the tree before rm -rf under set -euo pipefail, so a traversal error aborts the EXIT trap before any removal and before the summary line; measured with a mode-000 subdirectory in the tree the trap exits 1, prints no cleanup line and no EXIT= line, and leaves the failure branch unreached and the tree on disk."
+    },
+    {
+      "file": "tests/test_a_job_cleanup_prints_a_count.py",
+      "line": 89,
+      "severity": "non-blocking",
+      "summary": "test_neither_job_script_removes_paths_one_per_line counts the trap text in the module source, which leaves the SCRATCH_CLEANUP_FUNCTION interpolation unguarded: dropping either splice at reckon/crew/landing_measure.py:425 or :2326 keeps all three tests green while a production trap calls an undefined clear_scratch and loses its EXIT= line; asserting clear_scratch in the captured --wrap script, as tests/test_a_partitioned_arm_unpacks_what_it_needs.py:302 already does, would close it."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "landing_measure.py:426 and :2327 are the runtime call sites; submit_measurement is reached from queue_landing.py:1730 and _partition_runner from review_landing.py:150 and standing_suite.py:244.",
+    "diff": "Read commit a9b612dea4 against base 0ab1cadbb0: +23/-2 in reckon/crew/landing_measure.py and a 92-line new test file, confined to the two declared paths.",
+    "done_when": "tests/test_a_job_cleanup_prints_a_count.py:50-66 builds the 1,000-entry tree, runs the trap shape the job uses, and asserts at most five lines naming the count; :69-86 asserts an unremovable path is still named; the manifest records 61 passed at a9b612dea4.",
+    "goal": "The node's goal is that a gate or landing job's scratch cleanup prints a count rather than a line per removed path; reckon/crew/landing_measure.py:89 adds SCRATCH_CLEANUP_FUNCTION and both job scripts (landing_measure.py:425-426, :2326-2327) trap clear_scratch instead of rm -rvf.",
+    "manifest": "Read; it records status complete, the two changed paths, a scoped gate of 61 passed EXIT=0, both suite arms green (58 and 61 passed, EXIT=0), and a negative control of 2 failed 1 passed EXIT=1.",
+    "write_paths": "The diff touches only reckon/crew/landing_measure.py and tests/test_a_job_cleanup_prints_a_count.py, both listed in the reviewed node's declared write paths."
+  },
+  "justifications": {
+    "call_sites": "Read the two changed script builders (landing_measure.py:389 submit_measurement, :2212 _partition_runner) and their production callers at queue_landing.py:1730, review_landing.py:150 and standing_suite.py:244.",
+    "durability": "Reinstating the per-path cleanup reddens two ids in negative-control.log, but a dropped SCRATCH_CLEANUP_FUNCTION interpolation at reckon/crew/landing_measure.py:425 or :2326 leaves all three tests green.",
+    "evidence": "tests/test_a_job_cleanup_prints_a_count.py:64-66 asserts at most five lines naming the count over a 1,000-entry tree, and the negative control at the base trap reddens it with 1001 lines; the test drives a reconstruction of the trap rather than the script submit_measurement generates.",
+    "fit": "The constant at reckon/crew/landing_measure.py:87-89 follows the module's existing #: constant idiom and names the mechanism rather than any plan item.",
+    "goal_fidelity": "Both EXIT traps at reckon/crew/landing_measure.py:426 and :2327 now call clear_scratch, whose successful path prints one count line (landing_measure.py:94) instead of one line per removed path.",
+    "reuse": "A search over reckon/ for tree removal with a count found settle_node_scratch (landing_measure.py:3659) and shutil_rmtree (landing_measure.py:3897), both in-process and unable to run inside a job script's EXIT trap; the shell helper mirrors arm_sweep_command (landing_measure.py:3695) rather than forking a Python owner.",
+    "scope_discipline": "git diff 0ab1cadbb0..a9b612dea4 touches exactly reckon/crew/landing_measure.py and tests/test_a_job_cleanup_prints_a_count.py, both inside the reviewed node's declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal is that a gate or landing job's scratch cleanup prints a count rather than a line per removed path; reckon/crew/landing_measure.py:89 adds SCRATCH_CLEANUP_FUNCTION and both job scripts (landing_measure.py:425-426, :2326-2327) trap clear_scratch instead of rm -rvf.\nVERDICT done_when: tests/test_a_job_cleanup_prints_a_count.py:50-66 builds the 1,000-entry tree, runs the trap shape the job uses, and asserts at most five lines naming the count; :69-86 asserts an unremovable path is still named; the manifest records 61 passed at a9b612dea4.\nVERDICT write_paths: The diff touches only reckon/crew/landing_measure.py and tests/test_a_job_cleanup_prints_a_count.py, both listed in the reviewed node's declared write paths.\nVERDICT manifest: Read; it records status complete, the two changed paths, a scoped gate of 61 passed EXIT=0, both suite arms green (58 and 61 passed, EXIT=0), and a negative control of 2 failed 1 passed EXIT=1.\nVERDICT diff: Read commit a9b612dea4 against base 0ab1cadbb0: +23/-2 in reckon/crew/landing_measure.py and a 92-line new test file, confined to the two declared paths.\nCALL_SITES: reckon/crew/landing_measure.py:425, reckon/crew/landing_measure.py:2326, reckon/crew/queue_landing.py:1730, reckon/crew/review_landing.py:150, reckon/crew/standing_suite.py:244\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: Both EXIT traps at reckon/crew/landing_measure.py:426 and :2327 now call clear_scratch, whose successful path prints one count line (landing_measure.py:94) instead of one line per removed path.\nSCORE evidence: 17\nJUSTIFICATION evidence: tests/test_a_job_cleanup_prints_a_count.py:64-66 asserts at most five lines naming the count over a 1,000-entry tree, and the negative control at the base trap reddens it with 1001 lines; the test drives a reconstruction of the trap rather than the script submit_measurement generates.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff 0ab1cadbb0..a9b612dea4 touches exactly reckon/crew/landing_measure.py and tests/test_a_job_cleanup_prints_a_count.py, both inside the reviewed node's declared write paths.\nSCORE durability: 17\nJUSTIFICATION durability: Reinstating the per-path cleanup reddens two ids in negative-control.log, but a dropped SCRATCH_CLEANUP_FUNCTION interpolation at reckon/crew/landing_measure.py:425 or :2326 leaves all three tests green.\nSCORE fit: 19\nJUSTIFICATION fit: The constant at reckon/crew/landing_measure.py:87-89 follows the module's existing #: constant idiom and names the mechanism rather than any plan item.\nSCORE reuse: 18\nJUSTIFICATION reuse: A search over reckon/ for tree removal with a count found settle_node_scratch (landing_measure.py:3659) and shutil_rmtree (landing_measure.py:3897), both in-process and unable to run inside a job script's EXIT trap; the shell helper mirrors arm_sweep_command (landing_measure.py:3695) rather than forking a Python owner.\nFINDING reckon/crew/landing_measure.py:98 non-blocking: The failure branch names at most four paths (the error text piped through head -n 4) and silently drops the rest, so with five or more failures the endpoint's 'any path it could not remove' is narrower than stated: the summary line counts the remainder but never names it.\nFINDING reckon/crew/landing_measure.py:91 non-blocking: The count runs find over the tree before rm -rf under set -euo pipefail, so a traversal error aborts the EXIT trap before any removal and before the summary line; measured with a mode-000 subdirectory in the tree the trap exits 1, prints no cleanup line and no EXIT= line, and leaves the failure branch unreached and the tree on disk.\nFINDING tests/test_a_job_cleanup_prints_a_count.py:89 non-blocking: test_neither_job_script_removes_paths_one_per_line counts the trap text in the module source, which leaves the SCRATCH_CLEANUP_FUNCTION interpolation unguarded: dropping either splice at reckon/crew/landing_measure.py:425 or :2326 keeps all three tests green while a production trap calls an undefined clear_scratch and loses its EXIT= line; asserting clear_scratch in the captured --wrap script, as tests/test_a_partitioned_arm_unpacks_what_it_needs.py:302 already does, would close it.",
+  "review_run_id": "r-20261201T025945550819-review-of-queued-work-needs-no-workaround-s84-a9b612dea428",
+  "reviewed_base_sha": "0ab1cadbb0325f5022759cfed02ab21c04bce95d",
+  "reviewed_head_sha": "a9b612dea428a3e28ef4d41c8a32356cc3f1dcf3",
+  "reviewed_run_id": "r-20261201T022904489634-queued-work-needs-no-workaround-s84",
+  "scores": {
+    "durability": 17,
+    "evidence": 17,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 18,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T03:38:46.243943+00:00",
+  "total": 109
+}
