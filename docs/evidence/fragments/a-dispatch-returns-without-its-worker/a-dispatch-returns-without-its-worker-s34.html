@@ -40,20 +40,25 @@
     are marked: 20 minutes kept, 61 minutes released.</figcaption>
   </figure>
 
-  <p><strong>Measure.</strong> Head revision <code>ff57c1f188ba02dea94b20a213891d729dd986b9</code>;
+  <p><strong>Measure.</strong> Head revision <code>cd87f337967dc6cabb47c36f1cb2fed800a6f6cf</code>;
   base revision <code>13a317c497ff7a9600cb95aa9d8f801e6b3426fa</code>. The node's test runs on a temporary crew home with the
   holder a live process that predates the claim. At 61 minutes the claim reads as an
   unreached launch, admission releases the pointer and run directory, and the recorded
-  refusal names the launch span at <code>claim-published</code>. At 20 minutes the pointer
-  stays. The negative control runs the same test against the base revision, where the
-  61-minute case reads as starting and keeps its pointer.</p>
+  refusal names the launch span at <code>claim-published</code>. At 20 minutes the host's
+  clock keeps the pointer. The negative control runs the same test file against the base revision with the
+  same 61-minute case, placed from a literal 3660 seconds so the arm constructs the case
+  instead of failing on a name the base revision does not carry. There the launch reads as
+  not stranded: <code>_stranded_launch</code> returns <code>False</code>, admission
+  releases nothing, and the pointer survives (a probe in the same log reports each
+  reading).</p>
 
-  <p>The scoped gate at the head read <code>60 passed in 45.93s</code>; the baseline arm
-  at the base revision read <code>58 passed in 45.19s</code> (the new test file is absent
-  from base, so the arm resolves over the two files that exist there); the after arm at
-  the head read <code>60 passed in 46.83s</code>. Each arm ran as an <code>all_debug</code>
-  job submitted with <code>env -u SLURM_JOB_ID -u SLURM_JOBID sbatch</code>, its log
-  opening with its revision and literal command and ending in <code>EXIT=</code>.</p>
+  <p>The scoped gate at the head read <code>60 passed in 38.51s</code>; the baseline arm
+  at the base revision read <code>58 passed in 38.42s</code> (the new test file is absent
+  from base, so the arm resolves over the two files that exist there). Both arms ran on
+  <code>all_debug</code> through <code>crew suite run --partition all_debug</code>, each
+  log opening with its revision and literal command and ending in <code>EXIT=</code>:
+  <code>baseline_suite-1796130885073344812.log</code> and
+  <code>after_suite-1796130959815840924.log</code>.</p>
 </section>
 </main>
 </body>
