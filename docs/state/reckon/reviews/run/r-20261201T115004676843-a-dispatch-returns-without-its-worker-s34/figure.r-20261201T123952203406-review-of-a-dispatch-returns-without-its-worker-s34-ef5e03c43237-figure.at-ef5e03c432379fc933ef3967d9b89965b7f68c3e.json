@@ -1,0 +1,38 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T12:40:14Z",
+  "findings": [
+    {
+      "file": "docs/figures/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34/claim-age-decision.svg",
+      "line": null,
+      "severity": "blocking",
+      "summary": "The rendered figure carries no text at all: no axis label, no tick labels, no case labels, no legend and no annotation. A reader sees two horizontal bars that each change from grey to blue, two dashed vertical rules and one dot, and cannot tell what the horizontal axis measures, which bar is the live-local-holder case, which is the no-holder case, what grey versus blue means, or what the dot marks. Checked against the rendered PNG: every dark pixel lies in two row runs only - rows 205-218 (the dot, 14 px wide) and row 619 (the 1199 px baseline) - so no glyph is present anywhere in the image. A figure whose data cannot be identified is unreadable however clean its styling, and the caption is doing all the work the figure should do."
+    },
+    {
+      "file": "docs/evidence/fragments/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34.html",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figcaption states that 'The two cases the node's test drives are marked: 20 minutes kept, 61 minutes released', but the rendered figure shows only a single unlabelled dot and no marker identifying either case. The two cases are not marked in any way a reader can see, so the caption claims marks the image does not carry; the cases survive only in the caption's prose."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261201T123952203406-review-of-a-dispatch-returns-without-its-worker-s34-ef5e03c43237-figure",
+  "reviewed_base_sha": "13a317c497ff7a9600cb95aa9d8f801e6b3426fa",
+  "reviewed_head_sha": "ef5e03c432379fc933ef3967d9b89965b7f68c3e",
+  "reviewed_run_id": "r-20261201T115004676843-a-dispatch-returns-without-its-worker-s34",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "No text is drawn, so text contrast cannot be assessed; the rendered marks themselves - grey #929292, blue #2f6db3, near-black dot and baseline - all clear 3:1 against white.",
+    "data_ink": "PASS on styling and FAIL on meaning already reported: the two bars, two dashed rules and one dot carry essentially all the ink, with no gradient, glow or decorative fill; but that ink encodes no readable quantity because neither axis nor mark is named.",
+    "decoration": "PASS: white background, no gradient, no background fill, no frame, no drop shadow; the two dashed vertical rules mark the fifteen-minute bound and the one-hour ceiling and are not decorative.",
+    "label_collision": "No labels are drawn, so nothing is clipped and nothing overlaps; the absence of any label is the blocking defect reported under legibility, not a collision.",
+    "legibility": "FAIL: the rendered PNG carries no text at all - no axis label, no tick labels, no case or series labels, no legend, no annotation - so a reader cannot tell what the horizontal axis measures, which bar is the live-holder case and which is the no-holder case, why each bar changes from grey to blue where it does, or what the single dot marks; the image cannot be read without the caption.",
+    "table_form": "PASS: a two-row time bar is the right form for showing a release rule against claim age; this is not information that belongs in a table."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T12:48:25.604503+00:00",
+  "total": null
+}
