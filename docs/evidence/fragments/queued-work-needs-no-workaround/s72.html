@@ -22,9 +22,11 @@
   duty for the owning session naming the sections and the command that queues
   them, and <code>reckon/crew/queue_view.py</code> carries the same set into
   the fault and the pane, which name the sections instead of the plan. The
-  section-ref parser these readers need was moved to one owner,
-  <code>stranded_wait.section_key()</code>, which the release trigger now calls
-  as well, so the grammar has one definition rather than two copies.</p>
+  section-ref projection these readers need is not re-derived: the release
+  trigger calls <code>stranded_wait.section_key()</code>, which delegates the
+  projection to the admission pass's own <code>_section_ref()</code> reader and
+  keeps only the refusal of a ref that names something other than a section, so
+  the grammar has one definition rather than two copies.</p>
 
   <p><strong>Evidence.</strong> The new case queues a request waiting on four
   sections of one plan: two declared done, two held by an open decision. The
@@ -33,6 +35,6 @@
   view's fault and pane name the same two. Queuing those two sections, with the
   decision settled, clears the item and the recorded set. At the base revision
   the same test fails all four checks with <code>EXIT=1</code>; the head passes
-  62 tests across the node's test file and the two repository-wide inventory
+  64 tests across the delivered test file and the two repository-wide inventory
   cases, with 58 passing at the base arm over the files that exist there.</p>
 </section>

@@ -322,3 +322,22 @@ def test_one_reader_owns_the_section_ref_grammar() -> None:
     assert not hasattr(release, "_release_section_key"), (
         "the release trigger calls the one owner rather than keeping its own copy"
     )
+
+
+def test_the_section_reader_is_the_admission_passes_own(monkeypatch) -> None:
+    from reckon.crew import stranded_wait
+    from reckon.crew.admission import readiness
+
+    seen: list[str] = []
+
+    def _named(ref: str) -> tuple[str, str]:
+        seen.append(ref)
+        return "plan-z", "\u00a79"
+
+    monkeypatch.setattr(readiness, "_section_ref", _named)
+    assert stranded_wait.section_key(f"{PLAN}#s3", PROJECT) == (
+        PROJECT,
+        "plan-z",
+        "\u00a79",
+    )
+    assert seen == [f"{PLAN}#s3"], "the projection is the admission reader's"

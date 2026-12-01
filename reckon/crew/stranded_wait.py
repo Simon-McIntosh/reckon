@@ -148,35 +148,34 @@ def section_cannot_land(
 def section_key(ref: str, project: str) -> tuple[str, str, str] | None:
     """The ``(project, plan, section)`` a section wait names.
 
-    This is the one owner of the section-ref grammar: the admission pass's
-    release trigger (:mod:`reckon.crew.admission.release`) and every reader
-    here call it, so the ref spelling is decided in one place and cannot drift
-    between the route that releases a waiter and the view that reports it.
-
-    ``None`` for every other kind of ref: a ``run:``, ``gate:`` or
-    ``readiness:`` wait is a different promise and has its own reader, so a
-    caller asking which sections a request waits on asks exactly the ones the
-    admission pass resolves as sections.
+    The projection itself is not re-derived here: it is delegated to
+    :func:`reckon.crew.admission.readiness._section_ref`, the reader the
+    admission pass resolves section waits with, so the ref grammar has one
+    owner and the release trigger cannot refuse a spelling this reader accepts.
+    What stays here is the part that is not the grammar: a ``run:``, ``gate:``
+    or ``readiness:`` ref, and a followup on a section, are different promises
+    from a wait on that section, so each answers ``None``.
     """
     from reckon._schema import parse_plan_ref
 
+    from .admission.readiness import _section_ref
     from .admission.shared import (
         GATE_REF_PREFIX,
         READINESS_REF_PREFIX,
         REQUEST_REF_PREFIX,
-        normalize_section,
     )
 
     text = str(ref)
     if text.startswith((GATE_REF_PREFIX, REQUEST_REF_PREFIX, READINESS_REF_PREFIX)):
         return None
-    plan_ref, separator, section = text.partition("#")
-    if not separator or not section or "#" in section or "@" in section:
+    named = _section_ref(text)
+    if named is None:
         return None
-    parsed = parse_plan_ref(plan_ref)
-    if parsed is None or parsed.stage or parsed.followup:
+    parsed = parse_plan_ref(text)
+    if parsed is None or parsed.followup:
         return None
-    return parsed.project or project, parsed.slug, normalize_section(section)
+    slug, section = named
+    return parsed.project or project, slug, section
 
 
 def _section_requested(
