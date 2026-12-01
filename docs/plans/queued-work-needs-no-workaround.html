@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1338">
+<meta name="plan-version" content="1340">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4307,6 +4307,9 @@
 <div class="r-comment" data-section="s75" data-id="c-close-s75" data-who="reckon-build" data-when="2026-12-01T01:16:17.464594+00:00">
     <div class="r-comment-body"><p>Landed r-20261130T231044133624-queued-work-needs-no-workaround-s75 on the measured suite pair; <a href="/reckon/evidence/archive/queued-work-needs-no-workaround-landed.html#queued-work-needs-no-workaround-s75">evidence</a></p></div>
 </div>
+<div class="r-comment" data-section="s75" data-id="c-run-r-20261201T004312572647-review-of-queued-work-needs-no-workaround-s75-f5abc69a7418" data-who="reckon-build" data-when="2026-12-01T01:03:41.252Z">
+    <div class="r-comment-body"><p>Independent review of r-20261130T231044133624-queued-work-needs-no-workaround-s75 (base 7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc, head f5abc69a7418efc00d5e851683bf114c081f2cd7) stored at both granted paths, status parsed; scores goal_fidelity 17 / evidence 18 / scope_discipline 19 / durability 18 / fit 16 / reuse 18; added_failure_count 0 with added_failure_ids [] (baseline 58 passed EXIT=0, after 60 passed EXIT=0, same empty failure set); two non-blocking findings, both in reckon/crew/promotion_requests.py (an unconditional push contradicting the commits-ahead docstring's "spends no push" claim, which can raise a 0-commit duty; and publication inside the pass's finally under suppress(Exception) holding the promotion slot for up to 30 s per remote call when origin is unreachable).</p></div>
+</div>
 <div class="r-comment" data-section="s76" data-id="c-run-r-20261201T000902596115-review-of-queued-work-needs-no-workaround-s76-ef33e01e24de" data-who="reckon-build" data-when="2026-12-01T00:33:43.220Z">
     <div class="r-comment-body"><p>Independent review of r-20261130T231052580566-queued-work-needs-no-workaround-s76 at head ef33e01e against base 07a9b9b2; six dimensions scored (goal_fidelity 18, evidence 19, scope_discipline 20, durability 18, fit 18, reuse 18), added_failure_count 0 from the run's baseline_suite/after_suite logs, one non-blocking finding on the launch-failure classifier's breadth.</p></div>
 </div>
@@ -4315,6 +4318,15 @@
 </div>
 <div class="r-comment" data-section="s76" data-id="c-close-s76" data-who="reckon-build" data-when="2026-12-01T00:54:28.311240+00:00">
     <div class="r-comment-body"><p>Landed r-20261130T231052580566-queued-work-needs-no-workaround-s76 on the measured suite pair; <a href="/reckon/evidence/archive/queued-work-needs-no-workaround-landed.html#queued-work-needs-no-workaround-s76">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s77" data-id="c-run-r-20261201T011857054826-review-of-queued-work-needs-no-workaround-s77-f0fed2aca167" data-who="reckon-build" data-when="2026-12-01T01:32:45.418Z">
+    <div class="r-comment-body"><p>none — a review run lands nothing; its record is answered by the coordinator as the reviewed run's second opinion</p></div>
+</div>
+<div class="r-comment" data-section="s77" data-id="c-close-s77" data-who="reckon-build" data-when="2026-12-01T01:34:23.953306+00:00">
+    <div class="r-comment-body"><p>Landed r-20261201T011857054826-review-of-queued-work-needs-no-workaround-s77-f0fed2aca167 on the measured suite pair; <a href="/reckon/evidence/archive/queued-work-needs-no-workaround-landed.html#review-of-queued-work-needs-no-workaround-s77-f0fed2aca167">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s77" data-id="c-run-r-20261130T231059541897-queued-work-needs-no-workaround-s77" data-who="reckon-build" data-when="2026-12-01T01:17:08.313Z">
+    <div class="r-comment-body"><p>A fresh account probe now makes its lane offered as served with the allowance that lane&#x27;s own window states, and a local wrapper carries a reserved lane&#x27;s policy beside it instead of being removed for it, so a held pick continues on the local lane; tests/test_the_picker_sees_every_lane_as_it_is.py reads 61 passed in the three-file scoped gate at 3e3d0bcf86 against 2 failed, 1 passed at base 7e70bee1d4.</p></div>
 </div>
 <div class="r-comment" data-section="s8" data-id="c-run-r-20261115T010114152710-review-of-qwnw-every-obligation-clears-when-its-duty-ends-c1f95e6d444d" data-who="reckon-build" data-when="2026-11-15T02:15:01.802Z">
     <div class="r-comment-body"><p>review of r-20261114T201117263633-qwnw-every-obligation-clears-when-its-duty-ends at head c1f95e6d against base 7b45ca90 records six scores (goal_fidelity 10, evidence 10, scope_discipline 19, durability 17, fit 18, reuse 12), one blocking finding that worktree-held rows survive a landed run, and three non-blocking findings; added_failure_count is 0 from the reviewed run's own baseline and after arms</p></div>
@@ -4342,12 +4354,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde" data-who="reckon-build" data-when="2026-11-15T06:53:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-reservation-or-lock-holds-only-while-its-holde.html</p></div>
-</div>
-<div class="r-comment" data-section="s77" data-id="c-run-r-20261201T011857054826-review-of-queued-work-needs-no-workaround-s77-f0fed2aca167" data-who="reckon-build" data-when="2026-12-01T01:32:45.418Z">
-    <div class="r-comment-body"><p>none — a review run lands nothing; its record is answered by the coordinator as the reviewed run's second opinion</p></div>
-</div>
-<div class="r-comment" data-section="s77" data-id="c-close-s77" data-who="reckon-build" data-when="2026-12-01T01:34:23.953306+00:00">
-    <div class="r-comment-body"><p>Landed r-20261201T011857054826-review-of-queued-work-needs-no-workaround-s77-f0fed2aca167 on the measured suite pair; <a href="/reckon/evidence/archive/queued-work-needs-no-workaround-landed.html#review-of-queued-work-needs-no-workaround-s77-f0fed2aca167">evidence</a></p></div>
 </div>
 </section>
 </main>
