@@ -1,0 +1,33 @@
+<section id="queued-work-needs-no-workaround-s71">
+  <h2>§71 — a plan's queued request keeps the session coordinating the plan</h2>
+
+  <p><strong>What the section asked for.</strong> A plan with a coordinating
+  session between turns lost its own queued request: the admission pass read
+  the plan as unowned because its coordinator was not live at that moment, and
+  filed the request under <code>admission-service</code>. A request recorded
+  under the service belongs to no session, so no obligation about it reached
+  the coordinator it was queued for.</p>
+
+  <p><strong>What landed.</strong> In
+  <code>reckon/crew/admission/queueing.py</code> the pass now names the plan's
+  resolved coordinator whenever the plan has one, live or not, and names the
+  service only for a plan with no coordinator at all. Two places in
+  <code>reckon/crew/dispatch_batch.py</code> treated a coordinator as owning
+  its plan only while the session was dispatching — the queue read's answer for
+  another session's plan, and the owner the whole-plan queue uses to leave such
+  a plan alone. Both now read the coordinator regardless of liveness, so an
+  admission pass filing for an idle coordinator is not held by the sprint
+  rule, does not announce that the coordinator "took on" a plan it already
+  owns, and a different session no longer takes the plan over in that
+  interval.</p>
+
+  <p><strong>Evidence.</strong> The new case seeds a committed ledger row that
+  makes a session a plan's coordinator with no live pointer, asserts the
+  resolution reads that session as the coordinator and not live, then runs the
+  service's pass and finds every request for the plan recorded under that
+  session, and finds the same after a second pass; a second plan with no
+  coordinator is still filed under <code>admission-service</code>. At the base
+  revision the same case records the requests under
+  <code>admission-service</code>, which is the declared negative control and
+  the node's red log.</p>
+</section>

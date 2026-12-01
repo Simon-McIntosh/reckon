@@ -1284,11 +1284,11 @@ class _QueueReads:
             return answers
         ownership = self.ownership(project, read.repo_root)
         owned = (ownership.get("plans") or {}).get(plan) or {}
-        # Only a session still dispatching holds a plan out of the queue. A
-        # coordinator whose runs have all ended names no one who could be
-        # building the plan now, and the service is what takes a plan on once
-        # its coordinator has stopped.
-        owner = str(owned.get("coordinator") or "") if owned.get("live") else ""
+        # A plan's coordinating session holds it out of the queue whether or
+        # not that session is live at this moment: one between turns is still
+        # the session every request of the plan is recorded under, so the read
+        # names it and the service files for it rather than taking the plan on.
+        owner = str(owned.get("coordinator") or "")
         if owner and owner != self.session:
             for row in answers.values():
                 row.update(
@@ -1568,7 +1568,10 @@ def queue_plan(
     answers = reads.answers(project, plan)
     ownership = reads.ownership(project, read.repo_root)
     owned = (ownership.get("plans") or {}).get(plan) or {}
-    owner = str(owned.get("coordinator") or "") if owned.get("live") else ""
+    # The plan's coordinating session owns its sections even while it is
+    # between turns, so a dispatch in that interval leaves them to it rather
+    # than taking the plan on and filing its requests under another session.
+    owner = str(owned.get("coordinator") or "")
     history = _plan_history(project, plan, read.repo_root)
     entries: list[dict[str, Any]] = []
     rows: dict[str, dict[str, Any]] = {}
