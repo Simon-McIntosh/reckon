@@ -2702,6 +2702,14 @@ def finish_a_pending_landing(
     """
     from reckon.crew import merge
 
+    try:
+        runs.read_pointer(run_id)
+    except runs.CrewError:
+        pass
+    else:
+        # A live run has its own promotion checks and its own land attempt to
+        # run; taking this path would answer it through the pass instead.
+        return None
     record = _read(_record_path(run_id))
     if record is None:
         return None

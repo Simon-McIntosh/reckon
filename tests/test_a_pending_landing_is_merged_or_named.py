@@ -181,6 +181,20 @@ def _merge_run(run: dict, *, head: str | None = None):
     )
 
 
+def test_a_live_run_keeps_its_own_landing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run with a live pointer owns its land attempt; the record is not read."""
+    monkeypatch.setenv("RECKON_HOME", str(tmp_path / "config"))
+    run_id = "r-20261201T070001000000-a-live-run-with-an-owed-record"
+    head = "a" * 40
+    pending_landing.write_pending(run_id, PROJECT, head=head)
+    _write_json(pointer_path(run_id), {"run_id": run_id, "project": PROJECT})
+
+    assert pending_landing.finish_a_pending_landing(run_id) is None
+    assert pending_landing._record_path(run_id).is_file()
+
+
 def test_a_pending_landing_is_finished_by_merge(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
