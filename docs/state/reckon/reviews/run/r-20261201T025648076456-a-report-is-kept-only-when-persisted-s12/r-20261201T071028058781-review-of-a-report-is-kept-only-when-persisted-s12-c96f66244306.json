@@ -1,0 +1,77 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew_run_commands.py:2878",
+    "reckon/crew/gc.py:1520",
+    "reckon/crew/routing.py:2095",
+    "reckon/serve.py:954"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T07:12:00Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-report-is-kept-only-when-persisted/an-unpersisted-report-expires.html",
+      "line": 36,
+      "severity": "blocking",
+      "text": "The record says the 29 directories with no mounted docs tree, holding 428 items and 40,753,856 bytes, \"are counted in the store totals\", which the tool does not do: _report_store_summary (reckon/crew/gc.py:909-968) sums only the verdict rows and carries the skipped set in separate skipped_items/skipped_bytes fields, so the record's headline at line 26, \"The whole store is 336 items, 34,304,655,654 bytes followed and 258,132,501 bytes actually in home\", omits 428 items and 40.8 MB of the store it calls whole \u2014 the true totals are 764 items and about 298.9 MB in home, and a reader who trusts the headline understates the store by more than half its items."
+    },
+    {
+      "file": "docs/evidence/fragments/a-report-is-kept-only-when-persisted/an-unpersisted-report-expires.html",
+      "line": 26,
+      "severity": "non-blocking",
+      "text": "The sentence says \"the largest items are real research folders\" and names nova/s19-review at 3.07 GB, nova/attribution at 1.89 GB and nova/null-identification at 1.57 GB, but the store's largest items are nova/s19-handoff at 10.21 GB, s19-labeller at 7.77 GB and s19-codex at 4.42 GB (kept by a citation), so the three named are the largest expiring items only; the stronger and true sentence is that the largest retained items are kept because a document cites them."
+    },
+    {
+      "file": "tests/test_a_moved_item_with_no_target_is_already_gone.py",
+      "line": 163,
+      "severity": "non-blocking",
+      "text": "No case passes a non-empty skipped set to _report_store_summary, so _skipped_report_project (reckon/crew/routing.py:1960-1984) and the skipped_items/skipped_bytes totals it feeds are unexercised \u2014 the one path whose semantics the evidence record misstates, where a fixture project with no mounted docs tree asserting its items and bytes appear under skipped would have pinned the distinction."
+    },
+    {
+      "file": "reckon/crew/routing.py",
+      "line": 2095,
+      "severity": "non-blocking",
+      "text": "The verdict row writes report_retention.ALREADY_GONE into the class field, whose values report_retention.CLASSES enumerates as persisted/cited/working, so reckon/serve.py:954-959 still counts a cleared moved item as working in the SPA listing while the dry run calls the same item already gone; the two surfaces now answer differently about one item, and the class field carries a value its own enumeration does not name."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T025648076456-a-report-is-kept-only-when-persisted-s12/negative-control-staging-root-override-removed.log",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "The second negative-control log begins at pytest output with no revision, tree or command header, so a reader cannot tell which commit it reddened at; the log named in the manifest's negative_control_log does carry that header, and this one is cited by the worker's note, so the mutation's revision rests on the note rather than on the artefact."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit against ae8571ed: a0237ee213 adds per-item verdict rows, the ALREADY_GONE state and the staging-root option, d461952df6 applies the supplied root to the project context after run 1 proved it was ignored, and c96f6624 adds the record, with the production change confined to reckon/crew/routing.py, gc.py, report_retention.py and crew_run_commands.py.",
+    "done_when": "The done_when's measured parts hold: expiry-dry-run.log carries revision d461952d, both commands, a 556s wall time and EXIT=0, and the record carries 234 expiring items for 7,282,804,321 bytes per project, 21 already-gone items, 0 rows outside the permitted roots and 336/336 present afterwards, while the flight-declaration clause is unmet and named under outside_scope.",
+    "goal": "\u00a712's goal is one dry run of the real reports store on a partition with the record kept, and the record at docs/evidence/fragments/a-report-is-kept-only-when-persisted/an-unpersisted-report-expires.html names job 1352557 on all_debug, node 98dci4-clu-3141, revision d461952d and the literal command, so the measurement and the record are there while the store's own total is misstated.",
+    "manifest": "Read; it cites commits a0237ee213, d461952df6 and c96f6624, the gate command with 55 passed and EXIT=0, two red negative-control logs, the landing figures 336 items / 234 expiring / 7,282,804,321 bytes / 21 already gone / 0 removed, and six answered rubric lines.",
+    "write_paths": "The node declared docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s12.html and a figures directory, yet the delivered record is the plan-named an-unpersisted-report-expires.html plus five code and test files, so the diff lies outside the declared paths while staying inside what \u00a712's deliverable asks for."
+  },
+  "justifications": {
+    "durability": "tests/test_a_moved_item_with_no_target_is_already_gone.py:110 and :198 each redden against a real mutation recorded in negative-control-already-gone-removed.log and negative-control-staging-root-override-removed.log, but no case exercises a non-empty skipped set, so reckon/crew/routing.py:1960's skipped-project accounting is unguarded.",
+    "evidence": "expiry-dry-run.log:1-8 and its EXIT=0 line, the per-item JSON's counters (336/234/7,282,804,321/21/81) and expiry-presence-check.txt's 336 present all reconcile with the record and with the no-root control's 37 nova outside-root rows, though the record overstates what the totals cover.",
+    "fit": "reckon/crew/routing.py:1916 follows the surrounding walk-and-record idiom and the added names carry no plan or stage label, but line 2095 writes report_retention.ALREADY_GONE into the class field whose other values are enumerated by report_retention.CLASSES.",
+    "goal_fidelity": "reckon/crew/routing.py:2093-2110 reports every walked item as kept, expiring or already-gone and the record keeps the run's job id, partition, node, revision and command, but the record's line 26 states the store's total as 336 items when 428 more are counted separately.",
+    "reuse": "reckon/crew/routing.py:1904 folds the byte sum into the existing _newest_mtime walk rather than forking tree_size_bytes in reckon/crew/dispatch_launch.py:1128, which it cannot call without a second traversal of a 34 GB store, and the new state extends report_retention's classifier beside CLASSES.",
+    "scope_discipline": "Every one of the six delivered paths is inside what \u00a712's deliverable and done_when authorise, but none of the five code and test paths is in the declared fence, and the declared a-report-is-kept-only-when-persisted-s12.html fragment was never produced in favour of the plan-named file."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: \u00a712's goal is one dry run of the real reports store on a partition with the record kept, and the record at docs/evidence/fragments/a-report-is-kept-only-when-persisted/an-unpersisted-report-expires.html names job 1352557 on all_debug, node 98dci4-clu-3141, revision d461952d and the literal command, so the measurement and the record are there while the store's own total is misstated.\nVERDICT done_when: The done_when's measured parts hold: expiry-dry-run.log carries revision d461952d, both commands, a 556s wall time and EXIT=0, and the record carries 234 expiring items for 7,282,804,321 bytes per project, 21 already-gone items, 0 rows outside the permitted roots and 336/336 present afterwards, while the flight-declaration clause is unmet and named under outside_scope.\nVERDICT write_paths: The node declared docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s12.html and a figures directory, yet the delivered record is the plan-named an-unpersisted-report-expires.html plus five code and test files, so the diff lies outside the declared paths while staying inside what \u00a712's deliverable asks for.\nVERDICT manifest: Read; it cites commits a0237ee213, d461952df6 and c96f6624, the gate command with 55 passed and EXIT=0, two red negative-control logs, the landing figures 336 items / 234 expiring / 7,282,804,321 bytes / 21 already gone / 0 removed, and six answered rubric lines.\nVERDICT diff: Read commit by commit against ae8571ed: a0237ee213 adds per-item verdict rows, the ALREADY_GONE state and the staging-root option, d461952df6 applies the supplied root to the project context after run 1 proved it was ignored, and c96f6624 adds the record, with the production change confined to reckon/crew/routing.py, gc.py, report_retention.py and crew_run_commands.py.\nCALL_SITES: reckon/crew_run_commands.py:2878, reckon/crew/gc.py:1520, reckon/crew/routing.py:2095, reckon/serve.py:954\nSCORE goal_fidelity: 15\nJUSTIFICATION goal_fidelity: reckon/crew/routing.py:2093-2110 reports every walked item as kept, expiring or already-gone and the record keeps the run's job id, partition, node, revision and command, but the record's line 26 states the store's total as 336 items when 428 more are counted separately.\nSCORE evidence: 15\nJUSTIFICATION evidence: expiry-dry-run.log:1-8 and its EXIT=0 line, the per-item JSON's counters (336/234/7,282,804,321/21/81) and expiry-presence-check.txt's 336 present all reconcile with the record and with the no-root control's 37 nova outside-root rows, though the record overstates what the totals cover.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: Every one of the six delivered paths is inside what \u00a712's deliverable and done_when authorise, but none of the five code and test paths is in the declared fence, and the declared a-report-is-kept-only-when-persisted-s12.html fragment was never produced in favour of the plan-named file.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_moved_item_with_no_target_is_already_gone.py:110 and :198 each redden against a real mutation recorded in negative-control-already-gone-removed.log and negative-control-staging-root-override-removed.log, but no case exercises a non-empty skipped set, so reckon/crew/routing.py:1960's skipped-project accounting is unguarded.\nSCORE fit: 16\nJUSTIFICATION fit: reckon/crew/routing.py:1916 follows the surrounding walk-and-record idiom and the added names carry no plan or stage label, but line 2095 writes report_retention.ALREADY_GONE into the class field whose other values are enumerated by report_retention.CLASSES.\nSCORE reuse: 17\nJUSTIFICATION reuse: reckon/crew/routing.py:1904 folds the byte sum into the existing _newest_mtime walk rather than forking tree_size_bytes in reckon/crew/dispatch_launch.py:1128, which it cannot call without a second traversal of a 34 GB store, and the new state extends report_retention's classifier beside CLASSES.\nFINDING docs/evidence/fragments/a-report-is-kept-only-when-persisted/an-unpersisted-report-expires.html:36 blocking: The record says the 29 directories with no mounted docs tree, holding 428 items and 40,753,856 bytes, \"are counted in the store totals\", which the tool does not do: _report_store_summary (reckon/crew/gc.py:909-968) sums only the verdict rows and carries the skipped set in separate skipped_items/skipped_bytes fields, so the record's headline at line 26, \"The whole store is 336 items, 34,304,655,654 bytes followed and 258,132,501 bytes actually in home\", omits 428 items and 40.8 MB of the store it calls whole \u2014 the true totals are 764 items and about 298.9 MB in home, and a reader who trusts the headline understates the store by more than half its items.\nFINDING docs/evidence/fragments/a-report-is-kept-only-when-persisted/an-unpersisted-report-expires.html:26 non-blocking: The sentence says \"the largest items are real research folders\" and names nova/s19-review at 3.07 GB, nova/attribution at 1.89 GB and nova/null-identification at 1.57 GB, but the store's largest items are nova/s19-handoff at 10.21 GB, s19-labeller at 7.77 GB and s19-codex at 4.42 GB (kept by a citation), so the three named are the largest expiring items only; the stronger and true sentence is that the largest retained items are kept because a document cites them.\nFINDING tests/test_a_moved_item_with_no_target_is_already_gone.py:163 non-blocking: No case passes a non-empty skipped set to _report_store_summary, so _skipped_report_project (reckon/crew/routing.py:1960-1984) and the skipped_items/skipped_bytes totals it feeds are unexercised \u2014 the one path whose semantics the evidence record misstates, where a fixture project with no mounted docs tree asserting its items and bytes appear under skipped would have pinned the distinction.\nFINDING reckon/crew/routing.py:2095 non-blocking: The verdict row writes report_retention.ALREADY_GONE into the class field, whose values report_retention.CLASSES enumerates as persisted/cited/working, so reckon/serve.py:954-959 still counts a cleared moved item as working in the SPA listing while the dry run calls the same item already gone; the two surfaces now answer differently about one item, and the class field carries a value its own enumeration does not name.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T025648076456-a-report-is-kept-only-when-persisted-s12/negative-control-staging-root-override-removed.log:1 non-blocking: The second negative-control log begins at pytest output with no revision, tree or command header, so a reader cannot tell which commit it reddened at; the log named in the manifest's negative_control_log does carry that header, and this one is cited by the worker's note, so the mutation's revision rests on the note rather than on the artefact.",
+  "review_run_id": "r-20261201T071028058781-review-of-a-report-is-kept-only-when-persisted-s12-c96f66244306",
+  "reviewed_base_sha": "ae8571ed277ce9342ea7c9ff8b4787f6f813b6c2",
+  "reviewed_head_sha": "c96f66244306c4e889da7024b930bb40b48e8315",
+  "reviewed_run_id": "r-20261201T025648076456-a-report-is-kept-only-when-persisted-s12",
+  "scores": {
+    "durability": 15,
+    "evidence": 15,
+    "fit": 16,
+    "goal_fidelity": 15,
+    "reuse": 17,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T07:25:45.953097+00:00",
+  "total": 92
+}
