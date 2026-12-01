@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1351">
+<meta name="plan-version" content="1352">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4274,6 +4274,9 @@
 </div>
 <div class="r-comment" data-section="s67" data-id="c-run-r-20261201T005416046863-review-of-queued-work-needs-no-workaround-s67-ce12990df697" data-who="reckon-build" data-when="2026-12-01T01:10:51.844Z">
     <div class="r-comment-body"><p>Reviewed queued-work-needs-no-workaround §67 at ce12990df697f279c5b3fae8c951f93f99420efd against base 5e64d732a425b7beece17c6a40dfb8aff48c4328: the attempt-preparation fix files a canonical record before retiring it and preserves a differing account beside the attempt receipt, the compose cases fence already-correct behaviour, and the review stores a parsed record scoring goal_fidelity 19, evidence 17, scope_discipline 20, durability 16, fit 19, reuse 20 with two non-blocking findings.</p></div>
+</div>
+<div class="r-comment" data-section="s67" data-id="c-run-r-20261130T150532748938-queued-work-needs-no-workaround-s67" data-who="reckon-build" data-when="2026-12-01T00:46:12Z">
+    <div class="r-comment-body"><p>Preparing a new attempt of a run never removes the run&#x27;s canonical exit record unless that content survives under an attempt&#x27;s own name — so a later observation of the same attempt&#x27;s end, which a stop writes afresh beside the attempt&#x27;s own receipt, is no longer lost — and a plan review compose that finds the live run leaves every file of its directory unchanged; both halves are fenced by tests/test_a_compose_leaves_the_run_it_found.py, whose attempt case fails at the base revision with the canonical content present nowhere and passes at d55ecd90.</p></div>
 </div>
 <div class="r-comment" data-section="s68" data-id="c-run-r-20261201T002651632178-review-of-queued-work-needs-no-workaround-s68-b8957285b526" data-who="reckon-build" data-when="2026-12-01T00:46:13.105Z">
     <div class="r-comment-body"><p>reviewed r-20261130T230958787532-queued-work-needs-no-workaround-s68 at base 901d8d9e730bf5b153d7a6de81c59b0eabddbc71 head b8957285b526a2a7fa515e3b9569e462652fcef9; parsed review stored with all six dimensions scored; one non-blocking finding recorded against the negative control's base arm.</p></div>
