@@ -1,0 +1,81 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "fca1d6ee6dda123e14108a36397ec7e204149945",
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew/promotion.py:3576 _complete_locked -> _close_a_landed_section",
+    "reckon/crew/pending_landing.py:2394 finish_pending_landings -> _declare_the_settled_landing",
+    "reckon/crew/pending_landing.py:2706 finish_pending_landings -> _landing_declaration_pointer",
+    "reckon/crew_run_commands.py:5896 _land_a_promoted_run -> _landing_declaration_pointer -> finish_landing",
+    "reckon/crew/review_landing.py:355 finish_landing -> queue_landing._landing_beat",
+    "reckon/crew/queue_landing.py:3303 the lander -> _landing_beat"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T07:14:40Z",
+  "findings": [
+    {
+      "file": "reckon/crew_run_commands.py",
+      "line": "5896",
+      "severity": "non-blocking",
+      "text": "non-blocking: the declaration and waiter release added to _land_a_promoted_run is not reached by either arm of the node's gate \u2014 the first arm's --land conflicts and returns at the MergeConflictError handler, and the second reaches the declaration through finish_pending_landings \u2014 so a regression that stopped a successful --land declaring its section would pass the gate; fold a case that lands cleanly through crew complete --land into a node."
+    },
+    {
+      "file": "reckon/crew/promotion_scope.py",
+      "line": "1775",
+      "severity": "non-blocking",
+      "text": "non-blocking: _section_declaration repeats the section-declaration lookup owned by reckon/crew/dispatching/measurement.py:22 (the same normalize-and-compare over plan section_declarations), duplicating a capability the repository already owns rather than extending it; the extraction that moved promotion_scope's inline loop into a named function was the moment to have the owner accept an already-read state, and the two implementations can now drift."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T054652598118-queued-work-needs-no-workaround-s86/mutation-control.log",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the mutation-control log carries no revision or command header and no EXIT= line, so the supplementary evidence that forcing _head_is_on_the_primary_branch open reproduces the defect cannot be audited on its own; the declared negative control (negative-control.log, EXIT=1) is well formed, so the node's declared control is satisfied."
+    }
+  ],
+  "head_log_revision": "e22c3bf7cd13b36487403d23f75a8eb07f66121e",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified six production call sites reaching the change: promotion._complete_locked, finish_pending_landings twice, _land_a_promoted_run, finish_landing and the lander's _landing_beat.",
+    "diff": "read both commits against base fca1d6ee6d: f413a6ea0b adds the branch check, extracts _section_declaration, moves the declaration to the landing routes (pending_landing.py:2394 and :2706, crew_run_commands.py:5896), reorders queue_landing._landing_beat's two reads, and adds the 315-line test; e22c3bf7cd adds the evidence fragment.",
+    "done_when": "the done_when names tests/test_a_section_closes_only_on_main.py asserting a conflicted landing leaves the section implementable and its waiter held, and the later landing declares it done and releases the waiter; the manifest's gate runs that file at e22c3bf7cd (60 passed, EXIT=0) and the fragment's negative control runs it at fca1d6ee6d (2 failed, EXIT=1).",
+    "goal": "the node's goal is that a section is declared done only once the run's head is on the remote primary branch; reckon/crew/promotion_scope.py:1747-1798 answers that question through merge.head_on_remote_branch and reckon/crew/promotion.py:3576-3586 passes the promoted head, so a promotion whose merge has not happened records no declaration.",
+    "manifest": "read; status complete, commits f413a6ea0b and e22c3bf7cd, changed_paths the eight landed files, tests the three-file pytest gate, test_logs scoped-gate-1796108832457402150.log, baseline_suite (0 failures) and after_suite (0 failures), negative_control_log negative-control.log (2 failed at the base).",
+    "write_paths": "the plan declares reckon/crew/promotion.py, reckon/crew/promotion_scope.py, tests/test_a_section_closes_only_on_main.py and docs/evidence/fragments/queued-work-needs-no-workaround/s86.html; the diff also changes pending_landing.py, queue_landing.py, crew_run_commands.py and test_a_landing_does_not_close_a_section_a_sibling_owes.py, which the manifest records and explains as the landing routes the endpoint requires."
+  },
+  "justifications": {
+    "durability": "tests/test_a_section_closes_only_on_main.py:296 fails at the base revision (negative-control.log, 2 failed EXIT=1) and fails again at the head with _head_is_on_the_primary_branch forced open (mutation-control.log, 2 failed), so the assertions redden when the guard is reinstated as the defect; the added --land declaration block at reckon/crew_run_commands.py:5896 is not reached by either arm.",
+    "evidence": "logs/scoped-gate-1796108832457402150.log (rev e22c3bf7cd) reads 60 passed EXIT=0, after_suite-1796108987766932382.log reads 60 passed EXIT=0, baseline_suite-1796108913095306992.log reads 58 passed EXIT=0, and negative-control.log reads 2 failed EXIT=1, matching the manifest's baseline_suite (0 failures) and after_suite (0 failures).",
+    "fit": "the added helpers are named by what they measure (_head_is_on_the_primary_branch, _section_declaration, _landing_declaration_pointer) and their docstrings at reckon/crew/promotion_scope.py:1747-1850 state the mechanism with no plan, sprint or ticket identifier.",
+    "goal_fidelity": "reckon/crew/promotion_scope.py:1893 asks _head_is_on_the_primary_branch for the promoted head and returns closed=false when it is not on the branch, so a promotion whose merge has not run leaves the declaration as it was, exactly the endpoint.",
+    "reuse": "reckon/crew/promotion_scope.py:1775 _section_declaration repeats the section-declaration lookup that reckon/crew/dispatching/measurement.py:22 already owns, without extending or calling it, so the repository now carries two implementations of one lookup.",
+    "scope_discipline": "git diff --stat fca1d6ee6d..e22c3bf7cd lists the four declared files plus reckon/crew/pending_landing.py, reckon/crew/queue_landing.py, reckon/crew_run_commands.py and tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py, all outside the plan's four write paths though each is implied by the endpoint's 'declares done by a landing' requirement."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a section is declared done only once the run's head is on the remote primary branch; reckon/crew/promotion.py:3576-3586 passes the promoted head and reckon/crew/promotion_scope.py:1747-1893 refuses the declaration when the head is not an ancestor of that branch.\nVERDICT done_when: the done_when names tests/test_a_section_closes_only_on_main.py, which asserts a conflicted landing leaves the section implementable and its waiter held and a later landing declares it done and releases the waiter; the manifest records that file green at e22c3bf7cd (60 passed, EXIT=0) and the fragment's negative control red at fca1d6ee6d (2 failed, EXIT=1).\nVERDICT write_paths: the plan declares four paths; the diff touches those four and four more (reckon/crew/pending_landing.py, reckon/crew/queue_landing.py, reckon/crew_run_commands.py, tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py), which the manifest records and explains as the landing routes the endpoint needs.\nVERDICT manifest: read; status complete, commits f413a6ea0b and e22c3bf7cd, changed_paths the eight landed files, tests the three-file pytest gate, test_logs scoped-gate-1796108832457402150.log, baseline_suite and after_suite both 0 failures, negative_control_log negative-control.log.\nVERDICT diff: read both commits against base fca1d6ee6d; the change adds _head_is_on_the_primary_branch wrapping merge.head_on_remote_branch, gates _close_a_landed_section on it, extracts _section_declaration, moves the declaration into the landing routes at pending_landing.py:2394/:2706 and crew_run_commands.py:5896, reorders queue_landing._landing_beat's two reads, and adds the 315-line test and evidence fragment.\nCALL_SITES: reckon/crew/promotion.py:3576 _complete_locked -> _close_a_landed_section, reckon/crew/pending_landing.py:2394 finish_pending_landings -> _declare_the_settled_landing, reckon/crew/pending_landing.py:2706 finish_pending_landings -> _landing_declaration_pointer, reckon/crew_run_commands.py:5896 _land_a_promoted_run -> _landing_declaration_pointer -> finish_landing, reckon/crew/review_landing.py:355 finish_landing -> queue_landing._landing_beat, reckon/crew/queue_landing.py:3303 the lander -> _landing_beat\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/promotion_scope.py:1893 returns closed=false when the promoted head is not on the primary branch, so a promotion whose merge has not run leaves the declaration as it was, exactly the endpoint.\nSCORE evidence: 18\nJUSTIFICATION evidence: scoped-gate-1796108832457402150.log (rev e22c3bf7cd) reads 60 passed EXIT=0, after_suite-1796108987766932382.log reads 60 passed EXIT=0, baseline_suite-1796108913095306992.log reads 58 passed EXIT=0, and negative-control.log reads 2 failed EXIT=1, matching the manifest.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: git diff --stat fca1d6ee6d..e22c3bf7cd lists the four declared files plus reckon/crew/pending_landing.py, reckon/crew/queue_landing.py, reckon/crew_run_commands.py and tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py, all outside the plan's four write paths though implied by the endpoint.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_section_closes_only_on_main.py:296 fails at fca1d6ee6d (2 failed, EXIT=1) and at e22c3bf7cd with the guard forced open (mutation-control.log, 2 failed), but the --land declaration block at reckon/crew_run_commands.py:5896 is reached by neither arm.\nSCORE fit: 18\nJUSTIFICATION fit: the added helpers and their docstrings at reckon/crew/promotion_scope.py:1747-1850 name the mechanism without plan, sprint or ticket identifiers, matching the surrounding style.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/promotion_scope.py:1775 _section_declaration repeats the lookup owned by reckon/crew/dispatching/measurement.py:22 instead of extending it, so the repository now carries two implementations of one lookup.\nFINDING reckon/crew_run_commands.py:5896 non-blocking: the declaration and waiter release added to _land_a_promoted_run is not reached by either arm of the node's gate \u2014 the first arm's --land conflicts and returns at the MergeConflictError handler, and the second reaches the declaration through finish_pending_landings \u2014 so a regression that stopped a successful --land declaring its section would pass the gate.\nFINDING reckon/crew/promotion_scope.py:1775 non-blocking: _section_declaration repeats the section-declaration lookup owned by reckon/crew/dispatching/measurement.py:22 (the same normalize-and-compare over plan section_declarations), duplicating a capability the repository already owns rather than extending it; the extraction was the moment to have the owner accept an already-read state.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T054652598118-queued-work-needs-no-workaround-s86/mutation-control.log:1 non-blocking: the mutation-control log carries no revision or command header and no EXIT= line, so the supplementary evidence cannot be audited on its own; the declared negative control is well formed.",
+  "review_run_id": "r-20261201T071407279295-review-of-queued-work-needs-no-workaround-s86-e22c3bf7cd13",
+  "reviewed_base_sha": "fca1d6ee6dda123e14108a36397ec7e204149945",
+  "reviewed_head_sha": "e22c3bf7cd13b36487403d23f75a8eb07f66121e",
+  "reviewed_run_id": "r-20261201T054652598118-queued-work-needs-no-workaround-s86",
+  "reviewer": {
+    "backend": "clive",
+    "effort": "medium",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261201T071407279295-review-of-queued-work-needs-no-workaround-s86-e22c3bf7cd13"
+  },
+  "reviewer_run_id": "r-20261201T071407279295-review-of-queued-work-needs-no-workaround-s86-e22c3bf7cd13",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T07:27:10.848938+00:00",
+  "total": 82
+}
