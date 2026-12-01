@@ -149,6 +149,56 @@ def _scale_for_banked_reset(
     return allowance
 
 
+def _elapsed_share_allowance(
+    group: str,
+    operative: window_reading.WindowFigure,
+    *,
+    elapsed: float,
+    window_hours: float,
+    elapsed_fraction: float,
+    multiple: float,
+    burn: float | None,
+    reason: str | None,
+    credit: float,
+) -> dict[str, Any]:
+    """One reported window's elapsed share, leaned by the pace multiple.
+
+    An account that publishes only the window it reports has no shorter burst
+    clock to divide through, so the safe cumulative limit it states is the
+    share of that window which has elapsed: an account at zero utilisation
+    holds the whole of it. This is stated for an account that publishes no
+    weekly wallet at all as well, because the window it does report can still
+    be divided and reporting no allowance made an unspent account read as one
+    that could take nothing.
+    """
+    from reckon.budget import OBSERVED
+
+    derived = min(1.0, float(elapsed_fraction) * float(multiple))
+    return _scale_for_banked_reset(
+        {
+            "group": group,
+            "state": OBSERVED,
+            "reason": reason,
+            "utilisation": float(operative.utilisation),
+            "elapsed_hours": float(elapsed),
+            "drain_hours": float(window_hours),
+            "remaining_budget": max(0.0, 1.0 - float(operative.utilisation)),
+            "remaining_windows": None,
+            "pace_multiple": float(multiple),
+            "derived": derived,
+            "provider_ceiling": None,
+            "effective_limit": derived,
+            "limited_by": "allowance",
+            "window_minutes": operative.window_minutes,
+            "elapsed_fraction": float(elapsed_fraction),
+            "burn_multiple": burn,
+            "observed_at": operative.observed_at.isoformat(),
+            "resets_at": operative.resets_at,
+        },
+        credit=credit,
+    )
+
+
 def _group_allowance(
     group: str,
     reading: window_reading.WindowReading,
@@ -164,8 +214,16 @@ def _group_allowance(
     allowance is the elapsed fraction of its own reported period, leaned by the
     configured pace multiple. Both paths carry the operative length and reset,
     so a reader can reproduce the choice without knowing a period-name table.
+
+    The burn floor withholds the burn, not the allowance: a window that has
+    aged far enough to divide while spending little is an account whose whole
+    share is unspent, so the allowance it grants is still stated and only the
+    projection is left null. A window that has not aged past the floor has
+    accrued no share to divide, so its allowance is reported observed but
+    unprojected rather than as a figure the window has not earned.
     """
     from reckon.budget import (
+        BURN_ELAPSED_FRACTION_FLOOR,
         CLOCK_FIVE_HOUR,
         CLOCK_SEVEN_DAY,
         OBSERVED,
@@ -216,7 +274,19 @@ def _group_allowance(
     available = bool(reset_state.get("available"))
     credit = 1.0 if available else 0.0
 
-    if floor_reason is not None:
+    # The floor withholds a burn projection, not the allowance. A window too
+    # young to divide has accrued no elapsed share, so there is nothing to
+    # state and it is reported observed but unprojected; a window that has
+    # aged past that floor while spending little is the opposite reading --
+    # its whole share is unspent -- so the allowance still divides and only
+    # the burn is withheld.
+    primary_only = reading.figure(CLOCK_FIVE_HOUR) is None
+
+    if (
+        floor_reason is not None
+        and primary_only
+        and elapsed_fraction < BURN_ELAPSED_FRACTION_FLOOR
+    ):
         allowance = _unknown_allowance(
             group, floor_reason, utilisation=float(operative.utilisation)
         )
@@ -233,39 +303,41 @@ def _group_allowance(
         )
         return _scale_for_banked_reset(allowance, credit=credit)
 
+    withheld_burn = None if floor_reason is not None else burn
+    reason = floor_reason
+
     # Accounts that publish both clocks keep the established next-window
-    # derivation. A primary-only account has no shorter burst ceiling to divide
-    # through, so its safe cumulative limit is the elapsed share of the window.
-    if reading.figure(CLOCK_FIVE_HOUR) is None:
-        derived = min(1.0, elapsed_fraction * float(multiple))
-        return _scale_for_banked_reset(
-            {
-                "group": group,
-                "state": OBSERVED,
-                "reason": None,
-                "utilisation": float(operative.utilisation),
-                "elapsed_hours": elapsed,
-                "drain_hours": window_hours,
-                "remaining_budget": max(0.0, 1.0 - float(operative.utilisation)),
-                "remaining_windows": None,
-                "pace_multiple": float(multiple),
-                "derived": derived,
-                "provider_ceiling": None,
-                "effective_limit": derived,
-                "limited_by": "allowance",
-                "window_minutes": operative.window_minutes,
-                "elapsed_fraction": elapsed_fraction,
-                "burn_multiple": burn,
-                "observed_at": operative.observed_at.isoformat(),
-                "resets_at": operative.resets_at,
-            },
+    # derivation. An account that publishes no weekly wallet has nothing to
+    # divide a week through, so the window it does report is divided on its
+    # own: its elapsed share is the allowance, leaned by the pace multiple.
+    if primary_only:
+        return _elapsed_share_allowance(
+            group,
+            operative,
+            elapsed=elapsed,
+            window_hours=window_hours,
+            elapsed_fraction=elapsed_fraction,
+            multiple=multiple,
+            burn=withheld_burn,
+            reason=reason,
             credit=credit,
         )
 
     week = clocks[CLOCK_SEVEN_DAY]
     if week["state"] != OBSERVED:
-        return _unknown_allowance(
-            group, "the group's weekly clock was not read, so nothing divides"
+        # A reading that carries its own window but no weekly wallet still
+        # divides the window it reports. Reading that as no allowance at all
+        # made an unspent account look like one that could not take work.
+        return _elapsed_share_allowance(
+            group,
+            operative,
+            elapsed=elapsed,
+            window_hours=window_hours,
+            elapsed_fraction=elapsed_fraction,
+            multiple=multiple,
+            burn=withheld_burn,
+            reason=reason,
+            credit=credit,
         )
     elapsed = _elapsed_hours(week, moment=moment)
     if elapsed is None:
@@ -284,10 +356,10 @@ def _group_allowance(
     allowance.update(
         {
             "state": OBSERVED,
-            "reason": None,
+            "reason": reason,
             "window_minutes": operative.window_minutes,
             "elapsed_fraction": elapsed_fraction,
-            "burn_multiple": burn,
+            "burn_multiple": withheld_burn,
             "observed_at": operative.observed_at.isoformat(),
             "resets_at": operative.resets_at,
         }

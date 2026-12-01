@@ -1656,21 +1656,31 @@ _FENCE_TEMP_NOTICE = re.compile(
     r"stands in for it"
 )
 
+# The launch's third prologue line: a landing job settles its node's stale run
+# scratch before it takes the measurement, and prints each removal and the
+# summary. The launch writes it, not the measure, so a gate log that opened
+# with it would otherwise read that line as its first record and hide the
+# revision and command the checks read from the head.
+_FENCE_SCRATCH_SETTLE = "scratch settle on "
+
 
 def _is_fence_prologue(line: str) -> bool:
-    """Whether a log line is the launch fence's notice rather than a record."""
+    """Whether a log line is the launch's own prologue rather than a record."""
     tool, _, rest = line.partition(":")
     if tool.strip() == "fence":
         return _FENCE_TEMP_NOTICE.fullmatch(rest.strip()) is not None
+    if tool.strip().startswith(_FENCE_SCRATCH_SETTLE):
+        return True
     return tool.strip() in _FENCE_NOTICE_TOOLS and rest.strip() in _fence_notice_texts()
 
 
 def _first_recorded_line(text: str) -> str:
-    """The first line a log records, past the launch fence's own notice.
+    """The first line a log records, past the launch's own prologue.
 
     A fenced launch writes its notice to the task's stderr before the task
-    itself runs, so a job log a measure captures opens with that line rather
-    than with the header the measure writes. The notice is the launch's, not
+    itself runs, and a landing job settles its node's stale scratch there as
+    well, so a job log a measure captures opens with those lines rather than
+    with the header the measure writes. The notice is the launch's, not
     the log's, so it is skipped; only that exact notice with a scheduler's own
     name in front of it is, and a log whose next line still names no revision
     is reported exactly as before.
