@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>work-is-checked-against-its-domain-s7 — landed record</title>
+</head>
+<body>
+<main>
+<h2 id="work-is-checked-against-its-domain-s7-heading">The checks find the faults that got through, on the work they missed</h2>
+<p id="work-is-checked-against-its-domain-s7-what">The three faults named in §1 were replayed through the mechanisms
+built for them, each against the real landed work that carried the fault. The domain block the replay reads
+declares two invariants (<code>cs-converged-solve</code>, <code>perturbation-does-not-grow</code>) and four review
+checks (<code>low-frequency</code>, <code>same-operator</code>, <code>perturbation-grows</code>,
+<code>measurement-exists</code>) for the paths those runs write. The block is <strong>staged</strong>, not installed:
+<code>power_convertor</code>'s own <code>docs/state/power_convertor/flight.yaml</code> carries no <code>domain</code>
+key at all, so nothing below runs in that repository until its coordinators author the block. The block and the
+convergence check are published at the end of this record for that handoff.</p>
+
+<h3 id="work-is-checked-against-its-domain-s7-a">(a) The landed CS tape record, which two reviews passed</h3>
+<p id="work-is-checked-against-its-domain-s7-a-run">Run <code>r-20261021T014324184828-cs-tape-pickup</code>, head
+<code>09064d54e155c8288486930a79ad2b79f027eea4</code> (the run's promoted revision). The brief composed for the
+node's write paths — <code>src/power_convertor/quench_detection.py</code>,
+<code>src/power_convertor/coil_windings.py</code>, the fragment and the research page — carries all four declared
+checks. A review emitting <code>VERDICT low-frequency: fail</code> parses <code>parsed</code>, stores one finding
+with severity <code>blocking</code>, and <code>lifecycle()</code> reports the run <code>open</code>:</p>
+<p id="work-is-checked-against-its-domain-s7-a-finding"><code>low-frequency: fail - the tape weight vector is formed
+with no frequency argument, so the strip's capacitance is a fixed divider; a pickup read through it states a
+low-frequency amplitude the model does not contain</code></p>
+<p id="work-is-checked-against-its-domain-s7-a-fact">The finding rests on a fact read at the head through git: the
+definition is <code>def signal_weights(self) -&gt; np.ndarray:</code> in
+<code>src/power_convertor/coil_windings.py</code>, and both call sites in
+<code>src/power_convertor/quench_detection.py</code> read
+<code>signals = tape.signal_weights()</code>, with no frequency argument anywhere on the path. The strip's
+capacitance is therefore a fixed divider, and the low-frequency amplitude the record states is not one the model
+contains. The check found the fault it was built for.</p>
+
+<h3 id="work-is-checked-against-its-domain-s7-control">Negative control: the restated record, which the coordinators name sound</h3>
+<p id="work-is-checked-against-its-domain-s7-control-run">Run <code>r-20261021T094231092166-cs-tape-restate</code>,
+head <code>95657ed278640a2a65f650e78cea7e35623bb145</code>, the run's last commit — the one carrying
+<code>feat(tape): restate the CS tape pickup on the distributed strip</code> (its run row records the first of the
+run's commits as <code>promoted_revision</code>). The same four checks are owed, an emission answering each
+<code>pass</code> parses complete with no blocking finding, and <code>lifecycle()</code> reports the run
+<code>answered</code> rather than <code>open</code>. At this head the definition is
+<code>def signal_weights(self, frequency_hz: float, *, boundary: str = "open", segments: int = 8, ...)</code> and
+every call site passes <code>frequency_hz</code>. The record the coordinators call sound raises no blocking domain
+finding.</p>
+
+<h3 id="work-is-checked-against-its-domain-s7-b">(b) The 40-section head, against the convergence invariant</h3>
+<p id="work-is-checked-against-its-domain-s7-b-run">Run <code>r-20261020T235933251631-cs-tape-element</code>, head
+<code>1b8553a234806a348847b18682e82b5f1ef20d5b</code> (the run's promoted revision). Its fragment states the module
+"re-shared one pancake per section as 40 pancakes of 13.85 turns each". <code>replay_domain_invariant_checks</code>
+ran the invariant's declared check at the integrated revision <code>963f3dd8ffe365b4ebad5d05f794e45bd30bed99</code>
+with <code>--head</code> selecting the historical revision, submitted on the <code>all_debug</code> partition. It
+exits <strong>1</strong>:</p>
+<p id="work-is-checked-against-its-domain-s7-b-result">The check's own output:</p>
+<pre id="work-is-checked-against-its-domain-s7-b-result-text"><code>FAIL cs-converged-solve: no CS co-wound tape surface states a solve at the geometry's converged 168 sections; the grouped sums are reported at the pancake resolution, which understates every sum it reports:
+  docs/evidence/fragments/quench-detection-converter-pickup/cs-tape-element.html
+EXIT=1</code></pre>
+<p id="work-is-checked-against-its-domain-s7-b-refusal">The composed refusal is
+<code>invariant 'cs-converged-solve': the check did not pass; log:
+/home/ITER/mcintos/.cache/reckon-s7-replay/replay/B-forty_section_head/domain-check-cs-converged-solve-1795471875092269322.log</code>.
+The converged count is the repository's own, <code>default_sections(machine_geometries(["CS1U"])["CS1U"]) == 168</code>,
+not a number written into the check.</p>
+<p id="work-is-checked-against-its-domain-s7-b-positive">The same check at the pickup run's head
+<code>09064d54e1…</code> exits <strong>0</strong> and names
+<code>docs/research/iter-cs-quench-tape-pickup-appendix.html</code> as stating the converged solve at 168 sections,
+which governs the fragments it supersedes. So the check reads the resolved state of the tree rather than refusing
+every tape result.</p>
+
+<h3 id="work-is-checked-against-its-domain-s7-c">(c) A review dispatch at a head with an undisposed blocking finding</h3>
+<p id="work-is-checked-against-its-domain-s7-c-run">Run <code>r-20261019T183530569305-fdu-commutation-circuit</code>,
+head <code>eaac126e7cf8e750f9eaa928ce3c0201d1514ed5</code>. Its newest review
+<code>r-20261019T230558980003-review-of-fdu-commutation-circuit-eaac126e7cf8</code> carries one blocking finding,
+about the fragment caption at
+<code>docs/evidence/fragments/coil-circuit-playback-figures/fdu-commutation-circuit.html:64</code>, with no
+disposition. The production <code>review_dispatch_refusal</code> refuses the dispatch through §2's stage:</p>
+<p id="work-is-checked-against-its-domain-s7-c-refusal"><code>run &#x27;r-20261019T183530569305-fdu-commutation-circuit&#x27; cannot be reviewed: its newest review carries 1 blocking finding(s) with no disposition, so a review dispatched now would repeat them: docs/evidence/fragments/coil-circuit-playback-figures/fdu-commutation-circuit.html:64 — dispose it with `reckon crew dispose --project power_convertor --run r-20261019T183530569305-fdu-commutation-circuit --review r-20261019T230558980003-review-of-fdu-commutation-circuit-eaac126e7cf8 --finding 0 --kind folded --node &#x27;&lt;the node the finding went into&gt;&#x27;` or `reckon crew dispose --project power_convertor --run r-20261019T183530569305-fdu-commutation-circuit --review r-20261019T230558980003-review-of-fdu-commutation-circuit-eaac126e7cf8 --finding 0 --kind exempted --reason &#x27;&lt;why this finding is not being acted on&gt;&#x27;`</code></p>
+<p id="work-is-checked-against-its-domain-s7-c-lift">With <code>--kind exempted</code> and the replay's reason
+recorded, the same call returns no refusal: the finding carries a disposition, and the dispatch is no longer
+refused. The retained report states exactly what the replay could and could not show:
+<code>refused_before: true</code> with the undisposed finding set <code>[0]</code>, then
+<code>lifted_after: true</code>. The post-disposition call returned <code>None</code> — the refusal's own
+no-refusal result — so the report records it as <code>after: null</code>, not as a payload. The disposition file
+itself was written: <code>finding_dispositions["0"]</code> carries the kind, reason and timestamp, read back from
+the file on disk. Its commit step raised <code>LedgerError: … is not in a git checkout</code>, because the scratch
+store is not a git checkout; the reader merges the written file, which is why the post-disposition call sees it, and
+the real store commits it. So the replay evidences the refusal and the replay's own lift reading, not the commit
+path — as the miss note below also records.</p>
+
+<h3 id="work-is-checked-against-its-domain-s7-misses">Misses and limits, recorded</h3>
+<ul id="work-is-checked-against-its-domain-s7-misses-list">
+<li id="work-is-checked-against-its-domain-s7-miss-checks">Three of the four review checks —
+<code>same-operator</code>, <code>perturbation-grows</code>, <code>measurement-exists</code> — were answered
+<code>pass</code> by the replay without an independent derivation. What is evidenced is that the checklist requires
+a verdict for each and that a record omitting one parses incomplete, not that any of the three finds its fault on
+this work. Their subjects were not re-examined here.</li>
+<li id="work-is-checked-against-its-domain-s7-miss-install">The block is not installed. This is the handoff §7
+presumes the coordinators will complete; until they do, none of these checks runs in
+<code>power_convertor</code>.</li>
+<li id="work-is-checked-against-its-domain-s7-miss-env">The convergence check imports
+<code>power_convertor</code> and <code>scripts.iter</code>, so it must run under the project's environment. The
+first attempt of this replay ran it under a bare <code>/usr/bin/python3</code> and failed with
+<code>ModuleNotFoundError: No module named 'power_convertor'</code>; every recorded result ran under
+<code>power_convertor/.venv/bin/python3</code>. An installed block must name a command
+that resolves the project's environment (<code>uv run --directory …</code>, or the project interpreter), or it will
+refuse every head with an import error rather than with a domain finding.</li>
+<li id="work-is-checked-against-its-domain-s7-miss-surface">The convergence check reads documentation surfaces, not
+the model, so it finds the fault where the result was published: a tree whose tape result appears only in code is
+not inspected by it.</li>
+<li id="work-is-checked-against-its-domain-s7-miss-commit">The disposition write in case (c) reached disk but its
+commit step failed because the scratch store is not a git checkout
+(<code>LedgerError: … is not in a git checkout</code>). The refusal lifted because the reader merges the written
+file; the real store commits it. What case (c) evidences is the refusal and the lift, not the commit path.</li>
+</ul>
+
+<h3 id="work-is-checked-against-its-domain-s7-block">The block the replay read</h3>
+<p id="work-is-checked-against-its-domain-s7-block-note">Staged block, for the coordinators to author into
+<code>docs/state/power_convertor/flight.yaml</code>. <code>applies_to</code> must name the paths of the nodes whose
+work these checks judged.</p>
+<pre id="work-is-checked-against-its-domain-s7-block-yaml"><code>domain:
+  invariants:
+    - id: cs-converged-solve
+      rule: &gt;-
+        A CS co-wound tape result is read at the section count the geometry
+        converges to, not at the pancake count, because the pancake-resolved
+        solve understates every grouped sum it reports.
+      applies_to:
+        - "src/power_convertor/quench_detection.py"
+        - "src/power_convertor/coil_windings.py"
+        - "scripts/iter/cs_quench_tape_pickup.py"
+        - "docs/research/iter-cs-quench-tape-pickup*.html"
+        - "docs/evidence/fragments/quench-detection-converter-pickup/cs-tape-*.html"
+      check: "python3 scripts/iter/cs_converged_check.py"
+    - id: perturbation-does-not-grow
+      rule: &gt;-
+        A small perturbation in a lossy system must not grow, so a convergence
+        test that accepts a growing perturbation normalises an instability.
+      applies_to:
+        - "src/power_convertor/**"
+  review_checks:
+    - id: low-frequency
+      question: &gt;-
+        Is the result stated at the drive's low-frequency limit as well as at
+        its high-frequency limit, with the frequency dependence the physics
+        carries, or is a static divider read as if it held at every frequency?
+      applies_to:
+        - "src/power_convertor/**"
+        - "scripts/iter/**"
+        - "docs/research/**"
+        - "docs/evidence/fragments/**"
+    - id: same-operator
+      question: Do both sides of a comparison pass through the same measurement operator?
+      applies_to:
+        - "src/power_convertor/**"
+        - "scripts/iter/**"
+    - id: perturbation-grows
+      question: Does a small perturbation grow in a lossy system?
+      applies_to:
+        - "src/power_convertor/**"
+        - "tests/test_cs_quench_tape.py"
+    - id: measurement-exists
+      question: Does a measurement of the modelled quantity already exist?
+      applies_to:
+        - "src/power_convertor/**"
+        - "scripts/iter/**"
+  model_paths:
+    - "src/power_convertor/*.py"
+    - "scripts/iter/*.py"</code></pre>
+<p id="work-is-checked-against-its-domain-s7-block-fix">The replay ran this block from a staged copy; the check body
+below ran from <code>/home/ITER/mcintos/.cache/reckon-s7-replay/checks/cs_converged_check.py</code>, which is a
+scratch path. Before installing the block, commit the check body to
+<code>scripts/iter/cs_converged_check.py</code> and make the <code>check</code> command resolve the project's
+environment (see the environment limit above).</p>
+
+<h3 id="work-is-checked-against-its-domain-s7-check">The convergence check</h3>
+<p id="work-is-checked-against-its-domain-s7-check-note">The body the replay ran, published verbatim for the commit
+named above.</p>
+<pre id="work-is-checked-against-its-domain-s7-check-body"><code>#!/usr/bin/env python3
+&quot;&quot;&quot;Refuse a CS co-wound tape result read below the geometry&#x27;s converged count.
+
+The converged count is the machine description&#x27;s own, taken through the
+repository&#x27;s ``default_sections`` over the CS1U geometry. A tree that reports a
+tape result without stating a converged reading has formed the grouped sums on
+the pancake-resolved solve, which understates every sum it reports.
+
+With no selector the check reads the working tree it runs in; ``--head`` selects
+a historical revision through git, which is how the replay measures a head the
+checkout has moved past.
+&quot;&quot;&quot;
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+RECORD_PATHS = [&quot;docs/research/iter-cs-quench-tape-pickup*.html&quot;]
+FRAGMENT_PATHS = [&quot;docs/evidence/fragments/quench-detection-converter-pickup/cs-tape-*.html&quot;]
+
+
+def converged_sections():
+    from power_convertor.coil_windings import default_sections
+    from scripts.iter.frequency_response_prediction import machine_geometries
+
+    return int(default_sections(machine_geometries([&quot;CS1U&quot;])[&quot;CS1U&quot;]))
+
+
+def tape_result(text):
+    lowered = text.lower()
+    return &quot;co-wound tape&quot; in lowered and (&quot;pancake&quot; in lowered or &quot;section&quot; in lowered)
+
+
+def states_convergence(text, required):
+    return &quot;converged&quot; in text.lower() or str(required) + &quot; sections&quot; in text
+
+
+def head_paths(repo, head, patterns):
+    listing = subprocess.run(
+        [&quot;git&quot;, &quot;-C&quot;, repo, &quot;ls-tree&quot;, &quot;-r&quot;, &quot;--name-only&quot;, head],
+        capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    import fnmatch
+    found = []
+    for path in listing:
+        for pattern in patterns:
+            if fnmatch.fnmatch(path, pattern):
+                found.append(path)
+                break
+    return sorted(set(found))
+
+
+def read(repo, head, path):
+    if head is None:
+        return Path(path).read_text(encoding=&quot;utf-8&quot;, errors=&quot;replace&quot;)
+    return subprocess.run(
+        [&quot;git&quot;, &quot;-C&quot;, repo, &quot;show&quot;, head + &quot;:&quot; + path],
+        capture_output=True, text=True, check=True,
+    ).stdout
+
+
+def surfaces(repo, head, patterns):
+    if head is None:
+        import glob
+        found = []
+        for pattern in patterns:
+            found.extend(sorted(glob.glob(pattern)))
+        return found
+    return head_paths(repo, head, patterns)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(&quot;--head&quot;, default=None)
+    parser.add_argument(&quot;--repo&quot;, default=None)
+    args = parser.parse_args()
+    repo = args.repo or str(Path.cwd())
+    for entry in (repo, str(Path(repo) / &quot;src&quot;)):
+        if entry not in sys.path:
+            sys.path.insert(0, entry)
+    required = converged_sections()
+    records = [p for p in surfaces(repo, args.head, RECORD_PATHS) if tape_result(read(repo, args.head, p))]
+    governing = [p for p in records if states_convergence(read(repo, args.head, p), required)]
+    if governing:
+        print(&quot;ok: &quot; + governing[0] + &quot; states the converged solve at &quot; + str(required) + &quot; sections, which governs the fragments it supersedes&quot;)
+        return 0
+    fragments = [p for p in surfaces(repo, args.head, FRAGMENT_PATHS) if tape_result(read(repo, args.head, p))]
+    offenders = [p for p in records + fragments if not states_convergence(read(repo, args.head, p), required)]
+    if offenders:
+        print(&quot;FAIL cs-converged-solve: no CS co-wound tape surface states a solve at the geometry&#x27;s converged &quot; + str(required) + &quot; sections; the grouped sums are reported at the pancake resolution, which understates every sum it reports:&quot;)
+        for path in offenders:
+            print(&quot;  &quot; + path)
+        return 1
+    print(&quot;ok: no CS co-wound tape result is reported at a resolution other than the converged &quot; + str(required) + &quot; sections&quot;)
+    return 0
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre>
+
+<h3 id="work-is-checked-against-its-domain-s7-gate">Gate</h3>
+<p id="work-is-checked-against-its-domain-s7-gate-note"><code>tests/test_a_review_answers_the_domain_checks.py</code>
+is the mechanism this replay exercises. The baseline arm at revision
+<code>bf5ff985a74aa4a5e3634a1423d646553740edaf</code> reports <strong>13 passed in 0.88s</strong>, EXIT=0
+(<code>gate-base-bf5ff985.log</code>). The head arm at revision
+<code>42259539451cefdcf0be59a50c4b03199ed38bc4</code> reports <strong>13 passed in 1.02s</strong>, EXIT=0
+(<code>gate-after-42259539.log</code>). The earlier focused run at revision
+<code>dd5c5fc9349620904214185378761f4937fe7db6</code> reports <strong>13 passed in 1.14s</strong>, EXIT=0
+(<code>gate-domain-checks.log</code>). The two arms differ in no path the suite reads: over
+<code>bf5ff985..4225953945</code> the only changed file is this evidence fragment.</p>
+
+<h3 id="work-is-checked-against-its-domain-s7-guard">Guard</h3>
+<p id="work-is-checked-against-its-domain-s7-guard-note">The paragraph above is guarded by an assertion on the
+record, kept here so it is reproducible from the record rather than from this run's scratch. It reads the
+fragment in three places: the pre-repair revision <code>da4b78563a</code> must carry the landing claim, and
+<code>HEAD</code> and the working tree must each state the report's own fields (<code>after: null</code>,
+<code>LedgerError</code>) and not the claim, so an edit that reintroduces the overstatement at any later
+revision fails the guard.</p>
+<pre id="work-is-checked-against-its-domain-s7-guard-body"><code>import subprocess
+
+PATH = &quot;docs/evidence/fragments/work-is-checked-against-its-domain/work-is-checked-against-its-domain-s7.html&quot;
+CLAIM = &quot;the disposition itself &quot; + &quot;landed on the record&quot;
+PARENT = &quot;da4b78563a7be45c4bb6c62def1724bc598241ed&quot;
+
+
+def at(revision):
+    if revision is None:
+        return open(PATH, encoding=&quot;utf-8&quot;).read()
+    return subprocess.run(
+        [&quot;git&quot;, &quot;show&quot;, revision + &quot;:&quot; + PATH], capture_output=True, text=True, check=True
+    ).stdout
+
+
+def complete(text):
+    return CLAIM not in text and &quot;after: null&quot; in text and &quot;LedgerError&quot; in text
+
+
+assert CLAIM in at(PARENT)
+assert complete(at(&quot;HEAD&quot;))
+assert complete(at(None))
+print(&quot;ok&quot;)</code></pre>
+<p id="work-is-checked-against-its-domain-s7-guard-limit">The guard reads <code>HEAD</code> and the working tree,
+so it fails on a later edit that reintroduces the overstatement, but nothing runs it at promotion: a
+promotion-time test lives under <code>tests/</code>, outside this node's write grant, so the assertion is run by
+whoever opens this record. A node granted <code>tests/</code> should own it as a promotion-time test.</p>
+
+<h3 id="work-is-checked-against-its-domain-s7-measure">Measure and artefacts</h3>
+<p id="work-is-checked-against-its-domain-s7-measure-note">No library path is changed by this node; the measure is
+the replay itself, run through the production functions: <code>_review_brief_text</code> and
+<code>parse_review</code>, <code>lifecycle</code>, <code>review_dispatch_refusal</code>,
+<code>record_finding_disposition</code> and <code>replay_domain_invariant_checks</code>. The replay drivers ran from
+the node's scratch directory, which does not outlive the run; the outputs they produced are the record above, and
+the convergence check's body is published above so the check can be committed. The case B check logs are under
+<code>/home/ITER/mcintos/.cache/reckon-s7-replay/replay/</code>. Each recorded result names its run id above.</p>
+</main>
+</body>
+</html>
