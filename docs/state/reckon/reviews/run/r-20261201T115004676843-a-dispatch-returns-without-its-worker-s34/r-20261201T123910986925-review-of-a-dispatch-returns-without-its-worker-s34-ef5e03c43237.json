@@ -1,0 +1,66 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/recovery_classification.py:1013",
+    "reckon/crew/recovery_classification.py:2357",
+    "reckon/crew/recovery_classification.py:3308",
+    "reckon/crew/admission/launching.py:605",
+    "reckon/crew/admission/selection.py:121"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T12:40:46Z",
+  "findings": [
+    {
+      "file": "tests/test_a_long_lived_claim_holder_releases_its_launch.py",
+      "line": 113,
+      "severity": "blocking",
+      "summary": "The declared negative control does not demonstrate the behaviour it claims. The 61-minute case is built from LAUNCH_SPAN_CEILING_SECONDS, a name that does not exist at the base revision, so at base the test dies with AttributeError before the case is constructed (negative-control-base-61min.log). The fragment at docs/evidence/fragments/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34.html:48 then states as fact that the negative control shows the 61-minute case reading as starting and keeping its pointer, which the recorded log never shows. The refusal to release is verifiable by reading the base function, but the artefact asserts evidence it does not carry, and a red log produced by a missing symbol is indistinguishable at admission from a red log that shows the guard firing. Rebuild the base arm from a literal 3660 seconds and base-revision helpers, or record the base reading with a probe, and quote that."
+    },
+    {
+      "file": "tests/test_a_long_lived_claim_holder_releases_its_launch.py",
+      "line": 133,
+      "severity": "non-blocking",
+      "summary": "The assertion refusal['holder']['holder_pid'] == holder compares a value the test itself wrote into the claim against the value the refusal echoes back, so both sides move together. It still detects a dropped holder copy and should stay, but it cannot distinguish a refusal that copied the claim's holder from one that reconstructed it from the pointer, so it guards the plumbing rather than the reading."
+    },
+    {
+      "file": "docs/figures/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34/claim-age-decision.svg",
+      "line": 43,
+      "severity": "non-blocking",
+      "summary": "The 61-minute case marker is drawn fill=\"#2f6db3\" on top of a released bar of the same colour, so it is invisible in the rendered figure, and the figcaption at docs/evidence/fragments/a-dispatch-returns-without-its-worker/a-dispatch-returns-without-its-worker-s34.html:40 claims the two cases the test drives are marked when only the 20-minute dot can be seen. The matching text label at line 44 also crosses the ceiling rule at x=1149, so the label sits over a reference line. The figure renders and is otherwise legible; this is polish on an artefact that already communicates the decision regions."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_a_long_lived_claim_holder_releases_its_launch.py:120 asserts _stranded_launch(...) is True after separately asserting the holder is live and predates the claim, so removing the ceiling branch at reckon/crew/recovery_liveness.py:895 makes that assertion fail.",
+    "evidence": "The 61-minute and 20-minute cases are asserted at tests/test_a_long_lived_claim_holder_releases_its_launch.py:120 and :147 and recorded green in scoped-gate-1796128333896540088.log, but the declared negative control's log reddens on an AttributeError at tests/test_a_long_lived_claim_holder_releases_its_launch.py:113 rather than on the behaviour it claims to show.",
+    "fit": "reckon/crew/recovery_liveness.py:72 introduces a named seconds constant with a mechanism-length comment in the same idiom as STRANDED_LAUNCH_BOUND_SECONDS above it, and its symbols carry no plan or ticket label.",
+    "goal_fidelity": "reckon/crew/recovery_liveness.py:883 _launch_span_ceiling_exceeded releases a pre-spawn launch past LAUNCH_SPAN_CEILING_SECONDS whatever its holder, which is section 34's deliverable.",
+    "reuse": "The change extends _stranded_launch and reuses read_claim, _release_stranded_launches and record_launch_refusal; a search of reckon/crew for span and ceiling constants found no existing launch-span ceiling to extend.",
+    "scope_discipline": "Every path in the diff is inside the four write paths the reviewed node declared in its prompt and manifest, and nothing else was touched."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261201T123910986925-review-of-a-dispatch-returns-without-its-worker-s34-ef5e03c43237",
+  "reviewed_base_sha": "13a317c497ff7a9600cb95aa9d8f801e6b3426fa",
+  "reviewed_head_sha": "ef5e03c432379fc933ef3967d9b89965b7f68c3e",
+  "reviewed_run_id": "r-20261201T115004676843-a-dispatch-returns-without-its-worker-s34",
+  "scores": {
+    "durability": 18,
+    "evidence": 11,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T12:53:37.298237+00:00",
+  "total": 107,
+  "verdicts": {
+    "diff": "Read commit by commit from 13a317c497 to ef5e03c432: ba2ff911 changes only reckon/crew/recovery_liveness.py and tests/test_a_long_lived_claim_holder_releases_its_launch.py, and ff57c1f188, 940a63315b and ef5e03c432 touch only the evidence fragment; the figure is added with the fragment.",
+    "done_when": "The done-when's two measurements are asserted in the new test: the 61-minute case at tests/test_a_long_lived_claim_holder_releases_its_launch.py:120 reads unreached and :125 releases pointer and run directory with a launch-span refusal, and the 20-minute case at :147-151 keeps the pointer; scoped-gate-1796128333896540088.log records 60 passed EXIT=0 over it.",
+    "goal": "The reviewed node's goal is that a long-lived claim holder does not keep a launch starting for ever; reckon/crew/recovery_liveness.py:862 _launch_span_ceiling_exceeded plus the branch at :895 releases a launch whose claim has stood at a pre-worker step past LAUNCH_SPAN_CEILING_SECONDS whatever its holder, which is that goal.",
+    "manifest": "The reviewed manifest records 60 passed / 0 failed for the scoped gate at ff57c1f1 and the sibling 12-passed figure it cannot show a log for, and its own negative_control_note claims the base arm fails the 61-minute case.",
+    "manifest_sibling_claim": "The manifest's artifacts line states the two sibling tests passed (12 passed) at head, but no log under the run directory records that run, so the done-when clause naming tests/test_a_live_launch_holder_is_not_stranded.py and tests/test_a_launch_stopped_at_its_claim_is_redispatched.py rests on an unlogged claim.",
+    "write_paths": "The reviewed node declared reckon/crew/recovery_liveness.py, tests/test_a_long_lived_claim_holder_releases_its_launch.py, its evidence fragment and its figure directory; the diff touches exactly those four paths."
+  }
+}
