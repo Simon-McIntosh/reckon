@@ -68,11 +68,12 @@
 
   <p>The gate is <code>tests/test_the_picker_sees_every_lane_as_it_is.py</code>,
   three cases driven through the picker's own candidate scan and the dispatch's
-  own continuation of a held pick. It reads <code>61 passed in 41.61s</code> as
+  own continuation of a held pick. It reads <code>61 passed in 38.65s</code> as
   part of the scoped gate over three files at
-  <code>d9b54c76fce1f2f90e31a59ec32a9a888ed21890</code> on the
-  <code>all_debug</code> partition, node <code>98dci4-clu-3141</code>, with no
-  failure id. The three cases are: a fresh codex probe offered with
+  <code>3e3d0bcf86d337b209d05b3a11c2d2e2680ace95</code> on the
+  <code>all_debug</code> partition, node <code>98dci4-clu-3142</code>, with no
+  failure id. Both suite arms read zero failures there, the base arm at
+  <code>7e70bee1d4</code> and the after arm at the same head. The three cases are: a fresh codex probe offered with
   <code>served</code>, a 0&#160;% utilisation reading and a non-null allowance;
   the local wrapper offered with zero free slots, its reservation present and
   excluded from <code>reasons</code>, the reserved lane itself still withheld
@@ -97,4 +98,15 @@
   imported fixture under the name it is bound to in the importing module, so
   the first gate over an isolated tree found no repository fixture and the file
   now takes it under that name and republishes it.</p>
+
+  <p>Checking this node's own record surfaced a second defect, repaired at
+  <code>3e3d0bcf86</code>. A landing job settles its node's stale run scratch
+  before it takes the measurement and prints the settlement, and
+  <code>reckon/crew/reports.py</code> read that printed summary as the log's
+  first record. Every captured gate log therefore reported no revision and no
+  revision-bearing head, so the checks that read both refused a sound
+  measurement on every node whose landing job ran the settlement. The predicate
+  that skips the launch's prologue now recognises those lines, with a case
+  beside the existing fence-notice case in
+  <code>tests/test_a_review_is_promoted_from_its_record_alone.py</code>.</p>
 </section>
