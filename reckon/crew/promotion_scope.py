@@ -1744,6 +1744,111 @@ def _partial_delivery_comment(
     }
 
 
+def _head_is_on_the_primary_branch(checkout: Path, head: str) -> dict[str, Any]:
+    """Answer whether ``head`` has reached the primary branch this checkout lands to.
+
+    A section reads done only once its code is on the branch every reader takes
+    it from, so the question is asked of the remote through the module that
+    pushes there rather than of the local branch, which can carry a commit no
+    reader has. ``landed`` is ``True`` or ``False`` when the question could be
+    asked and ``None`` when it could not, and ``cause`` names why.
+
+    A checkout that configures no remote has no remote branch to be off, so its
+    own branch is the primary a landing would have moved — the same fallback the
+    landing reader takes. An unreadable remote is not evidence that the work
+    landed, so it answers ``None`` rather than ``True``.
+    """
+    from reckon.crew import merge as merge_module
+
+    answer: dict[str, Any] = {
+        "landed": None,
+        "head": str(head or ""),
+        "remote": "origin",
+        "branch": "",
+        "cause": None,
+        "detail": "",
+    }
+    if not answer["head"]:
+        answer["cause"] = "no_head"
+        return answer
+    try:
+        remote = merge_module.head_on_remote_branch(checkout, answer["head"])
+    except (merge_module.MergeError, OSError) as exc:
+        answer["cause"] = "unreadable"
+        answer["detail"] = str(exc)
+        return answer
+    answer["remote"] = str(remote.get("remote") or "origin")
+    answer["branch"] = str(remote.get("branch") or "")
+    answer["cause"] = remote.get("cause")
+    if remote.get("on_branch") is not None:
+        answer["landed"] = bool(remote.get("on_branch"))
+        return answer
+    if remote.get("cause") == merge_module.REMOTE_UNCONFIGURED:
+        try:
+            branch = merge_module._current_branch(checkout)
+            primary = merge_module._rev_parse(checkout, branch)
+            answer["branch"] = branch
+            answer["landed"] = merge_module._is_ancestor(
+                checkout, answer["head"], primary
+            )
+        except (merge_module.MergeError, OSError) as exc:
+            answer["cause"] = "unreadable"
+            answer["detail"] = str(exc)
+        return answer
+    answer["detail"] = str(remote.get("detail") or "")
+    return answer
+
+
+def _section_declaration(state: Mapping[str, Any], section: str) -> tuple[str, str]:
+    """The plan's declaration key for ``section``, or the reason it declares none.
+
+    Returns ``(key, "")`` when the plan carries the section as implementable and
+    ``("", reason)`` otherwise, so one reading answers both the coordinator's own
+    declaration write and a landing that has to know whether there is anything
+    of its own to close.
+    """
+    wanted = _section_identity(section)
+    declarations = state.get("section_declarations")
+    if not isinstance(declarations, Mapping):
+        return "", "no_declaration"
+    for candidate, value in declarations.items():
+        if _section_identity(candidate) != wanted:
+            continue
+        if str(value or "").strip().lower() != "implementable":
+            return "", "not_implementable"
+        return str(candidate), ""
+    return "", "no_declaration"
+
+
+def _landing_declares_the_section(
+    *, project: str, plan: str, section: str, checkout: Path
+) -> bool:
+    """Whether a landing on this section has a declaration of its own to write.
+
+    A landing that carries a head onto the primary branch declares the section
+    it delivered, but only a section the plan still carries as implementable.
+    A plan that does not declare the section — a repository whose plan the
+    fixture or the author never gave one — leaves the landing nothing to close,
+    which is the same reading the promotion's own declaration takes, so the
+    landing records the declaration where there is one and writes nothing where
+    there is not.
+    """
+    if not (project and plan and section):
+        return False
+    from reckon._schema import is_section_identity
+
+    if not is_section_identity(section_record_id(section)):
+        return False
+    try:
+        state, _version = _store.read_plan(
+            project, plan, checkout, artifact_type="plan"
+        )
+    except (OSError, ValueError):
+        return False
+    key, refused = _section_declaration(state, section)
+    return bool(key) and not refused
+
+
 def _close_a_landed_section(
     *,
     project: str,
@@ -1752,6 +1857,7 @@ def _close_a_landed_section(
     run_id: str,
     checkout: Path,
     verdict: str,
+    head: str = "",
 ) -> dict[str, Any]:
     """Record the landed run's section done now that its landing has committed.
 
@@ -1768,12 +1874,37 @@ def _close_a_landed_section(
     The write goes through the same edit surface a coordinator uses, so it
     passes the ordinary version check and records the receipt a later landing
     reads, and it is committed as its own commit naming the run.
+
+    ``head`` is the revision the landing asserts. When it is named and the
+    primary branch does not carry it, the declaration is left exactly as it is:
+    a section reads done only once its code is on the branch every reader takes
+    it from, and a promotion whose merge has not happened — or has conflicted —
+    would otherwise close a section, and release the requests waiting on it,
+    against a tree that lacks the work. The landing that completes the merge
+    calls this again with the head it landed, which is where the declaration is
+    written.
     """
     from reckon.crew.pending_landing import nodes_awaiting_landing
     from reckon.mcp_edit_plan import _edit_plan
 
     if not (project and plan and section and run_id):
         return {"closed": False, "reason": "no_section"}
+    if str(head or "").strip():
+        landing = _head_is_on_the_primary_branch(checkout, str(head).strip())
+        if landing["landed"] is not True:
+            return {
+                "closed": False,
+                "reason": (
+                    "head_not_on_primary"
+                    if landing["landed"] is False
+                    else "primary_unreadable"
+                ),
+                "head": landing["head"],
+                "remote": landing["remote"],
+                "branch": landing["branch"],
+                "cause": landing["cause"],
+                "detail": landing["detail"],
+            }
     own_node_id = _landing_own_node_id(
         project=project, plan=plan, section=section, run_id=run_id
     )
@@ -1783,19 +1914,9 @@ def _close_a_landed_section(
         state, version = _store.read_plan(project, plan, checkout, artifact_type="plan")
     except (OSError, ValueError):
         return {"closed": False, "reason": "plan_unreadable"}
-    wanted = _section_identity(section)
-    declarations = state.get("section_declarations")
-    key = ""
-    if isinstance(declarations, Mapping):
-        for candidate, value in declarations.items():
-            if _section_identity(candidate) != wanted:
-                continue
-            key = str(candidate)
-            if str(value or "").strip().lower() != "implementable":
-                return {"closed": False, "reason": "not_implementable"}
-            break
-    if not key:
-        return {"closed": False, "reason": "no_declaration"}
+    key, refused = _section_declaration(state, section)
+    if refused:
+        return {"closed": False, "reason": refused}
     outstanding = nodes_awaiting_landing(
         project, plan, section, node_id=own_node_id, run_id=run_id
     )

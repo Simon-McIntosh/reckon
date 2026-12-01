@@ -125,17 +125,17 @@ def _sibling_pointer(run: dict) -> dict:
 def _dispatch_while_landing_closes(run: dict, monkeypatch: pytest.MonkeyPatch):
     """Dispatch the sibling the moment the landing reads its plan to declare.
 
-    The read inside the section-closing decision is the last read before the
-    declaration write, so a pointer created here is one a landing must still
-    see. The loader is replaced rather than the decision, so the product's own
-    ordering is what the test exercises.
+    The read inside the landing declaration is the read before the section's
+    open nodes are listed, so a pointer created here is one a landing must
+    still see. The loader is replaced rather than the decision, so the
+    product's own ordering is what the test exercises.
     """
     fired = {"done": False}
     real_read_plan = _store.read_plan
 
     def read_plan(*args, **kwargs):
         caller = sys._getframe(1).f_code.co_name
-        if not fired["done"] and caller == "_close_a_landed_section":
+        if not fired["done"] and caller == "_landing_beat":
             fired["done"] = True
             _write_json(pointer_path(SIBLING_RUN_ID), _sibling_pointer(run))
 

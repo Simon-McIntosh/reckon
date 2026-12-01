@@ -658,6 +658,51 @@ def _settled_landing(
     return disposition
 
 
+def _landing_declaration_pointer(pointer: object) -> dict[str, Any] | None:
+    """The pointer a landing declares from, or ``None``.
+
+    A landing reads the pointer it holds, or the one its pending record kept,
+    which names the plan, the section and the repository after the live pointer
+    has been retired. A pointer that names no section — or a section the plan
+    does not carry as implementable — leaves the landing nothing to close.
+    """
+    if not isinstance(pointer, Mapping) or not pointer:
+        return None
+    node = pointer.get("node") if isinstance(pointer.get("node"), Mapping) else {}
+    plan = str(node.get("plan") or "").strip()
+    section = str(node.get("section") or "").strip()
+    project = str(pointer.get("project") or "").strip()
+    repo = str(pointer.get("repo") or "").strip()
+    if not (plan and section and project and repo):
+        return None
+    from reckon.crew.promotion_scope import _landing_declares_the_section
+
+    if not _landing_declares_the_section(
+        project=project, plan=plan, section=section, checkout=Path(repo)
+    ):
+        return None
+    return dict(pointer)
+
+
+def _declare_the_settled_landing(
+    record: Mapping[str, Any], run_id: str, row: Mapping[str, Any] | None
+) -> str:
+    """Record the landing beat of a run whose head the branch already carries.
+
+    Returns the refusal, or "" when the beat was recorded or the record names no
+    section this landing closes. The beat is the same one
+    ``finish_pending_landings`` runs after a merge it made, so a landing
+    finished by any route declares its section exactly once rather than leaving
+    the section open for having taken the other route.
+    """
+    pointer = _landing_declaration_pointer(record.get("pointer"))
+    if pointer is None:
+        return ""
+    from reckon.crew.review_landing import finish_landing
+
+    return finish_landing(pointer, run_id, row)
+
+
 #: The pointer fields that name one attempt of a run. The phase is not one of
 #: them: a promotion request rewrites it while the attempt it belongs to keeps
 #: running, so an attempt's identity is stable across a station mark.
@@ -2340,7 +2385,19 @@ def finish_pending_landings(
         head = cited or (_reviewed_head(row) if row else "")
         settled = _settled_landing(run_id, head, project=project)
         if settled:
-            results.append({"run_id": run_id, "status": settled, "head": head})
+            # A head that reached the branch by another route — a hand merge of
+            # a landing whose merge conflicted — still owes its section
+            # declaration. The record keeps the pointer the landing held, which
+            # is what names the plan, the section and the repository after the
+            # live pointer has been retired.
+            refusal = (
+                _declare_the_settled_landing(record, run_id, row)
+                if settled == "already-landed"
+                else ""
+            )
+            results.append(
+                {"run_id": run_id, "status": settled, "head": head, "refusal": refusal}
+            )
             continue
         from reckon.crew.promotion import _measurement_reason
 
@@ -2637,19 +2694,31 @@ def finish_pending_landings(
         # refused declaration then leaves the run where a later pass can finish
         # it, rather than retiring the only record of a delivery whose section
         # was never closed.
-        if automatic_gate:
+        #
+        # Every landing that closes a section declares, not only an automatic
+        # one: the declaration is what closes the section, it is written only
+        # once the merged head is on the primary branch, and a promotion cannot
+        # make that claim — its merge has not run. A coordinator's ``--land``
+        # whose merge conflicted reaches this pass for the same reason.
+        declaration_pointer = (
+            record["pointer"]
+            if automatic_gate
+            else _landing_declaration_pointer(record.get("pointer"))
+        )
+        refusal = ""
+        if declaration_pointer:
             from reckon.crew.review_landing import finish_landing
 
-            refusal = finish_landing(record["pointer"], run_id, row)
-            if refusal:
-                results.append(
-                    {
-                        "run_id": run_id,
-                        "status": "declaration-refused",
-                        "error": refusal,
-                    }
-                )
-                continue
+            refusal = finish_landing(declaration_pointer, run_id, row)
+        if refusal:
+            results.append(
+                {
+                    "run_id": run_id,
+                    "status": "declaration-refused",
+                    "error": refusal,
+                }
+            )
+            continue
         # A delivered repair is compared with the pointer the reader accepted;
         # a retained promotion pointer is compared with its existing mark.
         retired = False

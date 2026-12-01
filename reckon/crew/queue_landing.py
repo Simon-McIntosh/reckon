@@ -2056,10 +2056,14 @@ def _landing_beat(pointer: Mapping[str, Any], run_id: str) -> str:
     from reckon.mcp_edit_plan import _edit_plan_tool
 
     node_id = str(node.get("id") or "")
+    _state, version = _store.read_plan(project, plan, repo)
+    # Read the section's open nodes after the plan, so a sibling dispatched
+    # while this landing was reading is still seen: the declaration is written
+    # from these two reads, and a sibling that arrived between them must keep
+    # the section open rather than being declared away.
     outstanding = pending_landing.nodes_awaiting_landing(
         project, plan, section, node_id=node_id, run_id=run_id
     )
-    _state, version = _store.read_plan(project, plan, repo)
     # The coordinator's partial-delivery record outranks this run's own landing:
     # it says the section is not finished, so the landing records itself and
     # leaves the declaration as it was.

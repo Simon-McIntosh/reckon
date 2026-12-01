@@ -3580,6 +3580,7 @@ def _complete_locked(
             run_id=run_id,
             checkout=checkout,
             verdict=str(gate).strip().lower(),
+            head=promoted_revision,
         )
 
         # Return capture metadata while the pointer still exists. Session

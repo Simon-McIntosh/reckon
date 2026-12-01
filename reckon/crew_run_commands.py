@@ -5884,6 +5884,34 @@ def _land_a_promoted_run(
     report["merged"] = True
     report["pending_landing"] = ""
     pending_landing.clear_pending(run_id)
+    # The section is declared done here rather than at the promotion, because
+    # this is the step that puts its code on the primary branch: a promotion
+    # reads a head the merge has not carried yet, and a landing whose merge
+    # conflicts leaves the declaration as it was. The declaration and the
+    # release of the requests waiting on it are consequences of the merge, so a
+    # refusal here is reported and leaves the landed merge as it stands.
+    from reckon.crew import promotion as promotion_module
+    from reckon.crew.review_landing import finish_landing
+
+    declaration_pointer = pending_landing._landing_declaration_pointer(
+        {**record, **(pointer or {})}
+    )
+    refusal = ""
+    if declaration_pointer:
+        try:
+            refusal = finish_landing(declaration_pointer, run_id)
+        except Exception as exc:  # noqa: BLE001 - the merge has already landed
+            refusal = f"the landing declaration raised: {exc}"
+    report["steps"]["close"] = {"ok": not refusal, "refusal": refusal}
+    if declaration_pointer and not refusal:
+        try:
+            report["released"] = (
+                promotion_module._release_waiters_of_the_landed_section(
+                    declaration_pointer
+                )
+            )
+        except Exception as exc:  # noqa: BLE001 - the merge has already landed
+            report["released"] = {"error": f"the waiter release raised: {exc}"}
     # The release judges the worker's head against the commit this landing
     # wrote, in the checkout the merge advanced: a run whose record names a
     # checkout the merge did not move would otherwise have its tree withheld
