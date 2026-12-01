@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1355">
+<meta name="plan-version" content="1356">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4316,6 +4316,9 @@
 </div>
 <div class="r-comment" data-section="s72" data-id="c-run-r-20261201T015931202120-review-of-queued-work-needs-no-workaround-s72-e74128308297" data-who="reckon-build" data-when="2026-12-01T02:28:13.352Z">
     <div class="r-comment-body"><p>A second-opinion review of r-20261130T231026068764-queued-work-needs-no-workaround-s72 at e74128308297, read against base 7e70bee1d4: goal_fidelity 19, evidence 18, scope_discipline 14, durability 19, fit 16, reuse 19; added_failure_count 0 from the run's own 58-passed base arm and 64-passed head arm. The four findings of the previous review round (993a1cba70) are each answered by e741283082: the section-ref projection now delegates to admission/readiness._section_ref and the release trigger's private copy is deleted, ticker.py appears in changed_paths and outside_scope, the evidence fragment states the head's 64, and negative_control_log cites the declared base-revision control. One non-blocking finding stands: the obligations duty-kind constant is defined in stranded_wait.py.</p></div>
+</div>
+<div class="r-comment" data-section="s72" data-id="c-run-r-20261130T231026068764-queued-work-needs-no-workaround-s72" data-who="reckon-build" data-when="2026-12-01T01:59:04Z">
+    <div class="r-comment-body"><p>A stalled wait now reaches the session whose request waits: the admission pass records the section waits that have not landed and that no live request has taken, announces the condition once on the project watch stream, the obligations view raises a duty naming exactly those sections with the command that queues them, and the queue view fault and pane name the sections instead of every wait&#x27;s plan. The readers share one section-ref projection, owned by the admission pass, and the declared evidence fragment is delivered. Test file: 6 passed at this head; the declared base-revision control fails four checks with EXIT=1, and the reverted-delegation control fails the delegation case with EXIT=1.</p></div>
 </div>
 <div class="r-comment" data-section="s73" data-id="c-run-r-20261201T005141804318-review-of-queued-work-needs-no-workaround-s73-34cfdd278d18" data-who="reckon-build" data-when="2026-12-01T01:06:15.132Z">
     <div class="r-comment-body"><p>Independent review of r-20261130T231032234090-queued-work-needs-no-workaround-s73 at 34cfdd278d: the admission fill now files a section added after its plan was queued under the plan's coordinating session and admission holds it for an owed review; scores goal_fidelity 19, evidence 18, scope_discipline 19, durability 17, fit 19, reuse 20, with one non-blocking finding on the test file's unasserted new-section waits.</p></div>
