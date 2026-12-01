@@ -81,6 +81,25 @@ DEFAULT_MEASURE_TIMEOUT_SECONDS = 600.0
 # mktemp creates a private directory beneath this node-local root.
 NODE_LOCAL_TEMP_ROOT = "/tmp"  # noqa: S108
 
+#: The shell function a gate or landing job runs from its EXIT trap to release
+#: the scratch tree it built. It reports one line naming how many paths it
+#: removed, and names the paths it could not remove, so a job log carries the
+#: account without growing by one line per removed file. A tree of 1,000
+#: entries adds a single line where the per-path listing added 1,000.
+SCRATCH_CLEANUP_FUNCTION = """clear_scratch() {
+    if [ -z "${scratch:-}" ] || [ ! -e "$scratch" ]; then return 0; fi
+    total=$(find "$scratch" -mindepth 1 2>/dev/null | wc -l | tr -d ' ')
+    errors=$(rm -rf "$scratch" 2>&1) || true
+    if [ -z "$errors" ]; then
+        printf 'scratch cleanup: removed %s paths\\n' "$total"
+        return 0
+    fi
+    failed=$(printf '%s\\n' "$errors" | wc -l | tr -d ' ')
+    printf '%s\\n' "$errors" | head -n 4
+    printf 'scratch cleanup: removed %s of %s paths, %s could not be removed\\n' \\
+        "$((total - failed))" "$total" "$failed"
+}"""
+
 #: How many times a population's own measured seconds per file an arm's bound
 #: is. A bound of one multiple would time out an arm that simply repeated its
 #: last reading, so the multiple leaves room for a busier host while still
@@ -403,7 +422,8 @@ def submit_measurement(
     )
     script = f"""set -euo pipefail
 scratch=
-trap 'status=$?; if [ -n "$scratch" ]; then rm -rvf "$scratch"; fi; printf "EXIT=%s\\n" "$status"' EXIT
+{SCRATCH_CLEANUP_FUNCTION}
+trap 'status=$?; clear_scratch; printf "EXIT=%s\\n" "$status"' EXIT
 export TMPDIR={NODE_LOCAL_TEMP_ROOT}
 scratch=$(mktemp -d "$TMPDIR/$USER-landing-job-XXXXXX")
 trap 'exit 143' TERM INT
@@ -2303,7 +2323,8 @@ def _partition_runner(
         )
         script = f"""set -euo pipefail
 scratch=
-trap 'status=$?; if [ -n "$scratch" ]; then rm -rvf "$scratch"; fi; printf "EXIT=%s\n" "$status"' EXIT
+{SCRATCH_CLEANUP_FUNCTION}
+trap 'status=$?; clear_scratch; printf "EXIT=%s\n" "$status"' EXIT
 export TMPDIR={NODE_LOCAL_TEMP_ROOT}
 {sweep}
 scratch=$(mktemp -d "{NODE_LOCAL_TEMP_ROOT}/$USER-landing-{scratch_id}-XXXXXX")
