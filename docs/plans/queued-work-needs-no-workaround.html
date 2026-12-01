@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1374">
+<meta name="plan-version" content="1375">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -702,11 +702,11 @@
 <p><strong>Done when.</strong> A new test, <code>tests/test_a_job_cleanup_prints_a_count.py</code>, runs a gate job's cleanup over a scratch tree of 1,000 files and directories, and the job's log gains at most five lines, naming the count; a path the cleanup cannot remove is still named. Negative control: at the base revision, the log gains a line per removed path.</p>
 <p>Write paths: <code>reckon/crew/landing_measure.py</code>, <code>tests/test_a_job_cleanup_prints_a_count.py</code>, <code>docs/evidence/fragments/queued-work-needs-no-workaround/s84.html</code>.</p>
 
-    <h2 id="s85">§85 — A duty for an archived run leaves the list on the next read</h2>
+    <h2 id="s85">§85 — A discarded run stays off the list after it is archived</h2>
 <section data-reckon="section" data-id="s85" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
 <p><strong>Why.</strong> Reported by pulsed-busbar-19 on 1 December, and seen in this session all night. A blocked figure review, <code>r-20261201T015426527997-review-of-pulsed-busbar-design-report-s7-39cedcfd25eb-figure</code>, was discarded (pointer gone, run archived) and then acknowledged, yet the session's obligations kept listing it as blocked with <code>observed_at</code> frozen at 02:09:22Z and a remedy naming a manifest path that no longer existed; the stop hook kept blocking the turn on it while that session worked to a 12-hour deadline. Worktree-held duties in this session also stayed listed after their trees were removed, but the read already drops a vanished tree (fenced by <code>tests/test_a_worktree_held_row_is_rechecked_at_read.py</code>); those rows lasted only as long as the stored answer was stale, and are not this section.</p>
-<p><strong>Endpoint.</strong> A duty whose run has no live pointer and is archived is absent from the obligations list and the stop hook on the next read after the run is archived. An acknowledgement of an archived run is honoured by the obligations view.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_a_duty_for_an_archived_run_leaves_the_list.py</code>, raises a blocked duty for a run, archives the run by discarding it, and reads the session's obligations once more: the duty is not listed, and the stop hook's answer does not carry it. A second blocked run is archived and then acknowledged, and the view and the hook list it nowhere. Negative control: at the base revision, the first run's blocked duty is still listed on that read.</p>
+<p><strong>Endpoint.</strong> A run that was discarded raises no duty in the obligations list or the stop hook, before and after its run directory is archived. An acknowledgement recorded for a run is honoured whether or not the run is archived. An archived run that was not discarded and not acknowledged keeps the duty its record carries.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_duty_for_an_archived_run_leaves_the_list.py</code>, raises a blocked duty for a run, discards it, and drives the cleanup that archives its run directory, so that its discard record now sits under the archive; the session's obligations and the stop hook's answer carry no duty for it. A second blocked run is archived without being discarded: its duty is listed, and once the run is acknowledged it is listed nowhere. Negative control: at the base revision, the first run's duty is listed again once its directory is archived.</p>
 <p>Write paths: <code>reckon/crew/obligation_snapshot.py</code>, <code>reckon/crew/obligations.py</code>, <code>tests/test_a_duty_for_an_archived_run_leaves_the_list.py</code>, <code>docs/evidence/fragments/queued-work-needs-no-workaround/s85.html</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
