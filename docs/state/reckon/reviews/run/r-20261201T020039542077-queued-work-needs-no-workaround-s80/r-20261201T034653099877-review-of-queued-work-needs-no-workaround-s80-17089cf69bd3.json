@@ -1,0 +1,66 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/promotion.py:_close_a_landed_section",
+    "reckon/crew/queue_landing.py:_landing_beat",
+    "reckon/crew/review_landing.py:_landing_beat",
+    "reckon/crew/obligation_snapshot.py:merged_section_items_by_session"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {},
+  "dispatched_at": "2026-12-01T04:13:31Z",
+  "findings": [
+    {
+      "file": "tests/test_a_partial_landing_leaves_its_section_open.py",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: no committed test asserts that section_carries_partial_delivery is the single predicate called from all three sites, so a later re-duplication of the comment scan would leave every test green; the only evidence is the one-off script recorded in negative-control-reuse.log."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T020039542077-queued-work-needs-no-workaround-s80/negative-control-reuse.log",
+      "line": "2",
+      "severity": "non-blocking",
+      "text": "non-blocking: the header command elides the script to `python -c '<assert one shared partial-delivery predicate, called from both landing sites>'`, so the reuse control cannot be re-run from its own record; this is the same defect the prior review raised against negative-control.log:3, which was fixed for the behaviour control."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call sites",
+    "diff": "read both commits against cebbc53dc445; 17016fb334 deletes the promotion_scope helper and adds section_carries_partial_delivery in section_obligations.py with all three sites rewritten, and 17089cf69b changes only the s80 evidence fragment.",
+    "done_when": "done_when names tests/test_a_partial_landing_leaves_its_section_open.py; the manifest records 61 passed at 17016fb334 with EXIT=0 and 58 passed at the base arm, and negative-control.log shows 2 failed, 1 passed, EXIT=1 at the base revision.",
+    "goal": "the node goal is that a promotion or landing never declares a section done while the plan carries a partial-delivery comment for that run; reckon/crew/section_obligations.py:33 now holds the one predicate and every deciding site calls it.",
+    "manifest": "read; it records the repair commits 17016fb334 and 17089cf69b, the gate arms and both negative-control logs, and states why section_obligations.py and queue_landing.py are cited.",
+    "write_paths": "the plan section's write paths are promotion_scope.py, the case file and s80.html; the diff also touches section_obligations.py and queue_landing.py, which the prior review's reuse finding required and the Endpoint covers."
+  },
+  "justifications": {
+    "durability": "tests/test_a_partial_landing_leaves_its_section_open.py:167 and :185 redden if the predicate stops recognising the comment, but no committed test asserts the single-predicate property this commit establishes.",
+    "evidence": "the manifest records 61 passed EXIT=0 at 17016fb334 and 58 passed at ceee2c59, and negative-control.log records 2 failed and EXIT=1 at base, but the reuse check rests on an elided ad-hoc script at negative-control-reuse.log:2.",
+    "fit": "the predicate sits beside PARTIAL_DELIVERY_COMMENT_PREFIX at reckon/crew/section_obligations.py:30 and the call sites follow the module's local-import style at reckon/crew/queue_landing.py:2066.",
+    "goal_fidelity": "reckon/crew/section_obligations.py:33 keeps the deleted helper's matching, and every deciding site now calls it, so the Endpoint at docs/plans/queued-work-needs-no-workaround.html:674 still holds.",
+    "reuse": "the duplicate promotion_scope helper is deleted and all three deciding sites call the owner's predicate; no remaining scan of c-partial- was found.",
+    "scope_discipline": "reckon/crew/section_obligations.py and reckon/crew/queue_landing.py lie outside the plan section's write paths, though both are the reuse repair the prior review folded into this node."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a promotion or landing never declares a section done while the plan carries a partial-delivery comment for that run; the two new commits keep that behaviour and move the predicate to reckon/crew/section_obligations.py:33, called from reckon/crew/promotion_scope.py:1804, reckon/crew/queue_landing.py:2068 and reckon/crew/section_obligations.py:242.\nVERDICT done_when: done_when names tests/test_a_partial_landing_leaves_its_section_open.py; the manifest records 61 passed at 17016fb334 with EXIT=0 and the base arm 58 passed EXIT=0, and negative-control.log shows that same file failing at the base revision with 2 failed, 1 passed, EXIT=1.\nVERDICT write_paths: the plan section's write paths are reckon/crew/promotion_scope.py, the case file and docs/evidence/fragments/queued-work-needs-no-workaround/s80.html; the diff also touches reckon/crew/section_obligations.py and reckon/crew/queue_landing.py, which the previous review's reuse finding required and the Endpoint's \"promotion or landing\" wording covers.\nVERDICT manifest: read; it records the repair commits 17016fb334 and 17089cf69b, the scoped, base and head gate arms, and both negative-control logs, and its scope rubric states why section_obligations.py and queue_landing.py are cited.\nVERDICT diff: read both commits against cebbc53dc445; 17016fb334 deletes _section_records_a_partial_delivery from promotion_scope.py and adds section_carries_partial_delivery in section_obligations.py with all three deciding sites rewritten, and 17089cf69b changes only docs/evidence/fragments/queued-work-needs-no-workaround/s80.html.\nCALL_SITES: reckon/crew/promotion.py:_close_a_landed_section, reckon/crew/queue_landing.py:_landing_beat, reckon/crew/review_landing.py:_landing_beat, reckon/crew/obligation_snapshot.py:merged_section_items_by_session\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/section_obligations.py:33 keeps the deleted helper's section and run matching, and every deciding site now calls it, so the Endpoint at docs/plans/queued-work-needs-no-workaround.html:674 still holds.\nSCORE evidence: 16\nJUSTIFICATION evidence: the manifest records 61 passed EXIT=0 at 17016fb334 and 58 passed EXIT=0 at ceee2c59, and negative-control.log records 2 failed and EXIT=1 at the base revision, but the reuse check rests on an ad-hoc script whose command is elided at negative-control-reuse.log:2.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: reckon/crew/section_obligations.py and reckon/crew/queue_landing.py lie outside the plan section's write paths, though both edits are the reuse repair the prior review folded into this node and follow from the Endpoint's coverage of landings.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_partial_landing_leaves_its_section_open.py:167 and :185 redden if the predicate stops recognising the partial-delivery comment, but no committed test asserts the single-predicate property this commit exists to establish, so a re-duplication of the scan would leave the suite green.\nSCORE fit: 18\nJUSTIFICATION fit: the predicate sits beside PARTIAL_DELIVERY_COMMENT_PREFIX at reckon/crew/section_obligations.py:30, and the call sites follow the module's existing local-import style at reckon/crew/queue_landing.py:2066.\nSCORE reuse: 20\nJUSTIFICATION reuse: the duplicate promotion_scope helper is deleted and the sweep, the closing step and the landing pass all call the owner's predicate; a search for c-partial- and PARTIAL_DELIVERY_COMMENT_PREFIX across reckon finds no remaining scan, only the writer sites.\nFINDING tests/test_a_partial_landing_leaves_its_section_open.py:1 non-blocking: no committed test asserts that section_carries_partial_delivery is the single predicate called from all three sites, so a later re-duplication of the comment scan would leave every test green; the only evidence is the one-off script recorded in negative-control-reuse.log.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T020039542077-queued-work-needs-no-workaround-s80/negative-control-reuse.log:2 non-blocking: the header command elides the script to `python -c '<assert one shared partial-delivery predicate, called from both landing sites>'`, so the reuse control cannot be re-run from its own record; this is the same defect the prior review raised against negative-control.log:3, which was fixed for the behaviour control.\n",
+  "review_run_id": "r-20261201T034653099877-review-of-queued-work-needs-no-workaround-s80-17089cf69bd3",
+  "reviewed_base_sha": "cebbc53dc445fc1a7f5a4971bbed82a438fe916a",
+  "reviewed_head_sha": "17089cf69bd34227eb8d04befaa11c714bbac047",
+  "reviewed_run_id": "r-20261201T020039542077-queued-work-needs-no-workaround-s80",
+  "rubric": "dimensions",
+  "scores": {
+    "durability": 15,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T04:29:06.636735+00:00",
+  "total": 103
+}

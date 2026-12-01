@@ -24,7 +24,7 @@
   <title>Queued work needs no workaround | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1375">
+<meta name="plan-version" content="1376">
 <meta name="plan-modified" content="2026-12-01">
 <meta name="plan-section-depends-on" content="{&quot;s24&quot;:[&quot;queued-work-needs-no-workaround#s23&quot;]}">
 </head>
@@ -4411,6 +4411,15 @@
 <div class="r-comment" data-section="s80" data-id="c-run-r-20261201T025058438255-review-of-queued-work-needs-no-workaround-s80-cebbc53dc445" data-who="reckon-build" data-when="2026-12-01T03:17:21.829Z">
     <div class="r-comment-body"><p>Reviewed r-20261201T020039542077-queued-work-needs-no-workaround-s80 at cebbc53dc445fc1a7f5a4971bbed82a438fe916a: goal met (scores goal_fidelity 18, evidence 18, scope_discipline 12, durability 18, fit 16, reuse 5; total 87), three non-blocking findings, added_failure_count 0.</p></div>
 </div>
+<div class="r-comment" data-section="s80" data-id="c-run-r-20261201T034653099877-review-of-queued-work-needs-no-workaround-s80-17089cf69bd3" data-who="reckon-build" data-when="2026-12-01T04:35:24.620Z">
+    <div class="r-comment-body"><p>Reviewed r-20261201T020039542077-queued-work-needs-no-workaround-s80 from cebbc53dc445fc1a7f5a4971bbed82a438fe916a to 17089cf69bd34227eb8d04befaa11c714bbac047: goal met, scores goal_fidelity 19, evidence 16, scope_discipline 15, durability 15, fit 18, reuse 20; two non-blocking findings; added_failure_count 0.</p></div>
+</div>
+<div class="r-comment" data-section="s81" data-id="c-run-r-20261201T034024347715-review-of-queued-work-needs-no-workaround-s81-75a523f5ef00" data-who="reckon-build" data-when="2026-12-01T04:06:25.979Z">
+    <div class="r-comment-body"><p>review-of-queued-work-needs-no-workaround-s81 scored goal_fidelity 20, evidence 19, scope_discipline 20, durability 19, fit 16, reuse 20 against c97c5260a069..75a523f5ef with one non-blocking finding (stale docstring at reckon/crew/review.py:2947); added_failure_count 0</p></div>
+</div>
+<div class="r-comment" data-section="s81" data-id="c-run-r-20261201T030832363844-queued-work-needs-no-workaround-s81" data-who="reckon-build" data-when="2026-12-01T03:39:46.114Z">
+    <div class="r-comment-body"><p>Fixed the gate-log run cutter (reckon/crew/review.py:last_run_text): adjacent EXIT=&lt;n&gt; records with only whitespace between now form one closing tail, so a log carrying "61 passed" plus the gate script's and the srun wrapper's EXIT=0 lines is accepted (pytest_summary_failure_total 0, was None); a log with no summary is still refused and a multi-process capture still sums per process (9 failures across two processes).</p></div>
+</div>
 <div class="r-comment" data-section="s83" data-id="c-s83-second-case-20261201" data-who="8e41a6d3-d0e0-4927-afd1-771942ebfe6a" data-when="2026-12-01T01:58:00+00:00">
     <div class="r-comment-body"><p>A second case on 1 December: the review <code>r-20261201T012108938302-review-of-queued-work-needs-no-workaround-s79-e48b703f664b</code> finished and validated its record, then found both delivery paths unreachable. Its manifest records that the reviewed run's <code>review-records</code> directory was removed while the review ran, most likely by the reviewed run's own supervisor cleanup after that run exited at 02:17 local; the review's mount then read <code>review-records//deleted</code>, its read-only parent refused <code>mkdir</code>, and the section 75 run's directory was likewise absent. A scheduler job could write into the path but its writes did not persist. The record was kept in the review's own run directory. So the replacement is not only a later bind: a reviewed run's cleanup can remove a directory a running review was granted.</p></div>
 </div>
@@ -4437,12 +4446,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261114T201210409568-qwnw-a-reservation-or-lock-holds-only-while-its-holde" data-who="reckon-build" data-when="2026-11-15T06:53:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-reservation-or-lock-holds-only-while-its-holde.html</p></div>
-</div>
-<div class="r-comment" data-section="s81" data-id="c-run-r-20261201T034024347715-review-of-queued-work-needs-no-workaround-s81-75a523f5ef00" data-who="reckon-build" data-when="2026-12-01T04:06:25.979Z">
-    <div class="r-comment-body"><p>review-of-queued-work-needs-no-workaround-s81 scored goal_fidelity 20, evidence 19, scope_discipline 20, durability 19, fit 16, reuse 20 against c97c5260a069..75a523f5ef with one non-blocking finding (stale docstring at reckon/crew/review.py:2947); added_failure_count 0</p></div>
-</div>
-<div class="r-comment" data-section="s81" data-id="c-run-r-20261201T030832363844-queued-work-needs-no-workaround-s81" data-who="reckon-build" data-when="2026-12-01T03:39:46.114Z">
-    <div class="r-comment-body"><p>Fixed the gate-log run cutter (reckon/crew/review.py:last_run_text): adjacent EXIT=&lt;n&gt; records with only whitespace between now form one closing tail, so a log carrying "61 passed" plus the gate script's and the srun wrapper's EXIT=0 lines is accepted (pytest_summary_failure_total 0, was None); a log with no summary is still refused and a multi-process capture still sums per process (9 failures across two processes).</p></div>
 </div>
 </section>
 </main>
