@@ -1,0 +1,57 @@
+<section id="queued-work-needs-no-workaround-s80-landing">
+  <h2>A landing whose run the coordinator marked partial leaves its section open</h2>
+
+  <p><strong>What changed.</strong> A coordinator records a partial delivery as
+  a <code>c-partial-&lt;run&gt;</code> comment on the section when only part of
+  its work has landed. The run's own promotion then ran its section-closing
+  step, read the live pointers, found no sibling still owed, and declared the
+  section done — minutes after the comment was committed. The section read
+  finished while the coordinator had said it was not, and the remaining work
+  had to be reopened by hand.</p>
+
+  <p><strong>The repair.</strong> In <code>reckon/crew/promotion_scope.py</code>
+  the section-closing step now reads the plan's partial-delivery record for the
+  run before it writes the declaration. Where that record is present it writes
+  no declaration and returns the landing as a partial delivery; the run's
+  landing comment is recorded independently, so the landing still reads as
+  landed. The landing pass in <code>reckon/crew/queue_landing.py</code> applies
+  the same rule, keeping its <code>c-landed-</code> comment and leaving the
+  declaration alone instead of writing <code>c-close-</code>.</p>
+
+  <h3 id="queued-work-needs-no-workaround-s80-measured">Measured</h3>
+
+  <p>The node's test starts a real <code>crew complete --land</code> promotion of
+  an implementable section's only node, with the coordinator's partial-delivery
+  comment committed in the plan. After the promotion the section still reads
+  <code>implementable</code>, the <code>c-run-</code> landing comment is
+  present, and the partial comment is retained. The same promotion without the
+  comment declares the section <code>done</code>. A third case drives the
+  landing pass with the partial comment recorded and asserts the declaration
+  stays implementable while a landing comment is written.</p>
+
+  <table id="queued-work-needs-no-workaround-s80-arms">
+    <caption>Each arm is a log whose first lines name the revision, tree and
+    command and whose last line reads <code>EXIT=&lt;code&gt;</code>.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>the node's new case file</td>
+        <td>working tree, head</td>
+        <td>3 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the gate, head arm</td>
+        <td><code>e166a5b79e0b</code>, extraction</td>
+        <td>61 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the gate, base arm</td>
+        <td><code>ceee2c59ccd1</code>, extraction</td>
+        <td>58 passed, <code>EXIT=0</code></td></tr>
+      <tr><td>the negative control</td>
+        <td><code>ceee2c59ccd1</code> code, scratch tree</td>
+        <td>2 failed, 1 passed, <code>EXIT=1</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The negative control runs the new case file against the base revision's
+  closing step and fails both comment-bearing cases — the section reads
+  <code>done</code> after the promotion — while the no-comment control case
+  passes. The head arm carries the same cases passing, so the difference
+  between the arms is the partial-delivery check this node adds.</p>
+</section>
