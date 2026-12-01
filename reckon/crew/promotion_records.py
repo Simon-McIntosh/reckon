@@ -425,10 +425,17 @@ def _default_gate_log_from_manifest(
     """The log a passing gate defaults to when the caller names none, or "".
 
     A run's own manifest already states which log carries its passing suite
-    evidence, so the default is read from there rather than guessed: the first candidate
-    :func:`_manifest_gate_log_candidates` states. A manifest that offers no log
-    but its negative control therefore has no default at all, and its refusal
-    names the flag that supplies one.
+    evidence, so the default is read from there rather than guessed: the first
+    candidate :func:`_manifest_gate_log_candidates` states. A manifest that
+    offers no log but its negative control therefore has no default at all, and
+    its refusal names the flag that supplies one.
+
+    A default that did not pass is not the end of the question: a run whose
+    suite arms are red on failures its base already carried lists those arms'
+    logs beside its own gate log, and
+    :func:`_gate_log_beside_red_suite_arms` reads the log that passed. Review
+    acceptance reads the same function, so both paths name one log for one
+    manifest.
     """
     candidates = _manifest_gate_log_candidates(manifest, manifest_path=manifest_path)
     if candidates:
@@ -473,6 +480,58 @@ def _passing_gate_log_from_manifest(
         if _recorded_exit_status(text) == 0:
             return str(candidate)
     return ""
+
+
+def _gate_log_beside_red_suite_arms(
+    record: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+) -> str:
+    """The run's own gate log when its suite arms carry only inherited failures.
+
+    A delivered run whose suite arms are red on failures its base already
+    carried has still run its own gate, and that gate passed. The manifest
+    lists the arms' logs beside the gate's, so the gate log is the first
+    candidate that is not an arm log and exited zero.
+
+    The pass is only read when the pair shows the head added nothing. An arm
+    that never reached a count measured nothing, a head that adds a failure is
+    refused from the delta, and a pair whose two arms ran different commands
+    measured two suites — none of those is a delivery whose gate can stand for
+    it. Promotion and review acceptance both ask this function, so the two
+    paths name one log for one manifest and refuse for one manifest.
+    """
+    from reckon import ledger
+    from reckon.crew import landing_measure
+
+    baseline = manifest.get("baseline_suite")
+    after = manifest.get("after_suite")
+    if not isinstance(baseline, Mapping) or not isinstance(after, Mapping):
+        return ""
+    if ledger.suite_observation_is_uncounted(
+        baseline
+    ) or ledger.suite_observation_is_uncounted(after):
+        return ""
+    if ledger.added_failure_ids(baseline, after):
+        return ""
+    tree = _scope_tree(record)
+    base_sha = str(record.get("base_sha") or "").strip()
+    head = base_sha
+    if tree is not None:
+        try:
+            head = landing_measure._delivered_head(tree) or base_sha
+        except (OSError, ValueError):
+            head = base_sha
+    if not _pair_commands_match(record, baseline, after, head=head):
+        return ""
+    manifest_path = str(record.get("manifest_path") or "")
+    arm_logs = [
+        _manifest_relative_path(arm.get("log_path"), manifest_path=manifest_path)
+        for arm in (baseline, after)
+        if str(arm.get("log_path") or "").strip()
+    ]
+    return _passing_gate_log_from_manifest(
+        manifest, manifest_path=manifest_path, exclude=arm_logs
+    )
 
 
 def _default_gate_evidence_from_manifest(
@@ -610,6 +669,19 @@ def _default_gate_evidence_from_manifest(
         recorded = _recorded_exit_status(log_text) if log_text else None
         if recorded is not None:
             resolved_gate["exit_status"] = recorded
+    # A default log that did not pass is the run's arms rather than its gate
+    # when those arms carry only failures the base already had: the run's own
+    # gate passed, and the log that recorded the pass is the one both this path
+    # and review acceptance name. Anything the pair cannot show — an uncounted
+    # arm, a head that added a failure, two arms that ran different commands —
+    # leaves the filled check standing, so the refusal below names what ran.
+    if str(verdict).strip().lower() == "passed" and resolved_gate.get(
+        "exit_status"
+    ) not in (None, 0):
+        beside = _gate_log_beside_red_suite_arms(record, manifest)
+        if beside:
+            resolved_gate["log_path"] = beside
+            resolved_gate["exit_status"] = 0
     if not resolved_commits and not str(no_commit_reason).strip():
         declared = [
             str(sha).strip()

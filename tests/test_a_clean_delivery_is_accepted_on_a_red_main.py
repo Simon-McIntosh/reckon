@@ -436,8 +436,14 @@ def test_both_paths_resolve_the_manifests_gate_log(
     assert Path(str(accepted_gate["log_path"])).name == f"{acceptance_expects}.log"
 
     promoted_gate = _promotion_gate_check(pointer)
-    expected_promotion = "other" if shape == "gate_last" else "gate"
-    assert Path(str(promoted_gate.get("log_path"))).name == f"{expected_promotion}.log"
+    assert Path(str(promoted_gate.get("log_path"))).name == "gate.log"
+    # One manifest has one gate log whichever path reads it: a run whose gate
+    # log sits behind a failing log still promotes on the log that passed, so
+    # the two paths name the same evidence for one delivery.
+    assert (
+        Path(str(promoted_gate["log_path"])).resolve()
+        == Path(str(accepted_gate["log_path"])).resolve()
+    )
 
     # Both paths read one candidate list. The negative control is never on it —
     # a deliberately failing log refuses every sound run it is read as the gate

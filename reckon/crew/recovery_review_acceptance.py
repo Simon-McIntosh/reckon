@@ -234,13 +234,8 @@ def _gate_beside_red_suite_arms(
     or a run with no passing log beside its arms is left to the ordinary
     refusal.
     """
-    from reckon import ledger
     from reckon.crew.promotion_checks import _fresh_manifest
-    from reckon.crew.promotion_records import (
-        _manifest_relative_path,
-        _pair_commands_match,
-        _passing_gate_log_from_manifest,
-    )
+    from reckon.crew.promotion_records import _gate_log_beside_red_suite_arms
 
     command = str(gate_check.get("command") or "").strip()
     if not command:
@@ -248,35 +243,7 @@ def _gate_beside_red_suite_arms(
     manifest = _fresh_manifest(record)
     if manifest is None:
         return None
-    baseline = manifest.get("baseline_suite")
-    after = manifest.get("after_suite")
-    if not isinstance(baseline, Mapping) or not isinstance(after, Mapping):
-        return None
-    # An arm that never reached a count measured nothing, and a pair that never
-    # measured cannot show that the head added no failure.
-    if ledger.suite_observation_is_uncounted(
-        baseline
-    ) or ledger.suite_observation_is_uncounted(after):
-        return None
-    if ledger.added_failure_ids(baseline, after):
-        return None
-    # A gate stands beside a pair that measured one suite. The two arms are
-    # judged through the reader promotion's own arm comparison uses, so the two
-    # paths cannot read one pair differently: a difference only in test files
-    # the other revision cannot hold is the tree's, and any other difference is
-    # a different command that the run's gate cannot stand for.
-    head, _tree = _review_head_and_tree(record)
-    if not _pair_commands_match(record, baseline, after, head=head):
-        return None
-    manifest_path = str(record.get("manifest_path") or "")
-    arm_logs = [
-        _manifest_relative_path(arm.get("log_path"), manifest_path=manifest_path)
-        for arm in (baseline, after)
-        if str(arm.get("log_path") or "").strip()
-    ]
-    passing = _passing_gate_log_from_manifest(
-        manifest, manifest_path=manifest_path, exclude=arm_logs
-    )
+    passing = _gate_log_beside_red_suite_arms(record, manifest)
     if not passing:
         return None
     return {"command": command, "log_path": passing, "exit_status": 0}
