@@ -1,0 +1,66 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:3489",
+    "reckon/crew/plan_review.py:5590",
+    "reckon/crew/recovery_watch.py:4560",
+    "reckon/crew/recovery_review_acceptance.py:1836",
+    "reckon/crew/pending_landing.py:1498"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T11:00:07Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s74.html",
+      "line": 15,
+      "severity": "non-blocking",
+      "text": "The fragment states that at the base revision the dispatch answered from the pointer's own payload with dispatched: false and error: lane-paused, and quotes the refusal as naming a run 'already in-harness for this node'. The run's own control log contradicts the first claim: negative-control-base.log contains no occurrence of lane-paused at all, and the recorded base answer is {'ok': True, 'phase': 'in-harness', 'detail': 'run r-earlier-plan-review-of-fixture is already in-harness for this subject'}, with the quoted wording reading 'subject' rather than 'node'. The durable evidence record misreports the measurement the run cites; the defect the section actually closes (a run directory left holding a brief and no report, which the same log shows as the extra run directory and the 'pending == []' failure) is unaffected."
+    },
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": 3207,
+      "severity": "non-blocking",
+      "text": "_settled_plan_review repeats the filter loop of _standing_plan_review's scan (the node-is-a-mapping guard, the _plan_review_pointer_slug comparison and the _plan_review_rubric filter) rather than sharing it, and copies the owner's unreachable line 'live = list_live(project=project) if pointers is None else pointers', whose pointers was assigned on the preceding line, so list_live can never be called. The new _plan_review_pointer_state already names the three readings once, while _standing_plan_review at line 3149 still spells them inline, so the same three reads now exist in two places and can drift apart, which is the duplication that reader's own docstring says it exists to prevent."
+    },
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": 3172,
+      "severity": "non-blocking",
+      "text": "The delivered branch is new behaviour that no test exercises: all three cases in tests/test_a_plan_review_that_does_not_launch_says_why.py write no stored review, so _delivered_plan_review returns False, only the 'finished' state is reached, and the 'superseded' branch is likewise unexercised. The delivered branch also moves an advertised boundary: _standing_plan_review:3115 states that a review whose record is stored 'does not hold the next round's compose', while the new guard refuses exactly that compose whenever its pointer is open and not terminal. The refusal is defensible, because that dispatch would answer in-harness and launch nothing, but the two docstrings now disagree and the fragment repeats the superseded reading."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit: b827936f adds _plan_review_pointer_state, _settled_plan_review and _settled_plan_review_reason plus the guard in _dispatch_text_review_for_run, and the new test file; 7f003cbf adds only the evidence fragment. Nothing else moves, and both commit messages carry a conventional subject with a body and no attribution trailer.",
+    "done_when": "Read tests/test_a_plan_review_that_does_not_launch_says_why.py: it composes while an earlier review is requested for promotion (line 111) and while a finished review holds its pointer (line 129), asserting no new run directory, refused rather than lane-paused, and 'not created' in the printed detail. The manifest records the gate and both suite arms; the negative control is negative-control-base.log, which fails all three cases, EXIT=1, at base 07a9b9b2 with zero occurrences of lane-paused.",
+    "goal": "The section goal is that a plan-review compose which launches nothing leaves no run directory and no pending-looking record, and names the cause. reckon/crew/recovery_review_dispatch.py:3412 places _settled_plan_review inside the dispatch lock, after the standing gate and before _review_dispatch_fields composes anything, and returns refused with a cause; the answer path at reckon/crew_dispatch_commands.py:177-215 turns that into a refusal whose detail says the review was not created.",
+    "manifest": "Read; status complete, commits b827936f and 7f003cbf, a tests line naming the literal pytest command, three log paths, negative_control_log negative-control-base.log, baseline_suite and after_suite JSON with exit_status 0 and failure_count 0, and rubric lines for all six dimensions. measurement_module and measurement_cwd are absent although the gate and both suite arms ran in scratch landing trees.",
+    "write_paths": "The manifest declares four paths and the diff touches three: reckon/crew/recovery_review_dispatch.py (+123), tests/test_a_plan_review_that_does_not_launch_says_why.py (+157), docs/evidence/fragments/queued-work-needs-no-workaround/s74.html (+79). reckon/crew/plan_review.py was granted and needed no change; no path outside the declared set is touched."
+  },
+  "justifications": {
+    "durability": "tests/test_a_plan_review_that_does_not_launch_says_why.py:122 and :139 assert on the filesystem and on the command's printed answer independently of the code under test, and negative-control-base.log shows both redden at base; the delivered and superseded states at reckon/crew/recovery_review_dispatch.py:3172 have no such case.",
+    "evidence": "All four logs reconcile: negative-control-base.log records 3 failed and EXIT=1 at 07a9b9b2, scoped-gate-1796084046983313962.log records 61 passed and EXIT=0 at b827936f, and the baseline and after arms record 58 and 61 passed with EXIT=0, but docs/evidence/fragments/queued-work-needs-no-workaround/s74.html:15 misquotes that base answer.",
+    "fit": "The module's long-docstring, Mapping-typed, locally-imported idiom is followed at reckon/crew/recovery_review_dispatch.py:3159-3233, and the added names carry no plan, ticket or stage identifier.",
+    "goal_fidelity": "reckon/crew/recovery_review_dispatch.py:3412 refuses before _review_dispatch_fields composes at line 3428, so no run directory is created for the two states the section names; the delivered and superseded branches are untested.",
+    "reuse": "The three pointer readings are reused through _plan_review_pointer_state, but the scan loop of _standing_plan_review:3133-3147 is re-spelled at reckon/crew/recovery_review_dispatch.py:3207-3223 rather than shared with it.",
+    "scope_discipline": "Every added line in the diff lies in one of the three declared paths reckon/crew/recovery_review_dispatch.py, tests/test_a_plan_review_that_does_not_launch_says_why.py and docs/evidence/fragments/queued-work-needs-no-workaround/s74.html; the granted reckon/crew/plan_review.py is untouched."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261201T105922539797-review-of-queued-work-needs-no-workaround-s74-7f003cbf7448",
+  "reviewed_base_sha": "07a9b9b22c3398dfd3a9f530e52e07188c0cc303",
+  "reviewed_head_sha": "7f003cbf744823b0f4ac2d0354d571389be00e24",
+  "reviewed_run_id": "r-20261130T231038054965-queued-work-needs-no-workaround-s74",
+  "scores": {
+    "durability": 16,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 15,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T11:17:49.289158+00:00",
+  "total": 102
+}
