@@ -1811,6 +1811,12 @@ class PromotionService:
                     continue
                 renewers[index].stop()
                 self._release(leases[index])
+            # A promotion commits on the project's primary branch, so the pass
+            # that made the commit publishes it before it ends. This runs on
+            # every outcome — a pass that refused after committing owes the
+            # same push — and also retries what an earlier pass could not send.
+            with suppress(Exception):
+                publish_primary(str(request.get("project") or ""))
             # The slot that just freed takes the next waiting request now,
             # not when the admission pass next comes round.
             self.wake()
@@ -2026,6 +2032,164 @@ def failure_obligations(
             }
         )
     return items
+
+
+UNPUBLISHED_COMMITS_KIND = "service-commit-unpushed"
+_UNPUBLISHED_DIR = "unpublished-commits"
+_PUBLISH_LOCK = threading.Lock()
+
+
+def _unpublished_path(project: str) -> Path:
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", project)
+    return runs.crew_home() / _UNPUBLISHED_DIR / f"{safe}.json"
+
+
+def unpublished_record(project: str) -> dict[str, Any]:
+    """The commits one project's last publication could not push, if any."""
+    if not project:
+        return {}
+    try:
+        document = json.loads(_unpublished_path(project).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return document if isinstance(document, dict) else {}
+
+
+def _commits_ahead(checkout: Path, branch: str, head: str) -> list[str]:
+    """The commits ``head`` carries that the checkout's ``origin/<branch>`` lacks.
+
+    The remote-tracking ref is the last head a fetch or push recorded, so this
+    reads a local ref and needs no network — which is what makes it usable in
+    the pass that has just failed to reach the remote. An empty list means the
+    checkout already carries the remote's branch, so a pass with nothing owed
+    spends no push on it. A checkout whose remote branch was never recorded
+    names the head alone, because what is owed is the head rather than a
+    guessed range.
+    """
+    from reckon.crew import merge
+
+    remote_head = merge._run(
+        checkout, "rev-parse", "--verify", "--quiet", f"origin/{branch}"
+    ).stdout.strip()
+    if not remote_head:
+        return [head]
+    if remote_head == head:
+        return []
+    listing = merge._run(checkout, "rev-list", f"{remote_head}..{head}")
+    return [line.strip() for line in listing.stdout.splitlines() if line.strip()]
+
+
+def publish_primary(
+    project: str, *, checkout: Path | None = None, now: datetime | None = None
+) -> dict[str, Any]:
+    """Push the project's primary branch, recording what could not be published.
+
+    A reckon service commits on the project's primary branch so every other
+    clone reads what it recorded; a commit held only in one checkout is
+    invisible to each of them. Called at the end of every promotion pass, so a
+    commit this pass made and one an earlier pass could not publish are both
+    offered to the remote in the same pass. A push that fails leaves a record
+    naming the commits and the error, which the next pass clears once a push
+    succeeds. Never raises: publication cannot change a promotion's outcome.
+    """
+    from reckon.crew import merge
+
+    moment = now or datetime.now(UTC)
+    try:
+        repository = (
+            Path(checkout)
+            if checkout is not None
+            else merge.project_repository(project)
+        )
+        branch = merge._current_branch(repository)
+        head = merge._rev_parse(repository, branch)
+        remotes = merge._run(repository, "remote").stdout.split()
+    except (merge.MergeError, CrewError, OSError):
+        # A project another checkout publishes, or one whose checkout is
+        # detached, has no branch here for this pass to move.
+        return {"project": project, "pushed": False, "reason": "no checkout"}
+    if "origin" not in remotes:
+        # A checkout with no remote has nowhere to publish, and raising a duty
+        # for it would ask an operator to push to a remote the project does
+        # not have.
+        return {"project": project, "pushed": False, "reason": "no origin"}
+    with _PUBLISH_LOCK:
+        commits = [head]
+        try:
+            commits = _commits_ahead(repository, branch, head)
+            remote_head = merge._push_and_confirm(repository, "origin", head, branch)
+        except (merge.MergeError, merge._PushError, OSError) as exc:
+            detail = getattr(exc, "detail", None) or str(exc)
+            record = {
+                "project": project,
+                "checkout": str(repository),
+                "branch": branch,
+                "remote": "origin",
+                "head": head,
+                "commits": commits,
+                "error": detail,
+                "at": moment.isoformat(),
+            }
+            runs._write_json(_unpublished_path(project), record)
+            return {"project": project, "pushed": False, **record}
+        _unpublished_path(project).unlink(missing_ok=True)
+        return {
+            "project": project,
+            "pushed": True,
+            "head": remote_head,
+            "commits": commits,
+        }
+
+
+def unpublished_obligations(
+    project: str, *, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """The project's duties for service commits a push has not carried yet.
+
+    The record is the project's, not a run's: the commits it names were made on
+    the primary branch, so every session working the project is shown the same
+    row. It stays until a pass pushes the commits, which clears the record.
+    """
+    import shlex
+
+    record = unpublished_record(project)
+    if not record:
+        return []
+    moment = now or datetime.now(UTC)
+    commits = [str(commit) for commit in record.get("commits") or () if commit]
+    head = str(record.get("head") or (commits[0] if commits else ""))
+    branch = str(record.get("branch") or "")
+    remote = str(record.get("remote") or "origin")
+    checkout = str(record.get("checkout") or "")
+    error = str(record.get("error") or "the push did not run")
+    age = max(
+        0, int((moment - (parse_utc(record.get("at")) or moment)).total_seconds())
+    )
+    named = ", ".join(commit[:12] for commit in commits) or "no commit was recorded"
+    return [
+        {
+            "kind": UNPUBLISHED_COMMITS_KIND,
+            "project": project,
+            "run_id": "",
+            "age_seconds": age,
+            "commits": commits,
+            "head": head,
+            "branch": branch,
+            "remote": remote,
+            "checkout": checkout,
+            "reason": (
+                f"{remote}'s {branch} does not carry the {len(commits)} commit(s) "
+                f"reckon made there ({named}): {error}"
+            ),
+            # The same push the promotion pass retries, stated so a coordinator
+            # can publish the commits without waiting for the next pass.
+            "next_command": shlex.join(
+                ["git", "-C", checkout, "push", remote, f"{head}:refs/heads/{branch}"]
+            )
+            if checkout and head and branch
+            else "",
+        }
+    ]
 
 
 def _replay_command(
