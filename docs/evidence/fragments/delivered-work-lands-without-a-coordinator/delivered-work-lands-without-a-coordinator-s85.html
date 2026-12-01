@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A landing group follows its members instead of refusing at a stale head</title>
+</head>
+<body>
+  <main class="evidence-fragment">
+    <h2 id="a-landing-group-follows-its-members--finding">A saved group froze the heads it was built from
+    </h2>
+    <p>The landing pass groups eligible deliveries of one repository and project so
+    they land together, and saves the group once under
+    <code>pending-landings/groups/</code>. Every later attempt reads that saved
+    group rather than the request that named it, and while the journal exists the
+    pass skips each member's own landing. The group therefore outlives the
+    conditions it was built from: a member re-reviewed at a new head, or one
+    refused its review, made the pass refuse the whole group with
+    <code>group member … changed its reviewed head</code> on every attempt. The
+    member could neither land alone nor be regrouped, and a coordinator had to
+    move the group files aside by hand.</p>
+    <h3 id="a-landing-group-follows-its-members--change">What changed</h3>
+    <ul>
+      <li>Every member is judged against its current head and eligibility
+      before anything is promoted. A member that no longer stands at the saved
+      head, whose head cannot be read, or which the dry run refuses with a
+      promotion verdict, no longer refuses the group.</li>
+      <li>The group is dissolved before any member is promoted. Each member it
+      has not promoted has its claim to the group cleared and is judged again on
+      its own, from the head it stands at now, so the next pass lands it.</li>
+      <li>A group that has already promoted a member keeps only the promoted
+      members, finishes that member's landing, and releases the rest.</li>
+      <li>A refusal the dry run raises rather than judges -- a live worker, a
+      busy store, a run that is not there -- still refuses the pass and is
+      retried intact, so a transient condition cannot dissolve a group.</li>
+      <li>The promotion service writes no receipt for a released member, so a
+      released run is never told it landed with a group that never promoted
+      it.</li>
+    </ul>
+    <h3 id="a-landing-group-follows-its-members--evidence">Evidence</h3>
+    <p>Three cases pass at the head: a group of two whose first member is
+    re-reviewed at a new head is dissolved and that member lands at its new head
+    when judged on its own; a group whose second member is refused its review
+    releases the first to land alone; and a group that had already promoted one
+    member still lands that member and releases the moved one, which then lands
+    on its own at the new head. The head arm of the group tests passes with the
+    new file and its two neighbours.</p>
+    <p>Negative control: at the pinned base revision
+    <code>3d1923ee92e849ededb9be1dd44bd0e6eb7c4d16</code> all three cases fail
+    with <code>EXIT=1</code> -- the pass raises
+    <code>group member r-first changed its reviewed head</code> for the two
+    moved-member cases and <code>group member r-second refused</code> for the
+    refused-review case -- and no member lands. The log is
+    <code>gate-base.log</code> in the run directory.</p>
+    <p>Population check: the tests that import the three changed modules (111
+    test files) ran on <code>all_debug</code>, first against a scratch tree at
+    the pinned base revision and then at the head. One existing test encoded the
+    refusal this repair replaces, so both arms ran that test from the head tree
+    and judged the same suite. The base arm,
+    <code>3d1923ee92e849ededb9be1dd44bd0e6eb7c4d16</code>, ends
+    <code>21 failed, 1066 passed, EXIT=1</code>; the head arm,
+    <code>b3f54ef7675233eda917fda520c304a20db8d77c</code>, ends
+    <code>17 failed, 1070 passed, EXIT=1</code>. The head adds no failing test
+    id and drops exactly four: the three cases above and the test whose
+    expectation the repair changes. The 17 remaining failures are the ids the
+    base arm already carries. Both logs,
+    <code>gate-population-base.log</code> and
+    <code>gate-population-head.log</code>, sit under the run directory, and each
+    names its revision, its tree, its literal command and closes with an
+    <code>EXIT=</code> line.</p>
+  </main>
+</body>
+</html>
