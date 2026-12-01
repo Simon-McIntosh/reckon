@@ -1,0 +1,60 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T04:17:10Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-report-is-kept-only-when-persisted.html:156",
+      "id": "done_when-1",
+      "reason": "one clarifying clause (present = the item's own path still exists, including a symlink whose target is gone) removes an ambiguity that otherwise makes the gate unsatisfiable for dangling items or wrongly reported as a deleted store.",
+      "text": "the done-when closes \"with every item it names still present afterwards\", but if the record names a moved folder whose target no longer exists (which line 155 now requires, reported \"as already gone\"), that item is a symlink whose path is present while its target is not, so a reader can implement \"still present\" as \"resolves\" and fail the gate on exactly the moved backlog this section exists to measure",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-report-is-kept-only-when-persisted.html:155",
+      "id": "reasoning-1",
+      "reason": "a node told to run \"one dry run of the expiry classifier\" cannot obtain the required count from that instrument, so the section must say the count is derived separately or that the classifier reports these items, before a node spends a run discovering the given means cannot produce its own gate's figure.",
+      "text": "the deliverable requires the dry run's record to carry \"the count of moved items per project whose target no longer exists\", yet the classifier \u00a74 landed never emits those items: `_run_report_trees` skips an item whose `verdict.expires` is None, and `_newest_mtime` returns None for a dangling symlink (resolve yields the missing target, which is neither file nor dir), so `classify_item` returns kept with reason \"no file inside it carries a write time\" and no entry reaches the dry run's output, while a symlink whose target is present is only judged in the branch the sweep never reaches for it",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "923825c5a27b287a8c60eff05f8bccdd9be4ec49",
+  "plan_fingerprint": "0e1a7233d5b8f92374e9556502b8863b00cab9234e024f6aab83c29a2590577f",
+  "plan_slug": "a-report-is-kept-only-when-persisted",
+  "plan_version": 48,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261201T041625264804-plan-review-of-a-report-is-kept-only-when-persisted",
+  "reviewed_blob_sha": "1f33fcf7c6801d526adc4c4898691442cfd66832",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the evidence-fragment directory exists, \u00a74's record path names a deliverable rather than a citation, and the plan review r-20261124T065958793160 resolves to reports/reckon/plan-review/a-report-is-kept-only-when-persisted/ whose report states the \u00a74 finding s12 repeats.",
+    "done_when": "a finding \u2014 the closing clause \"with every item it names still present afterwards\" is ambiguous for exactly the items the rewritten deliverable now requires the record to name: moved folders whose target no longer exists.",
+    "evidence_paths": "pass \u2014 the record is committed at docs/evidence/fragments/a-report-is-kept-only-when-persisted/an-unpersisted-report-expires.html and the job log sits under the node's run directory, both durable.",
+    "naming": "pass \u2014 s12 carries no plan label, stage name, ticket number or version tag, and its prose states mechanism and endpoint rather than a changelog.",
+    "reasoning": "a finding \u2014 the deliverable requires the record to carry \"the count of moved items per project whose target no longer exists\", but the expiry classifier the dry run is stated to run classifies a dangling symlinked item as kept with reason \"no file inside it carries a write time\" and the sweep skips it before its symlink branch, so that run as named produces no such figure.",
+    "single_goal": "pass \u2014 s12 has one goal (measure the real reports store once and keep the record \u00a74 names), with the coordinator's staging-root declarations stated as the precondition the node cannot perform.",
+    "wiring": "pass \u2014 s12's plan-section-depends-on entry names s2, s4 and s6, each of which exists and is the section whose output s12 consumes (persist records, the staging-root field and classifier, and the moved backlog)."
+  },
+  "section_digests": {
+    "_document": "a219d1c99f856f2ba43eb0a82b4a08f38f3486408e704645514a5b494b27d7ce",
+    "s1": "ee47fe5018715e3fb4b9e9312fa9f5edd9cb7704d33128b5fb7faff903354379",
+    "s10": "953d845dafa553e1f724807b4badf9e918feff8bd24b01f1be6fa99144f586e2",
+    "s11": "a48e55f0ae007044196b2f075f2c1ad39a41a9ad86520a90ab9b265cbf229bcf",
+    "s12": "3ac52822223f7d4022092a17e157a95d083f722501dd7f3a177ee6284c199a42",
+    "s2": "9396d7300c138b3407fc2803876606122442333cef7e2724797bf8da6d1fe47c",
+    "s3": "c87823744a63909821eae7b0be527c1d07f3add90ec9aaaec1ed327978197387",
+    "s4": "0135c54654765e34c225b2005ed6c7260ffcd2724f3222ebf808142a3e452e49",
+    "s5": "ea0c5f9bc3e471e0925d285043420f83f16fd469b2f4c95e1f12610224366cef",
+    "s6": "6c471b14972a42e0101dac6f6557f756abdebee752fe914375756de57c03b742",
+    "s7": "038663d5d93759e7305e472f2bc3eba15c8afb4b27c9b27b5f1c48201758c8ff",
+    "s8": "2f83ef1d6d95623619a92a03b54e49558ccb9be404f7eefa8206c9180fdade49",
+    "s9": "f48cb23f1968981b30bcc5b2250e01a93b777cd3fdef279dd04dc3a8623710d4"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T04:36:21.242631+00:00",
+  "total": null
+}
