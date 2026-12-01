@@ -19,7 +19,7 @@ import pytest
 
 from reckon.crew import dispatch_plan
 from reckon.crew.picker import snapshot
-from tests.test_picker_in_dispatch import repo as repo_fixture  # noqa: F401
+from tests.test_picker_in_dispatch import repo as _pick_repo  # noqa: F401
 from tests.test_picker_reserved_lanes import HARDEST, ROUTINE, _request
 
 CONFIG = {
@@ -129,6 +129,12 @@ def _lane_document(path: Path) -> None:
 
 
 @pytest.fixture
+def repo(_pick_repo: Path) -> Path:  # noqa: F811
+    """The planning repository the picker is asked about."""
+    return _pick_repo
+
+
+@pytest.fixture
 def lanes(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """The composed budget view and config the picker is asked to weigh.
 
@@ -163,7 +169,13 @@ def lanes(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     config = copy.deepcopy(CONFIG)
     config["backends"]["clive"]["lane_document"] = str(lane_path)
     view = snapshot._compose_budget_report(
-        "example", config, repo, [], observed, cached_only=True, session="session"
+        "example",
+        config,
+        repo,
+        [],
+        observed,
+        cached_only=True,
+        session="session",
     )
     return config, view
 
