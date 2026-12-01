@@ -2062,6 +2062,8 @@ def _run_report_trees(
             now=current,
             confined_to=run_id,
         )
+        if staging_roots and name in staging_roots:
+            context.staging_root = Path(staging_roots[name]).expanduser()
         for item in report_retention.report_items(project_dir):
             if run_id and item.name != run_id:
                 continue

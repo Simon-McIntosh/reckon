@@ -89,7 +89,13 @@ def store(home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
     }
 
 
-def _sweep(*, apply: bool, verdicts: list | None = None, skipped: list | None = None):
+def _sweep(
+    *,
+    apply: bool,
+    verdicts: list | None = None,
+    skipped: list | None = None,
+    roots: dict | None = None,
+):
     return _run_report_trees(
         project=PROJECT,
         apply=apply,
@@ -100,12 +106,13 @@ def _sweep(*, apply: bool, verdicts: list | None = None, skipped: list | None = 
         retention_days=30,
         verdict_rows=verdicts,
         skipped_projects=skipped,
+        staging_roots=roots,
     )
 
 
-def _verdicts() -> list[dict]:
+def _verdicts(*, roots: dict | None = None) -> list[dict]:
     rows: list[dict] = []
-    _sweep(apply=False, verdicts=rows)
+    _sweep(apply=False, verdicts=rows, roots=roots)
     return rows
 
 
@@ -186,6 +193,31 @@ def test_the_store_summary_counts_every_verdict(store):
     assert summary["bytes"] == 1000 + 500, "a gone target contributes no bytes"
     assert summary["home_bytes"] == 500
     assert summary["projects"][PROJECT]["items"] == 3
+
+
+def test_a_supplied_staging_root_is_what_permits_a_moved_folder(store):
+    """A project that declares no root leaves its moved folders alone; a
+    supplied one judges them, so the override decides rather than decorates."""
+    (store["docs"] / "state" / PROJECT / "flight.yaml").unlink()
+
+    target = store["staging_root"] / "old-moved-item"
+    target.mkdir(parents=True)
+    (target / "trace.svg").write_text("<svg>trace</svg>\n")
+    _age(target, 40)
+    link = store["reports"] / "old-moved-item"
+    link.symlink_to(target)
+
+    undeclared = {row["item"]: row for row in _verdicts()}
+    assert undeclared["old-moved-item"]["verdict"] == "kept"
+    assert "outside the permitted roots" in undeclared["old-moved-item"]["reason"]
+
+    supplied = {
+        row["item"]: row
+        for row in _verdicts(roots={PROJECT: str(store["staging_root"])})
+    }
+    assert supplied["old-moved-item"]["verdict"] == "expiring"
+    assert supplied["old-moved-item"]["removed"] is False
+    assert link.is_symlink(), "a dry run leaves the link where it was"
 
 
 def test_the_real_crew_home_is_untouched(store):
