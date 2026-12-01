@@ -43,7 +43,7 @@
     releases the first to land alone; and a group that had already promoted one
     member still lands that member and releases the moved one, which then lands
     on its own at the new head. The head arm of the group tests passes with the
-    new file and its two neighbours.</p>
+    new file and its two neighbours (<code>24 passed in 7.45s</code>).</p>
     <p>Negative control: at the pinned base revision
     <code>3d1923ee92e849ededb9be1dd44bd0e6eb7c4d16</code> all three cases fail
     with <code>EXIT=1</code> -- the pass raises
@@ -57,9 +57,11 @@
     refusal this repair replaces, so both arms ran that test from the head tree
     and judged the same suite. The base arm,
     <code>3d1923ee92e849ededb9be1dd44bd0e6eb7c4d16</code>, ends
-    <code>21 failed, 1066 passed, EXIT=1</code>; the head arm,
+    <code>21 failed, 1066 passed in 1034.12s (0:17:14)</code> with
+    <code>EXIT=1</code>; the head arm,
     <code>b3f54ef7675233eda917fda520c304a20db8d77c</code>, ends
-    <code>17 failed, 1070 passed, EXIT=1</code>. The head adds no failing test
+    <code>17 failed, 1070 passed in 989.29s (0:16:29)</code> with
+    <code>EXIT=1</code>. The head adds no failing test
     id and drops exactly four: the three cases above and the test whose
     expectation the repair changes. The 17 remaining failures are the ids the
     base arm already carries. Both logs,
