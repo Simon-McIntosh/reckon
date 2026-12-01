@@ -1,0 +1,60 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/promotion_evidence.py:_require_gate_log_agrees",
+    "reckon/crew/promotion_evidence.py:_receipt_mismatches",
+    "reckon/crew/promotion_evidence.py:_log_failure_count",
+    "reckon/crew/promotion_evidence.py:_text_the_receipt_describes",
+    "reckon/crew/review.py:gate_log_failure_ids"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T03:42:36Z",
+  "findings": [
+    {
+      "file": "reckon/crew/review.py",
+      "line": "2947",
+      "severity": "non-blocking",
+      "text": "non-blocking: the docstring still states 'the run whose status the receipt asserts is the text after the second-to-last of them', but the fixed function returns the whole log when the records form one adjacent closing tail, so the sentence contradicts the code it documents and would send a reader back to the records[-2] cut the commit removed."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call sites",
+    "diff": "read commit 75a523f5ef against base c97c5260a069: one commit, 21 lines changed in last_run_text and a new 131-line test module with six cases; nothing outside the declared paths changed.",
+    "done_when": "the done_when names tests/test_a_gate_summary_is_found_under_cleanup.py, which builds the header-plus-'61 passed in 39.18s'-plus-two-EXIT=0 log and cites it as an after-suite log through _require_gate_log_agrees; the after arm records 64 passed, EXIT=0 at 75a523f5, a no-summary log is still refused, and a two-process capture still sums to 9.",
+    "goal": "the node's goal is to make the promotion's gate check accept a gate log whose run is closed by two adjacent EXIT=<n> records; reckon/crew/review.py:2942 last_run_text now collapses a whitespace-separated closing tail into one tail and returns the text before it.",
+    "manifest": "read; status complete, commit 75a523f5ef, the scoped gate and both arms with their logs and revisions, measurement_module and measurement_cwd for the scratch-tree control, and negative_control_log at the bare path.",
+    "write_paths": "the delivered diff c97c5260a069..75a523f5ef touches only reckon/crew/review.py and tests/test_a_gate_summary_is_found_under_cleanup.py, both inside the declared write paths."
+  },
+  "justifications": {
+    "durability": "tests/test_a_gate_summary_is_found_under_cleanup.py:105 and :96 redden at base c97c5260, as negative-control.log:183-199 shows, so reinstating the records[-2] cut fails the suite.",
+    "evidence": "the manifest records the scoped gate (scoped-gate-1796096034635760908.log, 64 passed, EXIT=0 at 75a523f5), both arms at their own revisions (baseline 58 passed, after 64 passed, both EXIT=0), and negative-control.log shows the base revision failing the three new cases; re-running the named file at an extracted 75a523f5 tree gives 6 passed.",
+    "fit": "the code follows the module's regex-and-slice idiom at reckon/crew/review.py:2952-2961 and no name carries a plan or ticket label, but the docstring at reckon/crew/review.py:2947 still says 'after the second-to-last of them', which the new behaviour contradicts.",
+    "goal_fidelity": "reckon/crew/review.py:2952-2961 walks head back across whitespace-only gaps so a two-record adjacent tail returns the run above them, which is exactly the refused shape the goal names.",
+    "reuse": "last_run_text at reckon/crew/review.py:2942 is the single owner of the run-cut capability and the change extends it in place rather than adding a second cutter.",
+    "scope_discipline": "git diff c97c5260a069..75a523f5ef touches only reckon/crew/review.py and tests/test_a_gate_summary_is_found_under_cleanup.py, both inside the declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is to make the promotion's gate check accept a gate log whose run is closed by two adjacent EXIT=<n> records (the gate script's and the srun wrapper's) instead of refusing a log that states 61 passed as reaching no pytest summary; reckon/crew/review.py:2942 last_run_text now collapses a whitespace-separated closing tail into one tail and returns the text before it.\nVERDICT done_when: the done_when names tests/test_a_gate_summary_is_found_under_cleanup.py, which builds a header-plus-'61 passed in 39.18s'-plus-two-EXIT=0 log and cites it as a run's after-suite log through _require_gate_log_agrees; the file is at 75a523f5 and the manifest's after arm records 64 passed, EXIT=0 at 75a523f5, while a log with no summary is still refused and a two-process capture still sums to 9.\nVERDICT write_paths: the declared set is reckon/crew/promotion_evidence.py, reckon/crew/review.py, tests/test_a_gate_summary_is_found_under_cleanup.py, and two evidence-fragment paths plus a figures directory; the delivered diff c97c5260a069..75a523f5e touches only reckon/crew/review.py and tests/test_a_gate_summary_is_found_under_cleanup.py, both inside it, and promotion_evidence.py needed no change because it reads through review.pytest_summary_failure_total and review.last_run_text.\nVERDICT manifest: read; it records status complete, commit 75a523f5ef, changed_paths review.py plus the test, the scoped gate command and its 64-passed result, baseline_suite at c97c5260 (58 passed, EXIT=0) and after_suite at 75a523f5 (64 passed, EXIT=0), measurement_module and measurement_cwd for the scratch-tree control, and negative_control_log at the bare path.\nVERDICT diff: read commit 75a523f5ef against base c97c5260a069: one commit, 21 lines changed in reckon/crew/review.py:last_run_text (a whitespace-adjacency walk to the head of the closing tail, with head==0 returning the whole log) and a new 131-line test module with six cases; nothing outside the declared paths changed and no figure was claimed.\nCALL_SITES: reckon/crew/promotion_evidence.py:_require_gate_log_agrees, reckon/crew/promotion_evidence.py:_receipt_mismatches, reckon/crew/promotion_evidence.py:_log_failure_count, reckon/crew/promotion_evidence.py:_text_the_receipt_describes, reckon/crew/review.py:gate_log_failure_ids\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/review.py:2952-2961 walks head back across whitespace-only gaps so a two-record adjacent tail returns the run above them, which is exactly the refused shape the goal names.\nSCORE evidence: 19\nJUSTIFICATION evidence: the manifest records the scoped gate (scoped-gate-1796096034635760908.log, 64 passed, EXIT=0 at 75a523f5), both arms at their own revisions (baseline 58 passed, after 64 passed, both EXIT=0), and negative-control.log shows the base revision failing the three new cases; re-running the named file at an extracted 75a523f5 tree gives 6 passed.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff c97c5260a069..75a523f5ef touches only reckon/crew/review.py and tests/test_a_gate_summary_is_found_under_cleanup.py, both inside the declared write paths.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_gate_summary_is_found_under_cleanup.py:105 and :96 redden at base c97c5260, as negative-control.log:183-199 shows (pytest_summary_line(last_run_text(...)) is None and the multi-process total is None), so reinstating the records[-2] cut fails the suite.\nSCORE fit: 16\nJUSTIFICATION fit: the code follows the module's regex-and-slice idiom at reckon/crew/review.py:2952-2961 and no name carries a plan or ticket label, but the docstring at reckon/crew/review.py:2947 still says the run is read 'after the second-to-last of them', which the new behaviour contradicts in the wrapper-closed case.\nSCORE reuse: 20\nJUSTIFICATION reuse: last_run_text at reckon/crew/review.py:2942 is the single owner of the run-cut capability (a grep over reckon/ for the EXIT record regex finds only this function and the arm-observation reader at :3130), and the change extends it in place rather than adding a second cutter.\nFINDING reckon/crew/review.py:2947 non-blocking: the docstring still states 'the run whose status the receipt asserts is the text after the second-to-last of them', but the fixed function returns the whole log when the records form one adjacent closing tail, so the sentence contradicts the code it documents and would send a reader back to the records[-2] cut the commit removed.\n",
+  "review_checks": {},
+  "review_run_id": "r-20261201T034024347715-review-of-queued-work-needs-no-workaround-s81-75a523f5ef00",
+  "reviewed_base_sha": "c97c5260a0692cb10cca757cbdfdf20082c557b6",
+  "reviewed_head_sha": "75a523f5ef00e4618bda9ceac634e4730bd7990a",
+  "reviewed_run_id": "r-20261201T030832363844-queued-work-needs-no-workaround-s81",
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 16,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T04:08:24.751888+00:00",
+  "total": 114
+}
