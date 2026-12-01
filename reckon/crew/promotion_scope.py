@@ -1799,6 +1799,20 @@ def _close_a_landed_section(
     outstanding = nodes_awaiting_landing(
         project, plan, section, node_id=own_node_id, run_id=run_id
     )
+    from reckon.crew.section_obligations import section_carries_partial_delivery
+
+    if not outstanding and section_carries_partial_delivery(state, key, run_id):
+        # The coordinator judged this run's delivery partial. Its landing is
+        # already recorded; declaring the section done would override that
+        # judgement and read the remaining work as finished.
+        return {
+            "closed": False,
+            "partial": True,
+            "section": key,
+            "outstanding": [],
+            "recorded_partial": True,
+            "committed": False,
+        }
     if outstanding:
         subject = f"partial({run_id}): section {key} stays open"
         ops = [_partial_delivery_comment(key, run_id, outstanding)]
