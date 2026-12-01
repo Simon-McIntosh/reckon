@@ -150,6 +150,95 @@ def save_group(group: Mapping[str, Any]) -> None:
     write_json_atomically(group_path(str(group["run_id"])), dict(group))
 
 
+#: The pointer states a group request stamps on its members while it runs. They
+#: are cleared with the claim, so a released member is judged on its own rather
+#: than skipped as a request already in flight.
+_GROUP_PROMOTION_STATES = frozenset({"promotion-requested", "promotion-running"})
+
+
+def _without_a_group(record: dict[str, Any]) -> dict[str, Any]:
+    record = dict(record)
+    record.pop("landing_group", None)
+    if record.get("promotion_status") in _GROUP_PROMOTION_STATES:
+        record.pop("promotion_status", None)
+        record.pop("promotion_request", None)
+    return record
+
+
+def release_group_membership(run_id: str) -> bool:
+    """Clear a live pointer's claim to a landing group, keeping the rest of it.
+
+    A member the pass releases from a stale group is judged again on its own by
+    the next landing pass, from the head it stands at now. Only the group claim
+    and a request state the group wrote are removed; the pointer's own attempt,
+    evidence and history are untouched, so whatever holds the run keeps holding
+    it. A run with no live pointer has nothing to release and answers True.
+    """
+    try:
+        runs._mutate_pointer(run_id, _without_a_group)
+    except runs.CrewError:
+        return not runs.pointer_path(run_id).exists()
+    return True
+
+
+def dissolve_landing_group(
+    group: dict[str, Any],
+    *,
+    promoted: Mapping[str, Any],
+    moved: Mapping[str, str],
+) -> tuple[dict[str, Any] | None, list[str]]:
+    """Rebuild a saved group around the members still standing at their heads.
+
+    The group journal records the heads each member was grouped at, and every
+    later pass reads that saved group rather than the request that named it. A
+    member that moves after the group is saved — a re-review at a new head, a
+    review that is refused, a run whose pointer has gone — makes the snapshot
+    stale, and the pass then refuses the whole group at the member that moved,
+    every pass, for as long as the journal survives. It never lands alone and it
+    never regroups.
+
+    So the group is dissolved here before anything is promoted. Every member it
+    has not promoted has its group claim cleared and is judged again on its own
+    next pass, from its current reviewed head; the journal keeps only the
+    promoted members, whose landing it finishes as it would have.
+
+    A group with no promoted member is dissolved outright and returns the
+    refusal naming every member it released. A group that has promoted a member
+    returns ``None`` after saving the reduced group, so its caller finishes that
+    landing and releases the rest. Both return the ids released.
+    """
+    released: list[str] = []
+    for run_id in list(group["members"]):
+        if run_id in promoted:
+            continue
+        release_group_membership(run_id)
+        group["members"].pop(run_id)
+        (group.get("merge_repairs") or {}).pop(run_id, None)
+        released.append(run_id)
+    for field in ("head", "primary", "measurements", "refusal"):
+        group.pop(field, None)
+    if group["members"]:
+        save_group(group)
+        return None, released
+    group_path(str(group["run_id"])).unlink(missing_ok=True)
+    reason = "; ".join(f"{run_id}: {why}" for run_id, why in sorted(moved.items()))
+    return (
+        {
+            "ok": False,
+            "dissolved": True,
+            "run_id": group["run_id"],
+            "members": released,
+            "released": released,
+            "error": (
+                "the landing group was dissolved rather than refused at a member "
+                f"that moved; released to be judged on its own: {reason}"
+            ),
+            "moved": dict(moved),
+        },
+        released,
+    )
+
+
 #: The node fields that say which node a pointer serves. The rest of a node is
 #: its body, which a dispatched run keeps in its own file: a listing of live
 #: pointers leaves the body out and a direct read puts it back, so the two

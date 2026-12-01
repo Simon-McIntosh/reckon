@@ -1,4 +1,5 @@
 import inspect
+import json
 import os
 import re
 import time
@@ -5329,6 +5330,24 @@ def _refuse_a_plain_complete_off_the_branch(
     )
 
 
+def _promotion_verdict_refusal(error: BaseException) -> dict[str, Any] | None:
+    """The dry-run verdict a refusal carries, when the judgement made one.
+
+    A promotion dry run reports its verdict by exiting non-zero with the
+    judgement as JSON on the refusal, so a member that cannot land now is
+    distinguishable from the pass's own refusal -- a live worker, a busy store,
+    a missing run -- which is raised as plain text. Only the judgement is a
+    verdict about the member; the rest is retried on the next pass.
+    """
+    try:
+        detail = json.loads(str(error))
+    except ValueError:
+        return None
+    if isinstance(detail, dict) and detail.get("would_promote") is False:
+        return detail
+    return None
+
+
 def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
     """Complete every member, then use the ordinary publication callback once.
 
@@ -5362,10 +5381,17 @@ def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
         retired = pending_landing.retire_integrated_group_members(group)
         if retired is not None:
             return retired
-        publisher = next(iter(group["members"]))
         pending_landing.refresh_group_repairs(group)
         # Preflight all still-unpromoted members before the first write. This
         # is the same guard as each real completion, never a group exemption.
+        # A member that no longer stands at the head the group saved, or that is
+        # no longer eligible, is not a reason to refuse the group on every pass:
+        # the journal outlives the request that named it, so the refusal would
+        # make the member unlandable alone and unregroupable forever. The group
+        # is dissolved instead, before anything is promoted, and each member it
+        # has not promoted is judged again on its own from its current head.
+        promoted: dict[str, Any] = {}
+        moved: dict[str, str] = {}
         for run_id, member in group["members"].items():
             project = str(member["pointer"]["project"])
             row = pending_landing._promoted_row(project, run_id)
@@ -5381,17 +5407,68 @@ def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
                         f"group member {run_id} has no passing promotion"
                     )
                 member["promotion"] = {"project": project, "record": dict(row)}
+                promoted[run_id] = member
                 continue
-            current, _tree = queue_landing.recovery._review_head_and_tree(
-                member["pointer"]
-            )
+            try:
+                current, _tree = queue_landing.recovery._review_head_and_tree(
+                    member["pointer"]
+                )
+            except (runs.CrewError, OSError, ValueError) as exc:
+                moved[run_id] = f"its head could not be read: {exc}"
+                continue
             if current != member["head"]:
-                raise runs.CrewError(f"group member {run_id} changed its reviewed head")
-            dry = _execute_command(
-                {**member["options"], "dry_run": True, "land": False, "candidate": ""}
+                moved[run_id] = (
+                    f"it stands at {current or 'no head'}, not the reviewed head "
+                    f"the group was saved with"
+                )
+                continue
+            # A dry run that returns a verdict is a judgement the member cannot land
+            # now; any other refusal is the pass's own and propagates exactly as
+            # before, so a group held by a live worker or a transient condition
+            # is retried intact.
+            try:
+                dry = _execute_command(
+                    {
+                        **member["options"],
+                        "dry_run": True,
+                        "land": False,
+                        "candidate": "",
+                    }
+                )
+            except runs.CrewError as exc:
+                verdict = _promotion_verdict_refusal(exc)
+                if verdict is None:
+                    raise
+                moved[run_id] = "it is no longer eligible to land: " + str(
+                    verdict.get("refusals") or verdict.get("error") or verdict
+                )
+                continue
+            if "would_promote" not in dry:
+                raise runs.CrewError(
+                    f"group member {run_id} dry run returned no promotion verdict: "
+                    f"{dry}"
+                )
+            if dry["would_promote"] is False:
+                moved[run_id] = "it is no longer eligible to land: " + str(
+                    dry.get("error") or dry.get("reason") or dry
+                )
+        released_members: list[str] = []
+        if moved:
+            dissolved, released_members = pending_landing.dissolve_landing_group(
+                group, promoted=promoted, moved=moved
             )
-            if not dry.get("would_promote"):
-                raise runs.CrewError(f"group member {run_id} refused: {dry}")
+            if dissolved is not None:
+                return dissolved
+        if not group["members"]:
+            return {
+                "ok": False,
+                "dissolved": True,
+                "run_id": leader,
+                "members": list(released_members),
+                "released": list(released_members),
+                "error": "the landing group dissolved before its promotion ran",
+            }
+        publisher = next(iter(group["members"]))
         pending_landing.save_group(group)
         # A finished measurement is reusable only for this complete set and
         # the current product; publication records alone leave it unchanged.
@@ -5473,6 +5550,8 @@ def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
             ],
             "landing": report,
         }
+        if released_members:
+            outcome["released"] = list(released_members)
         runs._write_json(runs.run_dir(leader) / "landing-group.json", outcome)
         path.unlink()
         return outcome

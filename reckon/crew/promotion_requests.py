@@ -1158,9 +1158,13 @@ def _finish(request: Mapping[str, Any], phase: str, **result: Any) -> dict[str, 
         else:
             path.unlink(missing_ok=True)
     _record_drained(receipt)
+    # A member the group released from its journal was judged on its own, not
+    # promoted with the group: a receipt naming it would tell every reader it
+    # landed and stamp the run's pointer with a promotion it never had.
+    released = {str(member) for member in (result or {}).get("released") or ()}
     for member in (request.get("options") or {}).get("members") or ():
         member_id = str(member["pointer"]["run_id"])
-        if member_id != run_id:
+        if member_id != run_id and member_id not in released:
             member_receipt = {
                 **receipt,
                 "run_id": member_id,
