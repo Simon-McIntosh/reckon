@@ -46,6 +46,7 @@ from reckon.crew import (
     review_lifecycle,
     review_records,
     runs,
+    stranded_wait,
 )
 from reckon.crew import queue_admission as _queue_admission_module
 from reckon.crew import (
@@ -322,6 +323,9 @@ DUTY_ROW_FIELDS = (
     # only that a review is owed.
     "unanswered_count",
     "finding_ids",
+    # The plan sections a waiting request's upstream nobody has taken, so a
+    # coordinator reads which work to queue rather than only that some is owed.
+    "sections",
 )
 
 # A review whose attempt the lane's admission gate refused with ``lane-paused``
@@ -480,6 +484,13 @@ WAIT_UNRESOLVABLE_DUTY_KIND = "wait-unresolvable"
 # than a lost cause. It is reported on the pass that first sees it past the
 # threshold and not again.
 WAIT_IDLE_DUTY_KIND = "wait-idle"
+
+# A request waiting on sections that have no request and have not landed. The
+# admission pass records that set on the request when it reads it, so the row
+# is raised as soon as the condition holds rather than after the idle threshold:
+# the work does not start on its own, and the sections are named so the owner's
+# next act -- queue them, or drop the request -- needs no plan read.
+WAIT_UNBUILT_DUTY_KIND = stranded_wait.WAIT_UNBUILT_DUTY_KIND
 
 # A request the admission pass removed because an upstream it named can never
 # land -- the plan is gone, closed, or no longer carries the section. The row
@@ -5700,6 +5711,43 @@ def _obligations_view(
                     f"fix the wait or drop the request: no project holds the run "
                     f"this request waits on, so it can never be released while "
                     f"the ref stands (reckon crew discard --run {run_id})"
+                ),
+            }
+        )
+    # A request whose upstream nobody has taken and whose sections have not
+    # landed waits for work that will not start on its own. The pass records
+    # those sections on the request and the live set answers whether any has
+    # been taken since, so its owner is told exactly what to queue.
+    for pointer in live_pointers:
+        recorded = [str(ref) for ref in pointer.get("upstream_unbuilt") or ()]
+        if not recorded:
+            continue
+        if str(pointer.get("session") or "") != session:
+            continue
+        unbuilt = stranded_wait.sections_still_unbuilt(
+            recorded,
+            project=str(pointer.get("project") or project),
+            live=live_pointers,
+        )
+        if not unbuilt:
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        started = parse_utc(pointer.get("waits_at") or pointer.get("created_at"))
+        named = ", ".join(unbuilt)
+        items.append(
+            {
+                "kind": WAIT_UNBUILT_DUTY_KIND,
+                "run_id": run_id,
+                "node": str((pointer.get("node") or {}).get("id") or ""),
+                "plan": str(
+                    pointer.get("plan") or (pointer.get("node") or {}).get("plan") or ""
+                ),
+                "sections": unbuilt,
+                "age_seconds": (int((now - started).total_seconds()) if started else 0),
+                "reason": f"nobody has taken {named}",
+                "next_command": (
+                    f"queue {named}, or drop the request "
+                    f"(reckon crew discard --run {run_id})"
                 ),
             }
         )

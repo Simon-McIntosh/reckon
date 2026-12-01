@@ -994,11 +994,16 @@ def queue_pane_row(document: Mapping[str, Any]) -> str:
     fault = document.get("fault") or {}
     if isinstance(fault, Mapping) and fault:
         waits = int(fault.get("waits") or 0)
-        plans = ", ".join(str(name) for name in fault.get("upstream_plans") or ())
+        # The sections nobody is building, where the view knows them: a plan
+        # name alone leaves the reader opening the plan to find the work, and
+        # a reader told only the plans of every wait cannot tell which of them
+        # have landed.
+        sections = [str(name) for name in fault.get("unbuilt_sections") or ()]
+        named = sections or [str(name) for name in fault.get("upstream_plans") or ()]
         row += (
             f" | FAULT nothing is running and {waits} "
             f"wait{'s' if waits == 1 else ''} on work nobody is building: "
-            f"{plans or 'no upstream plan recorded'}"
+            f"{', '.join(named) or 'no upstream plan recorded'}"
         )
     return row
 

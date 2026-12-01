@@ -801,6 +801,21 @@ def _advance_waiting_requests(
                     wait_class = str(pointer.get("wait_class") or "")
                     wait_detail = str(pointer.get("wait_detail") or "")
             pointer["upstream_unqueued"] = unqueued
+            # The section waits nobody has taken, read after the filing above
+            # so a section this pass just queued is somebody's work. What is
+            # left is work the queue read refused or never saw: a request that
+            # waits on it cannot move until something takes it, and only its
+            # owner can.
+            unbuilt = _stranded_wait.unbuilt_sections(pointer, live=live, cache=cache)
+            previously_unbuilt = [
+                str(ref) for ref in pointer.get("upstream_unbuilt") or ()
+            ]
+            if unbuilt and not previously_unbuilt:
+                # The condition starts here, so its owner is told once. A pass
+                # that finds it still holding draws nothing further; a pass
+                # that clears it clears the record below.
+                _stranded_wait.announce_unbuilt_wait(pointer, unbuilt)
+            pointer["upstream_unbuilt"] = unbuilt
             if (
                 waiting
                 and wait_class == _stranded_wait.STRANDED
@@ -836,6 +851,7 @@ def _advance_waiting_requests(
                 or working != previous_live
                 or wait_class != previous_class
                 or unqueued != previous_unqueued
+                or unbuilt != previously_unbuilt
             ):
 
                 def record_issues(
@@ -845,12 +861,14 @@ def _advance_waiting_requests(
                     class_value: str = wait_class,
                     detail_value: str = wait_detail,
                     unqueued_value: list[dict[str, Any]] = unqueued,
+                    unbuilt_value: list[str] = unbuilt,
                 ) -> dict[str, Any]:
                     current["upstream_obligations"] = recorded
                     current["upstream_live"] = live_runs
                     current["wait_class"] = class_value
                     current["wait_detail"] = detail_value
                     current["upstream_unqueued"] = unqueued_value
+                    current["upstream_unbuilt"] = unbuilt_value
                     return current
 
                 runs._mutate_pointer(run_id, record_issues)
@@ -860,6 +878,7 @@ def _advance_waiting_requests(
             row["wait_class"] = wait_class
             row["wait_detail"] = wait_detail
             row["upstream_unqueued"] = unqueued
+            row["upstream_unbuilt"] = unbuilt
             if target == phase:
                 # The request holds the phase its waits justify: either they
                 # still wait, or the move could not be written and is retried
