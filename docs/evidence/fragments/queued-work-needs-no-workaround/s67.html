@@ -62,6 +62,15 @@ name no longer carries it, and the attempt's own receipt is byte-identical to
 what it was. At the base revision that case fails with the record's content
 present nowhere, which is the reproduced negative control; the two compose
 cases pass at both revisions, which is the control for that half.</p>
+<p><b>The population.</b> Every test file that imports
+<code>reckon.crew.dispatch_launch</code> — 82 at this revision, 81 at the base,
+because the file holding the three cases is new — was run at both revisions on
+<code>all_debug</code>, each arm from a <code>git archive</code> tree of its own
+revision so that both are built the same way and neither depends on the
+repository's own metadata. The arms carry the same 26 failing or erroring ids:
+none added at the head, none gone, and the head passes three more cases, which
+are this file's three. Each arm reports 23 failed, 5 skipped and 3 errors; the
+head reports 859 passed against the base's 856.</p>
 <p>The measurement, including the compose drive, the incident replay and the
 restricted copy drive that reproduces the loss, is recorded at
 <code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T150532748938-queued-work-needs-no-workaround-s67/negative-control.log</code>.</p>
