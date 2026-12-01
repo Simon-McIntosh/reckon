@@ -1,0 +1,81 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "8c8ffede0e3f5ac449a4179083eb7766960e2d8c",
+  "call_sites": [
+    "reckon/crew/dispatching/requests.py:147 dispatch queue-time check -> queue_admission._resolve_and_move",
+    "reckon/crew/admission/release.py:405 _release_waiters -> _resolve_and_move",
+    "reckon/crew/admission/release.py:827 _advance_waiting_requests -> _resolve_and_move",
+    "reckon/crew/admission/release.py:862 idle-upstream filing re-resolve -> _resolve_and_move",
+    "reckon/crew/admission/reviews.py:197 _move_pointer (the writer that calls the new exclusion)",
+    "reckon/crew/admission/reviews.py:653 _release_plan_review_holds (reads prior_phase)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T13:35:15Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/reviews.py",
+      "line": "219",
+      "severity": "non-blocking",
+      "text": "non-blocking: the `elif phase in WAITING_UPSTREAM_PHASES` branch re-stamps `waiting_since` on every transition between two waiting phases, so a request moved from awaiting-upstream to blocked-upstream (releases.py:773-830 keeps blocked requests in its candidates and resolve_waits returns queued once all refs are satisfied) loses the awaiting span accrued before it blocked; when that ref is later recovered and lands the release excludes only the blocked span, so the earlier hours of waiting count as ageing again and the request re-ranks above prioritised work \u2014 the very defect the section removes. Carry the earlier span into queued_at before re-stamping, or leave waiting_since untouched on a waiting-to-waiting move."
+    },
+    {
+      "file": "tests/test_upstream_wait_is_not_ageing.py",
+      "line": "285",
+      "severity": "non-blocking",
+      "text": "non-blocking: the plan's done_when names a request that has waited 31 minutes only for a free lane slot and is ordered as ageing, but the delivered file constructs no such arm \u2014 test_a_released_request_launchable_for_31_minutes_is_ageing at :285 backdates an already-released request instead \u2014 so the property that lane-slot waiting still counts is asserted only indirectly, by a request whose wait span the code has already discharged."
+    },
+    {
+      "file": "reckon/crew/admission/reviews.py",
+      "line": "709",
+      "severity": "non-blocking",
+      "text": "non-blocking: the plan-review release repeats the queued_at += span arithmetic inline rather than calling queue_order.exclude_waiting_from_age, so the rule that a span of non-launchable time is added to queued_at now lives in two places and a later change to how waiting_since is read or a span is clamped must be made twice."
+    }
+  ],
+  "head_log_revision": "a8612082dd5840212dad1b914247d7377c3409a2",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified six production call sites reaching the change through reckon/crew/admission/releases.py:280 _resolve_and_move and reviews.py:197 _move_pointer.",
+    "diff": "read the single commit a8612082dd against base 8c8ffede0e: queue_order.py adds exclude_waiting_from_age (27 lines), admission/reviews.py stamps waiting_since on entry to a waiting phase, shifts queued_at on release and gates the plan-review shift on prior_phase == queued (29 added / 3 removed), and the new 326-line test file.",
+    "done_when": "the done_when names tests/test_upstream_wait_is_not_ageing.py and matched base/head arms of the files importing the changed modules; the run records head 4 passed EXIT=0, base 2 failed / 2 passed EXIT=1, and both module arms 208 passed / 2 failed with identical ids, and my re-run of the named file at head a8612082 gave 4 passed EXIT=0, but the plan's free-lane-slot arm is not constructed.",
+    "goal": "the node's goal is that time a request spends waiting on its own account stops counting toward ageing; reckon/crew/queue_order.py:315 exclude_waiting_from_age shifts queued_at past the waiting span on release and reckon/crew/admission/reviews.py:216-218 applies it on every release into queued, which then orders a released request behind a prioritised request queued after it.",
+    "manifest": "read; status complete, commit a8612082dd, changed_paths the three landed files, tests line the literal pytest command, test_logs the four gate logs, negative_control_log logs/base-new-test.txt, and outside_scope naming the two pre-existing surface failures.",
+    "write_paths": "the declared pair was docs/evidence/fragments/a-queue-holds-the-whole-plan/a-queue-holds-the-whole-plan-s54.html and its figures directory; the delivered diff is three source/test files outside that pair, which is the expected source scope for this section rather than an unreconciled excursion outside the goal."
+  },
+  "justifications": {
+    "durability": "the base arm logs/base-new-test.txt carries the declared negative control, where the two wait cases fail with order ['r-n2','r-n3'] and the two control cases pass, so those assertions redden if the exclusion is removed; no case covers the blocked-upstream transition that reviews.py:219-220 mishandles and no case constructs the free-lane-slot arm the plan names.",
+    "evidence": "the run's logs record head 4 passed EXIT=0 (logs/head-new-test.txt) and base 2 failed / 2 passed EXIT=1 (logs/base-new-test.txt), with both module arms 208 passed / 2 failed carrying the same two ids (logs/base-module-tests.txt, logs/head-module-tests.txt), and I re-ran tests/test_upstream_wait_is_not_ageing.py at head a8612082 to 4 passed EXIT=0; the plan's done_when additionally names a request that waited 31 minutes only for a free lane slot, which no delivered case constructs.",
+    "fit": "the added docstrings at reckon/crew/queue_order.py:316-334 and reckon/crew/admission/reviews.py:203-211 describe the mechanism with no plan, sprint or ticket identifier and no attribution, and the added names (exclude_waiting_from_age, waiting_since) describe what they carry.",
+    "goal_fidelity": "reckon/crew/queue_order.py:315-340 adds exclude_waiting_from_age and reckon/crew/admission/reviews.py:216-218 calls it on every release from a waiting phase into queued, so a request released after a long upstream or readiness wait no longer ranks as ageing; the guarantee is incomplete for a request that passes through blocked-upstream, where the earlier wait span is lost at reviews.py:219-220.",
+    "reuse": "the change extends reckon/crew/queue_order.py, the owner of the ageing rule, and reaches every release through the one writer reckon/crew/admission/releases.py:280 _resolve_and_move -> reviews.py:197 _move_pointer; but reviews.py:709 repeats the shift arithmetic inline instead of calling the new helper, leaving the span-exclusion rule in two places.",
+    "scope_discipline": "git diff --stat 8c8ffede0e..a8612082dd lists only reckon/crew/queue_order.py, reckon/crew/admission/reviews.py and tests/test_upstream_wait_is_not_ageing.py, all against base 8c8ffede0e; the declared fence was the section's evidence-fragment and figures pair, so the source edits lie outside the declared paths while remaining the exact scope the section's deliverable requires."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that time a request spends waiting on its own account stops counting toward ageing; reckon/crew/queue_order.py:315 adds exclude_waiting_from_age, shifting queued_at past the waiting span on release, and reckon/crew/admission/reviews.py:216-218 applies it on every release into queued.\nVERDICT done_when: the done_when names tests/test_upstream_wait_is_not_ageing.py plus matched base/head arms of the files importing the changed modules; the run's logs record head 4 passed EXIT=0, base 2 failed / 2 passed EXIT=1, and both module arms 208 passed / 2 failed with identical ids, and my own re-run of the named file at head a8612082 gave 4 passed EXIT=0; but the plan's done_when also names a request that waited 31 minutes only for a free lane slot, which no delivered case constructs.\nVERDICT write_paths: the declared fence is the section's evidence-fragment and figures pair; the delivered diff of reckon/crew/queue_order.py, reckon/crew/admission/reviews.py and the new test lies outside that pair while remaining exactly the source scope the section's deliverable requires, and no unrelated file is touched.\nVERDICT manifest: read; status complete, commit a8612082dd, changed_paths the three landed files, tests line the literal pytest command, test_logs the four gate logs, negative_control_log logs/base-new-test.txt, and outside_scope naming the two pre-existing surface failures.\nVERDICT diff: read the single commit a8612082dd against base 8c8ffede0e \u2014 queue_order.py adds exclude_waiting_from_age (27 lines), admission/reviews.py stamps waiting_since on entry to a waiting phase, shifts queued_at on release, and gates the plan-review shift on prior_phase == queued (29 added / 3 removed), plus a 326-line four-case test.\nCALL_SITES: reckon/crew/dispatching/requests.py:147 dispatch queue-time check -> _resolve_and_move, reckon/crew/admission/reviews.py:197 _move_pointer (the writer that calls the new exclusion), reckon/crew/admission/release.py:405 _release_waiters, reckon/crew/admission/release.py:827 _advance_waiting_requests, reckon/crew/admission/release.py:862 idle-upstream filing re-resolve, reckon/crew/admission/reviews.py:653 _release_plan_review_holds (reads prior_phase)\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: reckon/crew/queue_order.py:315-340 adds exclude_waiting_from_age and reviews.py:216-218 calls it on every release from a waiting phase into queued; the guarantee is incomplete for a request that passes through blocked-upstream, where the earlier wait span is lost at reviews.py:219-220.\nSCORE evidence: 15\nJUSTIFICATION evidence: logs/head-new-test.txt records 4 passed EXIT=0, logs/base-new-test.txt records 2 failed / 2 passed EXIT=1, and both module arms carry the same 208 passed / 2 failed (logs/base-module-tests.txt, logs/head-module-tests.txt); my re-run of the named file at head gave 4 passed EXIT=0; the plan's free-lane-slot arm is not constructed.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: git diff --stat 8c8ffede0e..a8612082dd lists only queue_order.py, admission/reviews.py and the new test, but those source edits lie outside the declared evidence-fragment and figures fence.\nSCORE durability: 15\nJUSTIFICATION durability: the base arm logs/base-new-test.txt fails the two wait cases with order ['r-n2','r-n3'] while the two controls pass, so the assertions redden if the exclusion is removed; no case covers the blocked-upstream transition at reviews.py:219-220 and no case constructs the free-lane-slot arm.\nSCORE fit: 17\nJUSTIFICATION fit: the docstrings at queue_order.py:316-334 and reviews.py:203-211 state the mechanism with no plan or ticket identifier, and exclude_waiting_from_age and waiting_since describe what they do.\nSCORE reuse: 16\nJUSTIFICATION reuse: the change extends queue_order.py, the owner of the ageing rule, and reaches every release through _resolve_and_move -> _move_pointer, but reviews.py:709 repeats the shift arithmetic inline instead of calling the new helper.\nFINDING reckon/crew/admission/reviews.py:219 non-blocking: the `elif phase in WAITING_UPSTREAM_PHASES` branch re-stamps waiting_since on a move between two waiting phases, so a request that goes awaiting-upstream -> blocked-upstream -> queued loses the awaiting span accrued before it blocked and that time counts as ageing again, re-ranking it above prioritised work.\nFINDING tests/test_upstream_wait_is_not_ageing.py:285 non-blocking: the plan's done_when names a request that waited 31 minutes only for a free lane slot and is ordered as ageing, but no delivered case constructs it; :285 backdates an already-released request instead, so lane-slot waiting is not directly asserted to keep counting.\nFINDING reckon/crew/admission/reviews.py:709 non-blocking: the plan-review release repeats the queued_at += span arithmetic inline rather than calling queue_order.exclude_waiting_from_age, so the span-exclusion rule lives in two places and can drift.",
+  "review_run_id": "r-20261201T133458549437-review-of-a-queue-holds-the-whole-plan-s54-a8612082dd58",
+  "reviewed_base_sha": "8c8ffede0e3f5ac449a4179083eb7766960e2d8c",
+  "reviewed_head_sha": "a8612082dd5840212dad1b914247d7377c3409a2",
+  "reviewed_run_id": "r-20261201T115037758689-a-queue-holds-the-whole-plan-s54",
+  "reviewer": {
+    "backend": "clive",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261201T133458549437-review-of-a-queue-holds-the-whole-plan-s54-a8612082dd58"
+  },
+  "reviewer_run_id": "r-20261201T133458549437-review-of-a-queue-holds-the-whole-plan-s54-a8612082dd58",
+  "rubric": "dimension-scores",
+  "scores": {
+    "durability": 15,
+    "evidence": 15,
+    "fit": 17,
+    "goal_fidelity": 17,
+    "reuse": 16,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T13:48:48.654965+00:00",
+  "total": 96
+}
