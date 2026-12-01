@@ -1,0 +1,79 @@
+<section id="queued-work-needs-no-workaround-s74">
+  <h2>§74 — a plan review that does not launch says why and leaves nothing pending</h2>
+
+  <p id="queued-work-needs-no-workaround-s74-asked"><strong>What the section
+  asked for.</strong> A plan-review compose that does not launch must leave no
+  run directory and no record a reader takes for a review still coming, and its
+  answer must name the cause that stopped it. What <code>crew review</code>
+  prints has to agree with what it stores about whether a run was created.</p>
+
+  <p id="queued-work-needs-no-workaround-s74-defect"><strong>The defect.</strong>
+  The standing-review gate already skipped a review that had delivered or whose
+  worker had finished, so the next compose reached the dispatch path with its
+  node still held by that earlier review's live pointer. The dispatch path then
+  answered from the pointer's own payload: <code>dispatched: false</code> with
+  <code>error: lane-paused</code>, a cause that has nothing to do with a paused
+  lane. Measured at the base revision: the refusal detail reads
+  <code>run r-earlier is already in-harness for this node, so the brief
+  '&hellip;/plan-review/fixture/&hellip;-plan-review-of-fixture/brief.md' was
+  not used</code> &mdash; the answer names a lane rather than the earlier
+  review, and the directory holding that brief was already composed and stayed
+  on disk, with no report in it.</p>
+
+  <p id="queued-work-needs-no-workaround-s74-landed"><strong>What landed.</strong>
+  <code>reckon/crew/recovery_review_dispatch.py</code> gains
+  <code>_plan_review_pointer_state()</code>, which names a held plan-review
+  pointer <code>delivered</code>, <code>finished</code>,
+  <code>superseded</code> or <code>working</code> from the same three reads the
+  standing-review gate uses, and <code>_settled_plan_review()</code>, which
+  returns the first pointer for the plan (and the named rubric, when one is
+  named) whose state is anything but working and whose phase is not terminal.
+  <code>_settled_plan_review_reason()</code> composes the refusal from that
+  state: a promotion requested or waiting names the earlier run and says its
+  promotion ends it, a delivered or finished run says the pointer still holds
+  the node, and a run reading a plan version the plan has written past says so.
+  The guard runs inside the dispatch lock in
+  <code>_dispatch_text_review_for_run</code>, after the standing check and
+  before the fields are composed, and returns
+  <code>{"run_id", "dispatched": False, "refused": True,
+  "standing_review_run_id", "reason"}</code>. The command's existing rule that
+  an answer may not name a run it did not write then turns that into
+  <code>{"ok": false, "refused": true, "reason", "detail"}</code> whose detail
+  ends &ldquo;the compose wrote no run, so the review was not created&rdquo;,
+  so the printed text and the stored record agree that nothing was created.</p>
+
+  <p id="queued-work-needs-no-workaround-s74-boundaries"><strong>What the guard
+  deliberately leaves alone.</strong> A pointer still working, or one past a
+  terminal phase, is not returned, so the ordinary gates still decide, and the
+  standing-review gate above still lets a delivered unpromoted review's next
+  compose through unchanged. The rubric filter keeps a design review and a
+  content review of the same plan able to run together. The dry-run preview
+  branch does not take the guard, so a preview still reports what would be
+  composed.</p>
+
+  <p id="queued-work-needs-no-workaround-s74-evidence"><strong>Evidence.</strong>
+  <code>tests/test_a_plan_review_that_does_not_launch_says_why.py</code>
+  composes a plan review against each held state. For an earlier review
+  requested for promotion the answer is refused, its detail names the promotion
+  and says the review was not created, and no new run directory exists. For a
+  finished review still holding its pointer the detail names the finished
+  pointer, and again no directory exists. A third case asserts no run directory
+  left behind contains a <code>brief.md</code>, which is the pending-looking
+  record the section names.</p>
+
+  <p id="queued-work-needs-no-workaround-s74-control"><strong>The negative
+  control.</strong> The declared negative control is that at the base revision
+  the first compose leaves a run directory with a brief and no report. Running
+  the new file in a tree built from the base revision
+  (07a9b9b22c3398dfd3a9f530e52e07188c0cc303) fails all three cases, exit 1; the
+  base refusal above names the composed brief inside that directory. In the
+  worktree the same three cases pass. The declared suite &mdash; the new file
+  and the two repository-wide inventory cases &mdash; is green in both arms:
+  the base arm has no failure and the head arm has no failure, so the change
+  adds none.</p>
+
+  <p id="queued-work-needs-no-workaround-s74-gate"><strong>Gate.</strong> The
+  scoped gate ran on <code>all_debug</code> at the committed head and exited 0
+  with no failure; the suite's base and after arms each exited 0 with no
+  failure. The head revision measured is b827936fa3f797002057ed0c4b41d82045b30890.</p>
+</section>
