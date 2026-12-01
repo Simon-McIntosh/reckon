@@ -312,6 +312,45 @@ def readable_queued_at(record: Mapping[str, Any], *, now: datetime) -> str:
     return now.astimezone(UTC).isoformat()
 
 
+def exclude_waiting_from_age(
+    record: dict[str, Any],
+    *,
+    released_at: datetime,
+    since: datetime | None = None,
+) -> None:
+    """Move a released request's arrival stamp past the span it spent waiting.
+
+    Ageing reads ``queued_at`` and is meant to count only the time a request
+    could have launched. A request held ``awaiting-upstream`` — on a section, or
+    on a readiness gate or decision of its own plan — is not launchable, so on
+    release the stamp would read as that whole span of starvation and the
+    request would be ordered above every priority override the moment it became
+    runnable. The wait's start is ``waiting_since``, stamped when a request
+    enters the waiting phase and left alone by the wait re-derivation, with
+    ``waits_at`` as the fallback for a pointer written before that field
+    existed; the span it held is added to ``queued_at``, so the span the order
+    ranks by is time the request could actually launch.
+
+    ``since`` names the span's start when the caller records it elsewhere — a
+    plan-review hold records its start on the hold rather than on the pointer —
+    so every release path excludes a span the same way instead of repeating the
+    arithmetic.
+
+    A record missing either stamp is left as it stands: without a start there is
+    no span to exclude, and the arrival it already carries is the best reading.
+    """
+    waited_since = since or parse_utc(
+        record.get("waiting_since") or record.get("waits_at")
+    )
+    queued_at = parse_utc(record.get("queued_at"))
+    if waited_since is None or queued_at is None:
+        return
+    held = released_at - waited_since
+    if held.total_seconds() <= 0:
+        return
+    record["queued_at"] = (queued_at + held).isoformat()
+
+
 def _starved(queued_at: datetime | None, now: datetime) -> bool:
     return (
         queued_at is not None
