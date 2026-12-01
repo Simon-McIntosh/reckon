@@ -140,6 +140,15 @@ LANDING_GROUP: ContextVar[dict[str, Any] | None] = ContextVar(
 )
 
 
+#: The opening of the refusal a dissolved landing group returns. A landing pass
+#: records it on the run it was landing, but it judges the group, not the run:
+#: every unpromoted member was released to be judged again on its own, so the
+#: record must never hold that run as a standing refusal.
+DISSOLVED_GROUP_GUARD = (
+    "the landing group was dissolved rather than refused at a member that moved"
+)
+
+
 def group_path(run_id: str) -> Path:
     return pending_dir() / "groups" / f"{run_id}.json"
 
@@ -229,10 +238,7 @@ def dissolve_landing_group(
             "run_id": group["run_id"],
             "members": released,
             "released": released,
-            "error": (
-                "the landing group was dissolved rather than refused at a member "
-                f"that moved; released to be judged on its own: {reason}"
-            ),
+            "error": f"{DISSOLVED_GROUP_GUARD}; released to be judged on its own: {reason}",
             "moved": dict(moved),
         },
         released,
