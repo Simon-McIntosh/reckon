@@ -30,6 +30,12 @@ CITED = "cited"
 WORKING = "working"
 CLASSES = (PERSISTED, CITED, WORKING)
 
+# A moved item whose target no longer exists has nothing left to keep or
+# expire. It is reported in that state whatever else would have kept it, so a
+# store whose movers have since been cleared reads as such rather than as a
+# page of still-retained material.
+ALREADY_GONE = "already-gone"
+
 # Statuses a plan never leaves. An item attributed to one of these has reached
 # its plan's close, so nothing but a persist or a citation keeps it.
 TERMINAL_STATUSES = frozenset(
@@ -93,6 +99,17 @@ def _names_path(item_forms: tuple[Path, ...], candidate: Path) -> bool:
             if other == item or other.is_relative_to(item):
                 return True
     return False
+
+
+def target_missing(item: Path) -> bool:
+    """True when ``item`` is a link whose target no longer exists.
+
+    A moved item is a symlink left in the reports store after its folder was
+    copied to a staging root. When that copy is gone the link has no content to
+    judge, cite or persist, so its state is settled before any retention rule:
+    it is already gone, not kept.
+    """
+    return item.is_symlink() and not item.exists()
 
 
 def attribution(context: Context, item: Path) -> str | None:
