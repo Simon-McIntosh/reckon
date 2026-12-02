@@ -47,7 +47,7 @@ from reckon._plan_html import _parse_meta_head
 from reckon._store import _docs_dir_for_project
 from reckon._timestamps import parse_utc
 from reckon.crew import directory, runs
-from reckon.crew.dispatch_sessions import _reviewed_run_id
+from reckon.crew.dispatch_sessions import _reviewed_run_index
 from reckon.crew.node import parse_duration
 from reckon.crew.recovery_vocabulary import (
     PLAN_REVIEW_NODE_PREFIX,
@@ -102,7 +102,10 @@ def _node_id(row: Mapping[str, Any]) -> str:
 
 
 def _plan_of_run(
-    row: Mapping[str, Any], *, rows: Mapping[str, Mapping[str, Any]]
+    row: Mapping[str, Any],
+    *,
+    rows: Mapping[str, Mapping[str, Any]],
+    review_index: Mapping[str, str],
 ) -> tuple[str, str]:
     """The plan a run belongs to, and the field that named it.
 
@@ -116,14 +119,17 @@ def _plan_of_run(
             if plan:
                 return plan, field
             continue
-        plan = _plan_from_node(row, rows=rows)
+        plan = _plan_from_node(row, rows=rows, review_index=review_index)
         if plan:
             return plan, field
     return "", ""
 
 
 def _reviewed_run(
-    row: Mapping[str, Any], *, rows: Mapping[str, Mapping[str, Any]]
+    row: Mapping[str, Any],
+    *,
+    rows: Mapping[str, Mapping[str, Any]],
+    review_index: Mapping[str, str],
 ) -> Mapping[str, Any] | None:
     """The run a review row reviews, or ``None`` when its node id names none.
 
@@ -137,11 +143,14 @@ def _reviewed_run(
     source = round_node_source(_node_id(row), REVIEW_NODE_PREFIX)
     if not source:
         return None
-    return rows.get(_reviewed_run_id(source, list(rows.values())))
+    return rows.get(review_index.get(source, source))
 
 
 def _plan_from_node(
-    row: Mapping[str, Any], *, rows: Mapping[str, Mapping[str, Any]]
+    row: Mapping[str, Any],
+    *,
+    rows: Mapping[str, Mapping[str, Any]],
+    review_index: Mapping[str, str],
 ) -> str:
     """The plan a run's node id names, or ``""`` for one that names no plan.
 
@@ -154,8 +163,10 @@ def _plan_from_node(
     if node_id.startswith(PLAN_REVIEW_NODE_PREFIX):
         return round_node_source(node_id, PLAN_REVIEW_NODE_PREFIX)
     if node_id.startswith(REVIEW_NODE_PREFIX):
-        subject = _reviewed_run(row, rows=rows)
-        return _plan_of_run(subject, rows=rows)[0] if subject else ""
+        subject = _reviewed_run(row, rows=rows, review_index=review_index)
+        if subject is None:
+            return ""
+        return _plan_of_run(subject, rows=rows, review_index=review_index)[0]
     return ""
 
 
@@ -288,6 +299,10 @@ def resolve_plan_coordinators(
         modified_since=(horizon - DOCUMENT_AGE_MARGIN).timestamp(),
     )
     live_sessions = _live_sessions(project, live_pointers)
+    # The review-subject rule is applied once over the whole set rather than
+    # once per row: a listing holds many reviews, and resolving each one by
+    # scanning the rows makes one read quadratic in the rows.
+    review_index = _reviewed_run_index(rows.values())
 
     winners: dict[str, tuple[datetime, str, Mapping[str, Any], str]] = {}
     for run_id, row in rows.items():
@@ -296,11 +311,14 @@ def resolve_plan_coordinators(
             # A run nobody's session dispatched names no coordinator; it is not a
             # weaker match for the plan, it is no match at all.
             continue
-        plan, matched_by = _plan_of_run(row, rows=rows)
-        if not plan:
-            continue
         instant = _dispatch_instant(row)
         if instant is None or instant < horizon or instant > moment:
+            # The window is checked before the plan is resolved: a row it
+            # discards cannot change any plan's answer, and resolving a review's
+            # subject reads the whole row set.
+            continue
+        plan, matched_by = _plan_of_run(row, rows=rows, review_index=review_index)
+        if not plan:
             continue
         held = winners.get(plan)
         if held is not None and not _supersedes((instant, run_id), (held[0], held[1])):
