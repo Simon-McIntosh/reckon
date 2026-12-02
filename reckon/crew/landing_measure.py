@@ -1751,6 +1751,202 @@ def arm_bound(
     return max(float(floor), float(multiple) * float(file_count) * seconds_per_file)
 
 
+#: The directory a src-layout project keeps its importable package under,
+#: relative to the checkout root.
+PACKAGE_SOURCE_DIRS = ("src",)
+
+#: Resolves each named top-level package to the file it would be imported
+#: from, without executing the package. A gate that names the main checkout's
+#: file rather than the tree's is measuring another revision's code.
+_PACKAGE_ORIGINS = """
+import importlib.util, json, sys
+names = json.loads(sys.argv[1])
+origins = {}
+for name in names:
+    try:
+        spec = importlib.util.find_spec(name)
+    except Exception as error:
+        origins[name] = "error: %s: %s" % (type(error).__name__, error)
+    else:
+        origins[name] = "" if spec is None else (spec.origin or "")
+print(json.dumps(origins))
+"""
+
+
+def tree_package_root(tree: Path | str) -> Path:
+    """The directory a tree's own package is imported from."""
+    root = Path(tree)
+    for name in PACKAGE_SOURCE_DIRS:
+        candidate = root / name
+        if candidate.is_dir():
+            return candidate
+    return root
+
+
+def tree_import_path(tree: Path | str, inherited: str = "") -> str:
+    """``tree``'s package root first on the import path, then what was inherited.
+
+    A shared environment holding an editable install of a project's main
+    checkout puts that checkout on the import path through site-packages. An
+    arm running in another tree then imports the main checkout's package, and
+    the gate measures a revision the delivery did not produce: a test of a
+    module the node added cannot even be collected, and a passing gate can pass
+    on the main branch's code. Preceding the shared entries with the tree's own
+    package root resolves the package from the tree under measurement.
+    """
+    root = Path(tree)
+    package_root = tree_package_root(root)
+    parts = [str(package_root)]
+    if package_root != root:
+        parts.append(str(root))
+    for entry in (inherited or "").split(os.pathsep):
+        if entry and entry not in parts:
+            parts.append(entry)
+    return os.pathsep.join(parts)
+
+
+def arm_import_environment(
+    tree: Path | str, declared: Mapping[str, str] | None
+) -> dict[str, str]:
+    """The environment an arm runs under, with its own tree first on the path."""
+    environment = {**os.environ, **(declared or {})}
+    environment["PYTHONPATH"] = tree_import_path(
+        tree, environment.get("PYTHONPATH", "")
+    )
+    return environment
+
+
+def main_checkout_packages(repo: Path | str) -> tuple[str, ...]:
+    """The top-level packages the project's main checkout provides."""
+    root = Path(repo)
+    roots = [root / name for name in PACKAGE_SOURCE_DIRS if (root / name).is_dir()]
+    if not roots:
+        roots = [root]
+    names: set[str] = set()
+    for import_root in roots:
+        try:
+            children = list(import_root.iterdir())
+        except OSError:
+            continue
+        for child in children:
+            if not child.is_dir() or not child.name.isidentifier():
+                continue
+            if child.name.startswith("_") or not (child / "__init__.py").is_file():
+                continue
+            names.add(child.name)
+    return tuple(sorted(names))
+
+
+#: A program name that starts a Python interpreter.
+_INTERPRETER_NAME = re.compile(r"(?:pythonw?|pypy)(?:\d+(?:\.\d+)*)?[dt]?")
+
+
+def arm_import_interpreter(
+    argv: Sequence[str],
+    tree: Path | str,
+    declared: Mapping[str, str] | None = None,
+) -> str:
+    """The interpreter an arm's own command starts, when it names one.
+
+    The package a landing arm imports is resolved against the interpreter it
+    runs, and the shared environment's editable install lives in that
+    interpreter's site-packages. The command's own tokens are read first, then
+    the environment the arm is given, then the tree's link to the shared
+    environment, so the reading is the arm's rather than the lander's.
+    """
+    for token in list(argv)[:4]:
+        name = Path(token).name
+        if name in {"env", "timeout", "uv", "run"}:
+            continue
+        if _INTERPRETER_NAME.fullmatch(name):
+            candidate = Path(token)
+            if "/" not in token:
+                return token
+            return str(candidate if candidate.is_absolute() else Path(tree) / token)
+        break
+    settings = declared or {}
+    candidates = []
+    project_environment = settings.get("UV_PROJECT_ENVIRONMENT") or settings.get(
+        "VIRTUAL_ENV"
+    )
+    if project_environment:
+        candidates.append(Path(project_environment) / "bin" / "python")
+    candidates.append(Path(tree) / ".venv" / "bin" / "python")
+    for candidate in candidates:
+        if candidate.exists():
+            return str(candidate)
+    return sys.executable
+
+
+def foreign_import_refusal(
+    tree: Path | str,
+    repo: Path | str | None,
+    declared: Mapping[str, str] | None = None,
+    argv: Sequence[str] = (),
+) -> str:
+    """The refusal stated when a gate would import another checkout's package.
+
+    Returns ``""`` when every package the main checkout provides resolves
+    ``inside`` the tree, and a reason naming both paths when one resolves to
+    the main checkout instead. The reading is taken with the same import path
+    the arm runs under, by resolving each name without executing it, so a gate
+    is refused before its tests run rather than passing on the main branch's
+    code. An interpreter that cannot be started, or a name that cannot be
+    resolved at all, states nothing about the tree: the arm runs and reports.
+    """
+    if repo is None:
+        return ""
+    root = Path(tree)
+    repository = Path(repo)
+    try:
+        if root.resolve() == repository.resolve():
+            return ""
+    except OSError:
+        return ""
+    if not root.is_dir():
+        return ""
+    names = main_checkout_packages(repository)
+    if not names:
+        return ""
+    environment = arm_import_environment(root, declared)
+    interpreter = arm_import_interpreter(argv, root, environment)
+    try:
+        finished = subprocess.run(
+            [interpreter, "-c", _PACKAGE_ORIGINS, json.dumps(list(names))],
+            cwd=str(root),
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=60.0,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if finished.returncode:
+        return ""
+    try:
+        origins = json.loads(finished.stdout or "{}")
+    except ValueError:
+        return ""
+    package_root = tree_package_root(root)
+    for name in names:
+        origin = str(origins.get(name) or "")
+        if not origin or origin.startswith("error:"):
+            continue
+        path = Path(origin)
+        try:
+            inside = path.resolve().is_relative_to(root.resolve())
+        except OSError:
+            inside = False
+        if not inside:
+            return (
+                f"the gate would import the package {name!r} from {path}, "
+                "which is outside the tree being landed; the tree's package "
+                f"root is {package_root}"
+            )
+    return ""
+
+
 def _arm(
     command: Sequence[str],
     tree: Path,
@@ -1775,13 +1971,19 @@ def _arm(
     """
     argv = list(command)
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    # A command that declares no environment is run exactly as before: the
-    # caller's own environment is inherited, unread and unrewritten.
-    extra = {"env": {**os.environ, **environment}} if environment else {}
-    if getattr(run, "partitioned", False):
-        extra["arm_log_path"] = str(log_path)
-        extra["arm_environment"] = environment or {}
     partitioned = getattr(run, "partitioned", False)
+    if partitioned:
+        # A partitioned arm builds its own tree on the node that runs it, so
+        # its import path is set from the tree it builds there.
+        extra = {
+            "arm_log_path": str(log_path),
+            "arm_environment": environment or {},
+        }
+    else:
+        # The arm runs at this tree, so this tree's package must be the one it
+        # imports: the shared environment may carry an editable install of the
+        # main checkout; that path is inherited beneath the tree's own root.
+        extra = {"env": arm_import_environment(tree, environment)}
     handle = (
         contextlib.nullcontext(None)
         if partitioned
@@ -2305,10 +2507,18 @@ def _partition_runner(
         quote = shlex.quote
         git = shlex.join(["git", "--git-dir", str(git_dir)])
         carry = "\n".join(_carry_line(git, relative, head_sha) for relative in carried)
-        assignments = options.pop("arm_environment")
+        assignments = dict(options.pop("arm_environment") or {})
+        # The arm's own tree must be first on the import path, so a declared
+        # PYTHONPATH is carried into the export below rather than left as an
+        # assignment that would replace it.
+        declared_import_path = assignments.pop("PYTHONPATH", "")
         invocation = shlex.join(
             ["env", *[f"{k}={v}" for k, v in assignments.items()], *command]
         )
+        import_path = 'export PYTHONPATH="$scratch/tree/src:$scratch/tree"'
+        if declared_import_path:
+            import_path += f":{shlex.quote(declared_import_path)}"
+        import_path += "${PYTHONPATH:+:$PYTHONPATH}"
         archive = _archive_step(git, revision, excluded)
         # The limit is the one this arm's own bound selects, so a tree older
         # than it cannot belong to a live job on the node.
@@ -2346,6 +2556,7 @@ git -C "$scratch/tree" read-tree {quote(revision)}
 {carry}
 {_environment_step(revision, quote)}
 cd "$scratch/tree"
+{import_path}
 printf '# command: %s\n' {quote(invocation)}
 set +e
 {invocation}
@@ -2800,6 +3011,24 @@ def _measure_run(
     stack.callback(measured_environment.release)
     variables = {**environment, **measured_environment.overrides()}
 
+    # The head arm must import the tree it runs in. A shared environment
+    # holding an editable install of the main checkout would otherwise serve
+    # that checkout's package, so the gate would measure another revision's
+    # code — passing on the main branch while the delivery fails, or the
+    # reverse. An in-place arm runs at this tree; a partitioned arm builds its
+    # own tree from its own revision, and sets its import path there.
+    if not partition:
+        foreign = foreign_import_refusal(tree, repo, variables, head_argv)
+        if foreign:
+            return Measurement(
+                command=command,
+                suite={},
+                population={},
+                unreadable=foreign,
+                head=head_sha,
+                project=project,
+            )
+
     # Take and read each arm in turn. The first arm that is unreadable for a
     # reason other than a node's storage ends the attempt: the delivery can no
     # longer be read from it, so no later arm is submitted.
@@ -3100,6 +3329,7 @@ def armed_observations(
     declared_duration: float | None = None,
     done_when: str = "",
     exclude_nodes: Iterable[str] = (),
+    repo: Path | str | None = None,
 ) -> dict[str, Any]:
     """Run the armed command at both revisions and return each as an observation.
 
@@ -3170,6 +3400,12 @@ def armed_observations(
             exclude_nodes=exclude_nodes,
         )
         runner.partitioned = True
+    if not partition:
+        # The after arm runs in this tree, so the tree's package must be the
+        # one it imports rather than the main checkout's editable install.
+        foreign = foreign_import_refusal(tree, repo, environment, argv)
+        if foreign:
+            return {"unreadable": foreign}
     scoped = _SCOPED_PLACEHOLDER in (command or "")
     base_tests, head_tests, left_out = arm_test_files(
         node_tests,

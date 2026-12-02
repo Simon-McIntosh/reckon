@@ -1654,6 +1654,7 @@ def _measure_missing_arms(
                 long_partition=long_partition,
                 declared_duration=declared_gate_seconds(record),
                 done_when=_done_when_text(record),
+                repo=repo,
             )
     except (OSError, ValueError, landing_measure.BaseCheckoutError):
         return None
