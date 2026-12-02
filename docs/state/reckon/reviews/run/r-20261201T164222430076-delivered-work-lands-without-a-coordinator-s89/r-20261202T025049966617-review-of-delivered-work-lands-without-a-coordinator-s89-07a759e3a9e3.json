@@ -1,0 +1,70 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1518",
+    "reckon/crew/landing_measure.py:2956 prepare_measured_tree",
+    "reckon/crew/landing_measure.py:3997 _link_environment",
+    "reckon/crew/landing_measure.py:_partition_runner"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-02T02:53:00Z",
+  "findings": [
+    {
+      "file": "tests/test_a_landing_arm_resolves_relative_path_sources.py",
+      "line": "243",
+      "severity": "non-blocking",
+      "text": "non-blocking: test_the_links_are_released_with_the_environment asserts only that the link is not a symlink, so it passes even if linking is removed entirely; it has no positive control that the link existed before release, and the creation it depends on is covered only by the other two cases."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "1384",
+      "severity": "non-blocking",
+      "text": "non-blocking: the partitioned-arm path, _revision_relative_path_sources and _source_link_step at :1399, is untested by the added file, so a regression in the generated shell step would not be caught by the gate."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "1669",
+      "severity": "non-blocking",
+      "text": "non-blocking: prepare_measured_tree creates the source links before calling sync_environment, so a sync that raises leaves the created links unreleased because the _ArmEnvironment that records them is never constructed."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read all four commits from 4e2df4280c to 07a759e3a9 commit by commit; the source commit adds the tree and revision source readers, the resolver and the partitioned-arm script step, the test file adds three cases, and the evidence fragment records the defect, both directions and each arm's own summary line.",
+    "done_when": "the done_when names tests/test_a_landing_arm_resolves_relative_path_sources.py; the run's gate-head.log records 3 passed with EXIT=0 and the base-arm negative control records 3 failed, EXIT=1, first case in setup with \"Distribution not found\".",
+    "goal": "the node's goal is that a syncing landing arm resolves each relative path source its revision declares to the project its main checkout resolves it to, and refuses naming the source and its expected path when that project is absent; reckon/crew/landing_measure.py:1474 resolve_relative_path_sources and :1399 _source_link_step carry both directions at the in-place and the partitioned sync sites.",
+    "manifest": "read; it states the gate at 997253f5 passed 3/3, the matched population arms failed 13 passed 755 at base and failed 13 passed 758 at head with the same ids, and it names gate-head.log, population-base.log, population-head.log and negative-control-base.log.",
+    "write_paths": "the run declared only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s89.html and docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s89, yet the diff also changes reckon/crew/landing_measure.py and adds tests/test_a_landing_arm_resolves_relative_path_sources.py, both required by the section's deliverable but outside the declared scope."
+  },
+  "justifications": {
+    "durability": "tests/test_a_landing_arm_resolves_relative_path_sources.py:237 only asserts the link is absent after release, and no case drives _source_link_step or _revision_relative_path_sources.",
+    "evidence": "gate-head.log records \"3 passed\" EXIT=0 and population-base.log versus population-head.log carry the same 13 failing ids with 755 versus 758 passed.",
+    "fit": "the additions at reckon/crew/landing_measure.py:1272 follow the module's existing pyproject readers and reuse _pyproject_toml, _git and BaseCheckoutError.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:1474 and :1399 resolve the revision's relative sources at both sync sites and refuse naming the source and expected path.",
+    "reuse": "no existing owner for uv relative path source resolution was found across reckon/, and the change reuses the module's _pyproject_toml and _git rather than forking them.",
+    "scope_discipline": "the diff touches reckon/crew/landing_measure.py and tests/test_a_landing_arm_resolves_relative_path_sources.py, neither of which the run's declared write paths cover."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a syncing landing arm resolves each relative path source its revision declares to the project its main checkout resolves it to, and refuses naming the source and its expected path when that project is absent; reckon/crew/landing_measure.py:1474 resolve_relative_path_sources and :1399 _source_link_step carry both directions at the in-place and the partitioned sync sites.\nVERDICT done_when: the done_when names tests/test_a_landing_arm_resolves_relative_path_sources.py; the run's gate-head.log records 3 passed with EXIT=0 and the base-arm negative control records 3 failed, EXIT=1, first case in setup with \"Distribution not found\".\nVERDICT write_paths: the run declared only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s89.html and docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s89, yet the diff also changes reckon/crew/landing_measure.py and adds tests/test_a_landing_arm_resolves_relative_path_sources.py, both required by the section's deliverable but outside the declared scope.\nVERDICT manifest: read; it states the gate at 997253f5 passed 3/3, the matched population arms failed 13 passed 755 at base and failed 13 passed 758 at head with the same ids, and it names gate-head.log, population-base.log, population-head.log and negative-control-base.log.\nVERDICT diff: read all four commits from 4e2df4280c to 07a759e3a9 commit by commit; the source commit adds the tree and revision source readers, the resolver and the partitioned-arm script step, the test file adds three cases, and the evidence fragment records the defect, both directions and each arm's own summary line.\nCALL_SITES: reckon/crew/queue_landing.py:1518, reckon/crew/landing_measure.py:2956 prepare_measured_tree, reckon/crew/landing_measure.py:3997 _link_environment, reckon/crew/landing_measure.py:_partition_runner\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:1474 and :1399 resolve the revision's relative sources at both sync sites and refuse naming the source and expected path.\nSCORE evidence: 18\nJUSTIFICATION evidence: gate-head.log records \"3 passed\" EXIT=0 and population-base.log versus population-head.log carry the same 13 failing ids with 755 versus 758 passed.\nSCORE scope_discipline: 13\nJUSTIFICATION scope_discipline: the diff touches reckon/crew/landing_measure.py and tests/test_a_landing_arm_resolves_relative_path_sources.py, neither of which the run's declared write paths cover.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_landing_arm_resolves_relative_path_sources.py:237 only asserts the link is absent after release, and no case drives _source_link_step or _revision_relative_path_sources.\nSCORE fit: 18\nJUSTIFICATION fit: the additions at reckon/crew/landing_measure.py:1272 follow the module's existing pyproject readers and reuse _pyproject_toml, _git and BaseCheckoutError.\nSCORE reuse: 20\nJUSTIFICATION reuse: no existing owner for uv relative path source resolution was found across reckon/, and the change reuses the module's _pyproject_toml and _git rather than forking them.\nFINDING tests/test_a_landing_arm_resolves_relative_path_sources.py:243 non-blocking: test_the_links_are_released_with_the_environment asserts only that the link is not a symlink, so it passes even if linking is removed entirely; it has no positive control that the link existed before release, and the creation it depends on is covered only by the other two cases.\nFINDING reckon/crew/landing_measure.py:1384 non-blocking: the partitioned-arm path, _revision_relative_path_sources and _source_link_step at :1399, is untested by the added file, so a regression in the generated shell step would not be caught by the gate.\nFINDING reckon/crew/landing_measure.py:1669 non-blocking: prepare_measured_tree creates the source links before calling sync_environment, so a sync that raises leaves the created links unreleased because the _ArmEnvironment that records them is never constructed.",
+  "review_run_id": "r-20261202T025049966617-review-of-delivered-work-lands-without-a-coordinator-s89-07a759e3a9e3",
+  "reviewed_base_sha": "4e2df4280c0160fb802e901e3e04b5be85bcb324",
+  "reviewed_head_sha": "07a759e3a9e3ab29f14b36a4697472d520c9af36",
+  "reviewed_run_id": "r-20261201T164222430076-delivered-work-lands-without-a-coordinator-s89",
+  "scores": {
+    "durability": 15,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-02T03:09:31.276944+00:00",
+  "total": 103
+}
