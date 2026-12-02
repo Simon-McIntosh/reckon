@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="418">
+<meta name="plan-version" content="419">
 <meta name="plan-modified" content="2026-12-02">
 </head>
 <body>
@@ -1177,6 +1177,9 @@
 </div>
 <div class="r-comment" data-section="s55" data-id="c-run-r-20261202T015906151906-review-of-a-queue-holds-the-whole-plan-s55-63479e9436de" data-who="reckon-build" data-when="2026-12-02T02:11:48.241Z">
     <div class="r-comment-body"><p>review verdict for r-20261201T160145709373-a-queue-holds-the-whole-plan-s55 at head 63479e9436: the propagation is correct and the negative control reproduces, but the gate calls dispatch_batch.queue_plan directly rather than the `crew dispatch --plan` command, so the four backend=backend pass-through lines at reckon/crew_dispatch_commands.py:1823/1851 are covered by no assertion (one non-blocking finding); scores goal_fidelity 19, evidence 17, scope_discipline 17, durability 15, fit 18, reuse 20, zero added failures.</p></div>
+</div>
+<div class="r-comment" data-section="s55" data-id="c-run-r-20261201T160145709373-a-queue-holds-the-whole-plan-s55" data-who="reckon-build" data-when="2026-12-02T01:58:56.845Z">
+    <div class="r-comment-body"><p>A whole-plan dispatch now hands its --backend to every section it queues: the command passes the lane to queue_plan/queue_batch, and the per-entry resolve takes the entry&#x27;s own lane first and the call&#x27;s second, so the request writer records it in the stored request&#x27;s backend field exactly as a queued single-section dispatch does, while no --backend keeps the queue&#x27;s local_backend/default_backend choice. Gate tests/test_a_plan_dispatch_carries_its_backend.py passes 3 of 3; the negative control removes the propagation and fails with both sections on clive and codex on neither; the 130-file importer population fails the same 32 ids at base and head, 0 added.</p></div>
 </div>
 </section>
 <section data-reckon="gates" id="gates" class="r-gates">
