@@ -38,15 +38,17 @@
 
   <p id="landing-group-stands-at-standing-heads-arms">The importer population — the 57 test
   files that import the changed module and exist at the base revision — ran as
-  matched arms on <code>all_debug</code>: base job 1354324 at
-  <code>48e60641</code>, after job 1354315 at the delivered head. Each records
-  <q>10 failed, 472 passed</q>, with byte-identical failure sets
-  (<code>diff</code> empty), so the change adds no failure.</p>
+  matched arms on <code>all_debug</code>. At <code>48e60641</code> the run
+  records <q>10 failed, 472 passed</q> (job 1354324); at
+  <code>c832dd5a5f</code> it records <q>10 failed, 472 passed</q> again (job
+  1354315), and the two failure id lists are byte-identical (<code>diff</code>
+  empty), so the change adds no failure.</p>
 
   <p id="landing-group-stands-at-standing-heads-control">The gate file itself is red at the
-  base revision and green at the head: <code>1 failed, 1 passed</code>,
-  <code>EXIT=1</code> at <code>48e60641</code> and <code>2 passed</code>,
-  <code>EXIT=0</code> at the delivered head. The base failure is
+  base revision and green at the head: at <code>48e60641</code> it records
+  <code>1 failed, 1 passed</code> and <code>EXIT=1</code>, and at
+  <code>c832dd5a5f</code> it records <code>2 passed</code> and
+  <code>EXIT=0</code>. The base failure is
   <code>assert None</code> on the moved run's hold record: the run is dropped
   with an empty <code>admission_landing</code> and no verdict. The declared
   control — a group formed at the reviewed head and dissolved on the next pass
