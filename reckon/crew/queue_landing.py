@@ -269,6 +269,31 @@ CODE_REVIEW_TIER = "code"
 FIGURE_REVIEW_TIER = "figure"
 
 
+def _head_stands_past_the_delivery(
+    pointer: Mapping[str, Any], head: str, delivered: str
+) -> bool:
+    """Whether the standing head carries the delivered revision behind it.
+
+    A resumed worktree gains commits the manifest's last ``commits`` entry does
+    not name, and this pass judges the run at the head it stands at. That head
+    has no review of its own yet, so the ordinary path holds it for the review
+    of the head it stands at instead of dropping the run with no verdict. A
+    head that does not carry the delivery behind it is not this run's work and
+    is left to the guard that already refused it.
+    """
+    if not head or not delivered:
+        return False
+    from reckon.crew import merge
+
+    repo_text = str(pointer.get("repo") or "").strip()
+    if not repo_text:
+        return False
+    try:
+        return merge._is_ancestor(Path(repo_text), delivered, head)
+    except (OSError, ValueError):
+        return False
+
+
 def _owed_review_tiers(pointer: Mapping[str, Any]) -> list[str]:
     """Every review tier this run owes at its head, in the order it is read.
 
@@ -2511,6 +2536,24 @@ def _measurement_run_skip(pointer: Mapping[str, Any]) -> str:
     return "the run is a measurement run: it builds and gates, and it never lands"
 
 
+def _still_stands_at_the_head_it_was_read_at(entry: tuple) -> bool:
+    """Whether a grouping candidate has not moved since the pass read its head.
+
+    The pass reads every live run's head and then forms the landing group from
+    those readings. A resumed worktree can gain a commit between the two, and a
+    group saved at a head its member no longer stands at is dissolved at that
+    member on every pass, so the group keeps only members whose worktree still
+    stands at the head it would land. A head that cannot be read is judged by
+    the ordinary path rather than grouped on a guess.
+    """
+    pointer, head = entry[0], entry[3]
+    try:
+        current, _tree = recovery._review_head_and_tree(pointer)
+    except (CrewError, OSError, ValueError):
+        return False
+    return bool(current) and recovery.same_revision(current, head)
+
+
 def _queue_landing_groups(eligible: Sequence[tuple]) -> list[str]:
     """Queue compatible deliveries together after their ordinary eligibility checks."""
     from reckon.crew import merge
@@ -2533,6 +2576,8 @@ def _queue_landing_groups(eligible: Sequence[tuple]) -> list[str]:
         candidate = primary
         compatible = []
         for entry in entries:
+            if not _still_stands_at_the_head_it_was_read_at(entry):
+                continue
             try:
                 candidate = merge.build_merge_group(repo, candidate, [entry[3]])
             except merge.MergeConflictError:
@@ -2803,7 +2848,9 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                         }
                     )
             continue
-        if not recovery.same_revision(head, delivered):
+        if not recovery.same_revision(head, delivered) and not (
+            _head_stands_past_the_delivery(pointer, head, delivered)
+        ):
             continue
         # A coordinator's hold defers this delivery however clean its evidence
         # reads. It is skipped rather than refused: a refusal is a judgement
