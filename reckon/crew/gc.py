@@ -1409,6 +1409,16 @@ def garbage_collect(
             if run_id is None
             else []
         )
+        # The crew home's retired watch state — per-project event logs, follower
+        # leases, seat locks, registration temporaries and the old reload-tree
+        # directory — belongs to no run, so a pass confined to one run leaves it
+        # alone. It is the one sweep whose dry run is the operator's preview of a
+        # removal the live home needs once the station has taken over.
+        from reckon.crew.event_log_retirement import sweep_retired_event_state
+
+        event_log_retirement = (
+            sweep_retired_event_state(apply=apply, now=now) if run_id is None else None
+        )
     except PROGRAMMING_ERRORS:
         # Re-raised untouched: the traceback names the defective line, where a
         # refusal would have named only the tree the defect happened to hit.
@@ -1539,6 +1549,7 @@ def garbage_collect(
         "persisted_memos_removed": sum(
             1 for item in persisted_memo_reports if item.get("removed")
         ),
+        "event_log_retirement": event_log_retirement,
         "scratch": (
             garbage_collect_orphan_scratch(apply=apply) if run_id is None else None
         ),
