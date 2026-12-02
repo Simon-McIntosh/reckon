@@ -1519,6 +1519,7 @@ def queue_plan(
     over_fence_reason: str = "",
     comment: str = "",
     local: bool = False,
+    backend_name: str = "",
     dry_run: bool = False,
     queued_by: str = "",
     live: Sequence[Mapping[str, Any]] | None = None,
@@ -1660,6 +1661,7 @@ def queue_plan(
             over_fence_reason=over_fence_reason,
             comment=comment,
             local=local,
+            backend_name=backend_name,
             dispatch_width="plan",
             dry_run=dry_run,
             queue_answers={(project, plan): answers},
@@ -1716,6 +1718,7 @@ def queue_batch(
     over_fence_reason: str = "",
     comment: str = "",
     local: bool = False,
+    backend_name: str = "",
     priority: int | None = None,
     dispatch_width: str = "",
     dry_run: bool = False,
@@ -1756,6 +1759,7 @@ def queue_batch(
             over_fence_reason=over_fence_reason,
             comment=comment,
             local=local,
+            backend_name=backend_name,
             priority=priority,
             dispatch_width=dispatch_width,
             dry_run=dry_run,
@@ -1774,6 +1778,7 @@ def _queue_batch(
     over_fence_reason: str = "",
     comment: str = "",
     local: bool = False,
+    backend_name: str = "",
     priority: int | None = None,
     dispatch_width: str = "",
     dry_run: bool = False,
@@ -1897,7 +1902,10 @@ def _queue_batch(
             node.after = after
 
             config = config_for(project)
-            backend = str(entry.get("backend") or "")
+            # A lane named on the call applies to every entry that names none
+            # of its own, exactly as --local and --comment do, so a whole-plan
+            # dispatch carries the lane beside the sections it queues.
+            backend = str(entry.get("backend") or "") or str(backend_name or "")
             run_id = new_run_id(node.id)
             # A queued request names the manifest path its worker delivers to,
             # exactly as a single dispatch stores it, so a coordinator can edit
