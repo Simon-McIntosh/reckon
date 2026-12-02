@@ -263,17 +263,26 @@ FIGURE_NAME_PATTERN = re.compile(
     r"\b(?:figures?|diagrams?|plots?|charts?|graphs?)\b", re.IGNORECASE
 )
 
-# The forms a done-when uses to state a measured quantity rather than name a
-# figure artifact: a number carrying a unit, a percentage or a count. A gate
-# that cuts runtime by 30 percent states a measure whether or not it says
-# "figure", and the clause composed from it has to read that way, or the node is
-# told it states no measure while its own done-when states one.
+# The forms a done-when uses to state a measure rather than name a figure
+# artifact: a number carrying a unit, a count of anything, or a word of
+# proportion or comparison. A gate that cuts runtime by 30 percent states a
+# measure whether or not it says "figure", and so does one that reduces 120
+# sequential calls to 3 batched ones or halves the runtime; the clause composed
+# from the done-when has to read that way, or the node is told it states no
+# measure while its own done-when states one. A bare number is a count of
+# something, a proportional verb compares two quantities, and a fraction noun is
+# read against what follows it ("a tenth of") so an ordinal such as "the third
+# helper" is not mistaken for a measure.
 MEASURE_PATTERN = re.compile(
     r"\b\d+(?:[.,]\d+)?\s*(?:%|per\s?cent\b|percentage\s+points?\b|"
     r"ms\b|milli\s?seconds?\b|µs\b|micro\s?seconds?\b|ns\b|"
     r"nano\s?seconds?\b|seconds?\b|minutes?\b|hours?\b|days?\b|times\b|"
     r"x\b|bytes?\b|[kmg]b\b|lines?\b|rows?\b|tests?\b|nodes?\b|"
-    r"runs?\b|points?\b)",
+    r"runs?\b|points?\b)"
+    r"|\b\d+(?:[.,]\d+)?\b"
+    r"|\b(?:halve[sd]?|halving|double[sd]?|triple[sd]?|quadruple[sd]?"
+    r"|(?:(?:two|three|four|five|ten|hundred|thousand)fold))\b"
+    r"|\b(?:one\s+)?(?:half|third|quarter|fifth|tenth)s?\s+of\b",
     re.IGNORECASE,
 )
 
@@ -1002,35 +1011,39 @@ RUNTIME FILESYSTEM
     else:
         writable = can_write_worktree
     can_land = bool(writable) and role_may_write_repository_paths(node.role)
+    # The plan-target carrier states the record goes to the node's own fragment
+    # inside the repository, so it is stated only when that fragment is in the
+    # node's resolved write paths. A role whose fence withholds the fragment — a
+    # verifier whose sandbox can still write the worktree — would otherwise be
+    # told to write a path its fence withholds; its record goes to the run's own
+    # directory, which is the carrier a brief already reads. A caller that
+    # resolves no plan authority leaves the fact unset and keeps the plan
+    # carrier for a writable node, the shape every direct composer has used.
+    run_record_carrier = brief_only or writes_landing_fragment is False
+    # The topic directory is the one this carrier's fence actually grants: the
+    # plan carrier names the node's own directory, the brief carrier the
+    # plan-wide topic a brief run writes into. It is resolved here, ahead of the
+    # landing contract, so the figure-location sentence and the manifest
+    # template's `figures:` line both read the one value and a prompt can never
+    # name two different directories for its figure.
+    if run_record_carrier:
+        figure_directory = "docs/figures/<topic>/"
+        figure_src = "src /<project>/figures/<topic>/"
+    else:
+        figure_directory = "docs/figures/<plan>/<node-id>/"
+        figure_src = "src /<project>/figures/<plan>/<node-id>/"
     if not can_land:
         landing_contract = ""
     else:
-        # The plan-target carrier states the record goes to the node's own
-        # fragment inside the repository, so it is stated only when that
-        # fragment is in the node's resolved write paths. A role whose fence
-        # withholds the fragment — a verifier whose sandbox can still write the
-        # worktree — would otherwise be told to write a path its fence
-        # withholds; its record goes to the run's own directory, which is the
-        # carrier a brief already reads. A caller that resolves no plan
-        # authority leaves the fact unset and keeps the plan carrier for a
-        # writable node, the shape every direct composer has used.
-        run_record_carrier = brief_only or writes_landing_fragment is False
+        if run_record_carrier:
+            landing_contract = BRIEF_LANDING_CONTRACT
+        else:
+            landing_contract = PLAN_LANDING_CONTRACT
         # The evidence rule ends on a conditional the worker cannot resolve from
         # inside its own node, so which side this node is on is composed per node
         # from its own done-when, by the one producer every carrier reads. It is
         # appended rather than spliced into either constant, so masking either
         # contract still reproduces the prompt with exactly that block removed.
-        # The topic directory is the one this carrier's fence actually grants:
-        # the plan carrier names the node's own directory, the brief carrier the
-        # plan-wide topic a brief run writes into.
-        if run_record_carrier:
-            landing_contract = BRIEF_LANDING_CONTRACT
-            figure_directory = "docs/figures/<topic>/"
-            figure_src = "src /<project>/figures/<topic>/"
-        else:
-            landing_contract = PLAN_LANDING_CONTRACT
-            figure_directory = "docs/figures/<plan>/<node-id>/"
-            figure_src = "src /<project>/figures/<plan>/<node-id>/"
         # The one producer: the rule's text is stated in a single place and
         # every composed contract reads it here.
         landing_contract += "\n" + _evidence_figure_rule(
@@ -1184,7 +1197,7 @@ MANIFEST (write exactly these keys; after reading the plan, observe path and rev
 {commits_line}
   changed_paths: <explicit list>
   retry_failures: <failure ids for repeated runs of the same command, including unattributed failures; record each before applying the stop rule>
-{landing_key}  figures: none | <each figure path the run commits, under docs/figures/<plan>/. A node with nothing to show names none; the composed evidence rule asks for a figure only where the done-when states a measure>
+{landing_key}  figures: none | <each figure path the run commits, under {figure_directory}. A node with nothing to show names none; the composed evidence rule asks for a figure only where the done-when states a measure>
   tests: <the gate command that actually ran — the literal text a shell was handed, never a description of it and never a template command carrying an unsubstituted placeholder>. Promotion fills its gate receipt from this line, so a sentence naming the suite rather than the command cannot be re-run and is refused; the log's own `# command:` header line is the fallback when this line is absent
   test_logs: <paths on disk>. A gate log's first line names the revision it ran at, the tree, and the command; its last line is a bare `EXIT=<code>` line, which is where promotion reads the gate's exit status — a log without one leaves the status unread. A gate or base-arm measurement run in a scratch tree also names on its header lines the absolute path of the module under test as imported (`module.__file__`) and the resolved working directory the run resolved from
   measurement_module: <only for a gate or base-arm measurement run in a scratch tree: the absolute path of the module under test as imported — the value the run printed for `module.__file__`>
