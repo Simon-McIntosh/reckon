@@ -156,7 +156,7 @@ def test_manifest_naming_only_outside_paths_promotes(
         run_id,
         changed_paths=f"{delivered}, {scratch}",
     )
-    _pointer(repository, run_id, manifest, role="implement")
+    _pointer(repository, run_id, manifest)
 
     promoted = crew.complete(run_id, gate="passed", root=repository)
 
