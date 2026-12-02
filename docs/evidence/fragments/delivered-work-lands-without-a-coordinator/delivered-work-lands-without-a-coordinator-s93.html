@@ -36,23 +36,24 @@
   <code>admission_landing.status = awaiting-review</code> with the head it now
   stands at, and the other delivery lands alone.</p>
 
-  <p id="landing-group-stands-at-standing-heads-arms">The importer population — the 57 test
-  files that import the changed module and exist at the base revision — ran as
-  matched arms on <code>all_debug</code>. At <code>48e60641</code> the run
-  records <q>10 failed, 472 passed</q> (job 1354324); at
-  <code>c832dd5a5f</code> it records <q>10 failed, 472 passed</q> again (job
-  1354315), and the two failure id lists are byte-identical (<code>diff</code>
-  empty), so the change adds no failure.</p>
+  <p id="landing-group-stands-at-standing-heads-arms">The importer population — the 57 test files that import the changed
+  module and exist at the base revision — ran as matched arms on
+  <code>all_debug</code>. At <code>48e60641</code> the run recorded
+  <q>10 failed, 472 passed in 740.88s (0:12:20)</q> (job 1354324); at
+  <code>c832dd5a5f</code> it recorded
+  <q>10 failed, 472 passed in 816.93s (0:13:36)</q> (job 1354315), and
+  the two failure id lists are byte-identical (<code>diff</code> empty),
+  so the change adds no failure.</p>
 
-  <p id="landing-group-stands-at-standing-heads-control">The gate file itself is red at the
-  base revision and green at the head: at <code>48e60641</code> it records
-  <code>1 failed, 1 passed</code> and <code>EXIT=1</code>, and at
-  <code>c832dd5a5f</code> it records <code>2 passed</code> and
-  <code>EXIT=0</code>. The base failure is
-  <code>assert None</code> on the moved run's hold record: the run is dropped
-  with an empty <code>admission_landing</code> and no verdict. The declared
-  control — a group formed at the reviewed head and dissolved on the next pass
-  after a member moves — is the race the second guard covers; it is recorded
-  rather than reproduced here, because a run already moved before the pass
-  never enters a group at the base revision at all.</p>
+  <p id="landing-group-stands-at-standing-heads-control">The gate file itself is red at the base revision and green at the
+  delivered revision: at <code>48e60641</code> it recorded
+  <q>1 failed, 1 passed in 3.72s</q> and <code>EXIT=1</code>, and at
+  <code>c832dd5a5f</code> it recorded <q>2 passed in 3.22s</q> and
+  <code>EXIT=0</code>. The base failure is <code>assert None</code> on
+  the moved run's hold record: the run is dropped with an empty
+  <code>admission_landing</code> and no verdict. The declared control
+  — a group formed at the reviewed head and dissolved on the next pass
+  after a member moves — is the race the second guard covers; it is
+  recorded rather than reproduced here, because a run already moved
+  before the pass never enters a group at the base revision at all.</p>
 </section>
