@@ -1249,6 +1249,7 @@ def _queue_dispatch_batch(
     over_fence_reason: str = "",
     comment: str = "",
     local: bool = False,
+    backend: str = "",
     dry_run: bool = False,
 ) -> None:
     """Queue a batch file's entries or a plan's declared sections, naming each.
@@ -1308,6 +1309,7 @@ def _queue_dispatch_batch(
             over_fence_reason=over_fence_reason,
             comment=comment,
             local=local,
+            backend_name=backend,
             dry_run=dry_run,
             **width_options,
         )
@@ -1818,6 +1820,7 @@ def crew_dispatch(
             over_fence_reason=over_fence_reason,
             comment=comment,
             local=local,
+            backend=backend,
             dry_run=dry_run,
         )
         return
@@ -1845,6 +1848,7 @@ def crew_dispatch(
             over_fence_reason=over_fence_reason,
             comment=comment,
             local=local,
+            backend=backend,
             dry_run=dry_run,
         )
         return
