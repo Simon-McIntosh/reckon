@@ -1,0 +1,56 @@
+<section id="landing-group-stands-at-standing-heads">
+  <h2>A landing group forms only at the heads its members stand at</h2>
+
+  <p id="landing-group-stands-at-standing-heads-what">The landing pass read each live
+  run's manifest for the revision it delivered, took the <em>last</em>
+  <code>commits</code> entry as that revision, and dropped any run whose
+  worktree head differed from it with a bare <code>continue</code>. A resumed
+  worktree gains commits the manifest does not name, so such a run received no
+  verdict at all: it was neither landed, refused, nor held for review, and it
+  silently left the pass on every tick. The grouping pass had the sibling
+  defect. The group request is saved at the heads the pass read, and a member
+  whose worktree gains a commit between that read and the save leaves a group
+  saved at a head it no longer stands at, which the next pass dissolves at that
+  member and then forms again.</p>
+
+  <p id="landing-group-stands-at-standing-heads-fix">The pass now judges a run at the
+  head it stands at. <code>_head_stands_past_the_delivery</code> in
+  <code>reckon/crew/queue_landing.py</code> asks whether the standing head
+  carries the delivered revision behind it, and a head that does is admitted to
+  the ordinary path. That path finds no review of the current head, so the run
+  is held awaiting the review of the head it stands at instead of falling out
+  of the pass with no verdict. A head that does not carry the delivery behind
+  it is still refused by the guard that already handled it.
+  <code>_still_stands_at_the_head_it_was_read_at</code> re-reads each grouping
+  candidate's head as the group request is filed, so a candidate that moved
+  since the pass read it is left to that ordinary path and takes no group
+  request with it.</p>
+
+  <p id="landing-group-stands-at-standing-heads-measure">Measured by
+  <code>tests/test_a_landing_group_forms_at_standing_heads.py</code> on a
+  temporary crew home and repository. Two compatible deliveries standing at
+  their reviewed heads group as before, with both members named in one
+  <code>landing-group</code> request and neither landed on its own. When one
+  of them gains a commit past its reviewed head, no group request names it, its
+  own request is not a group, it is held at
+  <code>admission_landing.status = awaiting-review</code> with the head it now
+  stands at, and the other delivery lands alone.</p>
+
+  <p id="landing-group-stands-at-standing-heads-arms">The importer population — the 57 test
+  files that import the changed module and exist at the base revision — ran as
+  matched arms on <code>all_debug</code>: base job 1354324 at
+  <code>48e60641</code>, after job 1354315 at the delivered head. Each records
+  <q>10 failed, 472 passed</q>, with byte-identical failure sets
+  (<code>diff</code> empty), so the change adds no failure.</p>
+
+  <p id="landing-group-stands-at-standing-heads-control">The gate file itself is red at the
+  base revision and green at the head: <code>1 failed, 1 passed</code>,
+  <code>EXIT=1</code> at <code>48e60641</code> and <code>2 passed</code>,
+  <code>EXIT=0</code> at the delivered head. The base failure is
+  <code>assert None</code> on the moved run's hold record: the run is dropped
+  with an empty <code>admission_landing</code> and no verdict. The declared
+  control — a group formed at the reviewed head and dissolved on the next pass
+  after a member moves — is the race the second guard covers; it is recorded
+  rather than reproduced here, because a run already moved before the pass
+  never enters a group at the base revision at all.</p>
+</section>
