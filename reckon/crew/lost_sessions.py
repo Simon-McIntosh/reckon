@@ -317,6 +317,18 @@ def session_lost(
     follower -- its oldest live record.
     """
 
+    from .admission.queueing import SERVICE_SESSION
+
+    if session == SERVICE_SESSION:
+        # The admission service files requests under this name when no
+        # coordinator owns the plan. No coordinator stands behind it: it
+        # registers no follower and no process carries it, so the clock below
+        # could only date it from its oldest record and would one day read it
+        # lost, dropping every request the service exists to launch. Its work
+        # is launched by the service, never answered by a session, so nothing
+        # here can be lost.
+        return _answer(session, last_heard=None, now_seconds=0.0, after_hours=0.0)
+
     records = [pointer for pointer in pointers if isinstance(pointer, Mapping)]
     moment = datetime.now(tz=UTC) if now is None else now
     now_seconds = moment.timestamp()

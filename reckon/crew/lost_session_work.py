@@ -229,6 +229,45 @@ def _group(live: Iterable[Mapping[str, Any]], session: str) -> list[Mapping[str,
     return [pointer for pointer in live if str(pointer.get("session") or "") == session]
 
 
+#: The choice a void decision is closed with, distinct from a lead's answer.
+VOID_CHOICE = "void"
+
+
+def close_void_service_decision(moment: datetime | None = None) -> str:
+    """Close a decision raised for the admission service's session, if open.
+
+    The service's session cannot be lost, so a decision raised for it asks the
+    lead to adopt or retire work the service exists to launch. Left open, it
+    keeps the service's runs out of the landing pass, which reads open
+    decisions from the store. It is closed with no answer: nothing is adopted
+    or retired, and the record states why it was void. Returns the closed
+    decision id, or the empty string when there was nothing open.
+    """
+    from .admission.queueing import SERVICE_SESSION
+    from .lead_decisions import close_decision_at
+
+    record_id = decision_id(SERVICE_SESSION)
+    record = _read(_decisions_dir() / f"{record_id}.json")
+    if record is None or not _is_open(record):
+        return ""
+    now = datetime.now(tz=UTC) if moment is None else moment
+    close_decision_at(
+        {
+            **record,
+            "choice": VOID_CHOICE,
+            "answered_by": SERVICE_SESSION,
+            "answered_at": now.isoformat(),
+            "modified": now.isoformat(),
+            "void_reason": (
+                "the admission service's session is never lost, so this "
+                "decision held work nobody needed to adopt or retire"
+            ),
+        },
+        decision_id=record_id,
+    )
+    return record_id
+
+
 def raise_lost_session_work(
     live: Sequence[Mapping[str, Any]],
     *,
@@ -249,6 +288,7 @@ def raise_lost_session_work(
     their launches), and the promoted pointers it retired.
     """
     now = datetime.now(tz=UTC) if moment is None else moment
+    voided = close_void_service_decision(now)
     lost = {
         str(answer.get("session") or ""): answer
         for answer in answers
@@ -354,6 +394,7 @@ def raise_lost_session_work(
         "unchanged": unchanged,
         "sessions": raised_sessions,
         "retired": retired,
+        "voided": [voided] if voided else [],
     }
 
 
