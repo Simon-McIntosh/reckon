@@ -25,8 +25,8 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="416">
-<meta name="plan-modified" content="2026-12-01">
+<meta name="plan-version" content="417">
+<meta name="plan-modified" content="2026-12-02">
 </head>
 <body>
   <main class="plan-doc">
@@ -292,7 +292,7 @@
 
     <h2 id="s55">§55 — A whole-plan dispatch carries its named lane</h2>
 <section data-reckon="section" data-id="s55" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-<p><strong>Why.</strong> On 1 December a coordinator (pulsed-busbar-19) ran <code>crew dispatch --plan</code> with <code>--backend</code> and every queued request was left for the picker; one landed on a lane the queue does not admit and had to be dropped and dispatched again section by section. A whole-plan dispatch carries <code>--local</code> to each section it queues but not <code>--backend</code>, so the one way to name a lane for a whole plan is silently ignored.</p>
+<p><strong>Why.</strong> On 1 December a coordinator (pulsed-busbar-19) ran <code>crew dispatch --plan</code> with <code>--backend</code>, and every queued request was stored on the lane the queue chooses by itself rather than the one named, so the sections had to be dropped and dispatched again one by one. A whole-plan dispatch carries <code>--local</code> to each section it queues but not <code>--backend</code>, so a named backend other than the local lane is silently ignored.</p>
 <p><strong>Deliverable.</strong> <code>crew dispatch --plan</code> with <code>--backend</code> queues every section on that backend, exactly as a queued single-section dispatch with <code>--backend</code> does; without it, sections queue on the lane the queue already chooses (<code>local_backend</code> when it is set, otherwise <code>default_backend</code>) as today.</p>
 <p><strong>Done when</strong> <code>tests/test_a_plan_dispatch_carries_its_backend.py</code> passes, on a temporary crew home with a two-section plan: <code>crew dispatch --plan</code> with <code>--backend</code> naming a backend other than the lane the queue would otherwise choose queues both sections with that backend as each request's <code>backend</code>; the same dispatch without <code>--backend</code> queues both with the queue's chosen lane as <code>backend</code>; and a single-section dispatch with the same <code>--backend</code>, itself queued rather than launched, records the same <code>backend</code>. The test files importing the changed modules add no failure against base in matched arms run as an <code>all_debug</code> job submitted with <code>env -u SLURM_JOB_ID -u SLURM_JOBID sbatch</code>, each log under the run directory opening with its revision and literal command and ending in <code>EXIT=</code>.</p>
 <p><strong>Negative control.</strong> At the base revision the first case queues both sections on the queue's chosen lane, with the named backend recorded on neither.</p>
