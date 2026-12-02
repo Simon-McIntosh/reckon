@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-report-is-kept-only-when-persisted">
+  <meta name="plan-section" content="s11">
+  <title>A measure in any form asks for a figure | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+</head>
+<body>
+<main class="evidence-doc">
+  <h1 id="a-report-is-kept-only-when-persisted-s11-title">A count or a proportion is a measure too</h1>
+  <p id="a-report-is-kept-only-when-persisted-s11-summary">The evidence rule composes its figure
+  sentence from the node's own done-when. It read a measured quantity only where a number carried
+  a unit, so a done-when saying "reduces 120 sequential calls to 3 batched ones" or "halves the
+  runtime" was told it states no measure, and the figure §7 asks for was withheld. Separately, a
+  brief-carried prompt named the plan-wide topic directory in its figure-location sentence while
+  its manifest template still said the plan directory, so one prompt could name two directories
+  for one figure. The measure pattern now also reads a bare count and a proportional verb or
+  fraction, and the figure directory is resolved once per carrier so both sentences and the
+  manifest read the same value.</p>
+
+  <h2 id="a-report-is-kept-only-when-persisted-s11-what-landed">What landed</h2>
+  <ul id="a-report-is-kept-only-when-persisted-s11-changes">
+    <li><code>reckon/crew/prompts.py</code> — <code>MEASURE_PATTERN</code> extended with a bare
+      count (<code>\b\d+(?:[.,]\d+)?\b</code>), proportional verbs (halves, doubled, tripled,
+      quadrupled, twofold and siblings) and fraction nouns read against "of" ("a tenth of"), so an
+      ordinal such as "the third helper" is not mistaken for a measure.</li>
+    <li><code>reckon/crew/prompts.py</code> — the figure directory and its project-absolute src are
+      resolved once, ahead of the landing contract, from the same carrier predicate as before. The
+      figure-location sentence and the manifest template's <code>figures: none |</code> line both
+      read that one value, so a brief prompt names <code>docs/figures/&lt;topic&gt;/</code> in both
+      places and a plan prompt names <code>docs/figures/&lt;plan&gt;/&lt;node-id&gt;/</code> in
+      both.</li>
+    <li><code>tests/test_a_measure_in_any_form_asks_for_a_figure.py</code> — eight cases: the three
+      done-when forms each compose the figure-asking clause and never the no-measure clause; a
+      rename-only done-when composes the no-measure clause on both carriers; and each carrier's
+      composed prompt names exactly one figure directory. The expected clauses and outcomes are
+      written in the test rather than read from the composer's patterns or constants.</li>
+    <li><code>tests/test_brief_prompt.py</code> — the plan-carrier prompt snapshot moves with the
+      manifest line's figure directory, which this change makes the same path as the location
+      sentence already named.</li>
+  </ul>
+
+  <h2 id="a-report-is-kept-only-when-persisted-s11-measure">Measure</h2>
+  <table id="a-report-is-kept-only-when-persisted-s11-table">
+    <thead><tr><th>Case</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr><td>Count done-when</td><td>"reduces 120 sequential calls to 3 batched ones" composes the figure-asking clause; no-measure clause absent</td></tr>
+      <tr><td>Proportion done-when</td><td>"halves the runtime" composes the figure-asking clause; no-measure clause absent</td></tr>
+      <tr><td>Percent done-when</td><td>"cuts the gate's runtime by 30 percent" composes the figure-asking clause; no-measure clause absent</td></tr>
+      <tr><td>Rename done-when</td><td>composes the no-measure clause on the plan and the brief carrier; figure-asking clause absent</td></tr>
+      <tr><td>One figure directory per prompt</td><td>every <code>docs/figures/</code> path in one composed prompt is the same path, for both carriers</td></tr>
+      <tr><td>Head arm at <code>83028c9caa4a</code></td><td><code>395 passed in 156.30s (0:02:36)</code> (<code>EXIT=0</code>)</td></tr>
+      <tr><td>Base arm at <code>4c22ca5bcc67</code></td><td><code>387 passed in 168.19s (0:02:48)</code> (<code>EXIT=0</code>) — head adds no failure</td></tr>
+      <tr><td>Negative control at base <code>4c22ca5bcc67</code></td><td><code>5 failed, 3 passed in 0.47s</code> (<code>EXIT=1</code>): the count and proportion done-whens compose the no-measure clause, and both carriers name two different figure directories</td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>
