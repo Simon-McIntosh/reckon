@@ -10,7 +10,10 @@ in the project had to spend the unreconciled-runs waiver on it.
 
 The guard's real question is narrower than "does changed_paths name anything":
 it is whether any named path resolves under *this run's repository root* and so
-needs the commit that contains it. This module fixes that question in place and
+needs the commit that contains it. The question is the committing role's: a
+commitless role is decided from its worktree, so the pointer below takes the
+role each case turns on, and a review with an unchanged worktree promotes
+whatever its manifest lists. This module fixes that path question in place and
 runs a fixture repository and pointer tree under tmp_path, asserting afterwards
 that the real crew pointer directory is untouched, because an isolated read does
 not prove an isolated write.
@@ -113,7 +116,9 @@ def _manifest(
     return manifest
 
 
-def _pointer(repository: Path, run_id: str, manifest: Path) -> None:
+def _pointer(
+    repository: Path, run_id: str, manifest: Path, *, role: str = "review"
+) -> None:
     head = _git(repository, "rev-parse", "HEAD")
     _write_json(
         pointer_path(run_id),
@@ -124,7 +129,7 @@ def _pointer(repository: Path, run_id: str, manifest: Path) -> None:
             "worktree": str(repository),
             "base_sha": head,
             "launch": "in-harness",
-            "role": "review",
+            "role": role,
             "backend": "native",
             "created_at": "2026-09-17T12:00:00Z",
             "manifest_path": str(manifest),
@@ -151,7 +156,7 @@ def test_manifest_naming_only_outside_paths_promotes(
         run_id,
         changed_paths=f"{delivered}, {scratch}",
     )
-    _pointer(repository, run_id, manifest)
+    _pointer(repository, run_id, manifest, role="implement")
 
     promoted = crew.complete(run_id, gate="passed", root=repository)
 
@@ -165,7 +170,7 @@ def test_manifest_naming_an_in_repository_relative_path_is_refused(
     """(b) A relative path under the repository still requires its commit."""
     run_id = RUN_IDS[1]
     manifest = _manifest(tmp_path, run_id, changed_paths="candidate.txt")
-    _pointer(repository, run_id, manifest)
+    _pointer(repository, run_id, manifest, role="implement")
 
     with pytest.raises(crew.CrewError, match="manifest field 'commits' is missing"):
         crew.complete(run_id, gate="passed", root=repository)
@@ -185,7 +190,7 @@ def test_manifest_naming_an_in_repository_path_beside_outside_paths_is_refused(
         run_id,
         changed_paths=f"candidate.txt, {delivered}",
     )
-    _pointer(repository, run_id, manifest)
+    _pointer(repository, run_id, manifest, role="implement")
 
     with pytest.raises(crew.CrewError, match="manifest field 'commits' is missing"):
         crew.complete(run_id, gate="passed", root=repository)
@@ -205,7 +210,7 @@ def test_manifest_naming_an_in_repository_path_written_absolutely_is_refused(
         run_id,
         changed_paths=f"{inside}, {elsewhere}",
     )
-    _pointer(repository, run_id, manifest)
+    _pointer(repository, run_id, manifest, role="implement")
 
     with pytest.raises(crew.CrewError, match="manifest field 'commits' is missing"):
         crew.complete(run_id, gate="passed", root=repository)
