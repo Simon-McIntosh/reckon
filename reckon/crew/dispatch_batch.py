@@ -1111,6 +1111,7 @@ QUEUE_ANSWER_REVIEW = "review owed"
 QUEUE_ANSWER_DECISION = "an open decision holds the plan"
 QUEUE_ANSWER_HOLD = "a coordinator's hold covers it"
 QUEUE_ANSWER_SPRINT = "the plan's sprint is not one the session works in"
+QUEUE_ANSWER_TERMINAL = "the plan is closed"
 
 #: The session identity the admission service files a request under when the
 #: plan has no coordinator of its own. A service pass answers for a project
@@ -1269,6 +1270,7 @@ class _QueueReads:
     ) -> dict[str, dict[str, Any]]:
         from reckon import _plan_html
         from reckon.crew.node import normalize_section
+        from reckon.lifecycle import TERMINAL_STATUSES
 
         read = self._plans.read(project, plan)
         sections = [
@@ -1281,6 +1283,17 @@ class _QueueReads:
             for todo in sections
         }
         if not answers:
+            return answers
+        # A closed plan declares no work whatever its sections still say: a
+        # plan closed as superseded keeps the sections it had, and answering
+        # its review findings must not put them back in the queue. The gate
+        # sits here, in the one read every queueing surface uses, so the
+        # admission pass, a whole-plan dispatch and a single-section dispatch
+        # all refuse it alike.
+        status = str((read.state or {}).get("status") or "").strip().lower()
+        if status in TERMINAL_STATUSES:
+            for row in answers.values():
+                row.update(may=False, reason=QUEUE_ANSWER_TERMINAL)
             return answers
         ownership = self.ownership(project, read.repo_root)
         owned = (ownership.get("plans") or {}).get(plan) or {}
