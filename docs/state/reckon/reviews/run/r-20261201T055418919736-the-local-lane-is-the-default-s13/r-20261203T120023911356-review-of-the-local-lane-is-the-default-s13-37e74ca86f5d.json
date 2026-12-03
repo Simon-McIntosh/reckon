@@ -1,0 +1,50 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "the reviewed run was suite-unarmed (no test file in its write scope): its manifest records baseline_suite: null and after_suite: null, so there is no arm pair to difference and no added failure can exist; count 0 with an empty id list records that absence rather than a measured clean pair.",
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T12:01:21Z",
+  "findings": [
+    "non-blocking: docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg:43 states the resolution `claude-opus -> claude/opus -> opus-5-5`, but the catalogue at bc20a6fb76 declares the opus key's model id as `claude-opus-5-5` (docs/state/reckon/model-catalogue.yaml:110) and the probe log records the key `opus`, so `opus-5-5` names no id, key or alias the catalogue declares.",
+    "non-blocking: docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg:98 claims the follower row 'renders through both the formatter and the grid', but the fragment's leg-3 evidence (fragment:68-75) cites only the station-subscriber, replay, memory and settled-row tests, so the figure states a behaviour no cited gate asserts.",
+    "non-blocking: docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg:32 ends the sentence 'each model carries its id and effort;' with a semicolon and no continuation, so the delivered figure reads as truncated."
+  ],
+  "justifications": {
+    "durability": "the node adds no test and no code; the fragment's claim of an unversioned --model path is only live-probed (logs/leg1-unversioned-probe.log), so no suite reddens if that dispatch-level path breaks, and routing-sequence.svg:43 already carries an id the catalogue does not declare.",
+    "evidence": "the logs leg1-schema-model.log, leg2-headroom.log, leg3-follower.log and leg3-follower-statechange.log each end EXIT=0 and their summary lines match the fragment's quoted counts (66/21/25/11 passed).",
+    "fit": "docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s13.html:1 carries the same meta shape as its sibling admission-trusts-only-positive-history.html.",
+    "goal_fidelity": "docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s13.html:33 records leg 1, :52 leg 2 and :68 leg 3, and the figure draws the same three columns.",
+    "reuse": "the node adds no executable definition; it cites the resolver in reckon/ledger.py:267 and the existing fixture-free gate 66 passed; no capability is forked.",
+    "scope_discipline": "git diff bc20a6fb76..37e74ca86f5d over the repository lists only the two declared paths."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261203T120023911356-review-of-the-local-lane-is-the-default-s13-37e74ca86f5d",
+  "reviewed_base_sha": "bc20a6fb76c5f8792c7bc1c2f5352abd6b6046f8",
+  "reviewed_head_sha": "37e74ca86f5d40349c553b8d6b8a7333dd49d9b5",
+  "reviewed_run_id": "r-20261201T055418919736-the-local-lane-is-the-default-s13",
+  "rubric": "six-dimension",
+  "scores": {
+    "durability": 13,
+    "evidence": 16,
+    "fit": 17,
+    "goal_fidelity": 17,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T12:13:13.183017+00:00",
+  "total": 103,
+  "totals": {
+    "max": 120,
+    "score_sum": 103
+  },
+  "verdicts": {
+    "diff": "read both commits against bc20a6fb76: c91ec0e7 adds the 96-line fragment and the 108-line SVG, 37e74ca rewrites the fragment's pass counts to the logs' verbatim summary lines; no product source or test file changed.",
+    "done_when": "the done_when names the flight schema with --model, then headroom, then the follower; the gate ran tests/test_dispatch_names_a_model.py, tests/test_dispatch_names_its_backend.py, tests/test_dispatch_refuses_a_lane_model_name.py, tests/test_old_names_resolve.py (66 passed), tests/test_paid_lanes_document.py and tests/test_preflight_reads_the_published_document.py (21 passed) and the follower suites (25 + 11 passed), all EXIT=0 in the logs the fragment cites.",
+    "goal": "the node's goal is to record the section's ordered sequence (schema+--model, then headroom, then the follower) as evidence; docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s13.html records all three legs and docs/figures/.../routing-sequence.svg draws them.",
+    "manifest": "read; it records status complete, commits c91ec0e7a5fb and 37e74ca86f5d, the four gate logs, and an explicit outside_scope note that no dispatch-level test asserts --model claude-opus.",
+    "write_paths": "declared paths are the s13 evidence fragment and the s13 figures directory; the diff touches exactly those two paths and nothing else."
+  }
+}
