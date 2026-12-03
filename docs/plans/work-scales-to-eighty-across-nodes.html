@@ -24,7 +24,7 @@
   <title>Work Scales To Eighty Across Nodes | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="26">
+<meta name="plan-version" content="27">
 <meta name="plan-modified" content="2026-12-03">
 <meta name="plan-sprint" content="S28">
 </head>
@@ -144,6 +144,9 @@
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261203T013106440566-review-of-work-scales-to-eighty-across-nodes-s2-c3ec90bc5937" data-who="reckon-build" data-when="2026-12-03T01:39:01.294Z">
     <div class="r-comment-body"><p>Independent review of work-scales-to-eighty-across-nodes §2 at 9ed4c9ee2e (base) .. c3ec90bc59 (head): goal_fidelity 18, evidence 16, scope_discipline 13, durability 12, fit 17, reuse 5, added_failure_count 0, four non-blocking findings (node-local root duplicates reckon/node_runtime.py, a monkeypatched tautology in the directory test, a fragment census block that does not match its log, and blank-line churn), stored parsed at both declared review-record paths.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261122T185305400750-work-scales-to-eighty-across-nodes-s2" data-who="reckon-build" data-when="2026-12-03T01:30:39Z">
+    <div class="r-comment-body"><p>The node&#x27;s shared MCP directory now resolves identically for every session on a node, from the per-user runtime root or a fixed node-local path, so one server serves every worker that names it: the one-hour twin-arm soak reads a median resident set of 791,876 kB at 5 workers and 797,752 kB at 40 (a 5,876 kB difference against the 500,000 kB allowance) with one server process throughout and every worker answered, the gate answers 40 workers through that one process with 16 passed, and the base shape reads eight servers for eight workers.</p></div>
 </div>
 </section>
 </main>
