@@ -156,13 +156,17 @@ def test_the_worktree_audit_counts_a_parked_runs_tree_as_held(
     peer_tree = _worktree(repository, tmp_path, "peer")
     peer_id = "r-parked-peer"
     _park(repository, peer_id, peer_tree)
+    # The audited run is being promoted, so its own pointer is not a peer: the
+    # audit names only the parked holder, exactly as the release path does.
+    audited_id = "r-audited"
+    _park(repository, audited_id, peer_tree)
     (peer_tree / DECLARED).write_text("parked work in flight\n", encoding="utf-8")
     record = {
-        "run_id": peer_id,
+        "run_id": audited_id,
         "project": PROJECT,
         "repo": str(repository),
         "worktree": str(peer_tree),
-        "node": {"id": "parked-node", "write_paths": [DECLARED]},
+        "node": {"id": "audited-node", "write_paths": [DECLARED]},
     }
 
     audit = promotion_records._worktree_audit(record, None)
