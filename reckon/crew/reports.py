@@ -1225,8 +1225,45 @@ def _coerce_commit_identifiers(value: Any) -> Any:
             value = _split_bracketed_list(text)
     entries = _coerce_list_field(_without_parenthesised_path_list(value))
     if isinstance(entries, list):
-        return [re.sub(r"^commit:\s*", "", entry) for entry in entries]
+        return [
+            re.sub(r"^commit:\s*", "", _commit_object_entry(entry)) for entry in entries
+        ]
     return entries
+
+
+#: The keys a commit written as an object names its revision under, in the
+#: order they are read.
+_COMMIT_OBJECT_REVISION_KEYS = ("sha", "commit", "revision")
+
+
+def _commit_object_entry(entry: Any) -> str:
+    """A commit citation in the ``<revision> <subject>`` spelling.
+
+    A worker may write each commit as an object carrying its revision and
+    subject, ``{"sha": "4c66de6", "subject": "fix: ..."}``. Every reader of the
+    field reads a revision followed by its subject, so an object is spelled that
+    way here, once, rather than each reader meeting the object's JSON text and
+    finding no revision at its head. An object naming no revision under any
+    known key keeps its text, so the reader that refuses it quotes what the
+    worker wrote.
+    """
+    decoded = entry
+    if isinstance(entry, str):
+        text = entry.strip()
+        if not (text.startswith("{") and text.endswith("}")):
+            return entry
+        try:
+            decoded = json.loads(text)
+        except json.JSONDecodeError:
+            return entry
+    if not isinstance(decoded, dict):
+        return entry if isinstance(entry, str) else json.dumps(entry)
+    for key in _COMMIT_OBJECT_REVISION_KEYS:
+        revision = str(decoded.get(key) or "").strip()
+        if revision:
+            subject = " ".join(str(decoded.get("subject") or "").split())
+            return f"{revision} {subject}".strip()
+    return entry if isinstance(entry, str) else json.dumps(entry)
 
 
 def _typed_suite_observation(value: Any) -> SuiteObservation | str | None:
