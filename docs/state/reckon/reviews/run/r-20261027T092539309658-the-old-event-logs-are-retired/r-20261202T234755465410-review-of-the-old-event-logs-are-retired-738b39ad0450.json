@@ -1,0 +1,80 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/gc.py:1419 garbage_collect -> sweep_retired_event_state",
+    "reckon/crew_run_commands.py:2888 crew gc CLI -> garbage_collect"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-02T23:48:20Z",
+  "findings": [
+    {
+      "file": "reckon/crew/event_log_retirement.py",
+      "line": "57",
+      "severity": "non-blocking",
+      "text": "non-blocking: _walk_bytes re-implements the total-bytes-beneath-a-path walk that reckon/crew/dispatch_launch.py:1128 tree_size_bytes owns and that routing.py, landing_measure.py and promotion_release.py already call, so the sweep forks a measured capability instead of importing its owner."
+    },
+    {
+      "file": "reckon/crew/event_log_retirement.py",
+      "line": "74",
+      "severity": "non-blocking",
+      "text": "non-blocking: _newest_mtime re-implements the newest-mtime tree census that reckon/crew/gc.py:1602 _scratch_activity already performs in this crew-home family, adding a second activity walk rather than extending the existing one."
+    },
+    {
+      "file": "reckon/crew/event_log_retirement.py",
+      "line": "50",
+      "severity": "non-blocking",
+      "text": "non-blocking: _REGISTRATION_LOCK_SUFFIX and its neighbour at :51 are declared and never read; the suffix test at :107 and the marker test at :113 spell their values inline, so both constants are dead and the comment at :46 describing the lock as read by name is dead too."
+    },
+    {
+      "file": "tests/test_the_old_event_logs_are_retired.py",
+      "line": "273",
+      "severity": "non-blocking",
+      "text": "non-blocking: the assertion that Path.home() differs from home cannot fail for a path under tmp_path, so the case named for the live crew home guards nothing, and no case asserts the real crew home is unchanged after a sweep."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261027T092539309658-the-old-event-logs-are-retired/manifest.md",
+      "line": "19",
+      "severity": "non-blocking",
+      "text": "non-blocking: the baseline_suite and after_suite command values on lines 19-20 omit the env PYTHONPATH wrapper their own gate logs record in the command header, so the recorded arm command is not the literal text the shell was handed."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 2 production call site(s)",
+    "diff": "read commit 738b39ad04 against base 4c22ca5bcc, one commit adding the 217-line sweeper, its 11-line call in reckon/crew/gc.py and a 273-line test file; the archive is written and closed before the first unlink and a path touched inside RECENT_SECONDS is refused in both modes.",
+    "done_when": "the done_when names tests/test_the_old_event_logs_are_retired.py and tests/test_crew_gc.py as the gate; gate-node-tests.log records 32 passed EXIT=0 at 738b39ad, base-fails-new-cases.log records 5 failed EXIT=1 at 4c22ca5b, the seeded watch copy is 1,301,080 bytes before the sweep and under 1 MB after, and the recent log is refused in both modes, so the gate asserts the stated measure.",
+    "goal": "the node goal is a gc sweep that archives and removes the retired per-project event logs, follower lease directories, seat locks and stale registration temporaries; reckon/crew/event_log_retirement.py:151 sweep_retired_event_state delivers exactly that, and reckon/crew/gc.py:1419-1420 exposes it through garbage_collect for a pass with no run id.",
+    "manifest": "read the source manifest; it states complete at 738b39ad0450 with the gate, both suite arms at failure_count 0 with empty failure_ids, the base-fails arm, the negative control log and the changed paths, and its baseline_suite and after_suite command fields omit the env PYTHONPATH wrapper their own logs record.",
+    "write_paths": "the node declared reckon/crew/event_log_retirement.py, reckon/crew/gc.py, tests/test_the_old_event_logs_are_retired.py, docs/evidence/fragments/crew-state-stays-bounded/the-old-event-logs-are-retired.html and a figures directory; the single commit touches only the first three, so every touched path is inside the fence, and the declared evidence fragment was never written."
+  },
+  "justifications": {
+    "durability": "tests/test_the_old_event_logs_are_retired.py:183 compares the removed list against an independently built list of seeded paths and :215 asserts watch bytes under 1,000,000, each of which reddens if the sweep removes the wrong set, while :273 asserts a tautology no regression can break.",
+    "evidence": "the logs record 32 passed EXIT=0 at 738b39ad, 0 failures in both suite arms, 5 failed EXIT=1 at 4c22ca5b and 3 failed EXIT=1 for the declared negative control, though manifest.md:19-20 record arm commands without the env PYTHONPATH wrapper their logs carry.",
+    "fit": "reckon/crew/event_log_retirement.py:97 follows the surrounding gc idiom with mechanism-named helpers, but :50-51 declare two constants nothing reads while :107 and :113 spell their values inline.",
+    "goal_fidelity": "reckon/crew/event_log_retirement.py:151 lists every retired path with its size, writes one dated archive and only then removes exactly that list, which is the goal's sweep.",
+    "reuse": "reckon/crew/event_log_retirement.py:57 _walk_bytes re-implements tree_size_bytes at reckon/crew/dispatch_launch.py:1128, the owner routing.py, landing_measure.py and promotion_release.py already call, without extending it.",
+    "scope_discipline": "git diff 4c22ca5bcc..738b39ad04 touches only reckon/crew/event_log_retirement.py, reckon/crew/gc.py and tests/test_the_old_event_logs_are_retired.py, all inside the declared set, and lands nothing at the declared docs/evidence/fragments path."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is a gc sweep that archives and removes the retired per-project event logs, follower lease directories, seat locks and stale registration temporaries; reckon/crew/event_log_retirement.py:151 sweep_retired_event_state delivers exactly that, and reckon/crew/gc.py:1419-1420 exposes it through garbage_collect for a pass with no run id.\nVERDICT done_when: the done_when names tests/test_the_old_event_logs_are_retired.py and tests/test_crew_gc.py as the gate; gate-node-tests.log records 32 passed EXIT=0 at 738b39ad, base-fails-new-cases.log records 5 failed EXIT=1 at 4c22ca5b, the seeded watch copy is 1,301,080 bytes before the sweep and under 1 MB after, and the recent log is refused in both modes, so the gate asserts the stated measure.\nVERDICT write_paths: the node declared reckon/crew/event_log_retirement.py, reckon/crew/gc.py, tests/test_the_old_event_logs_are_retired.py, docs/evidence/fragments/crew-state-stays-bounded/the-old-event-logs-are-retired.html and a figures directory; the single commit touches only the first three, so every touched path is inside the fence, and the declared evidence fragment was never written.\nVERDICT manifest: read the source manifest; it states complete at 738b39ad0450 with the gate, both suite arms at failure_count 0 with empty failure_ids, the base-fails arm, the negative control log and the changed paths, and its baseline_suite and after_suite command fields omit the env PYTHONPATH wrapper their own logs record.\nVERDICT diff: read commit 738b39ad04 against base 4c22ca5bcc, one commit adding the 217-line sweeper, its 11-line call in reckon/crew/gc.py and a 273-line test file; the archive is written and closed before the first unlink and a path touched inside RECENT_SECONDS is refused in both modes.\nCALL_SITES: reckon/crew/gc.py:1419 garbage_collect -> sweep_retired_event_state, reckon/crew_run_commands.py:2888 crew gc CLI -> garbage_collect\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/event_log_retirement.py:151 lists every retired path with its size, writes one dated archive and only then removes exactly that list, which is the goal's sweep.\nSCORE evidence: 17\nJUSTIFICATION evidence: the logs record 32 passed EXIT=0 at 738b39ad, 0 failures in both suite arms, 5 failed EXIT=1 at 4c22ca5b and 3 failed EXIT=1 for the declared negative control, though manifest.md:19-20 record arm commands without the env PYTHONPATH wrapper their logs carry.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: git diff 4c22ca5bcc..738b39ad04 touches only reckon/crew/event_log_retirement.py, reckon/crew/gc.py and tests/test_the_old_event_logs_are_retired.py, all inside the declared set, and lands nothing at the declared docs/evidence/fragments path.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_the_old_event_logs_are_retired.py:183 compares the removed list against an independently built list of seeded paths and :215 asserts watch bytes under 1,000,000, each of which reddens if the sweep removes the wrong set, while :273 asserts a tautology no regression can break.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/event_log_retirement.py:97 follows the surrounding gc idiom with mechanism-named helpers, but :50-51 declare two constants nothing reads while :107 and :113 spell their values inline.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/event_log_retirement.py:57 _walk_bytes re-implements tree_size_bytes at reckon/crew/dispatch_launch.py:1128, the owner routing.py, landing_measure.py and promotion_release.py already call, without extending it.\nFINDING reckon/crew/event_log_retirement.py:57 non-blocking: _walk_bytes re-implements the total-bytes-beneath-a-path walk that reckon/crew/dispatch_launch.py:1128 tree_size_bytes owns and that routing.py, landing_measure.py and promotion_release.py already call, so the sweep forks a measured capability instead of importing its owner.\nFINDING reckon/crew/event_log_retirement.py:74 non-blocking: _newest_mtime re-implements the newest-mtime tree census that reckon/crew/gc.py:1602 _scratch_activity already performs in this crew-home family, adding a second activity walk rather than extending the existing one.\nFINDING reckon/crew/event_log_retirement.py:50 non-blocking: _REGISTRATION_LOCK_SUFFIX and its neighbour at :51 are declared and never read; the suffix test at :107 and the marker test at :113 spell their values inline, so both constants are dead and the comment at :46 describing the lock as read by name is dead too.\nFINDING tests/test_the_old_event_logs_are_retired.py:273 non-blocking: the assertion that Path.home() differs from home cannot fail for a path under tmp_path, so the case named for the live crew home guards nothing, and no case asserts the real crew home is unchanged after a sweep.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261027T092539309658-the-old-event-logs-are-retired/manifest.md:19 non-blocking: the baseline_suite and after_suite command values on lines 19-20 omit the env PYTHONPATH wrapper their own gate logs record in the command header, so the recorded arm command is not the literal text the shell was handed.",
+  "review_run_id": "r-20261202T234755465410-review-of-the-old-event-logs-are-retired-738b39ad0450",
+  "reviewed_base_sha": "4c22ca5bcc67ec905f6477e967db979f7c826e5b",
+  "reviewed_head_sha": "738b39ad0450eb082649378e8c0cc26f686d84fc",
+  "reviewed_run_id": "r-20261027T092539309658-the-old-event-logs-are-retired",
+  "scores": {
+    "durability": 17,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T00:16:14.823689+00:00",
+  "total": 93
+}
