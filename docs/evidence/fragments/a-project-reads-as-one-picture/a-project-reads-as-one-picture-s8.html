@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-project-reads-as-one-picture">
+  <meta name="plan-evidence-for" content="reckon:a-project-reads-as-one-picture">
+  <meta name="plan-verifies" content="reckon:a-project-reads-as-one-picture#s8">
+  <meta name="plan-verdict" content="partial">
+  <title>Four questions, three mounts, two controls and one deadline</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="a-project-reads-as-one-picture-s8-landing" data-node="a-project-reads-as-one-picture-s8" data-reckon="landed" data-when="2026-12-04">
+  <h2>Four questions, three mounts, two controls and one deadline</h2>
+
+  <p id="a-project-reads-as-one-picture-s8-method">Each of the four coordinator questions was put to one served call per mount: <code>roadmap(project)</code> for what is critical, <code>read_plan(project, slug, section, view="why")</code> for what blocks a named section, <code>crew(project, view="scopes", path=…)</code> for who holds a named file, and <code>roadmap(project, view="brief")</code> for what should run next. Every call went through the tool wrapper the server registers (<code>mcp_deadlines._deadline_tool</code>), so the 30 s read deadline applied exactly as a coordinator's call meets it, and every call was timed with <code>time.monotonic()</code> around <code>await fn(...)</code>. The measure ran against a copy of <code>~/.config/reckon</code> with the last three days' cache carried over and with its live-pointer directory made writable, so no call was served from a cache the copy could not renew and no call had to read the operator's home. Each call is a separate process, so one mount's cost does not warm another's. The twelve readings below are the run directory's own numbers, one recorded response per call.</p>
+
+  <figure class="r-figure" id="a-project-reads-as-one-picture-s8-figure">
+    <img src="/reckon/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.svg" alt="Bar chart of twelve timed reads, grouped by question, one series per mount. power_convertor answers every question in under five seconds. nova answers two questions past the 30 s line at 47.6 and 43.9 s. reckon answers two questions as refusals at the deadline, 32.8 and 33.0 s, and its slowest answered read is 27.8 s.">
+    <figcaption>One call per question per mount, timed through the served tool under its default 30 s read deadline. A bar past the dotted line did not answer inside its deadline; the two marked <em>refused</em> were abandoned at the deadline with a <code>read-slow</code> refusal instead of an answer. Values are the run's <code>measure/results_final.jsonl</code>; the script that draws them is committed beside the SVG.</figcaption>
+  </figure>
+
+  <table id="a-project-reads-as-one-picture-s8-table">
+    <thead><tr><th>Question</th><th>Call</th><th>power_convertor</th><th>nova</th><th>reckon</th></tr></thead>
+    <tbody>
+      <tr><td>What is critical</td><td><code>roadmap(project)</code></td><td>4.44 s, answered</td><td>47.61 s, answered late</td><td><strong>32.75 s, read-slow refusal</strong></td></tr>
+      <tr><td>What blocks a named section</td><td><code>read_plan(…, view="why")</code></td><td>3.88 s, answered</td><td>25.64 s, answered</td><td>27.80 s, answered</td></tr>
+      <tr><td>Who holds a named file</td><td><code>crew(view="scopes")</code></td><td>2.78 s, 1 holder</td><td>4.81 s, 1 holder</td><td>11.48 s, 4 holders</td></tr>
+      <tr><td>What should run next</td><td><code>roadmap(view="brief")</code></td><td>4.81 s, answered</td><td>43.94 s, answered late</td><td><strong>33.00 s, read-slow refusal</strong></td></tr>
+    </tbody>
+  </table>
+
+  <p id="a-project-reads-as-one-picture-s8-counts">Eight of twelve calls answered inside the deadline, two answered after the deadline expired, and two were refused at it.</p>
+
+  <p id="a-project-reads-as-one-picture-s8-pc">On <code>power_convertor</code> (47 plans, 0 ready, 0 blocked, 100.0% implementation, sprint S1 closed) the critical path is empty because no open path carries work: <code>Critical path: none — no open path carries work.</code> The <code>why</code> read on <code>filter-recommendation-for-coil-health#s6</code> answers with seven declared waits and no dependants. The scopes read names one holder, <code>r-20261125T083456187422-filter-study-tests-pass-on-main-s1</code>, for <code>docs/evidence/fragments/filter-study-tests-pass-on-main/filter-study-tests-pass-on-main-s1.html</code>. Every question on this mount is answered by one call inside the deadline, and the four answers agree with each other: nothing is ready, so nothing should run next.</p>
+
+  <p id="a-project-reads-as-one-picture-s8-nova">On <code>nova</code> (103 plans, 15 ready, 6 blocked, 88.4% implementation) the critical path is <code>converged-forward-solve → single-grid-solver-cutover</code>, 71.848 worker-hours, and its <code>sections</code> field is empty. That is not a missing lift: the hop between those two plans is declared as a plan-level <code>plan-depends-on</code>, and <code>converged-forward-solve</code>'s nine declared section waits all name sections of itself, so there is no cross-plan section edge on this path for the lift to raise. The <code>why</code> read on <code>forward-solve-api#s2</code> answers in 25.64 s with zero waits, and the scopes read names one holder for <code>benchmarks/reconstruction_cost.py</code>. Both roadmap reads (47.61 s and 43.94 s) answer after the 30 s deadline has already expired: the answer arrives, but no coordinator would still be waiting for it.</p>
+
+  <p id="a-project-reads-as-one-picture-s8-reckon">On <code>reckon</code> the two roadmap reads are refused at the deadline, and the refusal says what it is: <code>Read of roadmap (path unresolved) did not finish within 30s (waited 30.0s; 15.7s CPU, 0.0s runnable). It was still computing when the deadline expired.</code> Zero runnable seconds rules out storage starvation as the cause: this is composition cost. The <code>why</code> read on <code>a-project-reads-as-one-picture#s8</code> answers in 27.80 s with sixteen declared waits, and the scopes read answers in 11.48 s naming four holders of <code>reckon/crew/obligations.py</code> from four separate runs, three of them eleven days old — which is itself worth a reader's attention, since those runs are no longer live.</p>
+
+  <p id="a-project-reads-as-one-picture-s8-disagreements">One disagreement with a coordinator's recorded account, and no derivation defect behind it. The only recorded coordinator testimony for these mounts is §1's 2026-10-21 snapshot, which put <code>power_convertor</code> at 17 plans in sprint S3 with the critical path <code>iter-switched-terminal-transients#s6 → coil-supply-report-rebuild#s4 → #s8</code> and <code>shared-coil-supply-model#s4</code> as its undeclared wait. Today the same mount reads 47 plans in a closed S1, with no critical path at all. <strong>Cause: the plans moved, not the derivation</strong> — the plans on that path are now done, and the sprint closed. That is a wiring/state drift, and the correct reading of it is that the comparison is stale rather than that the picture is wrong. There is no stored coordinator account for <code>nova</code> or <code>reckon</code>, so no second comparison is possible. No new derivation defect was found: the derivation's own behaviour is what the controls below test.</p>
+
+  <h3 id="a-project-reads-as-one-picture-s8-controls">Two controls, both on a constructed snapshot</h3>
+
+  <p id="a-project-reads-as-one-picture-s8-controls-builder">Both controls read a project built by <code>tests/cross_plan_section_snapshot.py</code>, committed with this fragment, so a later reader can rebuild it and re-run both. The project has three plans: <code>upstream-plan</code> §2 at 3.0 h, <code>waiting-plan</code> §3 at 5.0 h, and <code>downstream-plan</code> §1 at 2.0 h. <code>waiting-plan</code> §3 declares a cross-plan wait on <code>upstream-plan#s2</code>, <code>downstream-plan</code> §1 declares a wait on <code>waiting-plan#s3</code>, and <code>waiting-plan</code> carries an open followup whose prompt is <code>/reckon-build waiting-plan §3 consuming upstream-plan#s2</code> — the form <code>undeclared-wait</code> attributes a mention by. The reader is a separate process per tree, since the base arm imports a different revision of <code>reckon</code>.</p>
+
+  <p id="a-project-reads-as-one-picture-s8-control-critical">The first control compares the head with the revision before §2 lifted declared section waits into the critical-path graph (<code>bab5944999df49e880a1de9758dc6441270f8c48</code>, the parent of <code>344f623d78</code>). The base was extracted from git and verified to lack the lift: <code>_lift_section_edges</code> occurs twice in the head's <code>reckon/roadmap.py</code> and zero times in the base's. On the same snapshot the base reads a critical path of <code>downstream-plan</code> alone at 2.0 h with no sections and no unlocks, while the head reads <code>upstream-plan → waiting-plan → downstream-plan</code> through the sections <code>upstream-plan#s2 → waiting-plan#s3 → downstream-plan#s1</code> at 10.0 h, unlocking each plan for the next. <strong>They disagree on the critical path, which is what the control requires.</strong></p>
+
+  <p id="a-project-reads-as-one-picture-s8-control-edge">The second control removes that cross-plan edge — <code>waiting-plan</code> §3's wait on <code>upstream-plan#s2</code> — from a copy, leaving the followup that still names it. The head's critical path on the copy moves to <code>waiting-plan → downstream-plan</code>, 7.0 h, without the upstream section, and <code>wiring_findings</code> raises <code>undeclared-wait</code> with <code>ref: upstream-plan#s2</code>, <code>waiting: waiting-plan#s3</code>. <strong>Both halves fire:</strong> the critical path moves, and the followup that names the removed edge is reported as a wait nobody declared.</p>
+
+  <p id="a-project-reads-as-one-picture-s8-outside-scope">One finding outside this node's scope, recorded so it is not lost. Roadmap composition cost is the reason four of twelve calls missed the deadline, and it is a property of <code>_build_roadmap</code> on the two largest mounts, not of any of the four questions. A profile of the <code>reckon</code> roadmap read under cProfile spends about 100 s in <code>_discover_project</code>, about 43 s in 1,280 per-plan git date lookups (two of which hit the run's own ten-second bound and returned no date), and about 41 s classifying 428 live pointers, with soupsieve rule matching accounting for about 29 s of that. §16 answered the <code>why</code> read's cost; it did not answer the full roadmap read's. That belongs in its own section or plan, and this node's measure is complete without it: the deadline is what the plan declares, and the measure reports honestly that two mounts miss it.</p>
+
+  <p id="a-project-reads-as-one-picture-s8-host">Measured on <code>98dci4-clu-3044.iter.org</code> (SLURM job <code>1355657</code>), 2026-12-04, in place. The dispatch brief named <code>98dci4-clu-3026</code> job <code>1319168</code>; the run records the host it actually ran on.</p>
+</article>
+</body>
+</html>
