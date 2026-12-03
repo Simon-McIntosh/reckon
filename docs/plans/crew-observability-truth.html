@@ -24,8 +24,8 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-artifacts" content="~/.config/reckon/crew/reports/display-reuse-map.md,~/.config/reckon/crew/reports/display-truth-reuse-wave-soft-limit.md,~/.config/reckon/crew/reports/display-truth-reuse-promotion-row.md,~/.config/reckon/crew/reports/display-truth-reuse-refusal-classifier.md">
-<meta name="plan-version" content="769">
-<meta name="plan-modified" content="2026-11-13">
+<meta name="plan-version" content="770">
+<meta name="plan-modified" content="2026-12-03">
 <meta name="plan-commits" content="896ba48,45fc1b9,6af76565e2e88cc4b482ea8f5f89fc0fa0f92a9b,20e52db,ba487aa,8891cfa">
 <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;deferred&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;done&quot;,&quot;s22&quot;:&quot;done&quot;,&quot;s24&quot;:&quot;done&quot;,&quot;s25&quot;:&quot;done&quot;,&quot;s26&quot;:&quot;done&quot;,&quot;s27&quot;:&quot;done&quot;,&quot;s28&quot;:&quot;done&quot;,&quot;s29&quot;:&quot;done&quot;,&quot;s30&quot;:&quot;done&quot;,&quot;s31&quot;:&quot;done&quot;,&quot;s32&quot;:&quot;done&quot;,&quot;s33&quot;:&quot;done&quot;,&quot;s34&quot;:&quot;done&quot;,&quot;s35&quot;:&quot;done&quot;,&quot;s36&quot;:&quot;done&quot;,&quot;s37&quot;:&quot;done&quot;,&quot;s38&quot;:&quot;done&quot;,&quot;s39&quot;:&quot;implementable&quot;,&quot;s40&quot;:&quot;done&quot;,&quot;s41&quot;:&quot;done&quot;,&quot;s42&quot;:&quot;done&quot;,&quot;s43&quot;:&quot;done&quot;,&quot;s44&quot;:&quot;done&quot;,&quot;s45&quot;:&quot;done&quot;,&quot;s46&quot;:&quot;done&quot;,&quot;s47&quot;:&quot;done&quot;,&quot;s48&quot;:&quot;done&quot;,&quot;s49&quot;:&quot;done&quot;,&quot;s50&quot;:&quot;done&quot;,&quot;s51&quot;:&quot;done&quot;,&quot;s52&quot;:&quot;done&quot;,&quot;s53&quot;:&quot;done&quot;,&quot;s54&quot;:&quot;descoped&quot;}">
 </head>
@@ -1908,7 +1908,7 @@
       </p>
     <p class="r-dec-rat">Locked 2026-09-03 by the lead. With no --repo a named project resolves the checkout registered in mounts rather than the current directory, which makes the measured failure impossible: three different projects returned byte-identical counts from the reckon checkout, and nova&#x27;s 124 reclaimable worktrees were reported as zero. Refusing unless the cross-pairing is stated was rejected as the default because it turns every legitimate cross-checkout call into two steps and would leave §3&#x27;s third measure declared and undelivered. The refusal survives where it belongs, on an explicit --repo that disagrees with the named project&#x27;s registered checkout, which is §3&#x27;s first measure. The accepted cost is a behaviour change for any caller relying on the enclosing-directory default.</p>
     </div>
-<div class="r-dec" data-key="dimension-owning-actor" data-choice="" data-by="" data-when="" data-sections="s39">
+<div class="r-dec" data-key="dimension-owning-actor" data-choice="The reviewer records it and the reader may override with a reason" data-by="lead" data-when="2026-12-03T02:28:49+00:00" data-sections="s39">
     <p class="r-dec-q">Who records a review dimension&#x27;s owning actor, and where does a repair route?</p>
     <p class="r-dec-ctx">A low dimension score is owed by someone: the worker, the coordinator who wrote the brief, or the tooling. Today nothing records whom, so a repair goes wherever the reader guesses.</p>
     <p class="r-dec-opts">
@@ -1916,7 +1916,7 @@
       <button class="r-opt" data-value="reader">The reader derives it when it reads the score</button>
       <button class="r-opt" data-value="both">The reviewer records it and the reader may override with a reason</button>
       </p>
-    <p class="r-dec-rat"></p>
+    <p class="r-dec-rat">The reviewer sees the evidence when it scores, so it is best placed to name whom a low dimension is owed by; a stored answer routes a repair without each reader guessing, and an override carrying its reason keeps a wrong attribution correctable without losing the record.</p>
     </div>
 <div class="r-dec" data-key="executable-remainder-source" data-choice="declared-at-dag-build" data-by="Simon McIntosh" data-when="2026-09-09T07:50:30+00:00">
     <p class="r-dec-q">executable-remainder-source</p>
@@ -1933,7 +1933,7 @@
       </p>
     <p class="r-dec-rat">Locked 2026-09-03 by the lead. The record stays as the cheap path and every read checks it against the process table, repairing drift in place without taking the seat lock. This is the only option that satisfies all three of §2&#x27;s measures at once: deriving on every read is truthful and satisfies the first two but leaves the stale record for the next reader to trip over, failing &#x27;a desync is repaired, not merely reported&#x27;; leaving the record authoritative is the mechanism that produced the measured defect, where crew list reported watcher_live None while pid 85432 had been emitting transitions for twenty minutes. The accepted cost is that a read now performs a process check, and that the reconciliation path must never take the seat lock, so observing still cannot deny an arming.</p>
     </div>
-<div class="r-dec" data-key="review-rubric-home" data-choice="" data-by="" data-when="" data-sections="s39">
+<div class="r-dec" data-key="review-rubric-home" data-choice="One rubric per dispatch role" data-by="lead" data-when="2026-12-03T02:28:49+00:00" data-sections="s39">
     <p class="r-dec-q">Where does a per-role review rubric live?</p>
     <p class="r-dec-ctx">Every review is scored against one rubric today. A review of an investigation and a review of an implementation weigh evidence and scope differently.</p>
     <p class="r-dec-opts">
@@ -1941,9 +1941,9 @@
       <button class="r-opt" data-value="one-file-per-kind">One rubric file per review kind</button>
       <button class="r-opt" data-value="keyed-by-deliverable">A rubric keyed by the deliverable the node declares</button>
       </p>
-    <p class="r-dec-rat"></p>
+    <p class="r-dec-rat">Every run already carries the role it was dispatched with, so keying the rubric by role needs nothing new declared, and an investigation and an implementation are then weighed by their own rubric.</p>
     </div>
-<div class="r-dec" data-key="sub-floor-closure-count" data-choice="" data-by="" data-when="" data-sections="s39">
+<div class="r-dec" data-key="sub-floor-closure-count" data-choice="Count it in runs.drain, beside unreconciled runs" data-by="lead" data-when="2026-12-03T02:28:49+00:00" data-sections="s39">
     <p class="r-dec-q">Where does closure count an undisposed sub-floor review row?</p>
     <p class="r-dec-ctx">A review scoring below the floor needs a disposition. Closure must count a row that has none, so a session cannot close over it. The floor is uniform at 10 today.</p>
     <p class="r-dec-opts">
@@ -1951,7 +1951,7 @@
       <button class="r-opt" data-value="caller">Count it in each closing caller</button>
       <button class="r-opt" data-value="foldable-remaining-figure">Add it as a new foldable-remaining figure on the drain ledger</button>
       </p>
-    <p class="r-dec-rat"></p>
+    <p class="r-dec-rat">Every closing caller already reads the drain, so one count in one place stops a session closing over an undisposed sub-floor row without each caller repeating it.</p>
     </div>
 </section>
 
