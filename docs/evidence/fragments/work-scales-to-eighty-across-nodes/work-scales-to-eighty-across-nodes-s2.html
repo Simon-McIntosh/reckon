@@ -38,7 +38,8 @@ census read: 8
 FAIL: one server per node expected, read 8 — the base shape starts one per worker
 census after stop: 0
 EXIT=1</pre>
-    <p id="work-scales-to-eighty-across-nodes-s2-negative-split">The directory defect the node's change repairs reproduces the same way. The base module resolves <code>/tmp/session-a/reckon-mcp</code> and <code>/tmp/session-b/reckon-mcp</code> for two sessions, two directories and so potentially two servers on one node; the head module resolves <code>/tmp/reckon-mcp-39486</code> twice, one directory and one server. Logs: <code>negative_control.log</code> and <code>node_dir_split.log</code> in the node's run directory.</p>
+    <p id="work-scales-to-eighty-across-nodes-s2-negative-split">The directory defect the node's change repairs reproduces the same way, twice over. Imported from the base revision, the module resolves two different directories for two sessions with different <code>XDG_RUNTIME_DIR</code> and <code>TMPDIR</code> values (<code>…/session-a/reckon-mcp</code> and <code>…/session-b/reckon-mcp</code>), so each would start its own server; imported from this head, both resolve <code>/tmp/reckon-mcp-39486</code>. Run as a pytest case against the base code, <code>negative_control_dir.py</code> fails on that assertion (<code>EXIT=1</code>, one failed) and passes at this head; the same comparison run without pytest is in <code>node_dir_split.log</code>.</p>
+    <p id="work-scales-to-eighty-across-nodes-s2-negative-logs">The census is in <code>negative_control_census.log</code>, the pytest arm in <code>negative_control.log</code>, and the direct probe in <code>node_dir_split.log</code>, all in the node's run directory.</p>
   </main>
 </body>
 </html>
