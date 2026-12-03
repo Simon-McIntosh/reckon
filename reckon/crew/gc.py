@@ -1409,6 +1409,16 @@ def garbage_collect(
             if run_id is None
             else []
         )
+        # The crew home's retired watch state — per-project event logs, follower
+        # leases, seat locks, registration temporaries and the old reload-tree
+        # directory — belongs to no run, so a pass confined to one run leaves it
+        # alone. It is the one sweep whose dry run is the operator's preview of a
+        # removal the live home needs once the station has taken over.
+        from reckon.crew.event_log_retirement import sweep_retired_event_state
+
+        event_log_retirement = (
+            sweep_retired_event_state(apply=apply, now=now) if run_id is None else None
+        )
     except PROGRAMMING_ERRORS:
         # Re-raised untouched: the traceback names the defective line, where a
         # refusal would have named only the tree the defect happened to hit.
@@ -1539,6 +1549,7 @@ def garbage_collect(
         "persisted_memos_removed": sum(
             1 for item in persisted_memo_reports if item.get("removed")
         ),
+        "event_log_retirement": event_log_retirement,
         "scratch": (
             garbage_collect_orphan_scratch(apply=apply) if run_id is None else None
         ),
@@ -1588,21 +1599,32 @@ def _scratch_ctime(path: Path) -> float:
     return path.stat().st_ctime
 
 
-def _scratch_activity(path: Path, deadline: float) -> tuple[float, int]:
+def _scratch_activity(
+    path: Path, deadline: float, *, ctime_matters: bool = True
+) -> tuple[float, int]:
     """Read the newest mutation and logical bytes without following symlinks.
 
     Directory ctime alone misses writes to existing descendants. Both ctime
     and mtime matter: extraction can preserve old mtimes, while a future mtime
     must conservatively keep a tree. A partial walk never licenses removal.
+
+    ``ctime_matters=False`` reads mtime alone: extraction is what produces a
+    file whose mtime is old and whose ctime cannot be backdated, so judging
+    a record by ctime would report every write in place as new.
     """
 
     def unreadable(error: OSError) -> None:
         raise error
 
+    def stamp(metadata) -> float:
+        if ctime_matters:
+            return max(metadata.st_ctime, metadata.st_mtime)
+        return metadata.st_mtime
+
     metadata = path.lstat()
     if stat.S_ISREG(metadata.st_mode):
-        return max(metadata.st_ctime, metadata.st_mtime), metadata.st_size
-    latest = _scratch_ctime(path)
+        return stamp(metadata), metadata.st_size
+    latest = _scratch_ctime(path) if ctime_matters else metadata.st_mtime
     size = 0
     for directory, directories, files in os.walk(
         path, followlinks=False, onerror=unreadable
@@ -1614,7 +1636,7 @@ def _scratch_activity(path: Path, deadline: float) -> tuple[float, int]:
             if time.monotonic() >= deadline:
                 raise TimeoutError("scratch activity census exceeded its bound")
             metadata = entry.lstat()
-            latest = max(latest, metadata.st_ctime, metadata.st_mtime)
+            latest = max(latest, stamp(metadata))
             if stat.S_ISREG(metadata.st_mode):
                 size += metadata.st_size
     return latest, size
