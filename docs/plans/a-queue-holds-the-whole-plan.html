@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="423">
+<meta name="plan-version" content="424">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -1062,6 +1062,12 @@
 <div class="r-comment" data-section="s48" data-id="c-run-r-20261122T112304067121-aqh-the-order-measure-counts-work-runs" data-who="reckon-build" data-when="2026-11-22T22:10:16Z">
     <div class="r-comment-body"><p>The order measure now reads release records that exist instead of the two fields it invented. A completed row's dispatch flag `waits_only_after` rides `node_definition` and is read there; a request's `waits` are read through `section_waits_for`, the admission module that owns that field, from a live pointer or a pointer-shaped run. Both invented constants are gone, so the measure no longer duplicates wait normalisation. A completed row keeps no wait set because promotion removes the pointer, and the result's `reason_evidence` says so. The measure still reports 6 unwaived violation rows for r-20261121T201609740875-pooled-local-record-s8. Base 58 passed, head 65 passed (7 guards in the node's test file, one more than before because the flag case is split from its contrast).</p></div>
 </div>
+<div class="r-comment" data-section="s49" data-id="c-run-r-20261203T233427381065-review-of-a-queue-holds-the-whole-plan-s49-1b752568c1d0" data-who="reckon-build" data-when="2026-12-03T23:46:59.462Z">
+    <div class="r-comment-body"><p>review of r-20261123T164124583037-a-queue-holds-the-whole-plan-s49 at head 1b752568c1 scores 98/120 (goal 18, evidence 18, scope 13, durability 17, fit 17, reuse 15) with three non-blocking findings, all six dimensions answered.</p></div>
+</div>
+<div class="r-comment" data-section="s49" data-id="c-run-r-20261123T164124583037-a-queue-holds-the-whole-plan-s49" data-who="reckon-build" data-when="2026-12-03T23:34:09.584Z">
+    <div class="r-comment-body"><p>the admission pass now refuses a launch the plan refuses — a section declared done, a terminal plan, a section the plan no longer carries — once, and holds it until the plan document changes; the duty view lists one obligation naming the refusal and the change that clears it, a request waiting on it by run reports the same cause, and a store-lock refusal keeps its back-off; the wiring reads the refusal through three files outside the declared write paths (reckon/crew/obligation_snapshot.py, reckon/crew/queue_admission.py, reckon/crew/recovery_classification.py) because the duty view and its package facade already own that composition</p></div>
+</div>
 <div class="r-comment" data-section="s5" data-id="c-20261023-s5-review" data-who="reckon-build" data-when="2026-10-23T09:30:00Z">
     <div class="r-comment-body"><p>Design review on 2026-10-23: <code>_store_brief</code> is defined in <code>reckon/crew/dispatch_admission.py</code>, not <code>dispatch.py</code>, and §5's new <code>crew queue</code> verbs should name what they retire or merge against the CLI surface.</p></div>
 </div>
@@ -1217,9 +1223,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261026T221905269639-drain-lists-unloaded" data-who="reckon-build" data-when="2026-10-27T00:05:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/a-queue-holds-the-whole-plan/drain-lists-unloaded.html — matched six-file delta: 1 landing failure and 60 passed at source-reverted base, 61 passed at repaired head; both answering-commit inverse controls failed the landing assertion.</p></div>
-</div>
-<div class="r-comment" data-section="s49" data-id="c-run-r-20261203T233427381065-review-of-a-queue-holds-the-whole-plan-s49-1b752568c1d0" data-who="reckon-build" data-when="2026-12-03T23:46:59.462Z">
-    <div class="r-comment-body"><p>review of r-20261123T164124583037-a-queue-holds-the-whole-plan-s49 at head 1b752568c1 scores 98/120 (goal 18, evidence 18, scope 13, durability 17, fit 17, reuse 15) with three non-blocking findings, all six dimensions answered.</p></div>
 </div>
 </section>
 <section data-reckon="gates" id="gates" class="r-gates">
