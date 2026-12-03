@@ -58,14 +58,15 @@
 
   <p><strong>Gate</strong> (<code>tests/test_dispatch_names_a_model.py</code> and
   <code>tests/test_old_names_resolve.py</code>, the two files covering the resolver and the
-  dispatch surface): head <strong>54 passed</strong>, <code>EXIT=0</code>, log
-  <code>gate-model.log</code>. The same files run against the base resolver (the head tree with
-  <code>reckon/ledger.py</code> taken from <code>bc20a6fb76</code>): <strong>3 failed, 51
-  passed</strong>, <code>EXIT=1</code>, the failures being the three versionless-resolution cases
-  and the two tests that encode the retired semantics reading differently; log
-  <code>negative-control.log</code>. An unnamed dispatch resolves to the default backend with the
-  model and effort its configuration declares, and a named model implies its lane; both are
-  asserted in the gate file.</p>
+  dispatch surface). At revision <code>7a0d056e3b9366351f77b12cbed2f0f79a4aeefd</code>:
+  <strong>54 passed in 4.17s</strong>, <code>EXIT=0</code>, log <code>gate-model.log</code>. The
+  same files run against the base resolver at revision
+  <code>bc20a6fb76c5f8792c7bc1c2f5352abd6b6046f8</code> (the head tree with
+  <code>reckon/ledger.py</code> taken from that revision): <strong>3 failed, 51 passed in
+  3.79s</strong>, <code>EXIT=1</code>, the three versionless-resolution cases failing because the
+  versionless name resolved to nothing; log <code>negative-control.log</code>. An unnamed
+  dispatch resolves to the default backend with the model and effort its configuration declares,
+  and a named model implies its lane; both are asserted in the gate file.</p>
 
   <p><strong>The layers.</strong> The shipped layer declares <code>backends: [native]</code> with
   no lanes and no per-model entry; the host layer declares
@@ -77,16 +78,17 @@
   effort and overrides under its <code>models:</code> key, delete the per-model backend blocks,
   and name a model at dispatch with <code>--model</code>.</p>
 
-  <p><strong>Suite arms.</strong> The declared 548 test files at base
-  <code>bc20a6fb76</code>, run over a <code>git archive</code> extraction of that revision:
-  <strong>106 failed, 4,894 passed, 5 skipped, 11 errors</strong>, <code>EXIT=1</code>, 6 h 45 m;
-  log <code>baseline-suite.log</code>. The same 548 at head <code>7a0d056e3b</code>:
-  <strong>102 failed, 4,910 passed, 5 skipped, 4 errors</strong>, <code>EXIT=1</code>, 5 h 14 m;
-  log <code>after-suite.log</code>. <strong>No failure id is added at the head</strong>: every one
-  of the head's 106 ids is also failed by the base arm, and the base arm's eleven additional ids
-  (seven errors across two held-worktree reader files, four failures in dispatch, promotion and
-  pick-recording files) do not reproduce at the head, so the delta is +16 passed and 0 added
-  failures against a base that is already red.</p>
+  <p><strong>Suite arms.</strong> The declared 548 test files at revision
+  <code>bc20a6fb76c5f8792c7bc1c2f5352abd6b6046f8</code>, run over a <code>git archive</code>
+  extraction of that revision: <strong>106 failed, 4894 passed, 5 skipped, 2 warnings, 11 errors
+  in 24324.25s (6:45:24)</strong>, <code>EXIT=1</code>; log <code>baseline-suite.log</code>. The
+  same 548 at revision <code>7a0d056e3b9366351f77b12cbed2f0f79a4aeefd</code>:
+  <strong>102 failed, 4910 passed, 5 skipped, 2 warnings, 4 errors in 18819.27s
+  (5:13:39)</strong>, <code>EXIT=1</code>; log <code>after-suite.log</code>. <strong>No failure
+  id is added at the head</strong>: every one of the head's 106 ids is also failed by the base
+  arm, and the base arm's eleven additional ids (seven errors across two held-worktree reader
+  files, four failures in dispatch, promotion and pick-recording files) do not reproduce at the
+  head, so the delta is +16 passed and 0 added failures against a base that is already red.</p>
 
   <p><strong>Scope.</strong> The section's substantive change is product source and its tests
   (<code>reckon/ledger.py</code>, <code>reckon/crew_dispatch_commands.py</code>, the shipped
