@@ -25,8 +25,14 @@
   <section id="crew-runtime-positive-controls-s66-measure">
     <h2>The measure</h2>
     <p><code>tests/test_parked_run_is_held_by_promotion.py</code> synthesises a private configuration home, a repository with two registered worktrees, and a pointer for a parked run: a reaped pid, phase <code>complete</code>, and a manifest with <code>status: waiting</code>, a <code>wait_probe</code> and a <code>resume_brief</code>. It then drives both readers against that parked tree and asserts the tree is held: the boundary check reports no violation for the peer's declared edit, the audit reports <code>claimed_by_live_runs == [the parked run]</code> and <code>classification == "live-referenced"</code>, and a static AST walk finds no call of <code>_live_worktree_claims</code> in <code>reckon/crew/promotion*.py</code>.</p>
-    <p>At the base revision all three assertions fail, each for the stated defect: the boundary check returns <code>['watched.txt in peer worktree &lt;peer tree&gt;']</code>, the audit's <code>claimed_by_live_runs</code> is <code>[]</code>, and the static walk names <code>promotion_records.py:2586</code> and <code>promotion_scope.py:1105</code>. At this node's head all three pass.</p>
-    <p>The gate is the set of test files that import the promotion modules (274 files), base against head, on <code>all_debug</code>. The base arm ran at <code>f8aa594bbc438ddc7b87b5f07598cb71d21469f6</code> and the delivered tests first ran against that revision, and the head arm ran at <code>14e674709e3123c005bbfb3c4214b33f3a3cf6eb</code>. The base arm reported 45 failed, 1968 passed and 6 errors; the head arm reported 44 failed, 1969 passed and 6 errors over the same file set. No failure id appears in the head arm that the base arm did not already carry, so the change adds no failure. Its figures and the full failure-id lists are recorded in the node's manifest.</p>
+    <p>Run at the base revision, the delivered test fails each of the three assertions for the stated defect:</p>
+    <ul>
+      <li>the boundary check returning <code>['watched.txt in peer worktree &lt;peer tree&gt;']</code> instead of no violation,</li>
+      <li>the audit's <code>claimed_by_live_runs</code> empty instead of naming the parked run,</li>
+      <li>the static walk naming <code>promotion_records.py:2586</code> and <code>promotion_scope.py:1105</code>.</li>
+    </ul>
+    <p>At the base revision those three assertions fail and the log's summary line reads <code>3 failed in 1.48s</code>; at this node's head all three pass.</p>
+    <p>The gate is the set of test files that import the promotion modules (274 files), base against head, on <code>all_debug</code>. The base arm ran at <code>f8aa594bbc438ddc7b87b5f07598cb71d21469f6</code> and the delivered tests first ran against that revision, and the head arm ran at <code>14e674709e3123c005bbfb3c4214b33f3a3cf6eb</code>. The base arm's summary line reads <code>45 failed, 1968 passed, 13 warnings, 6 errors in 602.78s (0:10:02)</code> and the head arm's reads <code>44 failed, 1969 passed, 13 warnings, 6 errors in 580.42s (0:09:40)</code> over the same file set. No failure id appears in the head arm that the base arm did not already carry, so the change adds no failure. Its figures and the full failure-id lists are recorded in the node's manifest.</p>
   </section>
  </main>
 </body>
