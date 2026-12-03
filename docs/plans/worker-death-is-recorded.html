@@ -22,12 +22,11 @@
   <title>A Worker's Death Is Recorded | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-modified" content="2026-09-30">
-<meta name="plan-version" content="49">
+<meta name="plan-version" content="50">
+<meta name="plan-modified" content="2026-12-03">
 <meta name="plan-sprint" content="S22">
 <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;done&quot;}">
 <meta name="plan-commits" content="76a3ee0f,ff1c26cf,b0c8ff90,4bafc250,45eabfb6,f84945eb,b16fa8e1,729dea35,fb88efce">
-<meta name="plan-impl" content="1.0">
 </head>
 <body>
   <main class="plan-doc">
@@ -366,6 +365,14 @@
 
     <section data-reckon="decisions" id="decisions" class="r-decisions">
 <h2><span class="sec">§</span> Decisions</h2>
+<div class="r-dec" data-key="auto-resume" data-choice="manual" data-by="Simon McIntosh" data-when="2026-09-20T13:32:04+00:00">
+    <p class="r-dec-q">Should an interrupted run with a live session resume automatically, or wait for a human?</p>
+    <p class="r-dec-opts">
+      <button class="r-opt chosen" data-value="manual">Wait — an operator decides, because the cause may recur</button>
+      <button class="r-opt" data-value="auto">Automatic — restores the fleet without intervention, risks looping into the same killer</button>
+      </p>
+    <p class="r-dec-rat">Locked to waiting for an operator. The cause of an interruption may recur — a broadcast, an out-of-memory kill, a host teardown — and resuming straight back into it burns the surviving session for nothing. Automatic resume was rejected because repeated deaths from one underlying fault present as flakiness rather than as a single cause, which is what made the originating defect take two days to find. The accepted cost is one human action per interrupted run.</p>
+    </div>
 <div class="r-dec" data-key="phase-name" data-choice="interrupted" data-by="Simon McIntosh" data-when="2026-09-20T13:32:04+00:00">
     <p class="r-dec-q">What is the phase called for a run ended by a signal it did not choose?</p>
     <p class="r-dec-opts">
@@ -382,14 +389,6 @@
       <button class="r-opt" data-value="sweep">Periodic sweep — cheaper reads, a window where state is stale</button>
       </p>
     <p class="r-dec-rat">Locked to re-deriving liveness on every read. The failure being repaired was a stale record believed for three days, and a periodic sweep reintroduces a smaller version of exactly that by leaving a window in which crew state is knowably wrong. The accepted cost is one process check per pointer per read, which is negligible at the measured scale of nine pointers, and the start-time comparison that guards against pid reuse is already written elsewhere in this codebase.</p>
-    </div>
-<div class="r-dec" data-key="auto-resume" data-choice="manual" data-by="Simon McIntosh" data-when="2026-09-20T13:32:04+00:00">
-    <p class="r-dec-q">Should an interrupted run with a live session resume automatically, or wait for a human?</p>
-    <p class="r-dec-opts">
-      <button class="r-opt chosen" data-value="manual">Wait — an operator decides, because the cause may recur</button>
-      <button class="r-opt" data-value="auto">Automatic — restores the fleet without intervention, risks looping into the same killer</button>
-      </p>
-    <p class="r-dec-rat">Locked to waiting for an operator. The cause of an interruption may recur — a broadcast, an out-of-memory kill, a host teardown — and resuming straight back into it burns the surviving session for nothing. Automatic resume was rejected because repeated deaths from one underlying fault present as flakiness rather than as a single cause, which is what made the originating defect take two days to find. The accepted cost is one human action per interrupted run.</p>
     </div>
 </section>
 
@@ -420,6 +419,9 @@
 </section>
 
   <section data-reckon="comments" id="comments" class="r-comments">
+<div class="r-comment" data-section="_top" data-id="c-run-r-20260928T052249153006-s22-currency-crew-runtime" data-who="reckon-build" data-when="2026-09-28T05:54:34.454Z">
+    <div class="r-comment-body"><p>read-only currency audit of 19 sections across six plans; report at the node's reports dir: 2 landed-but-undeclared (a-worker-is-charged-to-a-job s4 and s5), 8 partial, 9 not-started, no closure candidates</p></div>
+</div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20260922T201221096806-s19-reuse-map" data-who="reckon-ship" data-when="2026-09-22T20:57:48.458Z">
     <div class="r-comment-body"><p>reuse map for the S19 sections at /home/ITER/mcintos/.config/reckon/crew/reports/s19-reuse-map.md: 21/21 rows, 29/29 anchors resolved; 11 write paths shared by two or more rows</p></div>
 </div>
@@ -544,10 +546,10 @@
     <div class="r-comment-body"><p>The dispatch-to-promotion sequence a killed worker needs now passes as one test — tests/test_a_killed_worker_resumes_to_completion.py starts a stub worker under the run's own supervisor in a throwaway repository and crew home, lets SIGTERM end it, and asserts in order that the run reads interrupted with SIGTERM named, that the launcher `crew resume` calls builds its plan, that the resumed attempt ends and is the one the run's pointer names, and that promotion commits the ledger row carrying the resumed attempt's exit (exit_code 0) — gate 108 passed at the base (exit 0) and 109 passed at the head (exit 0), one test added and no failure; the declared mutation (ignore the exit record's signal) turns the run to `abandoned` and the case red, EXIT=1, and keeping the resumed stub alive reddens the wait the resumed-attempt assertions rest on, EXIT=1.</p></div>
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20260930T134636379463-review-of-a-killed-worker-resumes-to-completion" data-who="reckon-build" data-when="2026-09-30T13:54:43.092Z">
-    <div class="r-comment-body"><p>The review of r-20260930T131135159155-a-killed-worker-resumes-to-completion at head 5bf0e63687b488d472caf9c0713ad60409a39d4e (base 598b19f51f6d10a4479b57f28e9910ef138f1126) is stored as a parsed record scoring all five dimensions — goal_fidelity 19, evidence 19, scope_discipline 20, durability 19, fit 18, total 95 — carrying added_failure_count 0 and added_failure_ids [] derived through reckon.crew.review.annotate_review_of_run from the reviewed run&#x27;s own absolute baseline_suite and after_suite log paths (base_log_revision 598b19f51, head_log_revision e5aa9d34), with six of six checklist items and five production call sites; the prior review&#x27;s three findings are repaired and reproducible (the logs now live in the run&#x27;s own directory and resolve, the vacuous phase wait is deleted and its successor is shown red by a second control, EXIT=1), and one new finding is recorded — the smoke assertion at tests/test_a_killed_worker_resumes_to_completion.py:287 holds whether the supervisor is alive or already dead.</p></div>
+    <div class="r-comment-body"><p>The review of r-20260930T131135159155-a-killed-worker-resumes-to-completion at head 5bf0e63687b488d472caf9c0713ad60409a39d4e (base 598b19f51f6d10a4479b57f28e9910ef138f1126) is stored as a parsed record scoring all five dimensions — goal_fidelity 19, evidence 19, scope_discipline 20, durability 19, fit 18, total 95 — carrying added_failure_count 0 and added_failure_ids [] derived through reckon.crew.review.annotate_review_of_run from the reviewed run's own absolute baseline_suite and after_suite log paths (base_log_revision 598b19f51, head_log_revision e5aa9d34), with six of six checklist items and five production call sites; the prior review's three findings are repaired and reproducible (the logs now live in the run's own directory and resolve, the vacuous phase wait is deleted and its successor is shown red by a second control, EXIT=1), and one new finding is recorded — the smoke assertion at tests/test_a_killed_worker_resumes_to_completion.py:287 holds whether the supervisor is alive or already dead.</p></div>
 </div>
-<div class="r-comment" data-section="_top" data-id="c-run-r-20260928T052249153006-s22-currency-crew-runtime" data-who="reckon-build" data-when="2026-09-28T05:54:34.454Z">
-    <div class="r-comment-body"><p>read-only currency audit of 19 sections across six plans; report at the node's reports dir: 2 landed-but-undeclared (a-worker-is-charged-to-a-job s4 and s5), 8 partial, 9 not-started, no closure candidates</p></div>
+<div class="r-comment" data-section="s5" data-id="c-run-r-20261203T134302637762-review-of-worker-death-is-recorded-s5-d26152fb772e" data-who="reckon-build" data-when="2026-12-03T13:53:15.643Z">
+    <div class="r-comment-body"><p>Independent review of run r-20261201T055507167341-worker-death-is-recorded-s5 at head d26152fb772e8792f6b1470cfa70181e2a79e0e8 against base 226ca41523285a49e690d8bd246e42454e6a0e07 scored 106/120 (goal_fidelity 17, evidence 18, scope_discipline 16, durability 17, fit 18, reuse 20) with four non-blocking findings: a duplicated assertion in tests/test_producer_shares_the_classifier_verdict.py:263, a not-independent comparison in tests/test_stream_enumeration_reuses_metering.py:178, and the deletion of reckon/mcp_views.py interrupted_by_plan leaving docs/figures/worker-death-is-recorded/interrupted_run_readers.py:121 and docs/plans/worker-death-is-recorded.html:260 describing a name that no longer exists. No blocking finding; the killed-and-resumed measure passes at the head and fails at the base.</p></div>
 </div>
 </section>
 </main>
