@@ -128,3 +128,49 @@ def test_a_child_still_starting_is_left_running(
 
     assert host.stopped == []
     assert host.spawned == [9_001]
+
+
+def test_a_tick_replaces_a_child_with_no_registration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A launch the admission service makes sends the host no request.
+
+    So the host checks its running children itself, once per grace, and
+    replaces one whose pair has lost its registration.
+    """
+    now = [1_000.0]
+    host = _host(tmp_path, now)
+    _registration(monkeypatch, True)
+    _request(host)
+
+    now[0] += session_host.REGISTRATION_GRACE_SECONDS + 1
+    _registration(monkeypatch, False)
+    host.tick()
+
+    assert host.stopped == [9_001], "the unregistered child was not stopped"
+    assert host.spawned == [9_001, 9_002], "no replacement follower was started"
+
+
+def test_a_tick_leaves_a_registered_child_and_checks_once_per_grace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = [1_000.0]
+    host = _host(tmp_path, now)
+    _registration(monkeypatch, True)
+    checks: list[int | None] = []
+    real_check = host._child_is_not_delivering
+
+    def counted_check(child: session_host._Child) -> bool:
+        checks.append(child.pid)
+        return real_check(child)
+
+    monkeypatch.setattr(host, "_child_is_not_delivering", counted_check)
+    _request(host)
+    now[0] += session_host.REGISTRATION_GRACE_SECONDS + 1
+    host.tick()
+    now[0] += 1.0
+    host.tick()
+
+    assert host.stopped == []
+    assert host.spawned == [9_001]
+    assert len(checks) == 1, f"the registration was read on every tick: {checks}"

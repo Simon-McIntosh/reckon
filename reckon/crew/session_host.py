@@ -1316,6 +1316,9 @@ class SessionHost:
         # a landed run on every pass; the census carries them so a reloaded host
         # announces each event once rather than starting over.
         self._announced: set[str] = set()
+        # When each running pair's follower registration was last checked, so a
+        # tick checks a pair once per registration grace rather than every tick.
+        self._registration_checked: dict[tuple[str, str], float] = {}
         # Where the bounded owed-work scan resumes: each pass visits a slice of
         # the candidate projects, so the next one starts where this one stopped.
         self._owed_scan_cursor = 0
@@ -1514,6 +1517,15 @@ class SessionHost:
                 existing.owner_checked = True
             return
         self._start_follower(project, session, owner_checked=owner_checked)
+
+    def _registration_check_due(self, child: _Child, now: float) -> bool:
+        """Whether a running child's registration is due a check on this tick."""
+        key = (child.project, child.session)
+        last = self._registration_checked.get(key)
+        if last is not None and now - last < REGISTRATION_GRACE_SECONDS:
+            return False
+        self._registration_checked[key] = now
+        return True
 
     def _child_is_not_delivering(self, child: _Child) -> bool:
         """Whether a running child's pair has lost its follower registration.
@@ -2119,6 +2131,22 @@ class SessionHost:
                         child.pid = None
                         child.started_at = None
                         child.next_attempt = now + delay
+                elif self._registration_check_due(child, now) and (
+                    self._child_is_not_delivering(child)
+                ):
+                    # The child runs but its pair holds no follower registration,
+                    # so admission refuses every launch for the session while
+                    # this host counts the pair as followed. A launch the
+                    # admission service makes sends no follow request, so the
+                    # host replaces the child itself and restarts it this tick.
+                    self._append_log(
+                        f"[session-host] follower pid {child.pid} for "
+                        f"{child.project}/{child.session} holds no registration; "
+                        "replacing it"
+                    )
+                    self._stop_child(child)
+                    child.started_at = None
+                    child.next_attempt = now
             if child.settled:
                 # A settled pair is re-checked every tick, not only on the tick
                 # it settled: a run published with no request to the host -- an
