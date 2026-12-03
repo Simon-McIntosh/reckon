@@ -42,9 +42,22 @@
       "note": "Still true at 4127f5ab7e: _repository_tree_boundary_violations (promotion_scope.py:1105) and _worktree_audit (promotion_records.py:2586) read the phase-gated _live_worktree_claims while s44, s45 and s47 landed the wide _live_pointer_worktrees as the owner. Carried into a new section s66 that moves both onto the one reader.",
       "reason": "",
       "when": "2026-12-03T02:32:46.865521+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "deep_module-1",
+      "reason": "The predicates it names (s26, s30, s48, s49) landed in October; consolidating promotion.py's guards behind one entry point is a refactor of shipped code, not an endpoint of this plan, and is not queued work the lead has asked for.",
+      "when": "2026-12-03T02:33:06.354938+00:00"
     }
   ],
   "responses": {
+    "deep_module-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "The predicates it names (s26, s30, s48, s49) landed in October; consolidating promotion.py's guards behind one entry point is a refactor of shipped code, not an endpoint of this plan, and is not queued work the lead has asked for.",
+      "when": "2026-12-03T02:33:06.354938+00:00"
+    },
     "duplicate_owner-1": {
       "action": "acted",
       "by": "",
