@@ -377,20 +377,75 @@ def run_controls(head_tree: Path, base_tree: Path, workdir: Path) -> dict:
     }
 
 
+def _extract_revision(head: Path, revision: str, target: Path) -> Path:
+    """Write the tree at ``revision`` to ``target`` and return it."""
+
+    import io
+    import subprocess
+    import tarfile
+
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    archive = subprocess.run(
+        ["git", "-C", str(head), "archive", revision],
+        capture_output=True,
+        check=False,
+    )
+    if archive.returncode != 0:
+        raise RuntimeError(
+            "git archive failed for "
+            + revision
+            + ": "
+            + archive.stderr.decode()[-2000:]
+        )
+    with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as bundle:
+        bundle.extractall(target, filter="data")
+    return target
+
+
+def _revision_of(tree: Path) -> str:
+    import subprocess
+
+    head = subprocess.run(
+        ["git", "-C", str(tree), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return head.stdout.strip() if head.returncode == 0 else "unknown"
+
+
 if __name__ == "__main__":
     import sys
 
     argv = sys.argv[1:]
-    if len(argv) != 3:
-        raise SystemExit(
-            "usage: python -m tests.cross_plan_section_snapshot <head-tree> "
-            "<base-tree> <workdir>"
-        )
-    head_root, base_root, run_dir = (Path(arg) for arg in argv)
-    print(f"# head: {head_root}")
-    print(f"# base: {base_root}")
+    head_root = Path.cwd()
+    base_sha = "bab5944999df49e880a1de9758dc6441270f8c48"
+    run_dir = Path(".snapshot-controls")
+    index = 0
+    while index < len(argv):
+        name, value = argv[index], argv[index + 1] if index + 1 < len(argv) else ""
+        if name == "--head":
+            head_root = Path(value).resolve()
+        elif name == "--base-sha":
+            base_sha = value
+        elif name == "--workdir":
+            run_dir = Path(value).resolve()
+        else:
+            raise SystemExit(f"unknown argument {name}")
+        index += 2
+    base_root = _extract_revision(head_root, base_sha, run_dir / "base-tree")
+    print(f"# revision: {_revision_of(head_root)}")
+    print(f"# base revision: {base_sha}")
+    print(f"# tree: {head_root}")
     print(f"# workdir: {run_dir}")
-    print(f"# command: {' '.join(sys.argv)}")
+    print(
+        "# command: "
+        + sys.executable
+        + " -m tests.cross_plan_section_snapshot "
+        + " ".join(argv)
+    )
     print(
         "CONTROLS="
         + json.dumps(
