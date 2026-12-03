@@ -46,7 +46,6 @@ PLAN = "plan-a"
 RUN_ID = "r-killed-worker-resumes"
 NODE_ID = "a-killed-worker-resumes-to-completion"
 
-REVIEW_WAIVER = "fixture: the run's end and its resume are the subject, not repository work"
 
 # The backend the resume launcher composes its plan from. The command is a stub
 # so the resumed attempt is a real supervised process that writes the manifest
@@ -325,7 +324,6 @@ def test_a_killed_worker_is_classified_resumed_and_completed(
         outcome="a killed worker was classified, resumed and landed",
         root=repository,
         gate_check=_gate_check(tmp_path / "gate.log"),
-        review_waiver=REVIEW_WAIVER,
     )
     row_of_ledger = _committed_row(repository)
     assert row_of_ledger["node"] == NODE_ID
