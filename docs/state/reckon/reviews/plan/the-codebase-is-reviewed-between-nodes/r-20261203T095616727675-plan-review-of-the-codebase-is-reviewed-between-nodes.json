@@ -1,0 +1,71 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:56:57Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/the-codebase-is-reviewed-between-nodes.html:292",
+      "id": "done_when-1",
+      "reason": "after the CLI copy is deleted the grep still returns two (the dispatch_claims function is a different capability and is not a declared write path), so the gate can never pass as written and the worker must either edit an undeclared file or fail its own done-when, which returns the node for a rework whose only defect is the gate's formulation.",
+      "text": "\u00a715's done-when asserts `git grep -n \"def _peer_scopes\"` over `reckon` \"returns one definition\", but at the reviewed revision (`96b2f8e3eb`) that grep returns three lines \u2014 `reckon/crew_dispatch_commands.py:941`, `reckon/crew/dispatch_batch.py:959`, and `reckon/crew/dispatch_claims.py:1659`",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/the-codebase-is-reviewed-between-nodes.html:292",
+      "id": "anchors_resolve-1",
+      "reason": "the section's root-cause claim is grounded in that run's finding, so a reader cannot open the evidence that one parser is a duplicate of the other; the author should cite the run id that resolves, as earlier reviews did for \u00a712 and \u00a714.",
+      "text": "\u00a715 cites health-review run `r-20261110T172507455325-review-code-263ebcfd4fb3`, but no directory of that id exists under `~/.config/reckon/crew/runs/` or `archive/runs/`, `reckon crew directory --run` reports \"no live run\", and no other file in the tree references it",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/the-codebase-is-reviewed-between-nodes.html:292",
+      "id": "reasoning-1",
+      "reason": "an endpoint stated as \"both entry points refuse a malformed declaration identically, with one parser defining the declaration\" leaves the module choice to the node brief and removes the specific delete step that either breaks the CLI import or forces an undeclared edit; as written the plan hands the worker a method guess the reviewer would have to test against the code.",
+      "text": "\u00a715's \"What changes\" prescribes the implementation \u2014 \"One parser owns the declaration, in `reckon/crew/dispatch_batch.py` \u2026 The CLI copy is deleted\" \u2014 and that method collides with `reckon/cli.py:171`, which imports `_peer_scopes` from `reckon.crew_dispatch_commands`, a file the section does not list among its write paths",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "7ed653af74ab7ea0c1354fc53d9e8a22e5b43c44",
+  "plan_fingerprint": "4af3f9987033721baf05166b536f2247ab5ab9f6bd0b0e0d8a1e40d0e356568c",
+  "plan_slug": "the-codebase-is-reviewed-between-nodes",
+  "plan_version": 77,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261203T095616727675-plan-review-of-the-codebase-is-reviewed-between-nodes",
+  "reviewed_blob_sha": "6df6a3459fe55f6c0ccfcf9ac2c0a22e806f5da8",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 the health-review run `r-20261110T172507455325-review-code-263ebcfd4fb3` that \u00a715 cites as its evidence resolves to no run directory or archive entry; the `_peer_scopes` symbols themselves do resolve, at `reckon/crew_dispatch_commands.py:941` and `reckon/crew/dispatch_batch.py:959` (the plan's \"near line 803/543\" has drifted, but the symbol names carry the reference).",
+    "done_when": "a finding \u2014 \u00a715's `git grep -n \"def _peer_scopes\"` gate can never return one definition because `reckon/crew/dispatch_claims.py:1659` defines `_peer_scopes_without_shared_landing_paths`, a third prefix match in a file outside the section's write paths.",
+    "evidence_paths": "pass \u2014 gate logs are written \"under the run directory\", the durable crew run path, not a session scratchpad or node-local temporary directory.",
+    "naming": "pass \u2014 `_peer_scopes`, `dispatch_batch.py` and `crew_dispatch_commands.py` are mechanism names; no plan labels, ticket numbers, stage names or changelog prose appear in the section.",
+    "reasoning": "a finding \u2014 \u00a715's stated root cause matches its cited evidence (the CLI copy raises on a missing `=` while the batch copy partitions on `=` and keeps the whole string as a name with no paths, so the same declaration is refused on one entry point and silently accepted on the other), but its \"What changes\" paragraph prescribes the implementation and names `reckon/cli.py`-adjacent restructuring: the section fixes which module owns the parser and that \"the CLI copy is deleted\", and `reckon/cli.py:171` imports `_peer_scopes` from `reckon.crew_dispatch_commands`, so that deletion either breaks the CLI import or forces a re-export the plan does not state.",
+    "single_goal": "pass \u2014 \u00a715 names one deliverable, one parser owning the peer-scope declaration, with the CLI and batch entry points sharing it.",
+    "wiring": "pass \u2014 s15's depends-on `a-queue-holds-the-whole-plan#s31` resolves and s31 is declared `done`, and s31's own write paths include `reckon/crew_dispatch_commands.py` and `reckon/crew/dispatch_batch.py`, so the file-stability wait is real; the followup prose still says it \"waits on both \u2026 \u00a72\" while the declaration lists only \u00a731, but that plan (`a-queued-request-is-checked-when-queued`) is `done`, so the queue order is unchanged."
+  },
+  "section_digests": {
+    "_document": "8e9d6077a1b851d02553b9f233348c6c6a7fe46c5ad8ac43da56364663ed7c74",
+    "s1": "9b90bb5d52612fe5176b665cf841e1e32b7f38a28ba1b61073a75cc3d069801a",
+    "s10": "fd23d07301f3cad0c97fef7db3a37873185ea49a190df387e6b4c9c4842520cc",
+    "s11": "9e366a36d7c955b9e20809f7f939f7e5341dea805985ebb4bbd30a8a826983f7",
+    "s12": "d13bdfd65326c7fc01350bcfd52b0cfd2f0f9bf518e2856c3614ffd58d62d013",
+    "s13": "ff8a71976e59f6c5e61ed4c147a4ed36bd28c9212e11574be2670a50b225b0f9",
+    "s14": "4450e65a0c38cab47adf894fcf125a4f65aadc691061dfc9bb4df3a3bf67ae47",
+    "s15": "127a408536e832fba2035752dba37703a6fae64d181c91dfdeed70b0e67edb7b",
+    "s2": "449650cf3f83a3d58ac9fd8300f391af35ba5aa8ae747d9364d73ed77c82aa7e",
+    "s3": "2c449e0173e76fffe6ccc80b5373b095fe1d7916e7948747fa0976dfb315f33e",
+    "s4": "d90c4e0ae9e513908951452540ead3c635b9c43faa46f9400dd8449543cce1d6",
+    "s5": "6ffcc77242984ec10be759d78f7a93debe73b3743dc9186527661e58ccfe8316",
+    "s6": "cff9b0b879d09b64cc4138b82c72e4814e531c6cf053920f3c05931bbf43abc4",
+    "s7": "d4bab6166d5c436fc12815244f86a04121deb2ca67fc71c1fd66d0498d89fbcf",
+    "s8": "1b50194c1f0c6912b871f624cbfcfc01fc0e693a036d87844203a29ba311f17b",
+    "s9": "f03878914cabdb64631b914dba06b3963c765228e774c1419ab91b13e71b1e9d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:06:26.227989+00:00",
+  "total": null
+}
