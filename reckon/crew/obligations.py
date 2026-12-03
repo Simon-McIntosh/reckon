@@ -3554,6 +3554,32 @@ def _review_duty_item(
     return item
 
 
+def landing_refusal_awaits_a_record(pointer: Mapping[str, Any], guard: str) -> bool:
+    """Whether a refused landing waits on a record no coordinator has to write.
+
+    The lander retries a refusal whose cause clears by itself: a figure review
+    the review reflex has not stored yet, a measurement receipt still being
+    written, acceptance inputs still moving. Such a refusal is not work a
+    session owes, so neither the obligations view nor the session host may
+    report it as owed. A figure refusal waits only while the run has no stored
+    figure review; a stored review that rejects the head states a finding the
+    run must repair, and stays owed.
+    """
+    from reckon.crew import promotion_checks, queue_landing
+
+    text = str(guard or "")
+    if queue_landing.transient_refusal_cause(text):
+        return True
+    if not queue_landing.refusal_waits_on_a_figure_review(text):
+        return False
+    project = str(pointer.get("project") or "")
+    run_id = str(pointer.get("run_id") or "")
+    try:
+        return promotion_checks._newest_figure_review(project, run_id) is None
+    except (OSError, ValueError):
+        return False
+
+
 def _refused_head_is_landed(
     pointer: Mapping[str, Any], head: str, *, now: datetime
 ) -> bool:
@@ -3712,6 +3738,7 @@ def _review_duty_detail(
         and landing.get("status") == "refused"
         and recovery.same_revision(str(landing.get("head") or ""), resumed_head)
         and str(landing.get("guard") or "").strip()
+        and not landing_refusal_awaits_a_record(pointer, str(landing.get("guard")))
     ):
         if _refused_head_is_landed(pointer, resumed_head, now=now):
             # The refusal describes a merge the primary branch has since taken.
@@ -5561,7 +5588,8 @@ def session_scratch_items(
     return items
 
 
-PLAN_REVIEW_UNANSWERED_KIND = "plan-review-unanswered"
+PLAN_REVIEW_UNANSWERED_KIND = obligation_snapshot._PLAN_REVIEW_UNANSWERED_KIND
+PLAN_REVIEW_FINDINGS_BY_RECORD = obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_RECORD
 
 
 def _plan_coordinator_sessions(project: str) -> dict[str, str]:
@@ -5668,6 +5696,12 @@ def plan_review_unanswered_items_by_session(
             grouped[(session, slug, version)] = row
         row["finding_ids"].extend(unanswered)
         row["unanswered_count"] = len(row["finding_ids"])
+        # The record each finding was read from, so a reader of a held snapshot
+        # can re-read those files and drop a finding answered since it was taken.
+        if path:
+            row.setdefault(PLAN_REVIEW_FINDINGS_BY_RECORD, {}).setdefault(
+                path, []
+            ).extend(unanswered)
     items: dict[str, list[dict[str, Any]]] = {}
     for (session, _slug, _version), row in grouped.items():
         count = int(row["unanswered_count"])

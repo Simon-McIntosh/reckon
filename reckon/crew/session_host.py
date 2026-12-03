@@ -1082,6 +1082,8 @@ def _landing_refused_rows(project: str, session: str) -> list[dict[str, Any]]:
             continue
         if obligation_views._refused_head_is_landed(pointer, head, now=now):
             continue
+        if obligation_views.landing_refusal_awaits_a_record(pointer, guard):
+            continue
         remedy = str(landing.get("remedy") or "").strip()
         rows.append(
             {

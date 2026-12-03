@@ -1687,6 +1687,106 @@ def _resume_answers_the_manifest(document: Mapping[str, Any]) -> bool:
     return resumed_at > written_at
 
 
+def _recounted(payload: Mapping[str, Any], kept: list[Any]) -> dict[str, Any]:
+    """The payload carrying ``kept`` as its duties, with its summary recounted."""
+    summary = payload.get("summary")
+    summary = dict(summary) if isinstance(summary, Mapping) else {}
+    summary["count"] = len(kept)
+    summary[_OLDEST_AGE_SECONDS] = max(
+        (int(row.get(_AGE_SECONDS) or 0) for row in kept if isinstance(row, Mapping)),
+        default=0,
+    )
+    return {**payload, "obligations": kept, "summary": summary}
+
+
+_PLAN_REVIEW_UNANSWERED_KIND = "plan-review-unanswered"
+#: The plan-review row field naming, per stored review file, the ids it owed.
+PLAN_REVIEW_FINDINGS_BY_RECORD = "findings_by_record"
+
+
+def _still_unanswered(path: str, owed: Sequence[str]) -> list[str] | None:
+    """The ids in ``owed`` the review record at ``path`` still leaves unanswered.
+
+    ``None`` means the record cannot be read now, which is not evidence that
+    anything was answered, so the caller keeps what the snapshot carried. An
+    answer is a ``responses`` entry keyed by the finding's id, as the answer
+    command writes it.
+    """
+    try:
+        record = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(record, Mapping):
+        return None
+    responses = record.get("responses")
+    answered = (
+        {str(key).strip() for key in responses}
+        if isinstance(responses, Mapping)
+        else set()
+    )
+    return [finding for finding in owed if str(finding).strip() not in answered]
+
+
+def _without_answered_plan_reviews(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """The payload without the plan-review findings answered since it was taken.
+
+    The unanswered findings are derived on the station's tick, and an answer
+    recorded after that tick is invisible to the snapshot until the next one,
+    so a coordinator who has just answered every finding stays blocked on them.
+    Each row names the stored review file every finding was read from; those
+    files are re-read here, one small read per review, and a finding whose
+    answer is now stored is dropped. A row with nothing left is dropped whole; a
+    row with fewer findings is recounted and its command names one still owed.
+    """
+    items = payload.get("obligations") or ()
+    kept: list[Any] = []
+    changed = False
+    for item in items:
+        if not (
+            isinstance(item, Mapping)
+            and str(item.get("kind") or "") == _PLAN_REVIEW_UNANSWERED_KIND
+            and isinstance(item.get(PLAN_REVIEW_FINDINGS_BY_RECORD), Mapping)
+        ):
+            kept.append(item)
+            continue
+        by_record: dict[str, list[str]] = {}
+        moved = False
+        for path, owed_ids in item[PLAN_REVIEW_FINDINGS_BY_RECORD].items():
+            owed = [str(finding) for finding in owed_ids or ()]
+            remaining = _still_unanswered(str(path), owed)
+            if remaining is None:
+                remaining = owed
+            if remaining != owed:
+                moved = True
+            if remaining:
+                by_record[str(path)] = remaining
+        if not moved:
+            kept.append(item)
+            continue
+        changed = True
+        remaining_ids = [finding for ids in by_record.values() for finding in ids]
+        if not remaining_ids:
+            continue
+        row = dict(item)
+        row[PLAN_REVIEW_FINDINGS_BY_RECORD] = by_record
+        old_ids = [str(finding) for finding in item.get("finding_ids") or ()]
+        row["finding_ids"] = remaining_ids
+        row["unanswered_count"] = len(remaining_ids)
+        row["reason"] = (
+            f"{len(remaining_ids)} unanswered finding(s) on the stored review of "
+            f"plan {row.get('plan') or ''}"
+        )
+        command = str(row.get("next_command") or "")
+        if old_ids and f"--answer {old_ids[0]} " in command:
+            row["next_command"] = command.replace(
+                f"--answer {old_ids[0]} ", f"--answer {remaining_ids[0]} ", 1
+            )
+        kept.append(row)
+    if not changed:
+        return dict(payload)
+    return _recounted(payload, kept)
+
+
 def without_departed_run_duties(payload: Mapping[str, Any]) -> dict[str, Any]:
     """A held payload minus the duties its runs have already moved past.
 
@@ -1724,6 +1824,11 @@ def without_departed_run_duties(payload: Mapping[str, Any]) -> dict[str, Any]:
     first alone settles nothing, because the tree outlives the run and the row
     is the only surface naming it; the second is the release having an owner.
 
+    A ``plan-review-unanswered`` row names the stored review file each of its
+    findings was read from, and those files are re-read: a finding answered
+    since the answer was computed is dropped, so an answer settles its duty as
+    soon as it is stored rather than on the station's next tick.
+
     A duty of any other kind is kept, whatever its pointer state: its evidence
     is a ledger record or nothing at all -- a hold, a refusal, a blocked run or
     a tree still held -- so a missing pointer says nothing about it. That
@@ -1731,6 +1836,7 @@ def without_departed_run_duties(payload: Mapping[str, Any]) -> dict[str, Any]:
     names no run. The summary is recomputed so the header counts the rows
     actually shown.
     """
+    payload = _without_answered_plan_reviews(payload)
     rows = payload.get("obligations")
     if not isinstance(rows, list):
         return dict(payload)
