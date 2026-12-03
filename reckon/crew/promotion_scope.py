@@ -2953,14 +2953,6 @@ def _commit_subject(checkout: Path, revision: str) -> str:
     return result.stdout.strip()
 
 
-def _revision_blob(checkout: Path, revision: str, relative: str) -> str | None:
-    """The blob id ``revision`` holds for ``relative``, or None when absent."""
-    result = _git(checkout, "rev-parse", f"{revision}:{relative}", check=False)
-    if result.returncode != 0:
-        return None
-    return result.stdout.strip() or None
-
-
 def _index_blob(checkout: Path, relative: str) -> str | None:
     """The staged blob id for ``relative``, or None when the index lacks it."""
     result = _git(checkout, "ls-files", "-s", "--", relative, check=False)
@@ -3010,7 +3002,7 @@ def _staged_reversals(checkout: Path) -> list[dict[str, str]]:
         if not subject.startswith(_LANDING_SUBJECT_PREFIXES):
             continue
         staged = _index_blob(checkout, relative)
-        parent = _revision_blob(checkout, f"{landing}^", relative)
+        parent = _blob_id(checkout, f"{landing}^", relative)
         if staged is None:
             if parent is None:
                 reversals.append(
@@ -3038,7 +3030,7 @@ def _landing_path_mismatches(
             relative = Path(path).resolve().relative_to(checkout.resolve()).as_posix()
         except (OSError, ValueError):
             continue
-        head = _revision_blob(checkout, "HEAD", relative)
+        head = _blob_id(checkout, "HEAD", relative)
         index = _index_blob(checkout, relative)
         worktree = _worktree_blob(checkout, path)
         if head == index == worktree:
@@ -3845,6 +3837,7 @@ def _revision_is_ancestor(checkout: Path, revision: str, target: str) -> bool:
 
 
 from reckon.crew.merge import (
+    _blob_id,
     _git_dir,
     _index_lock_age_seconds,
     _index_lock_held,
