@@ -40,6 +40,8 @@ from reckon.crew.review import (
     DIMENSION_DISPOSITION_KINDS,
     DIMENSION_DISPOSITIONS_KEY,
     DIMENSION_FLOORS_KEY,
+    DIMENSION_OWNER_ACTORS,
+    DIMENSION_OWNER_OVERRIDES_KEY,
     FINDING_DISPOSITIONS_KEY,
     REVIEW_DIMENSIONS,
     _write_record,
@@ -554,6 +556,84 @@ def record_dimension_disposition(
     # A disposition written to the committed record is a tracked change, so it
     # is committed here rather than left for the next reader to trip on; a
     # staging write is not tracked and is left where it was written.
+    commit_record_write(project, path)
+    return path
+
+
+def record_dimension_owner_override(
+    project: str,
+    reviewed_run_id: str,
+    dimension: str,
+    *,
+    actor: str,
+    reason: str,
+    base_dir: str | Path | None = None,
+    reviewed_head_sha: str | None = None,
+) -> Path:
+    """Override the owning actor a reader recorded for one dimension.
+
+    The reviewer's own entry is kept, because the override answers a reader's
+    disagreement rather than erasing what the reviewer saw; the resolution in
+    :func:`reckon.crew.review.dimension_owner` reads the override first and
+    falls back to the reviewer's entry. An override that names no declared
+    actor, and one that carries no reason, are refused rather than stored: a
+    replacement with no account of why the reviewer's answer was wrong cannot
+    be reviewed later, and an actor outside the vocabulary routes nowhere.
+
+    The record rewritten is the one the dimension disposition rewrites, so a
+    head-keyed review keeps its own file and an override recorded against one
+    revision never speaks for another. The answer is carried to the delivered
+    and staging copies and committed on the same write path, so a later filing
+    of the review cannot drop it.
+    """
+    dimension_name = str(dimension or "").strip().lower()
+    if dimension_name not in REVIEW_DIMENSIONS:
+        raise ValueError(
+            f"unknown review dimension {dimension!r}; "
+            f"known dimensions are {', '.join(REVIEW_DIMENSIONS)}"
+        )
+    recorded_actor = str(actor or "").strip().lower()
+    if recorded_actor not in DIMENSION_OWNER_ACTORS:
+        raise ValueError(
+            f"unknown owning actor {actor!r}; "
+            f"allowed actors are {', '.join(DIMENSION_OWNER_ACTORS)}"
+        )
+    recorded_reason = str(reason or "").strip()
+    if not recorded_reason:
+        raise ValueError("a dimension owner override must record its reason")
+
+    path, record = stored_record(
+        project,
+        reviewed_run_id,
+        base_dir=base_dir,
+        reviewed_head_sha=reviewed_head_sha,
+    )
+    if record is None or path is None:
+        raise ValueError(
+            f"no stored review for run {reviewed_run_id!r} in project "
+            f"{project!r} to record an owner override against"
+        )
+    entry = {"actor": recorded_actor, "reason": recorded_reason}
+    overrides = record.get(DIMENSION_OWNER_OVERRIDES_KEY)
+    merged = dict(overrides) if isinstance(overrides, Mapping) else {}
+    if merged.get(dimension_name) == entry:
+        return path
+    merged[dimension_name] = entry
+    record[DIMENSION_OWNER_OVERRIDES_KEY] = merged
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_record(path, record)
+    _carry_answer_to_delivered_copies(
+        reviewed_run_id, record, DIMENSION_OWNER_OVERRIDES_KEY
+    )
+    _carry_answer_to_store_copies(
+        project,
+        reviewed_run_id,
+        record,
+        DIMENSION_OWNER_OVERRIDES_KEY,
+        path,
+        base_dir=base_dir,
+    )
     commit_record_write(project, path)
     return path
 

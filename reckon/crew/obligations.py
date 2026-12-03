@@ -5124,6 +5124,38 @@ def _sub_floor_items(
     return _sub_floor_items_by_session(project, floors, now=now).get(session, [])
 
 
+def undisposed_sub_floor_runs_by_session(
+    project: str,
+) -> dict[str, tuple[str, ...]]:
+    """The runs whose review still owes an undisposed sub-floor dimension.
+
+    Closure reads this beside its unreconciled-run count, so a session cannot
+    close over a review whose dimension sits below its declared floor without
+    answering it. The population is the one the obligations view derives — the
+    same stored review, the same hot-set predicate and the same declared
+    dispositions. The key ``""`` holds the runs with no recorded owner, which a
+    session-narrowed closure counts for every session, exactly as it counts an
+    ownerless unreconciled run.
+
+    A project whose flight layer cannot be resolved, or that declares no floor,
+    owes none: there is no standard to measure a stored score against, and an
+    unreadable answer is not a finding.
+    """
+    try:
+        floors = review_dispositions.declared_dimension_floors(
+            flight.resolve(project).config
+        )
+    except (flight.FlightConfigError, OSError, ValueError):
+        return {}
+    if not floors:
+        return {}
+    rows = _sub_floor_items_by_session(project, floors, now=_utc_now())
+    return {
+        session: tuple(sorted({str(item["run_id"]) for item in items}))
+        for session, items in rows.items()
+    }
+
+
 def recent_limit_resets(session: str) -> list[dict[str, Any]]:
     """The recent limit resets that apply to one session, newest first.
 
