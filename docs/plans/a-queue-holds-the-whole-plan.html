@@ -25,8 +25,8 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="422">
-<meta name="plan-modified" content="2026-12-02">
+<meta name="plan-version" content="423">
+<meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
   <main class="plan-doc">
@@ -1143,6 +1143,9 @@
 <div class="r-comment" data-section="s55" data-id="c-run-r-20261201T160145709373-a-queue-holds-the-whole-plan-s55" data-who="reckon-build" data-when="2026-12-02T01:58:56.845Z">
     <div class="r-comment-body"><p>A whole-plan dispatch now hands its --backend to every section it queues: the command passes the lane to queue_plan/queue_batch, and the per-entry resolve takes the entry's own lane first and the call's second, so the request writer records it in the stored request's backend field exactly as a queued single-section dispatch does, while no --backend keeps the queue's local_backend/default_backend choice. Gate tests/test_a_plan_dispatch_carries_its_backend.py passes 3 of 3; the negative control removes the propagation and fails with both sections on clive and codex on neither; the 130-file importer population fails the same 32 ids at base and head, 0 added.</p></div>
 </div>
+<div class="r-comment" data-section="s59" data-id="c-run-r-20261202T130323624559-review-of-a-queue-holds-the-whole-plan-s59-b4ff67d9d84e" data-who="reckon-build" data-when="2026-12-02T13:24:01.654Z">
+    <div class="r-comment-body"><p>Reviewed r-20261202T121424686044-a-queue-holds-the-whole-plan-s59 at base c8bc9ae67c / head b4ff67d9d8 and stored a parsed record scoring goal_fidelity 18, evidence 19, scope_discipline 17, durability 17, fit 19, reuse 20, with 0 added failures (head 5 failures is a strict subset of base's 6) and 2 non-blocking findings.</p></div>
+</div>
 <div class="r-comment" data-section="s6" data-id="c-20261023-s6-driver" data-who="reckon-build" data-when="2026-10-23T08:00:00Z">
     <div class="r-comment-body"><p>Content review of v1 on 2026-10-23, finding reasoning-2, declined for the first wave: §6 says a delivered run lands mechanically but names no process that performs the landing or wakes on its conditions. Which process does it is the author's design choice. Name it before dispatching §6.</p></div>
 </div>
@@ -1215,8 +1218,8 @@
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261026T221905269639-drain-lists-unloaded" data-who="reckon-build" data-when="2026-10-27T00:05:11Z">
     <div class="r-comment-body"><p>docs/evidence/fragments/a-queue-holds-the-whole-plan/drain-lists-unloaded.html — matched six-file delta: 1 landing failure and 60 passed at source-reverted base, 61 passed at repaired head; both answering-commit inverse controls failed the landing assertion.</p></div>
 </div>
-<div class="r-comment" data-section="s59" data-id="c-run-r-20261202T130323624559-review-of-a-queue-holds-the-whole-plan-s59-b4ff67d9d84e" data-who="reckon-build" data-when="2026-12-02T13:24:01.654Z">
-    <div class="r-comment-body"><p>Reviewed r-20261202T121424686044-a-queue-holds-the-whole-plan-s59 at base c8bc9ae67c / head b4ff67d9d8 and stored a parsed record scoring goal_fidelity 18, evidence 19, scope_discipline 17, durability 17, fit 19, reuse 20, with 0 added failures (head 5 failures is a strict subset of base&#x27;s 6) and 2 non-blocking findings.</p></div>
+<div class="r-comment" data-section="s49" data-id="c-run-r-20261203T233427381065-review-of-a-queue-holds-the-whole-plan-s49-1b752568c1d0" data-who="reckon-build" data-when="2026-12-03T23:46:59.462Z">
+    <div class="r-comment-body"><p>review of r-20261123T164124583037-a-queue-holds-the-whole-plan-s49 at head 1b752568c1 scores 98/120 (goal 18, evidence 18, scope 13, durability 17, fit 17, reuse 15) with three non-blocking findings, all six dimensions answered.</p></div>
 </div>
 </section>
 <section data-reckon="gates" id="gates" class="r-gates">
