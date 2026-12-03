@@ -1,0 +1,70 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/_backends.py:3137",
+    "reckon/mcp_shared.py:205"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T01:32:16Z",
+  "findings": [
+    {
+      "file": "reckon/mcp_shared.py",
+      "line": 75,
+      "severity": "non-blocking",
+      "text": "_node_local_root duplicates the node-local runtime-root resolution owned by reckon/node_runtime.py:runtime_root_candidate (the same /run/user/<uid> check and temporary-root fallback) instead of extending that owner, so the repository now carries two copies of one resolution."
+    },
+    {
+      "file": "tests/test_one_server_per_node_serves_every_worker.py",
+      "line": 112,
+      "severity": "non-blocking",
+      "text": "The added test monkeypatches _node_local_root to return node_local and then asserts node_dir() equals node_local, so it cannot fail if environment-dependence moves back inside _node_local_root, which is where the base defect lived; the base-red guard (negative_control_dir.py) lives in the run directory, not the suite."
+    },
+    {
+      "file": "docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s2.html",
+      "line": 36,
+      "severity": "non-blocking",
+      "text": "The quoted negative-control block lists server pids [1667..1674] while the named negative_control_census.log records [540..547], so the fragment does not quote the log it cites."
+    },
+    {
+      "file": "reckon/project_setup_commands.py",
+      "line": 17,
+      "severity": "non-blocking",
+      "text": "Three blank-line deletions unrelated to the node's goal, and outside the declared write paths, are carried in the same change."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit from 9ed4c9ee2e to c3ec90bc59: bc9b559e65 changes node_dir to a fixed node-local root, f424d51011 through c3ec90bc59 edit only the evidence fragment.",
+    "done_when": "The done_when asks five then forty stand-in workers, one server process and a resident-memory median delta at most 0.5 GB over one hour per arm; measure-shared-mcp-hour.json records 7 samples per arm and a 5,876 kB delta.",
+    "goal": "The section goal is one MCP server per node serving every worker; docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s2.html records a single server pid and every worker answered.",
+    "manifest": "Read; it records bc9b559e65 as the code repair, the soak JSON, gate-after.log 16 passed, both suite arms at 9 passed, and added_failure data from those arms.",
+    "write_paths": "The declared paths are the s2 fragment and its figure directory; the diff also lands reckon/mcp_shared.py, reckon/project_setup_commands.py and tests/test_one_server_per_node_serves_every_worker.py."
+  },
+  "justifications": {
+    "durability": "tests/test_one_server_per_node_serves_every_worker.py:112 monkeypatches _node_local_root to the value it then asserts node_dir returns, so the directory-resolution repair's core function is not guarded by the committed suite.",
+    "evidence": "gate-after.log carries 16 passed EXIT=0 at bc9b559e65, measure-shared-mcp-hour.json carries seven samples per arm and a 5,876 kB delta, and baseline-suite.log/after-suite.log carry 9 passed each, though the fragment's quoted census block does not match the log it cites.",
+    "fit": "reckon/mcp_shared.py:75 states the node-shared rule in a documented module-level helper that matches the surrounding module's style.",
+    "goal_fidelity": "The fragment at docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s2.html records one server, the 5-to-40-worker soak and both negative controls, which is the deliverable the section states.",
+    "reuse": "reckon/mcp_shared.py:75 re-implements the /run/user/<uid>-then-temporary-root resolution owned by reckon/node_runtime.py:runtime_root_candidate rather than extending it.",
+    "scope_discipline": "Three of the four landed paths (reckon/mcp_shared.py, reckon/project_setup_commands.py, tests/test_one_server_per_node_serves_every_worker.py) lie outside the declared write paths, and reckon/project_setup_commands.py:17 removes blank lines the goal does not imply."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The section goal is one MCP server per node serving every worker; docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s2.html records a single server pid and every worker answered.\nVERDICT done_when: The done_when asks five then forty stand-in workers, one server process and a resident-memory median delta at most 0.5 GB over one hour per arm; measure-shared-mcp-hour.json records 7 samples per arm and a 5,876 kB delta.\nVERDICT write_paths: The declared paths are the s2 fragment and its figure directory; the diff also lands reckon/mcp_shared.py, reckon/project_setup_commands.py and tests/test_one_server_per_node_serves_every_worker.py.\nVERDICT manifest: Read; it records bc9b559e65 as the code repair, the soak JSON, gate-after.log 16 passed, both suite arms at 9 passed, and added_failure data from those arms.\nVERDICT diff: Read commit by commit from 9ed4c9ee2e to c3ec90bc59: bc9b559e65 changes node_dir to a fixed node-local root, f424d51011 through c3ec90bc59 edit only the evidence fragment.\nCALL_SITES: reckon/_backends.py:3137, reckon/mcp_shared.py:205\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: The fragment at docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s2.html records one server, the 5-to-40-worker soak and both negative controls, which is the deliverable the section states.\nSCORE evidence: 16\nJUSTIFICATION evidence: gate-after.log carries 16 passed EXIT=0 at bc9b559e65, measure-shared-mcp-hour.json carries seven samples per arm and a 5,876 kB delta, and baseline-suite.log/after-suite.log carry 9 passed each, though the fragment's quoted census block does not match the log it cites.\nSCORE scope_discipline: 13\nJUSTIFICATION scope_discipline: Three of the four landed paths (reckon/mcp_shared.py, reckon/project_setup_commands.py, tests/test_one_server_per_node_serves_every_worker.py) lie outside the declared write paths, and reckon/project_setup_commands.py:17 removes blank lines the goal does not imply.\nSCORE durability: 12\nJUSTIFICATION durability: tests/test_one_server_per_node_serves_every_worker.py:112 monkeypatches _node_local_root to the value it then asserts node_dir returns, so the directory-resolution repair's core function is not guarded by the committed suite.\nSCORE fit: 17\nJUSTIFICATION fit: reckon/mcp_shared.py:75 states the node-shared rule in a documented module-level helper that matches the surrounding module's style.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/mcp_shared.py:75 re-implements the /run/user/<uid>-then-temporary-root resolution owned by reckon/node_runtime.py:runtime_root_candidate rather than extending it.\nFINDING reckon/mcp_shared.py:75 non-blocking: _node_local_root duplicates the node-local runtime-root resolution owned by reckon/node_runtime.py:runtime_root_candidate (the same /run/user/<uid> check and temporary-root fallback) instead of extending that owner, so the repository now carries two copies of one resolution.\nFINDING tests/test_one_server_per_node_serves_every_worker.py:112 non-blocking: The added test monkeypatches _node_local_root to return node_local and then asserts node_dir() equals node_local, so it cannot fail if environment-dependence moves back inside _node_local_root, which is where the base defect lived; the base-red guard (negative_control_dir.py) lives in the run directory, not the suite.\nFINDING docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s2.html:36 non-blocking: The quoted negative-control block lists server pids [1667..1674] while the named negative_control_census.log records [540..547], so the fragment does not quote the log it cites.\nFINDING reckon/project_setup_commands.py:17 non-blocking: Three blank-line deletions unrelated to the node's goal, and outside the declared write paths, are carried in the same change.\n",
+  "review_run_id": "r-20261203T013106440566-review-of-work-scales-to-eighty-across-nodes-s2-c3ec90bc5937",
+  "reviewed_base_sha": "9ed4c9ee2e01533b4e68d56dc381075e437da704",
+  "reviewed_head_sha": "c3ec90bc5937bcf6107763d34f5e4e3c8cdf88b0",
+  "reviewed_run_id": "r-20261122T185305400750-work-scales-to-eighty-across-nodes-s2",
+  "scores": {
+    "durability": 12,
+    "evidence": 16,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T01:39:15.359382+00:00",
+  "total": 81
+}
