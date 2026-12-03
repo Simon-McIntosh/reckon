@@ -37,9 +37,24 @@ def _ledger_row(pointer: Mapping[str, Any], run_id: str) -> Mapping[str, Any] | 
 
     A row exists for a run that was promoted, discarded or refused, so the row
     alone does not say the run has been promoted; ``promoted_revision`` does.
+
+    The run store is where a promotion keeps the row, so it is read first. The
+    per-run document beside the ledger is read only when the store holds no row
+    for the run, for a project that still keeps one: a promotion no longer
+    writes that document, and a landing that read it alone found no row for a
+    run the store records as promoted and refused to declare its section.
     """
+    from reckon import run_store
+
     project = str(pointer.get("project") or "")
     repo = str(pointer.get("repo") or "")
+    try:
+        stored = run_store.stored_run_rows(project, run_ids=[run_id])
+    except run_store.UnreadableRunStoreError as exc:
+        raise CrewError(f"ledger row unreadable for {run_id!r}: {exc}") from exc
+    for candidate in stored or ():
+        if isinstance(candidate, Mapping) and candidate.get("run_id") == run_id:
+            return candidate
     row_path = ledger.run_path(project, run_id, ledger._run_ledger_root(project, repo))
     if not row_path.is_file():
         return None
