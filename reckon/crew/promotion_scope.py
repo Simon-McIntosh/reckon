@@ -46,6 +46,7 @@ from reckon.crew.routing import (
     _boundary_tree_roots,
     _git,
     _git_blob,
+    _live_pointer_worktrees,
     _repository_tree_snapshot,
     _shadow_patch_retained,
     _shadow_worktree_records,
@@ -53,7 +54,6 @@ from reckon.crew.routing import (
 from reckon.crew.runs import (
     _claim_paths_share,
     _exclusive_write_pattern,
-    _live_worktree_claims,
     _manifest_freshness,
     _shared_write_paths,
     _utc_now,
@@ -1102,7 +1102,10 @@ def _repository_tree_boundary_violations(
     # helper this run's own declaration reads. A dirty path in a peer's worktree
     # is that peer's own work only where the peer's declaration covers it; a path
     # the peer does not declare is a stray edit this check exists to catch.
-    held_trees = {tree for tree in _live_worktree_claims() if tree != own_tree}
+    # Every tree a live pointer names, whatever phase it carries: a run parked
+    # on an external wait keeps its pointer while its worker is between turns,
+    # so a tree it names is not free for this run to charge.
+    held_trees = {tree for tree in _live_pointer_worktrees() if tree != own_tree}
     peer_grants: dict[Path, list[Path]] = {}
     # A pointer naming no worktree names no tree: a blank field resolved as
     # Path("") is the directory this promotion started in, and a live claim on

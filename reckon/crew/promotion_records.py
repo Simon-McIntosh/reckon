@@ -30,10 +30,10 @@ from reckon.crew.routing import (
     WITHHELD_REASONS,
     _disposable_member_id,
     _inspect_workspace,
+    _live_pointer_worktrees,
     _repository_tree_snapshot,
 )
 from reckon.crew.runs import (
-    _live_worktree_claims,
     _manifest_freshness,
     _mutate_pointer,
     _repository_relative_scope,
@@ -2583,7 +2583,10 @@ def _worktree_audit(
         return {"counts": {}, "worktrees": []}
     repo = Path(repo_value).resolve()
     worktree = Path(worktree_value).resolve()
-    claims = _live_worktree_claims().get(worktree, ())
+    # The wide claim, not the phase-gated one: a peer parked on an external
+    # wait carries a terminal-looking phase while its pointer still names this
+    # tree, and the audit must report that tree held rather than reclaimable.
+    claims = _live_pointer_worktrees().get(worktree, ())
     # Both reads below charge a change only to the paths the run declared, so
     # the status walk stays inside the work it answered for. When the run
     # declared no root at all nothing can be charged to it, and a bounded read

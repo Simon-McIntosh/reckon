@@ -140,7 +140,6 @@ from reckon.crew.routing import (
 )
 from reckon.crew.runs import (
     _drain_row,
-    _live_worktree_claims,
     _manifest_freshness,
     _pointer_lock,
     _shared_write_paths,
