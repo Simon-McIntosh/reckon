@@ -1,0 +1,40 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T13:13:07Z",
+  "evidence_inputs": "Reviewed PNG: image-0.png (1400x700, mode RGBA, canvas alpha 0). Composited on #ffffff, body text (34,34,34) is 14.83:1; green row text (46,125,50) on (234,246,234) is 4.61:1; red row text (198,40,40) on (253,236,234) is 4.92:1. Text extents: column 3 third green row glyphs end x=1357 against a border inner edge of x=1368 (11 px), versus 131 px and 184 px on the two rows above. Caption at the reviewed head (docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s13.html lines 30-32) is descriptive prose, not a repeat of the figure title, so no caption finding. No SVG was opened; every verdict is from the rendered PNG.",
+  "findings": [
+    {
+      "file": "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "In column 3 the third green row ('the row renders through both the formatter and the grid') ends 11 px from the card's right border while the two rows above end 131 px and 184 px short, and its left padding is 19 px; the row reads visibly tighter than its neighbours. Nothing is clipped or overlapping, so a reader can still read it."
+    },
+    {
+      "file": "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figure declares no background fill of its own, so it inherits the page background; the body text #222 reads 14.8:1 on the default white page but only about 1.6:1 against the opt-in dark theme (#0b0c0f), where it would be near invisible. The default rendering every reader gets is light, so this does not hold the node, but a dark-theme reader loses the figure."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261203T131237131399-review-of-the-local-lane-is-the-default-s13-8a8bac85f4ae-figure",
+  "reviewed_base_sha": "bc20a6fb76c5f8792c7bc1c2f5352abd6b6046f8",
+  "reviewed_head_sha": "8a8bac85f4ae427ffb3f0c27768a4460dc4d117e",
+  "reviewed_run_id": "r-20261201T055418919736-the-local-lane-is-the-default-s13",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass on the page's default light theme \u2014 body text #222 is the page's own ink at 14.8:1, the green rows 4.6:1 and the red rows 4.9:1 on their fills, all above 4.5:1; the figure declares no background of its own, which is recorded as a non-blocking dark-theme risk below.",
+    "data_ink": "pass \u2014 the figure carries its content as short clause lines in flat cards, with no grid, chart furniture or decorative ink competing for weight.",
+    "decoration": "pass \u2014 cards are flat with a 1 px border, no gradient, shadow or background wash; the green, red and blue tints mark an outcome (pass / refuse / resolve) rather than decorate.",
+    "label_collision": "pass \u2014 no label is clipped, no two labels overlap and none sits over plotted data; the third green row ends 11 px from its right border where the rows above end 131 px and 184 px short, which is tight rather than colliding and is recorded as a non-blocking finding.",
+    "legibility": "pass \u2014 three labelled columns (flight schema, paid-backend headroom, the follower) read top to bottom; every line is complete at 1400x700 and the body text reads at 14.8:1 on its card.",
+    "table_form": "pass \u2014 a three-stage flow diagram of resolver, headroom and follower; the quota lines are illustrative state, not a set of values a reader would want tabulated."
+  },
+  "status": "parsed",
+  "summary": "Figure review of the rendered routing-sequence PNG attached as image-0.png for run r-20261201T055418919736-the-local-lane-is-the-default-s13 at head 8a8bac85f4ae. The PNG is RGBA with a fully transparent canvas, so it must be composited on the page's light background before judging; flattened onto black (as the attachment's own viewer does) the dark grey text reads as absent, which is the false 'no text' reading of earlier figure reviews of this run at heads 37e74ca and 549afd8c. On white, the figure is complete and legible at 1400x700, all six rubric items pass, and two non-blocking findings are recorded: tight right padding on one green row, and a transparent canvas that costs contrast under the opt-in dark theme.",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T13:25:07.550171+00:00",
+  "total": null
+}
