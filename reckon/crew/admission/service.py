@@ -562,7 +562,10 @@ def admit_until_stopped(
         # The tally is opened before the stage's clock starts, so the cost of
         # measuring the stage is not charged to the stage.
         before_reads = file_memo.read_character_count()
-        with file_memo.attributing(admit_read_sources()) as read_account:
+        with (
+            file_memo.attributing(admit_read_sources()) as read_account,
+            _release.shared_pass_reads(),
+        ):
             with _read_tally() as release_reads:
                 started = time.monotonic()
                 release = _release._release_tick()
@@ -633,7 +636,13 @@ def admit_until_stopped(
                 # pass proceeds whether or not one is in flight, and the landing
                 # holds only the next landing.
                 before_reads = file_memo.read_character_count()
-                with file_memo.attributing(admit_read_sources()) as read_account:
+                # One pass's waits stages share their reads: the release tick
+                # and selection both advance waiting requests, and each read
+                # every waited plan afresh.
+                with (
+                    file_memo.attributing(admit_read_sources()) as read_account,
+                    _release.shared_pass_reads(),
+                ):
                     worker.tick()
                     promotions.tick()
                     # Opened before the stage's clock starts, so the cost of
