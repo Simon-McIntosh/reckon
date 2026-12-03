@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 700" width="1400" height="700" role="img" aria-label="The three legs of the routing sequence, each verified at bc20a6fb76, drawn as three columns. Leg one: the catalogue declares lanes with member models, and a dispatch name resolves through one resolver to a lane and model key and then to the backend entry that serves it; an unversioned name resolves to the latest model, a model alone implies its lane, a disagreing pair is refused, and an undeclared name is refused. Leg two: the headroom observer republishes one document per account every five minutes and preflight reads it per backend, with a failed precondition leaving only its own field unknown. Leg three: the follower subscribes to the station and draws one row when a state changes and none when it does not.">
+  <style>
+    .box { fill: #f7f7f5; stroke: #555; stroke-width: 1.5; }
+    .accent { fill: #eef3fb; stroke: #2f6fb0; stroke-width: 1.5; }
+    .allow { fill: #eaf6ea; stroke: #2e7d32; stroke-width: 1.5; }
+    .refuse { fill: #fdecea; stroke: #c62828; stroke-width: 1.5; }
+    .h { font: 600 16px system-ui, sans-serif; fill: #111; }
+    .lbl { font: 14px system-ui, sans-serif; fill: #222; }
+    .small { font: 12px system-ui, sans-serif; fill: #333; }
+    .edge { stroke: #555; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+    .tick { font: 600 13px system-ui, sans-serif; fill: #2e7d32; }
+    .cross { font: 600 13px system-ui, sans-serif; fill: #c62828; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- column separators -->
+  <line x1="455" y1="30" x2="455" y2="600" stroke="#e0e0e0" stroke-width="1"/>
+  <line x1="895" y1="30" x2="895" y2="600" stroke="#e0e0e0" stroke-width="1"/>
+
+  <!-- leg 1 -->
+  <text class="h" x="30" y="40">1 · flight schema and --model</text>
+
+  <rect class="box" x="30" y="60" width="410" height="140" rx="8"/>
+  <text class="lbl" x="46" y="86">catalogue, keyed by lane</text>
+  <text class="small" x="46" y="112">claude → sonnet · opus · haiku</text>
+  <text class="small" x="46" y="134">codex  → sol · astra · luna</text>
+  <text class="small" x="46" y="156">clive  → flash (local, unmetered)</text>
+  <text class="small" x="46" y="182">each model carries its id and effort;</text>
+
+  <line class="edge" x1="235" y1="200" x2="235" y2="214"/>
+
+  <rect class="accent" x="30" y="216" width="410" height="118" rx="8"/>
+  <text class="lbl" x="46" y="242">one resolver</text>
+  <text class="small" x="46" y="268">name → (lane, model_key)</text>
+  <text class="small" x="46" y="290">→ the backend entry that serves it</text>
+  <text class="small" x="46" y="316">key · model id · alias · unversioned — all reach one pair</text>
+
+  <rect class="allow" x="30" y="352" width="410" height="44" rx="6"/>
+  <text class="tick" x="46" y="379">✓ claude-opus → claude/opus → opus-5-5</text>
+
+  <rect class="allow" x="30" y="404" width="410" height="44" rx="6"/>
+  <text class="tick" x="46" y="431">✓ opus alone implies the claude lane</text>
+
+  <rect class="refuse" x="30" y="456" width="410" height="44" rx="6"/>
+  <text class="cross" x="46" y="483">✗ claude-opus asked under codex: refused</text>
+
+  <rect class="refuse" x="30" y="508" width="410" height="44" rx="6"/>
+  <text class="cross" x="46" y="535">✗ an undeclared name is never guessed</text>
+
+  <text class="small" x="30" y="580">neither named → default backend clive, model chosen from the task</text>
+
+  <!-- leg 2 -->
+  <text class="h" x="470" y="40">2 · paid-backend headroom</text>
+
+  <rect class="box" x="470" y="60" width="400" height="140" rx="8"/>
+  <text class="lbl" x="486" y="86">observer, every five minutes</text>
+  <text class="small" x="486" y="112">one document per account:</text>
+  <text class="small" x="486" y="134">~/public/reckon/paid-lanes.json</text>
+  <text class="small" x="486" y="160">utilisation · reset · burn · observed_at</text>
+  <text class="small" x="486" y="182">per window, each window its own source</text>
+
+  <line class="edge" x1="670" y1="200" x2="670" y2="214"/>
+
+  <rect class="accent" x="470" y="216" width="400" height="118" rx="8"/>
+  <text class="lbl" x="486" y="242">preflight and dispatch read it</text>
+  <text class="small" x="486" y="268">per backend, per window</text>
+  <text class="small" x="486" y="290">a failed precondition leaves</text>
+  <text class="small" x="486" y="312">only that field unknown</text>
+
+  <text class="lbl" x="470" y="368">live document at 2026-12-03T10:56:22Z</text>
+  <text class="small" x="470" y="394">claude  five_hour 0.32 · seven_day 0.18</text>
+  <text class="small" x="470" y="416">codex   seven_day 0.00</text>
+  <text class="small" x="470" y="438">clive   local lane, no quota window</text>
+
+  <text class="small" x="470" y="580">a figure past its staleness horizon is marked stale for that window alone</text>
+
+  <!-- leg 3 -->
+  <text class="h" x="910" y="40">3 · the follower</text>
+
+  <rect class="box" x="910" y="60" width="460" height="140" rx="8"/>
+  <text class="lbl" x="926" y="86">subscriber to the station</text>
+  <text class="small" x="926" y="112">draws a transition as one row</text>
+  <text class="small" x="926" y="134">a reload marks the state already in force</text>
+  <text class="small" x="926" y="156">as baseline, not as news</text>
+  <text class="small" x="926" y="182">the replay gap is filled from the checkpoint</text>
+
+  <rect class="allow" x="910" y="216" width="460" height="52" rx="6"/>
+  <text class="tick" x="926" y="247">✓ a change of state draws exactly one row</text>
+
+  <rect class="allow" x="910" y="276" width="460" height="52" rx="6"/>
+  <text class="tick" x="926" y="307">✓ an unchanged sweep draws none</text>
+
+  <rect class="allow" x="910" y="336" width="460" height="52" rx="6"/>
+  <text class="tick" x="926" y="367">✓ the row renders through both the formatter and the grid</text>
+
+  <text class="small" x="910" y="420">a row's own from-state is read before it is treated as an event,</text>
+  <text class="small" x="910" y="442">so a follower attaching mid-flight reports inventory first</text>
+
+  <!-- evidence strip -->
+  <line x1="30" y1="620" x2="1370" y2="620" stroke="#ccc" stroke-width="1"/>
+  <text class="small" x="30" y="652">evidence at bc20a6fb76</text>
+  <text class="small" x="230" y="652">leg 1 — 66 passed, plus a live probe of the unversioned name, the disagreeing pair and the unknown name</text>
+  <text class="small" x="230" y="674">leg 2 — 21 passed;  leg 3 — 25 and 11 passed</text>
+</svg>
