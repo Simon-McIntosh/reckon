@@ -1,0 +1,72 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T13:02:10Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-follower-lives-as-long-as-its-session.html:24",
+      "id": "wiring-1",
+      "reason": "the declaration set must move s16 off `implementable` (to its successor or a terminal declaration), or the plan reports open work it has already closed.",
+      "text": "the archived, superseded plan still declares s16 (and s9) `implementable`, so a reader or a `crew dispatch --plan` taking the declaration set at face value queues a node for work its own fold comment says moved to `the-monitor-shows-the-work-it-watches` \u00a714 and which has landed there",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-follower-lives-as-long-as-its-session.html:189",
+      "id": "done_when-1",
+      "reason": "a done-when whose control can no longer fail measures nothing, and the section must either be declared done or its control restated as a mutation of the seed.",
+      "text": "\u00a716's only negative control is that the test fails on main, but the seeded-state fix and its test are on main at HEAD (`tests/test_a_replacement_producer_publishes_transitions.py`, 7 passed; `producer.seeded_states` at reckon/crew/recovery_watch.py:4053), so the stated red arm does not reproduce and a node dispatched here cannot show the guard fires",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-follower-lives-as-long-as-its-session.html:189",
+      "id": "reasoning-1",
+      "reason": "the section is already landed under its successor, so rewording this archived copy changes no dispatch and no build.",
+      "text": "the section names the module and the function to extend (\"Write paths: `reckon/crew/recovery_watch.py` (`watch_follow` ...)\" and \"starts `watch_follow`\"), which is the implementation the endpoint rule keeps out of plan text",
+      "type": "reasoning",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "130892970e904f7352b96ab87d17c83fcee24aff",
+  "plan_fingerprint": "906bc6d076f4f11382cfa454e32b6eb44d144baccbb378afa4d633befc444051",
+  "plan_slug": "a-follower-lives-as-long-as-its-session",
+  "plan_version": 84,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261203T130127071561-plan-review-of-a-follower-lives-as-long-as-its-session",
+  "reviewed_blob_sha": "6aacb1cc0a451243607223a4d7d45a39c07e1c96",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 \u00a716 cites `reckon/crew/recovery_watch.py` and `watch_follow`; both resolve (the function at reckon/crew/recovery_watch.py:4341), and the section carries no hrefs.",
+    "done_when": "a finding \u2014 \u00a716's declared negative control (\"On main the completed run arrives as a `baseline` with a null `from_state`, so the test fails there\") no longer holds on main, so the node's stated red arm cannot be produced.",
+    "evidence_paths": "pass \u2014 \u00a716 names a test deliverable and no evidence or gate log path, so nothing is pointed at a scratchpad or node-local temporary directory.",
+    "naming": "pass \u2014 \u00a716 contains no plan labels, stage names, ticket numbers or version tags, and no changelog prose.",
+    "reasoning": "a finding \u2014 \u00a716 prescribes implementation, naming the module to extend and the function it calls, where the endpoint rule asks the plan to state only the records and the control.",
+    "single_goal": "pass \u2014 \u00a716 carries one deliverable: a replacement producer publishes a state change across a reload as a transition.",
+    "wiring": "a finding \u2014 the plan publishes `s16: implementable` in `plan-section-declarations` (line 24) and `data-status=\"implementable\"` on \u00a716 (line 188) while its own fold comment and the successor plan say that section moved to `the-monitor-shows-the-work-it-watches` \u00a714 and is done."
+  },
+  "section_digests": {
+    "_document": "b7d3e5d50fe26abde4aa6bf6b0410c25d1a5184cb1a116b2996617120c612985",
+    "s1": "a4eeecaff9300863f1a6f28d4f659a0977a7583ac703af75654ddf0622bd81d4",
+    "s10": "7dd4672bb7cf4d1be69d191b1b75168b2541ba034fb2e304aac73c5826be0125",
+    "s11": "e05ea2085f88e301a9bd3edd6b7f417b6926e799c9d5ce6ed68371c6b658880d",
+    "s12": "b9d1786058731f14be5bf5e3a693f8df0c72a0163c45603a8fc047776485e6a9",
+    "s13": "a0712742324c0998b55d2e12f73be0a740cd6f26ca2a0d5647a0665e7ac7896c",
+    "s14": "ab00818b9989f3c80766edc7a4ea21ee86e4458c88c0edc5a6f1fc1724d1ebaa",
+    "s15": "e54e7952d98494f9aa4740dd2a1797dee7887a1c06fc9dc8b62b2ca0901c4c90",
+    "s16": "76413e323433ab47c13132f464e4d7d46be1db713df6e49daf410cb21bfff9a7",
+    "s2": "b9689c739005faa621201d6009e306831a98c253828e1da227693acd6b977ab2",
+    "s3": "27ff46e837af55f0eaba51e6b64d726f133b299233e5eb3f672ab5fc6b1ca9bd",
+    "s4": "9c4d2ab6d7ca5942dead1327565460770d77bccf4ecd90e73c42a2b6eef7d94d",
+    "s5": "42339a7b96242d9c43f0a11b39792c3a77586525b5e12fff673cb29b22b1f33d",
+    "s6": "c99082a11529fcb10ae0464cbc7f1ed142dfe25618098cdf03a199fd240978c8",
+    "s7": "c115e3e35b8c6fc3d8ce9a5648d440b39c7f571ee1afabdea4a1c2a395bc3a22",
+    "s8": "7870597c5f6c188f2c555f7f17bca65a25aa338f1f74d3557f870668b31f167f",
+    "s9": "36ff7b0447b49cb29d721d4956a0d47739c48e68212f6c9d6a1cd99f2195b73b"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T13:08:16.886480+00:00",
+  "total": null
+}
