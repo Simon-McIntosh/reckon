@@ -25,7 +25,7 @@
   <title>A Reviewed Plan Is Queued At Full Width | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="45">
+<meta name="plan-version" content="46">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -194,6 +194,15 @@
 <div class="r-comment" data-section="s15" data-id="c-run-r-20261122T212718852871-review-of-rpfw-a-landed-run-keeps-its-store-row-ae63cac48732" data-who="reckon-build" data-when="2026-11-22T21:53:38.436Z">
     <div class="r-comment-body"><p>review of r-20261122T131056068049-rpfw-a-landed-run-keeps-its-store-row at ae63cac48732 records a parsed verdict over the delta d708f62da9..ae63cac487, scoring goal_fidelity 19, evidence 17, scope_discipline 19, durability 17, fit 19, reuse 20, with no added failures and one non-blocking finding on the evidence fragment's uncited two-module arm</p></div>
 </div>
+<div class="r-comment" data-section="s16" data-id="c-run-r-20261203T234759400429-review-of-a-reviewed-plan-is-queued-at-full-width-s16-436494f92886-figure" data-who="reckon-build" data-when="2026-12-03T23:56:30.169Z">
+    <div class="r-comment-body"><p>figure review of run r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16 at head 436494f92886 — parsed, six rubric items answered, three non-blocking findings, no blocking finding</p></div>
+</div>
+<div class="r-comment" data-section="s16" data-id="c-run-r-20261203T234700096049-review-of-a-reviewed-plan-is-queued-at-full-width-s16-436494f92886" data-who="reckon-build" data-when="2026-12-03T23:56:34.608Z">
+    <div class="r-comment-body"><p>Reviewed r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16 across db9108558b..436494f928; the change makes the section declaration the authority so a landed run no longer covers an implementable section, scoring goal_fidelity 19, evidence 17, scope_discipline 15, durability 18, fit 15, reuse 12 with 0 added failures and two non-blocking findings (a hyphen-measure normalisation not shared with sibling callers, and a misleading `_run_delivered` name).</p></div>
+</div>
+<div class="r-comment" data-section="s17" data-id="c-run-r-20261203T231254670673-review-of-a-reviewed-plan-is-queued-at-full-width-s17-7ccd5b7226a2" data-who="reckon-build" data-when="2026-12-03T23:27:15.217Z">
+    <div class="r-comment-body"><p>Reviewed run r-20261123T164319857913-a-reviewed-plan-is-queued-at-full-width-s17 at head 7ccd5b7226a2eea841d97867a961414dc79e4df7 (base db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99); scores goal_fidelity 19, evidence 19, scope_discipline 16, durability 19, fit 18, reuse 19; two non-blocking findings.</p></div>
+</div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261122T064159258632-review-of-rpfw-a-request-records-its-dispatch-width-0ecf1e4e75ea" data-who="reckon-build" data-when="2026-11-22T06:52:01.854Z">
     <div class="r-comment-body"><p>Review of r-20261122T035743985722-rpfw-a-request-records-its-dispatch-width at head 0ecf1e4e75 from base 68413ae856: the landed change records the dispatch width (plan/batch/section) on the request pointer, on the promoted ledger row, and in the live queue view's row and filter; the reviewed gate records 60 passed / EXIT=0 at head and the base negative control 2 failed / EXIT=1. Scores: goal_fidelity 19, evidence 17, scope_discipline 20, durability 18, fit 15, reuse 20; two non-blocking findings (unused DISPATCH_WIDTHS constant; a dead debug print in the test).</p></div>
 </div>
@@ -247,12 +256,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261122T072009706992-rpfw-a-plan-is-taken-on-within-a-shared-sprint" data-who="reckon-build" data-when="2026-11-23T13:34:47.728Z">
     <div class="r-comment-body"><p>An unowned plan's whole-plan dispatch now queues only when the dispatching session already coordinates a plan in the plan's declared sprint, answering every section "the plan's sprint is not one the session works in" otherwise and exempting the admission service; a session that does take a plan on broadcasts one `plan-taken-on` row naming the plan and the session to the project's other live sessions. Scoped gate 62 passed, EXIT=0 at b46a4bff45; base arm 58 passed and after arm 62 passed, both EXIT=0.</p></div>
-</div>
-<div class="r-comment" data-section="s17" data-id="c-run-r-20261203T231254670673-review-of-a-reviewed-plan-is-queued-at-full-width-s17-7ccd5b7226a2" data-who="reckon-build" data-when="2026-12-03T23:27:15.217Z">
-    <div class="r-comment-body"><p>Reviewed run r-20261123T164319857913-a-reviewed-plan-is-queued-at-full-width-s17 at head 7ccd5b7226a2eea841d97867a961414dc79e4df7 (base db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99); scores goal_fidelity 19, evidence 19, scope_discipline 16, durability 19, fit 18, reuse 19; two non-blocking findings.</p></div>
-</div>
-<div class="r-comment" data-section="s16" data-id="c-run-r-20261203T234759400429-review-of-a-reviewed-plan-is-queued-at-full-width-s16-436494f92886-figure" data-who="reckon-build" data-when="2026-12-03T23:56:30.169Z">
-    <div class="r-comment-body"><p>figure review of run r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16 at head 436494f92886 — parsed, six rubric items answered, three non-blocking findings, no blocking finding</p></div>
 </div>
 </section>
   </main>
