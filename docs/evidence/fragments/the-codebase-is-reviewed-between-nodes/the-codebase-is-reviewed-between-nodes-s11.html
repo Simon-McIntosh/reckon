@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="the-codebase-is-reviewed-between-nodes">
+  <meta name="plan-evidence-for" content="reckon:the-codebase-is-reviewed-between-nodes">
+  <meta name="plan-verifies" content="reckon:the-codebase-is-reviewed-between-nodes#s11">
+  <meta name="plan-recorded-at" content="2026-12-03">
+  <meta name="plan-verdict" content="passed">
+  <title>The promotion family's treatment lands | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="the-codebase-is-reviewed-between-nodes-s11-landing" data-node="the-codebase-is-reviewed-between-nodes-s11" data-reckon="landed" data-when="2026-12-03">
+  <h2 id="the-codebase-is-reviewed-between-nodes-s11-summary">The promotion family's stored treatment lands</h2>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-review">The code-mode review of the
+  promotion family was delivered on 2026-11-03 and is stored
+  (<code>code-16d8dbaf3cd2.json</code>, review run
+  <code>r-20261103T083309069188-review-and-treat-the-promotion-code-family</code>);
+  §3's reader serves its rows, and
+  <code>reckon crew view findings --project reckon --path reckon/crew/promotion_scope.py</code>
+  lists 50 rows over 36 distinct reviews, this review's rows among them. Its
+  <code>TREATMENT</code> was still unimplemented at this node's base
+  (<code>a1400d2297</code>): <code>reckon/crew/promotion_scope.py</code> defined
+  <code>_revision_blob</code> at :2956 and called it twice, at :3013 and :3041,
+  beside <code>merge._blob_id</code> which owns the same capability.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-treatment">The treatment is landed as
+  commit <code>ff284d65b9</code>: <code>_revision_blob</code> is deleted and both call
+  sites read through <code>merge._blob_id</code>, imported in the module's existing
+  late <code>reckon.crew.merge</code> block. The two readers differed in strictness —
+  the owner passes <code>--verify --quiet</code>, so an absent or ambiguous path
+  resolves to nothing, while the copy leaned on a bare <code>rev-parse</code>'s return
+  code — so the deletion also fixes an inconsistency rather than only removing a copy.
+  Diff: 3 insertions, 10 deletions, a net <strong>−7 product lines</strong>, matching
+  the treatment's stated <code>EXPECTED_DELTA: -7</code>.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-gate">Gate, at the treatment commit:
+  <code>tests/test_a_landing_reads_binary_files.py</code> and
+  <code>tests/test_a_landing_checks_what_it_left.py</code> — the two files that exercise
+  both call sites — ran <strong>12 passed in 134.79s (0:02:14)</strong>,
+  <code>EXIT=0</code> (<code>s11-treatment-gate.log</code>). Declared negative control: renaming
+  <code>merge._blob_id</code> out of the namespace reddens the treatment's named test
+  <code>test_a_head_adding_a_binary_file_lands_and_is_judged_by_blob_identity</code>
+  with <code>ImportError: cannot import name '_blob_id' from 'reckon.crew.merge'</code>,
+  <code>EXIT=4</code> (<code>s11-treatment-negative-control.log</code>) — which shows the
+  surviving reader is the owner's, since at the base the same removal could not have
+  reddened it.</p>
+
+  <figure id="the-codebase-is-reviewed-between-nodes-s11-census-figure">
+    <img src="/reckon/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone-census-by-corpus.svg"
+         alt="Clone pairs over the three promotion modules, grouped by the corpus a changed function may match, at the plan's baseline commit and at the integrated head">
+    <figcaption id="the-codebase-is-reviewed-between-nodes-s11-census-caption">
+      <code>reckon.clones.clone_matches</code> over
+      <code>promotion_scope.py</code>, <code>promotion_gate.py</code> and
+      <code>promotion_checks.py</code> as every changed path, at the plan's baseline
+      <code>646bbacf5</code> and the integrated head <code>a1400d2297</code>, as the
+      corpus a changed function may match against widens. The plan's quoted 107 is
+      drawn where it sits and is reproduced by no corpus, at either revision.
+    </figcaption>
+  </figure>
+
+  <table id="the-codebase-is-reviewed-between-nodes-s11-census-table">
+    <caption id="the-codebase-is-reviewed-between-nodes-s11-census-table-caption">Clone pairs, same invocations at both revisions</caption>
+    <thead><tr><th>Corpus a changed function may match</th><th>646bbacf5</th><th>a1400d2297</th></tr></thead>
+    <tbody>
+      <tr><td>the three modules alone</td><td>26</td><td>36</td></tr>
+      <tr><td>the promotion family beside them</td><td>39</td><td>74</td></tr>
+      <tr><td><code>reckon/crew</code></td><td>67</td><td>170</td></tr>
+      <tr><td>the whole tree</td><td>787</td><td>1851</td></tr>
+    </tbody>
+  </table>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-instrument">The 107 is not
+  reproducible: <code>reckon/clones.py</code> is unchanged since the baseline commit,
+  and the four natural invocations give 26, 39, 67 and 787 there. This is the
+  instrument disagreement the stored review already recorded as a finding; this node
+  reports its own measurement beside the quoted baseline rather than substituting one
+  for the other.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-dispositions">What remains is a
+  coordinator action. The stored review's findings carry no disposition, and
+  <code>crew dispose</code> writes the code-review record under
+  <code>~/.config/reckon/crew/reviews/reckon/</code>, which this worker's fence mounts
+  read-only: <code>plan_review.store_code_review</code> is refused with
+  <code>[Errno 30] Read-only file system</code>. The disposition plan that node's
+  archive record already states stands — three already-repaired rows
+  <code>exempted</code>, the interface-growth and test-debt rows <code>folded</code>
+  into follow-on nodes, and the duplicate-capability row <code>folded</code> into this
+  treatment.</p>
+</article>
+</body>
+</html>
