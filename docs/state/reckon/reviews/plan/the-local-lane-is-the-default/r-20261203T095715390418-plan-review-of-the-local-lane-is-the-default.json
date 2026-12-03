@@ -1,0 +1,103 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:58:06Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-local-lane-is-the-default/r-20261203T095715390418-plan-review-of-the-local-lane-is-the-default/plan.html:309",
+      "id": "anchors_resolve-1",
+      "reason": "a node picking up f-tllitd-worker-digest would rebuild a deleted module and a mechanism already judged never to run, and \u00a79 would report an endpoint whose artefacts do not exist.",
+      "text": "\u00a79 records the digest generator as landed with reckon/crew/worker_digest.py, generated digests under reckon/crew/digests/ and tests/test_worker_digest.py, but commit 3516e25ab9 (2026-11-22, ancestor of this plan revision) deleted that module, all four digests and both test files because nothing imported it, and the open followup at line 371 still directs a node to build D2 on D1",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-local-lane-is-the-default/r-20261203T095715390418-plan-review-of-the-local-lane-is-the-default/plan.html:122",
+      "id": "done_when-1",
+      "reason": "without a control the node's gate cannot demonstrate its guard fires, so a suite that passes on the unfixed code reads as success.",
+      "text": "\u00a72, \u00a76 (line 237), \u00a77 (line 279), \u00a78 (line 293), \u00a79 (line 305), \u00a713 (line 328) and \u00a714 (line 332) state a measure with no declared negative control; \u00a711, \u00a712 and \u00a715 show the intended form and each declares one",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-local-lane-is-the-default/r-20261203T095715390418-plan-review-of-the-local-lane-is-the-default/plan.html:332",
+      "id": "done_when-2",
+      "reason": "the node would end without a verdict it can show, because the outcome depends on live dispatches rather than on anything the node changes.",
+      "text": "\u00a714's done-when (\"a worker that narrates or backgrounds still commits and writes its manifest, measured over a dispatched population\") is an operational measure no node's in-worktree gate can produce or falsify, and it names no population, sample size or negative control",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-local-lane-is-the-default/r-20261203T095715390418-plan-review-of-the-local-lane-is-the-default/plan.html:328",
+      "id": "single_goal-1",
+      "reason": "a node built from \u00a713 has no single endpoint to gate or close on, and it duplicates the endpoints the work actually lands against.",
+      "text": "\u00a713's done-when requires the flight schema with backends and member models, then the \u00a75 headroom document, then the follower, which are three independent deliverables already expressed by \u00a72, \u00a75 and \u00a77",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-local-lane-is-the-default/r-20261203T095715390418-plan-review-of-the-local-lane-is-the-default/plan.html:320",
+      "id": "reasoning-1",
+      "reason": "the section should deliver the hold behaviour and the measure that shows it, leaving the code path to the worker; a wrong rung order or a stale line anchor is a guess the reviewer had to test against the code.",
+      "text": "\u00a711 fixes the implementation rather than the endpoint: it names the four-rung allowance order and every fallback, and points at reckon/crew/dispatch.py \"near line 5126\" although that file is 678 lines; \u00a74's done-when likewise names _review_lane_candidates as the function to change",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-local-lane-is-the-default/r-20261203T095715390418-plan-review-of-the-local-lane-is-the-default/plan.html:146",
+      "id": "anchors_resolve-2",
+      "reason": "\u00a74's endpoint (an ordered clive-then-codex fallback with no alphabetical tail and no claude) is unaffected; the stale count is a historical note, not a mechanism a node acts on.",
+      "text": "\u00a74 describes the interim as review_excluded_backends listing \"the four claude-family entries\", but docs/state/reckon/flight.yaml now declares lane-level exclusion (one `claude` entry plus `native`), and its own comment says the per-model names are gone",
+      "type": "anchors_resolve",
+      "would_change": false
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-local-lane-is-the-default/r-20261203T095715390418-plan-review-of-the-local-lane-is-the-default/plan.html:21",
+      "id": "wiring-1",
+      "reason": "the roadmap orders by depends-on, and a dependency recorded only as informs leaves \u00a78 free to dispatch before its upstream has landed.",
+      "text": "plan-informs lists a-dispatch-returns-without-its-worker, but \u00a78 cannot start until that plan's \u00a710 lands (gate g-tllitd-8, required evidence a-dispatch-returns-without-its-worker#s10), so the scheduling arrow points the wrong way",
+      "type": "wiring",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "78ef83afdc032758dde8b7c8e71526859b3329c5",
+  "plan_fingerprint": "876dda223024e19c6f3d77cee5117f6b595c393b4f580e53a145dce39c688d86",
+  "plan_slug": "the-local-lane-is-the-default",
+  "plan_version": 70,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261203T095715390418-plan-review-of-the-local-lane-is-the-default",
+  "reviewed_blob_sha": "f4561a13b7f42fc203e04a016576622551893049",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 \u00a79 and followup f-tllitd-worker-digest cite reckon/crew/worker_digest.py, reckon/crew/digests/ and tests/test_worker_digest.py, all deleted at 3516e25ab9 before this plan revision.",
+    "done_when": "a finding \u2014 \u00a72, \u00a76, \u00a77, \u00a78, \u00a79, \u00a713 and \u00a714 name a measure but declare no negative control, while \u00a711, \u00a712 and \u00a715 each declare one.",
+    "evidence_paths": "pass \u2014 gate logs and figures cite docs/evidence/archive, docs/evidence/fragments and ~/.config/reckon/crew/reports, all durable beyond the run.",
+    "naming": "pass \u2014 the implementable sections name records, measures and tests, with no stage labels, ticket numbers or version tags in the endpoints' vocabulary.",
+    "reasoning": "a finding \u2014 \u00a711 and \u00a74 prescribe the implementation (the exact four-rung allowance order, a function to change, and a line number past the end of the cited file), against the endpoint rule.",
+    "single_goal": "a finding \u2014 \u00a713's done-when bundles the \u00a72 schema, the \u00a75 headroom document and the \u00a77 follower as one deliverable.",
+    "wiring": "a finding \u2014 plan-informs (line 21) lists a-dispatch-returns-without-its-worker as a plan this informs, but \u00a78 depends on that plan (\u00a710, gate g-tllitd-8), so a dependency is declared as an outbound relationship."
+  },
+  "section_digests": {
+    "_document": "3a0309239306d70043c2be17e669e5ab1d1ca1469573673c24498c51517cfe97",
+    "s1": "a43c429b082abfc89f192207de402c12a2b115215f688c1432f0d58dcf090d0b",
+    "s10": "7619b9f6bfc1a252385a90f996d7ff1b45260195686c02b11a2563cbc85ed574",
+    "s11": "d8bb091af7ba2093c2104422821b3e8e86ce149c7d554beedf23a0d0f9467762",
+    "s12": "28ff499168ed426fbef8912dbf9526370a81931d1b74343671a344f0a0bb39e3",
+    "s13": "27cd04eef0b2d8ca4317aab6aa5f9e8cb8da1891bfa759a7e34fc39d9137fea0",
+    "s14": "3839dbf68d16dc68637e15c205cdef95803a4c28a068a43ba1fa384b8ac12493",
+    "s15": "b141676873bccda0c79162fffc95923cdcc852e8d1f9bcd7f888f3e6f378bbba",
+    "s2": "210548e29ed702731031204eec643bb6c5dc5527e7aa7774a59072968b896452",
+    "s3": "5bb28bb41eaad9049926519669adb1164077162d4efb825c23db2d7372bd1bae",
+    "s4": "e777b6729b64d53be38aa4f77f4691e298efd7e495cdeb1118d0b69cbc22926d",
+    "s5": "c1fa24bbe9229da855ae400b5b218fb5bafc12504e7a85d0396577eea2971244",
+    "s6": "1d44c2f24899ae9d50d4758da52464e2fc10b1e78a255bc2c160f8e2751d6c7e",
+    "s7": "c8d65b29514a1ac0b714ba183c8bdfc8b7ab9bb02e45e3c565cfa4113d3da3b0",
+    "s8": "35c45641f4816eb313027a865ae186094a465bdef77ef0ecba0148acabb00b28",
+    "s9": "d32093577808619bf7bfd79d196b841626eebc8e672d0ebe6b981761a0654189"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:06:31.339519+00:00",
+  "total": null
+}
