@@ -1,0 +1,43 @@
+{
+  "added_failure_count": 0,
+  "added_failure_derivation": "The reviewed run's baseline_suite and after_suite are both null (its suite fence was unarmed), so there is no suite pair and no added failure; the delivered gate is tests/test_a_short_commit_list_is_reported.py, 10 passed EXIT=0 at 1b3beb59f5.",
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/promotion.py:_require_gate_evidence call inside the completion path",
+    "reckon/crew/promotion_evidence.py:_require_gate_evidence presentation branch",
+    "reckon/crew_run_commands.py:4033 require_resolvable_presentation"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T03:08:50Z",
+  "findings": [
+    {
+      "file": "tests/test_cited_identifier_resolves.py",
+      "line": 21,
+      "severity": "non-blocking",
+      "text": "The module docstring still states that an unresolvable value declared beside a presented commit 'is still dropped from the shortfall comparison rather than refused' (lines 20-25); this change reverses exactly that, so the file now documents the opposite of the landed behaviour."
+    },
+    {
+      "file": "tests/test_a_short_commit_list_is_reported.py",
+      "line": 182,
+      "severity": "non-blocking",
+      "text": "The done_when's first clause requires the defect be shown to still reproduce at main; the reproduction is recorded only as manifest prose ('_shortfall_report returned null with the 40-char sha absent from the report') with no base-arm log stored, so a reader cannot independently check it."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261203T030756548555-review-of-crew-runtime-positive-controls-s21-1b3beb59f539",
+  "reviewed_base_sha": "5a7577d5dd08e03d7489dd691dd1a8eb4ffb6556",
+  "reviewed_head_sha": "1b3beb59f5396e5ede4d11a887fa46e756aa56e5",
+  "reviewed_run_id": "r-20261123T164839018151-crew-runtime-positive-controls-s21",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 17,
+    "goal_fidelity": 20,
+    "reuse": 19,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T03:14:24.298546+00:00",
+  "total": 110
+}
