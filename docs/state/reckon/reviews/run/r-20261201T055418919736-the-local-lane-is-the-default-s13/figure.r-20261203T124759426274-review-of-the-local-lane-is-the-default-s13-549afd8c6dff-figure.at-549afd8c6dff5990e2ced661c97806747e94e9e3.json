@@ -1,0 +1,52 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "attachments_judged": [
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261203T124759426274-review-of-the-local-lane-is-the-default-s13-549afd8c6dff-figure/image-0.png"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T12:49:06Z",
+  "figures": {
+    "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg": {
+      "contrast": "cannot be assessed for text \u2014 no glyph is rendered, so there is no text-versus-background contrast to measure; the absence is recorded under legibility. The shapes themselves separate cleanly: the three top-row boxes are filled #f7f7f5, 1.07:1 against a white page, so each reads only as its grey #7d7d7d outline, while the lower boxes' borders measure 3.32:1 (green #5d9b60), 3.36:1 (blue #5e90c2) and 3.93:1 (red #d35958) against white, and the arrows #555555 at 7.46:1.",
+      "data_ink": "defect (non-blocking) \u2014 the ink in the picture is 12 flat box fills, their 1 px borders, two small arrowheads and one rule. The words that carry the figure's information contribute no ink because none are drawn, so the visual weight rests on empty rectangles that encode nothing a reader can decode without the labels recorded under legibility.",
+      "decoration": "pass \u2014 no gradient, drop shadow, background band, gridline or ornamental styling anywhere in the raster; the twelve pastel fills are flat and encode the kind of step, so nothing distracts from the shapes.",
+      "label_collision": "no label is clipped, overlapping another label, or overlapping data, because no label is drawn anywhere on the canvas. The defect is total absence rather than collision, and it is the blocking defect recorded under legibility.",
+      "legibility": "fail (blocking) \u2014 measured on the attached 1400x700 RGBA PNG, composited onto white, the figure carries no text at all. Twelve boxes are drawn in three columns (3 near-white, 2 blue, 5 green, 2 pink), with 1 px borders, two arrowheads and one horizontal rule. Inside every box, inset 4 px from its border, zero pixels differ from that box's fill colour \u2014 measured exactly, not by a luminance threshold: the interior scans of the three near-white, two blue, two green and two pink boxes return 0 differing pixels out of 10,500, 9,625, 3,150 and 2,730 sampled positions respectively. The whole raster carries only 48 distinct opaque colours, all accounted for by four flat fills, their strokes and their anti-aliased edges; a rasterised glyph would add intermediate tones in a text colour, and the only dark colours present are border and arrow strokes. So there is no title, no column heading, no box name and no value: a reader cannot tell what the three columns are, which box is which leg of the sequence, or what the arrows denote.",
+      "table_form": "pass \u2014 the image depicts a three-leg sequence as columns of boxes joined by arrows, which is a flow diagram rather than information that is naturally a table. No tabular material is rendered into the image; the fragment carries the same material as prose and lists."
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg",
+      "line": null,
+      "severity": "blocking",
+      "summary": "Every text element is missing from the attached PNG, and the missing text is the whole figure. The raster is 1400x700 and holds twelve boxes in three columns (3 near-white, 2 blue, 5 green, 2 pink), their 1 px borders, two arrowheads and one horizontal rule; inside every box, inset 4 px from its border, zero pixels differ from that box's fill colour (0/10,500, 0/9,625, 0/3,150 and 0/2,730 in sampled interiors), and the raster's 48 distinct opaque colours are all explained by four flat fills and their stroke edges. There is no title, no column heading, no box name and no value, so a reader cannot tell what the three columns are, which box belongs to which leg, or what the arrows mean. The instrument is not blind: the same scan finds 147 dark pixels on a synthetic in-memory text raster, and finds the border stroke where a strip crosses it at x=30, so ink that is present is seen. The fragment's alt text and caption promise exactly the missing labels ('the catalogue and its one resolver with the four dispatch spellings' by intent, 'the five-minute headroom document and the per-field preflight read', 'the follower draws one row on a change of state'), and the geometry matches that three-column description, so the drawing is intact and only its text is lost in rasterisation. The repair at e759f9b416 ('carry every figure label as a presentation attribute') did not fix it: the attached PNG was written at 2026-12-03T13:49:05+01:00, after that commit's 13:28:55, and it still carries no glyph. A picture with no labels cannot be read, so this holds the node."
+    },
+    {
+      "file": "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "Colour is the only thing distinguishing boxes that share a row shape, and nothing in the picture says what the colours mean: the four boxes stacked in column 1 are two green-bordered and two pink-bordered, and column 3's three boxes are all green. Once the labels are restored the hue is redundant with each box's own text, but on its own green versus pink names no property, so a caption clause or a one-line legend should say which colour means a refusal if the colour is meant to carry that distinction."
+    }
+  ],
+  "notes": "Read-only figure review of the single rendered PNG named in the dispatch (image-0.png, 1400x700 RGBA). Only that PNG was opened, plus pixel measurements taken from it and an in-memory synthetic control raster generated for the scanner check; no SVG, no other image, and no git blob of the SVG was opened, read, listed, searched, rendered or shown, and no file was edited, created, moved, deleted, redrawn, relabelled or reformatted. The PNG background is fully transparent (545,772 of 980,000 pixels at alpha 0), so it was composited onto white in memory before judging, which is the background the reckon page places it on. Caption check: the fragment's figcaption states what each of the three legs shows and does not merely repeat the figure title, so no caption finding is recorded. No suite ran for this figure review; added_failure_count is 0 by construction.",
+  "project": "reckon",
+  "review_run_id": "r-20261203T124759426274-review-of-the-local-lane-is-the-default-s13-549afd8c6dff-figure",
+  "reviewed_base_sha": "bc20a6fb76c5f8792c7bc1c2f5352abd6b6046f8",
+  "reviewed_head_sha": "549afd8c6dff5990e2ced661c97806747e94e9e3",
+  "reviewed_run_id": "r-20261201T055418919736-the-local-lane-is-the-default-s13",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "cannot be assessed for text \u2014 no glyph is rendered, so there is no text-versus-background contrast to measure; the absence is recorded under legibility. The shapes themselves separate cleanly: the three top-row boxes are filled #f7f7f5, 1.07:1 against a white page, so each reads only as its grey #7d7d7d outline, while the lower boxes' borders measure 3.32:1 (green #5d9b60), 3.36:1 (blue #5e90c2) and 3.93:1 (red #d35958) against white, and the arrows #555555 at 7.46:1.",
+    "data_ink": "defect (non-blocking) \u2014 the ink in the picture is 12 flat box fills, their 1 px borders, two small arrowheads and one rule. The words that carry the figure's information contribute no ink because none are drawn, so the visual weight rests on empty rectangles that encode nothing a reader can decode without the labels recorded under legibility.",
+    "decoration": "pass \u2014 no gradient, drop shadow, background band, gridline or ornamental styling anywhere in the raster; the twelve pastel fills are flat and encode the kind of step, so nothing distracts from the shapes.",
+    "label_collision": "no label is clipped, overlapping another label, or overlapping data, because no label is drawn anywhere on the canvas. The defect is total absence rather than collision, and it is the blocking defect recorded under legibility.",
+    "legibility": "fail (blocking) \u2014 measured on the attached 1400x700 RGBA PNG, composited onto white, the figure carries no text at all. Twelve boxes are drawn in three columns (3 near-white, 2 blue, 5 green, 2 pink), with 1 px borders, two arrowheads and one horizontal rule. Inside every box, inset 4 px from its border, zero pixels differ from that box's fill colour \u2014 measured exactly, not by a luminance threshold: the interior scans of the three near-white, two blue, two green and two pink boxes return 0 differing pixels out of 10,500, 9,625, 3,150 and 2,730 sampled positions respectively. The whole raster carries only 48 distinct opaque colours, all accounted for by four flat fills, their strokes and their anti-aliased edges; a rasterised glyph would add intermediate tones in a text colour, and the only dark colours present are border and arrow strokes. So there is no title, no column heading, no box name and no value: a reader cannot tell what the three columns are, which box is which leg of the sequence, or what the arrows denote.",
+    "table_form": "pass \u2014 the image depicts a three-leg sequence as columns of boxes joined by arrows, which is a flow diagram rather than information that is naturally a table. No tabular material is rendered into the image; the fragment carries the same material as prose and lists."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T12:56:58.954422+00:00",
+  "total": null
+}
