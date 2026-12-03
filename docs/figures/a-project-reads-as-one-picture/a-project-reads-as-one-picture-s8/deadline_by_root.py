@@ -36,7 +36,7 @@ ROWS = (
     ("what is critical", (4.44, 47.61, 32.75), ("", "over", "refused")),
     ("what blocks\na section", (3.88, 25.64, 27.80), ("", "", "")),
     ("who holds\na named file", (2.78, 4.81, 11.48), ("", "", "")),
-    ("what should\nrun next", (4.81, 43.94, 33.00), ("", "over", "over")),
+    ("what should\nrun next", (4.81, 43.94, 33.00), ("", "over", "refused")),
 )
 
 
