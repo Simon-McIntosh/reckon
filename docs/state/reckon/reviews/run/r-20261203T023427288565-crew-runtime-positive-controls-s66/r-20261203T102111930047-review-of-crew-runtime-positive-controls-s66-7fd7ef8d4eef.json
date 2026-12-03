@@ -1,0 +1,40 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/promotion_scope.py:_require_repository_tree_boundary",
+    "reckon/crew/promotion_release.py:_release_run_workspace"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T10:23:40Z",
+  "findings": [
+    "non-blocking: tests/test_parked_run_is_held_by_promotion.py:74 duplicates the existing _park helper at tests/test_every_removal_path_reads_the_wide_claim.py:75 almost verbatim (pointer plus waiting manifest); the repository already owns this capability and the addition neither extends nor wraps that owner.",
+    "non-blocking: reckon/crew/runs.py:6598 leaves _live_worktree_claims phase-gated and without a docstring, so the plan's done_when clause that it either answer what the shared reader answers or state why it needs the narrower answer is unmet at the letter; no production caller remains, so the divergence is currently unreachable.",
+    "non-blocking: docs/evidence/fragments/crew-runtime-positive-controls/crew-runtime-positive-controls-s66.html:34 claims the three delivered tests pass at the head, but no on-disk gate log records the delivered test passing; the head pass appears only in the run's stream transcript, because tests/test_parked_run_is_held_by_promotion.py imports the promotion modules through importlib and so is absent from the 274-file static gate population."
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261203T102111930047-review-of-crew-runtime-positive-controls-s66-7fd7ef8d4eef",
+  "reviewed_base_sha": "f8aa594bbc438ddc7b87b5f07598cb71d21469f6",
+  "reviewed_head_sha": "7fd7ef8d4eef1d6d716aa8a10f81decd551f901f",
+  "reviewed_run_id": "r-20261203T023427288565-crew-runtime-positive-controls-s66",
+  "rubric": "run",
+  "scores": {
+    "durability": 19,
+    "evidence": 14,
+    "fit": 18,
+    "goal_fidelity": 17,
+    "reuse": 5,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:34:45.953053+00:00",
+  "total": 90,
+  "verdicts": {
+    "diff": "read all five commits from f8aa594b to 7fd7ef8d; six files, 254 insertions and 7 deletions, three production modules plus one test update, the new test, and the evidence fragment.",
+    "done_when": "the delivered test fails three assertions against base f8aa594b (gate/base-newtest.log, 3 failed in 1.48s) and passes at head; the 274-file gate arm moved from 45 to 44 failing ids with zero added; the _live_worktree_claims docstring clause is not addressed.",
+    "goal": "read the plan section and the node goal; reckon/crew/promotion_scope.py:1108 and reckon/crew/promotion_records.py:2594 now answer liveness through _live_pointer_worktrees, and promotion.py's phase-gated import is gone.",
+    "manifest": "read; it records both gate arm revisions and summary lines, the base negative control, evidence inputs and outside_scope, and its claimed failure delta reconciles with the logs.",
+    "write_paths": "the dispatch declared the evidence fragment and figures directory; the diff's code and test files are outside that literal list but are the section's own subject, and no fence was recorded on the node."
+  }
+}
