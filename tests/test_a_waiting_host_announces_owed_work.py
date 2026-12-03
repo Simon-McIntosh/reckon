@@ -522,3 +522,73 @@ def test_landed_runs_are_read_through_the_ledgers_own_listing(
     assert "some-node" in pane and "landed" in pane, (
         f"the ledger's own run listing was not read: {pane!r}"
     )
+
+
+FIGURE_GUARD = (
+    "the stored figure review does not accept this head; "
+    "a figure review is owed before the run lands"
+)
+
+
+def test_a_refusal_awaiting_its_figure_review_is_not_announced(
+    project: dict[str, Path],
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A figure refusal with no figure review stored waits on the reflex.
+
+    The lander retries it once the review files, so it is not work the session
+    owes: neither the monitor nor the obligations view may report it.
+    """
+    from reckon.crew import obligations, promotion_checks
+
+    monkeypatch.setattr(
+        promotion_checks, "_newest_figure_review", lambda project, run_id: None
+    )
+    _refused_pointer(project, guard=FIGURE_GUARD)
+
+    pointer = runs.read_pointer(REFUSED_RUN)
+    assert obligations.landing_refusal_awaits_a_record(pointer, FIGURE_GUARD)
+
+    host = _host(project)
+    host.adopt_live_work()
+    try:
+        host.tick()
+        monitor = capsys.readouterr().err
+    finally:
+        host.stop("test ended")
+
+    assert "landing refused" not in monitor, (
+        f"a refusal waiting on its figure review is not owed work: {monitor!r}"
+    )
+
+
+def test_a_refusal_by_a_stored_figure_review_is_announced(
+    project: dict[str, Path],
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stored figure review that rejects the head is a finding to repair."""
+    from reckon.crew import obligations, promotion_checks
+
+    monkeypatch.setattr(
+        promotion_checks,
+        "_newest_figure_review",
+        lambda project, run_id: {"run_id": run_id, "rubric": "figure"},
+    )
+    _refused_pointer(project, guard=FIGURE_GUARD)
+
+    pointer = runs.read_pointer(REFUSED_RUN)
+    assert not obligations.landing_refusal_awaits_a_record(pointer, FIGURE_GUARD)
+
+    host = _host(project)
+    host.adopt_live_work()
+    try:
+        host.tick()
+        monitor = capsys.readouterr().err
+    finally:
+        host.stop("test ended")
+
+    assert f"landing refused for run {REFUSED_RUN}" in monitor, (
+        f"a rejecting figure review is owed a repair: {monitor!r}"
+    )
