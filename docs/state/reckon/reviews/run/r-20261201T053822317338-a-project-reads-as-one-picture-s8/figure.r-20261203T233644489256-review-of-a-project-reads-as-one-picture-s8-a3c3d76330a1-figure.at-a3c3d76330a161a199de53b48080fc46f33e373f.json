@@ -1,0 +1,45 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "caption_repeats_title": false,
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T23:37:29Z",
+  "figures_reviewed": [
+    "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.svg"
+  ],
+  "findings": [
+    {
+      "file": "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py",
+      "line": 39,
+      "severity": "blocking",
+      "summary": "The 'what should run next' row carries notes (\"\", \"over\", \"over\"), so the reckon 33.0 s bar renders with the over-deadline outline and label only, with no 'refused' suffix. The evidence fragment's table records that read as '33.00 s, read-slow refusal' and its caption promises 'the two marked refused'; the rendered PNG marks only 32.8 s as refused. A reader counting refusals sees one where the data and the caption say two, so the figure hides that this bar was abandoned at the deadline rather than answering late."
+    },
+    {
+      "file": "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py",
+      "line": 59,
+      "severity": "non-blocking",
+      "summary": "Value labels switch between out-of-bar (dark text) and in-bar (white text) placement: 25.6 s and 27.8 s sit on the bar fill while the other ten sit beside it. The in-bar choice is legible and correctly avoids the 30 s line, but the mixed placement reads as an inconsistency at a glance."
+    }
+  ],
+  "project": "reckon",
+  "rendered_images": [
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261203T233644489256-review-of-a-project-reads-as-one-picture-s8-a3c3d76330a1-figure/image-0.png"
+  ],
+  "review_run_id": "r-20261203T233644489256-review-of-a-project-reads-as-one-picture-s8-a3c3d76330a1-figure",
+  "reviewed_base_sha": "e8ea728ef1e3f78d57748059d99fbe0fd043f442",
+  "reviewed_head_sha": "a3c3d76330a161a199de53b48080fc46f33e373f",
+  "reviewed_run_id": "r-20261201T053822317338-a-project-reads-as-one-picture-s8",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Pass. Dark text on white; the two in-bar labels (25.6 s, 27.8 s) are white on nova #2f7d55 (~5:1) and reckon #6a4f9a (~6.5:1) and clear AA; over-deadline labels are red #b3261e on white (~6.5:1); the deadline caption is grey #5a5a5a on white (~6.9:1).",
+    "data_ink": "Pass. The bars carry the weight; the only ink beyond them is the deadline line, its caption, axis text and value labels. No gradient or fill decoration.",
+    "decoration": "Pass. No background fill, gradient, grid or theme styling. The dashed vertical is the data threshold, not decoration.",
+    "label_collision": "Pass with a note. No label is clipped and no two labels overlap; the deadline caption sits clear of the dashed line. Two of the twelve value labels are placed on top of their bars in white rather than beside them (recorded non-blocking below); both remain legible.",
+    "legibility": "Pass. Grouped horizontal bars, one row per coordinator question, one series per mount, a dashed 30 s line and one value label per bar. A reader takes in the four questions, the three mounts and the deadline miss at a glance.",
+    "table_form": "Pass. Twelve elapsed times against a single threshold read better as bars than as a table; the threshold crossing is the point and only the chart shows it against a shared axis."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T23:46:16.628478+00:00",
+  "total": null
+}
