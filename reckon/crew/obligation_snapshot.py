@@ -2321,6 +2321,14 @@ def _upstream_hold_item(
     waits = list(module.queue_admission.section_waits_for(pointer))
     if waits:
         item["waits"] = waits
+    cause = _awaited_run_refusal(waits)
+    if cause is not None:
+        # A request waiting on a run that a plan fact refuses will never be
+        # released by waiting: that run cannot launch until its plan changes. It
+        # is told the same cause rather than left reading a section ref.
+        item["reason"] = cause["detail"]
+        item["next_command"] = cause["next_command"]
+        return apply_stuck_verdict(item, pointer, now=now)
     if phase == module.queue_admission.BLOCKED_UPSTREAM_PHASE:
         item["next_command"] = (
             "blocked upstream: a section this request waits on was closed "
@@ -2330,6 +2338,43 @@ def _upstream_hold_item(
     elif waits:
         item["next_command"] = "waiting upstream: " + ", ".join(waits)
     return apply_stuck_verdict(item, pointer, now=now)
+
+
+def _awaited_run_refusal(
+    waits: Sequence[str],
+) -> dict[str, str] | None:
+    """The plan refusal a run this request waits on carries, with its remedy.
+
+    A ``run:`` wait names another queued request. If that request a plan fact
+    refuses, this one will never be released however long it waits, so the cause
+    is read from the awaited pointer and published on the waiting duty.
+    """
+    from reckon.crew import runs as runs_module
+    from reckon.crew.admission import holds as admission_holds
+    from reckon.crew.admission.shared import REQUEST_REF_PREFIX
+
+    for ref in waits:
+        if not str(ref).startswith(REQUEST_REF_PREFIX):
+            continue
+        run_id = str(ref)[len(REQUEST_REF_PREFIX) :].strip()
+        if not run_id:
+            continue
+        try:
+            awaited = runs_module.read_pointer(run_id)
+        except Exception:  # noqa: BLE001, S112 - an unreadable pointer names nothing
+            continue
+        failure = (awaited or {}).get("failure")
+        if not failure or not admission_holds._is_permanent_launch_refusal(failure):
+            continue
+        text = admission_holds._failure_text(failure)
+        detail, _, remedy = text.partition("; ")
+        return {
+            "detail": (
+                f"waits on run {run_id!r}, whose launch a plan fact refuses: {detail}"
+            ),
+            "next_command": remedy.strip(),
+        }
+    return None
 
 
 def apply_stuck_verdict(
