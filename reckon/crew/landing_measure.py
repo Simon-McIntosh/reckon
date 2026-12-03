@@ -1375,10 +1375,55 @@ def environment_covers(environment: Path, declared: Iterable[str]) -> bool:
     return required <= environment_distributions(environment)
 
 
+def outside_path_sources(text: str) -> tuple[str, ...]:
+    """The relative ``tool.uv.sources`` paths a manifest resolves outside its tree.
+
+    A source such as ``imas-ink = { path = "../imas-ink" }`` names a sibling
+    checkout. A measured tree is built away from the checkout's siblings, so a
+    sync there cannot resolve it and fails before the arm's command runs.
+    """
+    data = _pyproject_toml(text)
+    tool = data.get("tool")
+    sources = tool.get("uv", {}).get("sources", {}) if isinstance(tool, Mapping) else {}
+    if not isinstance(sources, Mapping):
+        return ()
+    outside: list[str] = []
+    for spec in sources.values():
+        entries = spec if isinstance(spec, list) else [spec]
+        for entry in entries:
+            if not isinstance(entry, Mapping):
+                continue
+            path = str(entry.get("path") or "").strip()
+            if not path or Path(path).is_absolute():
+                continue
+            if os.path.normpath(path).split(os.sep)[0] == "..":
+                outside.append(path)
+    return tuple(outside)
+
+
+def _unreachable_path_sources(tree: Path | str) -> tuple[str, ...]:
+    """The outside path sources ``tree``'s manifest names that do not exist from it."""
+    root = Path(tree)
+    try:
+        text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return ()
+    return tuple(
+        path for path in outside_path_sources(text) if not (root / path).exists()
+    )
+
+
 def needs_synced_environment(tree: Path | str, environment: Path) -> bool:
-    """Whether ``tree``'s revision declares a dependency ``environment`` lacks."""
+    """Whether ``tree``'s revision declares a dependency ``environment`` lacks.
+
+    A sync is needed only where it can succeed: a manifest naming a path source
+    that does not exist from the tree cannot be synced there, so the tree keeps
+    the primary environment, which the checkout that has that sibling built.
+    """
     declared = declared_dependencies(tree)
-    return bool(declared) and not environment_covers(environment, declared)
+    if not declared or environment_covers(environment, declared):
+        return False
+    return not _unreachable_path_sources(tree)
 
 
 def sync_environment(
@@ -2275,11 +2320,27 @@ def _partition_runner(
         declares a dependency the primary lacks — a workspace package the run
         added — gets an environment synced to its own lock inside the arm's
         node-local tree, which the arm's own EXIT trap removes with the tree.
+        A revision whose manifest names a path source outside its tree cannot
+        be synced in that node-local tree, which has no siblings, so it links
+        the primary environment and the log header names the source.
         """
         declared = _declared(revision)
         if not declared or environment_covers(environment, declared):
             return (
                 "printf '# environment: primary\\n'\n"
+                f'ln -s {quote(str(environment))} "$scratch/tree/.venv"\n'
+            )
+        shown = _git(
+            shared_repo,
+            "show",
+            f"{revision}:pyproject.toml",
+            timeout=DEFAULT_MEASURE_TIMEOUT_SECONDS,
+        )
+        outside = () if shown.returncode else outside_path_sources(shown.stdout)
+        if outside:
+            named = ", ".join(outside)
+            return (
+                f"printf '%s\\n' {quote(f'# environment: primary (a sync cannot resolve the path source {named} outside the tree)')}\n"
                 f'ln -s {quote(str(environment))} "$scratch/tree/.venv"\n'
             )
         frozen = " --frozen" if _locked(revision) else ""
