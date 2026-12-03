@@ -328,6 +328,66 @@ def test_a_later_dispatch_takes_the_plan_over(tmp_path: Path) -> None:
     assert recorded == {"r-a1"}
 
 
+def test_the_admission_service_never_takes_a_plan_over(tmp_path: Path) -> None:
+    """A request or review the service filed later leaves the plan its session's.
+
+    The service files a plan's requests and owed reviews on the plan's behalf,
+    so its dispatch is newer than the session's that wrote and reviewed the plan
+    every time it queues one. Were it counted, the plan would resolve to the
+    service and every duty it raised would reach no person.
+    """
+    from reckon.crew.dispatch_batch import ADMISSION_SERVICE_SESSION
+
+    root = tmp_path / "repo"
+    (root / "docs").mkdir(parents=True)
+    _write_plan(root / "docs", "plan-p", "Simon McIntosh")
+    _write_plan(root / "docs", "plan-q", "Simon McIntosh")
+    _write_rows(
+        root,
+        (
+            (
+                "r-a1",
+                "",
+                "",
+                "plan-review-of-plan-p",
+                "session-a",
+                "2026-10-20T10:00:00Z",
+            ),
+            (
+                "r-s1",
+                "plan-p",
+                "",
+                "plan-p-s1",
+                ADMISSION_SERVICE_SESSION,
+                "2026-10-21T12:00:00Z",
+            ),
+            (
+                "r-s2",
+                "",
+                "",
+                "plan-review-of-plan-p",
+                ADMISSION_SERVICE_SESSION,
+                "2026-10-22T08:00:00Z",
+            ),
+            (
+                "r-s3",
+                "plan-q",
+                "",
+                "plan-q-s1",
+                ADMISSION_SERVICE_SESSION,
+                "2026-10-22T08:00:00Z",
+            ),
+        ),
+    )
+    plans = _resolve(root)["plans"]
+    assert plans["plan-p"]["coordinator"] == "session-a"
+    assert plans["plan-p"]["run_id"] == "r-a1"
+    # A plan only the service has filed for has nobody answering for it, which
+    # is unowned rather than the service.
+    assert plans["plan-q"]["coordinator"] is None
+    assert plans["plan-q"]["tier"] == plan_coordinator.TIER_UNOWNED
+
+
 def _review_node_of(node_id: str, head: str = "a1b2c3d4e5f6a7b8") -> str:
     """A review node id, minted by the writer the fleet's rounds use."""
     return round_node_id(REVIEW_NODE_PREFIX, node_id, head)

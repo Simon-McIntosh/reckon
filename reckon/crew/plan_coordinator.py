@@ -27,7 +27,13 @@ how long a dispatch still speaks for a plan. A dispatch older than it is
 history: the ledger keeps the row, and the plan's coordinator reverts to the
 most recent dispatch still inside the window, or to unowned when there is none.
 Only rows that name a session are consulted, because a run nobody's session
-dispatched can name no coordinator.
+dispatched can name no coordinator. A row the admission service filed is not
+consulted either: the service files a plan's requests and owed reviews on the
+plan's behalf and never answers for one, so counting its dispatch would make it
+the plan's newest dispatcher the moment it queued anything, and every refusal,
+block and unanswered review the plan raised from then on would be routed to a
+session no person reads. The plan keeps the session that last dispatched it
+itself.
 
 The answer carries both facts the plan records — the ``plan-owner`` person and
 the coordinator session by its id — and says whether that session is live, so an
@@ -285,6 +291,8 @@ def resolve_plan_coordinators(
     checkout, which is what lets a caller read a project's history from the
     checkout it names rather than from the registered one.
     """
+    from reckon.crew.dispatch_batch import ADMISSION_SERVICE_SESSION
+
     moment = now or datetime.now(UTC)
     horizon = moment - timedelta(seconds=parse_duration(window))
     live_pointers = (
@@ -307,9 +315,10 @@ def resolve_plan_coordinators(
     winners: dict[str, tuple[datetime, str, Mapping[str, Any], str]] = {}
     for run_id, row in rows.items():
         session = str(row.get("session") or "").strip()
-        if not session:
-            # A run nobody's session dispatched names no coordinator; it is not a
-            # weaker match for the plan, it is no match at all.
+        if not session or session == ADMISSION_SERVICE_SESSION:
+            # A run nobody's session dispatched names no coordinator, and one the
+            # admission service filed was filed for the plan rather than by
+            # anyone answering for it; neither is a weaker match, both are none.
             continue
         instant = _dispatch_instant(row)
         if instant is None or instant < horizon or instant > moment:
