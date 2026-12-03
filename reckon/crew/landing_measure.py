@@ -542,6 +542,12 @@ def read_measurement_job(job: Mapping[str, Any]) -> Measurement | None:
         error = "the job result names a different delivery"
     elif measured.population.get("main_sha") != job["primary"]:
         error = "the job result names a different primary"
+    recorded = str(record.get("unreadable") or "").strip()
+    if error and recorded:
+        # A result that is itself a refusal carries no delivery identity to
+        # match, so the mismatch only follows from it; its own reason is the
+        # cause a coordinator acts on and is named beside the mismatch.
+        error = f"{error}; the result itself records: {recorded}"
     if error:
         raise MeasurementJobError(
             f"measurement job {job_id} {RECEIPT_UNREADABLE}; log {log_path}: {error}"
