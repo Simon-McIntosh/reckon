@@ -416,8 +416,6 @@ def release_scope(
             "given up: a release whose reason nobody recorded cannot be told "
             "from a crashed run's paths"
         )
-    from reckon.crew.node import _claim_process_alive
-
     if promotion_in_flight(run_id):
         raise CrewError(
             f"run {run_id!r} is being promoted right now: its promotion holds "
@@ -426,7 +424,7 @@ def release_scope(
             "for the promotion's outcome."
         )
     record = runs.read_pointer(run_id)
-    alive = _claim_process_alive(record)
+    alive = runs.record_process_alive(record)
     pid = record.get("pid")
     if alive is None:
         raise CrewError(
