@@ -25,7 +25,7 @@
   <title>Crew runtime positive controls | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="394">
+<meta name="plan-version" content="395">
 <meta name="plan-modified" content="2026-12-03">
 <meta name="plan-section-depends-on" content="{&quot;s64&quot;:[]}">
 </head>
@@ -2000,7 +2000,10 @@
     <div class="r-comment-body"><p><strong>Owner named by the plan review of 2026-10-05 (reuse_search).</strong> Whatever this section decides, its report for an unresolvable declared sha extends the resolver <code>audit_manifest</code> already uses, <code>reckon/crew/reports.py</code> <code>_commit_resolves_in</code> (about line 1526). It does not add a branch in promotion. Whether that resolver itself becomes one owner is §63.</p></div>
 </div>
 <div class="r-comment" data-section="s21" data-id="c-run-r-20261203T030756548555-review-of-crew-runtime-positive-controls-s21-1b3beb59f539" data-who="reckon-build" data-when="2026-12-03T03:14:05.972Z">
-    <div class="r-comment-body"><p>Review of run r-20261123T164839018151-crew-runtime-positive-controls-s21 stored parsed at reviewed base 5a7577d5dd / head 1b3beb59f5, scoring all six dimensions (goal_fidelity 20, evidence 18, scope_discipline 17, durability 19, fit 17, reuse 19), added_failure_count 0 with no added ids derived from the run&#x27;s null baseline_suite/after_suite (suite fence unarmed), and two non-blocking findings: the sibling docstring in tests/test_cited_identifier_resolves.py still documents the reversed silence, and the base reproduction is quoted only in manifest prose with no base-arm log.</p></div>
+    <div class="r-comment-body"><p>Review of run r-20261123T164839018151-crew-runtime-positive-controls-s21 stored parsed at reviewed base 5a7577d5dd / head 1b3beb59f5, scoring all six dimensions (goal_fidelity 20, evidence 18, scope_discipline 17, durability 19, fit 17, reuse 19), added_failure_count 0 with no added ids derived from the run's null baseline_suite/after_suite (suite fence unarmed), and two non-blocking findings: the sibling docstring in tests/test_cited_identifier_resolves.py still documents the reversed silence, and the base reproduction is quoted only in manifest prose with no base-arm log.</p></div>
+</div>
+<div class="r-comment" data-section="s21" data-id="c-run-r-20261123T164839018151-crew-runtime-positive-controls-s21" data-who="reckon-build" data-when="2026-12-03T03:06:55.426Z">
+    <div class="r-comment-body"><p>An unresolvable declared commit is now refused as a presented one already is: on a promotion that presents commits, the manifest&#x27;s declared set is measured through the same citation reader the commitless branch uses and a value naming no object raises the shared declaration refusal instead of being dropped from the shortfall comparison. Both pinning tests flipped from silence to refusal with the reason stated; the silent-drop negative control makes both fail (2 failed, EXIT=1), and the two-node demonstration goes from report=null with the sha mentioned nowhere to a refusal naming it. Gate: 10 passed, EXIT=0.</p></div>
 </div>
 <div class="r-comment" data-section="s22" data-id="c-run-r-20261002T100703018035-check-manifest-resolves-named-commits" data-who="reckon-build" data-when="2026-10-02T11:12:26.805Z">
     <div class="r-comment-body"><p>check-manifest now resolves every commit-id shaped token each commits entry carries against the run's repository and worktree and reports each entry whose token names no commit object; gate base 614 passed + 1 pre-existing pid-dependent failure, head 621 passed + 0 failed, negative control EXIT=1 with 3 failing ids absent from head (commits 1653900b7, a85dc1509).</p></div>
