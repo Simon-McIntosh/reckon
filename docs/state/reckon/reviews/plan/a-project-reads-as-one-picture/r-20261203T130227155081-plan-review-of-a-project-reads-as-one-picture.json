@@ -1,0 +1,56 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T13:03:05Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-project-reads-as-one-picture.html:135",
+      "id": "done_when-1",
+      "reason": "the section pins the invocation's spelling because the control turns on it, and leaves the mention's spelling open although that is the half the parser requires; stating that the prompt must carry a `slug#sN` reference is one clause and removes a round spent on a control that cannot fire.",
+      "text": "\u00a78's second control says the snapshot's followup prompt must be \"a `/reckon-build <waiting plan> \u00a7N` invocation naming the section that declares the edge, and that also names the edge's target section\". The invocation supplies the waiting section (`_undeclared_wait_findings` keys the mention by `find_invocation(followup).section`, roadmap.py:1847), but the mention that `undeclared-wait` reports is matched only by `_SECTION_REF_IN_TEXT_RE = [A-Za-z0-9_.:\\-]+#[A-Za-z0-9_.\\-]+` (roadmap.py:1762). Measured on this tree: `/reckon-build waiting-plan \u00a73` yields `invocation.section='s3'` and `mentions=[]`; the same prompt with `target#s2` appended yields `mentions=['target#s2']`. A builder that writes the followup as the invocation with the target section named in prose, or as `\u00a72`, produces a snapshot on which the second control can never fire.",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "44a6cc5ef7d79960a083edfdda6a928956efc592",
+  "plan_fingerprint": "1088e2b652947189c20dd93ec86fa1c600cf372aa129511890859384194e1ceb",
+  "plan_slug": "a-project-reads-as-one-picture",
+  "plan_version": 81,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261203T130227155081-plan-review-of-a-project-reads-as-one-picture",
+  "reviewed_blob_sha": "9c0e7f0d30a2a80bf44ca2182edd941761811327",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `undeclared-wait` resolves at `reckon/roadmap.py:1872`, `tests/` and the landed-record path both exist, and the followup-invocation claim is accurate: `parse_invocation` reads a trailing `\u00a7N` into `Invocation.section`, which `_undeclared_wait_findings` uses to key the mention (reckon/roadmap.py:1847).",
+    "done_when": "a finding \u2014 \u00a78's second control requires the snapshot's followup prompt to \"name the edge's target section\" without naming the reference form, and `undeclared-wait` only attributes a mention it can parse.",
+    "evidence_paths": "pass \u2014 the measure's record is the cumulative `docs/evidence/archive/a-project-reads-as-one-picture-landed.html`, which exists, and the snapshot builder is committed under `tests/`.",
+    "naming": "pass \u2014 \u00a78 names no plan label, ticket number or version tag; `undeclared-wait` is a finding code (output data) and `/reckon-build` is the invocation form.",
+    "reasoning": "a finding \u2014 the section's stated mechanism for the second control is half-mechanical: the invocation's `\u00a7N` supplies the waiting section, but the mention itself comes from a `slug#sN` reference in the text, and the plan does not require that spelling.",
+    "single_goal": "pass \u2014 \u00a78 carries one deliverable, the three-mount measure with its controls; the controls are the measure's falsifiability, not a second deliverable.",
+    "wiring": "pass \u2014 s8's `plan-section-depends-on` entry (line 25) lists s2, s3, s4, s5, s7, s15, s16, `a-coordinator-sees-the-board#s13` and `the-mcp-answers-the-question-asked#s11`, and every one of those plans and sections exists."
+  },
+  "section_digests": {
+    "_document": "3d9071856290ec7a6c7982a166b8cb31ae9efdeb83c9742d8ad9a3089a1b2735",
+    "s1": "1956dcaef74ad7d3216608fe69c2e7baa2a9e32d702ef86431dc746f15c3878a",
+    "s10": "e102e1c4c48bcc4635b2e41c4a84e2b36433f78cee863762cad68b3deae2cf75",
+    "s11": "ff19dc90f42b226ca45a5aaaf02a9894b54846500c87597775cb2806fc9b6156",
+    "s12": "039fc9469fcdd80b1d5482629a5dcefc71359e7124fbbad20e0227170c2760dc",
+    "s13": "95e233ad4cbbcd9c2cf975b7cb717f3f0eec9093cbeade0f4f268890aaff8d73",
+    "s14": "e215eae311c545fa0320f94622e0e806b548177eb68b4ee0c1ca4cb1b202d283",
+    "s15": "ae3d696d3e3b1a44be381a9c1aac5613b8c19982be174e639200aba9532b81b9",
+    "s16": "8897896d19228b1c2ea3616cc20c351aba7d395dc47d19aa773b8926cef67191",
+    "s2": "d5da4569d38701f7f8c91790b979f6e3de48d9e5d4969c4f115a74a7e8317e8c",
+    "s3": "749a131ab7a4c04f7278425172c74a2f6ebd29c0014fbb7befc6a0c8f48f08b4",
+    "s4": "389898eb9ae606e5b51a4f3a7bfafd20cdd843ae6612eb3884809786e45217a6",
+    "s5": "e13040e31816bf168d9b0b3f3a1245e7fa9b90c30cdf82db44726a02a764b6d9",
+    "s6": "d0f702b85752e3605cfbc815d2de3035b6d1e8e89fb584b661e8571aba7aa175",
+    "s7": "c96146ddd026103e827c96ed2e8629450a1f2f8d361d4419b4fe76456edf5ef4",
+    "s8": "d778d8e4d43d5980b13ed4e72d1fc1f787556b79d522852c3a1ba21e08700105",
+    "s9": "a65c8523c1a05e7389c35e43a8737757ab2c60d08633460c1648c40a88138892"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T13:09:19.739526+00:00",
+  "total": null
+}
