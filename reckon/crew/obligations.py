@@ -409,6 +409,15 @@ QUEUED_AWAITING_SESSION_DUTY_KIND = "queued-awaiting-session"
 # how one project's sections sat dead for the better part of an hour.
 QUEUED_CONTRACT_REFUSED_DUTY_KIND = "queued-contract-refused"
 
+# A queued request a plan fact refuses: its section is declared done, its plan
+# is terminal, or its section is gone. None of those moves when time passes or a
+# lane frees — only editing the plan (or dropping the request) clears it — so
+# the request stops being retried and this duty names the refusal and the change
+# that would clear it. It carries its own kind so the waiting reading, which
+# sends a coordinator to wait for a request that would never launch, is not the
+# one it gets.
+QUEUED_PLAN_REFUSED_DUTY_KIND = "queued-plan-refused"
+
 # A queued request whose refused launch named a live run's write claim. The
 # holder's landing releases it, so the row names the holder and the path and
 # carries no command: nothing this session runs shortens the wait, and the
@@ -2988,6 +2997,33 @@ def _plan_review_this_request_awaits(
     )
 
 
+def _queued_plan_refusal(pointer: Mapping[str, Any] | None) -> dict[str, str] | None:
+    """The refusal a plan fact stamped on a queued request, and its remedy.
+
+    The admission pass records ``PermanentLaunchRefusal`` for a section declared
+    done, a terminal plan, or a section the plan no longer carries. Retrying
+    cannot clear any of them, so the request is held until its plan changes and
+    the duty names both the refusal and that change. The failure text carries
+    the reason and the remedy the refusal composed, so the two are read from it
+    rather than spelled again here.
+    """
+    pointer = pointer or {}
+    failure = pointer.get("failure")
+    if not failure:
+        return None
+    from reckon.crew.admission import holds as admission_holds
+
+    if not admission_holds._is_permanent_launch_refusal(failure):
+        return None
+    text = admission_holds._failure_text(failure)
+    detail, _, remedy = text.partition("; ")
+    return {
+        "detail": detail,
+        "next_command": remedy.strip(),
+        "recorded_at": str(pointer.get("failure_at") or ""),
+    }
+
+
 def _queued_row_item(
     row: Mapping[str, Any],
     *,
@@ -3014,6 +3050,20 @@ def _queued_row_item(
     that holds the ordering for a whole pass can hand it over and one that has
     to read it per row can resolve it only for a row that needs it.
     """
+    plan_refusal = _queued_plan_refusal(pointer)
+    if plan_refusal is not None:
+        # A plan fact outranks every other reading: no review and no session
+        # condition changes it, and it is the cause every request waiting on
+        # this one inherits.
+        item = _live_item(row, kind=QUEUED_PLAN_REFUSED_DUTY_KIND, now=now)
+        item["reason"] = plan_refusal["detail"]
+        item["next_command"] = plan_refusal["next_command"] or item.get(
+            "next_command", ""
+        )
+        stamped = plan_refusal["recorded_at"]
+        if stamped:
+            item["age_seconds"] = _seconds_since(stamped, now=now)
+        return item
     awaited = _plan_review_this_request_awaits(pointer, live_pointers, session)
     if awaited:
         ordered = placements() if callable(placements) else placements
