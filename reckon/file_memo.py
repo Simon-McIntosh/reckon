@@ -829,6 +829,18 @@ class _CountedBinaryFile(_CountedTextFile):
         self._account.record(self._path, len(data))
         return data
 
+    def readlines(self, *arguments: Any) -> list[bytes]:
+        data = self._wrapped.readlines(*arguments)
+        self._account.record(self._path, sum(len(line) for line in data))
+        return data
+
+    def __iter__(self) -> Iterator[bytes]:
+        # A binary line is already its byte count; the text wrapper's iterator
+        # would try to encode it.
+        for line in self._wrapped:
+            self._account.record(self._path, len(line))
+            yield line
+
 
 @contextlib.contextmanager
 def attributing(
