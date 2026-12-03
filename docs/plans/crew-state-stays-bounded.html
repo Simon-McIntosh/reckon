@@ -24,7 +24,7 @@
   <title>Crew State Stays Bounded | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="92">
+<meta name="plan-version" content="93">
 <meta name="plan-modified" content="2026-12-03">
 </head>
 <body>
@@ -343,6 +343,9 @@
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261203T003438282845-review-of-the-old-event-logs-are-retired-e4454fca069d" data-who="reckon-build" data-when="2026-12-03T00:37:36.933Z">
     <div class="r-comment-body"><p>Review of r-20261027T092539309658-the-old-event-logs-are-retired over the commits it gained since the review at 738b39ad0 (base 738b39ad0450eb082649378e8c0cc26f686d84fc, head e4454fca069ddcd18670aaad21af17fd84774050) stored parsed: scores goal_fidelity 19, evidence 17, scope_discipline 20, durability 18, fit 18, reuse 19; added_failure_count 0 with no ids; one non-blocking finding (reckon/crew/event_log_retirement.py:156 builds the unmeasurable-candidate refusal row without the newest_mtime key every other row carries).</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261027T092539309658-the-old-event-logs-are-retired" data-who="reckon-build" data-when="2026-12-02T23:24:08Z">
+    <div class="r-comment-body"><p>crew gc now retires the crew home&#x27;s superseded watch state: in a seeded temporary crew home its dry run listed 7 paths with their sizes (6 to remove, 1,305,550 bytes; one recent log refused), the apply pass wrote one dated archive (retired-watch-state-20261202.tar.gz) and removed exactly those 6 paths, taking crew/watch/ from 1,301,080 to 530 bytes and leaving the recent log in place; both figures come from the crew&#x27;s own activity census (gc._scratch_activity, one walk per candidate) rather than a second walk.</p></div>
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20261027T103433469248-review-of-reload-images-live-on-node-local-storage-758aa0ac3de3" data-who="reckon-build" data-when="2026-10-27T10:54:51.978Z">
     <div class="r-comment-body"><p>independent review of reload-images-live-on-node-local-storage at base 43a85b8193fd3ed31af01db8d02a99a6b2795a31 and head 758aa0ac3de3386e6efc1dd7b6bd669ff04ef1fa stores a parsed record scoring goal_fidelity 19, evidence 17, scope_discipline 18, durability 18, fit 18, reuse 12 (total 102), with 0 added failures and four non-blocking findings; crew check --review accepts both stored records with EXIT=0.</p></div>
