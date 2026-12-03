@@ -155,7 +155,35 @@ def build_snapshot(root: Path, *, with_edge: bool = True) -> Path:
     (root / "mounts.json").write_text(
         json.dumps({PROJECT: str(docs)}), encoding="utf-8"
     )
+    _init_repository(root)
     return docs
+
+
+def _init_repository(root: Path) -> None:
+    """Make the snapshot look like a mount, whose reads ask git for plan dates."""
+
+    import os
+    import subprocess
+
+    env = dict(os.environ)
+    env.update(
+        {
+            "GIT_AUTHOR_NAME": "snapshot builder",
+            "GIT_AUTHOR_EMAIL": "snapshot@example.invalid",
+            "GIT_COMMITTER_NAME": "snapshot builder",
+            "GIT_COMMITTER_EMAIL": "snapshot@example.invalid",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_SYSTEM": os.devnull,
+        }
+    )
+    for args in (
+        ("init", "--quiet"),
+        ("add", "--", "docs", "mounts.json"),
+        ("commit", "--quiet", "-m", "snapshot"),
+    ):
+        subprocess.run(
+            ["git", "-C", str(root), *args], env=env, check=False, capture_output=True
+        )
 
 
 def build_without_edge(source_root: Path, target_root: Path) -> Path:
@@ -167,21 +195,80 @@ def build_without_edge(source_root: Path, target_root: Path) -> Path:
 
     if target_root.exists():
         shutil.rmtree(target_root)
-    shutil.copytree(source_root, target_root)
+    shutil.copytree(source_root, target_root, ignore=shutil.ignore_patterns(".git"))
     return build_snapshot(target_root, with_edge=False)
 
 
 # The reader runs in its own process, because the base arm imports a different
 # revision of ``reckon`` and two revisions cannot share one process.
 _READER = """
-import json, sys
+import asyncio, inspect, json, sys
 from pathlib import Path
 import reckon.mcp as mcp_module
+from reckon.mcp_deadlines import _deadline_tool
 
-root, project = Path(sys.argv[1]), sys.argv[2]
-result = mcp_module._roadmap(project)
-critical = result.get("critical_path") or {}
-rows = {row.get("slug"): row for row in result.get("pending_work") or []}
+root, project, slug, section = (Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4])
+
+_SCOPED = "request_scope" in inspect.signature(_deadline_tool).parameters
+
+def served(body, *, kind, path_hint=None, response_budget=False):
+    extra = {"request_scope": True} if _SCOPED else {}
+    return _deadline_tool(
+        body,
+        kind=kind,
+        path_hint=path_hint,
+        response_budget=response_budget,
+        **extra,
+    )
+
+if hasattr(mcp_module, "_roadmap_deadline_tool"):
+    roadmap = mcp_module._roadmap_deadline_tool()
+else:
+    roadmap = served(mcp_module._roadmap_tool, kind="read", response_budget=True)
+brief = roadmap
+why = served(
+    mcp_module._read_plan_tool,
+    kind="read",
+    path_hint=mcp_module._plan_path_hint,
+    response_budget=True,
+)
+scopes = served(mcp_module._crew, kind=mcp_module._crew_call_kind, response_budget=True)
+
+
+async def call(question, fn, **kwargs):
+    try:
+        return question, await fn(**kwargs), None
+    except Exception as exc:  # noqa: BLE001 - the reader records every outcome
+        return question, None, f"{type(exc).__name__}: {exc}"
+
+
+async def main():
+    answers = {}
+    for question, answer, error in await asyncio.gather(
+        call("critical", roadmap, project=project, view="raw"),
+        call("brief", brief, project=project, view="brief"),
+        call("why", why, project=project, slug=slug, section=section, view="why"),
+        call("file", scopes, project=project, view="scopes", path="README.md"),
+    ):
+        answers[question] = {"answer": answer, "error": error}
+    return answers
+
+
+answers = asyncio.run(main())
+result = (answers["critical"]["answer"] or {})
+data = result.get("data") or result
+critical = data.get("critical_path") or {}
+rows = {row.get("slug"): row for row in data.get("pending_work") or []}
+brief_answer = answers["brief"]["answer"] or {}
+brief_text = brief_answer.get("text") or ""
+critical_line = next(
+    (line for line in brief_text.splitlines() if line.startswith("Critical path:")),
+    "",
+)
+why_answer = answers["why"]["answer"] or {}
+waits = why_answer.get("waits_on")
+file_answer = answers["file"]["answer"] or {}
+claims = file_answer.get("claims") or []
 print("ANSWER=" + json.dumps({
     "module_file": str(Path(mcp_module.__file__).resolve()),
     "critical_path": {
@@ -195,15 +282,39 @@ print("ANSWER=" + json.dumps({
             "waiting": (finding.get("extra") or {}).get("waiting"),
             "ref": (finding.get("extra") or {}).get("ref"),
         }
-        for finding in result.get("wiring_findings") or []
+        for finding in data.get("wiring_findings") or []
         if finding.get("code") == "undeclared-wait"
     ],
+    "four_questions": {
+        "critical": {
+            "outcome": answers["critical"]["error"] or "answered",
+            "critical_path": {
+                "plans": critical.get("plans"),
+                "sections": critical.get("sections"),
+                "worker_hours": critical.get("worker_hours"),
+            },
+        },
+        "brief": {
+            "outcome": answers["brief"]["error"] or "answered",
+            "critical_line": critical_line,
+            "characters": len(brief_text),
+        },
+        "why": {
+            "outcome": answers["why"]["error"] or "answered",
+            "ref": why_answer.get("ref"),
+            "waits_on": len(waits) if isinstance(waits, list) else waits,
+        },
+        "file": {
+            "outcome": answers["file"]["error"] or "answered",
+            "claims": len(claims),
+        },
+    },
 }, sort_keys=True))
 """
 
 
 def _read_root(tree: Path, snapshot_root: Path, workdir: Path) -> dict:
-    """Run one roadmap read of ``snapshot_root`` through ``tree``'s reckon."""
+    """Put the four questions to ``snapshot_root`` through ``tree``'s reckon."""
 
     import os
     import subprocess
@@ -211,12 +322,22 @@ def _read_root(tree: Path, snapshot_root: Path, workdir: Path) -> dict:
 
     reader = workdir / "snapshot_reader.py"
     reader.write_text(_READER, encoding="utf-8")
+    home = workdir / "home"
+    home.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env["PYTHONPATH"] = str(tree)
+    env["RECKON_HOME"] = str(home)
     env["RECKON_MOUNTS_PATH"] = str(snapshot_root / "mounts.json")
     env["RECKON_STATE_ROOT"] = str(snapshot_root / "state")
     output = subprocess.run(
-        [sys.executable, str(reader), str(snapshot_root), PROJECT],
+        [
+            sys.executable,
+            str(reader),
+            str(snapshot_root),
+            PROJECT,
+            WAITING,
+            WAITING_SECTION,
+        ],
         env=env,
         cwd=str(workdir),
         capture_output=True,
