@@ -17,14 +17,15 @@ ago is a run in flight, not a leftover.
 
 from __future__ import annotations
 
-import os
 import shutil
 import tarfile
+import time
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from reckon.crew import gc as crew_gc
 from reckon.crew.run_paths import crew_home
 
 # A path touched inside this window is a live record, whatever the takeover
@@ -45,53 +46,32 @@ KIND_SEAT_LOCK = "seat-lock"
 KIND_REGISTRATION_TEMPORARY = "registration-temporary"
 KIND_RELOAD_TREES = "reload-trees"
 
-# ``.registration.lock`` is the registration's own writer lock, not the seat's
-# advisory lock; it is read by name rather than guessed at from a suffix.
-_REGISTRATION_LOCK_SUFFIX = ".registration.lock"
-_REGISTRATION_TEMPORARY_MARKER = ".registration."
-
 ACTION_REMOVE = "remove"
 ACTION_REFUSED = "refused"
 
-
-def _walk_bytes(path: Path) -> int:
-    """Total bytes held by a file or by everything beneath a directory."""
-    try:
-        if not path.is_dir():
-            return path.stat().st_size
-    except OSError:
-        return 0
-    total = 0
-    for current, _dirs, files in os.walk(path):
-        for name in files:
-            try:
-                total += (Path(current) / name).stat().st_size
-            except OSError:
-                continue
-    return total
+# One pass measures a candidate with the crew family's own census
+# (``gc._scratch_activity``): it already walks a tree once for the newest
+# mutation and the bytes beneath it, so nothing here repeats that walk.
+MEASUREMENT_DEADLINE_SECONDS = 60.0
 
 
-def _newest_mtime(path: Path) -> float:
-    """The latest modification time in a file or beneath a directory.
+def _measure(path: Path) -> tuple[float, int]:
+    """Newest modification and bytes beneath one candidate, from the census.
 
-    A directory's own mtime moves only when an entry is created or removed, so
-    a follower whose lease renews inside a ``.followers`` directory would read
-    as old while it is still delivering. The reading walks the tree for that
-    reason and reports the newest stamp it finds.
+    The crew family already owns this walk — ``gc._scratch_activity`` reads the
+    newest mutation and the logical bytes beneath a path in one traversal, for
+    the scratch sweep that reclaims the same kind of tree. It is called with
+    ``ctime_matters=False`` because the candidates here are ordinary records:
+    a log or lease written in place keeps a ctime that cannot be backdated, and
+    judging one by ctime would refuse every record this sweep exists to retire.
+    A path the census cannot read is refused by the caller rather than measured
+    as empty, so an unreadable tree is never reported as reclaimable.
     """
-    try:
-        newest = path.stat().st_mtime
-    except OSError:
-        return 0.0
-    if not path.is_dir():
-        return newest
-    for current, _dirs, files in os.walk(path):
-        for name in (*files,):
-            try:
-                newest = max(newest, (Path(current) / name).stat().st_mtime)
-            except OSError:
-                continue
-    return newest
+    return crew_gc._scratch_activity(
+        path,
+        time.monotonic() + MEASUREMENT_DEADLINE_SECONDS,
+        ctime_matters=False,
+    )
 
 
 def _watch_entries(watch: Path) -> Iterable[tuple[Path, str]]:
@@ -170,11 +150,23 @@ def sweep_retired_event_state(
     removable: list[Path] = []
     cutoff = moment.timestamp() - RECENT_SECONDS
     for path, kind in _candidates(crew):
-        newest = _newest_mtime(path)
+        try:
+            newest, size = _measure(path)
+        except (OSError, TimeoutError) as exc:
+            rows.append(
+                {
+                    "path": str(path),
+                    "kind": kind,
+                    "bytes": 0,
+                    "action": ACTION_REFUSED,
+                    "reason": f"could not be measured: {exc}",
+                }
+            )
+            continue
         row: dict[str, Any] = {
             "path": str(path),
             "kind": kind,
-            "bytes": _walk_bytes(path),
+            "bytes": size,
             "newest_mtime": datetime.fromtimestamp(newest, tz=UTC).isoformat(),
         }
         if newest > cutoff:

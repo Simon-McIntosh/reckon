@@ -255,10 +255,10 @@ def test_crew_gc_lists_the_retired_state_through_its_dry_run(
     assert seeded[EVENT_B].exists()
 
 
-def test_the_live_crew_home_is_never_the_seeded_one(
+def test_the_sweep_resolves_and_lists_only_the_seeded_home(
     tmp_path: Path, monkeypatch
 ) -> None:
-    """The suite's sweeps resolve the temporary home, not the operator's own."""
+    """The seeded home is the one resolved, and no listed path escapes it."""
     home = _home(tmp_path, monkeypatch)
     repo = repository(tmp_path)
     _seed(home, datetime.now(tz=UTC))
@@ -270,4 +270,38 @@ def test_the_live_crew_home_is_never_the_seeded_one(
         "event_log_retirement"
     ]
     assert report["crew_home"] == str((home / "crew").resolve())
-    assert Path.home() != home
+    listed = [Path(row["path"]) for row in report["paths"]]
+    assert listed, "the sweep listed nothing, so containment proves nothing"
+    crew = (home / "crew").resolve()
+    for path in listed:
+        assert path.is_relative_to(crew), path
+    for path in report["removed"]:
+        assert Path(path).is_relative_to(crew), path
+
+
+def test_the_sweep_measures_through_the_crew_census(tmp_path, monkeypatch) -> None:
+    """Sizes and stamps come from gc._scratch_activity, not a local walk.
+
+    The census owns both figures for the crew family, so the sweep must route
+    through it; a private re-implementation would answer this case with the
+    real byte counts instead of the sentinel the spy returns.
+    """
+    home = _home(tmp_path, monkeypatch)
+    repo = repository(tmp_path)
+    _seed(home, datetime.now(tz=UTC))
+    seen: list[Path] = []
+
+    def census(path, deadline, *, ctime_matters: bool = True):
+        seen.append(path)
+        assert ctime_matters is False, "the sweep judges ordinary records"
+        return 1.0, 4242
+
+    monkeypatch.setattr(gc, "_scratch_activity", census)
+    report = gc.garbage_collect(repo=repo, apply=False)["event_log_retirement"]
+
+    assert report["paths"]
+    assert seen, "the census was never called"
+    assert {row["bytes"] for row in report["paths"]} == {4242}
+    assert {row["newest_mtime"] for row in report["paths"]} == {
+        datetime.fromtimestamp(1.0, tz=UTC).isoformat()
+    }
