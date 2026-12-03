@@ -1,0 +1,98 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:53:04Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:23",
+      "id": "wiring-1",
+      "reason": "without that edge a full-width dispatch can start \u00a717 before \u00a79's rule exists, and \u00a717's second case cannot pass on the base it is handed.",
+      "text": "\u00a717's done-when states \"the same plan dispatched by a session \u00a79 does not allow is refused with \u00a79's reason\", but `plan-section-depends-on` declares no edge for `s17`, so the section is admitted to the queue independently of \u00a79",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:82",
+      "id": "wiring-2",
+      "reason": "the plan's record then disagrees with the tree it describes, the queue's decision on \u00a79 rests on a delivery record rather than the declaration, and \u00a717's dependency is in fact already met in code.",
+      "text": "\u00a79 is declared implementable in `plan-section-declarations` (plan.html:24) while its change is on the primary branch at `b46a4bff45` (\"take on an unowned plan only inside a shared sprint\"), and no landing record closes it",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:129",
+      "id": "done_when-1",
+      "reason": "the gate goes false the moment nova lands or re-declares one of those sections, failing a node for a reason unrelated to its change; a synthetic fixture or the observed declaration pinned as evidence and not against a live plan would measure the same rule.",
+      "text": "\u00a716's done-when requires the dry run on nova's `forward-solve-api` to list sections 2, 3 and 5 as would-queue, which reads another repository's live declarations (currently implementable for s2, s3 and s5) rather than a fixed input",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:83",
+      "id": "single_goal-1",
+      "reason": "the two behaviours are separately testable and the plan already names them separately in its done-when; the review of the run found the split defect, but the plan's text is not what would change, the implementation is.",
+      "text": "\u00a79 delivers both the sprint-scoped take-on rule and a `plan-taken-on` row shown to every other live session, and its own delivered run's review found the row is not carried by `ticker.stream_carries` while the rule is",
+      "type": "single_goal",
+      "would_change": false
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:129",
+      "id": "reasoning-1",
+      "reason": "",
+      "text": "\u2014 \u00a716, \u00a717 and \u00a718 carry \"Write paths: `reckon/crew/dispatch_batch",
+      "type": "reasoning",
+      "would_change": null
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:129",
+      "id": "reasoning-2",
+      "reason": "the reuse map and the test-replacement instruction belong to the node brief, where the code can be read; in plan text they are a guess about the module that the worker must contradict or follow, and \u00a716's split from \u00a712's landed case is a decision that should be made with the tree open.",
+      "text": "\u00a716, \u00a717 and \u00a718 name the module to extend and, in \u00a716, instruct that \"The case in `tests/test_a_landed_section_is_not_queued_again.py` \u2026 is replaced by these cases\"",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "b6c362f7ad6f182820a221c01ccac64904ac46aa",
+  "plan_fingerprint": "fe89f681c903abe29e46bdc5a51e8ff35a42b336dc475437a2d666ac7e4b176d",
+  "plan_slug": "a-reviewed-plan-is-queued-at-full-width",
+  "plan_version": 43,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261203T095235679700-plan-review-of-a-reviewed-plan-is-queued-at-full-width",
+  "reviewed_blob_sha": "e2711a88e7da2b2aac0b9626e1a6000cbdba354f",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 cited plans (`building-a-plan-queues-all-of-it`, `a-worker-or-its-job-cannot-overwrite-shared-files`, `workers-spend-fewer-then-placeholder",
+    "done_when": "a finding \u2014 \u00a716's done-when asserts nova's live `forward-solve-api` sections 2, 3 and 5 read \"would-queue\", a measure against another repository's mutable plan state (plan.html:129).",
+    "evidence_paths": "pass \u2014 every open section sends its gate arms to the run directory under the crew home, and no done-when names a session scratchpad or node-local temporary path.",
+    "naming": "pass \u2014 the new tests and comments are named by the behaviour they check, and \u00a716 explicitly requires the replacement case's comment to name no plan section.",
+    "reasoning": "a finding \u2014 \u00a716, \u00a717 and \u00a718 fix the module to extend and an existing test case to replace in plan text (\"Write paths: \u2026\", \"The case in tests/\u2026 is replaced by these cases\"), which is implementation prescription.",
+    "single_goal": "a finding \u2014 \u00a79 carries two deliverables in one node: the sprint-scoped take-on rule and the broadcast row to every other live session (plan.html:83).",
+    "wiring": "a finding \u2014 \u00a717's done-when invokes \u00a79's sprint rule, but the section dependency map declares no edge for s17 (plan.html:23), and \u00a79 remains declared implementable (plan.html:82) although its change is already on the primary branch."
+  },
+  "section_digests": {
+    "_document": "27663f5667ea3443a63f08695c85c4aa79a90ae20fb704dfb57e32f98ded638d",
+    "s1": "8d7e07da1818924e8f492d4ad3484c4ee2846582d5e6b68fc06a0272351c0f54",
+    "s10": "19cac31f7625580415ae589ef5632a42fa084f147d415318997b99ce31d1e5a6",
+    "s11": "b40094ce1047166cdbfdf05ba800391d2ad75bd7eca54189bb6b4327530f63ec",
+    "s12": "6922aeef29c3e7a44eadeb906db8330aa905620239cf9b1a1141efe2c1924ff5",
+    "s13": "67d423df0c3f4528fca7f84389219d4046241e32d7dc3276ea8031cbb5bdf441",
+    "s14": "485f4fd128450aabd25bfe8536815d32f5535ba3a884a5587a08a6a8a867ffe3",
+    "s15": "c8b323048ada2508c67c6a6afe2efa8c453a851c91ba8e055664241acda0dd08",
+    "s16": "f5c99ea2ebaed6088d5b7f5ecd338dba2406d17af66aa722b5ee9071dbac7e09",
+    "s17": "bce744889559ff92babeee7ad95b17cea5b29a55f1333c57b41360ff9b2fa06f",
+    "s18": "a21ae9f4a1153274f1b7194705bf582852ae5da1e9cdc44cf0e3d599d33c7a62",
+    "s2": "df18e789c59e43564db126f275183166e0cc1009402d3edc416070801de5a8c8",
+    "s3": "7bf7f9b92e4bbc6a9d86f2d20aacc04cdaa9e3a0c27be56c9f1eccb8cea9efee",
+    "s4": "9728c2bdd6e0a20b020fe517e7b4b28259c17b6a31fb630c24213261ae299736",
+    "s5": "a0356c829de2dc9d9549641fb3dbdff1b2e2904914c61bc70b9f36213272e8ab",
+    "s6": "322422e335f3f8d278ca86100a57410fa7524921c9bda5e38840490a1fd1dd52",
+    "s7": "46ed5e587a3ccf200df8d9e3c23a84e8b5238c86449f9a30e4bcd07c28cc3b76",
+    "s8": "ab8adf6dcfeab65b717343054ca1c1fbd76bfa295179fc83776e83a5d2ae8606",
+    "s9": "6e84f853b79600df1fd05c11705c314262c11808dbcbb043660311f640c0474d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:00:58.619530+00:00",
+  "total": null
+}
