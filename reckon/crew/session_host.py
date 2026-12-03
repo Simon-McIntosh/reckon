@@ -109,6 +109,12 @@ DEFAULT_POLL_SECONDS = 5.0
 STOP_GRACE_SECONDS = 10.0
 STOP_POLL_SECONDS = 0.1
 
+# How long a child this host started may run before a missing follower
+# registration for its pair means it is not delivering. A follower registers as
+# it starts, so a child older than this with no registration is a process the
+# dispatch check cannot see, and a request for its pair replaces it.
+REGISTRATION_GRACE_SECONDS = 120.0
+
 # The signal a child is sent when its parent -- this host -- dies, so a host
 # killed without a chance to run its own stop path still takes its children.
 PARENT_DEATH_SIGNAL = signal.SIGTERM
@@ -1482,6 +1488,22 @@ class SessionHost:
             return
         project, session, owner_checked = parsed
         existing = self._children.get((project, session))
+        if (
+            existing is not None
+            and not existing.settled
+            and self._child_is_not_delivering(existing)
+        ):
+            # The child is alive but its pair holds no follower registration,
+            # so dispatch reads the session as unwatched and refuses while this
+            # host reads the pair as followed: neither side can move. The child
+            # is replaced, so the census and the registration agree again.
+            self._append_log(
+                f"[session-host] follower pid {existing.pid} for "
+                f"{project}/{session} holds no registration; replacing it"
+            )
+            self._stop_child(existing)
+            self._start_follower(project, session, owner_checked=owner_checked)
+            return
         if existing is not None and not existing.settled:
             # A pair already followed changes nothing on a second request, but
             # the request is remembered: it names work a dispatch has just
@@ -1492,6 +1514,26 @@ class SessionHost:
                 existing.owner_checked = True
             return
         self._start_follower(project, session, owner_checked=owner_checked)
+
+    def _child_is_not_delivering(self, child: _Child) -> bool:
+        """Whether a running child's pair has lost its follower registration.
+
+        Dispatch admits a run only while its session holds a live registration,
+        so a child whose registration is gone delivers nothing anyone checks. A
+        child younger than the registration grace is still starting, and one
+        whose registration cannot be read is given the benefit of the doubt.
+        """
+        if child.pid is None:
+            return False
+        if child.started_at is not None and (
+            self._clock() - child.started_at < REGISTRATION_GRACE_SECONDS
+        ):
+            return False
+        try:
+            state = follower_state(child.project, child.session)
+        except Exception:  # noqa: BLE001 - an unreadable registry proves nothing
+            return False
+        return not state.get("registered")
 
     def _start_follower(
         self, project: str, session: str, *, owner_checked: bool
