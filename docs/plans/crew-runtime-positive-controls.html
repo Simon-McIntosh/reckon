@@ -25,7 +25,7 @@
   <title>Crew runtime positive controls | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="398">
+<meta name="plan-version" content="399">
 <meta name="plan-modified" content="2026-12-03">
 <meta name="plan-section-depends-on" content="{&quot;s64&quot;:[]}">
 </head>
@@ -2425,6 +2425,12 @@
 <div class="r-comment" data-section="s65" data-id="c-close-s65" data-who="reckon-build" data-when="2026-10-24T16:30:00Z">
     <div class="r-comment-body"><p>§65 landed in <code>5ce32243a</code>: <code>crew complete --land</code> refuses, before merging, a head that would leave the run's worktree commits behind. 3 cases pass, the negative control fires, no added population failure, review 115/120. <a href="/reckon/evidence/archive/crew-runtime-positive-controls-landed.html#s65">evidence</a></p></div>
 </div>
+<div class="r-comment" data-section="s66" data-id="c-run-r-20261203T102111930047-review-of-crew-runtime-positive-controls-s66-7fd7ef8d4eef" data-who="reckon-build" data-when="2026-12-03T10:33:12.842Z">
+    <div class="r-comment-body"><p>Independent review of run r-20261203T023427288565 (base f8aa594b, head 7fd7ef8d) at 90/100; both promotion readers now decide liveness through _live_pointer_worktrees, the delivered test fails three assertions at the base revision, the gate arms move 45 to 44 failing ids with zero added, and three non-blocking findings are recorded.</p></div>
+</div>
+<div class="r-comment" data-section="s66" data-id="c-run-r-20261203T130457886975-review-of-crew-runtime-positive-controls-s66-f8f613802e14" data-who="reckon-build" data-when="2026-12-03T13:18:33.140Z">
+    <div class="r-comment-body"><p>Reviewed r-20261203T023427288565-crew-runtime-positive-controls-s66 at f8f613802e14 against base f8aa594bbc; both records parse at length, the plan&#x27;s 274-file gate adds zero failure ids (one removed), the ten raw head-only ids pass serially at both revisions, and one non-blocking reuse note; scores goal_fidelity 18, evidence 17, scope_discipline 16, durability 18, fit 18, reuse 17</p></div>
+</div>
 <div class="r-comment" data-section="s7" data-id="c-crpc-node-properties-decision" data-who="coordinator" data-when="2026-09-19T18:20:00Z">
     <div class="r-comment-body"><p>The negative control is carried on the node record and surfaced through its finding rather than added as a ninth entry in the node-property list, because two tests outside the node's fence pin that list at eight and require a skill table row for each member. That is a deliberate boundary rather than an omission: the property list is a published contract with its own parity checks, and widening it is a separate change with its own review. Recorded here so a later reader does not take the absence from the list as a defect. If the field should become a published property, it wants a node holding tests/test_crew.py, tests/test_skill_contracts.py and the skill table together.</p></div>
 </div>
@@ -2481,9 +2487,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20260921T153657547689-repo-doc-names-the-restart-policy-in-force" data-who="reckon-ship" data-when="2026-09-21T16:12:54.980Z">
     <div class="r-comment-body"><p>docs/AGENTS.md names the restart policy the generators carry; zero occurrences of the removed value remain in that file. Review 86/100, its finding that the record cites a command which prints nothing at a clean tree</p></div>
-</div>
-<div class="r-comment" data-section="s66" data-id="c-run-r-20261203T102111930047-review-of-crew-runtime-positive-controls-s66-7fd7ef8d4eef" data-who="reckon-build" data-when="2026-12-03T10:33:12.842Z">
-    <div class="r-comment-body"><p>Independent review of run r-20261203T023427288565 (base f8aa594b, head 7fd7ef8d) at 90/100; both promotion readers now decide liveness through _live_pointer_worktrees, the delivered test fails three assertions at the base revision, the gate arms move 45 to 44 failing ids with zero added, and three non-blocking findings are recorded.</p></div>
 </div>
 </section>
 <section data-reckon="decisions" id="decisions" class="r-decisions">
