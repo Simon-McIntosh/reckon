@@ -1,0 +1,70 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:50:30Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-follower-keeps-your-work-in-view.html:27",
+      "id": "wiring-1",
+      "reason": "an implementable declaration on an archived plan can be scheduled here, sending a node to build against a superseded copy instead of the live successor.",
+      "text": "the plan meta declares \u00a72\u2013\u00a76 `implementable` while the plan is `superseded` and archived, and the fold comment routes that work to `the-monitor-shows-the-work-it-watches` \u00a77\u2013\u00a711",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-follower-keeps-your-work-in-view.html:119",
+      "id": "done_when-1",
+      "reason": "without these in the done-when, a node builds a sweep that can promote or double-review a live pointer and over-run lane headroom, which is precisely the hazard the comments were written to prevent.",
+      "text": "\u00a74's done-when names only the scoped-sweep case plus the eleven-minute/nine-minute/foreign-host cases, and omits the controls its own locked comments mandate: the `c-20260923T0150` test that an unfollowed-session sweep leaves every pointer in place and writes no ledger row, the `c-20260923T0205` test that it dispatches nothing when a hand-launched review is live, the `c-20260923T0200` tests over the three lane-document shapes and the over-budget case, and the needs-you marker `review started by watcher`",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-follower-keeps-your-work-in-view.html:158",
+      "id": "single_goal-1",
+      "reason": "a node dispatched on \u00a76 has nothing to deliver beyond \u00a72/\u00a73 and cannot be closed on one verdict, so it duplicates work or stalls.",
+      "text": "\u00a76's done-when is \"the follower surfaces the reader's own obligations unprompted (\u00a72 and \u00a73 in order; \u00a74 needs the sweep decision)\", restating \u00a72 and \u00a73 rather than naming a distinct record",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-follower-keeps-your-work-in-view.html:75",
+      "id": "reasoning-1",
+      "reason": "a mechanism written into the plan is a guess the reviewer must verify against the code, and write paths belong to the node brief, not the plan.",
+      "text": "\u00a72 fixes the mechanism (\"The follower emits it from inside the generator `_follow_watch_lines` \u2026 where `_tick()` is already called\") and \u00a74 fixes the change (\"`_sweep_lapsed_holds` \u2026 calls `sweep` \u2026 pass the owning session and filter the candidate runs by it\"), prescribing code paths and a change sequence instead of the endpoint",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "130892970e904f7352b96ab87d17c83fcee24aff",
+  "plan_fingerprint": "99f30b6b948b39d36872449f705f545787ce1193faa59e6156061154adf25ebc",
+  "plan_slug": "a-follower-keeps-your-work-in-view",
+  "plan_version": 22,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261203T094953928385-plan-review-of-a-follower-keeps-your-work-in-view",
+  "reviewed_blob_sha": "e7bfa338e0c0bf7f8cc0b376885b05019ca6093c",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every cited plan resolves to a `.html` page with the named section id (`an-orchestrator-is-bound-by-its-inbox#s4`, `crew-observability-truth#s13`, `a-monitor-row-reads-at-a-glance#s4`, `the-monitor-under-measurement#s4`/`#s7`, `a-follower-outlives-its-monitor#s4`), every named source file exists, every named symbol resolves, and the cited commits `f7a03269`, `1135b00d9`, `6255c53c` are present.",
+    "done_when": "a finding \u2014 \u00a74's done-when enumerates only four cases and omits three guards its own locked comments require (pointer preservation, hand-launched-review suppression, lane-headroom budget), so a node implementing to the letter would ship the sweep without them.",
+    "evidence_paths": "pass \u2014 the gate's evidence (`docs/research/data/monitor-sweep-ownership.json`) resolves on a durable repo path, and each section's negative control is executed in a named test file rather than a scratchpad; log placement is left to the node's declared evidence path.",
+    "naming": "pass \u2014 no plan label, stage name, ticket or version tag reaches a code symbol; the symbols the plan names (`NEEDS_ACTION`, `_follow_watch_lines`, `_sweep_lapsed_holds`, `sweep`) are mechanism names, and the provenance prose in \u00a76 is record text, not a code name.",
+    "reasoning": "a finding \u2014 \u00a72 and \u00a74 prescribe implementation (a named generator, function and file plus a change sequence) rather than stating only the records and the measure, so the plan fixes a mechanism a later reviewer must test against the code.",
+    "single_goal": "a finding \u2014 \u00a76 has no deliverable of its own; its done-when simply restates \u00a72 and \u00a73.",
+    "wiring": "a finding \u2014 the plan is `plan-status: superseded` with `plan-archived: 1`, yet `plan-section-declarations` still marks s2\u2013s6 `implementable`, so a roadmap/dispatch sweep would treat an archived plan's sections as dispatch here rather than at the successor plan."
+  },
+  "section_digests": {
+    "_document": "eabcf7b8c2343648bdf2f44aabfaa524b9ddbf6131c20d45caac6411842deaaf",
+    "s1": "a15c04706d9bc3ccd86ea44f56d80ad11de408e36026a33545d2ae797aae5875",
+    "s2": "dd15603412da5c18246373e88da7ed5c492a7ec3d2ebca4bfd6572e2adab628e",
+    "s3": "ba0805378cad46ca40df6e48467cebe58ded529829a3db1886b59f7d40010594",
+    "s4": "8666fc7111b159aae3afbcab5cfcb0c929dfa85a9fb46c5daab048ca22ab9ccf",
+    "s5": "de5d6427caeedc76aeba1d4ac1cb84e2a78c82249b2b47e8c1d5f65564f54966",
+    "s6": "2f93502ba080933470434166f10ef573c4cbc2b8a6665aa4f92082be296b414b"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T09:57:18.639963+00:00",
+  "total": null
+}
