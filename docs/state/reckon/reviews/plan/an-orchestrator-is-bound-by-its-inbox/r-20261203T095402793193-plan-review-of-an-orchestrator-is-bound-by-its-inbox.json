@@ -1,0 +1,95 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:54:32Z",
+  "findings": [
+    {
+      "anchor": "plan.html:114",
+      "id": "done_when-1",
+      "reason": "a node cut from any of these three sections has no gate that can fail, so its promotion rests on a suite that may pass regardless of whether the guard fires.",
+      "text": "\u00a73 (\"A plan is not released until something has read it back\") and \u00a75 (\"The signals must be true\", plan.html:178) are declared `implementable` but each states only \"The rule\" with no observable record, figure, tolerance, independent reference or negative control; \u00a77's done-when (plan.html:253) is the single sentence \"completion/blocking delivers to the orchestrator rather than waiting to be polled\", which no run can fail.",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:453",
+      "id": "wiring-1",
+      "reason": "a worker cut to \u00a75 builds and proves the send-refusal measure while none of \u00a75's five declared signals is repaired or measured, so the section's own claim ships unverified.",
+      "text": "gate `g-aobi-true-signals` is attached to s5 and measures \"a send to a crew worker that cannot be delivered is refused at the layer that knows\", but \u00a75's body declares five different signals (transitions as the only event, `wait-aged`, manifest `status`, `process_alive`, blocker `archived`/`blocks_n`) and one remedy (freshness-keyed liveness), none of which is the send-refusal; its required evidence points at a different plan (`a-live-worker-can-be-reached#s3`).",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:449",
+      "id": "single_goal-1",
+      "reason": "one gate cannot yield one verdict on four independent behaviours, so a node either proves all four together (unreviewable) or proves none separately, which is the state the seven rules exist to prevent.",
+      "text": "gate `g-aobi-review-reflex` conjoins four deliverables in one measure: the reflex fires on the healthy path; the sweep is its caller; the review-role classifier exemption is in place; and the unreconciled-runs fence is waived for the clearing dispatch.",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:26",
+      "id": "reasoning-1",
+      "reason": "a coordinator reading `done` will not cut the node that clears the misroute, and the plan's own gate says the measure has not been shown, so the declaration and the gate cannot both be right.",
+      "text": "the plan declares s2 `done` (plan-section-declarations) while its gate `g-aobi-review-reflex` (plan.html:448) still reads `status=\"open\"` with no verdict, and the open followup `f-obi-reflex-routes-to-an-unla perhapsthat`/'f-obi-reflex-routes-to-an-unlaunchable-lane' documents a live defect (the reflex routes to a lane nothing launches, four reviews sat dead).",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:90",
+      "id": "anchors_resolve-1",
+      "reason": "the section's whole argument is \"the command is already composed, here it is\"; a worker following the named path reads unrelated import lines and must re-locate the mechanism, and the comment anchors that are the plan's evidence trail point at nothing.",
+      "text": "\u00a72 states that `_review_dispatch_action` is \"at `reckon/crew/recovery.py:145`\" and \"builds the complete dispatch\", but that function is defined at `reckon/crew/recovery_review_subject.py:1743`; `reckon/crew/recovery.py` is 449 lines in total and line 145 is a re-export import list. The comments section repeats the same defect: `recovery.py:459` and `recovery.py:497` exceed the file's length, `cli.py:2764` no longer carries `--no-impl-change` (it is `crew_run_commands.py:511`), and `promotion.py:2255`/`:2317` no longer hold the withheld-uniqueness consumers.",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:283",
+      "id": "reasoning-2",
+      "reason": "a coordinator reading the followup treats \u00a73 as blocked on an unresolved choice and defers a section the plan has already unblocked and released.",
+      "text": "followup f-obi-001 states \"Both decisions are open and \u00a73 is blocked on the first of them\", but both decisions are locked in this plan: `unreviewed-plan-refusal-surface` is `refuse-at-dispatch` (2026-09-18T09:14:49Z) and `review-backlog-when-lane-returns` is `no-separate-policy` (2026-09-18T09:19:00Z), and \u00a73 is declared `implementable`.",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:287",
+      "id": "reasoning-3",
+      "reason": "the node this followup dispatches would re-land an existing caller, and the prescription fixes a code path and test shape that the plan is meant to specify only as an endpoint.",
+      "text": "followup f-aobi-wire asserts `dispatch_awaiting_reviews` \"has no caller\" and \"is reached only from the body of recover\", but the code now calls it from the sweep (`reckon/crew/resumption.py:3260`) and the watcher's armed reflex consumes that sweep (`reckon/crew/recovery_watch.py:766`); the followup also prescribes the implementation (\"Call the sweep once per watcher tick in watch_ticker \u2026 Pin it with a test that ticks the review driver\"), naming the call site and test technique the plan should leave to the node.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "12c5565c7c5d06d6bd8a2189eef1f0ec2a075c46",
+  "plan_fingerprint": "3a8b3b8b1d33a48d68635980220190147f937b37f55ababa25f981c896e497f0",
+  "plan_slug": "an-orchestrator-is-bound-by-its-inbox",
+  "plan_version": 45,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261203T095402793193-plan-review-of-an-orchestrator-is-bound-by-its-inbox",
+  "reviewed_blob_sha": "19f56dc83eec051a3a12df54b9b80cb79e5aacdb",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 \u00a72's load-bearing `reckon/crew/recovery.py:145` does not resolve.",
+    "done_when": "a finding \u2014 \u00a73 and \u00a75 are declared implementable with no measurable deliverable and no negative control, and \u00a77's one-line done-when names no reference, tolerance or control.",
+    "evidence_paths": "pass \u2014 both gates' required-evidence refs (`scoring-should-stop-a-promotion#s3`, `a-live-worker-can-be-reached#s3`) resolve to existing plans whose s3 exists and is declared done; no session scratchpad or node-local path is named.",
+    "naming": "pass \u2014 the plan names no new symbol, file or stage label, and its provenance line (s7, plan.html:253) cites a plan and followup, which is plan-record content rather than code naming.",
+    "reasoning": "a finding \u2014 three of the plan's claims are contradicted by its own records or by the cited code: s2 is declared `done` against an open gate, f-obi-001 says both decisions are open when both are locked, and f-aobi-wire's \"has no caller\" premise is now false.",
+    "single_goal": "a finding \u2014 gate g-aobi-review-reflex (plan.html:449) bundles four conjunct deliverables into one gate, so one verdict closes none of them individually.",
+    "wiring": "a finding \u2014 the gate attached to \u00a75 (plan.html:453) measures an undeliverable-send refusal, not any signal \u00a75 declares."
+  },
+  "section_digests": {
+    "_document": "1f057a9fc1b325f2b322e0b5aa70a26229c3cd399d8b5179d52e9a72014dfb91",
+    "s1": "09a98085765d215f2a2f1fb3e03b1d81736e3590885c3e3d447a0dc5d3de21f4",
+    "s2": "898ee0d917b219ddc83564e603e58820ec3e5ee2b1395b13e078a46a2d867a8f",
+    "s3": "10886a4ca0a4aab781c79716784d915f74420248e29d5175e282eedeff67e6ad",
+    "s4": "0fbf51448314edbc49f0fd1fea5133ebbb20609dadb0e99911dafeaab4120b80",
+    "s5": "6267f1be527ddbdc8c19b672e3708088332c4a4947d832fd012f726f8c41d9fb",
+    "s6": "d519981420c309368226658428fc780ce3a799a9ce59c4b30b342708764abed0",
+    "s7": "19190d49fac1ebe4d7877c15d282eaf628392f20f7f36d8be77214126809421c"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:01:14.262806+00:00",
+  "total": null
+}
