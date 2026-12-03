@@ -289,6 +289,10 @@ def _find_run_for(plan: str, session: str) -> str:
         "section": "s1",
         "node": {"id": f"{plan}-s1", "plan": plan, "section": "s1"},
         "phase": "queued",
+        # The reason this case asserts is about a plan a *live* session
+        # coordinates, so the pointer reads as still dispatching.
+        "classification": "running",
+        "process_alive": True,
         "created_at": now,
         "dispatched_at": now,
         "queued_at": now,

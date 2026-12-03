@@ -257,6 +257,22 @@ def _live_sessions(project: str, pointers: Iterable[Mapping[str, Any]]) -> set[s
     }
 
 
+def coordinator_in_force(row: Mapping[str, Any] | None) -> str:
+    """The session that holds a plan's queue, or ``""`` when none does.
+
+    A plan's coordinator holds its sections only while that session is still
+    dispatching. Once the session has ended, the plan reads as having no live
+    coordinator — the state a plan nobody has taken is in — so the rule that
+    decides which other session may take an unowned plan decides this one too.
+    The resolver keeps naming the ended session, because a reader still needs
+    to say who coordinated the plan before the call; this answers only who
+    holds it now.
+    """
+    if not row or not row.get("live"):
+        return ""
+    return str(row.get("coordinator") or "")
+
+
 def _supersedes(
     candidate: tuple[datetime, str], held: tuple[datetime, str] | None
 ) -> bool:
