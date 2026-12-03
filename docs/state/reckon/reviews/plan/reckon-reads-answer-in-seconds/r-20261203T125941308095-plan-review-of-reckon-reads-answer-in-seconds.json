@@ -1,0 +1,66 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T13:00:25Z",
+  "findings": [
+    {
+      "anchor": "reckon/live_run_classification.py:158",
+      "id": "duplicate_owner-1",
+      "reason": "\u00a74's declared status is still `implementable` (plan line 84) while its two mechanisms are landed in code; the plan must collapse \u00a74 to `done` (and correct the shipped/implementable contradiction at plan lines 11 and 23) rather than release an implementation node that forked machinery it already owns.",
+      "text": "\u00a74 asks the node to make live-run partitioning \"read each run's latest classification from the watch producer's recorded stream, the way `sprint_liveness` now does\", but that mechanism is already the owner: `recorded_live_run_classifications` (reckon/live_run_classification.py:158) already reduces `watch_stream_latest_events` into the latest event per run, and `partition_live_runs` (reckon/mcp_views.py:2025) already consumes it at line 2057; the state half is likewise landed at reckon/_store.py:996, where `_read_state` calls `_plan_html.read_state_and_text_file`, and every other \u00a74 item is recorded as landed in the section's own landing records (plan lines 87-96). A node dispatched on the \u00a74 text as written would re-implement `recorded_live_run_classifications`, `run_classification_record` and the memo boundary a second time",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/doccheck.py:1366",
+      "id": "duplicate_owner-2",
+      "reason": "\u00a73 is recorded done, so a residual bypass is unplanned work and the plan needs a repair node (or a corrected done-when) rather than an implied complete pass over doccheck.",
+      "text": "the plan's \u00a73 done-when promises \"The audit's per-file passes (links, lifecycle, questions, followups) read the memoized parse instead of re-reading the file\", but `gate_evidence_slugs` still takes `_plan_html.read_state(_plan_html._read_plan_text(path))`, rebuilding a soup outside `read_state_and_text_file (reckon/_plan_html.py:1850)`, and `reckon/doccheck.py:1999` falls back to a raw `path.read_text(...)`; both are readers of the same bytes that do not derive from the one deep module, which is the census of surviving bypasses of the module the plan nominates",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/_plan_html.py:1814",
+      "id": "thin_wrapper-1",
+      "reason": "this is exactly the shallow-wrapper-over-existing-machinery the plan is about, on the hot path the plan exists to speed up; \u00a74 must either collapse the extra memo kinds into the owner or state why each layer is a distinct contract.",
+      "text": "`read_state_file` memoises under a second kind (`\"read_state\"`) whose compute calls `read_state_and_text_file(path)[0]`, so one file is stored twice and `file_memo.memoized` deep-copies it once per layer (reckon/file_memo.py:531); `reckon/mcp.py:3439` adds a third kind (`\"audit_plan_state\"`) whose compute calls `read_state_file`, and `read_readable_state_file` (reckon/_plan_html.py:1825) adds a fourth text kind (`\"readable_plan_text\"`) beside the pair's own text \u2014 four memo entries and up to four deep copies per file read, where extending the one owner would be one. The plan should extend `read_state_and_text_file` rather than layer thin memo wrappers over it",
+      "type": "thin_wrapper",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/docs/plans/reckon-reads-answer-in-seconds.html#s4",
+      "id": "interface_budget-1",
+      "reason": "the interface-budget rule requires the section to name the retirement of `read_state_file` or state why the pair and the single lookup must both remain; as written the added public function and the retained one are the same mechanism under two names.",
+      "text": "\u00a74 adds a public definition (`read_state_and_text_file`, plan line 92) to the public_definitions family (3362 this week) and does not name what it retires: `read_state_file and _read_plan_text` remain public and are called from reckon/_plan_html.py:2844, reckon/crew/routing.py:272, reckon/crew/decision_answers.py:327 and others, so the section adds surface without retiring or merging it and gives no reason nothing can be",
+      "type": "interface_budget",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "ad3d38d7e75c5aedabf228a68eefea1c3fd42300",
+  "plan_fingerprint": "e4d4a2c7680ef630b26b1efddeba1fe5d89ca9bea149ba278e73c371fc00c097",
+  "plan_slug": "reckon-reads-answer-in-seconds",
+  "plan_version": 19,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261203T125941308095-plan-review-of-reckon-reads-answer-in-seconds",
+  "reviewed_blob_sha": "1fbd0bf5420de7071a0c7d7f9186b1700593efb9",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 `read_state_and_text_file` (reckon/_plan_html.py:1850) is one stat, one text read and one parse behind a two-value return, and `parse_plan` (reckon/_plan_html.py:2970), `read_state_file` (1814) and `read_readable_state_file` (1825) all derive from it, so the record shape, the stat identity and the text/state pairing are hidden behind one interface.",
+    "duplicate_owner": "a finding \u2014 \u00a74 asks a node to build recorded-stream live-run classification and state memoisation that already exist and are owned elsewhere (reckon/live_run_classification.py:158, reckon/mcp_views.py:2025, reckon/_store.py:996); a node that follows \u00a74 verbatim duplicates them.",
+    "interface_budget": "a finding \u2014 public_definitions 3362, cli_options 561, mcp_views 15, refusal_families 25; \u00a74 adds the public `read_state_and_text_file` but leaves the public `read_state_file` in place and names neither its retirement nor a reason it must stay.",
+    "reuse_search": "pass \u2014 the plan reuses the existing `reckon.file_memo.memoized` (reckon/file_memo.py:470), the S21 discovery memo via `metadata_index.discovery_state` seeded in `_store._seed_parsed_state` (reckon/_store.py:960-972) and the shared watch-stream reduction `watch_stream_latest_events` (reckon/crew/runs.py:4803); it proposes no new cache.",
+    "thin_wrapper": "a finding \u2014 the plan asks for `read_state` to be memoised \"on the same file signature\" though `read_state` (reckon/_plan_html.py:1516) is a pure function of text; the wrapper that actually carries the memo, `read_state_file` (1814), is a second memo kind over the pair memo, and `mcp._audit_plan_state` (reckon/mcp.py:3439) adds a third, so the same file is memoised and deep-copied three times."
+  },
+  "section_digests": {
+    "_document": "9b431243c0f72d16b4c5cc92537d3e6bfc62e11adea50f13b163159acfa9102a",
+    "s1": "57b575a5bcb36c3011ee511e4e9cad8ea9bc59a732503c7e0d1d6e4fba31088c",
+    "s2": "e008c08efb4f5abae2bd26399f435323603f54f1f29f8a57b41d9044397ba8b0",
+    "s3": "3d40236f5a72c142776b52445be519ae9bdb1fb5e85758d4f8bce167760b80ac",
+    "s4": "903548dede672ac572ebc33b9aa68d9d4437779334a648ce1723c0bffed25705"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T13:08:12.510056+00:00",
+  "total": null
+}
