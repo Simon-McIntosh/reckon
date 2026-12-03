@@ -10,7 +10,7 @@
   <meta name="plan-summary" content="A whole-plan dispatch reads the section declaration as the authority on whether a section is finished, so a landed run no longer covers a section still declared implementable; the section queues again and the row names the landed run.">
   <meta name="plan-evidence-for" content="reckon:a-reviewed-plan-is-queued-at-full-width">
   <meta name="plan-verifies" content="reckon:a-reviewed-plan-is-queued-at-full-width#s16">
-  <meta name="plan-commits" content="2084566e64">
+  <meta name="plan-commits" content="2084566e64 3c39721ba0">
   <meta name="plan-recorded-at" content="2026-12-04">
   <meta name="plan-verdict" content="passed">
   <meta name="plan-tags" content="crew,dispatch,queue,declaration">
@@ -82,12 +82,17 @@
     both arms.</li>
     <li id="a-reviewed-plan-is-queued-at-full-width-s16-gate"><strong>The gate and
     its arms.</strong> Every test file that imports
-    <code>reckon.crew.dispatch_batch</code> ran at both revisions: <code>9 failed,
-    173 passed</code> at <code>2084566e64</code> and <code>9 failed, 173 passed in
-    33.61s</code> at <code>db9108558b</code>, with the two failure sets identical
-    and therefore <strong>0 added failures</strong>. The nine are pre-existing at
-    base. Both arms ran on a compute partition (<code>all</code>,
-    <code>SLURM_JOB_ID 1355657</code>), not the login or fleet node.</li>
+    <code>reckon.crew.dispatch_batch</code> ran at both revisions: <code>5 failed,
+    177 passed in 31.98s</code> at <code>3c39721ba0</code> against <code>6 failed,
+    172 passed in 27.66s</code> at <code>db9108558b</code>. Every head failure is a
+    base failure, and the base's extra failure is its own revision case, so the head
+    adds <strong>0 failures</strong>. The head arm imports
+    <code>…/a-reviewed-plan-is-queued-at-full-width-s16/reckon/crew/dispatch_batch.py</code>
+    and the base arm imports
+    <code>/tmp/reckon-crew-scratch/r-negctl-bm0f/reckon/crew/dispatch_batch.py</code>,
+    each from its own resolved working directory. Both ran on a compute partition
+    (<code>all</code>, <code>SLURM_JOB_ID 1355657</code>), not the login or fleet
+    node.</li>
   </ul>
 </article>
 </body>
