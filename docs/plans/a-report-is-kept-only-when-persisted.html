@@ -20,12 +20,12 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling,spa">
   <meta name="plan-after" content="crew-state-stays-bounded">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;implementable&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s3&quot;:[&quot;a-report-is-kept-only-when-persisted#s2&quot;,&quot;a-report-is-kept-only-when-persisted#s4&quot;],&quot;s4&quot;:[&quot;a-report-is-kept-only-when-persisted#s2&quot;],&quot;s5&quot;:[&quot;a-report-is-kept-only-when-persisted#s3&quot;,&quot;a-report-is-kept-only-when-persisted#s4&quot;],&quot;s9&quot;:[&quot;a-report-is-kept-only-when-persisted#s8&quot;],&quot;s10&quot;:[&quot;a-report-is-kept-only-when-persisted#s8&quot;],&quot;s11&quot;:[&quot;a-report-is-kept-only-when-persisted#s7&quot;],&quot;s12&quot;:[&quot;a-report-is-kept-only-when-persisted#s2&quot;,&quot;a-report-is-kept-only-when-persisted#s4&quot;,&quot;a-report-is-kept-only-when-persisted#s6&quot;]}">
   <title>A report is kept only when persisted | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="56">
+<meta name="plan-version" content="58">
 <meta name="plan-modified" content="2026-12-03">
 </head>
 <body>
@@ -225,7 +225,7 @@
     <p><strong>Negative control.</strong> At main after §8 lands, the first case fails: the unexpected error escapes after the plan file is written and no failure is recorded.</p>
 
     <h2 id="s11">§11 — A measure stated as a count or in words still asks for a figure, in one directory</h2>
-<section data-reckon="section" data-id="s11" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s11" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>The re-review of §7 at head <code>9096b78bef</code> (<code>r-20261124T002326297129-review-of-a-report-is-kept-only-when-persisted</code>) found two remaining gaps in the composed evidence rule. A done-when that states its measure as a count of an unnamed thing ("reduces 120 sequential calls to 3 batched ones") or in words ("halves the runtime") is still told "Your done-when states no measure", which is false and withholds the figure §7 asks for. And a brief-carried run reads two directories for one figure in one prompt: the manifest template places figures under <code>docs/figures/&lt;plan&gt;/</code> while the location sentence composed for the same run gives <code>docs/figures/&lt;topic&gt;/</code>.</p>
     <p><strong>Deliverable.</strong> A done-when that states a measure, whether as a number with a unit, a count of anything, or a word of proportion or comparison such as halves, doubles or a tenth of, is composed with the clause asking for a figure. A done-when that states none, such as a rename, is still composed with none. Every prompt names one figure directory, the same in its manifest template and in its location sentence, for both carriers.</p>
     <p><strong>Done when.</strong> <code>tests/test_a_measure_in_any_form_asks_for_a_figure.py</code> passes, covering: done-whens reading "reduces 120 sequential calls to 3 batched ones", "halves the runtime" and "cuts the gate's runtime by 30 percent" each compose the figure-asking clause and not the no-measure clause; a rename-only done-when composes the no-measure clause; and for each carrier, every figure directory named in one composed prompt is the same path. The expectation for each done-when is written in the test, not read from the module's own pattern or constants. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. Each arm's log sits under the run directory and carries its revision, its literal command and a closing <code>EXIT=</code> line.</p>
@@ -245,6 +245,15 @@
 </div>
 <div class="r-comment" data-section="s10" data-id="c-run-r-20261124T053023988163-a-report-is-kept-only-when-persisted-s10" data-who="reckon-build" data-when="2026-11-24T06:12:51.962Z">
     <div class="r-comment-body"><p>A plan close whose evidence report fails for any reason now stays closed and leaves a durable failure record under the crew home naming the plan, the error type and the error text, with the close's own result carrying a warning that no report was composed; gate tests/test_a_failed_close_composition_is_recorded.py passes 3 at head 67b204b8e9 and fails at base e7e33584ac, and the 133 importing tests add zero failures (base 24 failed/1668 passed, head 19 failed/1673 passed).</p></div>
+</div>
+<div class="r-comment" data-section="s11" data-id="c-run-r-20261202T235348747176-review-of-a-report-is-kept-only-when-persisted-s11-88ae78f38ea0" data-who="reckon-build" data-when="2026-12-03T00:14:13.138Z">
+    <div class="r-comment-body"><p>Reviewed run r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11 at head 88ae78f3 against base 4c22ca5b: goal met, durability sound, evidence placed on the fleet node instead of all_debug. Parsed record scores goal_fidelity 19, evidence 14, scope_discipline 15, durability 20, fit 18, reuse 20; added_failure_count 0.</p></div>
+</div>
+<div class="r-comment" data-section="s11" data-id="c-run-r-20261203T003031324333-review-of-a-report-is-kept-only-when-persisted-s11-3e04feabb23e" data-who="reckon-build" data-when="2026-12-03T00:49:34.781Z">
+    <div class="r-comment-body"><p>review of r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11 at head 3e04feabb23e stored parsed with all six dimensions scored, added_failure_count 0 derived from the run's baseline_suite and after_suite logs, one blocking finding (the all_debug arms run only tests/test_a_measure_in_any_form_asks_for_a_figure.py, so the done-when's importing-tests clause is unmeasured on all_debug) and two non-blocking findings.</p></div>
+</div>
+<div class="r-comment" data-section="s11" data-id="c-close-s11" data-who="reckon-build" data-when="2026-12-03T00:51:14.668923+00:00">
+    <div class="r-comment-body"><p>Landed r-20261203T003031324333-review-of-a-report-is-kept-only-when-persisted-s11-3e04feabb23e on the measured suite pair; <a href="/reckon/evidence/archive/a-report-is-kept-only-when-persisted-landed.html#review-of-a-report-is-kept-only-when-persisted-s11-3e04feabb23e">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s12" data-id="c-run-r-20261201T071028058781-review-of-a-report-is-kept-only-when-persisted-s12-c96f66244306" data-who="reckon-build" data-when="2026-12-01T07:23:58.482Z">
     <div class="r-comment-body"><p>Reviewed run r-20261201T025648076456-a-report-is-kept-only-when-persisted-s12 (base ae8571ed277ce9342ea7c9ff8b4787f6f813b6c2, head c96f66244306c4e889da7024b930bb40b48e8315): 5 non-blocking findings and 1 blocking finding; the store-measuring goal is met with the run's own receipts, and the blocking finding is that the evidence record's store total (336 items) omits the 428 items its own tool counts separately under skipped_items while claiming they are counted in the totals</p></div>
@@ -311,9 +320,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261122T184936145500-a-report-is-kept-only-when-persisted-s9" data-who="reckon-build" data-when="2026-11-24T05:05:13.434Z">
     <div class="r-comment-body"><p>Closing a sprint now writes a page that states the sprint's theme (visible block and metadata), links each member plan's row to that plan's evidence report where one exists and to the plan document otherwise, and marks a still-open plan as carried to the sprint the close moved it to; 6 new tests pass, and the negative control at the base revision fails the first case with no theme stated.</p></div>
-</div>
-<div class="r-comment" data-section="s11" data-id="c-run-r-20261202T235348747176-review-of-a-report-is-kept-only-when-persisted-s11-88ae78f38ea0" data-who="reckon-build" data-when="2026-12-03T00:14:13.138Z">
-    <div class="r-comment-body"><p>Reviewed run r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11 at head 88ae78f3 against base 4c22ca5b: goal met, durability sound, evidence placed on the fleet node instead of all_debug. Parsed record scores goal_fidelity 19, evidence 14, scope_discipline 15, durability 20, fit 18, reuse 20; added_failure_count 0.</p></div>
 </div>
 </section>
 </main>
