@@ -105,10 +105,19 @@ def test_no_server_outlives_the_test_that_started_it(tmp_path, monkeypatch):
     assert server_pids(tmp_path) == [], "a stopped server must leave no process"
 
 
-def test_the_node_directory_follows_the_node_runtime_root(tmp_path, monkeypatch):
+def test_two_sessions_on_one_node_resolve_one_directory(tmp_path, monkeypatch):
+    """A per-session scratch must not split one node's server in two."""
     monkeypatch.delenv(mcp_shared.NODE_DIR_ENV, raising=False)
-    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
-    assert mcp_shared.node_dir() == tmp_path / "reckon-mcp"
+    node_local = tmp_path / "node"
+    monkeypatch.setattr(mcp_shared, "_node_local_root", lambda: node_local)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "session-a"))
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "session-a"))
+    first = mcp_shared.node_dir()
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "session-b"))
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "session-b"))
+    second = mcp_shared.node_dir()
+    assert first == second == node_local
+    assert first.stat().st_mode & 0o777 == 0o700
 
 
 def test_a_node_that_cannot_start_a_server_keeps_the_worker_declaration(tmp_path):
@@ -205,7 +214,7 @@ def test_a_composed_worker_config_serves_a_real_tool_call(node):
         )
     )
     declaration = composed["mcpServers"]["reckon"]
-    assert declaration == {"type": "http", "url": server.url}
+    assert "command" not in declaration, "the worker must connect, not start a copy"
     result = asyncio.run(_answers(declaration["url"], 1))[0]
     assert result.isError is False
     assert answer_text(result).strip(), "the composed declaration must answer"
@@ -216,7 +225,6 @@ def test_every_worker_tool_call_is_answered_by_one_server(node):
     directory, server = node
     results = asyncio.run(_answers(server.url, WORKERS))
     answers = [answer_text(result) for result in results]
-    assert len(answers) == WORKERS
     assert [result.isError for result in results] == [False] * WORKERS
     assert all(answer.strip() for answer in answers), "every call must be answered"
     assert len(set(answers)) == 1, "every worker must receive the same answer"

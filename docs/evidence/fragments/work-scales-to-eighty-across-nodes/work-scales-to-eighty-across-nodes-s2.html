@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="doc">
+  <meta name="plan-slug" content="work-scales-to-eighty-across-nodes">
+  <title>§2 one shared MCP server per node | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <h1 id="work-scales-to-eighty-across-nodes-s2-mechanism">One MCP server per node serves every worker that uses it</h1>
+    <p id="work-scales-to-eighty-across-nodes-s2-mechanism-body">A flight declares a server under <code>shared_mcp_servers</code>. The first launch on a node starts it on the network transport, publishes its endpoint in a node-local record, and holds an exclusive lock for the server's lifetime; every later launch on that node hands its worker the endpoint as an HTTP declaration instead of a command. A server the node cannot bring up leaves the worker with the stdio declaration its set already resolved, so a node-side fault degrades isolation rather than removing tools.</p>
+    <p id="work-scales-to-eighty-across-nodes-s2-mechanism-dir">The directory those records live in must resolve identically for every session on the node. It is now derived from the per-user runtime directory where the node provides one, and otherwise from a fixed node-local path; a process's own <code>XDG_RUNTIME_DIR</code> and <code>TMPDIR</code> are deliberately not consulted, because a scheduler may set either to a per-job scratch. On this node, where <code>/run/user/39486</code> does not exist, the head resolves <code>/tmp/reckon-mcp-39486</code> for every session.</p>
+
+    <h2 id="work-scales-to-eighty-across-nodes-s2-gate">Gate</h2>
+    <p id="work-scales-to-eighty-across-nodes-s2-gate-body"><code>tests/test_one_server_per_node_serves_every_worker.py</code> with the shared-home guard beside it, at revision <code>bc9b559e65a7</code>: <code>16 passed, 41 warnings in 80.78s (0:01:20)</code>, <code>EXIT=0</code>. Forty real client sessions each call <code>read_plan</code> against the node's one server; every answer must carry text and no error, and the <code>/proc</code> census by the server's own node directory reads exactly one server process. A second ensure call returns the same pid, and every case stops the server it started.</p>
+    <p id="work-scales-to-eighty-across-nodes-s2-gate-arms">Both suite arms, over the node's own test file with each arm's command resolved in its own tree: the baseline at <code>9ed4c9ee2e01</code> reads <code>9 passed, 41 warnings in 28.58s</code> (<code>EXIT=0</code>), and the after arm at this head reads <code>9 passed, 41 warnings in 27.41s</code> (<code>EXIT=0</code>). The two counts are equal because the node replaces one case with another rather than adding one.</p>
+
+    <h2 id="work-scales-to-eighty-across-nodes-s2-measure">Resident memory</h2>
+    <p id="work-scales-to-eighty-across-nodes-s2-measure-body"><code>scripts/measure_shared_mcp_memory.py</code> holds 5 then 40 client sessions open against one server and samples its resident set every ten minutes for one hour per arm. Recorded at revision <code>bc9b559e65a7</code> (<code>EXIT=0</code>; log <code>soak.log</code> and data <code>measure-shared-mcp-hour.json</code> in the node's run directory): 5 workers, all 5 answered, seven samples ten minutes apart, median 791,876 kB; 40 workers, all 40 answered, median 797,752 kB; delta 5,876 kB against the 500,000 kB allowance. One server process (pid 232779) served both arms throughout, and the wrapper stopped it at the end.</p>
+    <table id="work-scales-to-eighty-across-nodes-s2-measure-table">
+      <thead><tr><th>arm</th><th>workers</th><th>answered</th><th>samples</th><th>median [kB]</th></tr></thead>
+      <tbody>
+        <tr><td>small</td><td>5</td><td>5</td><td>7</td><td>791,876</td></tr>
+        <tr><td>large</td><td>40</td><td>40</td><td>7</td><td>797,752</td></tr>
+      </tbody>
+    </table>
+    <p id="work-scales-to-eighty-across-nodes-s2-measure-delta">The two medians differ by 5,876 kB (5.7 MB), an eighth of the 500,000 kB the done-when allows. Serving 35 more workers from one process does not grow its footprint with the count.</p>
+
+    <h2 id="work-scales-to-eighty-across-nodes-s2-negative">Negative control</h2>
+    <p id="work-scales-to-eighty-across-nodes-s2-negative-census">At the base shape a worker's configuration carries the server's own command, so each worker starts its own copy. Eight real servers were started in that shape and the same <code>/proc</code> census by an inherited marker was asked whether the node runs one server: it read eight pids, so the one-server assertion fails (<code>EXIT=1</code>). The census is shown to see processes known to exist before any absence is reported, and it reads zero after the eight are stopped.</p>
+    <pre id="work-scales-to-eighty-across-nodes-s2-negative-log">workers started: 8
+server pids: [1667, 1668, 1669, 1670, 1671, 1672, 1673, 1674]
+census read: 8
+FAIL: one server per node expected, read 8 — the base shape starts one per worker
+census after stop: 0
+EXIT=1</pre>
+    <p id="work-scales-to-eighty-across-nodes-s2-negative-split">The directory defect the node's change repairs reproduces the same way, twice over. Imported from the base revision, the module resolves two different directories for two sessions with different <code>XDG_RUNTIME_DIR</code> and <code>TMPDIR</code> values (<code>…/session-a/reckon-mcp</code> and <code>…/session-b/reckon-mcp</code>), so each would start its own server; imported from this head, both resolve <code>/tmp/reckon-mcp-39486</code>. Run as a pytest case against the base code, <code>negative_control_dir.py</code> fails on that assertion (<code>EXIT=1</code>, one failed) and passes at this head; the same comparison run without pytest is in <code>node_dir_split.log</code>.</p>
+    <p id="work-scales-to-eighty-across-nodes-s2-negative-logs">The census is in <code>negative_control_census.log</code>, the pytest arm in <code>negative_control.log</code>, and the direct probe in <code>node_dir_split.log</code>, all in the node's run directory.</p>
+  </main>
+</body>
+</html>
