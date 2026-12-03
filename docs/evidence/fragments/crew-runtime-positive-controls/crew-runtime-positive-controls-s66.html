@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="crew-runtime-positive-controls">
+  <meta name="plan-title" content="Promotion's boundary check and worktree audit read the same live-tree claim as the rest of promotion">
+  <meta name="plan-summary" content="The repository tree boundary check and the worktree audit both decided worktree liveness through the phase-gated `_live_worktree_claims`, which reads a pointer whose phase looks terminal as finished. A run parked on an external wait keeps exactly that pointer shape between turns, so its tree read as reclaimable in the audit and an edit it was still making was charged to the next promoting run's boundary check. Both readers now read `_live_pointer_worktrees`, the wide claim the release path already reads, and no promotion module calls the phase-gated reader.">
+  <meta name="plan-evidence-for" content="crew-runtime-positive-controls">
+  <meta name="plan-verdict" content="pass">
+  <title>Promotion reads one live-tree claim &mdash; evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+ <main class="plan-doc">
+  <h1>Promotion reads one live-tree claim &mdash; evidence</h1>
+  <section id="crew-runtime-positive-controls-s66-what-changed">
+    <h2>What changed</h2>
+    <p><code>_live_pointer_worktrees</code> in <code>reckon/crew/routing.py</code> is the wide claim: every tree a live pointer names, whatever phase that pointer carries. <code>_live_worktree_claims</code> in <code>reckon/crew/runs.py</code> gates the same set on the pointer's phase and on its process, so a run parked between turns &mdash; dead pid, terminal-looking phase, a manifest naming the job it waits on &mdash; reads as finished there. Promotion's release path already reads the wide claim, with a comment naming exactly that park case. Two further promotion readers did not: the repository tree boundary check (<code>promotion_scope._repository_tree_boundary_violations</code>, which built its peer-grant map from <code>_live_worktree_claims</code>) and the worktree audit (<code>promotion_records._worktree_audit</code>, which read the claims of the audited tree from it).</p>
+    <p>Both now read <code>_live_pointer_worktrees</code>. An edit a parked peer declares is that peer's in-flight work rather than a stray edit charged to the promoting run, and the audit reports the parked tree <code>live-referenced</code> with <code>reclaimable: false</code> rather than a dirty tree free for removal. <code>reckon/crew/promotion.py</code>'s import of the phase-gated reader was unused and is gone, so no promotion module calls it: <code>reckon/crew/promotion*.py</code> is covered by a static check in the new test.</p>
+  </section>
+  <section id="crew-runtime-positive-controls-s66-measure">
+    <h2>The measure</h2>
+    <p><code>tests/test_parked_run_is_held_by_promotion.py</code> synthesises a private configuration home, a repository with two registered worktrees, and a pointer for a parked run: a reaped pid, phase <code>complete</code>, and a manifest with <code>status: waiting</code>, a <code>wait_probe</code> and a <code>resume_brief</code>. It then drives both readers against that parked tree and asserts the tree is held: the boundary check reports no violation for the peer's declared edit, the audit reports <code>claimed_by_live_runs == [the parked run]</code> and <code>classification == "live-referenced"</code>, and a static AST walk finds no call of <code>_live_worktree_claims</code> in <code>reckon/crew/promotion*.py</code>.</p>
+    <p>At the base revision all three assertions fail, each for the stated defect: the boundary check returns <code>['watched.txt in peer worktree &lt;peer tree&gt;']</code>, the audit's <code>claimed_by_live_runs</code> is <code>[]</code>, and the static walk names <code>promotion_records.py:2586</code> and <code>promotion_scope.py:1105</code>. At this node's head all three pass.</p>
+    <p>The gate is the set of test files that import the promotion modules (274 files), base against head, on <code>all_debug</code>. Its figures and the base/head failure-id delta are recorded in the node's manifest.</p>
+  </section>
+ </main>
+</body>
+</html>
