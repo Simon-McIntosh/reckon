@@ -34,7 +34,7 @@ import pytest
 
 from reckon import _backends, file_memo
 from reckon.crew import obligation_snapshot as snapshots
-from reckon.crew import recovery_wait, resumption, station, station_store
+from reckon.crew import resumption, rollout, station, station_store
 
 PROJECT = "fixture"
 SESSION = "session-fixture"
@@ -184,7 +184,7 @@ def _cold() -> None:
     file_memo.clear()
     _backends._PARSED_STREAMS.clear()
     _backends._STREAM_SUMMARIES.clear()
-    recovery_wait._RUN_STREAM_NAMES.clear()
+    rollout._LISTINGS.clear()
 
 
 def _round(fleet, moment: datetime) -> dict[str, dict[str, dict[str, int]]]:
