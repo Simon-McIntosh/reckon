@@ -20,14 +20,13 @@ from __future__ import annotations
 import ast
 import importlib
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from reckon.crew.routing import _repository_tree_snapshot
-from reckon.crew.runs import _write_json, pointer_path, run_dir
 from tests.helpers.git import git as _git
+from tests.helpers.parked_run import park_run
 
 promotion_records = importlib.import_module("reckon.crew.promotion_records")
 promotion_scope = importlib.import_module("reckon.crew.promotion_scope")
@@ -43,13 +42,6 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     config_home.mkdir()
     monkeypatch.setenv("RECKON_HOME", str(config_home))
     return config_home
-
-
-def _dead_pid() -> int:
-    """A pid the kernel reports as gone: a reaped child."""
-    process = subprocess.Popen(["true"])
-    process.wait()
-    return process.pid
 
 
 def _repository(base: Path) -> Path:
@@ -77,36 +69,6 @@ def _worktree(repository: Path, base: Path, name: str) -> Path:
     return tree
 
 
-def _park(repository: Path, run_id: str, tree: Path) -> None:
-    """A live pointer for a run parked mid-measure, and its waiting manifest."""
-    _write_json(
-        Path(pointer_path(run_id)),
-        {
-            "run_id": run_id,
-            "pid": _dead_pid(),
-            "phase": "complete",
-            "worktree": str(tree),
-            "repo": str(repository),
-            "project": PROJECT,
-            "node": {
-                "id": "parked-node",
-                "write_paths": [DECLARED],
-            },
-        },
-    )
-    directory = run_dir(run_id)
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "manifest.md").write_text(
-        "node: parked-node\n"
-        "status: waiting\n"
-        "wait_condition: job 1280609 finishes the forward solve\n"
-        'wait_probe: ["squeue", "-h", "-j", "1280609"]\n'
-        "wait_terminal: exit:0\n"
-        "resume_brief: read the job log and continue\n",
-        encoding="utf-8",
-    )
-
-
 def _promoting_record(
     repository: Path, tree: Path, run_id: str, snapshot: dict[str, object]
 ) -> dict[str, object]:
@@ -131,7 +93,13 @@ def test_the_boundary_check_does_not_charge_a_parked_peers_declared_edit(
     own_tree = _worktree(repository, tmp_path, "own")
     peer_tree = _worktree(repository, tmp_path, "peer")
     peer_id = "r-parked-peer"
-    _park(repository, peer_id, peer_tree)
+    park_run(
+        repository,
+        peer_id,
+        peer_tree,
+        project=PROJECT,
+        node={"id": "parked-node", "write_paths": [DECLARED]},
+    )
 
     snapshot = _repository_tree_snapshot(
         repository, roots=[repository, own_tree, peer_tree]
@@ -155,11 +123,23 @@ def test_the_worktree_audit_counts_a_parked_runs_tree_as_held(
     repository = _repository(tmp_path)
     peer_tree = _worktree(repository, tmp_path, "peer")
     peer_id = "r-parked-peer"
-    _park(repository, peer_id, peer_tree)
+    park_run(
+        repository,
+        peer_id,
+        peer_tree,
+        project=PROJECT,
+        node={"id": "parked-node", "write_paths": [DECLARED]},
+    )
     # The audited run is being promoted, so its own pointer is not a peer: the
     # audit names only the parked holder, exactly as the release path does.
     audited_id = "r-audited"
-    _park(repository, audited_id, peer_tree)
+    park_run(
+        repository,
+        audited_id,
+        peer_tree,
+        project=PROJECT,
+        node={"id": "audited-node", "write_paths": [DECLARED]},
+    )
     (peer_tree / DECLARED).write_text("parked work in flight\n", encoding="utf-8")
     record = {
         "run_id": audited_id,

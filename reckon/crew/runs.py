@@ -6596,6 +6596,17 @@ def _pointer_claims_worktree(record: Mapping[str, Any]) -> bool:
 
 
 def _live_worktree_claims() -> dict[Path, list[str]]:
+    """The worktrees held by pointers whose phase still claims one.
+
+    This is the narrower reading of the set ``_live_pointer_worktrees`` returns.
+    A pointer whose phase has moved to a terminal one is left out here, so a run
+    parked between turns — phase terminal-looking, worker gone, pointer still
+    naming its tree — is absent from this map and present in the wide claim.
+    The narrow answer is the right one only for the question this function
+    exists to answer: which run is *in* which phase while it holds a tree. Any
+    caller deciding whether a tree is free to remove or charge must read the
+    wide claim, so no removal or promotion path may use this one.
+    """
     claims: dict[Path, list[str]] = {}
     for record in list_live():
         worktree = record.get("worktree")
