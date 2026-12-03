@@ -2510,7 +2510,14 @@ def fence_argv(
                 "checkout it is meant to seal"
             )
     fenced = [
-        FENCE_BINARY,
+        # The location resolved here, not the bare name. A worker's PATH drops
+        # every directory carrying a scheduler binary, because the shims mask
+        # those tools, and the fence program commonly lives in the same
+        # directory: a launch that looked the fence up by name on that PATH
+        # could not start. The recipe below carries the same resolved value for
+        # a submitted task, and the task substitutes it into this head, so the
+        # two cannot disagree about which program runs.
+        fence_program() or FENCE_BINARY,
         "--ro-bind",
         "/",
         "/",
