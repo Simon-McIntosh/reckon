@@ -254,3 +254,26 @@ def run_controls(head_tree: Path, base_tree: Path, workdir: Path) -> dict:
         "base_with_edge": _read_root(base_tree, with_edge, workdir),
         "head_without_edge": _read_root(head_tree, without_edge, workdir),
     }
+
+
+if __name__ == "__main__":
+    import sys
+
+    argv = sys.argv[1:]
+    if len(argv) != 3:
+        raise SystemExit(
+            "usage: python -m tests.cross_plan_section_snapshot <head-tree> "
+            "<base-tree> <workdir>"
+        )
+    head_root, base_root, run_dir = (Path(arg) for arg in argv)
+    print(f"# head: {head_root}")
+    print(f"# base: {base_root}")
+    print(f"# workdir: {run_dir}")
+    print(f"# command: {' '.join(sys.argv)}")
+    print(
+        "CONTROLS="
+        + json.dumps(
+            run_controls(head_root, base_root, run_dir), indent=2, sort_keys=True
+        )
+    )
+    print("EXIT=0")
