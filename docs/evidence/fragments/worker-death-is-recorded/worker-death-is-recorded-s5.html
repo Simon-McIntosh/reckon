@@ -1,0 +1,94 @@
+<section id="worker-death-is-recorded-s5-landing">
+  <h2>The end-to-end measure now runs, and the readers it rests on have one owner each</h2>
+
+  <p><strong>What changed.</strong> The section's own measure already existed as
+  <code>tests/test_a_killed_worker_resumes_to_completion.py</code>, but it could not run on
+  this host, and four review findings said the readers it rests on were owned twice. Both are
+  repaired here.</p>
+
+  <ul>
+    <li><strong>A fenced launch could not start its fence.</strong> The fence's
+    <code>argv</code> head was the bare name <code>bwrap</code>, while a worker's
+    <code>PATH</code> deliberately drops every directory holding a scheduler binary — the
+    shims mask those tools — and <code>/usr/bin/bwrap</code> lives in one of them. The head
+    now carries the program this host resolved, the same value the submitted-task recipe
+    substitutes, so a direct launch and a submitted one cannot disagree. The nine-step
+    killed-and-resumed sequence was blocked at step one by this and nothing else.</li>
+    <li><strong>A waiver of nothing was refused.</strong> The same test handed promotion a
+    <code>review_waiver</code>, but its run changes no runtime source, so no review is owed
+    and <code>_require_review_waiver</code> refuses a waiver when none is owed. The argument
+    is gone; the run now reaches the lander the way an ordinary clean run does.</li>
+    <li><strong>Stream enumeration has one owner.</strong> The newest-stream reader carried
+    its own glob for the initial stream, the resume turns and the lane changes, so a stream
+    kind added to <code>metering.run_streams</code> was invisible through it. It now
+    enumerates through that function and keeps only what its callers need on top: empty
+    streams dropped, survivors ordered by write time.</li>
+    <li><strong>Liveness and the run partition have one owner each.</strong> The node claim
+    check and the resume both reached liveness through a private wrapper that only forwarded
+    to <code>record_process_alive</code>; both call it directly now. The
+    <code>interrupted_by_plan</code> accessor was the second half of
+    <code>partition_live_runs</code>, so a caller wanting both halves classified every run
+    twice; the accessor is gone and <code>in_flight_by_plan</code> remains as the documented
+    in-flight half.</li>
+  </ul>
+
+  <h3>Measured</h3>
+
+  <p>One selection of thirteen files, the same list at each arm. Each log's first line names
+  its revision and its last reads <code>EXIT=&lt;code&gt;</code>.</p>
+
+  <table>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>head, thirteen-file gate</td>
+        <td><code>b87a38499e</code></td>
+        <td><strong>83 passed, 2 failed</strong>, 2 skipped, exit 1</td></tr>
+      <tr><td>base, same thirteen files</td>
+        <td><code>226ca41523</code></td>
+        <td>80 passed, <strong>3 failed</strong>, 2 skipped, exit 1</td></tr>
+      <tr><td>negative control (bare fence-program name restored)</td>
+        <td>mutated head</td>
+        <td><strong>1 failed</strong> — the supervisor exits within 2&nbsp;s with
+        <code>FileNotFoundError: 'bwrap'</code>, exit 1</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>The delta.</strong> Three tests the base could not pass now pass, and one of
+  the base's three failures — the killed-and-resumed sequence — is the section's own
+  measure. The two failures common to both arms are
+  <code>tests/test_a_fenced_worker_runs_git_directly.py</code>'s
+  <code>test_a_fenced_launch_carries_no_git_shim_and_keeps_the_scheduler_shims</code> and
+  <code>test_a_fenced_launch_drops_an_inherited_git_shim</code>. They assert that
+  <code>/usr/bin</code> survives on a fenced worker's search path, but on this cluster
+  <code>/usr/bin</code> holds <code>srun</code>, <code>sbatch</code> and
+  <code>salloc</code>, so <code>holds_shim</code> drops it. They reproduce on an
+  unmodified extraction of the base revision, so they are environmental and outside this
+  section.</p>
+
+  <p><strong>The negative control.</strong> Declared: restore the bare fence binary name as
+  <code>argv[0]</code> in <code>fence_argv</code> and the end-to-end test must fail to start
+  its worker. On a <code>git archive</code> of the head with that one line changed, the case
+  fails with <code>the supervisor … exited within 2s of starting: worker did not spawn:
+  FileNotFoundError: [Errno 2] No such file or directory: 'bwrap'</code>,
+  <strong>EXIT=1</strong>. Log:
+  <code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T055507167341-worker-death-is-recorded-s5/logs/negative-control-fence-program.log</code>.</p>
+
+  <h3>What the sequence now proves</h3>
+
+  <p>The test drives one dispatch through the run's own supervisor; the stub worker writes one
+  stream record, then <code>SIGTERM</code> ends it, so the run reached a model and is not a
+  launch failure. It then requires the classifier to read <code>interrupted</code> with
+  <code>signal</code> 15 and <code>signal_name</code> <code>SIGTERM</code> in the row's own
+  detail; the run to be routed to <code>resume</code>, with the launcher that verb calls
+  building its plan rather than refusing; the resumed attempt to run as a supervised process
+  of its own with <code>exit_code</code> 0 and a manifest the worker wrote; and promotion to
+  land from that manifest, with the committed ledger row carrying the resumed attempt's exit
+  rather than the killed one's <code>SIGTERM</code>. That is the section's measure passing as
+  a sequence rather than as a manual demonstration.</p>
+
+  <h3>What is not measured here</h3>
+
+  <p>Verifying the merged result belongs to a separately dispatched test node. No figure is
+  drawn: every claim above is a test id and an exit code, and the section has no quantitative
+  measurement a plot would make clearer.</p>
+</section>
