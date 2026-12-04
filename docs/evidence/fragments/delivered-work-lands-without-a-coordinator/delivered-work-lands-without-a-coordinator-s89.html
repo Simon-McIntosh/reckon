@@ -33,12 +33,23 @@
   environment that needed them. Absolute, git, URL and workspace sources are
   untouched.</p>
 
+  <p><strong>A source the arm cannot reach keeps the primary environment.</strong>
+  Where a project names a sibling outside its tree and that sibling is not
+  present beside the checkout the measurement resolves it against, a sync
+  there cannot succeed. The measured tree is given the checkout's primary
+  environment instead — the environment the checkout that holds the sibling
+  already built — rather than being refused or left to fail in uv's setup. The
+  partitioned arm makes the same decision from the revision's manifest and
+  says so in its log:</p>
+
+  <pre><code># environment: primary (a sync cannot resolve the path source ../nova outside the tree)</code></pre>
+
   <p><strong>Both directions, with real uv.</strong> With the sibling present,
   <code>sync_environment</code> returns a built environment and installs the
   sibling as an editable distribution
   (<code>nova-0.1.0.dist-info</code>) through the link
-  <code>scratch/nova -&gt; Code/nova</code>. With the sibling moved away, it
-  refuses in the arm's own words:</p>
+  <code>scratch/nova -&gt; Code/nova</code>. A sync attempted while the sibling
+  is moved away refuses in the arm's own words:</p>
 
   <pre><code>the relative path source '../nova' declared by …/scratch/tree resolves to
 …/Code/nova from the main checkout …/Code/mainproj, and no project exists at
@@ -48,30 +59,37 @@ that path</code></pre>
     <thead><tr><th>arm</th><th>revision</th><th>result</th><th>header</th></tr></thead>
     <tbody>
       <tr><td>gate, delivered revision</td>
-        <td><code>997253f537f5</code></td>
-        <td><code>3 passed in 0.88s</code>, <code>EXIT=0</code></td>
-        <td><code>gate-head.log</code></td></tr>
-      <tr><td>population importing the changed modules, head</td>
-        <td><code>997253f537f5</code></td>
-        <td><code>13 failed, 758 passed in 863.60s (0:14:23)</code>, <code>EXIT=1</code></td>
-        <td><code>population-head.log</code></td></tr>
+        <td><code>e926532966a6</code></td>
+        <td><code>4 passed in 0.85s</code>, <code>EXIT=0</code></td>
+        <td><code>gate-after.log</code></td></tr>
+      <tr><td>gate plus the dependency-arm cases exercising the same decision</td>
+        <td><code>e926532966a6</code></td>
+        <td><code>15 passed in 1.98s</code>, <code>EXIT=0</code></td>
+        <td><code>joint-gate-after.log</code></td></tr>
+      <tr><td>population importing the changed modules, after revision</td>
+        <td><code>e926532966a6</code></td>
+        <td><code>13 failed, 762 passed in 947.33s (0:15:47)</code>, <code>EXIT=1</code></td>
+        <td><code>population-after.log</code></td></tr>
       <tr><td>same population, base revision</td>
         <td><code>4e2df4280c01</code></td>
-        <td><code>13 failed, 755 passed in 819.11s (0:13:39)</code>, <code>EXIT=1</code></td>
+        <td><code>13 failed, 755 passed in 1001.65s (0:16:41)</code>, <code>EXIT=1</code></td>
         <td><code>population-base.log</code></td></tr>
       <tr><td>negative control: gate file against base source</td>
         <td><code>4e2df4280c01</code></td>
-        <td><code>3 failed in 1.04s, EXIT=1</code>, first case in setup with
+        <td><code>4 failed in 1.52s, EXIT=1</code>, each in setup with
         <q>Distribution not found</q></td>
         <td><code>negative-control-base.log</code></td></tr>
     </tbody>
   </table>
 
   <p><strong>No failure is added.</strong> The 13 failing ids are the same set
-  in both arms, so the change adds none against base. Both arms ran as one
-  <code>all_debug</code> job (1353777) with the base tree extracted inside the
-  job; each log opens with its revision, tree and literal command and ends
-  with an <code>EXIT=</code> line, and the base arm's log records the module it
-  imported (<code>/tmp/…/base/reckon/crew/landing_measure.py</code>) and its
-  resolved working directory.</p>
+  in both population arms, so the change adds none against base. The after arm
+  passes seven more tests than the base arm: the four gate cases that do not
+  exist at base, and three dependency-arm cases the later behaviour adds. Both
+  arms ran as one <code>all_debug</code> job (1358144) with the base tree
+  extracted inside the job; each log opens with its revision, tree and literal
+  command and ends with an <code>EXIT=</code> line, and the base arm's log
+  records the module it imported
+  (<code>/tmp/…/base/reckon/crew/landing_measure.py</code>) and its resolved
+  working directory.</p>
 </section>
