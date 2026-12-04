@@ -1,0 +1,70 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T04:15:01Z",
+  "findings": [
+    {
+      "file": "tests/test_the_drain_measures_its_own_week.py",
+      "line": 281,
+      "severity": "blocking",
+      "text": "The change re-keys measure_live_interventions from row['steering_sha256'] to row['edited_at'] (reckon/crew/drain_measure.py:676), but the existing test's fixture at tests/test_the_drain_measures_its_own_week.py:273 still supplies steering_sha256: 'abc' and asserts edited == 1, while no pointer in it carries edited_at. Reproduced by loading head's drain_measure under a private module name: the test's own two-pointer fixture yields {'edited': 0} at 981e6ade against {'edited': 1} at ea1223eb, so assert result['edited'] == 1 fails and the node leaves tests/test_the_drain_measures_its_own_week.py red \u2014 a file its gate did not run, so the recorded '0 added failures' never saw it. Fix by stamping edited_at in the fixture (the file lies outside the section's declared write paths and needs the same ratification queue_edit.py received) and re-running that file."
+    },
+    {
+      "file": "tests/test_a_launched_run_keeps_its_steering.py",
+      "line": 108,
+      "severity": "non-blocking",
+      "text": "_snapshot_and_launch composes the steering block itself with run_record.steering_from_request and writes it onto the pointer, so the test never exercises the production handoff at reckon/crew/dispatching/launch.py:1088-1093. Deleting those six lines leaves all four cases green: the launch, which is the goal's subject, is the one step no assertion reaches. A case that drives the dispatch launch's pointer mutation (or asserts the published pointer's steering after a launch) would close the gap."
+    },
+    {
+      "file": "tests/test_a_launched_run_keeps_its_steering.py",
+      "line": 160,
+      "severity": "non-blocking",
+      "text": "assert steering['priority_override_set_at'] == block['priority_override_set_at'] compares the promoted row against the very block the test composed and wrote onto the pointer, so the two sides move together; only the neighbouring 'is not None' at line 161 shows the value is populated at all. An independent read of the pointer's priority_set_at (or a fixed instant stamped into the fixture) would make it fail if promoted_steering ever returned a recomposed value."
+    },
+    {
+      "file": "reckon/crew/drain_measure.py",
+      "line": 676,
+      "severity": "non-blocking",
+      "text": "measure_bumped_priority, measure_held_launch and measure_edited_digest (reckon/crew/drain_measure.py:145, :180, :212) each repeat the same rows/_steering_of/steered preamble and each return its own _unmeasured text; a change to how an unreadable block is treated (skipped vs unmeasured) has to be made in three places, and the three can drift while every test still passes."
+    },
+    {
+      "file": "reckon/run_record.py",
+      "line": 242,
+      "severity": "non-blocking",
+      "text": "_steering_digest falls back to request['launch_text_sha256'], a key no writer in the repository produces (git grep finds it only at this line and at its read in drain_measure). It is dead code that invites a reader to look for a producer that does not exist. Either write the field at the launch or drop the fallback."
+    },
+    {
+      "file": "reckon/run_record.py",
+      "line": 182,
+      "severity": "non-blocking",
+      "text": "STEERING_KEY = 'steering' reuses the word this subsystem already gives to the steering brief file (reckon/crew/runs.py:141 STEERING_FILE, reckon/crew/admission/launching.py:182 _steering_brief), so the row field reads as the brief's record rather than as the queue verbs (bump, hold, edit). A name that states the mechanism, such as queue_steering, would not collide with the existing meaning."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261204T041316391873-review-of-a-queue-holds-the-whole-plan-s46-981e6ade422d",
+  "reviewed_base_sha": "ea1223eb2e9adf84d9c5d0b419e4a7e9fb1590c0",
+  "reviewed_head_sha": "981e6ade422dc3968ff5b856cb4317ad0f60a8a1",
+  "reviewed_run_id": "r-20261123T164118043208-a-queue-holds-the-whole-plan-s46",
+  "rubric": "landed-node",
+  "scores": {
+    "durability": 11,
+    "evidence": 13,
+    "fit": 16,
+    "goal_fidelity": 17,
+    "reuse": 17,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T04:42:18.402441+00:00",
+  "total": 88,
+  "verdicts": {
+    "call_sites": "scripts/measure_queue_drain.py:128 calls drain_measure.measure_drain with ledger rows, and reckon/run_record.py:786 build_record calls promoted_steering for every promoted row.",
+    "diff": "Read commit by commit over ea1223eb..981e6ade (one commit, 5 files, +555/-14): the launch snapshot at reckon/crew/dispatching/launch.py:1088-1093, the composer and promoted reader in reckon/run_record.py:182-347, the three measures and the edited_at key change in reckon/crew/drain_measure.py:133-235 and :676, the hold-history retention in reckon/crew/queue_edit.py:1028-1035, and the 246-line test.",
+    "done_when": "The done_when names tests/test_a_launched_run_keeps_its_steering.py with four cases; the manifest records 4/4 pass at head and 4/4 fail at base with KeyError 'steering', and the scoped gate log reports '62 passed' at 981e6ade with EXIT=0.",
+    "goal": "GOAL \u00a746 'A launched run's record keeps the steering it launched with'; reckon/run_record.py:250 steering_from_request composes the block, reckon/run_record.py:786 puts it on every promoted row, reckon/crew/drain_measure.py:145/180/212 read the three measures, and scripts/measure_queue_drain.py:128 is the production reader.",
+    "manifest": "Read; it reports the scoped gate 62 passed, base arm 58 passed at ea1223e, head arm 62 passed at 981e6ade, negative control 4 failed at base, and names the three logs plus the queue_edit.py extension it needed for the hold's start.",
+    "write_paths": "The section declares reckon/crew/dispatching/launch.py, reckon/run_record.py, reckon/crew/drain_measure.py and the new test; the diff also changes reckon/crew/queue_edit.py, which the dispatch's ratified list adds and the manifest discloses under evidence_inputs; no path falls outside the dispatch's declared seven."
+  }
+}
