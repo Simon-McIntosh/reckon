@@ -2253,6 +2253,16 @@ def measured_remedy_items(
                     )
                 else:
                     item["next_command"] = command + " --gate passed"
+            elif (
+                item.get("kind") == "landing-refused"
+                and _completes_without_landing(offered)
+            ):
+                # The offer narrows to a not-run promotion when no suite arm
+                # measured the head, and that promotion merges nothing. A
+                # refused landing is owed its landing, and answered with that
+                # promotion it ends with its code off the primary branch, so the
+                # landing the duty names stays the command it prints.
+                pass
             else:
                 item["next_command"] = offered
         if pointer:
@@ -3643,6 +3653,19 @@ def landing_refusal_awaits_a_record(pointer: Mapping[str, Any], guard: str) -> b
         return promotion_checks._newest_figure_review(project, run_id) is None
     except (OSError, ValueError):
         return False
+
+
+def _completes_without_landing(command: str) -> bool:
+    """Whether a printed command promotes a run while merging none of it.
+
+    ``crew complete`` without ``--land`` records the promotion and retires the
+    run's pointer, and its commits stay off the primary branch.
+    """
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    return "complete" in tokens and "--land" not in tokens
 
 
 def _refused_head_is_landed(
