@@ -844,9 +844,12 @@ _MAX_CELLS = (*_CELLS, _WAIT_CELL, _PROMOTION_CELL, _STUCK_CELL)
 # of zero dims like every other empty counter; a count above zero is
 # painted in the alarm hue rather than left as text a busy pane scans past.
 STUCK_HUE = {theme: STATE_HUE[theme]["blocked"] for theme in STATE_HUE}
-STATS = sum(STAT_DIGITS + len(STAT_LETTER[label]) for label in _MAX_CELLS) + (
-    len(_MAX_CELLS) - 1
-) + 1 + STAT_DIGITS
+STATS = (
+    sum(STAT_DIGITS + len(STAT_LETTER[label]) for label in _MAX_CELLS)
+    + (len(_MAX_CELLS) - 1)
+    + 1
+    + STAT_DIGITS
+)
 
 # The fixed head every row carries: time, stage, job, transition, elapsed and
 # the five counters, each separated by the two-column gutter. A width below this
@@ -1827,6 +1830,11 @@ class _NoLiftClaim:
 NO_LIFT_CLAIM = _NoLiftClaim()
 
 
+def session_owns_run(event: Mapping[str, Any], session: str | None) -> bool:
+    """Whether the named session dispatched the run this row describes."""
+    return bool(session) and str(event.get("session") or "") == session
+
+
 class RowPolicy:
     """Decide which rows reach the pane, holding back the ones that ask for none.
 
@@ -2077,9 +2085,7 @@ class RowPolicy:
         """
         if is_baseline(event):
             return False
-        if self._own_session is None:
-            return False
-        if str(event.get("session") or "") != self._own_session:
+        if not session_owns_run(event, self._own_session):
             return False
         return kind in START_KINDS
 
@@ -2095,9 +2101,7 @@ class RowPolicy:
         """
         if is_baseline(event):
             return False
-        if self._own_session is None:
-            return False
-        if str(event.get("session") or "") != self._own_session:
+        if not session_owns_run(event, self._own_session):
             return False
         return kind in START_KINDS or kind == ARRIVAL_KIND
 
@@ -2538,6 +2542,13 @@ class RowPolicy:
         ``_reported`` bookkeeping, which is what makes a later re-derivation of a
         withheld row silent.
         """
+        if (
+            event.get("run_id")
+            and self._own_session is not None
+            and not session_owns_run(event, self._own_session)
+            and not self._is_observed(event)
+        ):
+            return []
         if is_submission_row(event):
             # A submission row names no state, so no hold, departure or round
             # trip speaks to it, and recording a word for its run would put a
@@ -3514,12 +3525,10 @@ class InFlightLine:
         composes the same text whatever order the pointers were read in, and a
         reordering alone never redraws the line.
         """
-        if not session:
-            return []
         found = [
             row
             for row in rows
-            if str(row.get("session") or "") == session
+            if session_owns_run(row, session)
             and _in_flight_word(row) in IN_FLIGHT_PHASES
         ]
         found.sort(key=lambda row: str(row.get("run_id") or ""))
