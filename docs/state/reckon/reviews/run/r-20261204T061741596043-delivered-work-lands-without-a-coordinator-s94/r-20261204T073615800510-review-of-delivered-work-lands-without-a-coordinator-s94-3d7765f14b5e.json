@@ -17,14 +17,12 @@
   "findings": [
     {
       "file": "reckon/crew/queue_landing.py",
-      "id": "fea0961ffe1",
       "line": "3118",
       "severity": "non-blocking",
       "text": "non-blocking: the classifier is handed `primary`, which reckon/crew/queue_landing.py:2941 binds to \"\" whenever the run records no suite_command, so an unarmed delivery that merged the primary branch is classified as a measured input at the guard while the shared classifier's contract says every caller passes the primary it resolved; a docs-only delivery carrying arms is then refused at the guard instead of landing, the same caller divergence the answering commit removes for armed runs."
     },
     {
       "file": "reckon/crew/landing_measure.py",
-      "id": "fef79c252ce",
       "line": "224",
       "severity": "non-blocking",
       "text": "non-blocking: _is_documentation_path places any top-level .md/.rst file outside the suite pair by suffix alone, so a root-level markdown file a test loads as data (the deliverable's \"no data file a test loads\") would land with no arms; tests/test_a_docs_only_delivery_lands_without_arms.py:202 covers only a subdirectory data file (fixtures/sample.json), leaving the gap untested."
@@ -70,6 +68,6 @@
   },
   "status": "parsed",
   "times_source": "run-record",
-  "timestamp": "2026-12-04T07:44:51.083411+00:00",
+  "timestamp": "2026-12-04T10:00:16.985320+00:00",
   "total": 113
 }
