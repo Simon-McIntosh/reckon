@@ -60,8 +60,9 @@
       <code>promotion_scope.py</code>, <code>promotion_gate.py</code> and
       <code>promotion_checks.py</code> as every changed path, at the plan's baseline
       <code>646bbacf5</code> and the integrated head <code>a1400d2297</code>, as the
-      corpus a changed function may match against widens. The plan's quoted 107 is
-      drawn where it sits and is reproduced by no corpus, at either revision.
+      corpus a changed function may match against widens. The <code>reckon/</code>
+      bars reproduce the plan's quoted 107 exactly at its baseline; the same corpus
+      gives 255 at the integrated head.
     </figcaption>
   </figure>
 
@@ -72,16 +73,23 @@
       <tr><td>the three modules alone</td><td>26</td><td>36</td></tr>
       <tr><td>the promotion family beside them</td><td>39</td><td>74</td></tr>
       <tr><td><code>reckon/crew</code></td><td>67</td><td>170</td></tr>
-      <tr><td>the whole tree</td><td>787</td><td>1851</td></tr>
+      <tr><td><code>reckon/</code> — the plan's corpus</td><td><strong>107</strong></td><td><strong>255</strong></td></tr>
+      <tr><td>the detector's default corpus (<code>reckon/</code> and <code>tests/</code>)</td><td>787</td><td>1851</td></tr>
+      <tr><td>every tracked Python file</td><td>833</td><td>1944</td></tr>
     </tbody>
   </table>
 
-  <p id="the-codebase-is-reviewed-between-nodes-s11-instrument">The 107 is not
-  reproducible: <code>reckon/clones.py</code> is unchanged since the baseline commit,
-  and the four natural invocations give 26, 39, 67 and 787 there. This is the
-  instrument disagreement the stored review already recorded as a finding; this node
-  reports its own measurement beside the quoted baseline rather than substituting one
-  for the other.</p>
+  <p id="the-codebase-is-reviewed-between-nodes-s11-instrument">The 107 is reproduced
+  exactly, by the corpus the plan measured over: <code>clone_matches</code> with
+  <code>corpus_prefixes=('reckon/',)</code> gives <strong>107</strong> at
+  <code>646bbacf5</code>, and the split matches the plan's own account as well —
+  60 of the 107 pairs run from <code>promotion_scope.py</code>, 30 from
+  <code>promotion_gate.py</code> and 17 from <code>promotion_checks.py</code>. An
+  earlier round of this fragment ran the narrower corpora only, mislabelled the
+  detector's default corpus as the whole tree, and so reported the figure as
+  unreproducible; that was a corpus error in this record, not a disagreement
+  between the plan and the detector. At the integrated head <code>a1400d2297</code>
+  the same corpus gives 255, and the per-module split moves with it (123, 42, 90).</p>
 
   <p id="the-codebase-is-reviewed-between-nodes-s11-suite-pair">The promotion suite
   the project arms as
