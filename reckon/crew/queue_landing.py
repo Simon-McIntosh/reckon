@@ -2044,10 +2044,21 @@ def _undisposed_finding_guard(review: Mapping[str, Any] | None) -> str:
     )
 
 
-def _red_suite_guard(arms: Mapping[str, Any], review: Mapping[str, Any] | None) -> str:
-    """The refusal the run's own evidence raises, or "" when it may be judged."""
+def _red_suite_guard(
+    arms: Mapping[str, Any],
+    review: Mapping[str, Any] | None,
+    documentation_only: bool = False,
+) -> str:
+    """The refusal the run's own evidence raises, or "" when it may be judged.
+
+    A delivery that changes only documentation lands without a suite delta, so
+    the arms its manifest carries are not read for it: they describe a pair
+    that could only run one suite twice over an unchanged product. The review's
+    own verdicts are still judged, because they say what a reader concluded
+    rather than what the manifest recorded.
+    """
     return (
-        _manifest_suite_guard(arms)
+        ("" if documentation_only else _manifest_suite_guard(arms))
         or _review_added_failure_guard(review)
         or _undisposed_finding_guard(review)
     )
@@ -3110,7 +3121,19 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                     }
                 )
             continue
-        red_suite = _red_suite_guard(suite_arms, review)
+        # Only a run whose manifest carries arms has anything for the guard to
+        # read, so the documentation classification (a git diff) is taken only
+        # where it can change the verdict. The classifier is the measurement's
+        # own, read with the same primary revision, so the guard and promotion
+        # cannot disagree about which deliveries are documentation.
+        from reckon.crew import promotion_records
+
+        documentation_only = bool(
+            suite_arms
+        ) and promotion_records._delivery_changes_no_measured_input(
+            pointer, head, primary
+        )
+        red_suite = _red_suite_guard(suite_arms, review, documentation_only)
         if red_suite:
             _record_attempt(
                 run_id,
