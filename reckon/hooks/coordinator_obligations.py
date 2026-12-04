@@ -1516,7 +1516,9 @@ def _inject_list(
     only the header's note and the tag on the recorded digest differ. An empty
     list on an ordinary turn has nothing to say -- but an empty list under a
     reload is the news that the producer is reloading, so it is spoken once
-    like any other change. The fresh empty turn is the one change the digest
+    like any other change. An empty list carrying a freshness or delivery
+    note also speaks once: the note is news even when no duty can be named.
+    The fresh empty turn without a note is the one change the digest
     cannot record by comparison: there is nothing to compare it with, so the
     set that was last injected has to be cleared instead. Left in place, it
     makes the same duties *returning* read as a repeat of what the session was
@@ -1540,6 +1542,7 @@ def _inject_list(
         and not notices
         and not resets
         and retained is None
+        and not note
     ):
         _clear_digest(digest_file)
         return
