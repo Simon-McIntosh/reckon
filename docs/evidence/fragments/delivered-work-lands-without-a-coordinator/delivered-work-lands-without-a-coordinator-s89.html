@@ -55,38 +55,54 @@
 …/Code/nova from the main checkout …/Code/mainproj, and no project exists at
 that path</code></pre>
 
+  <p><strong>Reconciled with main's own fallback.</strong> Primary main had
+  meanwhile stopped syncing any revision that names an outside path source.
+  The merged head keeps both intents in one rule: a source the arm can reach —
+  from the tree, or from the checkout it is measured against — is linked and
+  synced, and only a source that resolves nowhere keeps the primary
+  environment. The merge into <code>8e59554f8c64</code> from
+  <code>83ed644f</code> conflicted only in
+  <code>reckon/crew/landing_measure.py</code>; main's reachability helpers and
+  its refused-result reason are present at the merged head, and its own test
+  file passes there unchanged.</p>
+
   <table id="delivered-work-lands-without-a-coordinator-s89-arms">
     <thead><tr><th>arm</th><th>revision</th><th>result</th><th>header</th></tr></thead>
     <tbody>
-      <tr><td>gate, delivered revision</td>
-        <td><code>e926532966a6</code></td>
-        <td><code>4 passed in 0.85s</code>, <code>EXIT=0</code></td>
+      <tr><td>gate, repaired merge head</td>
+        <td><code>8e59554f8c64</code></td>
+        <td><code>4 passed in 1.22s</code>, <code>EXIT=0</code></td>
         <td><code>gate-after.log</code></td></tr>
+      <tr><td>gate at the delivered revision, before the merge</td>
+        <td><code>c58922cee425</code></td>
+        <td><code>4 passed in 0.85s</code>, <code>EXIT=0</code></td>
+        <td><code>…/arms-round2/gate-after.log</code></td></tr>
       <tr><td>gate plus the dependency-arm cases exercising the same decision</td>
-        <td><code>e926532966a6</code></td>
-        <td><code>15 passed in 1.98s</code>, <code>EXIT=0</code></td>
+        <td><code>8e59554f8c64</code></td>
+        <td><code>15 passed in 3.20s</code>, <code>EXIT=0</code></td>
         <td><code>joint-gate-after.log</code></td></tr>
-      <tr><td>population importing the changed modules, after revision</td>
-        <td><code>e926532966a6</code></td>
-        <td><code>13 failed, 762 passed in 947.33s (0:15:47)</code>, <code>EXIT=1</code></td>
+      <tr><td>population importing the changed modules, repaired head</td>
+        <td><code>8e59554f8c64</code></td>
+        <td><code>13 failed, 773 passed in 956.41s (0:15:56)</code>, <code>EXIT=1</code></td>
         <td><code>population-after.log</code></td></tr>
       <tr><td>same population, base revision</td>
         <td><code>4e2df4280c01</code></td>
-        <td><code>13 failed, 755 passed in 1001.65s (0:16:41)</code>, <code>EXIT=1</code></td>
+        <td><code>13 failed, 755 passed in 921.11s (0:15:21)</code>, <code>EXIT=1</code></td>
         <td><code>population-base.log</code></td></tr>
       <tr><td>negative control: gate file against base source</td>
         <td><code>4e2df4280c01</code></td>
-        <td><code>4 failed in 1.52s, EXIT=1</code>, each in setup with
+        <td><code>4 failed in 1.38s, EXIT=1</code>, each in setup with
         <q>Distribution not found</q></td>
         <td><code>negative-control-base.log</code></td></tr>
     </tbody>
   </table>
 
   <p><strong>No failure is added.</strong> The 13 failing ids are the same set
-  in both population arms, so the change adds none against base. The after arm
-  passes seven more tests than the base arm: the four gate cases that do not
-  exist at base, and three dependency-arm cases the later behaviour adds. Both
-  arms ran as one <code>all_debug</code> job (1358144) with the base tree
+  in both population arms, so the change adds none against base. The repaired
+  head passes 18 more tests than the base arm: the four gate cases that do not
+  exist at base, three dependency-arm cases the reconciled behaviour adds, and
+  eleven cases the merged primary main brings into the population. Both arms
+  ran as one <code>all_debug</code> job (1359242) with the base tree
   extracted inside the job; each log opens with its revision, tree and literal
   command and ends with an <code>EXIT=</code> line, and the base arm's log
   records the module it imported
