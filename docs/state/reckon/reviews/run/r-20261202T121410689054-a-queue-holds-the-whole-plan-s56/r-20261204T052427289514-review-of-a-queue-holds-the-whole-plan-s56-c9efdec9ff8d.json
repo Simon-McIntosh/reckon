@@ -1,0 +1,69 @@
+{
+  "added_failure_count": 2,
+  "added_failure_ids": [
+    "tests/test_an_admission_pass_fills_free_slots.py::test_the_admit_service_stops_after_its_launches_finish",
+    "tests/test_the_admit_service_holds_bounded_memory.py::test_resident_memory_is_flat_across_fifty_passes"
+  ],
+  "added_failures_note": "added failures retired by name in the reviewed node's manifest: both ids are reported in the manifest's artifacts field with base-revision reproductions (hunt-base-failed-run.log fails 1 of 8 base runs, suite-base-recheck.log passes 2 of 2, hunt-head-failed-run.log fails 1 of 13 head runs), so the count records the matched arms as run rather than a regression caused by this change",
+  "call_sites": [
+    "reckon/crew/admission/selection.py:admit_once",
+    "reckon/crew/admission/service.py:577",
+    "reckon/crew/admission/service.py:655",
+    "reckon/crew_run_commands.py:7168",
+    "reckon/crew/admission/reviews.py:_hold_for_plan_review",
+    "reckon/crew/dispatching/requests.py:375",
+    "reckon/crew/dispatching/preparation.py:220"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:27:05Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/reviews.py",
+      "line": 544,
+      "severity": "non-blocking",
+      "text": "the in-memory reflection of a hold written in the same pass (pointer['queue_hold'] = dict(recorded)) has no test that fails if it is reverted: every case of tests/test_an_unowned_plan_has_its_review_composed.py pre-writes a phase='held' pointer with fill_queue stubbed, so the launch loop never writes a hold and compose reads the persisted queue_hold; reverting the reflection leaves all four cases green, and the change only avoids a one-pass delay in production."
+    },
+    {
+      "file": "reckon/crew/admission/review_compose.py",
+      "line": 138,
+      "severity": "non-blocking",
+      "text": "compose_unowned_plan_reviews calls _plan_has_live_coordinator once per held plan, and each call re-reads the project's ledger and plans directory through plan_coordinator.resolve_plan_coordinators (ledger.run_rows_from_documents plus _plans_and_owners), so a backlog of N held plans costs N ledger reads per admission pass; the stage's read cost scales with the backlog it exists to clear, which the admission pass's read-budget tests do not exercise."
+    },
+    {
+      "file": "reckon/crew/admission/review_compose.py",
+      "line": 81,
+      "severity": "non-blocking",
+      "text": "_named_composition recovers the owed rubric and uncovered units by substring-matching the gate's human-readable refusal prose ('under the design rubric', 'left out an item of its rubric', 'uncovered units: ') that reckon/crew/routing.py:3260 and :3314 own; a wording change there silently stops composition (the stage returns no row and the request stays held), and only the new end-to-end case ties the two vocabularies together, since no shared constant marks the coupling."
+    },
+    {
+      "file": "docs/evidence/fragments/a-queue-holds-the-whole-plan/a-queue-holds-the-whole-plan-s56.html",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "the node's declared write paths name only this evidence fragment and the section's figure directory, and the diff writes neither; all five delivered paths (the admission modules and their two tests) lie outside the declared paths, though they are tightly scoped to the admission package and the tests that exercise it."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261204T052427289514-review-of-a-queue-holds-the-whole-plan-s56-c9efdec9ff8d",
+  "reviewed_base_sha": "68ec43c28c22e667c9cc8d0639dd351aebb39546",
+  "reviewed_head_sha": "c9efdec9ff8dc41ea05843e6ba6c362cd4f107df",
+  "reviewed_run_id": "r-20261202T121410689054-a-queue-holds-the-whole-plan-s56",
+  "scores": {
+    "durability": 14,
+    "evidence": 12,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 15,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T05:45:45.274450+00:00",
+  "total": 93,
+  "verdicts": {
+    "diff": "read commit by commit against 68ec43c28c: one commit adds reckon/crew/admission/review_compose.py, two lines of stage registration in selection.py, an in-memory hold reflection in reviews.py, and a two-name inventory fix in the surface test.",
+    "done_when": "the done_when names tests/test_an_unowned_plan_has_its_review_composed.py with four cases plus a base-revision control and matched arms; the manifest records the four cases and the control, and the matched-arm logs record the rest.",
+    "goal": "the node's goal is the plan section 56 deliverable: compose, for a service-filed request held on an unowned plan's owed review, the review the hold names; reckon/crew/admission/review_compose.py:143 and reckon/crew/admission/selection.py:808 implement exactly that.",
+    "manifest": "the manifest states status complete, cites commit c9efdec9ff, and records the four cases, the negative control, and the matched-arm results with log paths.",
+    "write_paths": "the manifest declares only the evidence fragment and figure directory; the delivered diff touches none of them and lies entirely in the admission package and its tests."
+  }
+}

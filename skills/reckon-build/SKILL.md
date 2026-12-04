@@ -73,6 +73,37 @@ the named `session` owns — the two filters `reckon crew view live` carries.
 
 The loop runs in this order.
 
+## Prototype before the plan
+
+When the lead is still choosing a concept, the plan is not yet the passing
+surface. Prototype first, and write or rewrite the plan once the ideas have
+been tried and what remains is small sequential work.
+
+- **A prototype study is a brief, not a section.** Dispatch each with
+  `reckon crew dispatch --brief <file>` and an unplanned reason: one question,
+  one script, one record, a few figures, a negative control. Several run at
+  once. Hold or defer the plan's sections meanwhile, so nothing builds text the
+  prototypes are about to change.
+- **Steer a running study** with `reckon crew tell` as the lead's direction
+  moves, and resume a study that stops on a ruling with the ruling.
+- **Reviews of prototype studies are waived only on the lead's word.** Record
+  it with the waiver flag on `crew complete` and the lead's words as the
+  reason. Plan sections that change product source keep their review.
+- **Pictures the lead decides from are drawn in the session** (reckon-plot),
+  from the numbers a study lands. Put them on one research page and ask the
+  choice from there.
+- **Bring few questions.** Decide what a coordinator can decide. Put a design
+  choice to the lead as selectable options with a recommendation.
+- **Honour the lead's lane direction for the wave**: which lane fills first and
+  which takes difficult or critical work. Name the lane on each entry of the
+  batch and say why in its comment.
+- **A session that queues a new sprint's plans dispatches one section singly
+  first.** The batch asks whether the session works in the plan's sprint, and
+  it does only once it coordinates a plan there.
+- **Then plan by function.** When one design keeps failing because each part
+  moves the others, split it into assemblies with a few interface budgets, one
+  plan each (reckon-create), and queue them together at full width.
+
 ## Read
 
 Read the plan, the code it names and the prior evidence. Call `roadmap(project)`

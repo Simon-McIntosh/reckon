@@ -1,0 +1,77 @@
+{
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 0,
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:26:49Z",
+  "failure_derivation": "The reviewed run's two suite arms both report '58 passed' with empty failure_ids: suite-base.log at 4fa07b80 and suite-after.log at 470189701f. No new failure, so added_failure_count is 0 and added_failure_ids is empty.",
+  "findings": [
+    {
+      "file": "scripts/census/refusal_escape_census.py",
+      "line": "70",
+      "severity": "non-blocking",
+      "text": "projects() enumerates projects from the live runs table alone while run_store.stored_run_rows also decodes the attached archive (run_store.py:1457-1462), so a window whose runs have all been retired would silently omit that project's runs rather than erroring."
+    },
+    {
+      "file": "scripts/census/refusal_escape_census.py",
+      "line": "155",
+      "severity": "non-blocking",
+      "text": "crew_verbs restates velocity._crew_verbs's adjacency rule and :107 calls the private velocity._shell_tokens, so a change to either rule in velocity would not reach the census and a rename of the private helper would break it silently; velocity should publish a token-level helper instead."
+    },
+    {
+      "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/escape-rates.json",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "the committed values are a hand transcription of the census receipts in the run directory with nothing asserting the two agree, so a transcription error would misstate the figure without failing any check."
+    },
+    {
+      "file": "scripts/census/refusal_escape_census.py",
+      "line": "238",
+      "severity": "non-blocking",
+      "text": "the per-use records no longer carry the at timestamp the prior receipt had, so an auditor cannot date an individual use without opening the transcript the source field names."
+    }
+  ],
+  "item_aggregate": 5,
+  "item_verdicts": {
+    "diff": "Read the two commits gained since the prior review at b67c59940b \u2014 470189701f (census reads through reckon.velocity and reckon.run_store) and a2d71e446f (figure, receipts, scoped reproduction claim) \u2014 plus the cumulative 4fa07b80..a2d71e44 diff of five files.",
+    "done_when": "The done_when asks the transcript census to read zero uses and be recorded; the recorded census at census-reuse-2026-11-16.json reads 137 --no-impl-change and 551 --outcome uses and the fragment states the target is not met rather than claiming a zero.",
+    "goal": "The node goal is section 8's measure of the narrowed refusals a week after release; scripts/census/refusal_escape_census.py counts --no-impl-change on corrective runs and --outcome on review runs, and docs/evidence/fragments/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8.html records the two-week reading.",
+    "manifest": "Read; status complete with commits 311329a4fa, b67c59940b, 470189701f and a2d71e446f; test_logs now names suite-base.log and suite-after.log, each carrying its revision, command and EXIT=0, and both arms report 58 passed.",
+    "write_paths": "The declared paths are the evidence fragment, the figures directory and scripts/census/refusal_escape_census.py; git diff --stat 4fa07b80..a2d71e44 lists exactly those five files \u2014 the fragment, three figure files and the census \u2014 and nothing else."
+  },
+  "justifications": {
+    "durability": "the gained commits add no assertion; the embedded selftest at scripts/census/refusal_escape_census.py:364 exercises segments and classification but not the transcript walk at :209, and the shared-reader check lives uncommitted in the run directory.",
+    "evidence": "census-reuse-2026-11-16.json reproduces every invocation, bucket, rate and ledger figure of census-window-2026-11-16.json, and the completed-run growth to 1,086 (867 review) is disclosed in the fragment's evidence list rather than claimed exact.",
+    "fit": "both changed Python files pass ruff check and ruff format --check and follow the sibling scripts/census idiom, with no plan, ticket or version label in any name.",
+    "goal_fidelity": "scripts/census/refusal_escape_census.py:209 reads every transcript through velocity.transcript_tool_blocks and :80 reads run records through run_store.stored_run_rows, and the fragment records both weeks' rates and the not-met verdict.",
+    "reuse": "the walk, token split, run-id pattern and store read now come from reckon/velocity.py:1753 and reckon/run_store.py:1411, leaving only the adjacency rule at scripts/census/refusal_escape_census.py:155 duplicated from reckon/velocity.py:1765.",
+    "scope_discipline": "git diff --stat 4fa07b80..a2d71e44 names only the fragment, the three files under the declared figures directory and scripts/census/refusal_escape_census.py, with no product source, test or plan file touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node goal is section 8's measure of the narrowed refusals a week after release; scripts/census/refusal_escape_census.py counts --no-impl-change on corrective runs and --outcome on review runs, and docs/evidence/fragments/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8.html records the two-week reading.\nVERDICT done_when: The done_when asks the transcript census to read zero uses and be recorded; the recorded census at census-reuse-2026-11-16.json reads 137 --no-impl-change and 551 --outcome uses and the fragment states the target is not met rather than claiming a zero.\nVERDICT write_paths: The declared paths are the evidence fragment, the figures directory and scripts/census/refusal_escape_census.py; git diff --stat 4fa07b80..a2d71e44 lists exactly those five files \u2014 the fragment, three figure files and the census \u2014 and nothing else.\nVERDICT manifest: Read; status complete with commits 311329a4fa, b67c59940b, 470189701f and a2d71e446f; test_logs now names suite-base.log and suite-after.log, each carrying its revision, command and EXIT=0, and both arms report 58 passed.\nVERDICT diff: Read the two commits gained since the prior review at b67c59940b \u2014 470189701f (census reads through reckon.velocity and reckon.run_store) and a2d71e446f (figure, receipts, scoped reproduction claim) \u2014 plus the cumulative 4fa07b80..a2d71e44 diff of five files.\nCALL_SITES: none \u2014 the census and the figure script are CLI scripts that no module imports.\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: scripts/census/refusal_escape_census.py:209 reads every transcript through velocity.transcript_tool_blocks and :80 reads run records through run_store.stored_run_rows, and the fragment records both weeks' rates and the not-met verdict.\nSCORE evidence: 17\nJUSTIFICATION evidence: census-reuse-2026-11-16.json reproduces every invocation, bucket, rate and ledger figure of census-window-2026-11-16.json, and the completed-run growth to 1,086 (867 review) is disclosed in the fragment's evidence list rather than claimed exact.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff --stat 4fa07b80..a2d71e44 names only the fragment, the three files under the declared figures directory and scripts/census/refusal_escape_census.py, with no product source, test or plan file touched.\nSCORE durability: 12\nJUSTIFICATION durability: the gained commits add no assertion; the embedded selftest at scripts/census/refusal_escape_census.py:364 exercises segments and classification but not the transcript walk at :209, and the shared-reader check lives uncommitted in the run directory.\nSCORE fit: 18\nJUSTIFICATION fit: both changed Python files pass ruff check and ruff format --check and follow the sibling scripts/census idiom, with no plan, ticket or version label in any name.\nSCORE reuse: 15\nJUSTIFICATION reuse: the walk, token split, run-id pattern and store read now come from reckon/velocity.py:1753 and reckon/run_store.py:1411, leaving only the adjacency rule at scripts/census/refusal_escape_census.py:155 duplicated from reckon/velocity.py:1765.\nFINDING scripts/census/refusal_escape_census.py:70 non-blocking: projects() enumerates projects from the live runs table alone while run_store.stored_run_rows also decodes the attached archive (run_store.py:1457-1462), so a window whose runs have all been retired would silently omit that project's runs rather than erroring.\nFINDING scripts/census/refusal_escape_census.py:155 non-blocking: crew_verbs restates velocity._crew_verbs's adjacency rule and :107 calls the private velocity._shell_tokens, so a change to either rule in velocity would not reach the census and a rename of the private helper would break it silently; velocity should publish a token-level helper instead.\nFINDING docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/escape-rates.json:1 non-blocking: the committed values are a hand transcription of the census receipts in the run directory with nothing asserting the two agree, so a transcription error would misstate the figure without failing any check.\nFINDING scripts/census/refusal_escape_census.py:238 non-blocking: the per-use records no longer carry the at timestamp the prior receipt had, so an auditor cannot date an individual use without opening the transcript the source field names.\n",
+  "review_run_id": "r-20261204T052618234088-review-of-an-orchestrator-can-discharge-a-refusal-s8-a2d71e446f14",
+  "reviewed_base_sha": "b67c59940b59b34c4583a515ba0b6abe0bb22cb1",
+  "reviewed_head_sha": "a2d71e446f147c73178616826de29566ebed3aa0",
+  "reviewed_run_id": "r-20261123T164604543883-an-orchestrator-can-discharge-a-refusal-s8",
+  "reviewer": {
+    "backend": "local",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261204T052618234088-review-of-an-orchestrator-can-discharge-a-refusal-s8-a2d71e446f14"
+  },
+  "reviewer_run_id": "r-20261204T052618234088-review-of-an-orchestrator-can-discharge-a-refusal-s8-a2d71e446f14",
+  "scores": {
+    "durability": 12,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 15,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T06:40:00.000000+00:00",
+  "total": 100
+}

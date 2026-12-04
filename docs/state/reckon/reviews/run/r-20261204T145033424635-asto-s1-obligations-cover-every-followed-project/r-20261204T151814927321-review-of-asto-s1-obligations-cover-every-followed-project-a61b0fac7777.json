@@ -1,0 +1,99 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T151814927321-review-of-asto-s1-obligations-cover-every-followed-project-a61b0fac7777/assertion-analysis.md",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/hooks/install.py:337-345 installs prompt and stop script commands",
+    "reckon/hooks/coordinator_obligations.py:2347 main dispatches _prompt and _stop",
+    "reckon/hooks/coordinator_obligations.py:1831 _prompt calls locate_sessions and _project_answer",
+    "reckon/hooks/coordinator_obligations.py:2291 _stop calls locate_sessions and _project_answer"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T15:18:49Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-asto-s1-obligations-cover-every-followed-project-a61b0fac7777",
+      "recorded_at": "2026-12-04T15:44:05.535239+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/hooks/coordinator_obligations.py",
+      "line": "1855",
+      "severity": "blocking",
+      "text": "blocking: With a fresh empty payload in one followed project and a stale/unavailable reading in another, _prompt selects _inject_list because at least one answer has obligations; _combined_obligations drops the unavailable answer and _inject_list at :1540-1550 returns for the empty list without considering note or note_identity, silently discarding the other project's not-current warning and remedy (and likewise an empty retained answer's warning). Preserve the combined reading when any project contributes a freshness warning and add the zero-known-duty mixed-project regression."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "Read all five delivered commits from 6cd748ab9ebf930312be940550ac3c21132cb5e9 through a61b0fac7777d51037919e16b21f76e63bfb0e55; the two-file change shares project reading and adds 12 regression cases, with one empty combined-reading defect at reckon/hooks/coordinator_obligations.py:1855.",
+    "done_when": "Source node.json requires labelled second-project duties, stop refusal, change suppression and single-project compatibility; tests/test_a_session_sees_its_work_in_every_project.py:112-215 covers these and after_suite-1796397176015551160.log records 70 passed at the reviewed head.",
+    "goal": "The live plan docs/plans/a-session-is-told-of-its-work-in-every-project.html:36 requires obligations from every followed project; reckon/hooks/coordinator_obligations.py:1831 and :2291 combine current duties but a mixed empty-and-stale prompt can suppress its warning.",
+    "manifest": "Read source manifest.md and its receipts; it names five commits, a completed 58-pass baseline, a completed 70-pass after arm, and negative-control.log with two failures reproducing the omitted second-project duty.",
+    "write_paths": "Read all four source-manifest declared paths; the diff changes only the declared reckon/hooks/coordinator_obligations.py and tests/test_a_session_sees_its_work_in_every_project.py."
+  },
+  "justifications": {
+    "durability": "tests/test_a_session_sees_its_work_in_every_project.py:130, :144-154 and :167 independently fail on lost cross-project duties or incorrect suppression, but :220-239 tests mixed staleness only with another known duty and misses the empty-answer branch.",
+    "evidence": "baseline_suite-1796397051892939251.log and after_suite-1796397176015551160.log identify the exact base and head and end EXIT=0 with 58 and 70 passed, while negative-control.log records both missing-item assertions failing with EXIT=1.",
+    "fit": "reckon/hooks/coordinator_obligations.py:1668-1828 uses the existing snapshot, formatter, acknowledgement and digest conventions with capability-based definition names and no added forbidden labels.",
+    "goal_fidelity": "reckon/hooks/coordinator_obligations.py:1125 and :1745 combine same-session mounted registrations and label their rows, but :1855 passes an empty mixed reading into a path that discards its stale warning.",
+    "reuse": "Added locate_sessions, _ProjectAnswer, _project_snapshot, _project_answer, _combined_obligations, _answer_note and _answer_note_identity extend the hook owner and reuse obligation_snapshot.py:265 read_followers; capability searches over hooks, obligation_snapshot and session_host found session_host.py:1873 scans a different population for follower supervision rather than owning combined hook answers.",
+    "scope_discipline": "The base-to-head diff touches only reckon/hooks/coordinator_obligations.py and tests/test_a_session_sees_its_work_in_every_project.py, both explicitly declared by the source run."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The live plan docs/plans/a-session-is-told-of-its-work-in-every-project.html:36 requires obligations from every followed project; reckon/hooks/coordinator_obligations.py:1831 and :2291 combine current duties but a mixed empty-and-stale prompt can suppress its warning.\nVERDICT done_when: Source node.json requires labelled second-project duties, stop refusal, change suppression and single-project compatibility; tests/test_a_session_sees_its_work_in_every_project.py:112-215 covers these and after_suite-1796397176015551160.log records 70 passed at the reviewed head.\nVERDICT write_paths: Read all four source-manifest declared paths; the diff changes only the declared reckon/hooks/coordinator_obligations.py and tests/test_a_session_sees_its_work_in_every_project.py.\nVERDICT manifest: Read source manifest.md and its receipts; it names five commits, a completed 58-pass baseline, a completed 70-pass after arm, and negative-control.log with two failures reproducing the omitted second-project duty.\nVERDICT diff: Read all five delivered commits from 6cd748ab9ebf930312be940550ac3c21132cb5e9 through a61b0fac7777d51037919e16b21f76e63bfb0e55; the two-file change shares project reading and adds 12 regression cases, with one empty combined-reading defect at reckon/hooks/coordinator_obligations.py:1855.\nCALL_SITES: reckon/hooks/install.py:337-345 installs prompt and stop script commands, reckon/hooks/coordinator_obligations.py:2347 main dispatches _prompt and _stop, reckon/hooks/coordinator_obligations.py:1831 _prompt calls locate_sessions and _project_answer, reckon/hooks/coordinator_obligations.py:2291 _stop calls locate_sessions and _project_answer\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/hooks/coordinator_obligations.py:1125 and :1745 combine same-session mounted registrations and label their rows, but :1855 passes an empty mixed reading into a path that discards its stale warning.\nSCORE evidence: 20\nJUSTIFICATION evidence: baseline_suite-1796397051892939251.log and after_suite-1796397176015551160.log identify the exact base and head and end EXIT=0 with 58 and 70 passed, while negative-control.log records both missing-item assertions failing with EXIT=1.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The base-to-head diff touches only reckon/hooks/coordinator_obligations.py and tests/test_a_session_sees_its_work_in_every_project.py, both explicitly declared by the source run.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_session_sees_its_work_in_every_project.py:130, :144-154 and :167 independently fail on lost cross-project duties or incorrect suppression, but :220-239 tests mixed staleness only with another known duty and misses the empty-answer branch.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/hooks/coordinator_obligations.py:1668-1828 uses the existing snapshot, formatter, acknowledgement and digest conventions with capability-based definition names and no added forbidden labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: Added locate_sessions, _ProjectAnswer, _project_snapshot, _project_answer, _combined_obligations, _answer_note and _answer_note_identity extend the hook owner and reuse obligation_snapshot.py:265 read_followers; capability searches over hooks, obligation_snapshot and session_host found session_host.py:1873 scans a different population for follower supervision rather than owning combined hook answers.\nFINDING reckon/hooks/coordinator_obligations.py:1855 blocking: With a fresh empty payload in one followed project and a stale/unavailable reading in another, _prompt selects _inject_list because at least one answer has obligations; _combined_obligations drops the unavailable answer and _inject_list at :1540-1550 returns for the empty list without considering note or note_identity, silently discarding the other project's not-current warning and remedy (and likewise an empty retained answer's warning). Preserve the combined reading when any project contributes a freshness warning and add the zero-known-duty mixed-project regression.\n",
+  "review_method": "Read-only static review and existing gate receipt inspection; no test rerun or mutation.",
+  "review_run_id": "r-20261204T151814927321-review-of-asto-s1-obligations-cover-every-followed-project-a61b0fac7777",
+  "reviewed_base_sha": "6cd748ab9ebf930312be940550ac3c21132cb5e9",
+  "reviewed_head_sha": "a61b0fac7777d51037919e16b21f76e63bfb0e55",
+  "reviewed_run_id": "r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project",
+  "scores": {
+    "durability": 18,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_session_sees_its_work_in_every_project.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project/after_suite-1796397176015551160.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "a61b0fac7777d51037919e16b21f76e63bfb0e55",
+      "summary": "70 passed in 42.73s"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project/baseline_suite-1796397051892939251.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "6cd748ab9ebf930312be940550ac3c21132cb5e9",
+      "summary": "58 passed in 38.99s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T15:49:58.672754+00:00",
+  "total": 116
+}

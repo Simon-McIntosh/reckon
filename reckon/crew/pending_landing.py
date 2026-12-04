@@ -2323,8 +2323,60 @@ def release_merged_promotions(
     return results
 
 
+def _live_pointer(run_id: str) -> dict[str, Any] | None:
+    """The run's live pointer, or None when a promotion left none."""
+    try:
+        return dict(runs.read_pointer(run_id))
+    except runs.CrewError:
+        return None
+
+
+def _recorded_hold_reason(run_id: str, head: str) -> str:
+    """The delivery-hold reason recorded in the run's own directory, or "".
+
+    The run directory outlives the live pointer a promotion removes, so a hold
+    taken before a promotion is still readable there afterwards. Reading it
+    here keeps a held delivery deferred even after its pointer has gone, rather
+    than letting the pass merge the very delivery the coordinator deferred.
+    """
+    from reckon.crew import resume
+
+    path = Path(runs.run_dir(run_id)) / resume.HOLD_RECORD_NAME
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    hold = payload.get(resume.HOLD_FIELD) if isinstance(payload, Mapping) else None
+    if not isinstance(hold, Mapping):
+        return ""
+    return resume.hold_reason({resume.HOLD_FIELD: dict(hold)}, head)
+
+
+def _landing_acknowledgement(
+    record: Mapping[str, Any], run_id: str
+) -> dict[str, Any] | None:
+    """The acknowledgement in force for this landing, or None.
+
+    A coordinator's acknowledgement defers a landing exactly as it withholds
+    the run's duties, so the pass must not merge a delivery it excuses. The
+    record is read from the live pointer while one exists, from the pointer the
+    pending record kept once it is gone, and from the run's own file under the
+    crew home when neither carries one. The live pointer is preferred because
+    the kept snapshot predates a release taken after the record was written.
+    """
+    live = _live_pointer(run_id)
+    pointer = live if live is not None else record.get("pointer")
+    if isinstance(pointer, Mapping):
+        return runs.landing_acknowledgement(run_id, pointer)
+    return runs.landing_acknowledgement(run_id, None)
+
+
 def finish_pending_landings(
-    *, now: float | None = None, land=None, live_run_ids=None, only_run: str = ""
+    *,
+    now: float | None = None,
+    land=None,
+    live_run_ids=None,
+    only_run: str = "",
 ) -> list[dict[str, Any]]:
     """Finish every promoted-but-unmerged landing, returning one row per record.
 
@@ -2417,12 +2469,32 @@ def finish_pending_landings(
             continue
         from reckon.crew.resume import hold_reason
 
-        try:
-            held = hold_reason(runs.read_pointer(run_id), head)
-        except runs.CrewError:
-            held = ""
+        held = ""
+        live_hold_pointer = _live_pointer(run_id)
+        hold_pointers = (
+            (live_hold_pointer,)
+            if live_hold_pointer is not None
+            else (record.get("pointer"),)
+        )
+        for candidate in hold_pointers:
+            if isinstance(candidate, Mapping):
+                held = hold_reason(candidate, head)
+                if held:
+                    break
+        if not held:
+            held = _recorded_hold_reason(run_id, head)
         if held:
             results.append({"run_id": run_id, "status": "held", "reason": held})
+            continue
+        acknowledged = _landing_acknowledgement(record, run_id)
+        if acknowledged:
+            results.append(
+                {
+                    "run_id": run_id,
+                    "status": "acknowledged",
+                    "reason": runs.acknowledgement_reason(acknowledged),
+                }
+            )
             continue
         if int(record.get("attempts") or 0) >= MAX_FINISH_ATTEMPTS and not record.get(
             "merge_conflict"

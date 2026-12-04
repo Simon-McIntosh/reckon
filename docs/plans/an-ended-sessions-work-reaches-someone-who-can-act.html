@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project"   content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="an-ended-sessions-work-reaches-someone-who-can-act">
+  <meta name="plan-title" content="An Ended Session&#x27;s Work Reaches Someone Who Can Act">
+  <meta name="plan-summary" content="A follower armed by another session never keeps an ended session alive, and an ended session&#x27;s refusals reach its project&#x27;s coordinators, not onlookers.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="high">
+  <meta name="plan-effort-hours" content="3.0">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="deep">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-standalone" content="A defect in how the obligations and the lost-session sweep judge an ended session; no other open plan&#x27;s work waits on it or feeds it.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <title>An Ended Session's Work Reaches Someone Who Can Act | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="3">
+<meta name="plan-modified" content="2026-12-05">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>Reported by temporary-divertor-35 on 4 December 2026. Two queued reviews in project nova, <code>r-20261201T070815104986-review-of-topology-read-compile-clause-859c7de9d232</code> and its figure review, belong to session <code>0f4fa699</code>, whose transcript was last written on 22 November. Admission refused both every ten minutes, 26 times by 17:15Z, because the session's only follower delivers to a file. The orphaned-refusal rule then charged both refusals to every live nova session, including temporary-divertor-35, whose only tie to nova is a follower it watches with. Its stop hook blocked on two items it did not dispatch and had no sanctioned remedy for.</p>
+    <p>The session's work was never retired because it did not look ended. At 14:34Z another nova session, <code>f11e82bb</code>, armed <code>crew follow --session 0f4fa699 &gt; file</code> from its own shell. That follower renews the ended session's lease on every pass, so the sweep that retires a lost session's reviews and raises its implement work for the lead never fired.</p>
+
+    <h2 id="s1">§1 — A follower armed by another session does not keep an ended session alive</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+    <p><strong>Endpoint.</strong> A session whose own harness process is not alive is not heard, whatever follower or renewed lease carries its name. Such a session is therefore judged lost on the flight threshold, its runs read as unattended and are found by the forgotten-run sweep, whatever follower another session's process has armed in its name. Its reviews are retired and its implement work is raised as one decision for the lead, exactly as for any other lost session. A session whose own harness is alive is never judged lost because its follower delivers to a file.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_proxy_follower_does_not_keep_a_session_alive.py</code>, gives a session queued review and implement requests and one finished run it never promoted, ends its harness past the flight threshold, and registers a live follower in its name, launched from a different session's process, that renews its lease. One sweep retires the review request and raises the implement request in the lead's decision for that session; the session's unattended age grows past the threshold, and the forgotten-run sweep finds its unpromoted run. A second session with a live harness and a file-delivering follower keeps its requests and reads as attended. Negative control: at the base revision the live proxy follower keeps the ended session's requests queued and its runs attended.</p>
+    <p>Write paths: <code>reckon/crew/lost_sessions.py</code>, <code>reckon/crew/forgotten_runs.py</code>, <code>reckon/crew/runs.py</code>, <code>reckon/crew/follower_registration.py</code>, <code>tests/test_a_proxy_follower_does_not_keep_a_session_alive.py</code>.</p>
+
+    <h2 id="s2">§2 — An ended session's refusal reaches a session that dispatches in the project, or the lead</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Why.</strong> Every live nova run belonged to the ended session, so the project read as having no live session and the lane fallback told every session that reads nova's obligations, including temporary-divertor-35, which only follows nova. The lead ruled on 4 December 2026 that this case raises one lead decision and charges no session.</p>
+    <p><strong>Endpoint.</strong> A refused request whose dispatching session has ended is reported to the live sessions that have dispatched work in that project, as recorded by the run ledger. When no live session has dispatched in the project, the refusal is listed in a lead decision for that ended session, raised as soon as the refusal is recorded, without waiting for the session to be judged lost and even when it holds no implement work, and no session's obligations carry it. Once the session is judged lost, that decision is the same one that lists its implement work. A session that only follows the project is never told.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_an_orphaned_refusal_skips_onlookers.py</code>, gives a project a refused review request of an ended session that holds no implement work and was last heard inside the flight threshold, so it is ended but not yet lost, and a live session that only follows the project and has dispatched nothing in it. The refusal is absent from that session's obligations and present in the lead's decision for the ended session. When a second live session that has dispatched in the project is added, the refusal is in that session's obligations and still absent from the follower-only session's. Negative control: at the base revision, with no live dispatching session, the refusal is in the follower-only session's obligations.</p>
+    <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/directory.py</code>, <code>reckon/crew/lost_session_work.py</code>, <code>tests/test_an_orphaned_refusal_skips_onlookers.py</code>.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-esw-001" data-status="open" data-written-by="reckon-create" data-written-at="2026-12-04" data-recommends-skill="/reckon-build an-ended-sessions-work-reaches-someone-who-can-act" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Review, then build both sections</h4>
+    <div class="r-fu-body"><p>Compose the content and design reviews, answer them, then queue both sections.</p></div>
+    <pre class="r-fu-prompt">/reckon-build an-ended-sessions-work-reaches-someone-who-can-act §1 §2</pre>
+    </article>
+</section>
+  </main>
+</body>
+</html>

@@ -1338,13 +1338,15 @@ class _QueueReads:
         }
         if not answers:
             return answers
+        from reckon.crew.plan_coordinator import coordinator_in_force
+
         ownership = self.ownership(project, read.repo_root)
         owned = (ownership.get("plans") or {}).get(plan) or {}
-        # A plan's coordinating session holds it out of the queue whether or
-        # not that session is live at this moment: one between turns is still
-        # the session every request of the plan is recorded under, so the read
-        # names it and the service files for it rather than taking the plan on.
-        owner = str(owned.get("coordinator") or "")
+        # A plan's coordinating session holds it out of the queue while that
+        # session is still dispatching. A session that has ended holds nothing:
+        # the plan reads as unowned, and the sprint rule below decides whether
+        # this session may take it on.
+        owner = coordinator_in_force(owned)
         if owner and owner != self.session:
             for row in answers.values():
                 row.update(
@@ -1606,6 +1608,7 @@ def queue_plan(
     """
     from reckon import _plan_html
     from reckon.crew import runs
+    from reckon.crew.plan_coordinator import coordinator_in_force
     from reckon.crew.routing import resolved_time_ceiling
 
     plans = _Plans(Path(repo_root).expanduser().resolve())
@@ -1624,10 +1627,13 @@ def queue_plan(
     answers = reads.answers(project, plan)
     ownership = reads.ownership(project, read.repo_root)
     owned = (ownership.get("plans") or {}).get(plan) or {}
-    # The plan's coordinating session owns its sections even while it is
-    # between turns, so a dispatch in that interval leaves them to it rather
-    # than taking the plan on and filing its requests under another session.
-    owner = str(owned.get("coordinator") or "")
+    # The session recorded as the plan's coordinator before the call, whether or
+    # not it is still dispatching: every row names it, so a caller told to leave
+    # a plan knows which session to ask. Only a live one holds the plan out of
+    # the queue; an ended one's plan is open for another session to take on, and
+    # the read above has already answered that question under the sprint rule.
+    prior_coordinator = str(owned.get("coordinator") or "")
+    owner = coordinator_in_force(owned)
     history = _plan_history(project, plan, read.repo_root)
     entries: list[dict[str, Any]] = []
     rows: dict[str, dict[str, Any]] = {}
@@ -1646,6 +1652,8 @@ def queue_plan(
             "node": node_id,
             "status": "skipped",
         }
+        if prior_coordinator:
+            row["prior_coordinator"] = prior_coordinator
         rows[identity] = row
         if owner and owner != session:
             # Every authored row names the coordinating session, including the

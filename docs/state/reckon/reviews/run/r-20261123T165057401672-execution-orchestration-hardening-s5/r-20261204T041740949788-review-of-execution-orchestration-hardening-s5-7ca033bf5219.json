@@ -1,0 +1,60 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "derived from the reviewed run's gate logs: gate-full.log (after/head arm at 7ca033bf) records 12 passed EXIT=0 with no failing ids, negative-control-base-arm.log (base 78972b6 with the added tests) records 2 failed EXIT=1; the reviewed manifest's structured baseline_suite and after_suite fields are null, so the logs are the source",
+  "call_site_count": 0,
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T04:18:49Z",
+  "findings": [
+    {
+      "file": "docs/plans/execution-orchestration-hardening.html",
+      "line": "86",
+      "severity": "non-blocking",
+      "text": "non-blocking: section 5's goal names the outstanding promotion-truth repairs in the plural but the landed change closes one distinction, and the reviewed manifest's evidence_inputs and outside_scope record five repairs (orphaned verification edge, retroactive gate rewrites, static-audit not-run, legacy write_paths backfill, failure-classification consistency) still open, so the section cannot be closed on this node alone."
+    },
+    {
+      "file": "reckon/crew/promotion.py",
+      "line": "4002",
+      "severity": "non-blocking",
+      "text": "non-blocking: sweep_promoted_revisions has no production call site \u2014 a repository search finds the definition, its test file and plan documents only \u2014 so the new partially-merged outcome and missing_commits list can never fire at runtime; the break is pre-existing and the reviewed manifest records it."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "no production call sites found",
+    "diff": "Read change by change from 78972b6f to 7ca033bf; 437291fd82 adds per-citation ancestry classification and _commits_not_in_head plus three tests, and 7ca033bf52 removes the then-unreachable blank-citation guard, all inside the two declared source paths.",
+    "done_when": "The done_when asks that the outstanding distinctions be asserted without rebuilding what landed; tests/test_promotion_landed_sweep.py:236-283 asserts the partial-merge, never-merged and intact distinctions, and gate-full.log records 12 passed with EXIT=0 at 7ca033bf while negative-control-base-arm.log records 2 failed, 1 passed with EXIT=1 at 78972b6.",
+    "goal": "The node's goal is section 5 \u2014 finish the unresolved promotion-truth repairs; the landed change makes one merged/unmerged distinction in reckon/crew/promotion.py:4086-4100 (partially-merged reported beside not-an-ancestor) and leaves the section's other outstanding repairs open, as the reviewed manifest's own evidence_inputs states.",
+    "manifest": "Read; it records status complete, commits 7ca033bf5219463ad3f815f6d02c9d259f9602c5 and 437291fd8271010737732a23ddb172ac09bbb28c, the literal gate command, both gate log paths, and an evidence_inputs line naming five promotion-truth repairs still open.",
+    "write_paths": "The node declared reckon/crew/promotion.py, tests/test_promotion_landed_sweep.py, and two evidence/figure paths; the diff touches exactly the two source paths, and the evidence/figure paths were not written, which the manifest attributes to a done_when that names no artifact."
+  },
+  "justifications": {
+    "durability": "tests/test_promotion_landed_sweep.py:236 asserts finding[\"reasons\"] == [\"partially-merged\"], which the base arm proves reddens on the old classification, and tests/test_promotion_landed_sweep.py:280 guards against a false finding on the intact case; the new unreadable-citation branch has no test.",
+    "evidence": "gate-full.log shows 12 passed EXIT=0 at 7ca033bf and negative-control-base-arm.log shows the two added assertions failing at 78972b6, and an independent run of tests/test_promotion_landed_sweep.py at 7ca033bf passed 8/8 in 5.55s.",
+    "fit": "reckon/crew/promotion.py:4148 follows the module's existing private-helper shape and reuses _commit_resolves_in and _revision_is_ancestor, with no plan or ticket label in any name.",
+    "goal_fidelity": "reckon/crew/promotion.py:4086 implements one of the section's outstanding repair distinctions while the reviewed manifest's evidence_inputs records five more still open at promotion.py sites.",
+    "reuse": "the added helper extends the existing sweep and the ancestry owner at reckon/crew/promotion_scope.py:3824, and no other mechanism in reckon/ splits a run's cited commits into missing and unreadable against a target head.",
+    "scope_discipline": "the diff names only reckon/crew/promotion.py and tests/test_promotion_landed_sweep.py, both inside the four declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal is section 5 \u2014 finish the unresolved promotion-truth repairs; the landed change makes one merged/unmerged distinction in reckon/crew/promotion.py:4086-4100 (partially-merged reported beside not-an-ancestor) and leaves the section's other outstanding repairs open, as the reviewed manifest's own evidence_inputs states.\nVERDICT done_when: The done_when asks that the outstanding distinctions be asserted without rebuilding what landed; tests/test_promotion_landed_sweep.py:236-283 asserts the partial-merge, never-merged and intact distinctions, and gate-full.log records 12 passed with EXIT=0 at 7ca033bf while negative-control-base-arm.log records 2 failed, 1 passed with EXIT=1 at 78972b6.\nVERDICT write_paths: The node declared reckon/crew/promotion.py, tests/test_promotion_landed_sweep.py, and two evidence/figure paths; the diff touches exactly the two source paths, and the evidence/figure paths were not written, which the manifest attributes to a done_when that names no artifact.\nVERDICT manifest: Read; it records status complete, commits 7ca033bf5219463ad3f815f6d02c9d259f9602c5 and 437291fd8271010737732a23ddb172ac09bbb28c, the literal gate command, both gate log paths, and an evidence_inputs line naming five promotion-truth repairs still open.\nVERDICT diff: Read change by change from 78972b6f to 7ca033bf; 437291fd82 adds per-citation ancestry classification and _commits_not_in_head plus three tests, and 7ca033bf52 removes the then-unreachable blank-citation guard, all inside the two declared source paths.\nCALL_SITES: none\nSCORE goal_fidelity: 12\nJUSTIFICATION goal_fidelity: reckon/crew/promotion.py:4086 implements one of the section's outstanding repair distinctions while the reviewed manifest's evidence_inputs records five more still open at promotion.py sites.\nSCORE evidence: 16\nJUSTIFICATION evidence: gate-full.log shows 12 passed EXIT=0 at 7ca033bf and negative-control-base-arm.log shows the two added assertions failing at 78972b6, and an independent run of tests/test_promotion_landed_sweep.py at 7ca033bf passed 8/8 in 5.55s.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the diff names only reckon/crew/promotion.py and tests/test_promotion_landed_sweep.py, both inside the four declared write paths.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_promotion_landed_sweep.py:236 asserts finding[\"reasons\"] == [\"partially-merged\"], which the base arm proves reddens on the old classification, and tests/test_promotion_landed_sweep.py:280 guards against a false finding on the intact case; the new unreadable-citation branch has no test.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/promotion.py:4148 follows the module's existing private-helper shape and reuses _commit_resolves_in and _revision_is_ancestor, with no plan or ticket label in any name.\nSCORE reuse: 20\nJUSTIFICATION reuse: the added helper extends the existing sweep and the ancestry owner at reckon/crew/promotion_scope.py:3824, and no other mechanism in reckon/ splits a run's cited commits into missing and unreadable against a target head.\nFINDING docs/plans/execution-orchestration-hardening.html:86 non-blocking: section 5's goal names the outstanding promotion-truth repairs in the plural but the landed change closes one distinction, and the reviewed manifest's evidence_inputs and outside_scope record five repairs (orphaned verification edge, retroactive gate rewrites, static-audit not-run, legacy write_paths backfill, failure-classification consistency) still open, so the section cannot be closed on this node alone.\nFINDING reckon/crew/promotion.py:4002 non-blocking: sweep_promoted_revisions has no production call site \u2014 a repository search finds the definition, its test file and plan documents only \u2014 so the new partially-merged outcome and missing_commits list can never fire at runtime; the break is pre-existing and the reviewed manifest records it.",
+  "review_run_id": "r-20261204T041740949788-review-of-execution-orchestration-hardening-s5-7ca033bf5219",
+  "reviewed_base_sha": "78972b6f6072f501ae11f82baf0cbc8a5ed91337",
+  "reviewed_head_sha": "7ca033bf5219463ad3f815f6d02c9d259f9602c5",
+  "reviewed_run_id": "r-20261123T165057401672-execution-orchestration-hardening-s5",
+  "scores": {
+    "durability": 18,
+    "evidence": 16,
+    "fit": 19,
+    "goal_fidelity": 12,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T04:43:43.805365+00:00",
+  "total": 105
+}

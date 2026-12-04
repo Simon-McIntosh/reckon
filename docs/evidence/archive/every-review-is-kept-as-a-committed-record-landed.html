@@ -130,6 +130,11 @@
       </ul><p><strong>Landing.</strong> Merged with <code>crew merge</code> as <code>934f522ba</code> (run head <code>81331dba4</code>). The first population (run <code>r-20261019T154358179624</code>) found an added, apparently state-dependent failure in <code>tests/test_one_automatic_repair_round_per_run.py::test_a_second_round_on_a_new_head_hands_back</code>, so this head was held back while two others merged. The worker was resumed. Its probe, <code>state-probe-findings.md</code> in the run directory, shows the flip was never state: the test asserted <code>"75" in reason</code>, and with the derived total at 90 only the fixture's random head sha could supply "75". So pass or fail tracked the commit timestamp. Six isolated repro runs and 29 of 30 fixed-basetemp runs failed, and a strace run shows no read outside the temporary home. The fixture's six scores now sum to its recorded 75. The importer arm at <code>c5a07967e</code> reads 3 failed, 1036 passed. Of the probe logs, only the strace log and the sha scan were kept in the run directory; the repro logs were node-local scratch. The second review scored 102/120. An importer population over 174 files at base <code>f79098cb1</code> (run <code>r-20261019T181215792224</code>) added two watcher ids, and both fail alone at base too (4 of 5 and 2 of 5). The head also turns five base failures green.</p>
   </section>
 
+  <section id="review-of-every-review-is-kept-as-a-committed-record-s9-d04801d558d6" data-evidence-origin="append">
+    <h2>s9 landed</h2>
+    <p>Run <code>r-20261204T041644832853-review-of-every-review-is-kept-as-a-committed-record-s9-d04801d558d6</code> landed after the landing pass measured its suite at base and head.</p>
+  </section>
+
 </main>
 </body>
 </html>

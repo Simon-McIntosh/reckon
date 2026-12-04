@@ -102,10 +102,9 @@ def _follow_selects(
 ) -> bool:
     """Decide whether one transition belongs to this follower's fleet.
 
-    An event whose owner cannot be established — a line a pre-upgrade producer
-    rendered, or a pointer carrying no session — reaches every follower. A
-    reader that drops what it cannot attribute converts an unknown into a
-    silence, which is the failure this whole surface exists to prevent.
+    Run rows require an owner matching the follower or an explicitly observed
+    session. A row carrying no run, such as a global usage-limit reset, can
+    reach every follower; a run with no owner is not a broadcast notice.
 
     A follower narrows by the owning ``session`` and, when named, also admits
     the ``observed`` sessions. The two halves are not the same: the owning
@@ -126,8 +125,17 @@ def _follow_selects(
     session received another session's history as though it were its own, which
     is the leak the ``--session`` and ``--run`` filters exist to close.
     """
+    from reckon.crew.ticker import session_owns_run
+
     if event.get("legacy"):
         return session is None and not run_ids
+    if (
+        event.get("run_id")
+        and session is not None
+        and not session_owns_run(event, session)
+        and not any(session_owns_run(event, name) for name in observed)
+    ):
+        return False
     owner = str(event.get("session") or "")
     if session is not None and owner and owner != session and owner not in observed:
         return False
@@ -220,9 +228,10 @@ class _StationRegistration:
         """Take the session's claim, writing the pane's row only while held."""
         if self._claim is None:
             return True
+        was_held = self._claim.held
         held = self._claim.acquire()
         self.subscriber.persist = held
-        if held:
+        if held and not was_held:
             self.subscriber.register(delivery=self.delivery, scope=self.scope)
         return held
 
@@ -1209,6 +1218,9 @@ def follower_row_path(
         # context, and a live follower shows nothing between a run's launch and
         # its end — the silence this pane's second reader cannot read.
         own_session=session,
+        # A caller naming both a session and particular runs supplies the
+        # ownership context for compact replay rows that omit that field.
+        run_owners={str(run_id): session for run_id in selected_runs if session},
         # The sessions this pane was asked to observe. Observing a session is a
         # request to see its rows, so the policy must know which sessions those
         # are; without this the observed session's rows are held back as observer
@@ -3052,7 +3064,7 @@ def _follow_live_state_rows(project: str, session: str) -> list[dict[str, str]]:
     pointers = [
         pointer
         for pointer in runs_module.list_live(project=project)
-        if str(pointer.get("session") or "") == session
+        if ticker_module.session_owns_run(pointer, session)
     ]
     rows: dict[str, dict[str, str]] = {}
     for row in project_live_rows(pointers, session=session, pointers=pointers):
@@ -3062,6 +3074,8 @@ def _follow_live_state_rows(project: str, session: str) -> list[dict[str, str]]:
         state = str(row.get("classification") or row.get("phase") or "")
         rows[run_id] = {
             "run_id": run_id,
+            "session": session,
+            "project": project,
             "to_state": ticker_module._display_state(state) or state,
             "node": str(row.get("node") or ""),
         }
@@ -3624,14 +3638,14 @@ def crew_follow(
         )
 
         def poll(checkpoint) -> None:
-            """Take over a registration whose holder has gone, while streaming.
+            """Keep the streaming follower's claim at its registration path.
 
             Silently. A second follower streaming read-only, and its later
             takeover, are facts about the followers rather than about the fleet.
             The session that needs telling is one trying to dispatch, and the
             dispatch guard tells it there, with the remedy.
             """
-            if registration is not None and not registration.held:
+            if registration is not None:
                 registration.acquire()
             if reloader is not None:
                 reloader.poll(checkpoint)
@@ -3687,6 +3701,7 @@ def crew_follow(
                 return
             if not json_output and session == str(row.get("session") or ""):
                 from reckon.crew.stage_receipts import note_delivery
+
                 note_delivery(row, shown=True)
             delivered_states[run_id] = state
             if subscriber is not None:

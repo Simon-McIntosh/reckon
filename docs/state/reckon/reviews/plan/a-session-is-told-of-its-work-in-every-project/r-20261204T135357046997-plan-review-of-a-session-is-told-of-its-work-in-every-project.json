@@ -1,0 +1,148 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T13:54:50Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/follower_registration.py:433",
+      "id": "reuse_search-1",
+      "reason": "the plan must reproduce the absent-file state before building a mechanism the code already provides; if the file was never created rather than removed, the target is the creation path.",
+      "text": "\u00a73 states the departing follower removes the registration its replacement had just written, but `release()` deliberately leaves the file (\"leaving the file as a record rather than removing it\"); the only unlink is `sweep_released_followers` (:837-891), gated on a free advisory lock and a 14-day age, and takeover is already implemented by `acquire()` (:384) retried during streaming at reckon/crew_follow_commands.py:3626-3635",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/hooks/coordinator_obligations.py:1604",
+      "id": "deep_module-1",
+      "reason": "the design must be one resolve-and-merge function both modes call, or the plan doubles an existing duplication once per project followed.",
+      "text": "\u00a71 requires fanning out over N projects, judging each project's snapshot/station freshness, combining the counts and oldest age, labelling every row with its project explicitly (rows are projected through `DUTY_ROW_FIELDS` and do not generally carry `project`), and keying a combined once-per-change digest on the session rather than the existing per-pair `follower_lock_path(project, session)` at :612; that logic would sit in two modes that already duplicate the per-project resolution, `_prompt` at :1604 and `_stop` at :2197",
+      "type": "deep_module",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew_follow_commands.py:3626",
+      "id": "thin_wrapper-1",
+      "reason": "if the poll is the right owner of \"a live follower ends up registered\", the section should name its fix; otherwise it must justify a second mechanism.",
+      "text": "\u00a73 wraps the existing takeover poll (`registration.acquire()` whenever the registration is not held) with a new registration guarantee without saying why the poll cannot be extended",
+      "type": "thin_wrapper",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/ticker.py:2082",
+      "id": "duplicate_owner-1",
+      "reason": "the brief must name the single predicate to extend, or the fourth copy drifts from the other three and silences observed peer rows and fleet-wide notices.",
+      "text": "\u00a72 asks the pane to stop drawing another session's run rows, but the own-session test already exists in `RowPolicy._is_own_start` (:2082) and `_is_own_launch` (:2100) and in `InFlightLine.working` (:3522); a new general filter must extend one shared predicate rather than add a fourth inline `event.get(\"session\") != own_session`, and must preserve the observed-session exemption (`_is_observed`, :2224) and the notice rows that carry no run (`LIMIT_RESET`/`LIFT_STATES` in `stream_carries`, :1776)",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/follower_registration.py:384",
+      "id": "duplicate_owner-2",
+      "reason": "if the defect is real, the section's write path must include the owning module, or the node is fenced out of the file where the fix belongs.",
+      "text": "\u00a73's write paths name `reckon/crew_follow_commands.py` alone, while registration semantics are owned by `_FollowerRegistration` in `follower_registration.py` (`acquire` :384, `_follower_liveness` :644, `list_followers` :811); a change confined to the follow command cannot alter what a registration names or when it is considered live",
+      "type": "duplicate_owner",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+  "plan_fingerprint": "af32b500e516423fe3348e9a76e05c71a0879a28acdb9c50c5cfdbfc61ff575d",
+  "plan_slug": "a-session-is-told-of-its-work-in-every-project",
+  "plan_version": 1,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "declined",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "finding": "reuse_search-1",
+      "reason": "The worker settles the method; s3's done-when checks the endpoint, and the brief points at acquire and the takeover poll as the owners to extend.",
+      "when": "2026-12-04T14:06:25.721215+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "finding": "deep_module-1",
+      "reason": "The worker settles the method; s1's done-when checks the endpoint, and the brief names the duplicated per-project resolution in the two hook modes.",
+      "when": "2026-12-04T14:06:28.655403+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "finding": "thin_wrapper-1",
+      "reason": "The worker settles the method; the brief says to correct the existing takeover poll rather than wrap it.",
+      "when": "2026-12-04T14:06:32.149991+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "finding": "duplicate_owner-1",
+      "reason": "The worker settles the method; the brief says to extend the existing own-session predicate rather than add a fourth inline comparison.",
+      "when": "2026-12-04T14:06:35.023770+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "finding": "duplicate_owner-2",
+      "note": "s3's write paths now name reckon/crew/follower_registration.py, which owns registration.",
+      "reason": "",
+      "when": "2026-12-04T14:07:11.112844+00:00"
+    }
+  ],
+  "responses": {
+    "deep_module-1": {
+      "action": "declined",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "reason": "The worker settles the method; s1's done-when checks the endpoint, and the brief names the duplicated per-project resolution in the two hook modes.",
+      "when": "2026-12-04T14:06:28.655403+00:00"
+    },
+    "duplicate_owner-1": {
+      "action": "declined",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "reason": "The worker settles the method; the brief says to extend the existing own-session predicate rather than add a fourth inline comparison.",
+      "when": "2026-12-04T14:06:35.023770+00:00"
+    },
+    "duplicate_owner-2": {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "note": "s3's write paths now name reckon/crew/follower_registration.py, which owns registration.",
+      "reason": "",
+      "when": "2026-12-04T14:07:11.112844+00:00"
+    },
+    "reuse_search-1": {
+      "action": "declined",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "reason": "The worker settles the method; s3's done-when checks the endpoint, and the brief points at acquire and the takeover poll as the owners to extend.",
+      "when": "2026-12-04T14:06:25.721215+00:00"
+    },
+    "thin_wrapper-1": {
+      "action": "declined",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "reason": "The worker settles the method; the brief says to correct the existing takeover poll rather than wrap it.",
+      "when": "2026-12-04T14:06:32.149991+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/.config/reckon/crew/reviews/reckon/plan-a-session-is-told-of-its-work-in-every-project.v1.json",
+  "review_run_id": "r-20261204T135357046997-plan-review-of-a-session-is-told-of-its-work-in-every-project",
+  "reviewed_blob_sha": "eaef99a0cf5a16a3490b1793e0d666254eef59ae",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "a finding \u2014 \u00a71's cross-project merge is substantial and lands in two hook modes that already duplicate the per-project resolution (`_prompt` and `_stop`).",
+    "duplicate_owner": "a finding \u2014 \u00a72 would add a fourth inline session comparison beside `ticker.py:2082`, `:2100` and `:3522`, and \u00a73 names `crew_follow_commands.py` while the registration is owned by `follower_registration.py`.",
+    "interface_budget": "pass \u2014 no section adds a public definition, a CLI option, an MCP view or a refusal family (public_definitions 3375, cli_options 562, mcp_views 15, refusal_families 25); the deliverable is two test files and private helpers in existing modules.",
+    "reuse_search": "a finding \u2014 \u00a73's endpoint already exists as `_FollowerRegistration.acquire` plus the streaming takeover poll, and \u00a72's own-session test already exists three times in the ticker.",
+    "thin_wrapper": "a finding \u2014 \u00a73 adds a registration guarantee over the existing takeover poll without saying why that poll cannot be corrected."
+  },
+  "section_digests": {
+    "_document": "38fc47aea541d2fce286f0c2d09aa91752b8af0c4fd850fc553c48a23625247f",
+    "s1": "adf9347989ae7f81766b7aa1dd374b79d821465058f1204527849aed0a564852",
+    "s2": "6007ce7c173a7c3fb63c0b061bf4677480101909c2d09492cf835c526bd48eb1",
+    "s3": "da11c479815d2a2fc4eb703ec80cc63d8644494b593a9a6953654b7d05bd442e"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T14:06:07.854415+00:00",
+  "total": null
+}

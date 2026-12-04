@@ -1,0 +1,119 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T22:43:44Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:44",
+      "id": "done_when-1",
+      "reason": "the gate must pin the last-heard age, or it passes on exactly the 72-hour window the endpoint exists to protect against.",
+      "text": "the test says only that the dispatching session \"has ended\" and never places its last-heard instant inside the flight threshold, so a node can make it pass by reusing the lost-session path while an ended-but-not-yet-lost dispatcher still leaves the refusal in no view at all",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:43",
+      "id": "reasoning-1",
+      "reason": "either the refusal waits up to 72 h before it is listed, the very loss \u00a72 exists to end, or the decision is raised for a session the store does not consider lost and its own question (\"longer ago than lost_session.after_hours\") and its open-decision consumers (`suppress_lost_session_requests`, `skip_lost_session_landings`) are read falsely by `sessions_with_open_decision`; one sentence must name the trigger.",
+      "text": "the endpoint triggers on a dispatching session that \"has ended\" but files the refusal in \"the lead's decision for that ended session, the same decision that lists a lost session's implement work\", and a caller cannot satisfy both: `raise_lost_session_work` (`reckon/crew/lost_session_work.py:271`) is invoked from the lost-session pass and only for a session whose answer carries `lost` (`admission/selection.py:239`), while \"ended\" is reachability `False` (`obligations.py:2459`), which is immediate and independent of `lost_session.after_hours` (72 h default)",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:36",
+      "id": "reasoning-2",
+      "reason": "unless the endpoint names the chain (own harness or the session host it started) a literal implementation misclassifies the standard path, and the done-when's second arm does not say which process arms that follower.",
+      "text": "\u00a71 counts a follower as hearing a session only when \"armed by the session's own harness process\", but the recorded armer (`parent_pid` written from `follower_owner()`, `follower_registration.py:414`) is the session host for every normally hosted follower, because `session_host._spawn` supplies its own pid as the owner (`session_host.py:2041`), and a session's hand-armed follower records the shell that ran it \u2014 so a node comparing the registration's owner to the harness pid excludes the session's own followers, or must invent an unstated ownership chain",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "c7f31e11537486080a13fb38e7cd8823631a7506",
+  "plan_fingerprint": "7b844dbe262b1c33a789f3ad033ccfcb40733759646140fcdb98b9937d8db652",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 1,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "06533cc23a98be82972808d5a2df088fa296f1b0",
+      "commit_basis": "edit",
+      "finding": "reasoning-2",
+      "note": "\u00a71 no longer judges who armed the follower: a session whose own harness process is not alive is not heard, whatever follower or lease carries its name",
+      "reason": "",
+      "when": "2026-12-04T23:18:36.006187+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "06533cc23a98be82972808d5a2df088fa296f1b0",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a72 now raises the lead decision for the ended session at once, for the refusal, without waiting for the session to be judged lost",
+      "reason": "",
+      "when": "2026-12-04T23:18:40.973752+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "06533cc23a98be82972808d5a2df088fa296f1b0",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a72's test now places the ended dispatcher's last-heard instant inside the flight threshold, so the session is ended but not lost, and requires the decision then",
+      "reason": "",
+      "when": "2026-12-04T23:18:47.703504+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "06533cc23a98be82972808d5a2df088fa296f1b0",
+      "commit_basis": "edit",
+      "note": "\u00a72's test now places the ended dispatcher's last-heard instant inside the flight threshold, so the session is ended but not lost, and requires the decision then",
+      "reason": "",
+      "when": "2026-12-04T23:18:47.703504+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "06533cc23a98be82972808d5a2df088fa296f1b0",
+      "commit_basis": "edit",
+      "note": "\u00a72 now raises the lead decision for the ended session at once, for the refusal, without waiting for the session to be judged lost",
+      "reason": "",
+      "when": "2026-12-04T23:18:40.973752+00:00"
+    },
+    "reasoning-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "06533cc23a98be82972808d5a2df088fa296f1b0",
+      "commit_basis": "edit",
+      "note": "\u00a71 no longer judges who armed the follower: a session whose own harness process is not alive is not heard, whatever follower or lease carries its name",
+      "reason": "",
+      "when": "2026-12-04T23:18:36.006187+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-ended-sessions-work-reaches-someone-who-can-act/r-20261204T224148079666-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act.json",
+  "review_run_id": "r-20261204T224148079666-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "22e0dab70222189d298afe14e29e9d11ad358eeb",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/lost_sessions.py`, `forgotten_runs.py`, `runs.py`, `follower_registration.py`, `obligations.py`, `directory.py` and `lost_session_work.py` all exist; the two test paths are files the sections create.",
+    "done_when": "a finding \u2014 \u00a72's done-when never states the ended session's last-heard age, so the positive arm cannot tell an ended session from a lost one and passes while the endpoint's real case stays unserved.",
+    "evidence_paths": "pass \u2014 both sections name tests under `tests/`, a durable repository path, and no gate log is placed in a scratchpad.",
+    "naming": "pass \u2014 the new test names describe the behaviour (a proxy follower not keeping a session alive; an orphaned refusal skipping onlookers) and no plan label, ticket number or version tag reaches a symbol.",
+    "reasoning": "a finding \u2014 \u00a72 triggers on a session that has \"ended\" but routes the refusal into the lost-session decision, which the store raises only for a session read lost on the flight threshold (default 72 h); the plan does not settle which condition governs. A second finding: \u00a71's \"armed by the session's own harness process\" names an identity the registration does not record for a normally hosted follower.",
+    "single_goal": "pass \u2014 \u00a71 delivers one property of follower attendance and \u00a72 one routing rule; each has one verdict.",
+    "wiring": "pass \u2014 the plan declares no depends-on, informs or gates and its `plan-standalone` meta matches; both sections are queued together by the sole followup."
+  },
+  "section_digests": {
+    "_document": "565737473f3b730dc93ea06ece4fa6be002107ac54989b2583bfeadf4a92cdbd",
+    "s1": "683c697453208fec80b97b99eb8c1de7b26804dd269188338b33792fdd4b0007",
+    "s2": "9201badc94ff88d742e55f594007d7b99a2fe567f051e4ea3c34f0c216d96baa"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T23:04:53.216174+00:00",
+  "total": null
+}

@@ -1,0 +1,50 @@
+{
+  "added_failure_count": "waived",
+  "added_failure_ids": [],
+  "added_failure_waiver": "The reviewed run records no suite arms: it filed no baseline_suite/after_suite pair to difference, so it has no count to file. Its own gate file passes at head 3024fbed3c (logs/repair-head.log, 2 passed, EXIT=0), its negative control fails at base c8bc9ae (logs/repair-base.log, 1 failed, EXIT=1), and the lander's population measure at the merged head decides the landing.",
+  "call_sites": [
+    "reckon/crew/dispatch_batch.py:_QueueReads._read",
+    "reckon/crew/dispatch_batch.py:plan_queue_answers",
+    "reckon/crew/dispatch_batch.py:project_queue_answers",
+    "reckon/crew/dispatch_batch.py:queue_plan",
+    "reckon/crew/admission/queueing.py:PlanQueue.fill",
+    "reckon/crew/admission/release.py:635",
+    "reckon/crew/admission/selection.py:181",
+    "reckon/crew/plan_coordinator.py:coordinator_in_force"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T17:50:49Z",
+  "findings": [
+    {
+      "file": "manifest.md",
+      "line": 13,
+      "severity": "non-blocking",
+      "text": "The reviewed run's tests: line still carries PYTHONPATH=<tree>, an unsubstituted placeholder the manifest contract forbids because promotion fills its gate receipt from that line; the literal command survives in logs/repair-head.log and logs/new-test-head.log, which the record can fall back to."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261204T175014105359-review-of-a-queue-holds-the-whole-plan-s59-3024fbed3c32",
+  "reviewed_base_sha": "b4ff67d9d84ee75f5abebd259286b8c675a2d340",
+  "reviewed_head_sha": "3024fbed3c328cba5dfcc23787860aa480ddb07b",
+  "reviewed_run_id": "r-20261202T121424686044-a-queue-holds-the-whole-plan-s59",
+  "rubric": "text",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T20:33:06.268993+00:00",
+  "total": 110,
+  "verdicts": {
+    "diff": "Read commit by commit from b4ff67d9d8 to 3024fbed3c: the only code gained is 7ccd5b7226 (primary main's coordinator_in_force change) carried in by the merge, which keeps the terminal gate at lines 1292-1298 ahead of the ownership read at line 1305 and adds prior_coordinator row metadata at lines 1593-1598.",
+    "done_when": "The done_when names tests/test_answering_a_review_queues_only_what_may_be_built.py; logs/repair-head.log records 2 passed EXIT=0 at 3024fbed3c, logs/repair-base.log records the closed-plan case failing 2 == 0 at c8bc9ae, and logs/merge-arm.log records 11 passed across the gate, successor and one-read files at 3024fbed3c.",
+    "goal": "The node goal is that answering a review on a terminal plan queues nothing; at the gained head reckon/crew/dispatch_batch.py:1292-1298 still reads the plan status and returns QUEUE_ANSWER_TERMINAL for every section before any ownership read.",
+    "manifest": "Read; status complete, commits b4ff67d9d8 and 3024fbed3c, changed_paths reckon/crew/dispatch_batch.py and the new test, checkpoint describes the merge repair and the gate result, but the tests: line at line 13 still carries a <tree> placeholder.",
+    "write_paths": "The node's declared write paths are the evidence fragment and figures; the change it delivered to reckon/crew/dispatch_batch.py is the section's code deliverable, and the merge 3024fbed3c confines its resolution to that one file plus the primary's own successor test."
+  }
+}

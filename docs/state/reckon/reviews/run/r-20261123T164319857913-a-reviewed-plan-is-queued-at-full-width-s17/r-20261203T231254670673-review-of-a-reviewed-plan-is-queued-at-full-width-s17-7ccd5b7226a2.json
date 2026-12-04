@@ -1,0 +1,60 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:1297",
+    "reckon/crew/admission/queueing.py:142",
+    "reckon/crew/admission/release.py:635"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T23:13:42Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/queueing.py",
+      "line": 232,
+      "severity": "non-blocking",
+      "text": "The service fill chooses the filing session as the plan's stored coordinator or SERVICE_SESSION; now that queue_plan queues a plan whose coordinator has ended, that plan is filed under the dead session's identity rather than under SERVICE_SESSION, which the section 7 text requires for a plan with no live coordinator. The landed change is what makes the path effective, so it warrants an owner: the site should read the same live verdict through coordinator_in_force."
+    },
+    {
+      "file": "tests/test_one_read_says_what_may_be_queued.py",
+      "line": 294,
+      "severity": "non-blocking",
+      "text": "A file outside the section's declared write paths was edited. The added classification and process_alive keys are needed because the case asserts a live coordinator and the change makes a coordinator's liveness decide the answer, but the declared scope named only the new test."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit 7ccd5b7226 commit-by-commit against db910855; dispatch_batch.py and plan_coordinator.py are the whole behavioural change, the new test carries the five cases, and the fourth file is a fixture adjustment.",
+    "done_when": "The done_when names tests/test_a_successor_queues_an_ended_coordinators_plan.py and five cases; the new test file covers all five, and the manifest records the scoped gate (62 passed) and the head arm (101 passed) logs.",
+    "goal": "The node's goal, read from the plan's section 17 deliverable, is that an ended coordinator's plan reads as unowned and is queued by a session the sprint rule allows while a live coordinator keeps it; reckon/crew/plan_coordinator.py:260 and reckon/crew/dispatch_batch.py:1581 carry out exactly that.",
+    "manifest": "Read; it states status complete, names the head 7ccd5b72, and records the negative control, the base and head arms, and the scoped gate log with EXIT=0.",
+    "write_paths": "Read the manifest's declared paths; three of the four delivered paths are inside them, with tests/test_one_read_says_what_may_be_queued.py outside."
+  },
+  "justifications": {
+    "durability": "tests/test_a_successor_queues_an_ended_coordinators_plan.py:221 asserts queued == len(SECTIONS), which the base-revision negative control reddens at exactly that line when the skip returns.",
+    "evidence": "The negative-control log at revision db910855 exits 1 with every row 'skipped | plan coordinated by session coordinator-b', and the head arm log at 7ccd5b72 records 101 passed against a base arm of 97 passed / 4 failed naming only the new test's four cases.",
+    "fit": "reckon/crew/plan_coordinator.py:260 follows the module's existing row accessor style and names no plan or stage identifier.",
+    "goal_fidelity": "reckon/crew/dispatch_batch.py:1581 consults coordinator_in_force so an ended coordinator's plan reads as unowned; reckon/crew/dispatch_batch.py:1293 applies the same verdict to the read that the sprint rule then decides.",
+    "reuse": "reckon/crew/plan_coordinator.py:271 wraps the ownership row's existing 'live' verdict, which resolve_plan_coordinators already computes at line 363; no second liveness mechanism is added.",
+    "scope_discipline": "The source edits are confined to the two declared modules, but tests/test_one_read_says_what_may_be_queued.py:294 adds two fixture keys under a file the section did not declare."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a plan whose coordinating session has ended reads as unowned and is queued by a session the sprint rule allows, and reckon/crew/dispatch_batch.py:1581 now consults coordinator_in_force for exactly that.\nVERDICT done_when: the done_when names tests/test_a_successor_queues_an_ended_coordinators_plan.py with five cases; the file covers all five and the manifest records the scoped gate (62 passed) and head arm (101 passed) logs carrying revision, command and EXIT lines.\nVERDICT write_paths: three of the four delivered paths are inside the declared write paths; tests/test_one_read_says_what_may_be_queued.py is outside them.\nVERDICT manifest: read; it states complete, names head 7ccd5b7226a2eea841d97867a961414dc79e4df7, and records the negative control, base and head arms and scoped gate with EXIT=0.\nVERDICT diff: read commit 7ccd5b7226 against base db910855; two production modules carry the behavioural change, the new test carries the five cases, and the fourth file is a required fixture adjustment.\nCALL_SITES: reckon/crew_dispatch_commands.py:1297, reckon/crew/admission/queueing.py:142, reckon/crew/admission/release.py:635\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_batch.py:1581 consults coordinator_in_force so an ended coordinator's plan reads as unowned, and reckon/crew/plan_coordinator.py:271 returns the session only when the row reads live.\nSCORE evidence: 19\nJUSTIFICATION evidence: the negative-control log at db910855 exits 1 with every row skipped as coordinated by the ended session, and the head arm at 7ccd5b72 records 101 passed against a base arm of 97 passed and 4 failed.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: the source edits stay in the two declared modules, but tests/test_one_read_says_what_may_be_queued.py:294 adds fixture keys to a file the section did not declare.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_successor_queues_an_ended_coordinators_plan.py:221 fails at the base revision exactly because the skip returns, as the negative control shows.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/plan_coordinator.py:260 follows the module's accessor style and carries no plan, stage or ticket identifier.\nSCORE reuse: 19\nJUSTIFICATION reuse: reckon/crew/plan_coordinator.py:271 reuses the ownership row's existing live verdict computed at reckon/crew/plan_coordinator.py:363 rather than re-deriving liveness.\nFINDING reckon/crew/admission/queueing.py:232 non-blocking: the service fill files under the stored coordinator even when it has ended, so a plan the change makes queueable is filed under a dead session instead of SERVICE_SESSION as section 7 requires.\nFINDING tests/test_one_read_says_what_may_be_queued.py:294 non-blocking: a file outside the declared write paths was edited, though the two added fixture keys are needed for the case that asserts a live coordinator.",
+  "review_run_id": "r-20261203T231254670673-review-of-a-reviewed-plan-is-queued-at-full-width-s17-7ccd5b7226a2",
+  "reviewed_base_sha": "db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99",
+  "reviewed_head_sha": "7ccd5b7226a2eea841d97867a961414dc79e4df7",
+  "reviewed_run_id": "r-20261123T164319857913-a-reviewed-plan-is-queued-at-full-width-s17",
+  "rubric": "review",
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T23:27:46.159511+00:00",
+  "total": 110
+}
