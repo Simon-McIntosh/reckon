@@ -14,6 +14,14 @@
     now carries the program this host resolved, the same value the submitted-task recipe
     substitutes, so a direct launch and a submitted one cannot disagree. The nine-step
     killed-and-resumed sequence was blocked at step one by this and nothing else.</li>
+    <li><strong>The tests that name the fence's head now name the program it starts.</strong>
+    The resolution changed one detail the assertions had frozen: the head is a path,
+    not the bare name. Nine test files compared it against <code>bwrap</code>, so they
+    described how the head used to be spelled rather than which program runs. Each now
+    compares against the same resolution the production path uses, falling back to the
+    bare name only where the host resolves no program. Five of those files were named by
+    the landing measure; four more carry the identical assertion and were repaired with
+    them, which widens this node's write paths to nine test files and no source.</li>
     <li><strong>The promotion now has the review it asks for. A waiver was the wrong
 instrument.</strong> The test handed promotion a <code>review_waiver</code>, which
     <code>_require_review_waiver</code> refuses when no review is owed — and on a serial run
@@ -50,7 +58,7 @@ instrument.</strong> The test handed promotion a <code>review_waiver</code>, whi
         <td><code>9bceef8007</code></td>
         <td><strong>1 passed</strong>, exit 0</td></tr>
       <tr><td>suite pair, head</td>
-        <td><code>9bceef8007</code></td>
+        <td><code>e294b2724d</code></td>
         <td><strong>114 passed</strong>, exit 0</td></tr>
       <tr><td>suite pair, base</td>
         <td><code>226ca41523</code></td>
@@ -61,6 +69,10 @@ instrument.</strong> The test handed promotion a <code>review_waiver</code>, whi
       <tr><td>base, same thirteen files</td>
         <td><code>226ca41523</code></td>
         <td>80 passed, <strong>3 failed</strong>, 2 skipped, exit 1</td></tr>
+      <tr><td>fence-head population (the nine asserting files plus the section's own measure)</td>
+        <td><code>e294b2724d</code></td>
+        <td>117 passed, <strong>1 failed</strong>, 5 skipped, exit 1 — the failure
+        reproduces unchanged on the base revision</td></tr>
       <tr><td>negative control (bare fence-program name restored)</td>
         <td>mutated head</td>
         <td><strong>1 failed</strong> — the supervisor exits within 2&nbsp;s with
@@ -74,6 +86,14 @@ instrument.</strong> The test handed promotion a <code>review_waiver</code>, whi
   repairs. Everything the first head proved still holds; what changed is that the sequence
   now crosses the review gate instead of relying on the run reading
   <code>promotable</code>.</p>
+
+  <p><strong>Why the head moved again.</strong> The landing measure refused the previous
+  head on nine assertions that compared the fence's head against the bare name. The
+  resolution is correct and belongs: a direct launch executes the composed argv under a
+  PATH that drops the fence program's own directory, so a bare name would not start. What
+  was wrong was nine tests describing the old spelling. They now compare against the
+  resolution, and the section's own measure and the suite pair pass unchanged at the
+  head above.</p>
 
   <p><strong>The delta.</strong> Three tests the base could not pass now pass, and one of
   the base's three failures — the killed-and-resumed sequence — is the section's own
