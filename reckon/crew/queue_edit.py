@@ -1025,6 +1025,14 @@ def _change_hold(
             current["phase"] = prior
             current.pop("queue_hold", None)
             current["queue_released_at"] = ended.isoformat()
+            # Keep the closed hold where the start is still in hand. A later
+            # launch reads it to record how long the request it started was
+            # held; without this only the release survives, and the span the
+            # hold covered is unrecoverable once the block is removed.
+            if hold_record.get("started_at"):
+                history = list(current.get("queue_hold_history") or ())
+                history.append({**hold_record, "ended_at": ended.isoformat()})
+                current["queue_hold_history"] = history
         else:
             if phase == "held":
                 if not awaiting and not decision:

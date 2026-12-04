@@ -1079,6 +1079,18 @@ def _launch_dispatch(
                         and pointer.get("phase") != "queued"
                     ):
                         published[key] = pointer[key]
+                # Snapshot the steering the request launched with before this
+                # write retires the queued fields it lives among. The priority
+                # bump, the hold and the edited text's digest are otherwise
+                # observable only on the waiting pointer, which promotion
+                # deletes; recording them here is what lets the committed row
+                # carry them to a later measure.
+                from reckon.run_record import STEERING_KEY, steering_from_request
+
+                published[STEERING_KEY] = steering_from_request(
+                    request_pointer or pointer,
+                    node_definition=node_definition,
+                )
                 published["launch_recorded_at"] = _utc_now()
                 for request in (request_pointer or {}, pointer):
                     _archive_queued_life(
