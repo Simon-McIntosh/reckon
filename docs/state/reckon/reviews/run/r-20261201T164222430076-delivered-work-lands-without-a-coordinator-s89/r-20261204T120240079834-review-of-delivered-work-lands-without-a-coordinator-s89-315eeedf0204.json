@@ -1,0 +1,135 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "failure_condition": "Deleting the recorded-cause append makes line 56 fail; replacing the refusal with a successful return makes the raises check fail. The reason is supplied to the reader but is not a tautology: the exception message must propagate it through an independent output path.",
+      "file": "tests/test_a_refused_measurement_result_names_its_own_cause.py",
+      "lines": "52-56",
+      "origin": "inherited from primary main, not added by the incremental targeted diff"
+    },
+    {
+      "failure_condition": "Appending an empty-cause suffix or changing the mismatch text makes the literal suffix assertion fail.",
+      "file": "tests/test_a_refused_measurement_result_names_its_own_cause.py",
+      "lines": "67-69",
+      "origin": "inherited from primary main"
+    }
+  ],
+  "call_site_count": 1,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1716 _scheduled_measurement"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T12:03:20Z",
+  "finding_dispositions": [
+    {
+      "finding_index": 0,
+      "kind": "exempted",
+      "reason": "Non-blocking documentation-only revision-label mismatch; the logged e926 source and c589 documentation head have identical implementation, and this review records the exact log revision."
+    }
+  ],
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s89.html",
+      "line": "89",
+      "severity": "non-blocking",
+      "text": "non-blocking: the new table labels arms-round2/gate-after.log as revision c58922cee425, but that log's revision header is e926532966a637821eece2f19696cd0421928c46; the code is unchanged between those documentation heads, so this is inaccurate evidence provenance rather than a behavioral gap."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 1 production call site(s)",
+    "diff": "inspected first-parent commits 8e59554f8c64, 096bbe931e4f, 3e2cbfa7534a and 315eeedf0204 over c58922cee425..315eeedf0204 for the two requested paths; the merge imports six diagnostic lines and the later commits update evidence, with no new relative-source logic or test assertions in this incremental scope.",
+    "done_when": "node.json requires the four-case relative-source gate and no importer-population regression; arms-merge/gate-after-final.log records 4 passed and joint-gate-after-final.log records 15 passed at 3e2cbfa7534a, with only documentation changing afterward, while the refusal-versus-fallback discrepancy was already adjudicated in the prior review.",
+    "goal": "source dispatch-detail.json names a landing arm resolving its revision's relative path sources; the incremental merge preserves the previously reviewed resolution and fallback behavior in reckon/crew/landing_measure.py and retains main's refused-result diagnostic at lines 545-550.",
+    "manifest": "source manifest.md reports complete and names gate, population and negative-control logs that were read; its baseline_suite and after_suite fields are absent, so the failure delta is reconstructed from its explicitly cited arms-merge/population-base.log and population-after.log rather than inferred from status.",
+    "write_paths": "the source manifest declares only the evidence fragment and a figure directory; the two targeted incremental paths include reckon/crew/landing_measure.py outside that declaration, inherited through the required primary-main merge."
+  },
+  "justifications": {
+    "durability": "the merged tests/test_a_refused_measurement_result_names_its_own_cause.py:52-56 would fail on removal of the appended cause because the refusal message would retain only the identity mismatch, and lines 67-69 would fail if no-reason mismatches were changed; the incremental targeted diff adds no assertions of its own.",
+    "evidence": "the cited population logs record identical sets of 13 failing IDs with 755 versus 773 passes, but the evidence fragment at line 89 misidentifies one log's revision and lines 106-107 retain the previously recorded negative-control overstatement.",
+    "fit": "reckon/crew/landing_measure.py:545-550 uses the existing record Mapping, MeasurementJobError and refusal-message construction without introducing definitions or forbidden stage names.",
+    "goal_fidelity": "reckon/crew/landing_measure.py preserves the prior source-resolution implementation exactly against c58922cee425 and lines 545-550 retain main's actionable refusal cause through the merge.",
+    "reuse": "the incremental change at reckon/crew/landing_measure.py:545-550 extends the existing read_measurement_job receipt reader directly, adds no definitions, and the merge leaves a single outside_path_sources owner rather than the duplicate identified before reconciliation.",
+    "scope_discipline": "the evidence-fragment edits stay within the declared documentation path and the only incremental source edit at reckon/crew/landing_measure.py:545-550 is an inherited diagnostic from the explicitly requested reconciliation with main."
+  },
+  "prior_findings_note": "Prior c58922cee425 review retained independently; no known findings are re-reported as new. Its duplicated outside_path_sources concern is resolved by the merge (one definition). Release positive-control and failed-sync cleanup concerns are unchanged and outside this incremental diff. Negative-control wording concern persists in updated evidence: three Distribution-not-found cases and one TypeError. Plan refusal/fallback mismatch was previously directed and adjudicated.",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: source dispatch-detail.json names a landing arm resolving its revision's relative path sources; the incremental merge preserves the previously reviewed resolution and fallback behavior in reckon/crew/landing_measure.py and retains main's refused-result diagnostic at lines 545-550.\nVERDICT done_when: node.json requires the four-case relative-source gate and no importer-population regression; arms-merge/gate-after-final.log records 4 passed and joint-gate-after-final.log records 15 passed at 3e2cbfa7534a, with only documentation changing afterward, while the refusal-versus-fallback discrepancy was already adjudicated in the prior review.\nVERDICT write_paths: the source manifest declares only the evidence fragment and a figure directory; the two targeted incremental paths include reckon/crew/landing_measure.py outside that declaration, inherited through the required primary-main merge.\nVERDICT manifest: source manifest.md reports complete and names gate, population and negative-control logs that were read; its baseline_suite and after_suite fields are absent, so the failure delta is reconstructed from its explicitly cited arms-merge/population-base.log and population-after.log rather than inferred from status.\nVERDICT diff: inspected first-parent commits 8e59554f8c64, 096bbe931e4f, 3e2cbfa7534a and 315eeedf0204 over c58922cee425..315eeedf0204 for the two requested paths; the merge imports six diagnostic lines and the later commits update evidence, with no new relative-source logic or test assertions in this incremental scope.\nCALL_SITES: reckon/crew/queue_landing.py:1716 _scheduled_measurement\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py preserves the prior source-resolution implementation exactly against c58922cee425 and lines 545-550 retain main's actionable refusal cause through the merge.\nSCORE evidence: 16\nJUSTIFICATION evidence: the cited population logs record identical sets of 13 failing IDs with 755 versus 773 passes, but the evidence fragment at line 89 misidentifies one log's revision and lines 106-107 retain the previously recorded negative-control overstatement.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the evidence-fragment edits stay within the declared documentation path and the only incremental source edit at reckon/crew/landing_measure.py:545-550 is an inherited diagnostic from the explicitly requested reconciliation with main.\nSCORE durability: 19\nJUSTIFICATION durability: the merged tests/test_a_refused_measurement_result_names_its_own_cause.py:52-56 would fail on removal of the appended cause because the refusal message would retain only the identity mismatch, and lines 67-69 would fail if no-reason mismatches were changed; the incremental targeted diff adds no assertions of its own.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/landing_measure.py:545-550 uses the existing record Mapping, MeasurementJobError and refusal-message construction without introducing definitions or forbidden stage names.\nSCORE reuse: 20\nJUSTIFICATION reuse: the incremental change at reckon/crew/landing_measure.py:545-550 extends the existing read_measurement_job receipt reader directly, adds no definitions, and the merge leaves a single outside_path_sources owner rather than the duplicate identified before reconciliation.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s89.html:89 non-blocking: the new table labels arms-round2/gate-after.log as revision c58922cee425, but that log's revision header is e926532966a637821eece2f19696cd0421928c46; the code is unchanged between those documentation heads, so this is inaccurate evidence provenance rather than a behavioral gap.\n",
+  "review_run_id": "r-20261204T120240079834-review-of-delivered-work-lands-without-a-coordinator-s89-315eeedf0204",
+  "review_scope": {
+    "delivery_diff_base_sha": "83ed644fd94682d8c7fee7c2e04de3d655b36f46",
+    "note": "Incremental review since prior reviewed head c58922cee425; unrelated changes inherited from main excluded.",
+    "paths": [
+      "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s89.html",
+      "reckon/crew/landing_measure.py"
+    ]
+  },
+  "reviewed_base_sha": "c58922cee425152a5d248654dbcda96c6c162be4",
+  "reviewed_head_sha": "315eeedf02041b1c2cc0190f3eef7dd37d63eba8",
+  "reviewed_run_id": "r-20261201T164222430076-delivered-work-lands-without-a-coordinator-s89",
+  "scores": {
+    "durability": 19,
+    "evidence": 16,
+    "fit": 20,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_base_that_cannot_collect_the_new_test_is_readable.py tests/test_a_commit_written_as_an_object_names_its_revision.py tests/test_a_completion_waiver_reaches_the_landing.py tests/test_a_conflicting_landing_is_repaired.py tests/test_a_control_mutation_runs_for_a_new_test_file.py tests/test_a_coordinator_holds_a_delivered_run.py tests/test_a_coordinator_landing_is_measured.py tests/test_a_declared_gate_duration_bounds_its_arms.py tests/test_a_delivered_run_reaches_a_landing_verdict.py tests/test_a_discarded_run_stays_discarded.py tests/test_a_dissolved_group_member_is_judged_again.py tests/test_a_dry_run_reports_what_the_real_call_refuses.py tests/test_a_full_disk_does_not_hold_a_delivery.py tests/test_a_full_disk_is_not_a_test_failure.py tests/test_a_gate_creates_its_log.py tests/test_a_gate_names_its_arms.py tests/test_a_gate_profile_reaches_every_submission.py tests/test_a_gate_that_cannot_start_names_its_program.py tests/test_a_job_cleanup_prints_a_count.py tests/test_a_landed_group_releases_every_member.py tests/test_a_landed_head_is_not_landed_again.py tests/test_a_landing_arm_leaves_no_tree.py tests/test_a_landing_arm_measures_only_files_its_tree_holds.py tests/test_a_landing_arm_resolves_relative_path_sources.py tests/test_a_landing_arm_that_never_starts_says_why.py tests/test_a_landing_group_ends_when_its_members_land.py tests/test_a_landing_group_follows_its_members.py tests/test_a_landing_group_forms_at_standing_heads.py tests/test_a_landing_holds_no_fleet_checkout_while_its_job_runs.py tests/test_a_landing_job_settles_its_nodes_scratch.py tests/test_a_landing_leaves_none_of_its_base_trees_behind.py tests/test_a_landing_measure_is_bounded_by_what_it_measures.py tests/test_a_landing_measure_judges_its_arms_correctly.py tests/test_a_landing_measure_reports_its_timeout.py tests/test_a_landing_measure_runs_on_its_partition.py tests/test_a_landing_measures_a_mismatched_arm.py tests/test_a_landing_measures_only_the_runs_own_change.py tests/test_a_landing_measures_the_tests_a_delivery_changed.py tests/test_a_landing_measures_the_tests_its_done_when_names.py tests/test_a_landing_reads_the_promoted_row_from_the_store.py tests/test_a_landing_refusal_names_its_remedy.py tests/test_a_landing_survives_a_moving_main.py tests/test_a_large_population_arm_submits.py tests/test_a_lost_measurement_attempt_stops_measuring.py tests/test_a_lost_sessions_work_is_raised.py tests/test_a_measured_arm_reads_its_receipt_past_scheduler_lines.py tests/test_a_measurement_run_never_lands.py tests/test_a_merge_repair_gate_judges_added_failures.py tests/test_an_acceptance_check_holds_no_lease.py tests/test_an_admission_pass_reads_each_project_once.py tests/test_an_arm_runs_with_its_revisions_dependencies.py tests/test_an_ended_measurement_job_frees_its_slot.py tests/test_an_excused_gate_reads_alike_on_every_path.py tests/test_an_importer_population_parses_each_file_once.py tests/test_an_installed_interpreter_refuses_a_write.py tests/test_an_interrupted_landing_finishes_at_its_cited_head.py tests/test_a_non_blocking_finding_is_deferred_at_landing.py tests/test_a_partial_landing_leaves_its_section_open.py tests/test_a_partitioned_arm_judges_files_against_its_revision.py tests/test_a_partitioned_arm_unpacks_what_it_needs.py tests/test_a_partitioned_landing_builds_no_base_tree.py tests/test_a_partitioned_landing_checks_out_only_its_tests.py tests/test_a_per_node_fragment_is_optional.py tests/test_a_promoted_runs_marked_pointer_is_retired.py tests/test_a_refusal_is_judged_again_when_it_changes.py tests/test_a_refused_landing_writes_no_landed_record.py tests/test_a_refused_measurement_result_names_its_own_cause.py tests/test_a_repaired_head_is_reviewed_and_landed.py tests/test_a_reproducible_landing_refusal_is_not_retried.py tests/test_a_resume_hold_ends_when_it_is_judged.py tests/test_armed_suite_collectible_tests.py tests/test_a_run_a_review_does_not_block_lands.py tests/test_a_run_changing_no_measured_input_lands.py tests/test_a_section_waits_for_its_last_node.py tests/test_a_suite_arm_is_refused_at_delivery.py tests/test_a_suite_rerun_that_collects_nothing_lands.py tests/test_a_timed_out_population_widens_its_own_retry.py tests/test_a_trailing_after_suite_arm_is_refused_by_name.py tests/test_a_transient_promotion_refusal_is_retried.py tests/test_a_worktree_release_is_whole.py tests/test_cleanly_reviewed_run_lands_itself.py tests/test_concurrent_edits_land_unattended.py tests/test_crew_merge_reads_labelled_suites.py tests/test_every_failure_comparison_shares_one_rule.py tests/test_every_shared_home_lock_holds_across_nodes.py tests/test_hot_path_reads_only_live_runs.py tests/test_landing_runs_beside_admission.py tests/test_no_caller_waits_on_a_promotion.py tests/test_one_duration_parser.py tests/test_only_unmergeable_paths_are_claimed.py tests/test_queue_landing.py tests/test_run_and_landing_locks_hold_across_nodes.py tests/test_the_drain_keeps_up_with_a_burst.py tests/test_the_lander_leaves_a_red_run_to_its_coordinator.py tests/test_the_lander_measures_the_population.py tests/test_the_lander_never_waits_on_a_measurement.py tests/test_the_lander_reads_a_figure_review_through_its_owner.py tests/test_the_lander_skips_a_run_landed_elsewhere.py tests/test_the_lander_waits_for_every_owed_review.py tests/test_the_landing_measure_runs_the_armed_command.py tests/test_the_landing_pass_measures_and_lands.py tests/test_unowned_scratch_is_reclaimed.py ",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 13,
+      "failure_ids": [
+        "tests/test_a_run_a_review_does_not_block_lands.py::test_a_persisting_population_failure_is_not_landed_and_names_the_test",
+        "tests/test_a_run_a_review_does_not_block_lands.py::test_an_added_failure_that_passes_alone_at_both_revisions_lands",
+        "tests/test_an_acceptance_check_holds_no_lease.py::test_missing_commits_reaching_primary_rejudges_the_same_head",
+        "tests/test_an_admission_pass_reads_each_project_once.py::test_one_pass_reads_named_plans_without_project_discovery",
+        "tests/test_an_installed_interpreter_refuses_a_write.py::test_each_health_sample_repairs_a_later_install",
+        "tests/test_an_installed_interpreter_refuses_a_write.py::test_unreadable_registry_is_unknown_in_the_health_series",
+        "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[obligations]",
+        "tests/test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation",
+        "tests/test_the_lander_measures_the_population.py::test_a_primary_moving_again_during_the_refresh_refuses_the_promotion",
+        "tests/test_the_lander_measures_the_population.py::test_primary_advance_after_promotion_measurement_refuses_publication",
+        "tests/test_the_landing_pass_measures_and_lands.py::test_a_clean_population_lands_with_its_armed_suite_pair_recorded",
+        "tests/test_the_landing_pass_measures_and_lands.py::test_a_flaky_added_id_that_fails_as_often_at_base_as_at_head_lands",
+        "tests/test_the_landing_pass_measures_and_lands.py::test_a_preexisting_failure_in_the_same_file_does_not_mask_a_regression"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T164222430076-delivered-work-lands-without-a-coordinator-s89/arms-merge/population-after.log",
+      "revision": "8e59554f8c64ddc54d954c4f608658ba6b9c0402",
+      "summary": "13 failed, 773 passed in 956.41s (0:15:56)"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_base_that_cannot_collect_the_new_test_is_readable.py tests/test_a_completion_waiver_reaches_the_landing.py tests/test_a_conflicting_landing_is_repaired.py tests/test_a_control_mutation_runs_for_a_new_test_file.py tests/test_a_coordinator_holds_a_delivered_run.py tests/test_a_coordinator_landing_is_measured.py tests/test_a_declared_gate_duration_bounds_its_arms.py tests/test_a_delivered_run_reaches_a_landing_verdict.py tests/test_a_discarded_run_stays_discarded.py tests/test_a_dissolved_group_member_is_judged_again.py tests/test_a_dry_run_reports_what_the_real_call_refuses.py tests/test_a_full_disk_does_not_hold_a_delivery.py tests/test_a_full_disk_is_not_a_test_failure.py tests/test_a_gate_creates_its_log.py tests/test_a_gate_names_its_arms.py tests/test_a_gate_profile_reaches_every_submission.py tests/test_a_gate_that_cannot_start_names_its_program.py tests/test_a_job_cleanup_prints_a_count.py tests/test_a_landed_group_releases_every_member.py tests/test_a_landed_head_is_not_landed_again.py tests/test_a_landing_arm_leaves_no_tree.py tests/test_a_landing_arm_measures_only_files_its_tree_holds.py tests/test_a_landing_arm_that_never_starts_says_why.py tests/test_a_landing_group_ends_when_its_members_land.py tests/test_a_landing_group_follows_its_members.py tests/test_a_landing_holds_no_fleet_checkout_while_its_job_runs.py tests/test_a_landing_job_settles_its_nodes_scratch.py tests/test_a_landing_leaves_none_of_its_base_trees_behind.py tests/test_a_landing_measure_is_bounded_by_what_it_measures.py tests/test_a_landing_measure_judges_its_arms_correctly.py tests/test_a_landing_measure_reports_its_timeout.py tests/test_a_landing_measure_runs_on_its_partition.py tests/test_a_landing_measures_a_mismatched_arm.py tests/test_a_landing_measures_only_the_runs_own_change.py tests/test_a_landing_measures_the_tests_a_delivery_changed.py tests/test_a_landing_measures_the_tests_its_done_when_names.py tests/test_a_landing_refusal_names_its_remedy.py tests/test_a_landing_survives_a_moving_main.py tests/test_a_large_population_arm_submits.py tests/test_a_lost_measurement_attempt_stops_measuring.py tests/test_a_lost_sessions_work_is_raised.py tests/test_a_measured_arm_reads_its_receipt_past_scheduler_lines.py tests/test_a_measurement_run_never_lands.py tests/test_a_merge_repair_gate_judges_added_failures.py tests/test_an_acceptance_check_holds_no_lease.py tests/test_an_admission_pass_reads_each_project_once.py tests/test_an_arm_runs_with_its_revisions_dependencies.py tests/test_an_ended_measurement_job_frees_its_slot.py tests/test_an_excused_gate_reads_alike_on_every_path.py tests/test_an_importer_population_parses_each_file_once.py tests/test_an_installed_interpreter_refuses_a_write.py tests/test_an_interrupted_landing_finishes_at_its_cited_head.py tests/test_a_non_blocking_finding_is_deferred_at_landing.py tests/test_a_partial_landing_leaves_its_section_open.py tests/test_a_partitioned_arm_judges_files_against_its_revision.py tests/test_a_partitioned_arm_unpacks_what_it_needs.py tests/test_a_partitioned_landing_builds_no_base_tree.py tests/test_a_partitioned_landing_checks_out_only_its_tests.py tests/test_a_per_node_fragment_is_optional.py tests/test_a_promoted_runs_marked_pointer_is_retired.py tests/test_a_refusal_is_judged_again_when_it_changes.py tests/test_a_refused_landing_writes_no_landed_record.py tests/test_a_repaired_head_is_reviewed_and_landed.py tests/test_a_reproducible_landing_refusal_is_not_retried.py tests/test_a_resume_hold_ends_when_it_is_judged.py tests/test_armed_suite_collectible_tests.py tests/test_a_run_a_review_does_not_block_lands.py tests/test_a_run_changing_no_measured_input_lands.py tests/test_a_section_waits_for_its_last_node.py tests/test_a_suite_arm_is_refused_at_delivery.py tests/test_a_suite_rerun_that_collects_nothing_lands.py tests/test_a_timed_out_population_widens_its_own_retry.py tests/test_a_trailing_after_suite_arm_is_refused_by_name.py tests/test_a_transient_promotion_refusal_is_retried.py tests/test_a_worktree_release_is_whole.py tests/test_cleanly_reviewed_run_lands_itself.py tests/test_concurrent_edits_land_unattended.py tests/test_crew_merge_reads_labelled_suites.py tests/test_every_failure_comparison_shares_one_rule.py tests/test_every_shared_home_lock_holds_across_nodes.py tests/test_hot_path_reads_only_live_runs.py tests/test_landing_runs_beside_admission.py tests/test_no_caller_waits_on_a_promotion.py tests/test_one_duration_parser.py tests/test_only_unmergeable_paths_are_claimed.py tests/test_queue_landing.py tests/test_run_and_landing_locks_hold_across_nodes.py tests/test_the_drain_keeps_up_with_a_burst.py tests/test_the_lander_leaves_a_red_run_to_its_coordinator.py tests/test_the_lander_measures_the_population.py tests/test_the_lander_never_waits_on_a_measurement.py tests/test_the_lander_reads_a_figure_review_through_its_owner.py tests/test_the_lander_skips_a_run_landed_elsewhere.py tests/test_the_lander_waits_for_every_owed_review.py tests/test_the_landing_measure_runs_the_armed_command.py tests/test_the_landing_pass_measures_and_lands.py tests/test_unowned_scratch_is_reclaimed.py ",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 13,
+      "failure_ids": [
+        "tests/test_a_run_a_review_does_not_block_lands.py::test_a_persisting_population_failure_is_not_landed_and_names_the_test",
+        "tests/test_a_run_a_review_does_not_block_lands.py::test_an_added_failure_that_passes_alone_at_both_revisions_lands",
+        "tests/test_an_acceptance_check_holds_no_lease.py::test_missing_commits_reaching_primary_rejudges_the_same_head",
+        "tests/test_an_admission_pass_reads_each_project_once.py::test_one_pass_reads_named_plans_without_project_discovery",
+        "tests/test_an_installed_interpreter_refuses_a_write.py::test_each_health_sample_repairs_a_later_install",
+        "tests/test_an_installed_interpreter_refuses_a_write.py::test_unreadable_registry_is_unknown_in_the_health_series",
+        "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[obligations]",
+        "tests/test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation",
+        "tests/test_the_lander_measures_the_population.py::test_a_primary_moving_again_during_the_refresh_refuses_the_promotion",
+        "tests/test_the_lander_measures_the_population.py::test_primary_advance_after_promotion_measurement_refuses_publication",
+        "tests/test_the_landing_pass_measures_and_lands.py::test_a_clean_population_lands_with_its_armed_suite_pair_recorded",
+        "tests/test_the_landing_pass_measures_and_lands.py::test_a_flaky_added_id_that_fails_as_often_at_base_as_at_head_lands",
+        "tests/test_the_landing_pass_measures_and_lands.py::test_a_preexisting_failure_in_the_same_file_does_not_mask_a_regression"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T164222430076-delivered-work-lands-without-a-coordinator-s89/arms-merge/population-base.log",
+      "revision": "4e2df4280c0160fb802e901e3e04b5be85bcb324",
+      "summary": "13 failed, 755 passed in 921.11s (0:15:21)"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T12:09:39.643594+00:00",
+  "total": 112
+}

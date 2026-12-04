@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="380">
+<meta name="plan-version" content="381">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -1584,6 +1584,9 @@
 <div class="r-comment" data-section="s89" data-id="c-run-r-20261204T060003808744-review-of-delivered-work-lands-without-a-coordinator-s89-c58922cee425" data-who="reckon-build" data-when="2026-12-04T06:09:03.142Z">
     <div class="r-comment-body"><p>Independent review of run r-20261201T164222430076-delivered-work-lands-without-a-coordinator-s89 for the commits after its first review (base 07a759e3a9e3, head c58922cee4) read the four-file delivery and its logs: scores goal_fidelity 17, evidence 16, scope_discipline 13, durability 17, fit 19, reuse 11; added_failure_count 0 with no ids from the matched population arms (13 failed/755 passed at base versus 13 failed/762 passed at the delivered revision, identical ids); five non-blocking findings (the release case has no positive control, links leak if a sync raises, outside_path_sources duplicates main's own, the negative-control summary says all four cases fail with "Distribution not found" where one fails with a TypeError, and the plan's done_when refusal clause is superseded by the directed primary-environment fallback).</p></div>
 </div>
+<div class="r-comment" data-section="s89" data-id="c-run-r-20261204T120240079834-review-of-delivered-work-lands-without-a-coordinator-s89-315eeedf0204" data-who="reckon-build" data-when="2026-12-04T12:07:36Z">
+    <div class="r-comment-body"><p>Independent incremental review c58922cee425152a5d248654dbcda96c6c162be4..315eeedf02041b1c2cc0190f3eef7dd37d63eba8 stored parsed; scores 19/16/18/19/20/20; added_failure_count 0; one non-blocking provenance finding, exempted because implementation is identical at the mislabeled documentation head.</p></div>
+</div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-11-17T04:42:00Z">
     <div class="r-comment-body"><p>§9 landed by direct merge (head <code>ba288c05cd</code>), on the lead's instruction. The delivered count holds only runs for which no promotion has been asked, runs waiting in the promotion queue are counted apart and not listed as owed, and each owed row carries the command that promotes that run. Reviewed with one blocking finding on a lost remedy, repaired, and re-reviewed 120 of 120. Merged candidate gate: 16 passed in 5.84s.</p></div>
 </div>
@@ -1630,7 +1633,7 @@
     <div class="r-comment-body"><p>The review of r-20261204T061741596043 at reviewed base 707279e735 / reviewed head 3d7765f14b is parsed with scores goal_fidelity 19, evidence 19, scope_discipline 17, durability 19, fit 19, reuse 20, added_failure_count 0 from the reviewed run's suite-base.log (5 failed) and suite-head.log (0 failed), and two non-blocking findings: the guard passes an empty primary for a run with no suite_command, and a root-level .md/.rst file is placed outside the suite pair by suffix alone.</p></div>
 </div>
 <div class="r-comment" data-section="s94" data-id="c-run-r-20261204T061741596043-delivered-work-lands-without-a-coordinator-s94" data-who="reckon-build" data-when="2026-12-04T07:35:27Z">
-    <div class="r-comment-body"><p>The landing guard no longer carries its own resolve-diff-classify wrapper. The measurement&#x27;s classifier takes the primary revision, starts the diff at the head&#x27;s common ancestor with it, and both the landing guard and promotion call it with the primary they resolved, so a delivery that merged the primary branch reads as documentation at both or at neither.</p></div>
+    <div class="r-comment-body"><p>The landing guard no longer carries its own resolve-diff-classify wrapper. The measurement's classifier takes the primary revision, starts the diff at the head's common ancestor with it, and both the landing guard and promotion call it with the primary they resolved, so a delivery that merged the primary branch reads as documentation at both or at neither.</p></div>
 </div>
 </section>
   </main>
