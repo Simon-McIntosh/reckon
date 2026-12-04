@@ -2044,10 +2044,50 @@ def _undisposed_finding_guard(review: Mapping[str, Any] | None) -> str:
     )
 
 
-def _red_suite_guard(arms: Mapping[str, Any], review: Mapping[str, Any] | None) -> str:
-    """The refusal the run's own evidence raises, or "" when it may be judged."""
+def _delivery_is_documentation_only(
+    pointer: Mapping[str, Any], head: str, primary: str = ""
+) -> bool:
+    """Whether the delivered commits change only documentation.
+
+    A delivery confined to documentation cannot change what a suite pair would
+    measure, so the arms its manifest carries state nothing the landing needs
+    and the guard that reads them is skipped. The classification is the same
+    one the measurement makes, read from the same function, so the guard and
+    the measurement cannot disagree about which deliveries are documentation.
+
+    An unreadable diff, a missing base revision or a delivery that changed
+    nothing is not this case: the run keeps the arms it would otherwise be
+    judged on, so the rule fails toward reading them.
+    """
+    repo = Path(str(pointer.get("repo") or pointer.get("worktree") or ""))
+    base_sha = str(pointer.get("base_sha") or "").strip()
+    if not repo.is_dir() or not base_sha or not head:
+        return False
+    try:
+        changed = landing_measure.delivered_paths(repo, base_sha, head, primary=primary)
+    except landing_measure.BaseCheckoutError:
+        return False
+    if not changed:
+        return False
+    return landing_measure.changes_no_measured_input(changed)
+
+
+def _red_suite_guard(
+    arms: Mapping[str, Any],
+    review: Mapping[str, Any] | None,
+    *,
+    documentation_only: bool = False,
+) -> str:
+    """The refusal the run's own evidence raises, or "" when it may be judged.
+
+    A delivery that changes only documentation lands without a suite delta, so
+    the arms its manifest carries are not read for it: they describe a pair
+    that could only run one suite twice over an unchanged product. The review's
+    own verdicts are still judged, because they say what a reader concluded
+    rather than what the manifest recorded.
+    """
     return (
-        _manifest_suite_guard(arms)
+        ("" if documentation_only else _manifest_suite_guard(arms))
         or _review_added_failure_guard(review)
         or _undisposed_finding_guard(review)
     )
@@ -3095,7 +3135,15 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                     }
                 )
             continue
-        red_suite = _red_suite_guard(suite_arms, review)
+        # Only a run whose manifest carries arms has anything for the guard to
+        # read, so the documentation classification (a git diff) is taken only
+        # where it can change the verdict.
+        documentation_only = bool(suite_arms) and _delivery_is_documentation_only(
+            pointer, head, primary
+        )
+        red_suite = _red_suite_guard(
+            suite_arms, review, documentation_only=documentation_only
+        )
         if red_suite:
             _record_attempt(
                 run_id,

@@ -203,6 +203,27 @@ REPRODUCIBLE_REFUSAL_REASONS = (
 #: the product a suite pair runs.
 DOCUMENTATION_TREE = "docs"
 
+#: The suffixes a prose file at the repository root may carry. A README or a
+#: changelog beside the tree is the same kind of thing as a document under
+#: ``docs/``: prose no runner imports and no test loads as data. Only these
+#: suffixes are recognised, so a root file this code cannot place outside the
+#: product — a data fixture, a script, a lock file — stays a measured input.
+ROOT_DOCUMENTATION_SUFFIXES = (".md", ".rst")
+
+
+def _is_documentation_path(name: str) -> bool:
+    """Whether one repository path is documentation no suite pair measures.
+
+    A path under the documentation tree is documentation unless it is a Python
+    file, which a runner can import. A prose file at the repository root is
+    documentation for the same reason. Every other path is a measured input:
+    the classifier places a path outside the product only on a positive answer.
+    """
+    if name.split("/", 1)[0] == DOCUMENTATION_TREE:
+        return not name.endswith(".py")
+    return "/" not in name and name.lower().endswith(ROOT_DOCUMENTATION_SUFFIXES)
+
+
 #: The sentence a delivery that changes no measured input states in its record,
 #: so a reader sees why no baseline and after pair was taken rather than an
 #: absent measurement.
@@ -218,12 +239,12 @@ def changes_no_measured_input(paths: Iterable[str]) -> bool:
     The pair runs the tests, exercised by the product's source, against the
     environment its dependency pins build. Only a path this function can place
     outside all three is left out of the pair, so the rule fails toward
-    measuring: a document under ``docs/`` is documentation, while a file
-    anywhere else — a source module, a test, a pin, or a path this code cannot
-    classify — is a measured input and the delivery is measured as before. A
-    Python file under ``docs/`` is source a runner can import, so it is
-    measured too. A delivery that changed nothing is not this case: the
-    unchanged-run rule decides it.
+    measuring: a document under ``docs/`` or a prose file at the repository root
+    is documentation, while a file anywhere else — a source module, a test, a
+    pin, or a path this code cannot classify — is a measured input and the
+    delivery is measured as before. A Python file under ``docs/`` is source a
+    runner can import, so it is measured too. A delivery that changed nothing is
+    not this case: the unchanged-run rule decides it.
     """
     seen = False
     for path in paths:
@@ -233,9 +254,7 @@ def changes_no_measured_input(paths: Iterable[str]) -> bool:
         if not name:
             continue
         seen = True
-        if name.split("/", 1)[0] != DOCUMENTATION_TREE:
-            return False
-        if name.endswith(".py"):
+        if not _is_documentation_path(name):
             return False
     return seen
 
