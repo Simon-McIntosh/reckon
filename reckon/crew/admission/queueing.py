@@ -37,6 +37,14 @@ from typing import Any
 #: reader of the queue can tell work nobody asked for from work a session did.
 SERVICE_SESSION = "admission-service"
 
+#: How often one service process re-reads a project for runs it filed that a
+#: session can now answer. Resolving a project's plan coordinators reads its
+#: ledger and live set, which costs seconds on a large project, and a plan
+#: gains a coordinator on a session's dispatch rather than on any clock, so a
+#: half-hour reading delivers a stranded duty well inside the grace any of them
+#: is given without spending a pass's budget on it every time.
+ADOPTION_INTERVAL_SECONDS = 1800.0
+
 #: How long one pass may spend filing before it launches what is queued. The
 #: fill runs before the launch stage, and a cold fill (a fresh service image
 #: remembers no plan) once took over half an hour, during which nothing
@@ -97,6 +105,76 @@ def _plan_identity(docs: Path, slug: str, held: bool) -> tuple[Any, ...]:
     return stamp, held
 
 
+def _adopted(record: dict[str, Any], *, coordinator: str, at: str) -> dict[str, Any]:
+    """A run the service filed, moved to the session that coordinates its plan.
+
+    The request a service-filed run was launched from keeps naming the service
+    in ``queued_by``, which is true, while ``session`` and the dispatch options'
+    session move to the coordinator: every duty a run raises is routed by that
+    field, and a run left under the service raises duties nobody reads.
+    """
+    if str(record.get("session") or "") != SERVICE_SESSION:
+        return record
+    updated = {**record, "session": coordinator}
+    options = record.get("dispatch_options")
+    if isinstance(options, Mapping) and options.get("session") == SERVICE_SESSION:
+        updated["dispatch_options"] = {**options, "session": coordinator}
+    updated["session_rehomed"] = {
+        "from": SERVICE_SESSION,
+        "to": coordinator,
+        "at": at,
+        "reason": "the plan's coordinator now answers for the run",
+    }
+    return updated
+
+
+def adopt_service_runs(
+    live: list[Mapping[str, Any]], ownership: Mapping[str, Any]
+) -> list[dict[str, str]]:
+    """Move each run the service filed to its plan's coordinator, where one exists.
+
+    The service files a plan's requests under its own name when no session
+    coordinates the plan, and a run filed so keeps that session through
+    delivery: a refusal, a block or an owed review on it is then routed to the
+    service, which answers nothing. Once the plan resolves to a coordinator —
+    the session that dispatched or reviewed it — each such run is moved to that
+    session, so its duties reach the one session that can act on them. A run
+    whose plan still has no coordinator is left where it is.
+    """
+    from datetime import UTC, datetime
+
+    from reckon.crew import runs
+    from reckon.crew.node import CrewError
+    from reckon.crew.plan_coordinator import _plan_token
+
+    plans = ownership.get("plans") or {}
+    stamp = datetime.now(UTC).isoformat()
+    adopted: list[dict[str, str]] = []
+    for pointer in live:
+        if str(pointer.get("session") or "") != SERVICE_SESSION:
+            continue
+        node = pointer.get("node")
+        node_plan = node.get("plan") if isinstance(node, Mapping) else ""
+        plan = _plan_token(pointer.get("plan") or node_plan or pointer.get("plan_link"))
+        coordinator = str((plans.get(plan) or {}).get("coordinator") or "")
+        if not coordinator or coordinator == SERVICE_SESSION:
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        if not run_id:
+            continue
+        try:
+            record = runs._mutate_pointer(
+                run_id, partial(_adopted, coordinator=coordinator, at=stamp)
+            )
+        except (CrewError, OSError, ValueError):
+            # A run that left the live set since it was listed has nothing
+            # left to route.
+            continue
+        if record.get("session") == coordinator:
+            adopted.append({"run_id": run_id, "plan": plan, "session": coordinator})
+    return adopted
+
+
 class PlanQueue:
     """File the requests a project's plans may have, remembering what it filed.
 
@@ -106,6 +184,7 @@ class PlanQueue:
 
     def __init__(self) -> None:
         self._filled: dict[tuple[str, str], dict[str, tuple[Any, ...]]] = {}
+        self._adoption_read_at: dict[str, float] = {}
 
     def forget(self, project: str = "") -> None:
         """Drop the remembered identities, of one project or of every one."""
@@ -114,6 +193,27 @@ class PlanQueue:
             return
         for key in [key for key in self._filled if key[0] == project]:
             del self._filled[key]
+
+    def _adopt(self, project: str, root: Path) -> list[dict[str, str]]:
+        """Move this project's service-filed runs to their plans' coordinators.
+
+        The ownership read costs the project's ledger and live set, so it is
+        taken only when the service has a run of its own there to move.
+        """
+        from reckon.crew import runs
+        from reckon.crew.plan_coordinator import resolve_plan_coordinators
+
+        try:
+            live = list(runs.list_live(project=project))
+        except Exception:  # noqa: BLE001 - an unreadable live set moves nothing
+            return []
+        if not any(str(row.get("session") or "") == SERVICE_SESSION for row in live):
+            return []
+        try:
+            ownership = resolve_plan_coordinators(project, root=root, pointers=live)
+        except Exception:  # noqa: BLE001 - no resolution moves nothing
+            return []
+        return adopt_service_runs(live, ownership)
 
     def fill(
         self,
@@ -159,6 +259,15 @@ class PlanQueue:
                 entry["reason"] = "deferred: the pass's fill budget is spent"
                 report["deferred"] = True
                 continue
+            read_at = self._adoption_read_at.get(project)
+            if read_at is None or clock() - read_at >= ADOPTION_INTERVAL_SECONDS:
+                # Read before the project's queueing setting: a run the service
+                # filed needs a session to answer it whether or not the service
+                # still files for the project.
+                self._adoption_read_at[project] = clock()
+                adopted = self._adopt(project, root)
+                if adopted:
+                    entry["adopted"] = adopted
             # The service's own pass names no callable, so its projects are
             # resolved per pass from each project's checkout.
             config_of = (
