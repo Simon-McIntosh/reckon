@@ -50,7 +50,10 @@ NOW = datetime(2026, 10, 14, 18, 30, tzinfo=UTC)
 # block carries one cell per bucket plus the promotion and stuck figures, and
 # the cases below assert the clause survives to the reader, so the fixture
 # widens with the block rather than the assertions loosening.
-WIDE = 212
+# The reset row's free text shares its width with the counter block, and the
+# coverage cell widened that block by five columns, so the fixture keeps the
+# full reason at this pane width rather than eliding its last word.
+WIDE = 220
 
 
 def _listing(directory: Path) -> list[str]:
