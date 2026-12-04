@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project"   content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-held-request-says-so-to-someone-who-can-act">
+  <meta name="plan-title" content="A Held Request Says So To Someone Who Can Act">
+  <meta name="plan-summary" content="A refusal no retry can clear stops retrying and is raised once, and a stored review that holds a session's requests reaches that session's pane.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="high">
+  <meta name="plan-effort-hours" content="3.0">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="deep">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-standalone" content="Two defects in how admission and the follow pane report held work; no other open plan's work waits on it or feeds it.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <title>A Held Request Says So To Someone Who Can Act | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>Reported by imas-ambix-dc on 4 and 5 December 2026. Both defects hold queued work for hours, and nothing tells a session that could release it.</p>
+
+    <h2 id="s1">§1 — A refusal no retry can clear stops retrying and is raised once</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+    <p><strong>Why.</strong> The request <code>r-20261204T043337302954-the-portfolio-reads-true-s6</code>, queued by the admission service, failed at every launch from 04:33Z to past 23:05Z on 4 December. Each attempt read <q>worktree creation failed: an earlier attempt left commit 050260451934 on the worktree … beyond its base HEAD; kept</q>, and the verdict log recorded it 275 times as <code>held-on-retry-backoff</code>, retrying about every 15 minutes (93 launches by the admit service). The leftover worktree was from 23 November and nothing would change it, so no retry could succeed. No session's obligations named it.</p>
+    <p><strong>Endpoint.</strong> A launch refusal that the next attempt cannot clear without a change outside the request, such as a worktree kept because it holds a commit beyond its base, holds the request until that cause changes rather than retrying on a backoff. It raises one obligation, for the sessions that coordinate the request's plan, naming the run, its project, the kept worktree, the commit it holds, and the remedy. The request launches at the next admission pass after the cause is removed. A refusal that a retry can clear keeps its backoff.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_permanent_refusal_is_raised_once.py</code>, queues a request whose worktree path already holds a registered worktree with a commit beyond the request's base. One admission pass holds the request without a retry time, and the plan's coordinator's obligations carry one item naming the run, project, worktree path and commit; a second pass records no further launch attempt and no second item. After that worktree is removed, the next pass launches the request and the item clears. A request refused for a cause a retry clears is still held on backoff. Negative control: at the base revision the first pass records the request as held on retry backoff, with no obligation naming it.</p>
+    <p>Write paths: <code>reckon/crew/admission/selection.py</code>, <code>reckon/crew/obligations.py</code>, <code>tests/test_a_permanent_refusal_is_raised_once.py</code>.</p>
+
+    <h2 id="s2">§2 — A stored review that holds a session's requests reaches its pane</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Why.</strong> Session <code>6b201041</code> (imas-ambix) queued sections 25 to 29 of serving-record-warehouse at 15:47Z on 4 December. Its content review was stored at 15:52Z with five findings, and three of the queued requests were held as plan-review-owed. The session's follow pane, alive throughout, drew no row from 15:48:59Z to 22:30:14Z, so the session learned of the review only when the lead typed and the prompt hook ran at 22:24Z. The requests waited six and a half hours on an answer nobody was asked for.</p>
+    <p><strong>Endpoint.</strong> When a plan review with unanswered findings is stored, the follow pane of the session that owes the answers draws one row naming the plan, the number of unanswered findings and the number of that session's requests the review holds. While those requests stay held, the row is drawn again at a bounded interval, and drawing stops once every finding is answered.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_stored_review_reaches_its_sessions_pane.py</code>, queues two requests of one session's plan, stores a content review of that plan with three unanswered findings that holds both requests, and replays the follower: the pane draws one row naming the plan, three findings and two held requests. With the requests still held past the repeat interval, the row is drawn again. After every finding is answered, no further row is drawn. Another session's pane draws no row for the review. Negative control: at the base revision the pane draws no row when the review is stored.</p>
+    <p>Write paths: <code>reckon/crew/ticker.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>reckon/crew/plan_review.py</code>, <code>tests/test_a_stored_review_reaches_its_sessions_pane.py</code>.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-hrss-001" data-status="open" data-written-by="reckon-create" data-written-at="2026-12-05" data-recommends-skill="/reckon-build a-held-request-says-so-to-someone-who-can-act">
+    <h4 class="r-fu-title">Review, then build both sections</h4>
+    <div class="r-fu-body"><p>Compose the content and design reviews, answer them, then queue both sections.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-held-request-says-so-to-someone-who-can-act §1 §2</pre>
+    </article>
+</section>
+  </main>
+</body>
+</html>
