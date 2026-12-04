@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="the-codebase-is-reviewed-between-nodes">
   <meta name="plan-evidence-for" content="reckon:the-codebase-is-reviewed-between-nodes">
   <meta name="plan-verifies" content="reckon:the-codebase-is-reviewed-between-nodes#s11">
-  <meta name="plan-recorded-at" content="2026-12-03">
+  <meta name="plan-recorded-at" content="2026-12-04">
   <meta name="plan-verdict" content="passed">
   <title>The promotion family's treatment lands | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
@@ -83,16 +83,27 @@
   reports its own measurement beside the quoted baseline rather than substituting one
   for the other.</p>
 
-  <p id="the-codebase-is-reviewed-between-nodes-s11-dispositions">What remains is a
-  coordinator action. The stored review's findings carry no disposition, and
-  <code>crew dispose</code> writes the code-review record under
-  <code>~/.config/reckon/crew/reviews/reckon/</code>, which this worker's fence mounts
-  read-only: <code>plan_review.store_code_review</code> is refused with
-  <code>[Errno 30] Read-only file system</code>. The disposition plan that node's
-  archive record already states stands — three already-repaired rows
-  <code>exempted</code>, the interface-growth and test-debt rows <code>folded</code>
-  into follow-on nodes, and the duplicate-capability row <code>folded</code> into this
-  treatment.</p>
+  <p id="the-codebase-is-reviewed-between-nodes-s11-suite-pair">The promotion suite
+  the project arms as
+  <code>PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q</code> over
+  the 34 test files the change reaches was run twice, each arm resolved over its
+  own revision's tree. At the base <code>a1400d2297</code> the arm reported
+  <strong>2 failed, 410 passed, 6 errors in 1285.99s (0:21:25)</strong>,
+  <code>EXIT=1</code>; at the delivered head <code>91641554fe</code> the arm
+  reported <strong>1 failed, 411 passed, 6 errors in 1316.18s (0:21:56)</strong>,
+  <code>EXIT=1</code>. The after arm adds no failure the base did not already
+  carry, one base failure is cleared at the head, and the six errors and the
+  remaining failure are identical in both arms.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-dispositions">All seven findings
+  of the stored review now carry a disposition. Findings 0, 1 and 2 are
+  <code>exempted</code> because the rows they name were repaired before the review
+  or describe a reader already changed; findings 4 and 5 are <code>exempted</code>
+  because a review proposes one treatment and this one was the duplicate blob
+  reader; finding 6 is <code>exempted</code> as a measurement note rather than a
+  code defect; and finding 3 is <code>folded</code> into this node, whose treatment
+  it names. The reader agrees: <code>undisposed_finding_indexes</code> returns an
+  empty tuple for the record.</p>
 </article>
 </body>
 </html>
