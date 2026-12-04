@@ -25,8 +25,8 @@
   <title>The Codebase Is Reviewed Between Nodes | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="77">
-<meta name="plan-modified" content="2026-11-21">
+<meta name="plan-version" content="78">
+<meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
   <main class="plan-doc">
@@ -391,6 +391,9 @@
 </div>
 <div class="r-comment" data-section="s11" data-id="c-run-r-20261103T083309069188-review-and-treat-the-promotion-code-family" data-who="reckon-build" data-when="2026-11-03T08:56:55.215Z">
     <div class="r-comment-body"><p>read the stored findings against the promotion family at 12c5565c, found three stale rows the tree has already repaired and one live duplicated capability, proposed a treatment deleting promotion_scope.py's _revision_blob in favour of merge.py's _blob_id (expected delta -7), and reported the clone census as 26 within the family at both revisions and 787 to 1051 over the default corpus, beside the unreproduced baseline of 107; the stored review is blocked because the crew report root is read-only under this run's fence</p></div>
+</div>
+<div class="r-comment" data-section="s11" data-id="c-run-r-20261204T051921248376-review-of-the-codebase-is-reviewed-between-nodes-s11-0f3b56c6fbbc" data-who="reckon-build" data-when="2026-12-04T05:32:26.373Z">
+    <div class="r-comment-body"><p>none — review run; the parsed record is the deliverable and the blocking finding travels with it</p></div>
 </div>
 <div class="r-comment" data-section="s12" data-id="c-run-r-20261012T225119799180-review-of-a-wrapped-health-record-parses" data-who="reckon-build" data-when="2026-10-12T23:02:46.343Z">
     <div class="r-comment-body"><p>reviewed a-wrapped-health-record-parses at head 150b1b18d against base c5ae9e9 — 6 dimensions scored (goal_fidelity 17, evidence 13, scope_discipline 20, durability 19, fit 19, reuse 20, total 108), 2 follow-on findings (a TREATMENT wrapped immediately after the keyword is still dropped and misrefused as no_treatment at reckon/crew/review.py:1002; the done-when's importer-population clause is unmeasured with both arm logs ending EXIT=124).</p></div>

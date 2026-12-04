@@ -1,0 +1,76 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:22:11Z",
+  "finding_dispositions": {},
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
+      "line": 80,
+      "severity": "blocking",
+      "summary": "The fragment states the plan's 107 is reproduced by no corpus, but reckon.clones.clone_matches with corpus_prefixes=('reckon/',) over the three modules at 646bbacf5 returns exactly 107; the census never tried that corpus, and the figure and table never show it."
+    },
+    {
+      "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone_census.py",
+      "line": 28,
+      "severity": "non-blocking",
+      "summary": "The row labelled 'the whole tree' (787 at base, 1851 at head) is the detector's default corpus reckon/ + tests/, not the whole tree; the label overstates the corpus a reader is told was searched."
+    },
+    {
+      "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
+      "line": 51,
+      "severity": "non-blocking",
+      "summary": "The fragment says the negative control 'shows the surviving reader is the owner's', but the recorded control reddens by ImportError while importing _blob_id at promotion_scope.py:3841 during conftest collection, which shows the import exists and not that either call site uses it."
+    },
+    {
+      "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
+      "line": 45,
+      "severity": "non-blocking",
+      "summary": "The gate is described as the two files that exercise both call sites, but tests/test_a_landing_reads_binary_files.py imports only reckon.crew.merge and never reaches promotion_scope's changed lines."
+    },
+    {
+      "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
+      "line": 80,
+      "severity": "non-blocking",
+      "summary": "The fragment says reckon/clones.py is unchanged since the baseline commit; it changed by 70 lines at beb6dfff11 between 646bbacf5 and a1400d2297, though the diff touches only a new path helper and not the matching logic."
+    }
+  ],
+  "justifications": {
+    "durability": "No test names _staged_reversals, _landing_path_mismatches or _blob_id, so reverting ff284d65b9 leaves every test green; the negative control reddens only by ImportError at tests/conftest.py:35 collection.",
+    "evidence": "The gate and suite logs reconcile with the manifest, but clone_census.py:28 reports 787 for 'the whole tree' and omits the reckon/ corpus that reproduces the plan's 107, so the done_when's measurement is wrong.",
+    "fit": "The private-symbol delete, the late reckon.crew.merge import block and the docstring follow promotion_scope.py's existing idiom.",
+    "goal_fidelity": "The treatment and the dispositions landed as the section asks, but the census half of the done_when is contradicted at docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html:80.",
+    "reuse": "The change removes a second implementation and routes to the existing owner merge._blob_id at reckon/crew/merge.py:586; the census script reads clone_matches rather than reimplementing it.",
+    "scope_discipline": "Every diff path is either a declared write path or the treatment path found by stored-review finding 3; the product diff is 13 lines."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261204T051921248376-review-of-the-codebase-is-reviewed-between-nodes-s11-0f3b56c6fbbc",
+  "reviewed_base_sha": "a1400d229757feb735f36c49273643044a48fb1e",
+  "reviewed_figures": [
+    "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone-census-by-corpus.svg"
+  ],
+  "reviewed_head_sha": "0f3b56c6fbbc9062f99a98bd976537b5d3b16059",
+  "reviewed_run_id": "r-20261201T055333919180-the-codebase-is-reviewed-between-nodes-s11",
+  "rubric": "review",
+  "scores": {
+    "durability": 6,
+    "evidence": 8,
+    "fit": 18,
+    "goal_fidelity": 12,
+    "reuse": 20,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T05:44:52.638010+00:00",
+  "total": 81,
+  "verdicts": {
+    "call_sites": "reckon/crew/promotion_scope.py:_staged_reversals and reckon/crew/promotion_scope.py:_landing_path_mismatches now call merge._blob_id; both are reached from _commit_landing_writes and _commit_preserving_plan_text, which the promotion path calls.",
+    "diff": "Read commit by commit: ff284d65b9 removes the duplicated blob reader and imports _blob_id from merge (3 insertions, 10 deletions); 91641554fe and 0f3b56c6fb add only the evidence fragment, the census script and its SVG. No product code beyond the \u22127-line dedup.",
+    "done_when": "The done_when asks for the clone census over the three modules at the integrated head beside the 107 measured at 646bbacf5; the node reports 36 at a1400d2297 and 26/39/67/787 at 646bbacf5 and asserts no corpus reproduces 107, which is false: clone_matches over the reckon/ corpus at 646bbacf5 returns exactly 107.",
+    "goal": "The node goal is to treat the promotion family's code-mode review; commit ff284d65b9 deletes promotion_scope._revision_blob and routes both call sites (_staged_reversals at promotion_scope.py:3005 and _landing_path_mismatches at :3033) through merge._blob_id, and all seven findings of the stored review now carry dispositions.",
+    "manifest": "The manifest states status: complete, cites the treatment gate (12 passed, EXIT=0) at ff284d65b9, the negative control (EXIT=4), and the 34-file suite pair (2 failed/410 passed/6 errors at base against 1 failed/411 passed/6 errors at head); the suite-pair tails and both gate tails reconcile with the log files it names.",
+    "write_paths": "The manifest declares the evidence fragment and the figure directory; the diff's third path, reckon/crew/promotion_scope.py, is the treatment's own path named by finding 3 of the stored review, which the section's done_when admits ('the treatment node's own, named by the review')."
+  }
+}
