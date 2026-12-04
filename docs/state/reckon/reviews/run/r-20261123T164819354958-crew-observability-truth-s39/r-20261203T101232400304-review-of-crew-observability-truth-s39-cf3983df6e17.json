@@ -1,0 +1,67 @@
+{
+  "added_failure_count": 0,
+  "added_failure_derivation": "The reviewed run's manifest carries no armed baseline_suite/after_suite pair, so both arms were re-run from git archives under this review's scratch: base 96b2f8e3eb5401ec53b5f29663a3d82674370be4 with the three new test files copied in gave 15 failed (EXIT=1), and head cf3983df6e17a1c8ba6548dba98cca5abc78614c gave 15 passed (EXIT=0). The change therefore adds 0 failing tests at head, so added_failure_count=0 with an empty id list. Logs: baseline-arm.log and after-arm.log under this review run.",
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew_run_commands.py:2322 crew_drain -> crew_module.drain -> reckon/crew/runs.py:4495 drain -> _undisposed_sub_floor",
+    "reckon/crew/recovery_review_subject.py:438 _review_reads_a_report -> review_rubric_for_role",
+    "reckon/crew/recovery_review_subject.py:451,936,1604 _run_review_rubric -> review_rubric_for_role",
+    "reckon/crew/review.py:1646 parse_review records dimension_owners from emitted OWNER lines"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T10:15:27Z",
+  "findings": [
+    {
+      "file": "reckon/crew/review.py",
+      "line": 1861,
+      "severity": "non-blocking",
+      "text": "dimension_owner (and record_dimension_owner_override at reckon/crew/review_dispositions.py:563) have no production call site outside tests, so the reviewer's OWNER entry is stored but never read at runtime and no repair routes on it yet; the block comment at reckon/crew/review.py:1838 also asserts the obligations row reads the resolver, which it does not."
+    },
+    {
+      "file": "reckon/crew/review.py",
+      "line": 1846,
+      "severity": "non-blocking",
+      "text": "The non-Mapping branch of _owner_entry_valid returns the bare value without checking it against DIMENSION_OWNER_ACTORS, contradicting its docstring ('Both must name one of DIMENSION_OWNER_ACTORS'); a hand-written record carrying an unknown actor in dimension_owners would be returned by dimension_owner."
+    },
+    {
+      "file": "docs/evidence/fragments/crew-observability-truth/crew-observability-truth-s39.html",
+      "line": 0,
+      "severity": "non-blocking",
+      "text": "The diff is entirely outside the declared write paths (docs/evidence/fragments/crew-observability-truth/crew-observability-truth-s39.html and docs/figures/crew-observability-truth/crew-observability-truth-s39) and produces no evidence fragment or figure; the source and test changes are the section's apparent real scope and the plan's done_when names no fragment, so this is recorded rather than treated as blocking."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_drain_counts_an_undisposed_sub_floor_review.py:137 fails if drain stops counting the sub-floor row, and the base arm shows all 15 new assertions red at 96b2f8e3eb; the N5 resolver has no production consumer, so the routing behaviour is not exercised beyond its unit test.",
+    "evidence": "logs/gate.log records '127 passed' with EXIT=0 and logs/base-arm.log records '15 failed' with EXIT=1 at base, so the gate measures the done_when's fail-at-base condition with a logged result rather than a claim.",
+    "fit": "review.py:516 REVIEW_RUBRIC_BY_ROLE and the OWNER grammar in prompts/review.md follow the surrounding rubric/parse idiom, but review.py:1838's comment names an obligations-row consumer that does not exist.",
+    "goal_fidelity": "runs.py:4534 adds undisposed_sub_floor to drain and review.py:523 keys the rubric by role, realising N3 and N4; N5 records an owner (review.py:1716) but exposes no production reader, so the routing half is not observable at runtime.",
+    "reuse": "obligations.py:5145 reuses _sub_floor_items_by_session rather than re-deriving the sub-floor population, and review_rubric_for_role at review.py:523 becomes the single owner the prior _review_reads_a_report predicate now delegates to; the owner vocabulary is new and no earlier owner exists.",
+    "scope_discipline": "Every changed path (e.g. reckon/crew/runs.py, tests/test_a_dimension_owner_is_recorded_and_overridden.py) is outside the declared docs/evidence/fragments and docs/figures paths, and no evidence fragment was produced."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261203T101232400304-review-of-crew-observability-truth-s39-cf3983df6e17",
+  "review_text": "VERDICT goal: the goal is to land N3/N4/N5 under their locked decisions; runs.py:4471 counts the sub-floor row, review.py:523 keys the rubric by role, review.py:1861 records an owner.\nVERDICT done_when: three new test files with 15 assertions, 15 failed at base 96b2f8e3eb (logs/base-arm.log EXIT=1) and 15 passed at cf3983df6e (logs/new-tests.log EXIT=0).\nVERDICT write_paths: declared paths are the evidence fragment and figures dir only; the diff touches neither, changing seven source and three test files instead.\nVERDICT manifest: read; status complete, commit cf3983df6e, focused gate 127 passed (logs/gate.log EXIT=0), ruff clean, one pre-existing drain failure attributed to the obligations cache.\nVERDICT diff: one commit cf3983df6e against 96b2f8e3eb, 10 paths, 755+/10-, implementing N3, N4 and N5.\nCALL_SITES: reckon/crew_run_commands.py:2322, reckon/crew/runs.py:4495, reckon/crew/obligations.py:5127, reckon/crew/recovery_review_subject.py:438, reckon/crew/recovery_review_subject.py:936, reckon/crew/review.py:1646\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: runs.py:4534 and review.py:523 realise N3 and N4 and review.py:1716 records an owner, but no production reader exposes the owner so the routing half of N5 is inert.\nSCORE evidence: 17\nJUSTIFICATION evidence: logs/gate.log shows 127 passed EXIT=0 and logs/base-arm.log shows the 15 new tests 15 failed EXIT=1 at base, matching the done_when's fail-at-base measure.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: every changed file (e.g. reckon/crew/runs.py) lies outside the declared docs/evidence/fragments and docs/figures paths and no evidence fragment was written; the source changes are the section's real scope.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_drain_counts_an_undisposed_sub_floor_review.py:137 reddens if drain stops counting the row and the base arm proves it, while the N5 resolver has no production consumer so its routing is unguarded beyond a unit test.\nSCORE fit: 16\nJUSTIFICATION fit: review.py:516 follows the existing rubric constants and prompts/review.md follows the emission schema, but the comment at review.py:1838 names an obligations-row consumer that does not exist.\nSCORE reuse: 19\nJUSTIFICATION reuse: obligations.py:5145 reuses _sub_floor_items_by_session and review.py:523 becomes the single owner the old _review_reads_a_report predicate delegates to, with no duplicate capability found.\nFINDING reckon/crew/review.py:1861 non-blocking: dimension_owner and record_dimension_owner_override (review_dispositions.py:563) have no production call site, so the recorded owner never routes a repair, and review.py:1838 claims an obligations-row reader that does not exist.\nFINDING reckon/crew/review.py:1846 non-blocking: the non-Mapping branch of _owner_entry_valid skips the DIMENSION_OWNER_ACTORS check its docstring requires, so an unknown actor in a hand-written record is returned by dimension_owner.\nFINDING docs/evidence/fragments/crew-observability-truth/crew-observability-truth-s39.html:0 non-blocking: the diff is entirely outside the declared write paths and produces no evidence fragment or figure, though the plan's done_when names no fragment.\n",
+  "reviewed_base_sha": "96b2f8e3eb5401ec53b5f29663a3d82674370be4",
+  "reviewed_head_sha": "cf3983df6e17a1c8ba6548dba98cca5abc78614c",
+  "reviewed_run_id": "r-20261123T164819354958-crew-observability-truth-s39",
+  "rubric": "landed",
+  "scores": {
+    "durability": 16,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 17,
+    "reuse": 19,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:25:59.521176+00:00",
+  "total": 99,
+  "verdicts": {
+    "diff": "Read commit by commit against base 96b2f8e3eb: one commit cf3983df6e touching obligations.py, runs.py, review.py, review_dispositions.py, recovery.py, recovery_review_subject.py, prompts/review.md and three new test files, 755 insertions and 10 deletions, all consistent with N3/N4/N5.",
+    "done_when": "The done_when asks each of N3/N4/N5 to land with a test that fails at the dispatch base; tests/test_drain_counts_an_undisposed_sub_floor_review.py, tests/test_a_review_rubric_is_keyed_by_dispatch_role.py and tests/test_a_dimension_owner_is_recorded_and_overridden.py add 15 assertions, recorded 15 failed at base 96b2f8e3eb (logs/base-arm.log, EXIT=1) and 15 passed at cf3983df6e (logs/new-tests.log, EXIT=0).",
+    "goal": "The goal is that the score reader's last three parts (N3 sub-floor closure count, N4 per-role review rubric, N5 owning actor per dimension) land under their locked lead decisions; the diff implements each (runs.py:4471, review.py:523, review.py:1861) and the role-keyed rubric is reachable from the review-brief composer.",
+    "manifest": "The manifest reports status complete, commits cf3983df6e, and records the focused gate (127 passed, EXIT=0), the 15-vs-15 base/head arms, ruff clean, and one pre-existing drain failure its own notes attribute to the obligations cache rather than the change.",
+    "write_paths": "The brief's declared write paths are only the evidence fragment and the figures directory; the delivered diff touches none of them and instead changes seven reckon/crew source files and three new test files, so the node did not stay inside the declared artifact paths."
+  }
+}

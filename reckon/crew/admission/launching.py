@@ -313,6 +313,15 @@ def _launch_queued(
 
     options = dict(pointer.get("dispatch_options") or {})
     node = _node_from_pointer(pointer)
+    # A plan can stop a request outright: its section is declared done, the plan
+    # is terminal, or the section is gone. Dispatch raises the same refusals for
+    # a direct launch, but a queued request would spend a full preparation on
+    # each retry to hear them again, so the plan fact is read here first and
+    # recorded as one refusal the pass, its obligations and its dependents can
+    # all read from the pointer.
+    refusal, remedy = _holds._permanent_plan_refusal(pointer)
+    if refusal:
+        raise _holds.PermanentLaunchRefusal(f"{refusal}; {remedy}")
     # The request's steering file is the authority the worker reads, so the
     # node is pointed at it in place of the brief the queue-time pointer
     # carried. A request whose authority is a plan section alone has no such

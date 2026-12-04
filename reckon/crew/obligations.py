@@ -409,6 +409,15 @@ QUEUED_AWAITING_SESSION_DUTY_KIND = "queued-awaiting-session"
 # how one project's sections sat dead for the better part of an hour.
 QUEUED_CONTRACT_REFUSED_DUTY_KIND = "queued-contract-refused"
 
+# A queued request a plan fact refuses: its section is declared done, its plan
+# is terminal, or its section is gone. None of those moves when time passes or a
+# lane frees — only editing the plan (or dropping the request) clears it — so
+# the request stops being retried and this duty names the refusal and the change
+# that would clear it. It carries its own kind so the waiting reading, which
+# sends a coordinator to wait for a request that would never launch, is not the
+# one it gets.
+QUEUED_PLAN_REFUSED_DUTY_KIND = "queued-plan-refused"
+
 # A queued request whose refused launch named a live run's write claim. The
 # holder's landing releases it, so the row names the holder and the path and
 # carries no command: nothing this session runs shortens the wait, and the
@@ -2988,6 +2997,33 @@ def _plan_review_this_request_awaits(
     )
 
 
+def _queued_plan_refusal(pointer: Mapping[str, Any] | None) -> dict[str, str] | None:
+    """The refusal a plan fact stamped on a queued request, and its remedy.
+
+    The admission pass records ``PermanentLaunchRefusal`` for a section declared
+    done, a terminal plan, or a section the plan no longer carries. Retrying
+    cannot clear any of them, so the request is held until its plan changes and
+    the duty names both the refusal and that change. The failure text carries
+    the reason and the remedy the refusal composed, so the two are read from it
+    rather than spelled again here.
+    """
+    pointer = pointer or {}
+    failure = pointer.get("failure")
+    if not failure:
+        return None
+    from reckon.crew.admission import holds as admission_holds
+
+    if not admission_holds._is_permanent_launch_refusal(failure):
+        return None
+    text = admission_holds._failure_text(failure)
+    detail, _, remedy = text.partition("; ")
+    return {
+        "detail": detail,
+        "next_command": remedy.strip(),
+        "recorded_at": str(pointer.get("failure_at") or ""),
+    }
+
+
 def _queued_row_item(
     row: Mapping[str, Any],
     *,
@@ -3014,6 +3050,20 @@ def _queued_row_item(
     that holds the ordering for a whole pass can hand it over and one that has
     to read it per row can resolve it only for a row that needs it.
     """
+    plan_refusal = _queued_plan_refusal(pointer)
+    if plan_refusal is not None:
+        # A plan fact outranks every other reading: no review and no session
+        # condition changes it, and it is the cause every request waiting on
+        # this one inherits.
+        item = _live_item(row, kind=QUEUED_PLAN_REFUSED_DUTY_KIND, now=now)
+        item["reason"] = plan_refusal["detail"]
+        item["next_command"] = plan_refusal["next_command"] or item.get(
+            "next_command", ""
+        )
+        stamped = plan_refusal["recorded_at"]
+        if stamped:
+            item["age_seconds"] = _seconds_since(stamped, now=now)
+        return item
     awaited = _plan_review_this_request_awaits(pointer, live_pointers, session)
     if awaited:
         ordered = placements() if callable(placements) else placements
@@ -3443,6 +3493,27 @@ def _coordinator_resume_in_flight(
     return _attempt_kind(pointer, attempt) == "resume"
 
 
+def duty_charge_session(
+    row: Mapping[str, Any], pointer: Mapping[str, Any] | None
+) -> str:
+    """The session a classified row's duty is charged to.
+
+    A delivered run another coordinator holds is charged to the session that
+    placed the hold: the landing decision is that session's, and the session
+    that dispatched the run may not release another coordinator's hold, so
+    charging it there showed the holder nothing to act on and sent the
+    dispatcher at a command it could not run. A hold recorded before holds
+    carried a session id names none, and its duty stays with the dispatcher as
+    it always did.
+    """
+    owner = str(row.get("session") or "")
+    if pointer is None:
+        return owner
+    from reckon.crew.resume import hold_session
+
+    return hold_session(pointer) or owner
+
+
 def _review_duty_item(
     project: str,
     row: Mapping[str, Any],
@@ -3552,6 +3623,32 @@ def _review_duty_item(
         )
     item["_delivery_decision"] = str((pointer.get("node") or {}).get("section") or " ")
     return item
+
+
+def landing_refusal_awaits_a_record(pointer: Mapping[str, Any], guard: str) -> bool:
+    """Whether a refused landing waits on a record no coordinator has to write.
+
+    The lander retries a refusal whose cause clears by itself: a figure review
+    the review reflex has not stored yet, a measurement receipt still being
+    written, acceptance inputs still moving. Such a refusal is not work a
+    session owes, so neither the obligations view nor the session host may
+    report it as owed. A figure refusal waits only while the run has no stored
+    figure review; a stored review that rejects the head states a finding the
+    run must repair, and stays owed.
+    """
+    from reckon.crew import promotion_checks, queue_landing
+
+    text = str(guard or "")
+    if queue_landing.transient_refusal_cause(text):
+        return True
+    if not queue_landing.refusal_waits_on_a_figure_review(text):
+        return False
+    project = str(pointer.get("project") or "")
+    run_id = str(pointer.get("run_id") or "")
+    try:
+        return promotion_checks._newest_figure_review(project, run_id) is None
+    except (OSError, ValueError):
+        return False
 
 
 def _refused_head_is_landed(
@@ -3712,6 +3809,7 @@ def _review_duty_detail(
         and landing.get("status") == "refused"
         and recovery.same_revision(str(landing.get("head") or ""), resumed_head)
         and str(landing.get("guard") or "").strip()
+        and not landing_refusal_awaits_a_record(pointer, str(landing.get("guard")))
     ):
         if _refused_head_is_landed(pointer, resumed_head, now=now):
             # The refusal describes a merge the primary branch has since taken.
@@ -5561,7 +5659,8 @@ def session_scratch_items(
     return items
 
 
-PLAN_REVIEW_UNANSWERED_KIND = "plan-review-unanswered"
+PLAN_REVIEW_UNANSWERED_KIND = obligation_snapshot._PLAN_REVIEW_UNANSWERED_KIND
+PLAN_REVIEW_FINDINGS_BY_RECORD = obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_RECORD
 
 
 def _plan_coordinator_sessions(project: str) -> dict[str, str]:
@@ -5668,6 +5767,12 @@ def plan_review_unanswered_items_by_session(
             grouped[(session, slug, version)] = row
         row["finding_ids"].extend(unanswered)
         row["unanswered_count"] = len(row["finding_ids"])
+        # The record each finding was read from, so a reader of a held snapshot
+        # can re-read those files and drop a finding answered since it was taken.
+        if path:
+            row.setdefault(PLAN_REVIEW_FINDINGS_BY_RECORD, {}).setdefault(
+                path, []
+            ).extend(unanswered)
     items: dict[str, list[dict[str, Any]]] = {}
     for (session, _slug, _version), row in grouped.items():
         count = int(row["unanswered_count"])
@@ -6101,7 +6206,7 @@ def _obligations_view(
             item["held_path"] = held_path
         items.append(item)
     for row in classified:
-        owner = str(row.get("session") or "")
+        owner = duty_charge_session(row, pointers.get(str(row.get("run_id") or "")))
         # A pointer with no recorded owner is counted toward every session by
         # the closure, because an absent owner cannot prove the run belongs to
         # a peer. Listing it only for an exact owner match is what let a

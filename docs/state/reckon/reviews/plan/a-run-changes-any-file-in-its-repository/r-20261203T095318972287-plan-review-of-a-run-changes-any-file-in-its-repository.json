@@ -1,0 +1,183 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:53:48Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-run-changes-any-file-in-its-repository.html:45",
+      "id": "done_when-1",
+      "reason": "a negative control contradicted by the section's own evidence shows no guard firing, and a reader cannot tell which claim about the base revision to trust.",
+      "text": "\u00a72's negative control says \"At the base revision, the first case fails, with the section refused for naming no write paths\", but \u00a72's own \"Landed before it was built\" note (line 46) records that at base the whole-plan, batch and single dispatch paths already queue a section with no write paths, covered by `tests/test_a_node_needs_no_write_paths.py` \u2014 the two claims cannot both be true.",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-run-changes-any-file-in-its-repository.html:51",
+      "id": "done_when-2",
+      "reason": "an arm with no pass/fail criterion cannot be shown to pass or fail, so that part of the node's gate measures nothing.",
+      "text": "\u00a73's done-when includes the arm \"a code review composed around a plan whose sections name no write paths covers the paths that plan's landed runs changed\", which states no observable criterion (what \"covers\" means and how it is asserted), and refers to \"the existing skill contract tests\" without naming a file.",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-run-changes-any-file-in-its-repository.html:44",
+      "id": "anchors_resolve-1",
+      "reason": "a done section's declared evidence points at a file a reader cannot open, so its done-when is unverifiable as written.",
+      "text": "\u00a72's done-when names `tests/test_a_section_needs_no_write_paths.py`, which does not exist in the repository; the section's own landed note names `tests/test_a_node_needs_no_write_paths.py` as the covering test.",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-run-changes-any-file-in-its-repository.html:33",
+      "id": "anchors_resolve-2",
+      "reason": "illustrative evidence in the introduction; correcting the path changes no section's endpoint, though the pointer is unopenable.",
+      "text": "the introduction cites the claim plan's \u00a77 as changing `reckon/crew/admission/node.py`, but `reckon/crew/admission/` contains no `node.py` (the module is `reckon/crew/node.py`).",
+      "type": "anchors_resolve",
+      "would_change": false
+    },
+    {
+      "anchor": "docs/plans/a-run-changes-any-file-in-its-repository.html:64",
+      "id": "anchors_resolve-3",
+      "reason": "the three gaps it names are independently corroborated by the committed evidence fragment `docs/evidence/fragments/a-run-changes-any-file-in-its-repository/arcaf-no-fence-inside-the-repository.html`, so the endpoint stands; only the provenance pointer is unopenable.",
+      "text": "\u00a75 cites review run `r-20261123T215447120427-review-of-arcaf-no-fence-inside-the-repository-e849b54202ea`; the head commit `e849b54202` resolves, but the run id resolves to nothing reachable (`reckon crew directory` reports no such run and no report directory carries it).",
+      "type": "anchors_resolve",
+      "would_change": false
+    },
+    {
+      "anchor": "docs/plans/a-run-changes-any-file-in-its-repository.html:38",
+      "id": "reasoning-1",
+      "reason": "the module-to-extend map belongs to the node brief composed from this review, not to the plan, and these lines would be read by a later implementer as guidance even after \u00a73 removes the requirement.",
+      "text": "\u00a71 and \u00a72 each carry a `Write paths:` sentence naming the source modules to change (`reckon/crew/dispatch_sessions.py`, `reckon/crew/promotion_scope.py`; `reckon/crew/*/dispatch_batch.py`, `reckon/crew/dispatch_sections.py`, `reckon/doccheck.py`), which prescribes the module to extend rather than the endpoint, and models the very convention \u00a73 exists to retire.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "31acf4c1bc60b2b1b679e69dd880290dbd0cf0cd",
+  "plan_fingerprint": "802c698f2df56655d75621a9726c133ecb726f7fd5e6818e0d9e3ef181bf441b",
+  "plan_slug": "a-run-changes-any-file-in-its-repository",
+  "plan_version": 13,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "done_when-1",
+      "reason": "\u00a72 has landed; its record of the base revision stands as delivered",
+      "when": "2026-12-03T10:26:39.257983+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-2",
+      "reason": "",
+      "section": "s3",
+      "sections": [
+        "s3"
+      ],
+      "when": "2026-12-03T10:26:43.974329+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "anchors_resolve-1",
+      "reason": "\u00a72 has landed; the covering test is named in its landed note",
+      "when": "2026-12-03T10:26:49.366452+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "anchors_resolve-2",
+      "reason": "illustrative evidence in the introduction; it changes no section's endpoint",
+      "when": "2026-12-03T10:26:53.873469+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "anchors_resolve-3",
+      "reason": "the gaps it names are corroborated by the committed evidence fragment, so the endpoint stands",
+      "when": "2026-12-03T10:26:58.353544+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-1",
+      "reason": "",
+      "section": "s1",
+      "sections": [
+        "s1"
+      ],
+      "when": "2026-12-03T10:27:02.733316+00:00"
+    }
+  ],
+  "responses": {
+    "anchors_resolve-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "\u00a72 has landed; the covering test is named in its landed note",
+      "when": "2026-12-03T10:26:49.366452+00:00"
+    },
+    "anchors_resolve-2": {
+      "action": "declined",
+      "by": "",
+      "reason": "illustrative evidence in the introduction; it changes no section's endpoint",
+      "when": "2026-12-03T10:26:53.873469+00:00"
+    },
+    "anchors_resolve-3": {
+      "action": "declined",
+      "by": "",
+      "reason": "the gaps it names are corroborated by the committed evidence fragment, so the endpoint stands",
+      "when": "2026-12-03T10:26:58.353544+00:00"
+    },
+    "done_when-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "\u00a72 has landed; its record of the base revision stands as delivered",
+      "when": "2026-12-03T10:26:39.257983+00:00"
+    },
+    "done_when-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s3",
+      "sections": [
+        "s3"
+      ],
+      "when": "2026-12-03T10:26:43.974329+00:00"
+    },
+    "reasoning-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s1",
+      "sections": [
+        "s1"
+      ],
+      "when": "2026-12-03T10:27:02.733316+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-run-changes-any-file-in-its-repository/r-20261203T095318972287-plan-review-of-a-run-changes-any-file-in-its-repository.json",
+  "review_run_id": "r-20261203T095318972287-plan-review-of-a-run-changes-any-file-in-its-repository",
+  "reviewed_blob_sha": "1072f6d68caedf8777771521cd6b24829ebcb18f",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 \u00a72's done-when names a test file that does not exist, and two provenance pointers (the introduction's `admission/node.py`, \u00a75's review run id) do not resolve.",
+    "done_when": "a finding \u2014 \u00a72's negative control contradicts \u00a72's own landed note, and \u00a73's review arm states no observable pass/fail criterion.",
+    "evidence_paths": "pass \u2014 each arm's log is stated to sit under the run directory, a durable crew path, not a session or node-local temporary path.",
+    "naming": "pass \u2014 no plan label, stage name, ticket number or version tag is carried into a symbol, file or comment, and there is no changelog prose.",
+    "reasoning": "a finding \u2014 \u00a71 and \u00a72 prescribe the modules to change in a `Write paths:` sentence, which is the implementation form \u00a73 exists to retire.",
+    "single_goal": "pass \u2014 each section names one deliverable and one verdict can close it.",
+    "wiring": "pass \u2014 `plan-depends-on concurrent-edits-meet-at-the-merge` resolves to `docs/plans/concurrent-edits-meet-at-the-merge.html`, and the declared section waits (s3 on s1+s2, s5 on s1) all point at sections that exist and are declared done."
+  },
+  "section_digests": {
+    "_document": "e32e3b8ba6c7301aba28fe80eb410b1557f135d8618400f9434e64485181036b",
+    "s1": "ca10de726f87d2ee98482ce4cd462cf2483a8c10575b507a7276c5ffb75192ff",
+    "s2": "6b8930a36c436271bff1b227aed6b36a623af491f394ad37a003d7c5187437e2",
+    "s3": "5e43799b66a6a32c99237b6a8e25a2dfe4b3aa3b411d01dd8d9021330339f213",
+    "s4": "087c3c2d4454ea3a2ac79ce1c0ca9e6e0917e6596cfea7a7c27103d1172ee9e4",
+    "s5": "a3b2560bd6f961e6a0c11357add1e29e1c85a5d5421369f24ac6e70039b6acf9"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:02:00.428323+00:00",
+  "total": null
+}

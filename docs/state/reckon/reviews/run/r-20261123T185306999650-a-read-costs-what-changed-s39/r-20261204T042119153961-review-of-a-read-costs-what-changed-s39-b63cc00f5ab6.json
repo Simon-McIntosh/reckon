@@ -1,0 +1,51 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-a-read-costs-what-changed-s39-b63cc00f5ab6",
+      "recorded_at": "2026-12-04T05:06:47.543310+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-04T04:23:30Z",
+  "findings": [
+    {
+      "file": "reckon/crew/plan_review.py",
+      "line": 4828,
+      "severity": "non-blocking",
+      "text": "reckon/crew/plan_review.py:4828 non-blocking: _directory_identity duplicates metadata_index._dir_identity (reckon/metadata_index.py:1394) and its covered_dir_identity wrapper, re-implementing the mtime/ctime/inode/size directory identity the repository already owns."
+    },
+    {
+      "file": "reckon/crew/plan_review.py",
+      "line": 4849,
+      "severity": "non-blocking",
+      "text": "reckon/crew/plan_review.py:4849 non-blocking: a plan written directly outside _store.write_plan moves neither the write generation nor the docs directory identity, so the held plans reading is reused and the edit is not seen on the next sweep (only at the 60 s interval), contrary to the deliverable's 'a changed plan file is still seen on the next sweep'."
+    },
+    {
+      "file": "docs/evidence/fragments/a-read-costs-what-changed/a-read-costs-what-changed-s39.html",
+      "line": 40,
+      "severity": "non-blocking",
+      "text": "docs/evidence/fragments/a-read-costs-what-changed/a-read-costs-what-changed-s39.html:40 non-blocking: the fragment claims each arm's log names its literal command, but both logs record 'command: ... 169 files' (a placeholder) and the mine arm ran 169 of the 171 tests importing plan_review at that revision, so the literal command and the full population are not recorded."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that an unchanged sweep pays no per-plan stat and no review-store listing; reckon/crew/plan_review.py:4971 owed_plan_review_footprint now serves held readings through _plan_edit_identities:4877 and _review_store_fingerprint:4936.\nVERDICT done_when: the done_when names tests/test_an_owed_plan_review_pass_reads_only_changed_plans.py; the manifest records 3 passed and a base arm that fails its first case, and both were re-run here.\nVERDICT write_paths: read the declared paths; the diff touches exactly those three expected files (evidence fragment, reckon/crew/plan_review.py, the new test) and no figure, which the scope allows.\nVERDICT manifest: read; it records the target test's 3 passed, the all_debug two-arm delta and the base negative control.\nVERDICT diff: read commit by commit against 99a6ec19b5; 99a6ec19b5 is the base, 9ce94d66bc changes plan_review.py and adds the test, b63cc00f5a adds the evidence fragment; all inside the declared scope.\nCALL_SITES: reckon/crew/resumption.py:3301, reckon/crew/resumption.py:3317\nSCORE goal_fidelity: 15\nJUSTIFICATION goal_fidelity: reckon/crew/plan_review.py:4849\n",
+  "review_run_id": "r-20261204T042119153961-review-of-a-read-costs-what-changed-s39-b63cc00f5ab6",
+  "reviewed_base_sha": "99a6ec19b5a1c6887f8d7645b2966d514b4f97d3",
+  "reviewed_head_sha": "b63cc00f5ab6649131218c06a3564e8ac2367684",
+  "reviewed_run_id": "r-20261123T185306999650-a-read-costs-what-changed-s39",
+  "scores": {
+    "durability": 15,
+    "evidence": 12,
+    "fit": 18,
+    "goal_fidelity": 15,
+    "reuse": 5,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T05:10:24.798685+00:00",
+  "total": 85
+}

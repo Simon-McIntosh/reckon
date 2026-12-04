@@ -1,0 +1,57 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "caption_repeats_title": false,
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T00:07:14Z",
+  "figures_reviewed": [
+    "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.svg"
+  ],
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "deliberate and legible: the label goes inside only where the number would reach the deadline line, and the reader loses nothing",
+      "recorded_at": "2026-12-04T00:25:00+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "the bars carry the recorded elapsed seconds from measure/results_final.jsonl and the caption says the refused calls were abandoned at the deadline; shortening the bar would make the figure disagree with its own table",
+      "recorded_at": "2026-12-04T00:25:00+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py",
+      "line": 59,
+      "severity": "non-blocking",
+      "summary": "Value labels switch between out-of-bar (dark text) placement for ten bars and in-bar white labels for the two reads near the deadline (25.6 s, 27.8 s). Both forms are legible at the rendered size, and the in-bar placement keeps those two labels clear of the dotted deadline line they would otherwise sit against."
+    },
+    {
+      "file": "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two refused reads are drawn as bars ending at 32.8 s and 33.0 s while the refusal text records 30.0 s waited, so a reader may take the bar length as compute time rather than as elapsed time measured around a call abandoned at the deadline. The values match the fragment's table and the 'refused' suffix plus the caption state the abandonment, so the figure is faithful to the recorded reading."
+    }
+  ],
+  "project": "reckon",
+  "rendered_images": [
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T000512968435-review-of-a-project-reads-as-one-picture-s8-05b1a0a00a78-figure/image-0.png"
+  ],
+  "review_run_id": "r-20261204T000512968435-review-of-a-project-reads-as-one-picture-s8-05b1a0a00a78-figure",
+  "reviewed_base_sha": "e8ea728ef1e3f78d57748059d99fbe0fd043f442",
+  "reviewed_head_sha": "05b1a0a00a78867078efb21a0e5baaee42c09d72",
+  "reviewed_run_id": "r-20261201T053822317338-a-project-reads-as-one-picture-s8",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass \u2014 dark grey value labels on white, white values inside the nova and reckon bars (about 4.7:1 and 6.6:1), and the red over-deadline labels on white (about 6.5:1) all read clearly at the rendered size.",
+    "data_ink": "pass \u2014 twelve bars, one dotted deadline line and its label carry all the ink; no gridlines, panel frames or shaded bands.",
+    "decoration": "pass \u2014 no gradients, background fills or styling beyond the bars, the deadline line and the legend patches.",
+    "label_collision": "pass \u2014 no label is clipped at an axis or the canvas edge, none overlaps another label, and none sits over a bar other than its own; the two-line question labels sit in the left margin clear of the data.",
+    "legibility": "pass \u2014 four questions down the left, one bar per mount in a fixed colour, every bar carrying its elapsed value in seconds; the reader sees which mounts miss the 30 s line at a glance.",
+    "table_form": "pass \u2014 each read's position against the 30 s deadline is the subject, which a bar against a shared line carries better than a table; the fragment already holds the table of the same numbers."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T00:27:14.834198+00:00",
+  "total": null
+}

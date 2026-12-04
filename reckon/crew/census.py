@@ -298,6 +298,60 @@ def _pidfd_signal(descriptor: int, signum: int) -> None:
         _pidfd_syscall(424, descriptor, signum, 0, 0)
 
 
+#: The failure classification a swept run carries. The worker and the recorded
+#: owner are both gone, so the failure measures the infrastructure that carried
+#: the run rather than the work the run did.
+SWEEP_FAILURE_CLASSIFICATION = "infrastructure-failure"
+
+#: The no-commit reason recorded on a swept run's ledger row. It names the
+#: sweep, so a commitless completion reads as deliberate rather than as a run
+#: that recorded nothing by accident.
+SWEEP_NO_COMMIT_REASON = (
+    "swept by the process census: the run's worker and its recorded owner are "
+    "gone, and the ownerless process still holding the run was stopped"
+)
+
+
+def _complete_swept_run(run_id: str, pid: int) -> dict[str, Any]:
+    """Complete a swept run, classifying the failure and naming the sweep.
+
+    A sweep never discards. A discarded run leaves no ledger row, so it
+    disappears from every later count of what failed and why; completion
+    records the row and removes the live pointer in one act, so the run no
+    longer reads as live and its ending is accounted for. A refusal is
+    reported rather than swallowed, and never falls back to a discard: a run
+    the census could not complete keeps its pointer for a later pass.
+    """
+    from reckon.crew import promotion
+    from reckon.crew.node import CrewError
+    from reckon.ledger import LedgerError
+
+    try:
+        result = promotion.complete(
+            run_id,
+            gate="failed",
+            failure_classification=SWEEP_FAILURE_CLASSIFICATION,
+            outcome="swept by the process census",
+            no_commit=SWEEP_NO_COMMIT_REASON,
+            promoted_by="census",
+        )
+    except (CrewError, LedgerError, OSError) as refusal:
+        return {
+            "pid": pid,
+            "run_id": run_id,
+            "action": "completion-refused",
+            "reason": str(refusal) or type(refusal).__name__,
+        }
+    record = result if isinstance(result, Mapping) else {}
+    return {
+        "pid": pid,
+        "run_id": run_id,
+        "action": "completed",
+        "ledger_path": str(record.get("ledger_path") or ""),
+        "pointer_removed": bool(record.get("pointer_removed")),
+    }
+
+
 def apply_census(
     report: Mapping[str, Any],
     *,
@@ -308,7 +362,10 @@ def apply_census(
 
     Only listed pids can be stopped. A changed owner or a renewed producer lease
     is spared; the process descriptor prevents a recycled pid being signalled.
-    Live pointers are read only and remain available for classified completion.
+    A stopped process that was still holding a run completes that run with a
+    failure classification, so the sweep leaves a ledger row rather than a
+    pointer nobody will ever reconcile. A discarded run would disappear from
+    every later count of what failed and why; a completion never does.
 
     The revalidation walks the process table once for the whole sweep rather
     than once per listed pid, so a sweep of many orphans costs one listing of
@@ -366,4 +423,11 @@ def apply_census(
         results.append(result)
         if emit is not None:
             emit(result)
+        owner = row.get("owner") or {}
+        run_id = str(owner.get("run_id") or "")
+        if result.get("action") == "stopped" and owner.get("kind") == "run" and run_id:
+            completed = _complete_swept_run(run_id, pid)
+            results.append(completed)
+            if emit is not None:
+                emit(completed)
     return results

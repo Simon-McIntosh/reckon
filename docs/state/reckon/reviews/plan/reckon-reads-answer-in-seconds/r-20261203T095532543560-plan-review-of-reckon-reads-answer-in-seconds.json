@@ -1,0 +1,148 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:56:02Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/reckon-reads-answer-in-seconds.html:77",
+      "id": "done_when-1",
+      "reason": "a latency arm with an external 28.9 s reference and no target bound passes on a host that never reproduces the \u00a71 figure and accepts a 14.6 s result as done, so the gate proves neither the section's goal nor a real improvement.",
+      "text": "s3's done-when measures only that audit \"falls from its \u00a71 warm time of 28.9 s\" and names no five-second bound, so the node passes at 14.58 s while the section heading's five-second endpoint is unmet; landing record at line 81 shows exactly that pass",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/reckon-reads-answer-in-seconds.html:62",
+      "id": "done_when-2",
+      "reason": "the landed profile at ac231ab2 records nonempty call populations and per-read success, which already falsifies an empty-instrument reading, so adding a control now changes no decision.",
+      "text": "s2 declares no negative control, so the profile's instrument is never shown to discriminate between a slow read and a fast one; the recorded call populations show the profiler saw work, but nothing shows it would report a read that is not slow as not slow",
+      "type": "done_when",
+      "would_change": false
+    },
+    {
+      "anchor": "docs/plans/reckon-reads-answer-in-seconds.html:83",
+      "id": "single_goal-1",
+      "reason": "one verdict cannot close both, and the landing record at line 89 shows the section left open because the audit bound was missed by a third cost outside the node, so the live-run half was neither proven nor closable on its own.",
+      "text": "s4 names two independent deliverables in its own title and clear structure: the read_state memo (tests over size, mtime and inode invalidation in reckon/_store.py) and live-run partitioning reading the watch producer's recorded classification (tests over recorded-state use and fallback), each with its own done-when bullet and no shared mechanism",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/reckon-reads-answer-in-seconds.html:77",
+      "id": "reasoning-1",
+      "reason": "s4 is still declared implementable, so a node will be dispatched against text that fixes the module, function and cache key; the plan then holds a method it cannot verify, and the reuse map belongs in the node brief, where the worker can test it against the code.",
+      "text": "s3 and s4 name the code path and the mechanism to implement: reckon/_plan_html.py and reckon/doccheck.py as the files, reckon.file_memo.memoized as the memo to use, the exact key tuple \"path, size, mtime and inode\", \"returns an isolated copy\", and \"the same file signature as parse_plan\"; s4 repeats it for read_state and names sprint_liveness as the pattern to follow",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "ad3d38d7e75c5aedabf228a68eefea1c3fd42300",
+  "plan_fingerprint": "e4d4a2c7680ef630b26b1efddeba1fe5d89ca9bea149ba278e73c371fc00c097",
+  "plan_slug": "reckon-reads-answer-in-seconds",
+  "plan_version": 19,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-1",
+      "reason": "",
+      "section": "s3",
+      "sections": [
+        "s3"
+      ],
+      "when": "2026-12-03T10:28:59.700062+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "done_when-2",
+      "reason": "\u00a72 has landed with nonempty call populations that already falsify an empty instrument; a control now changes no decision",
+      "when": "2026-12-03T10:29:05.737057+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "single_goal-1",
+      "reason": "",
+      "section": "s3",
+      "sections": [
+        "s3"
+      ],
+      "when": "2026-12-03T10:29:11.241885+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-1",
+      "reason": "",
+      "section": "s3",
+      "sections": [
+        "s3"
+      ],
+      "when": "2026-12-03T10:29:17.679520+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s3",
+      "sections": [
+        "s3"
+      ],
+      "when": "2026-12-03T10:28:59.700062+00:00"
+    },
+    "done_when-2": {
+      "action": "declined",
+      "by": "",
+      "reason": "\u00a72 has landed with nonempty call populations that already falsify an empty instrument; a control now changes no decision",
+      "when": "2026-12-03T10:29:05.737057+00:00"
+    },
+    "reasoning-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s3",
+      "sections": [
+        "s3"
+      ],
+      "when": "2026-12-03T10:29:17.679520+00:00"
+    },
+    "single_goal-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s3",
+      "sections": [
+        "s3"
+      ],
+      "when": "2026-12-03T10:29:11.241885+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/reckon-reads-answer-in-seconds/r-20261203T095532543560-plan-review-of-reckon-reads-answer-in-seconds.json",
+  "review_run_id": "r-20261203T095532543560-plan-review-of-reckon-reads-answer-in-seconds",
+  "reviewed_blob_sha": "1fbd0bf5420de7071a0c7d7f9186b1700593efb9",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every cited file and anchor resolves: docs/research/reckon-read-latency-profile.html, docs/evidence/archive/reckon-reads-answer-in-seconds-landed.html with anchors #read-latency-profile, #parse-memo, #state-and-live-run-reuse, #one-read-pairs-state-and-text, #mcp-validation-memo, and every cited commit object (ac231ab2, 436c75f3, f7f6fe29, 057d8ad0, 2b05c42b, f3bf0d55, e2045fc6, 73fe3c82, 3045e05c, 3bdd35cd, 984e8538, a32f80d8, 30a75b95, b6d88e88).",
+    "done_when": "two findings \u2014 s3's latency arm can pass without the section's stated goal being met, and s2 declares no negative control.",
+    "evidence_paths": "pass \u2014 the landed evidence is in docs/research/reckon-read-latency-profile.html and docs/evidence/archive/reckon-reads-answer-in-seconds-landed.html, with figures under docs/figures/reckon-reads-answer-in-seconds/, not a scratchpad or node-local temporary path.",
+    "naming": "pass \u2014 no plan or sprint label, ticket number or version tag reaches a symbol, filename or comment asserted by this plan, and the prose describes mechanisms rather than tracker entries.",
+    "reasoning": "a finding \u2014 s3 and s4 prescribe the implementation (named modules, functions and cache key) rather than the endpoint; the root cause they state does match the cited profile.",
+    "single_goal": "a finding \u2014 s4 carries two independent deliverables with two separate test sets and one gate.",
+    "wiring": "pass \u2014 the plan's plan-informs names a-page-load-reads-each-file-once, which exists and is the memo source \u00a71 says this plan reuses; gate g-read-profile-landed is attached to s3 with required evidence reckon-reads-answer-in-seconds#s2, which matches the house convention that a gate sits on the section it unblocks."
+  },
+  "section_digests": {
+    "_document": "9b431243c0f72d16b4c5cc92537d3e6bfc62e11adea50f13b163159acfa9102a",
+    "s1": "57b575a5bcb36c3011ee511e4e9cad8ea9bc59a732503c7e0d1d6e4fba31088c",
+    "s2": "e008c08efb4f5abae2bd26399f435323603f54f1f29f8a57b41d9044397ba8b0",
+    "s3": "3d40236f5a72c142776b52445be519ae9bdb1fb5e85758d4f8bce167760b80ac",
+    "s4": "903548dede672ac572ebc33b9aa68d9d4437779334a648ce1723c0bffed25705"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:05:43.419686+00:00",
+  "total": null
+}

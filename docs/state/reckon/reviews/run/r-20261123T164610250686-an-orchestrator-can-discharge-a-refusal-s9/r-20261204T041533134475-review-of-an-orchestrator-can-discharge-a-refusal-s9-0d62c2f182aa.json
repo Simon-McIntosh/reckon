@@ -1,0 +1,43 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "unmeasured: the reviewed run's manifest records both baseline_suite and after_suite as null (its suite pair was unarmed), so there is no pair of gate logs to difference; the count is filed as 0 only because the contract requires an integer and no pair exists to contribute an added failure, and no added id is claimed.",
+  "call_sites": [
+    "reckon/crew/promotion.py:1461"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T04:17:17Z",
+  "findings": [
+    {
+      "file": "tests/test_crew_gate_log_agrees.py",
+      "line": 575,
+      "severity": "non-blocking",
+      "text": "non-blocking: this assertion compares the record's exit status against exit_status=1 that the test itself passed to _complete_arguments, so both sides move together and the assertion holds whatever the command-not-found guard decides; the load-bearing assertion is the exit_code == 0 at line 572, which the negative control shows reddening under the restored guard."
+    },
+    {
+      "disposition": "exempted",
+      "file": "tests/test_crew_gate_log_agrees.py",
+      "line": 119,
+      "severity": "non-blocking",
+      "text": "non-blocking: _red_base_manifest restates the red-baseline manifest recipe already owned by tests/test_passed_verdict_needs_exit_zero.py:121 (_red_baseline_manifest) instead of sharing it; it duplicates the owner rather than extending it, differing only in recording the head arm as failing the base's id."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node goal is \u00a79 \u2014 Land the bounded guard first; the landed diff adds no product repair because reckon/crew/promotion_evidence.py:1509 already carried the positive-record form at base 4fa07b80, so what shipped is the missing regression case for the specimen shape.\nVERDICT done_when: The done_when requires the specimen to promote with the repair and still refuse without it; gate.log records 28 passed at the tested head tree and negative-control.log records the single delta case failing at tests/test_crew_gate_log_agrees.py:572 under the restored negative-signature guard.\nVERDICT write_paths: The declared scope is the s9 evidence fragment, its figure directory and tests/test_crew_gate_log_agrees.py; the diff changes only that test file, inside the declared set.\nVERDICT manifest: Read; it states the guard was already repaired in-tree, records commit 0d62c2f1, names the literal gate command, and records gate.log as 28 passed and negative-control.log as 1 failed.\nVERDICT diff: Read commit 0d62c2f1 against base 4fa07b80: one file, +99/-3, adding one delta-judged acceptance case, a red-base manifest helper, and a manifest-aware pointer writer.\nCALL_SITES: reckon/crew/promotion.py:1461\nSCORE goal_fidelity: 15\nJUSTIFICATION goal_fidelity: The change at tests/test_crew_gate_log_agrees.py:538 asserts acceptance and the negative control asserts refusal, but no production repair is in the diff because reckon/crew/promotion_evidence.py:1509 already implemented the positive-record form at the base revision.\nSCORE evidence: 18\nJUSTIFICATION evidence: gate.log records \"# revision: 4fa07b80\" with 28 passed and EXIT=0, and negative-control.log records the added case failing at tests/test_crew_gate_log_agrees.py:572 with EXIT=1 under the restored guard.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: tests/test_crew_gate_log_agrees.py is the only path in the diff and it is one of the node's declared write paths.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_crew_gate_log_agrees.py:572 fails when the negative-signature guard is restored, shown red in negative-control.log, so the added case guards the exact regression it names rather than merely passing.\nSCORE fit: 19\nJUSTIFICATION fit: The case sits with the command-not-found group at tests/test_crew_gate_log_agrees.py:538 and its helper at line 119 follows the module's fixture and naming style.\nSCORE reuse: 15\nJUSTIFICATION reuse: _red_base_manifest at tests/test_crew_gate_log_agrees.py:119 restates the red-baseline recipe owned by tests/test_passed_verdict_needs_exit_zero.py:121 rather than sharing it.\nFINDING tests/test_crew_gate_log_agrees.py:575 non-blocking: the assertion compares the record against exit_status=1 the test itself supplied, so it holds whatever the guard decides; the independent guard is the exit_code == 0 at line 572.\nFINDING tests/test_crew_gate_log_agrees.py:119 non-blocking: _red_base_manifest duplicates the red-baseline manifest recipe at tests/test_passed_verdict_needs_exit_zero.py:121 instead of sharing it, differing only in the head arm's failure id.",
+  "review_run_id": "r-20261204T041533134475-review-of-an-orchestrator-can-discharge-a-refusal-s9-0d62c2f182aa",
+  "reviewed_base_sha": "4fa07b80a8d5335def32b0297d595958115ae7e4",
+  "reviewed_head_sha": "0d62c2f182aa4882bb542f1dbf5240bd8744b5db",
+  "reviewed_run_id": "r-20261123T164610250686-an-orchestrator-can-discharge-a-refusal-s9",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 15,
+    "reuse": 15,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T04:42:31.952957+00:00",
+  "total": 105
+}

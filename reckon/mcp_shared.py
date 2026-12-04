@@ -22,7 +22,6 @@ import os
 import socket
 import subprocess
 import sys
-import tempfile
 import time
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
@@ -31,7 +30,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from reckon import node_runtime
 from reckon._store import write_json_atomically
 from reckon.crew.process_liveness import process_alive
 
@@ -74,16 +72,26 @@ class SharedServer:
         }
 
 
+def _node_local_root() -> Path:
+    """The node-local directory every process on this node resolves alike.
+
+    The per-user runtime directory is node-local and shared by every session of
+    one user on the node. Where the node provides none, a fixed directory under
+    the node's temporary root stands in. A process's own ``XDG_RUNTIME_DIR`` and
+    ``TMPDIR`` are deliberately not consulted: either may name a per-user or
+    per-job scratch, so two sessions on one node would resolve different
+    directories and each would start its own server.
+    """
+    run_user = Path(f"/run/user/{os.getuid()}")
+    if run_user.is_dir():
+        return run_user / "reckon-mcp"
+    return Path("/tmp") / f"reckon-mcp-{os.getuid()}"  # noqa: S108 — node-local, never shared
+
+
 def node_dir() -> Path:
-    """Return this node's runtime directory, creating it privately if absent."""
+    """Return this node's shared runtime directory, creating it privately."""
     override = os.environ.get(NODE_DIR_ENV)
-    if override:
-        root = Path(override)
-    else:
-        base, _source = node_runtime.runtime_root_candidate()
-        if base is None:
-            base = Path(tempfile.gettempdir())
-        root = base / "reckon-mcp"
+    root = Path(override) if override else _node_local_root()
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     return Path(root)
 

@@ -1,0 +1,185 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:58:59Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/the-restarted-server-meets-its-shipped-measures.html:37",
+      "id": "reasoning-1",
+      "reason": "a worker dispatched on \u00a74 will re-measure a server running pre-2026-10-04 code and re-report \"No sprint.\", exactly the state \u00a74 exists to close, and will conclude the repair failed when the deployment simply has not moved.",
+      "text": "the lead paragraph states the service was restarted \"after the latest main commit\" and that \"this plan carries the two remainders\" out against it, but the plan's own \u00a71 evidence (`docs/evidence/fragments/the-restarted-server-meets-its-shipped-measures/live-server-measures.html`) records the server \"12 files behind the code on disk since it started\", and the \u00a73 landing comment (line 135) and \u00a74 landing comment (line 152) both record that the live server still runs code from before the 2026-10-04 merges and needs another restart to show them \u2014 so the plan's stated precondition is false for the only remaining work",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/the-restarted-server-meets-its-shipped-measures.html:89",
+      "id": "done_when-1",
+      "reason": "the node cannot be closed on its own evidence: it must either declare the restart as a named external prerequisite with a blocked status, or drop the live clause and let the restart be its own node, and without a declared control the sprint-route test cannot be shown to discriminate.",
+      "text": "\u00a74's done-when names no negative control, and its second clause (\"re-measure on a server restarted onto main\") is an operator action the plan elsewhere records as \"the lead's call\", so a worker cannot reach the endpoint the done-when states",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/the-restarted-server-meets-its-shipped-measures.html:99",
+      "id": "wiring-1",
+      "reason": "the plan-state contract requires an active plan with live work to leave a followup naming the next section; a reader following the chain is sent to work already declared done, and the chain that should hand \u00a74 forward does not exist.",
+      "text": "the plan's only followup is resolved with an outcome saying \"The remaining measurement is carried by \u00a72, which is implementable\", but \u00a72 is now `done` (line 26 section declarations) and \u00a74 is the sole `implementable` section; no open followup names \u00a74, so the plan's chain closes on a completed section",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/the-restarted-server-meets-its-shipped-measures.html:89",
+      "id": "reasoning-2",
+      "reason": "\"cause established\" is marked satisfied by a test that can only rule main out, so the re-measure that would actually confirm the deployment cause can be skipped as already-answered.",
+      "text": "\u00a74's done-when equates \"the cause is established at main\" with a test passing at main, but the plan's own record (line 143) states the sprint composition path is unchanged between the served revision and main, so a passing test excludes main as the cause without establishing the stale served process as it",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/the-restarted-server-meets-its-shipped-measures.html:83",
+      "id": "single_goal-1",
+      "reason": "the section is already landed and its two halves each carry recorded, discriminating evidence (the no-stream control and the 1.724 s base timing), so splitting it now would change no remaining work.",
+      "text": "\u00a73's title and done-when carry two independent deliverables (a launched run reading working within 3 s, and `GET /crew` answering in under one second), each with its own pass condition and its own fix",
+      "type": "single_goal",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "12c5565c7c5d06d6bd8a2189eef1f0ec2a075c46",
+  "plan_fingerprint": "1bc95c50549a8ecab746456485513ed62f735aa0d8df1adda4df82455ce7a330",
+  "plan_slug": "the-restarted-server-meets-its-shipped-measures",
+  "plan_version": 19,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-1",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:30:24.911359+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-1",
+      "reason": "",
+      "section": "s4",
+      "sections": [
+        "s4"
+      ],
+      "when": "2026-12-03T10:30:30.756950+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "wiring-1",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:30:36.837279+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-2",
+      "reason": "",
+      "section": "s4",
+      "sections": [
+        "s4"
+      ],
+      "when": "2026-12-03T10:30:42.795066+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "single_goal-1",
+      "reason": "",
+      "section": "s2",
+      "sections": [
+        "s2"
+      ],
+      "when": "2026-12-03T10:30:48.494537+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s4",
+      "sections": [
+        "s4"
+      ],
+      "when": "2026-12-03T10:30:30.756950+00:00"
+    },
+    "reasoning-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:30:24.911359+00:00"
+    },
+    "reasoning-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s4",
+      "sections": [
+        "s4"
+      ],
+      "when": "2026-12-03T10:30:42.795066+00:00"
+    },
+    "single_goal-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s2",
+      "sections": [
+        "s2"
+      ],
+      "when": "2026-12-03T10:30:48.494537+00:00"
+    },
+    "wiring-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:30:36.837279+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/the-restarted-server-meets-its-shipped-measures/r-20261203T095821548948-plan-review-of-the-restarted-server-meets-its-shipped-measures.json",
+  "review_run_id": "r-20261203T095821548948-plan-review-of-the-restarted-server-meets-its-shipped-measures",
+  "reviewed_blob_sha": "6f5bda9be290c378e2ca7d9dd58b018280de9368",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every cited path exists (`docs/sprints/S25.html`, `docs/state/reckon/project.json`, `reckon/serve.py`, `reckon/project_state.py`, the four `tests/test_*.py` files, the evidence fragments and figure directory); every cited commit (`e8efbc7`, `daf42f981`, `4eaec5eae`, `4c2388662`, `07b01365f`, `12617a5c2`, `0879c3414`, `808a129ad`, `971853f62`, `5d9613c45`, `1f29f3112`, `68c2e4f3a`, `369105d47`, `f31a38d86`) resolves via `git cat-file -e`; the referenced plans (`inflight-visibility`, `north-star-orientation`, `work-is-a-section-not-a-followup`) exist; `#s1` resolves to the `s1` heading; `reckon/serve.py` carries `_crew_rows`, `_observed_phase` and `_PRE_SPAWN_PHASES`.",
+    "done_when": "a finding \u2014 \u00a74's done-when (line 89) names no negative control and its second clause depends on a server restart the plan records as the lead's call.",
+    "evidence_paths": "pass \u2014 the live measures and figures sit on durable in-repo paths (`docs/evidence/fragments/the-restarted-server-meets-its-shipped-measures/` and `docs/figures/the-restarted-server-meets-its-shipped-measures/`), and \u00a73/\u00a74 evidence sits under the same fragments directory.",
+    "naming": "pass \u2014 the landed tests and symbols are behaviour-named (`test_a_launched_run_reads_launching_on_crew.py`, `test_a_sprint_file_renders_as_its_sprint.py`, `_crew_rows`, `_observed_phase`), with no plan labels, ticket numbers or version tags.",
+    "reasoning": "a finding \u2014 the lead paragraph's premise (line 37: restarted \"after the latest main commit\") is contradicted by the plan's own \u00a71 evidence, which records the server \"12 files behind the code on disk since it started\", and by the \u00a73/\u00a74 records that fixes landing 2026-10-04 need a fresh restart.",
+    "single_goal": "a finding \u2014 \u00a73 (lines 83\u201385) names two independent deliverables, phase classification and `/crew` latency, under one section.",
+    "wiring": "a finding \u2014 the single followup's outcome (line 99) names \u00a72 as \"the remaining measurement\", but \u00a72 is declared done and \u00a74 is the only implementable section, so nothing in the plan's own chain points at \u00a74."
+  },
+  "section_digests": {
+    "_document": "779f2feb2fe79a54978d9850e1f02710b1bc1e63eb87fa3865f26df67e872f2b",
+    "s1": "2ab96963e8c26b3235a5f387afce725a0caace8deb8c910ed71e6eabc511a29a",
+    "s2": "1b16a13053c9ade89ea33d0f3b0c175f61eb02b9dea08d35e220f2807f5057bf",
+    "s3": "708872320bee25e173826c26510b57f46eebea0e718e0400db20aed5437b3ed1",
+    "s4": "5b0a4a3a4b73b326454572954fceaf4c5d3b581f7228a7e3f58c625767e76855"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:11:51.273186+00:00",
+  "total": null
+}

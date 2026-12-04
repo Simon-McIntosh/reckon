@@ -1,0 +1,56 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failure_note": "Derived from the reviewed run's two importer arms on the 407-file list paths-base.txt. logs-head-arm2.log ends '67 failed, 2753 passed ... in 855.11s' with EXIT=1; logs-base-arm2.log ends '68 failed, 2749 passed, 3 errors ... in 1107.49s' with EXIT=1. The head-only set is four ids: test_a_failed_promotion_restores_its_plan.py::test_failed_promotion_restores_the_plan_and_its_index[split-commit]; test_a_run_spans_all_its_attempts.py::test_a_single_attempt_claude_run_records_its_own_span; test_crew_promotion.py::test_a_resume_waiver_retains_the_worktree_by_default; test_resume_reaps_its_child.py::test_a_shortlived_launcher_leaves_a_worker_that_survives_and_completes. None of the four appears in the other head arm (logs-head-arm.log) or in the second base arm (logs-base-arm2.log, which carries 71 ids), and all four pass solo in both trees (logs-head-only-solo.log '4 passed' EXIT=0, logs-base-only-solo.log '4 passed' EXIT=0). No failure is therefore attributable to this change. The reviewed node's own declared negative control is present and correct: logs-base-arm2.log:3883 lists FAILED tests/test_a_producer_leaves_a_station_swept_session_alone.py::test_a_fresh_station_sweep_keeps_the_producer_away with 'assert True is False', and the head arm lists no failure for that file.",
+  "call_sites": [
+    "reckon/crew/station.py:464",
+    "reckon/crew/recovery_watch.py:4158",
+    "reckon/crew/runs.py:6462"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T04:30:31Z",
+  "findings": [
+    {
+      "file": "reckon/crew/runs.py",
+      "line": 6375,
+      "severity": "non-blocking",
+      "text": "station_swept_at(project, session) is called once per session inside the producer's loop, and each call re-reads and re-parses the same project-level station-sweeps JSON, so a project with N sessions pays N reads of one file on every producer tick; on GPFS that adds a per-session shared-storage read to the very sweep this change exists to remove, and hoisting the read above the loop leaves one read per project per pass."
+    },
+    {
+      "file": "tests/test_a_producer_leaves_a_station_swept_session_alone.py",
+      "line": 99,
+      "severity": "non-blocking",
+      "text": "test_a_station_sweep_past_the_grace_does_not_cover_the_session asserts only that the session was swept, which is equally true when no station record was written at all, so it cannot tell a honoured stale record from a missing one; an assertion that station_swept_at(PROJECT, SESSION) is not None before the producer pass would make the case guard the grace comparison it names."
+    },
+    {
+      "file": "reckon/crew/resumption.py",
+      "line": 2774,
+      "severity": "non-blocking",
+      "text": "MAX_STATION_SWEEP_SESSIONS and the cap loop at resumption.py:2828-2836 carry the docstring's claim that dropping the oldest session 'can only make the producer sweep a session the station also swept, never leave one unswept', and no test exercises the cap, so a regression that dropped the freshly written session or capped at zero would leave the new test file green while the producer stopped skipping sessions the station still covers."
+    },
+    {
+      "file": "docs/evidence/fragments/a-read-costs-what-changed/a-read-costs-what-changed-s40.html",
+      "line": 31,
+      "severity": "non-blocking",
+      "text": "the fragment states both arms ran 'on a compute partition', which the done-when requires as all_debug, but neither log header nor any artefact records the partition: the headers carry revision, command, test count, label, tree and cwd only, and the logs-*.log.sbatch sidecars are empty, so a reader cannot verify the arms ran off the fleet node."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is 'a watch producer skips the resumption sweep for a session the station swept within the producer's own sweep grace, and the skip names the station; a session it has not swept, including one where no station runs, is still swept'; reckon/crew/runs.py:6375-6388 reads station_swept_at and appends reason 'station-swept' with station_swept_seconds, reckon/crew/resumption.py:2803 writes the per-session record, and reckon/crew/station.py:64 aliases its writer identity so writer and reader cannot drift.\nVERDICT done_when: the done_when names tests/test_a_producer_leaves_a_station_swept_session_alone.py and its three cases; the head importer arm (logs-head-arm2.log, whose 407-file list carries the new file at paths-base.txt:84) lists no failure for it, and the base arm (logs-base-arm2.log:3883) fails test_a_fresh_station_sweep_keeps_the_producer_away with 'assert True is False' and 'where True = _was_swept(...)', which is the declared negative control.\nVERDICT write_paths: the declared set is the s40 evidence fragment, its figures directory, resumption.py, runs.py, station.py and the new test; the diff 016348b8..6af6e704 changes exactly five paths (fragment +36, resumption.py +107, runs.py +22, station.py +1/-1, new test +110) and every one is inside that set, with nothing outside it.\nVERDICT manifest: read; it records status complete with commits 0629b3a9c50a, a558c9b3fd and 6af6e7044d27, both importer arms run with per-job TMPDIR, head 67 failed / 2753 passed (855.11 s) against base 68 failed + 3 errors / 2749 passed (1107.49 s), four head-only ids proven solo-green in both trees, and the base arm's negative-control id with EXIT=1; the all_debug partition the done-when names has no artefact behind it (see FINDING).\nVERDICT diff: read commit by commit against 016348b8; 0629b3a9 adds STATION_SWEEP_WRITER, station_sweep_record_path, record_station_sweep, station_swept_at, the producer skip and the new test, a558c9b3fd adds the evidence fragment, and 6af6e704 quotes the two arms' summary lines beside their revisions.\nCALL_SITES: reckon/crew/station.py:464, reckon/crew/recovery_watch.py:4158, reckon/crew/runs.py:6462\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/runs.py:6375-6388 skips only a session whose recorded station stamp is younger than WATCHER_SWEEP_GRACE_SECONDS and names 'station-swept', leaving the older-record and no-record branches to the unchanged sweep at runs.py:6390-6410.\nSCORE evidence: 16\nJUSTIFICATION evidence: the three done-when cases are separate tests in tests/test_a_producer_leaves_a_station_swept_session_alone.py (lines 71, 82, 104) and the base arm's failing id is the declared negative control, but the arm logs record no partition, so the all_debug requirement the done-when names is claimed rather than shown.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: every path in 016348b8..6af6e704 is one of the six declared write paths, and the only non-code path changed is the declared evidence fragment.\nSCORE durability: 15\nJUSTIFICATION durability: the fresh-record case genuinely reddens at the base revision (logs-base-arm2.log:3883 asserts _was_swept is False against a report that swept the session), but tests/test_a_producer_leaves_a_station_swept_session_alone.py:99 passes when no record is written at all and nothing exercises MAX_STATION_SWEEP_SESSIONS at reckon/crew/resumption.py:2774.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/resumption.py:2803-2846 mirrors the sibling _write_sweep_status at resumption.py:2956-2995 (the same exclusive_lock, read-modify-write, oldest-first bounded cap, plain write_text and 'except OSError: return'), and the names describe the mechanism with no plan or stage identifiers.\nSCORE reuse: 18\nJUSTIFICATION reuse: the addition extends the repository's existing sweep-record pattern and reuses recovery_log_path's suffix idiom, exclusive_lock, _normalise_writer and parse_utc; a search over reckon/crew for a station-sweep or per-session coverage owner found only _write_sweep_status, which is per project and per writer and cannot answer the per-session question.\nFINDING reckon/crew/runs.py:6375 non-blocking: station_swept_at(project, session) is called once per session inside the producer's loop, and each call re-reads and re-parses the same project-level station-sweeps JSON, so a project with N sessions pays N reads of one file on every producer tick; on GPFS that adds a per-session shared-storage read to the very sweep this change exists to remove, and hoisting the read above the loop leaves one read per project per pass.\nFINDING tests/test_a_producer_leaves_a_station_swept_session_alone.py:99 non-blocking: test_a_station_sweep_past_the_grace_does_not_cover_the_session asserts only that the session was swept, which is equally true when no station record was written at all, so it cannot tell a honoured stale record from a missing one; an assertion that station_swept_at(PROJECT, SESSION) is not None before the producer pass would make the case guard the grace comparison it names.\nFINDING reckon/crew/resumption.py:2774 non-blocking: MAX_STATION_SWEEP_SESSIONS and the cap loop at resumption.py:2828-2836 carry the docstring's claim that dropping the oldest session 'can only make the producer sweep a session the station also swept, never leave one unswept', and no test exercises the cap, so a regression that dropped the freshly written session or capped at zero would leave the new test file green while the producer stopped skipping sessions the station still covers.\nFINDING docs/evidence/fragments/a-read-costs-what-changed/a-read-costs-what-changed-s40.html:31 non-blocking: the fragment states both arms ran 'on a compute partition', which the done-when requires as all_debug, but neither log header nor any artefact records the partition: the headers carry revision, command, test count, label, tree and cwd only, and the logs-*.log.sbatch sidecars are empty, so a reader cannot verify the arms ran off the fleet node.\n",
+  "review_run_id": "r-20261204T042303621994-review-of-a-read-costs-what-changed-s40-6af6e7044d27",
+  "reviewed_base_sha": "016348b8860d721613237d78c7fef76413a60ff9",
+  "reviewed_head_sha": "6af6e7044d27a8d3b62ba4c2dabacde86ea20db4",
+  "reviewed_run_id": "r-20261123T185311158845-a-read-costs-what-changed-s40",
+  "scores": {
+    "durability": 15,
+    "evidence": 16,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T04:52:18.397874+00:00",
+  "total": 107
+}

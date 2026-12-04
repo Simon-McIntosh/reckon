@@ -1,0 +1,96 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew_run_commands.py:4600",
+    "reckon/crew/queue_landing.py:2497",
+    "reckon/crew/admission/landing.py:50",
+    "reckon/crew/queue_landing.py:2841"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:58:35Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s90-836fab980569",
+      "recorded_at": "2026-12-04T06:20:14.692051+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "tests/test_a_deferred_delivery_is_never_landed_automatically.py",
+      "line": "242",
+      "severity": "blocking",
+      "text": "blocking: the fixture writes a live pointer and never removes it, so record_run_acknowledgement stores every acknowledgement on that pointer and runs._read_promoted_acknowledgement (reckon/crew/runs.py:3370) is never executed; a promoted run in production has no pointer (promotion deletes it, resume.py:280), so the incident's actual path can be deleted with all four tests still green."
+    },
+    {
+      "file": "reckon/crew/pending_landing.py",
+      "line": "2334",
+      "severity": "non-blocking",
+      "text": "non-blocking: _recorded_hold_reason, the run-directory hold reader added for a pointerless run, is not exercised by any test because the fixtures keep the live pointer, so the hold half of the deferral fix is unproven for the promoted shape."
+    },
+    {
+      "file": "reckon/crew/pending_landing.py",
+      "line": "488",
+      "severity": "non-blocking",
+      "text": "non-blocking: finish_landing_groups resumes an interrupted landing group before the per-record acknowledgement check and `_complete_landing_group` consults neither holds nor acknowledgements, so a member acknowledged after its group formed can still be merged by the pending-landing pass."
+    },
+    {
+      "file": "reckon/crew/runs.py",
+      "line": "3405",
+      "severity": "non-blocking",
+      "text": "non-blocking: an acknowledgement whose `until` is missing or unparseable is read as no deferral here, while obligations._acknowledgements_in_force keeps such a promoted record in force, so the docstring's claim to apply the obligations reader's expiry is not true for that record and landing would merge it."
+    },
+    {
+      "file": "tests/test_a_deferred_delivery_is_never_landed_automatically.py",
+      "line": "308",
+      "severity": "non-blocking",
+      "text": "non-blocking: `assert delivery[\"landed\"] == []` in the pending-pass case cannot fail, because finish_pending_landings never reaches queue_landing._land, so it is not a guard."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s90.html",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the node declared this evidence fragment as a write path but delivered none, so the plan section has no recorded evidence fragment for the landing."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read commit by commit against f295c6d9ab; one commit (836fab980569) touches reckon/crew/runs.py (+53), pending_landing.py (+77 -5), queue_landing.py (+15) and adds the 388-line test, all inside the landing doors the section names.",
+    "done_when": "the done_when names tests/test_a_deferred_delivery_is_never_landed_automatically.py; the manifest records 4 passed and the matched all_debug arms; I re-ran that file at the reviewed head and saw 4 passed, EXIT=0.",
+    "goal": "the section's deliverable is that no automatic landing pass merges a delivery its coordinator deferred; reckon/crew/pending_landing.py:2489 and reckon/crew/queue_landing.py:2841 both skip a run whose acknowledgement is in force and report it `acknowledged`.",
+    "manifest": "read; it reports status complete, commits [836fab980569], the focused gate 4 passed, matched arms 175 failed at both base and head with six serial-rerun flakes, and the negative control 3 failed, 1 passed at base.",
+    "write_paths": "the reviewed node's declared write paths are docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s90.html and its figures dir, while every delivered path is a crew module or the new test; the code changes are what the section's done-when requires, but no declared evidence fragment was produced."
+  },
+  "justifications": {
+    "durability": "tests/test_a_deferred_delivery_is_never_landed_automatically.py:242 leaves the live pointer in every fixture, so runs._read_promoted_acknowledgement (reckon/crew/runs.py:3370) and pending_landing._recorded_hold_reason (reckon/crew/pending_landing.py:2334) are never executed and could regress with all four tests green.",
+    "evidence": "the focused gate re-run at the reviewed head passes (4 passed, EXIT=0) and sacct confirms jobs 1358164/1358165 ran on all_debug, but the test's promoted-run fixture keeps a live pointer, so the done_when's named promoted shape is only approximated.",
+    "fit": "the helpers in reckon/crew/runs.py:3361-3400 and the skip rows at reckon/crew/pending_landing.py:2489 follow the surrounding module idiom and introduce no plan label or forbidden name.",
+    "goal_fidelity": "reckon/crew/pending_landing.py:2489 skips an acknowledged landing and reckon/crew/queue_landing.py:2841 does the same, so both automatic doors the section names now refuse a deferred delivery.",
+    "reuse": "landing_acknowledgement delegates expiry to obligations._acknowledgement_condition_ended and the hold read to resume.hold_reason, but reckon/crew/runs.py:3370 re-reads the ack file rather than extending recorded_promoted_acknowledgements, and diverges from it at runs.py:3405.",
+    "scope_discipline": "the diff's four paths are the two landing doors, the shared runs helper and the named test, with no plan or index edit, though the declared evidence-fragment path produced no file."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the section's deliverable is that no automatic landing pass merges a delivery its coordinator deferred; reckon/crew/pending_landing.py:2489 and reckon/crew/queue_landing.py:2841 both skip a run whose acknowledgement is in force and report it `acknowledged`.\nVERDICT done_when: the done_when names tests/test_a_deferred_delivery_is_never_landed_automatically.py; the manifest records 4 passed and the matched all_debug arms; I re-ran that file at the reviewed head and saw 4 passed, EXIT=0.\nVERDICT write_paths: the reviewed node's declared write paths are docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s90.html and its figures dir, while every delivered path is a crew module or the new test; the code changes are what the section's done-when requires, but no declared evidence fragment was produced.\nVERDICT manifest: read; it reports status complete, commits [836fab980569], the focused gate 4 passed, matched arms 175 failed at both base and head with six serial-rerun flakes, and the negative control 3 failed, 1 passed at base.\nVERDICT diff: read commit by commit against f295c6d9ab; one commit (836fab980569) touches reckon/crew/runs.py (+53), pending_landing.py (+77 -5), queue_landing.py (+15) and adds the 388-line test, all inside the landing doors the section names.\nCALL_SITES: reckon/crew_run_commands.py:4600, reckon/crew/queue_landing.py:2497, reckon/crew/admission/landing.py:50, reckon/crew/queue_landing.py:2841\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/pending_landing.py:2489 skips an acknowledged landing and reckon/crew/queue_landing.py:2841 does the same, so both automatic doors the section names now refuse a deferred delivery.\nSCORE evidence: 16\nJUSTIFICATION evidence: the focused gate re-run at the reviewed head passes (4 passed, EXIT=0) and sacct confirms jobs 1358164/1358165 ran on all_debug, but the test's promoted-run fixture keeps a live pointer, so the done_when's named promoted shape is only approximated.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: the diff's four paths are the two landing doors, the shared runs helper and the named test, with no plan or index edit, though the declared evidence-fragment path produced no file.\nSCORE durability: 11\nJUSTIFICATION durability: tests/test_a_deferred_delivery_is_never_landed_automatically.py:242 leaves the live pointer in every fixture, so runs._read_promoted_acknowledgement (reckon/crew/runs.py:3370) and pending_landing._recorded_hold_reason (reckon/crew/pending_landing.py:2334) are never executed and could regress with all four tests green.\nSCORE fit: 18\nJUSTIFICATION fit: the helpers in reckon/crew/runs.py:3361-3400 and the skip rows at reckon/crew/pending_landing.py:2489 follow the surrounding module idiom and introduce no plan label or forbidden name.\nSCORE reuse: 16\nJUSTIFICATION reuse: landing_acknowledgement delegates expiry to obligations._acknowledgement_condition_ended and the hold read to resume.hold_reason, but reckon/crew/runs.py:3370 re-reads the ack file rather than extending recorded_promoted_acknowledgements, and diverges from it at runs.py:3405.\nFINDING tests/test_a_deferred_delivery_is_never_landed_automatically.py:242 blocking: the fixture writes a live pointer and never removes it, so record_run_acknowledgement stores every acknowledgement on that pointer and runs._read_promoted_acknowledgement (reckon/crew/runs.py:3370) is never executed; a promoted run in production has no pointer (promotion deletes it, resume.py:280), so the incident's actual path can be deleted with all four tests still green.\nFINDING reckon/crew/pending_landing.py:2334 non-blocking: _recorded_hold_reason, the run-directory hold reader added for a pointerless run, is not exercised by any test because the fixtures keep the live pointer, so the hold half of the deferral fix is unproven for the promoted shape.\nFINDING reckon/crew/pending_landing.py:488 non-blocking: finish_landing_groups resumes an interrupted landing group before the per-record acknowledgement check and `_complete_landing_group` consults neither holds nor acknowledgements, so a member acknowledged after its group formed can still be merged by the pending-landing pass.\nFINDING reckon/crew/runs.py:3405 non-blocking: an acknowledgement whose `until` is missing or unparseable is read as no deferral here, while obligations._acknowledgements_in_force keeps such a promoted record in force, so the docstring's claim to apply the obligations reader's expiry is not true for that record and landing would merge it.\nFINDING tests/test_a_deferred_delivery_is_never_landed_automatically.py:308 non-blocking: `assert delivery[\"landed\"] == []` in the pending-pass case cannot fail, because finish_pending_landings never reaches queue_landing._land, so it is not a guard.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s90.html:1 non-blocking: the node declared this evidence fragment as a write path but delivered none, so the plan section has no recorded evidence fragment for the landing.\n",
+  "review_run_id": "r-20261204T055803287984-review-of-delivered-work-lands-without-a-coordinator-s90-836fab980569",
+  "reviewed_base_sha": "f295c6d9ab56a839aff1fcc9b3c21b6272b71269",
+  "reviewed_head_sha": "836fab9805693d006eda3b0802ab3c6d459a7c60",
+  "reviewed_run_id": "r-20261202T122026747727-delivered-work-lands-without-a-coordinator-s90",
+  "rubric": "review",
+  "scores": {
+    "durability": 11,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 16,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T06:06:45.194633+00:00",
+  "total": 95
+}

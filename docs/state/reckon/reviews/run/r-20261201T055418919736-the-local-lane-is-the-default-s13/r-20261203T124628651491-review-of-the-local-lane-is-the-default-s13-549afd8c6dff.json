@@ -1,0 +1,70 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "derived from the reviewed run's own arms: baseline_suite (revision bc20a6fb76, logs/baseline-suite.log) records failure_count 0 and after_suite (revision e759f9b416, logs/head-suite.log) records failure_count 0; both logs show `123 passed` and EXIT=0, so the empty id list is a measured clean pair, not an unreadable absence.",
+  "call_sites": [
+    "reckon/evidence.py (landing line and figure row, reckon/evidence.py:421-438)",
+    "reckon/doccheck.py (evidence-doc meta and project-absolute figure src, reckon/doccheck.py:13-14,1785)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T12:47:21Z",
+  "findings": [
+    {
+      "file": "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg",
+      "line": 39,
+      "severity": "non-blocking",
+      "summary": "the resolution `claude-opus -> claude/opus -> opus-5-5` names an id the catalogue does not declare: docs/state/reckon/model-catalogue.yaml:110 gives the opus key's model id as `claude-opus-5-5`, so `opus-5-5` is neither an id, key nor alias; carried from the earlier review at 37e74ca8 and untouched by the gained font rewrite."
+    },
+    {
+      "file": "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg",
+      "line": 94,
+      "severity": "non-blocking",
+      "summary": "the box claims the follower row 'renders through both the formatter and the grid', but the fragment's leg-3 evidence at lines 84-90 cites only the station-subscriber, replay, memory and settled-row tests, so the figure states a behaviour no cited gate asserts; carried from the earlier review and untouched by the gained commits."
+    },
+    {
+      "file": "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg",
+      "line": 28,
+      "severity": "non-blocking",
+      "summary": "the text `each model carries its id and effort;` ends in a semicolon with no continuation, so the rendered box reads as a truncated sentence; carried from the earlier review and untouched by the gained commits."
+    }
+  ],
+  "justifications": {
+    "durability": "no committed test guards the figure's text presentation; the discriminating checks (check_text_attrs.py, render_negative_control.py) run from scratch and are recorded only as logs, so a future regression of the CSS-to-attribute fix would not redden any suite.",
+    "evidence": "logs/baseline-suite.log and logs/head-suite.log each end `123 passed` and EXIT=0 at the two revisions, and the fragment:92-96 quotes those figures; the residual gap is the formatter/grid claim at routing-sequence.svg:94 that no cited test asserts.",
+    "fit": "routing-sequence.svg:21 uses font-family/font-size/font-weight/fill presentation attributes, the portable form already used across docs/figures, and the fragment's meta set matches the existing sibling fragment dispatch-counts-worker-slots.html.",
+    "goal_fidelity": "docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s13.html:35,63,78 record legs 1-3 and lines 92-96 add the both-revision gate, so the gained commits complete and repair the record the goal asks for.",
+    "reuse": "the diff adds no Python definition; it hand-authors one SVG and edits one HTML fragment, following the docs/figures/<plan>/... hand-authored-SVG idiom, so no repository capability is duplicated.",
+    "scope_discipline": "git diff --stat 37e74ca8..549afd8c touches exactly the two declared paths (fragment +6, svg 57/55), with no product source or test file in the change."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is to record section 13's ordered sequence (schema+--model, then headroom, then the follower) as committed evidence; docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s13.html records all three legs at bc20a6fb76 and docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg draws them in three columns.\nVERDICT done_when: the done_when names the flight schema with --model, then headroom, then the follower; the fragment quotes a command and EXIT=0 for each leg and the gained commit 549afd8c6d adds the node gate over the eleven named files, 123 passed at bc20a6fb76 and 123 passed at e759f9b416, recorded in logs/baseline-suite.log and logs/head-suite.log.\nVERDICT write_paths: read the manifest's declared paths; the full delivered diff bc20a6fb76..549afd8c6d touches only the two declared paths (the s13 evidence fragment and the routing-sequence.svg), both inside scope.\nVERDICT manifest: read manifest.md; it states status complete, the four commits, the eleven-file gate at both revisions, the figure text-attribute check (44 texts, 0 missing) and the raster ink check (12/12 boxes), with each log path named.\nVERDICT diff: read commit by commit: gain set is 37e74ca8..549afd8c, i.e. e759f9b416 (rewrite every SVG text element from CSS shorthand to presentation attributes, repairing the prior blocking no-text-in-raster finding) and 549afd8c6d (add the both-revision gate paragraph to the fragment); both are inside the declared paths and neither changes product code.\nCALL_SITES: reckon/evidence.py (landing line and figure row, reckon/evidence.py:421-438); reckon/doccheck.py (evidence-doc meta and project-absolute figure src, reckon/doccheck.py:13-14,1785)\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s13.html:35,63,78 record legs 1-3 and lines 92-96 add the both-revision gate, so the gained commits complete and repair the record the goal asks for.\nSCORE evidence: 16\nJUSTIFICATION evidence: logs/baseline-suite.log and logs/head-suite.log each end `123 passed` and EXIT=0 at the two revisions, and the fragment:92-96 quotes those figures; the residual gap is the formatter/grid claim at routing-sequence.svg:94 that no cited test asserts.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff --stat 37e74ca8..549afd8c touches exactly the two declared paths (fragment +6, svg 57/55), with no product source or test file in the change.\nSCORE durability: 13\nJUSTIFICATION durability: no committed test guards the figure's text presentation; the discriminating checks (check_text_attrs.py, render_negative_control.py) run from scratch and are recorded only as logs, so a future regression of the CSS-to-attribute fix would not redden any suite.\nSCORE fit: 17\nJUSTIFICATION fit: routing-sequence.svg:21 uses font-family/font-size/font-weight/fill presentation attributes, the portable form already used across docs/figures, and the fragment's meta set matches the existing sibling fragment dispatch-counts-worker-slots.html.\nSCORE reuse: 20\nJUSTIFICATION reuse: the diff adds no Python definition; it hand-authors one SVG and edits one HTML fragment, following the docs/figures/<plan>/... hand-authored-SVG idiom, so no repository capability is duplicated.\nFINDING docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg:39 non-blocking: the resolution `claude-opus -> claude/opus -> opus-5-5` names an id the catalogue does not declare: docs/state/reckon/model-catalogue.yaml:110 gives the opus key's model id as `claude-opus-5-5`, so `opus-5-5` is neither an id, key nor alias; carried from the earlier review at 37e74ca8 and untouched by the gained font rewrite.\nFINDING docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg:94 non-blocking: the box claims the follower row 'renders through both the formatter and the grid', but the fragment's leg-3 evidence at lines 84-90 cites only the station-subscriber, replay, memory and settled-row tests, so the figure states a behaviour no cited gate asserts; carried from the earlier review and untouched by the gained commits.\nFINDING docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg:28 non-blocking: the text `each model carries its id and effort;` ends in a semicolon with no continuation, so the rendered box reads as a truncated sentence; carried from the earlier review and untouched by the gained commits.\n",
+  "review_run_id": "r-20261203T124628651491-review-of-the-local-lane-is-the-default-s13-549afd8c6dff",
+  "reviewed_base_sha": "bc20a6fb76c5f8792c7bc1c2f5352abd6b6046f8",
+  "reviewed_head_sha": "549afd8c6dff5990e2ced661c97806747e94e9e3",
+  "reviewed_run_id": "r-20261201T055418919736-the-local-lane-is-the-default-s13",
+  "reviewed_scope": "the two commits gained since the review at 37e74ca86f5d, e759f9b416 and 549afd8c6d, within the full delivered diff bc20a6fb76..549afd8c6d",
+  "rubric": "six-dimension",
+  "scores": {
+    "durability": 13,
+    "evidence": 16,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T12:54:52.979058+00:00",
+  "total": 104,
+  "totals": {
+    "max": 120,
+    "score_sum": 104
+  },
+  "verdicts": {
+    "diff": "read commit by commit: gain set is 37e74ca8..549afd8c, i.e. e759f9b416 (rewrite every SVG text element from CSS shorthand to presentation attributes, repairing the prior blocking no-text-in-raster finding) and 549afd8c6d (add the both-revision gate paragraph to the fragment); both are inside the declared paths and neither changes product code.",
+    "done_when": "the done_when names the flight schema with --model, then headroom, then the follower; the fragment quotes a command and EXIT=0 for each leg and the gained commit 549afd8c6d adds the node gate over the eleven named files, 123 passed at bc20a6fb76 and 123 passed at e759f9b416, recorded in logs/baseline-suite.log and logs/head-suite.log.",
+    "goal": "the node's goal is to record section 13's ordered sequence (schema+--model, then headroom, then the follower) as committed evidence; docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s13.html records all three legs at bc20a6fb76 and docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg draws them in three columns.",
+    "manifest": "read manifest.md; it states status complete, the four commits, the eleven-file gate at both revisions, the figure text-attribute check (44 texts, 0 missing) and the raster ink check (12/12 boxes), with each log path named.",
+    "write_paths": "read the manifest's declared paths; the full delivered diff bc20a6fb76..549afd8c6d touches only the two declared paths (the s13 evidence fragment and the routing-sequence.svg), both inside scope."
+  }
+}

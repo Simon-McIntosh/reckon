@@ -1,0 +1,58 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew_run_commands.py:4598",
+    "reckon/crew/pending_landing.py:2489",
+    "reckon/crew/queue_landing.py:2841",
+    "reckon/crew/admission/landing.py:52"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T06:21:15Z",
+  "findings": [
+    {
+      "file": "tests/test_a_deferred_delivery_is_never_landed_automatically.py",
+      "line": "356",
+      "severity": "non-blocking",
+      "text": "non-blocking: `assert delivery[\"landed\"] == []` cannot fail in the new case \u2014 delivery[\"landed\"] is appended only by the queue_landing._land monkeypatch, and the pending-landing pass is handed _merge_recorder, so the list is never touched; the genuine guard is `assert attempts == []` at line 355."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read commit by commit against f295c6d9ab; 836fab98 changes reckon/crew/runs.py (+53), pending_landing.py (+77 -5), queue_landing.py (+15) and adds the test, and the gained commit 471c2bb3 adds a 30-line pointerless-promotion case and nothing else.",
+    "done_when": "the done_when names tests/test_a_deferred_delivery_is_never_landed_automatically.py; the manifest records 5 passed EXIT=0 at 471c2bb3 in repair-after.log and the negative control 1 failed, 4 passed EXIT=1 in repair-negative-control.log.",
+    "goal": "the section's deliverable is that no automatic landing pass merges a delivery its coordinator deferred; reckon/crew/runs.py:landing_acknowledgement returns the in-force acknowledgement from the live pointer, the pending record's snapshot or the run's own filed record, and reckon/crew/pending_landing.py:2489 and reckon/crew/queue_landing.py:2841 both skip and report it.",
+    "manifest": "read; status complete, commits [836fab98, 471c2bb3], tests 5 passed at the head, and the negative control recorded red at 1 failed, 4 passed.",
+    "write_paths": "the declared paths are the evidence fragment, its figures directory and the test file; the gained commit 471c2bb3 writes only the test file, inside the declared set, while the three crew modules landed in the parent commit 836fab98 as the done_when requires."
+  },
+  "justifications": {
+    "durability": "tests/test_a_deferred_delivery_is_never_landed_automatically.py:355 fails under the negative control when runs._read_promoted_acknowledgement is removed, so the incident path is guarded, but the hold half (pending_landing._recorded_hold_reason) for a pointerless run remains untested and line 356 is vacuous.",
+    "evidence": "repair-after.log runs the done_when's exact command at 471c2bb3 and records 5 passed, EXIT=0, and repair-negative-control.log records the new case failing alone; the repair base arm is an empty baseline (EXIT=4, file absent at f295c6d9), so the no-added-failure claim rests on the parent commit's matched arms rather than a fresh pair at this head.",
+    "fit": "tests/test_a_deferred_delivery_is_never_landed_automatically.py:335 follows the surrounding fixture and _skipped idiom and introduces no plan label or forbidden name.",
+    "goal_fidelity": "reckon/crew/pending_landing.py:2489 and reckon/crew/queue_landing.py:2841 skip an acknowledged run and name the deferral, and the gained test exercises the promoted pointerless shape the incident took.",
+    "reuse": "reckon/crew/runs.py:landing_acknowledgement delegates expiry to obligations._acknowledgement_condition_ended and the hold read to resume.hold_reason, but re-reads the acknowledgement file rather than extending recorded_promoted_acknowledgements, as the prior review noted at runs.py:3370.",
+    "scope_discipline": "tests/test_a_deferred_delivery_is_never_landed_automatically.py is a declared write path and the gained commit 471c2bb3 touches nothing else; the declared evidence fragment was still not delivered, as the prior review recorded."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the section's deliverable is that no automatic landing pass merges a delivery its coordinator deferred; reckon/crew/runs.py:landing_acknowledgement returns the in-force acknowledgement from the live pointer, the pending record's snapshot or the run's own filed record, and reckon/crew/pending_landing.py:2489 and reckon/crew/queue_landing.py:2841 both skip and report it.\nVERDICT done_when: the done_when names tests/test_a_deferred_delivery_is_never_landed_automatically.py; the manifest records 5 passed EXIT=0 at 471c2bb3 in repair-after.log and the negative control 1 failed, 4 passed EXIT=1 in repair-negative-control.log.\nVERDICT write_paths: the declared paths are the evidence fragment, its figures directory and the test file; the gained commit 471c2bb3 writes only the test file, inside the declared set, while the three crew modules landed in the parent commit 836fab98 as the done_when requires.\nVERDICT manifest: read; status complete, commits [836fab98, 471c2bb3], tests 5 passed at the head, and the negative control recorded red at 1 failed, 4 passed.\nVERDICT diff: read commit by commit against f295c6d9ab; 836fab98 changes reckon/crew/runs.py (+53), pending_landing.py (+77 -5), queue_landing.py (+15) and adds the test, and the gained commit 471c2bb3 adds a 30-line pointerless-promotion case and nothing else.\nCALL_SITES: reckon/crew_run_commands.py:4598, reckon/crew/pending_landing.py:2489, reckon/crew/queue_landing.py:2841, reckon/crew/admission/landing.py:52\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/pending_landing.py:2489 and reckon/crew/queue_landing.py:2841 skip an acknowledged run and name the deferral, and the gained test exercises the promoted pointerless shape the incident took.\nSCORE evidence: 16\nJUSTIFICATION evidence: repair-after.log runs the done_when's exact command at 471c2bb3 and records 5 passed, EXIT=0, and repair-negative-control.log records the new case failing alone; the repair base arm is an empty baseline (EXIT=4, file absent at f295c6d9), so the no-added-failure claim rests on the parent commit's matched arms rather than a fresh pair at this head.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: tests/test_a_deferred_delivery_is_never_landed_automatically.py is a declared write path and the gained commit 471c2bb3 touches nothing else; the declared evidence fragment was still not delivered, as the prior review recorded.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_deferred_delivery_is_never_landed_automatically.py:355 fails under the negative control when runs._read_promoted_acknowledgement is removed, so the incident path is guarded, but the hold half (pending_landing._recorded_hold_reason) for a pointerless run remains untested and line 356 is vacuous.\nSCORE fit: 18\nJUSTIFICATION fit: tests/test_a_deferred_delivery_is_never_landed_automatically.py:335 follows the surrounding fixture and _skipped idiom and introduces no plan label or forbidden name.\nSCORE reuse: 16\nJUSTIFICATION reuse: reckon/crew/runs.py:landing_acknowledgement delegates expiry to obligations._acknowledgement_condition_ended and the hold read to resume.hold_reason, but re-reads the acknowledgement file rather than extending recorded_promoted_acknowledgements, as the prior review noted at runs.py:3370.\nFINDING tests/test_a_deferred_delivery_is_never_landed_automatically.py:356 non-blocking: `assert delivery[\"landed\"] == []` cannot fail in the new case \u2014 delivery[\"landed\"] is appended only by the queue_landing._land monkeypatch, and the pending-landing pass is handed _merge_recorder, so the list is never touched; the genuine guard is `assert attempts == []` at line 355.",
+  "review_run_id": "r-20261204T062027108388-review-of-delivered-work-lands-without-a-coordinator-s90-471c2bb31cf5",
+  "reviewed_base_sha": "f295c6d9ab56a839aff1fcc9b3c21b6272b71269",
+  "reviewed_head_sha": "471c2bb31cf59a224a0da087d9b880200ddc2d82",
+  "reviewed_run_id": "r-20261202T122026747727-delivered-work-lands-without-a-coordinator-s90",
+  "rubric": "review",
+  "scores": {
+    "durability": 15,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 16,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T06:26:30.231903+00:00",
+  "total": 101
+}

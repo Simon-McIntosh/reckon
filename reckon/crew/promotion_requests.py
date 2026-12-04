@@ -172,6 +172,23 @@ def _refusal_uses_replaced_code(request: Mapping[str, Any]) -> bool:
     )
 
 
+def _dissolved_group(request: Mapping[str, Any]) -> bool:
+    """Whether a stored request is a landing group that ended dissolved.
+
+    A group is stored under its leader's run id. Its dissolution releases every
+    unpromoted member, the leader included, so the stored refusal is a verdict
+    on the group and never a standing refusal of the leader's own landing.
+    """
+    from reckon.crew.pending_landing import DISSOLVED_GROUP_GUARD
+
+    if request.get("kind") != "landing-group" or request.get("phase") not in ERRORS:
+        return False
+    result = request.get("result")
+    if isinstance(result, Mapping) and result.get("dissolved") is True:
+        return True
+    return str(request.get("error") or "").startswith(DISSOLVED_GROUP_GUARD)
+
+
 def _store_lock_outlasted_the_bound(exc: BaseException) -> bool:
     """Whether the run store declined a write because its lock outlasted it.
 
@@ -776,6 +793,12 @@ def request_promotion(
     path = _request_path(run_id)
     with runs._pointer_lock(f"promotion-request-{run_id}"):
         existing = read_promotion(run_id)
+        if _dissolved_group(existing):
+            # The refusal judged the group, which released this run to be judged
+            # on its own. Answering a later request with it would record the
+            # group's refusal on the run every pass, and replaying its saved
+            # members would dissolve the same group again at the same head.
+            existing = {}
         replaced_code = _refusal_uses_replaced_code(existing)
         if existing.get("phase") == WAITING:
             waiting, reason = _request_waits(existing)
@@ -1645,6 +1668,13 @@ class PromotionService:
         with file_memo.read_only_region():
             for path in _requests_dir().glob("*.json"):
                 request = _request_record(path)
+                if _dissolved_group(request):
+                    # A dissolved group already released every member to be
+                    # judged alone, and the lander files each member's own
+                    # request. Re-judging the group's record would replace it
+                    # with a bare request carrying neither the member's kind
+                    # nor its options, which no promotion path can execute.
+                    continue
                 if _refusal_uses_replaced_code(request):
                     rejudge.append(str(request["run_id"]))
                 elif _retry_owed_by_service(request):

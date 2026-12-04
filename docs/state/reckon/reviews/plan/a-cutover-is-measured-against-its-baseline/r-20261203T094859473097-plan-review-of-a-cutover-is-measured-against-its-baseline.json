@@ -1,0 +1,302 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:49:38Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-cutover-is-measured-against-its-baseline.html#s4:116",
+      "id": "anchors_resolve-1",
+      "reason": "\u00a73/\u00a75 prove the cutover by matching a live worker's job id to the published reservation, so a stale job id and host send the worker to check an allocation that no longer exists and to read the wrong node's cgroup.",
+      "text": "\u00a74 \"Where\" names the fleet allocation as job 1276262 on 98dci4-clu-2002, but the dependency plan's landed record cancels 1276262 by id on 2026-09-30 (`scancel -v 1276262` \u2026 `squeue` by id empty) and adopts 1277272 on 98dci4-clu-2018/2058 as the one published reservation, and `squeue -j 1276262` returns nothing now",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-cutover-is-measured-against-its-baseline.html#s5:203",
+      "id": "reasoning-1",
+      "reason": "throttled time is structurally zero or absent in a ceiling-less cgroup, so \"compare it against 0.3366\" would report relief produced by the instrument, not by the cutover, and the section must name what post-move cgroup has a ceiling (or use a different position measure).",
+      "text": "the post-cutover leg reads \"whichever cgroup is running them\", i.e. the allocation's job cgroup, but the imas-ambix record the plan builds on was measured inside allocation 1274732 on 98dci4-clu-2002: that group has no `cpu.max` and its `cpu.stat` carries no `nr_periods`, `nr_throttled` or `throttled_usec`, and the sampler reports the ceiling as absent/`unbounded`",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-cutover-is-measured-against-its-baseline.html#s1:48",
+      "id": "reasoning-2",
+      "reason": "the two sides differ in population and host, so the printed comparison reads as a change in fleet throttling when it partly measures who else shared the slice, and the plan's own \u00a71 warning about \"relief felt by what stayed behind\" applies to its chosen baseline.",
+      "text": "the baseline 0.3366 is the login `user.slice/user-39486.slice` cumulative share on 98dci4-srv-1006 over 43 d 20 h, a population that includes editors, git and interactive sessions, while the post-move figure is one allocation's fleet-only cgroup on a compute node; the plan then requires naming the counter file but not the host or boot identity, although the cited record states the same cgroup directory resolves on every host with different contents",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-cutover-is-measured-against-its-baseline.html#s5:203",
+      "id": "single_goal-1",
+      "reason": "one node cannot be closed on one verdict when at least four of its clauses can pass and fail independently; the measure node can be green while the death exercise and the move are untouched.",
+      "text": "\u00a75 states its own done-when as placement-by-job-id, the working-day throttled measure, a deliberate fleet-wide allocation-death exercise with a shown re-hold, and the whole fleet move (zellij/viewer survival, producer placement, one-operation session move, `uv run --no-sync`)",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-cutover-is-measured-against-its-baseline.html#s3:72",
+      "id": "single_goal-2",
+      "reason": "three workers each do the same cutover, each closes on part of it, the plan's own derived impl tops out at 0.6, and no reader can tell which section is the authority.",
+      "text": "\u00a73 and \u00a74 are headings with no section record yet are declared `implementable`, and dispatch enumerates every authored h2 by its declaration (`derive_section_todos` returns s3 and \u00a74 implementable), so three nodes are queued for one deliverable whose done-when \u00a73, \u00a74 and \u00a75 each restate",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-cutover-is-measured-against-its-baseline.html#s5:203",
+      "id": "done_when-1",
+      "reason": "a done-when that is satisfied by printing a number cannot fail, so the node's gate would pass on a reading that shows the cutover made throttling worse.",
+      "text": "\u00a75's measure clause is \"the throttled fraction is printed beside baseline 0.3366\", with \u00a73 requiring \"the direction of the change named plainly whichever way it went\" and no tolerance, threshold or negative control anywhere",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-cutover-is-measured-against-its-baseline.html#s2:59",
+      "id": "done_when-2",
+      "reason": "the one stated hazard that the headline measure is blind to is left with no measure, so the cutover can regress per-worker share and still pass every clause.",
+      "text": "\u00a72 states the post-move per-worker share \"is a projection, not an observation\" and that the plan \"must be measured, not assumed\", and \u00a71 warns a cores-per-worker regression \"would not show up in the throttled fraction at all\", but no done-when in \u00a72, \u00a73, \u00a74 or \u00a75 measures cores per worker",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-cutover-is-measured-against-its-baseline.html#s5:203",
+      "id": "evidence_paths-1",
+      "reason": "a reading that lives only in a worker's reply is not an artifact a later reader can open or re-derive, and the baseline is already the case where a figure had to be hunted across projects.",
+      "text": "the plan requires the readings to be \"printed\", the counter file to be named \"on each side\", and the report to carry the baseline beside the measurement, but names no path for that report or for either reading, and \u00a75's section record carries `data-links=\"\"`",
+      "type": "evidence_paths",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-cutover-is-measured-against-its-baseline.html#s5:203",
+      "id": "naming-1",
+      "reason": "the section's own content contradicts the sentence, the note sends a worker to a followup and a commit instead of the plan, and changelog prose in a section body rots as soon as either moves.",
+      "text": "\u00a75's body ends with \"Moved from followup f-cmb-001 \u2026 by work-is-a-section-not-a-followup \u00a74; evidence against main at 1135b00d9 (line numbers may have moved since): plan active; no placement/measure section exists; the body names the full done-when\", an authoring note carrying a plan label and commit sha and asserting that no such section exists",
+      "type": "naming",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "f65cc8edfc232366b9b8f060c47ac80d26378130",
+  "plan_fingerprint": "1ab9b1758fb91c22146d700073f8587768370b22cdd14fc39838ed1d237e6103",
+  "plan_slug": "a-cutover-is-measured-against-its-baseline",
+  "plan_version": 9,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-1",
+      "reason": "",
+      "section": "s4",
+      "sections": [
+        "s4"
+      ],
+      "when": "2026-12-03T10:24:07.417513+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-1",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:12.943100+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-2",
+      "reason": "",
+      "section": "s1",
+      "sections": [
+        "s1"
+      ],
+      "when": "2026-12-03T10:24:18.379324+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "single_goal-1",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:23.664004+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "single_goal-2",
+      "reason": "",
+      "section": "s2",
+      "sections": [
+        "s2"
+      ],
+      "when": "2026-12-03T10:24:29.053240+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-1",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:34.360976+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-2",
+      "reason": "",
+      "section": "s2",
+      "sections": [
+        "s2"
+      ],
+      "when": "2026-12-03T10:24:39.824173+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "evidence_paths-1",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:45.041921+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "naming-1",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:50.249577+00:00"
+    }
+  ],
+  "responses": {
+    "anchors_resolve-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s4",
+      "sections": [
+        "s4"
+      ],
+      "when": "2026-12-03T10:24:07.417513+00:00"
+    },
+    "done_when-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:34.360976+00:00"
+    },
+    "done_when-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s2",
+      "sections": [
+        "s2"
+      ],
+      "when": "2026-12-03T10:24:39.824173+00:00"
+    },
+    "evidence_paths-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:45.041921+00:00"
+    },
+    "naming-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:50.249577+00:00"
+    },
+    "reasoning-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:12.943100+00:00"
+    },
+    "reasoning-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s1",
+      "sections": [
+        "s1"
+      ],
+      "when": "2026-12-03T10:24:18.379324+00:00"
+    },
+    "single_goal-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s5",
+      "sections": [
+        "s5"
+      ],
+      "when": "2026-12-03T10:24:23.664004+00:00"
+    },
+    "single_goal-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s2",
+      "sections": [
+        "s2"
+      ],
+      "when": "2026-12-03T10:24:29.053240+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-cutover-is-measured-against-its-baseline/r-20261203T094859473097-plan-review-of-a-cutover-is-measured-against-its-baseline.json",
+  "review_run_id": "r-20261203T094859473097-plan-review-of-a-cutover-is-measured-against-its-baseline",
+  "reviewed_blob_sha": "b48dc00d8bc89ed4a94eefbfd3005a2d8510a999",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 the job id the plan names as the fleet allocation was cancelled and is on the wrong node (finding 1); every other cited file, plan and followup I opened resolves (the-fleet-shares-one-allocation, imas-ambix slurm-hosted-agent-fleet f-shaf-003, login-node-storage-contention, a-crew-process-ends-with-its-owner).",
+    "done_when": "findings \u2014 \u00a75's measure clause passes on printing (finding 5) and \u00a72's per-worker share is called mandatory but appears in no done-when (finding 6).",
+    "evidence_paths": "a finding \u2014 the plan names no durable path for any of its readings, so a later reader cannot open them (finding 7).",
+    "naming": "a finding \u2014 \u00a75's body carries an authoring/migration note with a plan label and a commit sha in place of plan content (finding 8).",
+    "reasoning": "findings \u2014 the post-move leg measures a cgroup with no CPU ceiling, so it passes by construction (finding 2), and the baseline is a whole-user-slice figure from another host compared against a fleet-only figure here (finding 9).",
+    "single_goal": "findings \u2014 \u00a75 carries at least four independent deliverables (finding 3), and \u00a73 and \u00a74 are separately dispatched for the same deliverable as \u00a75 (finding 4).",
+    "wiring": "pass \u2014 plan-depends-on names the-fleet-shares-one-allocation, which exists and is shipped; no declared edge points at a wrong node. (No `informs` edge records that this cutover closes imas-ambix's drain window \u2014 see the note under reasoning; it does not change the build order.)"
+  },
+  "section_digests": {
+    "_document": "d1860dfe8232b895383ac1c9a0b782b29c23ee59b6eae2d8d0d85ce27a62a1fa",
+    "s1": "d787a9b8dc9e2794ebb8b2e89aa8408879b9180661297ea86090009ff8db0592",
+    "s2": "f65283167215cce20fcad582dea36b87bb47fe0a98997fb46b389d28922cd7a3",
+    "s3": "7c96eb818a552ee9f52fdf60105065edc3064f336a61858eea606107b62abbfa",
+    "s4": "52277fa3bbfe41b7c36b14bd017f5679393f1ade5f8c15b54f463afe407be83d",
+    "s5": "0f29d874bdedcb9a054c5938b1da44c465c61cbe5efc4d9db379911c9de42c4b"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:00:15.917605+00:00",
+  "total": null
+}

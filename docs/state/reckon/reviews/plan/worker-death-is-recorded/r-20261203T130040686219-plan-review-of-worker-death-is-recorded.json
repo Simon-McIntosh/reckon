@@ -1,0 +1,68 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T13:01:11Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/metering.py:554",
+      "id": "reuse_search-1",
+      "reason": "with the existing enumerator named, \u00a75's \"one reader\" work becomes a filter added to `metering.run_streams`, one function instead of a second module-level reader.",
+      "text": "`metering.run_streams` already enumerates every stream a run wrote (`stream.jsonl`, `resume-*.jsonl`, `lane-change-*.jsonl`) and already carries the attempt ordering the plan's reader needed (`_resume_stream_order` metering.py:534, `_lane_change_order` metering.py:540, `_attempt_rank` metering.py:546); the plan's new reader added a third glob list (`RUN_STREAM_GLOBS`, `recovery_wait.py:1595`) rather than extending `run_streams` with a non-empty/mtime filter, so two enumerators now define which files are a run's streams",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/recovery_wait.py:1595",
+      "id": "duplicate_owner-1",
+      "reason": "the brief should send the node to extend `metering.run_streams` and `_run_exit_record` rather than add a reader, and the plan's evidence claim (\"no second reader opens it\") must be withdrawn or re-measured by mechanism, not by string.",
+      "text": "the plan's \u00a75 landing declares that \"one reader answers where a run is writing\" and that no second stream reader exists, but the stream family has four parallel owners, each re-deriving the filename set and, where it needs ordering, the attempt order: `recovery_wait.py:1595` (`RUN_STREAM_GLOBS`) and `recovery_wait.py:1606` (`_run_stream_names`); `reckon/crew/metering.py:554` (`run_streams`) with `_resume_stream_order` at `metering.py:534`; a duplicate `_resume_stream_order` at `reckon/ledger.py:4727` imported by `reckon/crew/directory.py:303`; `reckon/crew/promotion_scope.py:1381` (`_run_streams`); and `reckon/crew/resumption.py:1446` (`_attempt_stream_age`) rebuilding a per-attempt candidate list at `resumption.py:1465-1466`. The exit record has a single named owner, `_run_exit_record` (`reckon/crew/recovery_liveness.py:2066`, re-exported at `reckon/crew/recovery.py:121`), yet three launch-window guards parse the same files by hand and re-apply its strictness: `reckon/crew/dispatch_launch.py:3084` (`_reserved_attempt_ended`, strict read at `:3106`), `:3739` (`_supervisor_exit_detail`) and `:3758` (`_supervisor_launched_worker`); a fourth presence-only reader is `reckon/crew/gc.py:1989`. The plan's own independence check was a literal grep for `stream.jsonl`, so it could not see glob- and prefix-based enumerators and reported an absence that is not there",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/node.py:2261",
+      "id": "thin_wrapper-1",
+      "reason": "the section that introduced the second grouping should have exposed the one partition (or the one liveness accessor) and let each reader pick its half, retiring the second full walk rather than multiplying it.",
+      "text": "`_claim_process_alive` forwards to `record_process_alive` and adds nothing but a lazy import, giving a second read path beside the accessor \u00a75.2 says every read path runs through, with no statement of why the existing lazy-import wrapper `_worker_record_liveness` (`recovery_liveness.py:301`, which does add a foreign-host refusal) could not be the one; and `interrupted_by_plan` (`reckon/mcp_views.py:2098`) is a public view that calls `partition_live_runs` (`mcp_views.py:2025`) and throws away the in-flight half, so a sprint view asking both questions walks the live-pointer set and classifies every run twice",
+      "type": "thin_wrapper",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/mcp_views.py:2098",
+      "id": "interface_budget-1",
+      "reason": "the section must either merge the pair behind one view or state why no retirement is possible, which is the one line the interface rule asks for.",
+      "text": "against public_definitions 3362, cli_options 561, mcp_views 15 and refusal_families 25, \u00a75.5 adds `interrupted_by_plan` as a new public view with no statement of what it retires or merges, and \u00a75 adds `newest_stream` plus `stream_paths_newest_first` as new public definitions while the pre-existing `metering.run_streams` surface remains; the plan states the derivation is shared (\"both come from one partition\") but not what the added public surface replaces",
+      "type": "interface_budget",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "e36f99e803fe064f4ade43dbb16f1d6d72184a8c",
+  "plan_fingerprint": "4784b6aaae1b1db39f0a5df073c3102de87c47b6a9c1c95414b938065996caa5",
+  "plan_slug": "worker-death-is-recorded",
+  "plan_version": 49,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261203T130040686219-plan-review-of-worker-death-is-recorded",
+  "reviewed_blob_sha": "af174acef82a8651e0f67d4281f4e5ce9e00b263",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 the endpoint the plan asks for (what ended a run, and what an operator does about it) sits behind one classifier, `recovery.classify_pointer` (reckon/crew/recovery_classification.py:1639), and one vocabulary constant, `INTERRUPTED_RUN_PHASE` (reckon/crew/node.py:34); callers ask a question and do not reach into the exit-record, liveness or stream machinery.",
+    "duplicate_owner": "a finding \u2014 the run-stream family is owned in at least three parallel enumerators and the resume ordering in two, and the exit record, whose owner is `_run_exit_record`, is re-read by hand in three launch-window guards; full census below.",
+    "interface_budget": "a finding \u2014 public_definitions 3362, cli_options 561, mcp_views 15, refusal_families 25; \u00a75.5 adds `interrupted_by_plan` and two roadmap/sprint keys without naming what the new public view retires or merging it with `in_flight_by_plan`, and \u00a75 adds `newest_stream` and `stream_paths_newest_first` beside the enumeration they should have absorbed.",
+    "reuse_search": "a finding \u2014 the plan's newest-stream reader was built beside `metering.run_streams` (reckon/crew/metering.py:554), which already enumerates the same `stream.jsonl` / `resume-*.jsonl` / `lane-change-*.jsonl` family, instead of extending it.",
+    "thin_wrapper": "a finding \u2014 `_claim_process_alive` (reckon/crew/node.py:2261) is a bare forwarder to `record_process_alive` with no behaviour and no stated reason, and `interrupted_by_plan` (reckon/mcp_views.py:2098) wraps `partition_live_runs` to discard half its result while its sibling recomputes the other half."
+  },
+  "section_digests": {
+    "_document": "e21413d0c3744d863ca5495623f14d02c41630859f9dc6f5e43011368069836d",
+    "s1": "a93dd39b3e9746429746c2ddcb87397a94052123917fed33b1c1f21009038779",
+    "s2": "e1c1205b4e83d52d2360c0168dca097fda35acc47c0f70ef9070a175fd8416bc",
+    "s3": "cc614fa9c221793a44d7bf42e49e1037a7341e39c0505b9b8ae3d41dd6a73594",
+    "s4": "1a1f91a14e7ebf28243b3fa094885048d955d5d2790eccad5e16051bf38d7d6b",
+    "s5": "0eed57161fce7c4a0a837c34e0f70dced1173b0e8dcb6dd7f58f561fffdd0197",
+    "s6": "11189104fd79cda0839c899cb0bf33087257d8a16156b9b05e372893e6b27a19"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T13:09:12.101925+00:00",
+  "total": null
+}

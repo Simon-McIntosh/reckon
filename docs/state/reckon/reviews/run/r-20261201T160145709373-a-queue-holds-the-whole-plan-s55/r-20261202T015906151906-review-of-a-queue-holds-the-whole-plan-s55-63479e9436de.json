@@ -1,0 +1,64 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:1823 crew_dispatch --batch -> _queue_dispatch_batch(backend=backend)",
+    "reckon/crew_dispatch_commands.py:1851 crew_dispatch --plan (whole-plan) -> _queue_dispatch_batch(backend=backend)",
+    "reckon/crew/dispatch_batch.py:1664 queue_plan -> queue_batch(backend_name=...)",
+    "reckon/crew/dispatch_batch.py:1762 queue_batch -> _queue_batch(backend_name=...)",
+    "reckon/crew/dispatch_batch.py:1908 _queue_batch per-entry lane resolve",
+    "reckon/crew/dispatch_batch.py:1970 _queue_batch -> queue_one(backend_name=backend)",
+    "reckon/crew/admission/release.py:631 queue_plan default (backend_name unset, unchanged)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-02T01:59:29Z",
+  "findings": [
+    {
+      "file": "tests/test_a_plan_dispatch_carries_its_backend.py",
+      "line": "173",
+      "severity": "non-blocking",
+      "text": "non-blocking: the gate calls dispatch_batch.queue_plan directly rather than the `crew dispatch --plan` command, so a regression dropping the new `backend=backend` pass-through at reckon/crew_dispatch_commands.py:1823 or :1851 (the layer between the --backend flag and queue_plan, which is where the 1-December symptom actually occurred) would leave all three cases green; the section's done_when names `crew dispatch --plan with --backend`, and that invocation is never made."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read all four commits against base 9db8495c72; 4ebe3a2b2a threads backend_name through queue_plan/queue_batch/_queue_batch and passes the CLI backend at both crew_dispatch call sites (+13 source lines), the three later commits add and then correct the eight-line evidence fragment, and the new file is a 214-line three-case test.",
+    "done_when": "the done_when names tests/test_a_plan_dispatch_carries_its_backend.py on a temporary crew home with a two-section plan plus matched base/head importer arms; logs/gate.log records 3 passed EXIT=0, logs/importer_base.log and logs/importer_head.log each record 32 failed / 1200 passed / 1 skipped with identical failure-id sets and EXIT=1, but the gate reaches queue_plan directly and never invokes the `crew dispatch --plan` command the measure names.",
+    "goal": "the node's goal is that a whole-plan dispatch records the lane named with --backend on every section it queues; reckon/crew/dispatch_batch.py:1908 resolves each entry's lane as `entry backend, else the call's backend` and dispatch_batch.py:1970 hands that value to queue_one, which already stores it as the request's `backend`.",
+    "manifest": "read; status complete, four commits (4ebe3a2b2a, d46c55864e, 77fee6b4b8, 63479e9436), changed_paths the four landed files, tests the literal pytest command, test_logs the four gate logs, negative_control_log logs/negative_control.log, and importer arm figures recorded.",
+    "write_paths": "the declared pair was the section's evidence fragment and its figures directory; the delivered diff adds reckon/crew/dispatch_batch.py, reckon/crew_dispatch_commands.py and tests/test_a_plan_dispatch_carries_its_backend.py outside that pair, which is exactly the source scope the section's deliverable requires and touches no unrelated file."
+  },
+  "justifications": {
+    "durability": "logs/negative_control.log shows the whole-plan case fails when the propagation at dispatch_batch.py:1908 is removed, so that assertion reddens on its regression; the crew_dispatch_commands.py:1823/1851 pass-through is covered by no assertion, so a regression there would leave the gate green.",
+    "evidence": "logs/gate.log ends 3 passed EXIT=0 and logs/negative_control.log ends 1 failed / 2 passed EXIT=1 with the whole-plan case failing at line 173, and logs/importer_base.log and logs/importer_head.log end 32 failed / 1200 passed / 1 skipped EXIT=1 with identical FAILED-id sets; the one shortfall is that the named command form is reached through queue_plan rather than the CLI.",
+    "fit": "the added names backend_name and backend describe the lane they carry, the new test file name test_a_plan_dispatch_carries_its_backend.py states the behaviour with no plan label, and the added comment at dispatch_batch.py:1905-1907 explains the precedence mechanism rather than the ticket.",
+    "goal_fidelity": "reckon/crew/dispatch_batch.py:1908 resolves each queued entry's lane from the entry first and the call's backend_name second, and dispatch_batch.py:1970 passes it to the existing queue_one writer, so a whole-plan --backend now records the named lane on every request exactly as a single-section dispatch does.",
+    "reuse": "the change extends the existing lane resolution owned by reckon/crew/dispatching/requests.py:157 queue_requests (lane = backend_name or local_backend or default_backend) and adds no second resolver; the batch simply threads one value into that owner.",
+    "scope_discipline": "git diff --stat 9db8495c72..63479e9436 lists only the two source modules, the new test and the section's declared evidence fragment, with no unrelated formatting churn, although the source modules lie outside the declared evidence-and-figures fence; they are the exact scope the section's deliverable requires."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a whole-plan dispatch records the lane named with --backend on every section it queues; reckon/crew/dispatch_batch.py:1908 resolves each entry's lane as entry-backend-or-call-backend and dispatch_batch.py:1970 hands it to queue_one, which stores it as the request's backend.\nVERDICT done_when: the done_when names tests/test_a_plan_dispatch_carries_its_backend.py plus matched base/head importer arms; logs/gate.log records 3 passed EXIT=0 and both importer logs record 32 failed / 1200 passed / 1 skipped EXIT=1 with identical failure-id sets, but the gate reaches queue_plan directly and never invokes `crew dispatch --plan`.\nVERDICT write_paths: the declared pair was the evidence fragment and its figures directory; the diff adds reckon/crew/dispatch_batch.py, reckon/crew_dispatch_commands.py and the new test outside that pair, which is the source scope the section's deliverable requires and touches nothing unrelated.\nVERDICT manifest: read; status complete, commits 4ebe3a2b2a/d46c55864e/77fee6b4b8/63479e9436, changed_paths the four landed files, literal pytest command in tests, four test_logs, negative_control_log logs/negative_control.log.\nVERDICT diff: read four commits against base 9db8495c72; 4ebe3a2b2a threads backend_name through queue_plan/queue_batch/_queue_batch and the two crew_dispatch call sites (+13 source lines), and the new 214-line test covers whole-plan-named, whole-plan-default and single-section; it never invokes the CLI command.\nCALL_SITES: reckon/crew_dispatch_commands.py:1823, reckon/crew_dispatch_commands.py:1851, reckon/crew/dispatch_batch.py:1664, reckon/crew/dispatch_batch.py:1762, reckon/crew/dispatch_batch.py:1908, reckon/crew/dispatch_batch.py:1970, reckon/crew/admission/release.py:631\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: dispatch_batch.py:1908 resolves each entry's lane from the entry then the call's backend_name, and :1970 passes it to the existing queue_one writer, so a whole-plan --backend records the named lane on every request.\nSCORE evidence: 17\nJUSTIFICATION evidence: gate.log ends 3 passed EXIT=0 and negative_control.log ends 1 failed / 2 passed EXIT=1, and both importer logs end 32 failed / 1200 passed / 1 skipped with identical ids; the CLI command itself is not invoked.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: git diff --stat 9db8495c72..63479e9436 lists only the two source modules, the new test and the declared evidence fragment; the source edits lie outside the evidence fence but are the section's required scope.\nSCORE durability: 15\nJUSTIFICATION durability: negative_control.log fails the whole-plan case when dispatch_batch.py:1908 is reverted, but no assertion covers the backend=backend pass-through at crew_dispatch_commands.py:1823/1851.\nSCORE fit: 18\nJUSTIFICATION fit: backend_name and backend name the lane they carry, the test filename states the behaviour, and the comment at dispatch_batch.py:1905-1907 explains the precedence mechanism.  \nSCORE reuse: 20\nJUSTIFICATION reuse: the change threads one value into the existing lane resolver at reckon/crew/dispatching/requests.py:157 queue_requests and adds no second resolver.\nFINDING tests/test_a_plan_dispatch_carries_its_backend.py:173 non-blocking: the gate calls dispatch_batch.queue_plan directly rather than `crew dispatch --plan`, so a regression dropping the backend=backend pass-through at reckon/crew_dispatch_commands.py:1823/1851 would leave all three cases green.",
+  "review_run_id": "r-20261202T015906151906-review-of-a-queue-holds-the-whole-plan-s55-63479e9436de",
+  "reviewed_base_sha": "9db8495c72986e328af774520bc258f74657c394",
+  "reviewed_head_sha": "63479e9436dea8034daac45c333f1df648809456",
+  "reviewed_run_id": "r-20261201T160145709373-a-queue-holds-the-whole-plan-s55",
+  "reviewer": {
+    "backend": "deepseek-v4.1-flash",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261202T015906151906-review-of-a-queue-holds-the-whole-plan-s55-63479e9436de"
+  },
+  "reviewer_run_id": "r-20261202T015906151906-review-of-a-queue-holds-the-whole-plan-s55-63479e9436de",
+  "rubric": "dimension-scores",
+  "scores": {
+    "durability": 15,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-02T02:12:09.064684+00:00",
+  "total": 106
+}

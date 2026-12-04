@@ -1,0 +1,65 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 1,
+  "call_sites": [
+    "reckon/crew/dispatch_claims.py:1569"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-02T23:54:10Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-a-report-is-kept-only-when-persisted-s11-88ae78f38ea0",
+      "recorded_at": "2026-12-03T00:29:28.962112+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11/manifest.md",
+      "line": 27,
+      "severity": "blocking",
+      "text": "the base and head arms ran in place in the fleet allocation (job 1319168 on 98dci4-clu-3026) rather than on an all_debug job as the done-when requires; s11-base-arm.sh and s11-head-arm.sh invoke pytest directly with no sbatch/srun, and no log names a partition, so the recorded 387/395 result was produced on the fleet node."
+    },
+    {
+      "file": "docs/plans/a-report-is-kept-only-when-persisted.html",
+      "line": 231,
+      "severity": "non-blocking",
+      "text": "the section states no Write paths line, so the dispatch declared only the evidence fragment and figure directory and the prompts.py and test edits it requires are outside the declared set; the diff is nonetheless exactly the section's expected deliverable."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "verified 1 production call site(s)",
+    "diff": "read commit by commit against 4c22ca5b; four paths change: the evidence fragment, prompts.py, the new test, and the brief-prompt snapshot, all matching the section's deliverable.",
+    "done_when": "the done-when names tests/test_a_measure_in_any_form_asks_for_a_figure.py; the manifest records that test passing at head and failing 5-of-8 at base, with the importing tests at 395 passed head against 387 passed base.",
+    "goal": "the node's goal is that a measure stated as a count or in words still asks for a figure and that every prompt names one figure directory; reckon/crew/prompts.py:276-285 adds a bare count and proportional verbs to MEASURE_PATTERN and the composed prompt names one directory.",
+    "manifest": "read; it records status complete, commits 83028c9/e044e25/88ae78f, 395 passed head and 387 passed base with EXIT=0, and the negative control at 5 failed 3 passed EXIT=1.",
+    "write_paths": "the manifest declares the evidence fragment and the figure directory; the diff also edits reckon/crew/prompts.py and two test files, which are the section's expected deliverable but lie outside the declared set."
+  },
+  "justifications": {
+    "durability": "tests/test_a_measure_in_any_form_asks_for_a_figure.py:98-114 assert independent clause literals and redden 5-of-8 at the base revision, so reinstating the regression fails the test.",
+    "evidence": "the gate asserts the three measure forms and the one-directory rule and the manifest records 5 failed at base against 395 passed at head, but both arms ran in place in the fleet allocation rather than on all_debug as the done-when requires.",
+    "fit": "reckon/crew/prompts.py:270-285 follows the existing compiled-pattern idiom and adds no plan, stage or ticket identifier.",
+    "goal_fidelity": "reckon/crew/prompts.py:276 extends MEASURE_PATTERN with a bare count and proportional verbs, and prompts.py:1030-1033 resolves one figure_directory per carrier that feeds both the location sentence and the manifest's figures line at prompts.py:1200.",
+    "reuse": "MEASURE_PATTERN is extended in place and one resolved figure_directory feeds both sentences, so no capability is duplicated.",
+    "scope_discipline": "every changed path is the section's own deliverable, but the node's declared write paths named only the evidence fragment and the figure directory, so the prompts.py and test edits sit outside the declared set."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a measure stated as a count or in words still asks for a figure, in one directory; reckon/crew/prompts.py:276-285 extends MEASURE_PATTERN to match a bare count and proportional verbs, and prompts.py:1030-1033 resolve one figure_directory per carrier feeding both the location sentence and the manifest line at 1200.\nVERDICT done_when: the done-when names tests/test_a_measure_in_any_form_asks_for_a_figure.py, which asserts the three measure forms, the rename case on both carriers, and one directory per prompt; the manifest records 395 passed at head against 387 passed at base with the negative control at 5 failed 3 passed.\nVERDICT write_paths: the manifest declares the evidence fragment and the figure directory; the diff also edits reckon/crew/prompts.py and two test files, which are the section's expected deliverable but sit outside the declared set.\nVERDICT manifest: read; it records status complete, three commits, 395/387 passed with EXIT=0, and the negative control at 5 failed 3 passed EXIT=1.\nVERDICT diff: read commit by commit against 4c22ca5b; four paths change (the fragment +64, prompts.py +41/-28, the new test +123, the brief-prompt snapshot +1/-1), all matching the section's deliverable.\nCALL_SITES: reckon/crew/dispatch_claims.py:1569\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/prompts.py:276 extends MEASURE_PATTERN and prompts.py:1030-1033 resolves one figure_directory per carrier for both sentences.\nSCORE evidence: 14\nJUSTIFICATION evidence: the gate is the done-when's test set and the numbers are recorded, but both arms ran in place in the fleet allocation rather than on all_debug as the done-when requires.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: the diff is the section's deliverable, but the node's declared write paths named only the fragment and figure directory.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_measure_in_any_form_asks_for_a_figure.py:98-114 assert independent literals and fail 5-of-8 at the base revision.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/prompts.py:270-285 extends the existing compiled pattern in place with no plan or ticket identifier.\nSCORE reuse: 20\nJUSTIFICATION reuse: MEASURE_PATTERN is extended in place and one resolved figure_directory feeds both sentences; no capability is duplicated.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11/manifest.md:27 blocking: the arms ran in place in the fleet allocation rather than on all_debug as the done-when requires.\nFINDING docs/plans/a-report-is-kept-only-when-persisted.html:231 non-blocking: the section names no write paths, so the declared set omits the implementation files the deliverable requires.",
+  "review_run_id": "r-20261202T235348747176-review-of-a-report-is-kept-only-when-persisted-s11-88ae78f38ea0",
+  "reviewed_base_sha": "4c22ca5bcc67ec905f6477e967db979f7c826e5b",
+  "reviewed_head_sha": "88ae78f38ea04175775549bf47ec7fee16834ba8",
+  "reviewed_run_id": "r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11",
+  "scores": {
+    "durability": 20,
+    "evidence": 14,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T00:14:25.170057+00:00",
+  "total": 106
+}

@@ -270,7 +270,7 @@ def test_live_interventions_are_counted_where_they_are_kept():
             "run_id": "r-1",
             "priority_override": 5,
             "queue_hold": {"reason": "x"},
-            "steering_sha256": "abc",
+            "edited_at": "2026-11-22T10:00:00Z",
         },
         {"run_id": "r-2", "priority_override": None, "queue_hold": None},
     ]

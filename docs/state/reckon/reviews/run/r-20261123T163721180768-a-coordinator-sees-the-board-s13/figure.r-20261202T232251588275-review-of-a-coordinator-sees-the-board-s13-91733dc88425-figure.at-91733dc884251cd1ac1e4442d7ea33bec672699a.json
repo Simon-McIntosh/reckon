@@ -1,0 +1,68 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "attachments_judged": [
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261202T232251588275-review-of-a-coordinator-sees-the-board-s13-91733dc88425-figure/image-0.png"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-02T23:25:57Z",
+  "figures": {
+    "docs/figures/a-coordinator-sees-the-board/a-coordinator-sees-the-board-s13/resolution_cost.svg": {
+      "contrast": "pass \u2014 #2e8b57 head text at 4.24:1 and #929292 base text at 3.11:1 on white; readable, with the grey below the 4.5:1 small-text threshold recorded as a non-blocking finding.",
+      "data_ink": "pass \u2014 four solid bars on a plain background, no grid, no gradient; the bars carry the ink.",
+      "decoration": "pass \u2014 no gradient, no background fill, no decorative styling.",
+      "label_collision": "pass \u2014 no clipped or overlapping labels; labels sit clear of bars and of each other.",
+      "legibility": "pass \u2014 all row names, values, axis label, tick labels and the population annotation render and are readable; each bar states its own count.",
+      "legibility_note": "judged from the rendered 1400x721 PNG only",
+      "table_form": "pass \u2014 a magnitude comparison against a reference population, not a table rendered as an image."
+    }
+  },
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "Non-blocking: every bar prints its exact count at its end and the axis is labelled 'count, log scale', so the saving is readable; the geometry only understates it for a reader comparing lengths. Not acted on in this read-only review; a redraw on a linear or ratio axis can be folded into a later figure pass if wanted."
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "Non-blocking: both text colours clear the 3:1 mark floor the house style sets for a receding grey and both are legible in the attached render; the grey sits below 4.5:1 for small text, so a darker label grey would be an improvement rather than a fix for an unreadable figure."
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/a-coordinator-sees-the-board/a-coordinator-sees-the-board-s13/plot_review_resolution_cost.py",
+      "line": 99,
+      "severity": "non-blocking",
+      "summary": "The bars are drawn on a logarithmic x-axis anchored at 1 (axis.set_xscale('log') at line 99 feeding the barh calls at lines 100-115), so a bar's drawn length encodes log(value) rather than value. The 717x reduction in 'subject-rule node-id reads' from 1,505,700 to 2,100 renders as a bar only about 1.9x shorter, and the 5.1x reduction in 'rows whose plan is resolved' from 2,817 to 550 renders as a smaller difference still. A reader comparing bar lengths is therefore misled about the size of the saving. The defect does not block reading: every bar prints its exact count at its end and the axis is explicitly labelled 'count, log scale', so the numbers themselves are visible and correct. A linear axis, or a chart of the ratio against 1.0, would make the drawn geometry encode the saving."
+    },
+    {
+      "file": "docs/figures/a-coordinator-sees-the-board/a-coordinator-sees-the-board-s13/plot_review_resolution_cost.py",
+      "line": 130,
+      "severity": "non-blocking",
+      "summary": "The value labels are drawn in the series colours at 14 pt: the base counts at lines 122-131 in grey #929292 (3.11:1 on white) and the head counts at lines 132-141 in green #2e8b57 (4.24:1 on white). Both are below the 4.5:1 contrast threshold for small body text, so the grey base labels in particular ('1,505,700' and '2,817') are lower-contrast than body text and may be harder to read for a low-vision reader or on a dim projector. They are still legible in the attached render and clear the 3:1 floor the house style sets for a receding grey, so this does not hold the node; a darker grey for label text than for bar fill would clear the threshold without changing the palette's meaning."
+    }
+  ],
+  "notes": "Read-only figure review of the one rendered PNG named in this review (image-0.png, 1400x721). Only that PNG was opened and measured; no SVG and no other image was opened, read, listed, searched, rendered or shown, and no file was edited, created, moved, deleted, redrawn, relabelled or reformatted. The drawing script (docs/figures/a-coordinator-sees-the-board/a-coordinator-sees-the-board-s13/plot_review_resolution_cost.py) and the evidence fragment's alt text and counts table were read as text to establish the intended values and provenance; every visual verdict above is anchored in what the PNG renders. The four rendered values match the script's MEASURES and the fragment's counts table line for line (1,505,700 / 2,100 and 2,817 / 550). The image has no <figcaption>; its alt text ('node-id reads and plan lookups the resolver makes on a 2,100-row fixture, base against head, log scale') describes the figure rather than repeating a title, so no caption finding is recorded. No suite ran for this figure review, so added_failure_count is 0 by construction.",
+  "project": "reckon",
+  "review_run_id": "r-20261202T232251588275-review-of-a-coordinator-sees-the-board-s13-91733dc88425-figure",
+  "reviewed_base_sha": "3a81cbdd00f90d500c7c468b54b44b236284ad5a",
+  "reviewed_head_sha": "91733dc884251cd1ac1e4442d7ea33bec672699a",
+  "reviewed_run_id": "r-20261123T163721180768-a-coordinator-sees-the-board-s13",
+  "reviewer": {
+    "model": "deepseek-v4.1-flash",
+    "reviewed_at": "2026-12-02T23:31:00Z",
+    "reviewer_run_id": "r-20261202T232251588275-review-of-a-coordinator-sees-the-board-s13-91733dc88425-figure"
+  },
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass \u2014 every label is dark enough to read against white: the green head labels and bars are #2e8b57 (4.24:1) and the grey base labels and bars are #929292 (3.11:1). Both clear the 3:1 mark floor the house style sets for a receding grey; the grey value text sits below the 4.5:1 small-text threshold, which is recorded as a non-blocking finding, and it is still legible in the render.",
+    "data_ink": "pass \u2014 the four solid bars are the only marks and they carry the visual weight; there is no gridline, no frame, no patterned fill and no drop shadow, and the only non-bar mark is the single dotted population rule the text does use.",
+    "decoration": "pass \u2014 no gradient, no background fill, no shaded band.",
+    "label_collision": "pass \u2014 no label is clipped by the canvas, no two labels overlap, and no label sits on a bar: the value labels sit clear to the right of their own bar ends with a 1.15x offset, and the population annotation sits above the top bar pair in clear space where the dotted rule is visible.",
+    "legibility": "pass \u2014 on the attached 1400x721 render both row names ('subject-rule node-id reads', 'rows whose plan is resolved'), all four printed values (1,505,700 / 2,100 and 2,817 / 550), the axis label 'count, log scale', the decade ticks and the 'fixture population 2,100' annotation are all present and legible at a glance, and every bar carries its own value so no number has to be estimated from the bar length. The bar-length caveat is the non-blocking finding below, not a readability failure.",
+    "table_form": "pass \u2014 the four values also appear in the counts table in the evidence fragment above the image, but the chart adds a magnitude comparison against the 2,100-row population that the table cannot show at a glance; it is a spatial comparison of counts, not a table rendered as an image."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-02T23:36:12.756076+00:00",
+  "total": null
+}
