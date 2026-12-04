@@ -17,8 +17,9 @@
     </ul>
     <h3 id="delivered-work-lands-without-a-coordinator-s92--evidence">Evidence</h3>
     <p>Three cases pass at the head revision <code>8fbc28a56d</code>: a plain-name record naming the reviewed head is accepted by <code>crew check --review</code> and completes through <code>crew complete</code>; a head-suffixed record is still accepted by both; and a plain-name record naming another head is refused as stale, naming both heads, and the run keeps its pointer.</p>
-    <p>Negative control, at the pinned base revision <code>f295c6d9ab</code>: the first case fails, refused with <code>record cannot be read; stored no record that reads as a review at &hellip;.at-&lt;head&gt;.json</code>, and the stale case fails with the same unreadable refusal. The arm reports 2 failed, 1 passed, <code>EXIT=1</code>; the head arm reports 3 passed, <code>EXIT=0</code>.</p>
-    <p>The 32 test files that import the changed module ran as matched arms on <code>all_debug</code>: 10 failed, 330 passed at the base revision and 10 failed, 330 passed at the head, with identical failure ids, so the change adds no failure. Each of the four logs under the run directory opens with its arm, revision, tree and literal command and closes with a bare <code>EXIT=</code> line.</p>
+    <p>The head gate log closes with <code>3 passed in 1.95s</code> and <code>EXIT=0</code>.</p>
+    <p>Negative control, at the pinned base revision <code>f295c6d9ab</code>: the first case fails, refused with <code>record cannot be read; stored no record that reads as a review at &hellip;.at-&lt;head&gt;.json</code>, and the stale case fails with the same unreadable refusal. The base gate log closes with <code>2 failed, 1 passed in 1.56s</code> and <code>EXIT=1</code>.</p>
+    <p>The 32 test files that import the changed module ran as matched arms on <code>all_debug</code>: <code>10 failed, 330 passed in 132.74s (0:02:12)</code> at the base revision and <code>10 failed, 330 passed in 114.89s (0:01:54)</code> at the head, with identical failure ids, so the change adds no failure. Each of the four logs under the run directory opens with its revision, arm, tree and literal command and closes with a bare <code>EXIT=</code> line.</p>
   </main>
 </body>
 </html>
