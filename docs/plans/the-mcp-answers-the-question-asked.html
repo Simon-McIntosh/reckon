@@ -26,8 +26,8 @@
   <title>The MCP Answers the Question Asked | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="60">
-<meta name="plan-modified" content="2026-11-06">
+<meta name="plan-version" content="61">
+<meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
   <main class="plan-doc">
@@ -342,6 +342,9 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261021T160220332694-a-newer-flight-key-is-ignored-at-load" data-who="reckon-build" data-when="2026-10-21T17:16:43Z">
     <div class="r-comment-body"><p>Loading a flight config is now forward-compatible while authoring stays strict: the generator emits `extra="ignore"` (scripts/regen_flight_schema.py, one setting, regenerated), and `resolve` walks every contributing layer against the model's own field declarations to report the undeclared key paths on `ResolvedFlight.unknown_keys`, published as `flight_unknown_keys` on `flight_report` — the field `crew(view="flight")` already spreads. `reckon flight --check` resolves with `strict=True` and refuses the first such key by path with `Extra inputs are not permitted`. The two tests that pinned the old load-time strictness kept their cases and moved their vehicle: tests/test_budget_lift.py's ceilings test refuses an undeclared `budget.lift.nope` through the strict read, and tests/test_one_check_trusts_a_moved_checkout.py's probe breaks a declared shipped default (`budget.exhausted_statuses`) instead of adding an unknown key. Measure: a fixture host layer carrying `a_key_from_newer_code` and `budget.a_key_from_newer_code` resolves and reports exactly those two paths (empty for the shipped defaults and for this workstation's real `~/.config/reckon/flight.yaml`), `--check` on the same file exits non-zero naming the key, and a type error on a declared key is still refused at load; the load test fails on the base revision with `Extra inputs are not permitted` (2 failed, EXIT=1 under the declared mutation).</p></div>
+</div>
+<div class="r-comment" data-section="s8" data-id="c-run-r-20261204T041922639916-review-of-the-mcp-answers-the-question-asked-s8-53762546294c" data-who="reckon-build" data-when="2026-12-04T04:41:43.750Z">
+    <div class="r-comment-body"><p>Attached a parsed independent review to r-20261123T165758589398-the-mcp-answers-the-question-asked-s8 at head 5376254629; the node delivered a transcript-based census and recorded a measured shortfall (98.77-&gt;60.24 pointer+plan-HTML per session-day, 39.0% against a 50% bar; roadmap 4/11-&gt;2/14) with its controls, and the review scores goal 18, evidence 14, scope 19, durability 14, fit 17, reuse 5, with four non-blocking findings (a duplicated transcript walk, unguarded census wiring, a gate that does not assert the third control, and a plan reference in a docstring).</p></div>
 </div>
 </section>
 </main>
