@@ -3493,6 +3493,27 @@ def _coordinator_resume_in_flight(
     return _attempt_kind(pointer, attempt) == "resume"
 
 
+def duty_charge_session(
+    row: Mapping[str, Any], pointer: Mapping[str, Any] | None
+) -> str:
+    """The session a classified row's duty is charged to.
+
+    A delivered run another coordinator holds is charged to the session that
+    placed the hold: the landing decision is that session's, and the session
+    that dispatched the run may not release another coordinator's hold, so
+    charging it there showed the holder nothing to act on and sent the
+    dispatcher at a command it could not run. A hold recorded before holds
+    carried a session id names none, and its duty stays with the dispatcher as
+    it always did.
+    """
+    owner = str(row.get("session") or "")
+    if pointer is None:
+        return owner
+    from reckon.crew.resume import hold_session
+
+    return hold_session(pointer) or owner
+
+
 def _review_duty_item(
     project: str,
     row: Mapping[str, Any],
@@ -6185,7 +6206,7 @@ def _obligations_view(
             item["held_path"] = held_path
         items.append(item)
     for row in classified:
-        owner = str(row.get("session") or "")
+        owner = duty_charge_session(row, pointers.get(str(row.get("run_id") or "")))
         # A pointer with no recorded owner is counted toward every session by
         # the closure, because an absent owner cannot prove the run belongs to
         # a peer. Listing it only for an exact owner match is what let a
