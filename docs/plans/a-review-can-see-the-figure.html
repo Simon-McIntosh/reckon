@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S26">
-<meta name="plan-version" content="158">
+<meta name="plan-version" content="159">
 <meta name="plan-modified" content="2026-12-04">
 <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;implementable&quot;,&quot;s21&quot;:&quot;done&quot;,&quot;s22&quot;:&quot;done&quot;,&quot;s23&quot;:&quot;done&quot;,&quot;s24&quot;:&quot;done&quot;,&quot;s25&quot;:&quot;done&quot;,&quot;s26&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;deferred&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
 <meta name="plan-commits" content="f2ea9301,5b1759ab,428477c7">
@@ -531,6 +531,12 @@
 <div class="r-comment" data-section="s2" data-id="c-s2-remainder-moved" data-who="reckon-build" data-when="2026-10-13T02:20:00Z">
     <div class="r-comment-body"><p>§2's argv half landed. Its two remaining pieces are now sections of their own: the dispatch wiring is §6, and the codex declaration is §7, because a declaration claims a measured delivery rather than an accepted flag. §3's pairs run after §7.</p></div>
 </div>
+<div class="r-comment" data-section="s20" data-id="c-run-r-20261203T230835109141-review-of-a-review-can-see-the-figure-s20-da390ff87e8f" data-who="reckon-build" data-when="2026-12-03T23:27:49.986Z">
+    <div class="r-comment-body"><p>reviewed r-20261123T164245616174-a-review-can-see-the-figure-s20 at da390ff87e8f31b2200678a91582baec6da3120a against base db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99; scores goal_fidelity 19, evidence 18, scope_discipline 16, durability 19, fit 17, reuse 20 (total 109), added_failure_count 0, two non-blocking findings</p></div>
+</div>
+<div class="r-comment" data-section="s20" data-id="c-run-r-20261123T164245616174-a-review-can-see-the-figure-s20" data-who="reckon-build" data-when="2026-12-03T23:07:14.767Z">
+    <div class="r-comment-body"><p>A modality-bearing review now draws only from lanes that declare the modality AND are unmetered, so a figure review returns [&#x27;clive&#x27;] where it previously returned [&#x27;clive&#x27;,&#x27;codex&#x27;]; with only codex declaring image input the candidates are empty and the refusal names &quot;no unmetered backend declares image input&quot; (65 passed at head vs 63 at base; negative control 6 failed, 1 passed, codex restored).</p></div>
+</div>
 <div class="r-comment" data-section="s21" data-id="c-run-r-20261022T175911808146-the-local-lane-discriminates-the-five-pairs" data-who="reckon-build" data-when="2026-10-22T18:34:29.766Z">
     <div class="r-comment-body"><p>reckon:a-review-can-see-the-figure §21 — the local lane scored on the five known pairs: 3 of 5 discriminate (pairs 3, 4, 5), verdict partly; all ten figure verdicts correct, all ten inputs sha256-identical to their keyed source, all five controls honest, and the two failing pairs failed only the Read-discipline clause (fig-01 two Reads, one malformed; fig-07 four Reads).</p></div>
 </div>
@@ -710,9 +716,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-10-17T16:35:00Z">
     <div class="r-comment-body"><p>§9 landed. <code>tests/test_codex_declares_image_input.py</code> resolves the repository's own project flight layer with an empty host layer and asserts codex declares image input, so an edit that drops the declaration now turns the suite red. 1 passed, and the stripped-line control fails. Merged as <code>a68042d64</code>, and <code>verify-gate</code> passed. 0 added failures over the flight importers. Review: 113/120. Spent nothing: it ran on the local lane. <a href="/reckon/evidence/archive/a-review-can-see-the-figure-landed.html#s9-declaration-held-by-test">evidence</a></p></div>
-</div>
-<div class="r-comment" data-section="s20" data-id="c-run-r-20261203T230835109141-review-of-a-review-can-see-the-figure-s20-da390ff87e8f" data-who="reckon-build" data-when="2026-12-03T23:27:49.986Z">
-    <div class="r-comment-body"><p>reviewed r-20261123T164245616174-a-review-can-see-the-figure-s20 at da390ff87e8f31b2200678a91582baec6da3120a against base db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99; scores goal_fidelity 19, evidence 18, scope_discipline 16, durability 19, fit 17, reuse 20 (total 109), added_failure_count 0, two non-blocking findings</p></div>
 </div>
 </section>
 <section data-reckon="decisions" id="decisions" class="r-decisions">
