@@ -19,11 +19,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A defect in the obligations hook and the follow pane alone; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
   <title>A Session Is Told Of Its Work In Every Project | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="10">
+<meta name="plan-version" content="11">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -38,7 +38,7 @@
     <p>Write paths: <code>reckon/hooks/coordinator_obligations.py</code>, <code>tests/test_a_session_sees_its_work_in_every_project.py</code>, <code>docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/s1.html</code>.</p>
 
     <h2 id="s2">§2 — A session's pane draws only that session's runs</h2>
-<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Why.</strong> The lead ruled on 4 December 2026 that a monitor reports its own session's work and not other sessions'. A session's pane drew rows for every run in a project it followed: reckon-28's pane drew temporary-divertor rows the lead asked about, and imas-codex's pane drew a run whose owner it could not tell, so its coordinator took its own help request for another session's.</p>
     <p><strong>Endpoint.</strong> A session's follow pane draws a run row only for a run that session dispatched, in every project the session follows, and draws no row for a run another session dispatched. A notice addressed to every session, such as a usage-limit reset, is still drawn.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_a_pane_draws_only_its_sessions_runs.py</code>, follows one session across two projects and replays state changes for three runs: one the session dispatched in each project and one another session dispatched. The pane draws rows for the session's two runs and none for the other session's run, and a notice addressed to every session is drawn. Negative control: at the base revision, the pane draws a row for the other session's run.</p>
@@ -87,6 +87,9 @@
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs" data-who="reckon-build" data-when="2026-12-04T15:42:36Z">
     <div class="r-comment-body"><p>Pane ownership remains enforced while live resume snapshots retain their session/project and explicit run replay supplies missing ownership without overwriting foreign owners. Eight reproduced ownership regressions now pass; all six existing regression files are unchanged. Expanded all_debug arms: base 100 passed / 1 failed; head 106 passed / same 1 failed (cadence count race), zero added failures. Original scoped gate: 42 passed.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-04T16:59:20.121229+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs on the measured suite pair; <a href="/reckon/evidence/archive/a-session-is-told-of-its-work-in-every-project-landed.html#asto-s2-pane-draws-only-its-sessions-runs">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261204T151047101111-review-of-asto-s3-replaced-follower-stays-registered-b3385f2e9dd8" data-who="reckon-build" data-when="2026-12-04T15:20:22Z">
     <div class="r-comment-body"><p>Independent review of b3385f2e9dd87b5604355ab26d2ec8bb85a06a76 against 6cd748ab9ebf930312be940550ac3c21132cb5e9 scores all six dimensions 20/20, with no findings and zero added failures derived from the recorded suite logs.</p></div>
