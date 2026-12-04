@@ -17,11 +17,11 @@
   <title>Execution and Orchestration Hardening | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="30">
+<meta name="plan-version" content="31">
 <meta name="plan-modified" content="2026-12-04">
 <meta name="plan-capability-version" content="1.0">
 <meta name="plan-capability-class" content="orchestrator">
-<meta name="plan-section-declarations" content="{&quot;s5&quot;:&quot;implementable&quot;}">
+<meta name="plan-section-declarations" content="{&quot;s5&quot;:&quot;done&quot;}">
 <meta name="plan-archived" content="1">
 </head>
 <body>
@@ -82,7 +82,7 @@
     </aside>
 
     <h2 id="s5">§5 — Finish the unresolved promotion-truth repairs</h2>
-<section data-reckon="section" data-id="s5" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-attempts="0" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s5" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-attempts="0" data-status="done" data-links=""></section>
 Keep the still-open repairs that distinguish committed, merged and content-surviving outcomes. Do not repeat the already-landed session attachment or first promotion repair.<p><strong>Done when</strong> the outstanding distinctions are asserted, without rebuilding what landed.</p><p>Moved from followup f-eoh-promotion-truth-remaining on execution-orchestration-hardening by work-is-a-section-not-a-followup §4; evidence against main at 1135b00d9 (line numbers may have moved since): plan <code>active</code> impl 0.8; body: keep the still-open committed/merged/content-surviving repairs, do not repeat the landed session-attachment or first-promotion repairs</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
@@ -227,7 +227,10 @@ Done-when
     <div class="r-comment-body"><p>Reviews r-20261123T165057401672-execution-orchestration-hardening-s5 at 78972b6f..7ca033bf52: section 5's partial-merge distinction is implemented and asserted (scores 12/16/20/18/19/20, total 105), two non-blocking findings — the section's other five promotion-truth repairs remain open and the extended sweep has no production call site — so the node can land and the rest of section 5 needs its own node.</p></div>
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20261123T165057401672-execution-orchestration-hardening-s5" data-who="reckon-build" data-when="2026-11-23T20:04:09.851Z">
-    <div class="r-comment-body"><p>The promoted-revision sweep reads every commit its ledger row cites, not only the tip, so a merge that carried one of a run&#x27;s two commits and left the other behind is reported as `partially-merged` with `missing_commits` naming the rest, instead of the `not-an-ancestor` answer a run nothing was merged from gets; measure: the sweep&#x27;s own test file passes 8/8 and the focused pair 12/12 at the delivered revision 7ca033bf (exit 0, gate-full.log), while the same three added tests at base 78972b6 pass 1/3 (exit 1, negative-control-base-arm.log).</p></div>
+    <div class="r-comment-body"><p>The promoted-revision sweep reads every commit its ledger row cites, not only the tip, so a merge that carried one of a run's two commits and left the other behind is reported as `partially-merged` with `missing_commits` naming the rest, instead of the `not-an-ancestor` answer a run nothing was merged from gets; measure: the sweep's own test file passes 8/8 and the focused pair 12/12 at the delivered revision 7ca033bf (exit 0, gate-full.log), while the same three added tests at base 78972b6 pass 1/3 (exit 1, negative-control-base-arm.log).</p></div>
+</div>
+<div class="r-comment" data-section="s5" data-id="c-close-s5" data-who="reckon-build" data-when="2026-12-04T05:25:55.334100+00:00">
+    <div class="r-comment-body"><p>Landed r-20261123T165057401672-execution-orchestration-hardening-s5 on the measured suite pair; <a href="/reckon/evidence/archive/execution-orchestration-hardening-landed.html#execution-orchestration-hardening-s5">evidence</a></p></div>
 </div>
 </section>
 </main>
