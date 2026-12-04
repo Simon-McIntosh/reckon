@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project"   content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-session-is-told-of-its-work-in-every-project">
+  <meta name="plan-title" content="A Session Is Told Of Its Work In Every Project">
+  <meta name="plan-summary" content="A session&#x27;s obligations cover every project it follows, each row naming its project, and its pane draws only its own runs.">
+  <meta name="plan-status" content="shipped">
+  <meta name="plan-roi" content="high">
+  <meta name="plan-effort-hours" content="3.5">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="deep">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-standalone" content="A defect in the obligations hook and the follow pane alone; no other open plan&#x27;s work waits on it or feeds it.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;}">
+  <title>A Session Is Told Of Its Work In Every Project | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="18">
+<meta name="plan-modified" content="2026-12-04">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>Reported by imas-codex-f8 at the lead's request on 4 December 2026. The run <code>r-20261202T120142788786-species-charge-class-repairs-s4</code>, in project <code>imas-standard-names</code>, belongs to session <code>8e101d1f-e306-47cb-a56a-48cba5e5c742</code>, which works in the imas-codex checkout. The run went to <code>help</code> at 14:07 and 14:17 (+0100). Every obligations answer that session received in that window read <q>(project imas-codex): 0 outstanding</q>, so the request never appeared and the stop hook let the turn end. The session's follow pane drew the run's row without saying whose run it was, so the coordinator took it for another session's.</p>
+    <p>The cause is in the hook, not the producer. The hook resolves one project from the session's working directory and reads only that project's snapshot for the session, while the producer already publishes a snapshot for the same session in both imas-codex and imas-standard-names, each with a follower registration naming it.</p>
+
+    <h2 id="s1">§1 — A session's obligations cover every project it follows</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
+    <p><strong>Endpoint.</strong> The obligations a session's prompt and stop hooks report are those of every mounted project in which a follower registration names that session, not only the project its working directory belongs to. Each item names its project. The stop hook blocks a turn while any of those projects owes the session an action, and its once-per-change behaviour holds across the combined answer, so an unchanged answer is not repeated.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_session_sees_its_work_in_every_project.py</code>, registers one session's followers in two mounted projects, publishes a snapshot for that session in each with one outstanding item in the second project only, and runs the prompt and stop hooks from a working directory inside the first project. Both answers carry the second project's item, labelled with that project, and the stop hook blocks the turn. Asked again with neither snapshot changed, the stop hook does not repeat the combined answer; after the second project's item changes, it reports again. A session with a follower in only one project answers as before. Negative control: at the base revision, both answers read zero outstanding and the stop hook lets the turn end.</p>
+    <p>Write paths: <code>reckon/hooks/coordinator_obligations.py</code>, <code>tests/test_a_session_sees_its_work_in_every_project.py</code>, <code>docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/s1.html</code>.</p>
+
+    <h2 id="s2">§2 — A session's pane draws only that session's runs</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
+    <p><strong>Why.</strong> The lead ruled on 4 December 2026 that a monitor reports its own session's work and not other sessions'. A session's pane drew rows for every run in a project it followed: reckon-28's pane drew temporary-divertor rows the lead asked about, and imas-codex's pane drew a run whose owner it could not tell, so its coordinator took its own help request for another session's.</p>
+    <p><strong>Endpoint.</strong> A session's follow pane draws a run row only for a run that session dispatched, in every project the session follows, and draws no row for a run another session dispatched. A notice addressed to every session, such as a usage-limit reset, is still drawn.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_pane_draws_only_its_sessions_runs.py</code>, follows one session across two projects and replays state changes for three runs: one the session dispatched in each project and one another session dispatched. The pane draws rows for the session's two runs and none for the other session's run, and a notice addressed to every session is drawn. Negative control: at the base revision, the pane draws a row for the other session's run.</p>
+    <p>Write paths: <code>reckon/crew/ticker.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>tests/test_a_pane_draws_only_its_sessions_runs.py</code>, <code>docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/s2.html</code>.</p>
+
+    <h2 id="s3">§3 — A replaced follower keeps its session registered</h2>
+<section data-reckon="section" data-id="s3" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
+<p><strong>Why.</strong> On 4 December 2026 reckon-28's session could compose no review: dispatch refused with <q>session '8e41a6d3-…' has no registered follower</q>, although that session's follower (pid 3329801, started by its session host at 11:39:51Z on 1 December) was alive and renewing its lease every pass. The project's follower directory held the session's lease and an exit record for the previous follower (pid 2808565, exited <q>settled</q> at 11:39:49Z, two seconds before its replacement started) but no registration file. A follower's release keeps its registration file as a record; the only removal of one is the sweep of released registrations, which takes a file whose lock is free and which is old enough, and this session's registration file dated from mid-November. The measured state is a live follower renewing its lease while no registration names it. The session stayed unregistered for three days while its follower ran, and the session host re-arms only on the next dispatch, which this refusal blocks.</p>
+<p><strong>Endpoint.</strong> When a session's follower is replaced, the session's registration names the live follower once the replacement has started, whatever order the old follower's exit and the new follower's start take. A follower that is alive and renewing its lease is registered.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_replaced_follower_stays_registered.py</code>, gives a session a registration file older than the sweep's age bound, replaces the session's follower, and runs the sweep of released registrations while the replacement is alive: afterwards the session's registration names the live replacement and a dispatch for the session is not refused for want of a follower. The same holds whichever of the old follower's exit, the new follower's start and the sweep comes first. Negative control: at the base revision, after that sequence the live replacement is left with no registration naming it.</p>
+<p>Write paths: <code>reckon/crew/follower_registration.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>tests/test_a_replaced_follower_stays_registered.py</code>, <code>docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/s3.html</code>.</p>
+
+    <h2 id="s4">§4 — A refused landing is an obligation while another acceptance request waits</h2>
+<section data-reckon="section" data-id="s4" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
+<p><strong>Why.</strong> Reported by temporary-divertor-35 and traced by reckon-69 on 4 December 2026. The reviewed run <code>r-20261203T190310522365-floor-frame-sizing-s2</code> (temporary-divertor), owned by session 50a7fdb0 after its re-homing, had its landing refused by the admission service (guard <q>red-suite: the manifest records no after_suite observation of the delivered head</q>) while a further acceptance request for it waited in the promotion queue. Because the run counted as promotion-queued, the obligations list suppressed the refusal, so the session's hook read 0 outstanding for about 80 minutes until its coordinator looked by hand. The queue then held 34 waiting requests at width 2, so a refusal that will repeat could stay hidden for hours.</p>
+<p><strong>Endpoint.</strong> A run whose landing the admission service refused raises an obligation for the run's session naming that refusal and its remedy, whether or not another acceptance request for the run is queued. The obligation clears when the run lands or when a newer judgement of the run replaces the refusal.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_refused_landing_is_owed_while_queued.py</code>, records a refused admission landing for a run of session S and queues a further acceptance request for the same run: S's obligations carry one item naming the refusal. After the run lands, the item is gone. Negative control: at the base revision, S's obligations carry nothing for the run while the request is queued.</p>
+<p>Write paths: <code>reckon/crew/obligations.py</code>, <code>tests/test_a_refused_landing_is_owed_while_queued.py</code>, <code>docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/s4.html</code>.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-asto-001" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-create" data-written-at="2026-12-04" data-recommends-skill="/reckon-build a-session-is-told-of-its-work-in-every-project" data-resolved-at="2026-12-04T14:08:17+00:00" data-resolved-by="">
+    <h4 class="r-fu-title">Review, then build both sections</h4>
+    <div class="r-fu-body"><p>Compose the content and design reviews, answer them, then queue both sections.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-session-is-told-of-its-work-in-every-project</pre>
+    <p class="r-fu-outcome"><p>Content and design reviews answered; replaced by f-asto-002, which names all four sections.</p></p>
+    </article>
+<article class="r-fu" data-id="f-asto-002" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-12-04" data-recommends-skill="" data-resolved-at="2026-12-04T17:18:56+00:00" data-resolved-by="reckon-build">
+    <h4 class="r-fu-title">Build sections 1 to 4</h4>
+    <div class="r-fu-body"><p>Queue the four sections once their reviews are answered: obligations across every project a session follows, a pane that draws only its session's runs, a replaced follower that stays registered, and a refused landing that stays an obligation while another acceptance request waits.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-session-is-told-of-its-work-in-every-project §1 §2 §3 §4</pre>
+    <p class="r-fu-outcome"><p>Sections 1 to 4 landed on main (1218a15ed9, edf022265c, 797d4daf6e, e15675eb24). Done — no followup; the chain closes.</p></p>
+    </article>
+</section>
+  <section data-reckon="comments" id="comments" class="r-comments">
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261204T151814927321-review-of-asto-s1-obligations-cover-every-followed-project-a61b0fac7777" data-who="reckon-build" data-when="2026-12-04T15:25:04Z">
+    <div class="r-comment-body"><p>Independent review at a61b0fac7777d51037919e16b21f76e63bfb0e55 scores goal_fidelity 18, evidence 20, scope_discipline 20, durability 18, fit 20, reuse 20; one blocking suppressed-freshness-warning finding and zero added failures from the declared gate pair.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261204T154442814719-review-of-asto-s1-obligations-cover-every-followed-project-fb4e68652e13" data-who="reckon-build" data-when="2026-12-04T15:54:28Z">
+    <div class="r-comment-body"><p>Parsed incremental review stored; six dimensions score 20/20, no new findings, previous suppressed-warning defect repaired, and zero added failures derived from source gate logs.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project" data-who="reckon-build" data-when="2026-12-04T15:41:56Z">
+    <div class="r-comment-body"><p>Prompt and stop hooks combine the session's obligations across mounted follower projects and label combined rows by project; empty combined answers now preserve stale and retained freshness warnings with once-per-change delivery. All 14 new regression cases and 58 census checks pass (72 total), against 70 checks at the repair base; reversing the answering commit fails both new zero-duty warning cases.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-04T17:16:46.703897+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project on the measured suite pair; <a href="/reckon/evidence/archive/a-session-is-told-of-its-work-in-every-project-landed.html#asto-s1-obligations-cover-every-followed-project">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261204T143328058730-review-of-asto-s2-pane-draws-only-its-sessions-runs-1f991795a139" data-who="reckon-build" data-when="2026-12-04T14:38:47Z">
+    <div class="r-comment-body"><p>Independent review scores all six dimensions 20/20; no findings; recorded suite delta is zero added failures at 1f991795a139a8ea22d004d59b7601c467c8d9a4.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261204T154336379540-review-of-asto-s2-pane-draws-only-its-sessions-runs-121fd5c1b7b9" data-who="reckon-build" data-when="2026-12-04T15:49:01Z">
+    <div class="r-comment-body"><p>Independent incremental review of repair 121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e: all six dimensions 20/20, no findings, zero added suite failures; parsed record filed under source run review-records.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs" data-who="reckon-build" data-when="2026-12-04T15:42:36Z">
+    <div class="r-comment-body"><p>Pane ownership remains enforced while live resume snapshots retain their session/project and explicit run replay supplies missing ownership without overwriting foreign owners. Eight reproduced ownership regressions now pass; all six existing regression files are unchanged. Expanded all_debug arms: base 100 passed / 1 failed; head 106 passed / same 1 failed (cadence count race), zero added failures. Original scoped gate: 42 passed.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-04T16:59:20.121229+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs on the measured suite pair; <a href="/reckon/evidence/archive/a-session-is-told-of-its-work-in-every-project-landed.html#asto-s2-pane-draws-only-its-sessions-runs">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261204T151047101111-review-of-asto-s3-replaced-follower-stays-registered-b3385f2e9dd8" data-who="reckon-build" data-when="2026-12-04T15:20:22Z">
+    <div class="r-comment-body"><p>Independent review of b3385f2e9dd87b5604355ab26d2ec8bb85a06a76 against 6cd748ab9ebf930312be940550ac3c21132cb5e9 scores all six dimensions 20/20, with no findings and zero added failures derived from the recorded suite logs.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261204T144937758693-asto-s3-replaced-follower-stays-registered" data-who="reckon-build" data-when="2026-12-04T15:10:20Z">
+    <div class="r-comment-body"><p>Acquisition now validates the locked inode against the registration path and reopens detached claims, and streaming polls also verify held claims without rewriting unchanged station rows; all 6 replacement orderings pass, the regression file has 9 passing cases, the exact-base negative control has 3 failures and 6 passes, and the scoped suite moves from 58 to 67 passes with zero added failures.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-close-s3" data-who="reckon-build" data-when="2026-12-04T17:09:50.678700+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T144937758693-asto-s3-replaced-follower-stays-registered on the measured suite pair; <a href="/reckon/evidence/archive/a-session-is-told-of-its-work-in-every-project-landed.html#asto-s3-replaced-follower-stays-registered">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261204T150929728627-review-of-asto-s4-refused-landing-owed-while-queued-98c0a442df98" data-who="reckon-build" data-when="2026-12-04T15:14:24Z">
+    <div class="r-comment-body"><p>Independent review of 6cd748ab9ebf930312be940550ac3c21132cb5e9..98c0a442df98f0db7aebfe57419b018d6e2b7e25 stored parsed; all six dimensions 20/20, no findings, zero added failures from completed base/head receipts.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261204T145003306493-asto-s4-refused-landing-owed-while-queued" data-who="reckon-build" data-when="2026-12-04T15:09:08Z">
+    <div class="r-comment-body"><p>A current refused admission landing remains one session obligation while acceptance is queued, naming its guard and remedy; it clears after merge or a replacing judgement. Four new regression cases pass; scoped gate 19 passed; armed base/head suites 58/62 passed with zero added failures.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-close-s4" data-who="reckon-build" data-when="2026-12-04T17:04:29.569926+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T145003306493-asto-s4-refused-landing-owed-while-queued on the measured suite pair; <a href="/reckon/evidence/archive/a-session-is-told-of-its-work-in-every-project-landed.html#asto-s4-refused-landing-owed-while-queued">evidence</a></p></div>
+</div>
+</section>
+</main>
+</body>
+</html>

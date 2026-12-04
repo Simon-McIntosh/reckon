@@ -14,8 +14,10 @@ a superset, or a presented commit the manifest does not declare, is the
 coordinator having declined the worker's revision, where the presented list is
 the one that resolves in the repository — reporting it would name the list
 that resolves and recreate the confusion the counts cause. A manifest with no
-commits line, and a declared revision that does not resolve anywhere, are
-both silent: the unresolvable one is neither counted nor named as missing.
+commits line is silent. A declared revision that resolves nowhere is refused
+as a presented one already is: a citation pointing at no object is a gap in
+the record whether the presentation is short, exact or declining, so it is
+reported by value rather than dropped from the comparison's declared set.
 The existing commitless guard — a passing gate with an empty list whose
 worktree head moved off base — still fires unchanged.
 """
@@ -177,7 +179,7 @@ def test_a_manifest_with_no_commits_line_is_silent_and_does_not_raise(
     assert _shortfall_report(record, commits=(first, second, third)) is None
 
 
-def test_a_declared_revision_that_does_not_resolve_is_not_named_missing(
+def test_a_declared_revision_that_does_not_resolve_is_refused(
     repository: Path, tmp_path: Path
 ) -> None:
     first, second = _make_commits(repository, ["one", "two"])
@@ -185,25 +187,30 @@ def test_a_declared_revision_that_does_not_resolve_is_not_named_missing(
         repository, tmp_path, declared=[first, second, _GONE_40]
     )
 
-    report = _shortfall_report(record, commits=(first,))
+    # The manifest quotes a revision that resolves nowhere. It is reported as a
+    # presented one already is rather than dropped from the comparison: a
+    # citation pointing at no object is the gap the review guard exists to
+    # catch, and the comparison's declared set must not silently exclude it.
+    with pytest.raises(crew.CrewError) as refusal:
+        _shortfall_report(record, commits=(first,))
 
-    # The manifest quotes a revision that resolves nowhere; it is neither
-    # counted nor named as missing, so only the second commit is missing.
-    assert report is not None
-    assert report["declared"] == 2
-    assert report["missing"] == [second]
-    assert _GONE_40 not in report["missing"]
+    assert _GONE_40 in str(refusal.value)
+    assert "does not resolve to a commit object" in str(refusal.value)
 
 
-def test_a_declared_revision_that_does_not_resolve_alone_is_silent(
+def test_a_declared_revision_that_does_not_resolve_alone_is_refused(
     repository: Path, tmp_path: Path
 ) -> None:
     first = _make_commits(repository, ["one"])[0]
     record = _record_with_manifest(repository, tmp_path, declared=[first, _GONE_40])
 
-    # The only declared revision that resolves is the one presented: nothing
-    # is missing, so a single unresolvable manifest entry reports nothing.
-    assert _shortfall_report(record, commits=(first,)) is None
+    # The only declared revision that resolves is the one presented, so nothing
+    # is short; the unresolvable entry is still a citation naming no object and
+    # is refused rather than leaving the promotion silent about it.
+    with pytest.raises(crew.CrewError) as refusal:
+        _shortfall_report(record, commits=(first,))
+
+    assert _GONE_40 in str(refusal.value)
 
 
 # ── The existing commitless guard is unchanged ──────────────────────────────

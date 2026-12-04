@@ -1107,6 +1107,29 @@ def _unresolved_presentation_refusal(
     )
 
 
+def _unresolved_declaration_refusal(
+    run_id: str, tree: Path, unresolved: Sequence[str]
+) -> CrewError:
+    """The refusal a manifest citation that names no object is reported with.
+
+    One builder for both promotions: a declared citation is measured whether or
+    not the promotion presents commits, so a value that resolves nowhere is
+    never dropped from the comparison on the presentation branch and refused on
+    the other.
+    """
+    return CrewError(
+        f"run {run_id!r} cites "
+        + ", ".join(repr(entry) for entry in unresolved)
+        + " as a commit, but that identifier does not resolve to a commit "
+        f"object in the run repository ({tree}). A value assembled rather than "
+        "copied passes every shape check and names nothing, so the store is "
+        "asked about the value as cited and never about its form. Cite the "
+        "commit the run actually wrote — `reckon crew recover` reports it as "
+        "the run's next action — or pass --no-commit '<why>' to record "
+        "deliberately that the commits are not being registered"
+    )
+
+
 def require_resolvable_presentation(
     run_id: str,
     record: Mapping[str, Any],
@@ -1282,6 +1305,19 @@ def _require_gate_evidence(
         # `nonesuch` is refused here as the citation attempt it looks like.
         if unresolved_presented and not declared_absent:
             raise _unresolved_presentation_refusal(run_id, tree, unresolved_presented)
+        # A manifest citation that names nothing is measured here as it is on
+        # the commitless branch. Without this, the resolving declared entries
+        # form the comparison's declared set and an unresolvable sibling is
+        # simply absent from it — counted nowhere, named nowhere, and the one
+        # shape of a defective citation that reached the ledger unreported. The
+        # presentation being short or declining the worker's revision does not
+        # excuse it: a citation pointing at no object is a gap in the record
+        # whether or not anything else about the presentation is wrong.
+        unresolved_declared = (
+            [] if declared_absent else _unresolved_citations(tree, declared)
+        )
+        if unresolved_declared:
+            raise _unresolved_declaration_refusal(run_id, tree, unresolved_declared)
         resolving_declared = {
             canonical
             for candidate in declared
@@ -1340,17 +1376,7 @@ def _require_gate_evidence(
         [] if declared_absent or tree is None else _unresolved_citations(tree, declared)
     )
     if unresolved:
-        raise CrewError(
-            f"run {run_id!r} cites "
-            + ", ".join(repr(entry) for entry in unresolved)
-            + " as a commit, but that identifier does not resolve to a commit "
-            f"object in the run repository ({tree}). A value assembled rather than "
-            "copied passes every shape check and names nothing, so the store is "
-            "asked about the value as cited and never about its form. Cite the "
-            "commit the run actually wrote — `reckon crew recover` reports it as "
-            "the run's next action — or pass --no-commit '<why>' to record "
-            "deliberately that the commits are not being registered"
-        )
+        raise _unresolved_declaration_refusal(run_id, tree, unresolved)
 
     # Only an entry that resolves to a real commit means Reckon is holding
     # something. The line is free text a worker wrote: a report-only node

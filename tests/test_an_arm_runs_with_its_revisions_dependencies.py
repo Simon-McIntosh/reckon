@@ -102,7 +102,13 @@ def _primary_environment(repo: Path) -> Path:
     return repo / ".venv"
 
 
-def _build_repository(tmp_path: Path, monkeypatch, *, add_package: bool) -> dict:
+def _build_repository(
+    tmp_path: Path,
+    monkeypatch,
+    *,
+    add_package: bool,
+    head_pyproject: str = HEAD_PYPROJECT,
+) -> dict:
     monkeypatch.setenv("RECKON_WORKER_SCRATCH_ROOT", str(tmp_path / "scratch"))
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -124,7 +130,7 @@ def _build_repository(tmp_path: Path, monkeypatch, *, add_package: bool) -> dict
         (repo / "packages" / "one_ids" / "pyproject.toml").write_text(
             MEMBER_PYPROJECT, encoding="utf-8"
         )
-        (repo / "pyproject.toml").write_text(HEAD_PYPROJECT, encoding="utf-8")
+        (repo / "pyproject.toml").write_text(head_pyproject, encoding="utf-8")
         _git(
             repo,
             "add",
@@ -146,6 +152,20 @@ def _build_repository(tmp_path: Path, monkeypatch, *, add_package: bool) -> dict
 @pytest.fixture()
 def adding_delivery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
     return _build_repository(tmp_path, monkeypatch, add_package=True)
+
+
+@pytest.fixture()
+def sibling_delivery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
+    """A head that adds a package to a workspace naming a sibling checkout."""
+    return _build_repository(
+        tmp_path,
+        monkeypatch,
+        add_package=True,
+        head_pyproject=HEAD_PYPROJECT.replace(
+            "sources = {pytest = {workspace = true}}",
+            'sources = {pytest = {workspace = true}, sibling = {path = "../sibling"}}',
+        ),
+    )
 
 
 @pytest.fixture()
@@ -382,3 +402,45 @@ def test_a_partitioned_measurement_with_unchanged_pins_builds_nothing(
     assert recorder.scripts
     assert all("uv sync" not in script for script in recorder.scripts)
     assert all("# environment: primary" in script for script in recorder.scripts)
+
+
+def test_a_partitioned_arm_naming_a_sibling_source_links_the_primary(
+    sibling_delivery, tmp_path
+):
+    """A node-local tree has no siblings, so a sync there cannot resolve one.
+
+    The head declares a package the primary environment lacks, which alone
+    would sync, but its manifest names ``../sibling``: the arm links the primary
+    environment and its log header names the source instead of failing setup.
+    """
+    measured, recorder = _measure_partitioned(sibling_delivery, tmp_path)
+
+    assert measured.unreadable == ""
+    head_script = recorder.script_for(sibling_delivery["head"])
+    assert "uv sync" not in head_script
+    assert (
+        "# environment: primary (a sync cannot resolve the path source ../sibling"
+        in head_script
+    )
+
+
+def test_a_tree_naming_a_missing_sibling_source_needs_no_sync(
+    sibling_delivery, tmp_path
+):
+    """A local tree whose sibling source does not exist keeps the primary."""
+    _head_worktree(sibling_delivery, tmp_path)
+    tree = sibling_delivery["head_tree"]
+    assert not (tree / "../sibling").exists()
+
+    assert not landing_measure.needs_synced_environment(
+        tree, sibling_delivery["primary"]
+    )
+
+
+def test_a_tree_whose_sibling_source_exists_still_syncs(sibling_delivery, tmp_path):
+    """Where the sibling is present the sync can succeed, so it is still built."""
+    _head_worktree(sibling_delivery, tmp_path)
+    tree = sibling_delivery["head_tree"]
+    (tree.parent / "sibling").mkdir(exist_ok=True)
+
+    assert landing_measure.needs_synced_environment(tree, sibling_delivery["primary"])

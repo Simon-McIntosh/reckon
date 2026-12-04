@@ -1,0 +1,73 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failure_note": "the reviewed run records a single gate log (gate.log, 1 passed, EXIT=0 at revision 104b114d65) and no baseline_suite/after_suite pair, because its suite fence was unarmed: its declared write paths omitted the two tests/ files it delivered. added_failure_count 0 is that head arm's own failure count.",
+  "call_site_count": 0,
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T23:39:34Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-a-project-reads-as-one-picture-s8-a3c3d76330a1",
+      "recorded_at": "2026-12-04T00:03:52.484111+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py",
+      "line": "39",
+      "severity": "blocking",
+      "text": "blocking: the reckon \"what should run next\" reading at 33.0 s is marked \"over\" rather than \"refused\", so the chart labels one of the two read-slow refusals as merely late while the fragment's caption and alt text say \"the two marked refused\"."
+    },
+    {
+      "file": "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py",
+      "line": "35",
+      "severity": "non-blocking",
+      "text": "non-blocking: the twelve values are hardcoded from a run directory's measure/results_final.jsonl that is not committed, so a later reader cannot re-derive the figure from the repository."
+    },
+    {
+      "file": "tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py",
+      "line": "52",
+      "severity": "non-blocking",
+      "text": "non-blocking: the removed-edge arm asserts only worker_hours < CHAIN_HOURS and never the plan list or the exact 7.0 h, so a partial edge lift leaving three plans at 9.9 h would pass this half of the control."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "no production call sites found",
+    "diff": "read commit by commit from e8ea728ef1 to a3c3d76330; five added paths and no production module changed \u2014 the fragment, the figure script and its SVG, the snapshot builder, and the gate test \u2014 and each commit body matches what its path contains.",
+    "done_when": "the done_when asks one call per question per mount inside its read deadline, every disagreement named with its cause, and two snapshot controls; tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:40-62 asserts both controls, while the deadline clause is measured and recorded (8 inside, 2 late, 2 refused) rather than asserted.",
+    "goal": "the source node's goal is \u00a78 \u2014 measure the four coordinator questions on power_convertor, nova and reckon; the diff delivers that measure as twelve recorded readings in measure/results_final.jsonl and as docs/evidence/fragments/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8.html:33-47, and it reports honestly that four of the twelve calls missed the 30 s deadline.",
+    "manifest": "read; status complete, six commits from 5d3867ab09 to a3c3d76330, gate.log records \"1 passed in 12.68s\" with a closing EXIT=0 at revision 104b114d65, and it records no baseline_suite/after_suite pair because its suite fence was unarmed.",
+    "write_paths": "the node was declared fenced to docs/evidence/fragments/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8.html and docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/; the diff also adds tests/cross_plan_section_snapshot.py and tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py, which the plan's own done_when requires (\"a committed builder under tests/\") though the declaration omitted them."
+  },
+  "justifications": {
+    "durability": "tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:48 fails if the head's section-edge lift is removed (base_path != head_path) and :53 fails if the removed-edge copy stops raising undeclared-wait, though :52 pins only hours < CHAIN_HOURS.",
+    "evidence": "tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:40-62 pins both controls' readings and the twelve live readings are recorded in measure/results_final.jsonl, but deadline_by_root.py:39 contradicts the fragment's \"two marked refused\".",
+    "fit": "tests/cross_plan_section_snapshot.py:61 follows the repository's per-test _plan_html idiom and no added name carries a plan or ticket label.",
+    "goal_fidelity": "a-project-reads-as-one-picture-s8.html:33-47 states the twelve readings and measure/results_final.jsonl matches every number, though the plan's within-deadline clause is unmet on four of twelve calls.",
+    "reuse": "a search of tests/roadmap_fixtures.py, tests/helpers/git.py and the 63 existing per-test _plan_html helpers found no owner for a mount-shaped snapshot read through the served tool, and the builder runs the repository's own served wrappers rather than a second analyser.",
+    "scope_discipline": "the diff adds tests/cross_plan_section_snapshot.py and tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py outside the two declared write paths, though the plan's done_when names the tests/ builder."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the source node's goal is \u00a78 \u2014 measure the four coordinator questions on power_convertor, nova and reckon; the diff delivers that measure as twelve recorded readings in measure/results_final.jsonl and as docs/evidence/fragments/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8.html:33-47, and it reports honestly that four of the twelve calls missed the 30 s deadline.\nVERDICT done_when: the done_when asks one call per question per mount inside its read deadline, every disagreement named with its cause, and two snapshot controls; tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:40-62 asserts both controls, while the deadline clause is measured and recorded (8 inside, 2 late, 2 refused) rather than asserted.\nVERDICT write_paths: the node was declared fenced to docs/evidence/fragments/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8.html and docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/; the diff also adds tests/cross_plan_section_snapshot.py and tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py, which the plan's own done_when requires (\"a committed builder under tests/\") though the declaration omitted them.\nVERDICT manifest: read; status complete, six commits from 5d3867ab09 to a3c3d76330, gate.log records \"1 passed in 12.68s\" with a closing EXIT=0 at revision 104b114d65, and it records no baseline_suite/after_suite pair because its suite fence was unarmed.\nVERDICT diff: read commit by commit from e8ea728ef1 to a3c3d76330; five added paths and no production module changed \u2014 the fragment, the figure script and its SVG, the snapshot builder, and the gate test \u2014 and each commit body matches what its path contains.\nCALL_SITES: none\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: a-project-reads-as-one-picture-s8.html:33-47 states the twelve readings and measure/results_final.jsonl matches every number, though the plan's within-deadline clause is unmet on four of twelve calls.\nSCORE evidence: 15\nJUSTIFICATION evidence: tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:40-62 pins both controls' readings and the twelve live readings are recorded in measure/results_final.jsonl, but deadline_by_root.py:39 contradicts the fragment's \"two marked refused\".\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: the diff adds tests/cross_plan_section_snapshot.py and tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py outside the two declared write paths, though the plan's done_when names the tests/ builder.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:48 fails if the head's section-edge lift is removed (base_path != head_path) and :53 fails if the removed-edge copy stops raising undeclared-wait, though :52 pins only hours < CHAIN_HOURS.\nSCORE fit: 16\nJUSTIFICATION fit: tests/cross_plan_section_snapshot.py:61 follows the repository's per-test _plan_html idiom and no added name carries a plan or ticket label.\nSCORE reuse: 17\nJUSTIFICATION reuse: a search of tests/roadmap_fixtures.py, tests/helpers/git.py and the 63 existing per-test _plan_html helpers found no owner for a mount-shaped snapshot read through the served tool, and the builder runs the repository's own served wrappers rather than a second analyser.\nFINDING docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py:39 blocking: the reckon \"what should run next\" reading at 33.0 s is marked \"over\" rather than \"refused\", so the chart labels one of the two read-slow refusals as merely late while the fragment's caption and alt text say \"the two marked refused\".\nFINDING docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py:35 non-blocking: the twelve values are hardcoded from a run directory's measure/results_final.jsonl that is not committed, so a later reader cannot re-derive the figure from the repository.\nFINDING tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:52 non-blocking: the removed-edge arm asserts only worker_hours < CHAIN_HOURS and never the plan list or the exact 7.0 h, so a partial edge lift leaving three plans at 9.9 h would pass this half of the control.\n",
+  "review_run_id": "r-20261203T233619892709-review-of-a-project-reads-as-one-picture-s8-a3c3d76330a1",
+  "reviewed_base_sha": "e8ea728ef1e3f78d57748059d99fbe0fd043f442",
+  "reviewed_head_sha": "a3c3d76330a161a199de53b48080fc46f33e373f",
+  "reviewed_run_id": "r-20261201T053822317338-a-project-reads-as-one-picture-s8",
+  "scores": {
+    "durability": 18,
+    "evidence": 15,
+    "fit": 16,
+    "goal_fidelity": 16,
+    "reuse": 17,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T23:52:04.209851+00:00",
+  "total": 96
+}

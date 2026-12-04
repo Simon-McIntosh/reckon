@@ -1,0 +1,278 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:59:57Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/work-scheduling-surface.html#s10",
+      "id": "reasoning-1",
+      "reason": "the plan's own comment c-20260925T0842-s22 and open followup f-wss-one-active-superseded retire the one-pushed-sprint invariant and make `active_sprint_id` follow the most recently active live sprint, so a node built as written would re-anchor the derivation on a retired record and conflict with a-sprint-is-live-while-a-crew-works-it.",
+      "text": "\u00a710's Measure says the derivation \"consults the status the push op records rather than inferring a focus from item completion",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/work-scheduling-surface.html#s10",
+      "id": "reasoning-2",
+      "reason": "the section's body and its moved-from note disagree on whether the derivation must be built or only asserted, and an implementer following the body would rewrite working derivation code \u2014 the wrong mechanism.",
+      "text": "the current `focus_sprint_id` at `reckon/project_state.py:1389` already consults live crews first and status second, so \u00a710's stated root cause (\"never consults the sprint's own status\", two surfaces computing differently) no longer matches the cited evidence, which the section's own moved-from note now concedes (\"a shared derivation now exists\")",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/work-scheduling-surface.html#s10",
+      "id": "anchors_resolve-1",
+      "reason": "a pointer to a renamed or deleted symbol sends a node hunting code that is not there, and the \"line numbers may have moved since\" caveat covers moved lines, not a deleted function name.",
+      "text": "the section names `_derive_default_sprint_focus` at `reckon/project_state.py:1210` and `_audit_sprint_findings` at `reckon/mcp.py:1436`; the former symbol does not exist in the tree and the latter lives at `reckon/mcp.py:3825`",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/work-scheduling-surface.html#s8",
+      "id": "anchors_resolve-2",
+      "reason": "two of the node's named write targets do not resolve, so a worker cannot tell which file to edit and whether the ship skill was renamed.",
+      "text": "the section cites `reckon/plan_html.py` (actual module is `reckon/_plan_html.py`) and `skills/reckon-ship/SKILL.md` (no such skill directory exists; `skills/` holds no `reckon-ship`)",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/work-scheduling-surface.html#s10",
+      "id": "wiring-1",
+      "reason": "dispatch orders only what the plan declares, so \u00a710 could be dispatched in parallel with the work that retires its premise, building two conflicting derivations.",
+      "text": "none of \u00a77, \u00a78, \u00a79 or \u00a710 declares a depends-on, informs or gates link, and \u00a710 in particular declares no relationship to a-sprint-is-live-while-a-crew-works-it even though the plan records that plan as superseding \u00a710's invariant",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/work-scheduling-surface.html#s7",
+      "id": "done_when-1",
+      "reason": "a node can satisfy the done-when with the coverage figure alone and never deliver the finding, leaving the section's stated guard untested.",
+      "text": "the done-when (\"the three surfaces report cp coverage per the locked decision, without the refusal\") omits the `critical-path-uncovered` finding, its zero-width/above-zero severity rule and any negative control, all declared in \u00a73",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/work-scheduling-surface.html#s8",
+      "id": "done_when-2",
+      "reason": "\"the kinds land\" passes on any partial implementation, so the node's gate cannot show the migration or ordering guard fires.",
+      "text": "the done-when (\"the kinds land across schema, parser, ordering, migration script and the two skills\") names no negative control and no pass/fail boundary",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/work-scheduling-surface.html#s9",
+      "id": "done_when-3",
+      "reason": "a portfolio that fails to read coverage the roadmap does supply prints \"unavailable\" and still passes, so the acceptance cannot detect the one failure it exists to catch; the section is landed, so the fix is to record the gap rather than reopen the node.",
+      "text": "the done-when (\"every mounted project appears with coverage, or the column prints unavailable\") passes on both the coverage-present and coverage-absent paths",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "8d5f021011f983117053c05230de4f3f7578b793",
+  "plan_fingerprint": "71c03f7a7f094630741876c8ffa87c4892f010bfae412f9211efce4c25604f6e",
+  "plan_slug": "work-scheduling-surface",
+  "plan_version": 18,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-1",
+      "reason": "",
+      "section": "s10",
+      "sections": [
+        "s10"
+      ],
+      "when": "2026-12-03T10:30:54.416260+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-2",
+      "reason": "",
+      "section": "s10",
+      "sections": [
+        "s10"
+      ],
+      "when": "2026-12-03T10:30:59.101339+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-1",
+      "reason": "",
+      "section": "s10",
+      "sections": [
+        "s10"
+      ],
+      "when": "2026-12-03T10:31:03.466975+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-2",
+      "reason": "",
+      "section": "s8",
+      "sections": [
+        "s8"
+      ],
+      "when": "2026-12-03T10:31:07.868583+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "wiring-1",
+      "reason": "",
+      "section": "s10",
+      "sections": [
+        "s10"
+      ],
+      "when": "2026-12-03T10:31:12.091147+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-1",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:31:16.538614+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-2",
+      "reason": "",
+      "section": "s8",
+      "sections": [
+        "s8"
+      ],
+      "when": "2026-12-03T10:31:21.196832+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-3",
+      "reason": "",
+      "section": "s9",
+      "sections": [
+        "s9"
+      ],
+      "when": "2026-12-03T10:31:25.610156+00:00"
+    }
+  ],
+  "responses": {
+    "anchors_resolve-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s10",
+      "sections": [
+        "s10"
+      ],
+      "when": "2026-12-03T10:31:03.466975+00:00"
+    },
+    "anchors_resolve-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s8",
+      "sections": [
+        "s8"
+      ],
+      "when": "2026-12-03T10:31:07.868583+00:00"
+    },
+    "done_when-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:31:16.538614+00:00"
+    },
+    "done_when-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s8",
+      "sections": [
+        "s8"
+      ],
+      "when": "2026-12-03T10:31:21.196832+00:00"
+    },
+    "done_when-3": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s9",
+      "sections": [
+        "s9"
+      ],
+      "when": "2026-12-03T10:31:25.610156+00:00"
+    },
+    "reasoning-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s10",
+      "sections": [
+        "s10"
+      ],
+      "when": "2026-12-03T10:30:54.416260+00:00"
+    },
+    "reasoning-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s10",
+      "sections": [
+        "s10"
+      ],
+      "when": "2026-12-03T10:30:59.101339+00:00"
+    },
+    "wiring-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s10",
+      "sections": [
+        "s10"
+      ],
+      "when": "2026-12-03T10:31:12.091147+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/work-scheduling-surface/r-20261203T095916529071-plan-review-of-work-scheduling-surface.json",
+  "review_run_id": "r-20261203T095916529071-plan-review-of-work-scheduling-surface",
+  "reviewed_blob_sha": "bb9dfd390068b8ab5ed811bf116645fd1fdf5c47",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 \u00a710 cites `_derive_default_sprint_focus` at `reckon/project_state.py:1210` (no such symbol), and \u00a78 cites `reckon/plan_html.py` and `skills/reckon-ship/SKILL.md`, neither of which exists.",
+    "done_when": "a finding \u2014 \u00a77 and \u00a78 declare no negative control, and \u00a77's done-when omits the `critical-path-uncovered` finding that \u00a73 makes a deliverable.",
+    "evidence_paths": "pass \u2014 no section places evidence or a gate log in a session scratchpad or node-local temporary path.",
+    "naming": "pass \u2014 the plan names no new symbol, file or comment carrying a plan label, ticket number or version tag.",
+    "reasoning": "a finding \u2014 \u00a710's Measure paragraph directs the derivation to consult \"the status the push op records\", the exact record the plan's own 2026-09-25 supersession retires in favour of live-crew liveness.",
+    "single_goal": "pass \u2014 each implementable section names one deliverable; \u00a77 separates the `cp:N` cell into its own node and \u00a78's breadth is one capability landing across its surfaces.",
+    "wiring": "a finding \u2014 \u00a710 carries no declared relationship to the plan `a-sprint-is-live-while-a-crew-works-it`, which this plan's own comment and open followup `f-wss-one-active-superseded` say supersedes \u00a710's one-pushed-sprint premise."
+  },
+  "section_digests": {
+    "_document": "ea850559459dc0d1050a1b59520e4ceceda3f34d62c08b2766a84543757d5648",
+    "s1": "8bac8dc8fe6deecbb86975486e6fad69afc78e23a805bd24d508334ab1a9a379",
+    "s10": "6a93c164fbdb5e707cff898c626e3eab0909b76befe82f147986d4904b4d32ce",
+    "s2": "6190c5090643a45f1f1e0c721fd731b2119fcd00f4cc092e2b90f2b75cd86a88",
+    "s3": "704b5d038425859a99bb30bbc0c23c2e79a65d9e246598e196ef86f39e19b185",
+    "s4": "58e902bf5c9dcce0fab2a3fbede03c778c63b5fde8c32ece7b636f60a696ab54",
+    "s5": "0ecd785d9bae01dd69853bed37f82421a46c8313415f2a4d9070a0387704ccdd",
+    "s6": "8d483e13af8a124e74f3bf18129357c824d214f525976d1ee539500b9521ca53",
+    "s7": "38add43e99a74ffc81eadb87086d04468c45a2841f766f5d6b56572f56d826a7",
+    "s8": "e133ef59fa2dabc0dc3cf158cf86149984cb0be8835d4900434ef54a3cab91ce",
+    "s9": "68d476a304e123affbaafedcdfb5f155c07a117cb34eded13d0bdf2f3a297732"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:06:30.017835+00:00",
+  "total": null
+}

@@ -2507,6 +2507,24 @@ def _serves_profile(config: Mapping[str, Any], name: str, profile: str | None) -
     return not flight.missing_input_modalities(config, name, profile)
 
 
+def _carries_review_profile(
+    config: Mapping[str, Any], name: str, profile: str | None
+) -> bool:
+    """Whether the named lane may carry a review of this ``profile``.
+
+    A review requiring no modality is not filtered here at all, so every lane
+    answers True and the review exclusion alone decides. A review requiring a
+    modality draws only from lanes that declare it *and* that
+    :func:`reckon.ledger.is_unmetered_backend` reports as unmetered: a metered
+    lane is never a figure-review destination, whatever image input it
+    declares, because a modality-bearing review is meant to run on the free
+    image lane.
+    """
+    if not _required_modalities(profile):
+        return True
+    return _serves_profile(config, name, profile) and ledger.is_unmetered_backend(name)
+
+
 def _ordered_review_lanes(
     config: Mapping[str, Any],
     *,
@@ -2535,11 +2553,12 @@ def _ordered_review_lanes(
     ordering's.
 
     ``profile`` names what the review's work needs from its lane. When it is
-    given, only a lane declaring every modality the profile requires is a
-    candidate, and such a lane is exempt from the review exclusion: no local
-    lane declares image input, so the exclusion would otherwise leave a figure
-    review no lane at all, and the exclusion is a rule about reviews generally
-    rather than a statement that a lane cannot receive what this review sends.
+    given, only a lane declaring every modality the profile requires *and*
+    reported unmetered by :func:`reckon.ledger.is_unmetered_backend` is a
+    candidate, and such a lane is exempt from the review exclusion: the
+    exclusion would otherwise leave a figure review no lane at all, and the
+    exclusion is a rule about reviews generally rather than a statement that a
+    lane cannot receive what this review sends.
     The exemption is here, before the candidate list is built, so a review that
     needs a modality and a review that does not cannot be reconciled by
     different readings of the exclusion. A text review (no ``profile``, or one
@@ -2554,21 +2573,21 @@ def _ordered_review_lanes(
         str(name)
         for name in sorted(backends)
         if str(name) not in in_harness
-        and _serves_profile(config, str(name), profile)
+        and _carries_review_profile(config, str(name), profile)
         # A review that requires no modality keeps the exclusion unchanged. A
-        # review that requires one has already kept only the lanes that declare
-        # it, and those are admitted here whatever the exclusion says — the
-        # exemption the profile exists to carry.
+        # review that requires one has already kept only the unmetered lanes
+        # that declare it, and those are admitted here whatever the exclusion
+        # says — the exemption the profile exists to carry.
         and (requires or str(name) not in excluded)
     ]
     local = str(config.get("local_backend") or "").strip()
     owning = str(owning_backend or "").strip()
 
     def excluded_for_review(name: str) -> bool:
-        # A lane that declares what this review requires is admitted whatever
-        # an exclusion says, because no other lane can serve the review and
-        # withholding it would leave the figure unreviewed.
-        if requires and _serves_profile(config, name, profile):
+        # An unmetered lane that declares what this review requires is admitted
+        # whatever an exclusion says, because no other lane can serve the
+        # review and withholding it would leave the figure unreviewed.
+        if requires and _carries_review_profile(config, name, profile):
             return False
         # A lift in force opens the lane: the fleet means to spend it, so the
         # lane is admitted here whatever an exclusion says, and however the
@@ -2582,7 +2601,7 @@ def _ordered_review_lanes(
     for preferred in (owning, local):
         if (
             preferred
-            and _serves_profile(config, preferred, profile)
+            and _carries_review_profile(config, preferred, profile)
             and not excluded_for_review(preferred)
             and preferred not in in_harness
             and preferred not in ordered
@@ -2739,20 +2758,20 @@ def _no_lane_reason(
     rules applied. ``previous_lane`` is the lane an attempt for the same work
     already used, and is empty where a kind places no lane by that rule.
 
-    ``profile`` names what the review needs from its lane. When a review
-    requires a modality no configured backend declares, that absence is the
+    ``profile`` names what the review needs from its lane. When no unmetered
+    backend declares the modality the review requires, that absence is the
     reason it has no lane, and it is named here as the modality rather than as
-    a lane, because the lever the reader must reach for is the declaration, not
-    the exclusion.
+    a lane, because the lever the reader must reach for is an unmetered
+    declaration, not the exclusion.
     """
     parts: list[str] = []
     requires = _required_modalities(profile)
     if requires and not any(
-        _serves_profile(config, str(name), profile)
+        _carries_review_profile(config, str(name), profile)
         for name in config.get("backends") or {}
     ):
         parts.append(
-            f"no configured backend declares {' and '.join(requires)} input, "
+            f"no unmetered backend declares {' and '.join(requires)} input, "
             f"which the {profile} review requires"
         )
     withheld = _review_lane_plan(

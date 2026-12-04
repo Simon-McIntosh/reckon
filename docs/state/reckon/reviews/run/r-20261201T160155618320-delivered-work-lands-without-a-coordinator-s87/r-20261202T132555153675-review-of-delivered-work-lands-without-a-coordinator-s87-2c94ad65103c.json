@@ -1,0 +1,57 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/promotion.py:1426"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-02T13:29:27Z",
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_scope.py",
+      "line": 377,
+      "severity": "non-blocking",
+      "text": "The early return also fires when _worktree_repository_changes returns empty because the worktree is unmeasurable (no readable tree), so a commitless role that names an in-repository path in changed_paths and cites no commit promotes on no worktree evidence; reckon/crew/promotion_evidence.py:791-794 documents that an unmeasurable run falls through to the manifest check, which this branch now skips."
+    },
+    {
+      "file": "tests/test_a_read_only_review_completes_without_commits.py",
+      "line": 47,
+      "severity": "non-blocking",
+      "text": "The new module restates the fixture set of tests/test_commitless_review_promotes.py:63-140 (_write_plan, the real-crew-home guard, repository, run_tree, _manifest, _pointer) near-verbatim, so a change to the promotion fixture must be made in two places."
+    }
+  ],
+  "findings_note": "none",
+  "justifications": {
+    "durability": "negative-control.log shows the completion case failing at 54c51c77 with the missing-commits refusal once the early return is absent.",
+    "evidence": "tests/test_a_read_only_review_completes_without_commits.py:201-215 asserts the promoted record, the retired pointer, an empty live list and the ledger row.",
+    "fit": "tests/test_a_read_only_review_completes_without_commits.py follows the sibling module tests/test_commitless_review_promotes.py in name and fixture style, and no plan identifier appears in source.",
+    "goal_fidelity": "reckon/crew/promotion_scope.py:377 lets a commitless role with a clean worktree return before the changed-path commit guard.",
+    "reuse": "reckon/crew/promotion_scope.py:359 reuses the owned _COMMITLESS_ROLES set, but tests/test_a_read_only_review_completes_without_commits.py:47-140 restates the sibling module's fixture set instead of sharing it.",
+    "scope_discipline": "the diff touches only reckon/crew/promotion_scope.py and the three test modules that encode the guard's expectation, matching the section done_when."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261202T132555153675-review-of-delivered-work-lands-without-a-coordinator-s87-2c94ad65103c",
+  "reviewed_base_sha": "54c51c77d04b3f5c21e4d78ef4a0c295eb1a3d94",
+  "reviewed_head_sha": "2c94ad65103c8e5e9c0351706e752d5ee601703c",
+  "reviewed_run_id": "r-20261201T160155618320-delivered-work-lands-without-a-coordinator-s87",
+  "scores": {
+    "durability": 19,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 14,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-02T13:44:21.346455+00:00",
+  "total": 103,
+  "verdicts": {
+    "call_sites": "Searched reckon/ for _require_commit_for_changed_manifest and found one production caller, reckon/crew/promotion.py:1426, reached on every crew complete; the diff adds no new call site.",
+    "diff": "Read 54c51c77d04b..2c94ad65103c commit by commit: ef2487c75c adds the early `return ()` and the new test module plus three test expectations, and 2c94ad6510 restores the review role on the outside-path case.",
+    "done_when": "Read tests/test_a_read_only_review_completes_without_commits.py:201-245 at the head: it covers completion and pointer retirement for a review with prose commits and the plan in changed_paths, the committed-change refusal, and the implement-with-no-commits refusal, on a fixture crew home.",
+    "goal": "Read reckoning/crew/promotion_scope.py:313-384 at the head: the added `return ()` after the commitless-role worktree check lets a review run with a clean worktree promote with no commits whatever its manifest writes, which is the node goal.",
+    "manifest": "Read the reviewed manifest: it states the focused gate passes 25 tests at 2c94ad6510 and cites four logs under the run directory; every claim reconciled with those logs.",
+    "write_paths": "The declared paths were the evidence fragment and the figure directory for this section, and the diff touches neither; the change lands reckon/crew/promotion_scope.py and three test modules, which is the section done_when's own scope."
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "The reviewed run was dispatched with its suite unarmed, so its manifest carries neither a baseline_suite nor an after_suite gate log and there is no suite pair to derive added failures from; the focused gate log it does record shows 150 passed at a221ecce and the wrong-source control exits 1 with six failures, 0 added against the base.",
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T04:20:29Z",
+  "findings": [
+    {
+      "file": "tests/test_the_pane_shows_the_paths_coverage.py",
+      "line": 232,
+      "severity": "non-blocking",
+      "text": "The assertion compares against the literal the monkeypatched roadmap_snapshot_coverage stub returns, and the fixture holds no fleet, so an implementation that counted live runs would also read 0 and pass; it does not discriminate reading the published snapshot from measuring the fleet. The three real-store snapshot tests cover the derivation independently, so durability does not rest on this line alone."
+    },
+    {
+      "file": "reckon/roadmap_snapshot.py",
+      "line": 604,
+      "severity": "non-blocking",
+      "text": "roadmap_snapshot_coverage takes the newest composition across every request shape, and the shape carries sprint; a sprint-scoped composition narrows the plan set at reckon/roadmap.py:3889, so the project-wide pane can report a sprint's critical-path coverage rather than the project's."
+    },
+    {
+      "file": "reckon/crew/recovery_watch.py",
+      "line": 2860,
+      "severity": "non-blocking",
+      "text": "No test exercises fleet_transitions(..., critical_path_coverage=...) through to the transition event, so dropping this kwarg (or the one at watch_ticker's call) would leave the pane permanently on the dash with no failing test."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit 78972b6f..c5ef22ca: code commit 681e1cd6 (13 files) and four evidence commits, 14 paths total, all in scope.",
+    "done_when": "tests/test_the_pane_shows_the_paths_coverage.py:64-83 holds working=7 against coverage=0 and asserts the cell reads 0; gate-focused.log records 150 passed at a221ecce.",
+    "goal": "The node goal is the critical-path coverage cell; reckon/crew/ticker.py:3959 _coverage_cell renders event['critical_path_coverage'] and computes nothing.",
+    "manifest": "Read; it states the focused gate command with 150 passed, names gate-focused.log, and files four failures as outside scope.",
+    "write_paths": "Every path in the diff is inside the declared list: 13 code and test files plus the declared evidence fragment; the declared figures directory carries no file."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is the critical-path coverage cell; reckon/crew/ticker.py:3959 _coverage_cell renders event['critical_path_coverage'] and computes nothing.\nVERDICT done_when: done_when requires the coverage cell's value to come from the roadmap's own derivation, asserted against a fixture where coverage and the working count disagree; tests/test_the_pane_shows_the_paths_coverage.py:64-83 holds working=7 against coverage=0 and asserts the cell reads 0, and gate-focused.log records 150 passed at a221ecce.\nVERDICT write_paths: read the declared list; every path in the diff is inside it -- 13 code and test files plus the declared evidence fragment, with the declared figures directory carrying no file.\nVERDICT manifest: read; it states the focused gate command with 150 passed, names test_logs=gate-focused.log, and files four failures as outside scope.\nVERDICT diff: read commit by commit from 78972b6f to c5ef22ca; code commit 681e1cd6 carries 13 files and four evidence commits follow it, 14 paths total, all in scope.\nCALL_SITES: reckon/crew/recovery_watch.py:watch_ticker, reckon/crew/recovery_watch.py:fleet_transitions, reckon/crew/ticker.py:Ticker._stats, reckon/flight.py:_path_coverage, reckon/mcp_views.py:partition_live_runs\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/ticker.py:3959 renders the event's figure and never derives it, while reckon/roadmap.py:3610 owns the derivation.\nSCORE evidence: 18\nJUSTIFICATION evidence: tests/test_the_pane_shows_the_paths_coverage.py:64-83 holds working and coverage apart, and the manifest records the gate log's 150 passed at a221ecce.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: all 14 diff paths sit inside the declared write paths, split into one code commit and four evidence commits.\nSCORE durability: 16\nJUSTIFICATION durability: the wrong-source control fails six tests at tests/test_the_pane_shows_the_paths_coverage.py:64-140, but line 232 is non-discriminating and no test covers the transition-event wiring at reckon/crew/recovery_watch.py:2860.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/ticker.py:743-788 follows the surrounding cell constants and the naming check finds no plan or ticket label in the added source.\nSCORE reuse: 18\nJUSTIFICATION reuse: reckon/flight.py:3279 now delegates to reckon/roadmap.py:3610 rather than keeping a second copy, though reckon/roadmap_snapshot.py:604 restates its module's in-process-plus-disk snapshot enumeration.\nFINDING tests/test_the_pane_shows_the_paths_coverage.py:232 non-blocking: the assertion compares against the literal the monkeypatched roadmap_snapshot_coverage stub returns and the fixture holds no fleet, so a reader that counted live runs would also read 0 and pass.\nFINDING reckon/roadmap_snapshot.py:604 non-blocking: the newest-composition-across-shapes rule can return a sprint-scoped coverage figure (reckon/roadmap.py:3889 narrows plans by sprint) for a project-wide pane.\nFINDING reckon/crew/recovery_watch.py:2860 non-blocking: no test exercises fleet_transitions(..., critical_path_coverage=...) through to the transition event, so dropping this kwarg breaks the cell with no failing test.",
+  "review_run_id": "r-20261204T041824652278-review-of-monitor-renders-what-it-is-given-s10-c5ef22ca8605",
+  "reviewed_base_sha": "78972b6f6072f501ae11f82baf0cbc8a5ed91337",
+  "reviewed_head_sha": "c5ef22ca86050f21aaeee4157218214624e4396f",
+  "reviewed_run_id": "r-20261123T165222306024-monitor-renders-what-it-is-given-s10",
+  "scores": {
+    "durability": 16,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T04:49:33.833583+00:00",
+  "total": 110
+}

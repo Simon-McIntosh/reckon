@@ -1,0 +1,69 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/resumption.py:3301",
+    "reckon/crew/resumption.py:3306",
+    "reckon/crew/resumption.py:3317"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:04:41Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-read-costs-what-changed/a-read-costs-what-changed-s39.html",
+      "line": "40",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment says the population was 169 at base and 170 at the mine revision, but the cited all_debug-mine.log records 169 files and does not run this node's test; neither population log carries a literal command (each records \"pytest ... 169 files\"), so the done_when's literal-command arm is met only by the separate two-file repair arms, which do not import plan_review."
+    },
+    {
+      "file": "reckon/crew/plan_review.py",
+      "line": "4854",
+      "severity": "non-blocking",
+      "text": "non-blocking: a plan file rewritten in place by a byte-level write that bypasses _store moves neither the write generation nor the docs tree identity, so the edit is not seen on the next sweep as the deliverable states, only at the 60 s interval; the repair documents this bound but does not enforce it."
+    },
+    {
+      "file": "reckon/crew/plan_review.py",
+      "line": "4906",
+      "severity": "non-blocking",
+      "text": "non-blocking: _review_store_directories watches the committed plan root so a newly appearing subject directory retakes the reading, but no case in tests/test_an_owed_plan_review_pass_reads_only_changed_plans.py exercises that branch, so dropping plan_root from the watched set would not redden the gate."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read 9ce94d66bc, b63cc00f5a and f3536d7084 against 99a6ec19b5; the first adds both held readings and the test, the second adds the evidence fragment, the third delegates the directory identity to metadata_index.covered_dir_identity and corrects the fragment, all inside the declared paths.",
+    "done_when": "the done_when names tests/test_an_owed_plan_review_pass_reads_only_changed_plans.py; the manifest records 4 passed and the base control \"the unchanged sweep stated 6 plan files\", and I re-ran both here \u2014 4 passed at f3536d7084, and 1 failed with 6 plan stats at 99a6ec19b5.",
+    "goal": "the node goal is that an unchanged sweep decides the owed-review footprint without a stat per plan file and without a listing of review-store names; reckon/crew/plan_review.py:4970 now serves held readings through _plan_edit_identities:4876 and _review_store_fingerprint:4935 for every change made through the store.",
+    "manifest": "read; it records 4 passed, the red base control, and two repair arms (56 passed with 2 errors at base, 60 passed with the same 2 errors at f3536d7084), though its note that the two repair-arm files import plan_review is false \u2014 neither references it.",
+    "write_paths": "the declared paths are the evidence fragment, docs/figures/a-read-costs-what-changed/a-read-costs-what-changed-s39, reckon/crew/plan_review.py and the new test; the delivered diff touches exactly the fragment, plan_review.py and the test, and no figure."
+  },
+  "justifications": {
+    "durability": "tests/test_an_owed_plan_review_pass_reads_only_changed_plans.py:207 fails at base with 6 plan stats and :261 fails against the pre-repair module, but the new-subject-directory branch added at reckon/crew/plan_review.py:4906 is not exercised.",
+    "evidence": "the target test and its red base log are recorded and reproduced, but docs/evidence/fragments/a-read-costs-what-changed/a-read-costs-what-changed-s39.html:40 states the mine population was 170 while the cited all_debug-mine.log records 169 files.",
+    "fit": "the helpers at reckon/crew/plan_review.py:4828-4960 follow the module's lazy-import and bounded-memo idiom; the f3536d7084 commit body carries a stray \"inode? no:\" artifact but no source name breaks the naming rules.",
+    "goal_fidelity": "reckon/crew/plan_review.py:4854 states the bound \u2014 a byte-level plan write bypassing _store moves neither signal and is seen only at the interval, not on the next sweep as the deliverable states.",
+    "reuse": "reckon/crew/plan_review.py:4828 delegates to metadata_index.covered_dir_identity (reckon/metadata_index.py:175), _plan_edit_stamp:4842 reuses _store.read_write_generation and _plan_tree_identity:4421, and both memos use file_memo.bounded_map.",
+    "scope_discipline": "every path in the diff (the fragment, reckon/crew/plan_review.py and the new test) is inside the node's declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that an unchanged sweep decides the owed-review footprint without a stat per plan file and without a listing of review-store names; reckon/crew/plan_review.py:4970 now serves held readings through _plan_edit_identities:4876 and _review_store_fingerprint:4935 for every change made through the store.\nVERDICT done_when: the done_when names tests/test_an_owed_plan_review_pass_reads_only_changed_plans.py; the manifest records 4 passed and the base control \"the unchanged sweep stated 6 plan files\", and I re-ran both here \u2014 4 passed at f3536d7084, and 1 failed with 6 plan stats at 99a6ec19b5.\nVERDICT write_paths: the declared paths are the evidence fragment, docs/figures/a-read-costs-what-changed/a-read-costs-what-changed-s39, reckon/crew/plan_review.py and the new test; the delivered diff touches exactly the fragment, plan_review.py and the test, and no figure.\nVERDICT manifest: read; it records 4 passed, the red base control, and two repair arms (56 passed with 2 errors at base, 60 passed with the same 2 errors at f3536d7084), though its note that the two repair-arm files import plan_review is false \u2014 neither references it.\nVERDICT diff: read 9ce94d66bc, b63cc00f5a and f3536d7084 against 99a6ec19b5; the first adds both held readings and the test, the second adds the evidence fragment, the third delegates the directory identity to metadata_index.covered_dir_identity and corrects the fragment, all inside the declared paths.\nCALL_SITES: reckon/crew/resumption.py:3301, reckon/crew/resumption.py:3306, reckon/crew/resumption.py:3317\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/plan_review.py:4854 states the bound \u2014 a byte-level plan write bypassing _store moves neither signal and is seen only at the interval, not on the next sweep as the deliverable states.\nSCORE evidence: 15\nJUSTIFICATION evidence: the target test and its red base log are recorded and reproduced, but docs/evidence/fragments/a-read-costs-what-changed/a-read-costs-what-changed-s39.html:40 states the mine population was 170 while the cited all_debug-mine.log records 169 files.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: every path in the diff (the fragment, reckon/crew/plan_review.py and the new test) is inside the node's declared write paths.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_an_owed_plan_review_pass_reads_only_changed_plans.py:207 fails at base with 6 plan stats and :261 fails against the pre-repair module, but the new-subject-directory branch added at reckon/crew/plan_review.py:4906 is not exercised.\nSCORE fit: 18\nJUSTIFICATION fit: the helpers at reckon/crew/plan_review.py:4828-4960 follow the module's lazy-import and bounded-memo idiom; the f3536d7084 commit body carries a stray \"inode? no:\" artifact but no source name breaks the naming rules.\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/plan_review.py:4828 delegates to metadata_index.covered_dir_identity (reckon/metadata_index.py:175), _plan_edit_stamp:4842 reuses _store.read_write_generation and _plan_tree_identity:4421, and both memos use file_memo.bounded_map.\nFINDING docs/evidence/fragments/a-read-costs-what-changed/a-read-costs-what-changed-s39.html:40 non-blocking: the fragment says the population was 169 at base and 170 at the mine revision, but the cited all_debug-mine.log records 169 files and does not run this node's test; neither population log carries a literal command (each records \"pytest ... 169 files\"), so the done_when's literal-command arm is met only by the separate two-file repair arms, which do not import plan_review.\nFINDING reckon/crew/plan_review.py:4854 non-blocking: a plan file rewritten in place by a byte-level write that bypasses _store moves neither the write generation nor the docs tree identity, so the edit is not seen on the next sweep as the deliverable states, only at the 60 s interval; the repair documents this bound but does not enforce it.\nFINDING reckon/crew/plan_review.py:4906 non-blocking: _review_store_directories watches the committed plan root so a newly appearing subject directory retakes the reading, but no case in tests/test_an_owed_plan_review_pass_reads_only_changed_plans.py exercises that branch, so dropping plan_root from the watched set would not redden the gate.",
+  "review_run_id": "r-20261204T050243986415-review-of-a-read-costs-what-changed-s39-f3536d7084b2",
+  "reviewed_base_sha": "99a6ec19b5a1c6887f8d7645b2966d514b4f97d3",
+  "reviewed_head_sha": "f3536d7084b261fbebf97c55ebb9b3433a96c34f",
+  "reviewed_run_id": "r-20261123T185306999650-a-read-costs-what-changed-s39",
+  "scores": {
+    "durability": 17,
+    "evidence": 15,
+    "fit": 18,
+    "goal_fidelity": 16,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T05:33:32.887830+00:00",
+  "total": 106
+}

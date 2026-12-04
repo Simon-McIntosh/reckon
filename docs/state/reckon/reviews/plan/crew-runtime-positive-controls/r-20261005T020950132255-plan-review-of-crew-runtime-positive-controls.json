@@ -32,7 +32,56 @@
   "plan_slug": "crew-runtime-positive-controls",
   "plan_version": 350,
   "project": "reckon",
-  "responses": {},
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "5dc5adde50d698383c5c771c3bba2b51365d77cc",
+      "commit_basis": "edit",
+      "finding": "duplicate_owner-1",
+      "note": "Still true at 4127f5ab7e: _repository_tree_boundary_violations (promotion_scope.py:1105) and _worktree_audit (promotion_records.py:2586) read the phase-gated _live_worktree_claims while s44, s45 and s47 landed the wide _live_pointer_worktrees as the owner. Carried into a new section s66 that moves both onto the one reader.",
+      "reason": "",
+      "when": "2026-12-03T02:32:46.865521+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "deep_module-1",
+      "reason": "The predicates it names (s26, s30, s48, s49) landed in October; consolidating promotion.py's guards behind one entry point is a refactor of shipped code, not an endpoint of this plan, and is not queued work the lead has asked for.",
+      "when": "2026-12-03T02:33:06.354938+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "interface_budget-1",
+      "reason": "s3, s7 and s44 landed in October with these options in use; retiring options now would change a shipped interface, which is a separate decision from this plan's remaining s21 and s66.",
+      "when": "2026-12-03T02:33:14.610412+00:00"
+    }
+  ],
+  "responses": {
+    "deep_module-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "The predicates it names (s26, s30, s48, s49) landed in October; consolidating promotion.py's guards behind one entry point is a refactor of shipped code, not an endpoint of this plan, and is not queued work the lead has asked for.",
+      "when": "2026-12-03T02:33:06.354938+00:00"
+    },
+    "duplicate_owner-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "5dc5adde50d698383c5c771c3bba2b51365d77cc",
+      "commit_basis": "edit",
+      "note": "Still true at 4127f5ab7e: _repository_tree_boundary_violations (promotion_scope.py:1105) and _worktree_audit (promotion_records.py:2586) read the phase-gated _live_worktree_claims while s44, s45 and s47 landed the wide _live_pointer_worktrees as the owner. Carried into a new section s66 that moves both onto the one reader.",
+      "reason": "",
+      "when": "2026-12-03T02:32:46.865521+00:00"
+    },
+    "interface_budget-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "s3, s7 and s44 landed in October with these options in use; retiring options now would change a shipped interface, which is a separate decision from this plan's remaining s21 and s66.",
+      "when": "2026-12-03T02:33:14.610412+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/crew-runtime-positive-controls/r-20261005T020950132255-plan-review-of-crew-runtime-positive-controls.json",
   "review_run_id": "r-20261005T020950132255-plan-review-of-crew-runtime-positive-controls",
   "reviewed_blob_sha": "6fb57b5371e784f9f9f154cf7c1bc336e1a43d79",
   "rubric": "design",

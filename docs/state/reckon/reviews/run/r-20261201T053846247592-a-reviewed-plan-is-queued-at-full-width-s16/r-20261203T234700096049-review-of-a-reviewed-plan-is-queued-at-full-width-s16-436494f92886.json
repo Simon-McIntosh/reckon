@@ -1,0 +1,60 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:1297 (crew dispatch --plan)",
+    "reckon/crew/admission/queueing.py:142 (the admission service's default queue function)",
+    "reckon/crew/admission/release.py:635 (release of a wait by re-queueing the plan)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T23:47:48Z",
+  "findings": [
+    {
+      "file": "reckon/crew/dispatch_batch.py",
+      "line": "495",
+      "text": "non-blocking: the Done-when hyphen normalisation added at dispatch_batch.py:406-412 is applied in _PlanRead.done_when only; write_paths() at :495 and the shared gate reckon/_store.py:_states_a_done_when still match the strict two-word marker, so a section spelling `Done-when:` that names its test by description still yields no derived write path, and the shared gate still reads it as stating no measure. The owner of the locator is reckon/crew/plan_review.py:964 and the broadening belongs there rather than in one caller."
+    },
+    {
+      "file": "reckon/crew/dispatch_batch.py",
+      "line": "1142",
+      "text": "non-blocking: _run_delivered returns True for phases that delivered nothing yet (queued, working, held) because it tests `phase not in _UNDELIVERED_PHASES`; the name and its summary line invite the reading 'has delivered work', which is the very reading this node removed from the queue decision. A name stating what the predicate answers for the queue (does this run cover its section) would prevent a future reader from reintroducing the skip."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit against db9108558b; 2084566e64 changes reckon/crew/dispatch_batch.py and two test files, 3c39721ba0 updates the test file whose cases asserted the reversed skip, and 6580140da7/a37420bf54/436494f928 add and correct the evidence fragment and its figure.",
+    "done_when": "The done_when names tests/test_a_partly_landed_section_queues_again.py, the nova forward-solve-api dry run, and a base arm over the importing tests; gates/node-gate.log records 8 passed at EXIT=0, gates/forward-solve-api-dry-run.log lists s2, s3 and s5 would-queue at head against none at base, and gates/head-arm.log and gates/base-arm.log record 5 failed/177 passed against 6 failed/172 passed.",
+    "goal": "The node goal is that a section still declared implementable queues again after a partial landing; reckon/crew/dispatch_batch.py:1669-1702 now reads the declaration as the authority, skips a live covering run, and remembers a landed history run to name on the queued row.",
+    "manifest": "Read; it records the gate and both arm logs by absolute path, the 0-added delta, the negative control with its EXIT=1 reproduction, and a retry_failures note naming two scaffolding failures before code under test.",
+    "write_paths": "The declared scope is reckon/crew/dispatch_batch.py, tests/test_a_landed_section_is_not_queued_again.py, the evidence fragment and the figure directory; the diff also changes tests/test_a_plan_dispatch_queues_every_section.py and adds tests/test_a_partly_landed_section_queues_again.py, the latter implied by the done_when and the former recorded in the manifest's changed_paths with its reason."
+  },
+  "justifications": {
+    "durability": "tests/test_a_partly_landed_section_queues_again.py:222-230 asserts status queued and prior_run_id equal to the run id the system generated, and the base negative control shows it red as skipped; :246-252 reddens if a live delivered run stops covering its section, and :276-284 reddens if a hyphenated measure is refused.",
+    "evidence": "gates/head-arm.log and gates/base-arm.log carry their revisions, imported module and resolved cwd with EXIT=1, and the 5 head failures are a subset of the base's 6 so the recorded delta of 0 is real; the node gate log names a37420bf54 rather than the docs-only head 436494f928, so the gate does not literally cover the delivered head.",
+    "fit": "The helpers at reckon/crew/dispatch_batch.py:1117-1157 follow the module's extraction idiom and the docstrings state the mechanism, but _run_delivered at :1142 is named for the opposite of what it returns for in-flight runs.",
+    "goal_fidelity": "reckon/crew/dispatch_batch.py:1669-1702 makes the declaration the authority, and gates/forward-solve-api-dry-run.log shows s2, s3 and s5 moving from skipped to would-queue where the base arm skipped them as existing runs.",
+    "reuse": "The queue predicate is extracted rather than duplicated, but the hyphen marker re-implemented at dispatch_batch.py:127 duplicates the locator owned by reckon/crew/plan_review.py:964 without extending it, leaving write_paths() at :495 and reckon/_store.py:_states_a_done_when on the strict spelling.",
+    "scope_discipline": "tests/test_a_plan_dispatch_queues_every_section.py is outside the declared write paths (manifest changed_paths records it), and the evidence fragment's plan-commits meta at :12 names only 2084566e64 3c39721ba0 while the delivered range is five commits."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a section still declared implementable queues again after a partial landing; reckon/crew/dispatch_batch.py:1669-1702 reads the declaration as the authority, skips a live covering run, and remembers a landed history run to name on the queued row.\nVERDICT done_when: the done_when names tests/test_a_partly_landed_section_queues_again.py, nova's forward-solve-api dry run and a base arm over the importing tests; gates/node-gate.log records 8 passed at EXIT=0, gates/forward-solve-api-dry-run.log lists s2, s3 and s5 would-queue at head against none at base, and the arm logs record 5 failed/177 passed against 6 failed/172 passed.\nVERDICT write_paths: the declared scope is reckon/crew/dispatch_batch.py, tests/test_a_landed_section_is_not_queued_again.py, the evidence fragment and the figure directory; the diff also touches tests/test_a_plan_dispatch_queues_every_section.py (recorded in the manifest) and adds tests/test_a_partly_landed_section_queues_again.py as the done_when requires.\nVERDICT manifest: read; it records the gate and both arm logs by absolute path, the 0-added delta, the negative control with its EXIT=1 reproduction, and two scaffolding retry failures named before code under test.\nVERDICT diff: read commit by commit against db9108558b; 2084566e64 changes the module and two test files, 3c39721ba0 updates a test whose cases asserted the reversed skip, and the three later commits add and correct the evidence fragment and figure.\nCALL_SITES: reckon/crew_dispatch_commands.py:1297 (crew dispatch --plan), reckon/crew/admission/queueing.py:142 (admission service default queue function), reckon/crew/admission/release.py:635 (release of a wait by re-queueing the plan)\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_batch.py:1669-1702 makes the declaration the authority, and gates/forward-solve-api-dry-run.log shows s2, s3 and s5 moving from skipped to would-queue where the base arm skipped them as existing runs.\nSCORE evidence: 17\nJUSTIFICATION evidence: gates/head-arm.log and gates/base-arm.log carry their revisions, imported module and resolved cwd with EXIT=1, and the 5 head failures are a subset of the base's 6 so the recorded delta of 0 is real; the node gate log names a37420bf54 rather than the docs-only head 436494f928.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: tests/test_a_plan_dispatch_queues_every_section.py is outside the declared write paths (recorded in manifest changed_paths), and the fragment's plan-commits meta names only two of the five delivered commits.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_partly_landed_section_queues_again.py:222-230 asserts queued and prior_run_id equal to the system-generated run id, with the base negative control red as skipped; :246-252 and :276-284 redden if a live delivered run stops covering or a hyphenated measure is refused.\nSCORE fit: 15\nJUSTIFICATION fit: the helpers at reckon/crew/dispatch_batch.py:1117-1157 follow the module's extraction idiom, but _run_delivered at :1142 is named for the opposite of what it returns for in-flight runs.\nSCORE reuse: 12\nJUSTIFICATION reuse: the queue predicate is extracted rather than duplicated, but the hyphen marker at dispatch_batch.py:127 duplicates the locator owned by reckon/crew/plan_review.py:964 without extending it, leaving write_paths() at :495 and reckon/_store.py on the strict spelling.\nFINDING reckon/crew/dispatch_batch.py:495 non-blocking: the Done-when hyphen normalisation at :406-412 is applied in done_when only; write_paths() at :495 and the shared gate still match the strict two-word marker, so a hyphen-measure section naming its test by description still yields no write path.\nFINDING reckon/crew/dispatch_batch.py:1142 non-blocking: _run_delivered returns True for queued, working and held runs, so its name invites the very reading this node removed; a predicate named for covering the section would prevent reintroducing the skip.",
+  "review_run_id": "r-20261203T234700096049-review-of-a-reviewed-plan-is-queued-at-full-width-s16-436494f92886",
+  "reviewed_base_sha": "db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99",
+  "reviewed_head_sha": "436494f92886dab4215189defb381f21fc2d3c65",
+  "reviewed_run_id": "r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16",
+  "reviewer": {
+    "backend": "clive",
+    "model": "deepseek-v4.1-flash"
+  },
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 15,
+    "goal_fidelity": 19,
+    "reuse": 12,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T23:57:09.884110+00:00",
+  "total": 96
+}

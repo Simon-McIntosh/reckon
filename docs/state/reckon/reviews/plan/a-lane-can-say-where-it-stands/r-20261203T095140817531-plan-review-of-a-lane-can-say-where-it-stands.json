@@ -1,0 +1,307 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:52:20Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-lane-can-say-where-it-stands.html:469",
+      "id": "reasoning-1",
+      "reason": "the node would size a verification guard against an overstatement (5.9x the serve) that the plan's own evidence says no longer exists, which is exactly the stale-premise failure this plan is about.",
+      "text": "\u00a77 states `usable_input_window: 1016576` as the live config for the local lane, while \u00a75b at line 241 records the same config key as `172,800` and the plan's own comment `c-alcs-005-figures-restale` (line 603) records that on 2026-09-17 config declared `480000` against an endpoint advertising `512000` and was \"in step\" \u2014 three present-tense claims about one config key that cannot all hold",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-lane-can-say-where-it-stands.html:469",
+      "id": "done_when-1",
+      "reason": "a reckon node cannot make a deployment figure agree with its endpoint, and no stated control shows the new guard refuses rather than clears when its instrument fails, so the done-when cannot be met on this node's own code.",
+      "text": "the done-when requires \"the lane's declared window agrees with what its endpoint serves\", an outcome only the serve session can produce, and it names no negative control for the case where the endpoint cannot be read at all (the unknown-rather-than-clear asymmetry \u00a74 and \u00a75b make binding)",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-lane-can-say-where-it-stands.html:467",
+      "id": "single_goal-1",
+      "reason": "\u00a77 is marked `implementable` yet names no single reckon deliverable, so a worker answers either the deployment question or a guard, and the gate proves neither.",
+      "text": "the section is titled \"The declared window is re-derived from the endpoint\", which its own body assigns to \"the session that runs the serve ... not this project's to perform\"",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-lane-can-say-where-it-stands.html:469",
+      "id": "reasoning-2",
+      "reason": "an open decision is not a settled endpoint; a node dispatched against it must guess what counts as done, which is the ambiguity the review exists to catch before dispatch.",
+      "text": "\u00a77 ends \"Whether reckon should verify a declared window against the endpoint it is about to dispatch into is the question this plan leaves open\", yet the plan declares the section `implementable` with a done-when and an open followup dispatching it",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-lane-can-say-where-it-stands.html:469",
+      "id": "anchors_resolve-1",
+      "reason": "the worker cannot open the premise it is asked to verify, and must re-derive the figure from an untracked host-layer config instead of the cited record.",
+      "text": "\u00a77 cites `docs/state/reckon/crew.json:395` as still showing the declared `1016576` value, but `docs/state/reckon/crew.json` was deleted at commit 60c4622f55 and `1016576` appears nowhere in `reckon/` or the current `docs/state/reckon` tree",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-lane-can-say-where-it-stands.html:469",
+      "id": "anchors_resolve-2",
+      "reason": "the field exists at the cited path, so the claim of the field's existence is true and only the line number has drifted, which the section's own footer already warns may have happened.",
+      "text": "the same sentence cites `_flight_schema.py:284` as carrying `effective_input_window`, but line 284 is `launch_failure_limit` and the field appears at lines 388 and 474",
+      "type": "anchors_resolve",
+      "would_change": false
+    },
+    {
+      "anchor": "docs/plans/a-lane-can-say-where-it-stands.html:28",
+      "id": "wiring-1",
+      "reason": "without the declaration the roadmap orders \u00a77 with no upstream gate, so it can be dispatched while the refresher that supplies its premise is unlanded, and the queue's DAG cannot hold it.",
+      "text": "the plan declares `plan-informs` only; it carries no `plan-depends-on` and no `plan-section-depends-on` for `s7`, though \u00a77's body states its output is owned by the session running the serve through another repository's refresher",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-lane-can-say-where-it-stands.html:27",
+      "id": "reasoning-3",
+      "reason": "a reader or the roadmap sizing on impl 1.0 reads the plan as complete and skips the one section still to build, which is the stale-clearance failure the plan exists to correct applied to itself.",
+      "text": "`plan-impl` reads `1.0` while `plan-section-declarations` marks `s7` `implementable`, and the derivation `derive_impl_from_declarations` guarantees a plan with any implementable section never reaches 1.0",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-lane-can-say-where-it-stands.html:630",
+      "id": "anchors_resolve-3",
+      "reason": "one character of a comment's commit reference is wrong and the correct commit is named twice beside it, so no node's work depends on it; it costs a reader one `git cat-file` and changes nothing.",
+      "text": "the comment `c-20260921T1556-cache-age-pinned-section-closes` cites commit `fe9e3231` as where the reconstructed-backend half landed, and no object with that prefix exists; the body at line 424 and the followup outcome at line 530 both cite `fe3e9231`, which does resolve",
+      "type": "anchors_resolve",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "f65cc8edfc232366b9b8f060c47ac80d26378130",
+  "plan_fingerprint": "605a2d2f2199c4fdd26edde511f253c044e1057c2c0d84c304dd6264e01c1812",
+  "plan_slug": "a-lane-can-say-where-it-stands",
+  "plan_version": 49,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-1",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:12.295212+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-1",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:17.764664+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "single_goal-1",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:25:23.195870+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-2",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:28.658672+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-1",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:34.938984+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-2",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:40.787350+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "wiring-1",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:25:46.737464+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-3",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:25:52.695689+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-3",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:25:58.894864+00:00"
+    }
+  ],
+  "responses": {
+    "anchors_resolve-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:34.938984+00:00"
+    },
+    "anchors_resolve-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:40.787350+00:00"
+    },
+    "anchors_resolve-3": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:25:58.894864+00:00"
+    },
+    "done_when-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:17.764664+00:00"
+    },
+    "reasoning-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:12.295212+00:00"
+    },
+    "reasoning-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s7",
+      "sections": [
+        "s7"
+      ],
+      "when": "2026-12-03T10:25:28.658672+00:00"
+    },
+    "reasoning-3": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:25:52.695689+00:00"
+    },
+    "single_goal-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:25:23.195870+00:00"
+    },
+    "wiring-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:25:46.737464+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-lane-can-say-where-it-stands/r-20261203T095140817531-plan-review-of-a-lane-can-say-where-it-stands.json",
+  "review_run_id": "r-20261203T095140817531-plan-review-of-a-lane-can-say-where-it-stands",
+  "reviewed_blob_sha": "f25155ea9d9867ac22f6bbdb24f05e2471a0a4a3",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 \u00a77's premise anchor `docs/state/reckon/crew.json:395` names a file deleted at commit 60c4622f55, and the second anchor `_flight_schema.py:284` names a line that no longer carries the field.",
+    "done_when": "a finding \u2014 \u00a77's only done-when joins a deployment-side outcome (`the lane's declared window agrees with what its endpoint serves`) to a reckon-side guard, and names no negative control for the unreadable-endpoint case the rest of the plan requires.",
+    "evidence_paths": "pass \u2014 the cited evidence archive `docs/evidence/archive/a-lane-can-say-where-it-stands-landed.html` exists on disk and each cited anchor resolves there (`#reconstructed-backend-merges`, `#account-reading`, `#coordinator-reserve`, `#severity-floor`, `#lanes-view-seam`), and no gate for \u00a77 is written to a scratch path.",
+    "naming": "pass \u2014 no plan label, stage name, ticket number or version tag reaches a symbol or filename; section ids like `s7` are the surface's own section-key convention, not code naming.",
+    "reasoning": "a finding \u2014 \u00a77 states the local lane's declared window is `1016576`, directly contradicting \u00a75b in the same plan, which states the configured `usable_input_window` is `172800`, and contradicting the plan's own recorded measurement of 2026-09-17 that the config and endpoint were in step.",
+    "single_goal": "a finding \u2014 \u00a77's stated goal is the window re-derivation, which the section itself assigns to another repository, so the reckon deliverable it would actually build is named only in a subordinate clause.",
+    "wiring": "a finding \u2014 \u00a77 consumes the serve session's refresher in another repository, but the plan declares no `plan-depends-on` (or `plan-section-depends-on` for `s7`), so the roadmap can dispatch it while its upstream is unlanded."
+  },
+  "section_digests": {
+    "_document": "630ec4903a044e0317a9f2e6876f2057e3ae337a18fabf34af9c3254ea10f629",
+    "coordinator-share": "797423eda4e46c2903df9330c5d93c6bf1037060728a5d3e789a853ed6db03cd",
+    "out-of-scope": "05ba96e49194715d9c8e53a81fb28517aee38503e873746a63774a153a04c75e",
+    "parse-strictly": "421857d4647b797d3f6c1d1de38d1d6e6cb10cac9a3984e7612504fa57a787ec",
+    "pin-the-denominator": "6005af9e1227b4dbcf79a92298608537dad44316e76f6d6df7785291e7da6f5a",
+    "read-before-you-dispatch": "6d6012297c098ddc565de2b4cab093575b48c7d4860b7ca690994d5be1e03a0b",
+    "s7": "fca161d6b6224497656a82fe487c5396e2edc5a387f8639cb9eb88cfd15c2b79",
+    "the-surface": "ab50f37c455115c9d169f6b6ec630410942afdde9a65d0b2a1840557baf09a02",
+    "what-is-wrong": "82c746b6ca6c6f7644e8d2152e67552dc8e1a39509b713920f79e76a9f0f2f93",
+    "what-prose-was-hiding": "1dc31ffa030821dff2a7248dab148d9e094032c26d6ef11c2d1e4f04480adf0a",
+    "where-the-probe-lives": "4044c9c212c82bde7d848e297bf006785c08d2ef765b288a476828fccacb6e5a"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T09:59:03.536099+00:00",
+  "total": null
+}

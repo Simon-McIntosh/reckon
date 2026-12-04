@@ -1,0 +1,58 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew_run_commands.py:157 crew census --apply",
+    "reckon/crew/station.py:274 CensusBeat.beat_once"
+  ],
+  "completed_at": "2026-12-04T04:33:10.725710+00:00",
+  "dispatched_at": "2026-12-04T04:15:23Z",
+  "findings": [
+    {
+      "file": "reckon/crew/census.py",
+      "line": 338,
+      "severity": "non-blocking",
+      "text": "the completion-refusal branch (the pointer is kept and the row is marked completion-refused) is asserted by no test, so a regression there would leave no pointer and no ledger row while every other assertion in the suite passes."
+    },
+    {
+      "file": "reckon/crew_run_commands.py",
+      "line": 158,
+      "severity": "non-blocking",
+      "text": "the exit-status check fires only on action equal to refused, so a completion-refused result is printed but the sweep still exits 0 while the swept pointer it could not complete remains live."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "examined reckon/crew_run_commands.py:157 (crew census --apply) and reckon/crew/station.py:274; both emit each apply_census result, and the station's call closes over owners[result[pid]], which holds because the same pid is reused.",
+    "diff": "read against 7d135ce7b1; the single commit 5691b33626 changes census.py (+65/-1), crew_run_commands.py (+6/-4) and tests/test_crew_census.py (+61/-5), replacing the assertion that the pointer survives with one that it is completed into a ledger row.",
+    "done_when": "the done_when's test clause asks for a case that sweeps one stale pointer and asserts a ledger row carries the classification, which tests/test_crew_census.py:283 does, and gate-census.log records 72 passed with a bare EXIT=0.",
+    "goal": "the node goal is section 6's rule that an ownerless process is an orphan and that a swept pointer is completed, never discarded; reckon/crew/census.py:315 adds _complete_swept_run and apply_census:428 calls it when a stopped process's recorded owner is a run.",
+    "manifest": "read in full; it names commit 5691b33626, states 72 passed EXIT=0, cites gate-census.log and negative-control.log, and puts the login-node zero-orphan bound in outside_scope rather than claiming it.",
+    "write_paths": "the declared paths are the s6 evidence fragment, its figures directory, reckon/crew/census.py, reckon/crew_run_commands.py and tests/test_crew_census.py; the diff 7d135ce7b1..5691b33626 touches exactly the three source and test paths and nothing else."
+  },
+  "justifications": {
+    "durability": "tests/test_crew_census.py:318 and tests/test_crew_census.py:324 fail if completion is removed or the classification changes, which the negative-control log shows as 1 failed EXIT=1, but the completion-refusal branch at census.py:338 is asserted by no test.",
+    "evidence": "tests/test_crew_census.py:318 asserts the swept pointer no longer exists and tests/test_crew_census.py:322-326 asserts the ledger row carries the classification, both green in gate-census.log (72 passed, EXIT=0); the plan's login-node zero-orphan bound is genuinely absent, though the manifest records that in outside_scope.",
+    "fit": "the new constants and helper sit beside census.py:298 in the file's existing commented-constant and lazy-import idiom, and the apply_census docstring at census.py:305-312 states the new behaviour in the same voice.",
+    "goal_fidelity": "reckon/crew/census.py:428 completes the run named by a stopped process's recorded owner with gate failed and infrastructure-failure, and _complete_swept_run at census.py:315 never falls back to discard, matching the swept-pointer rule.",
+    "reuse": "the change calls the repository's existing owner of run completion, promotion.complete at reckon/crew/promotion.py:1023, rather than writing its own ledger and pointer handling, so no capability is forked.",
+    "scope_discipline": "every path in the delivered diff (reckon/crew/census.py, reckon/crew_run_commands.py, tests/test_crew_census.py) is inside the declared write paths, and no plan or index file is touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is section 6's rule that an ownerless process is an orphan and that a swept pointer is completed, never discarded; reckon/crew/census.py:315 adds _complete_swept_run and apply_census:428 calls it when a stopped process's recorded owner is a run.\nVERDICT done_when: the done_when's test clause asks for a case that sweeps one stale pointer and asserts a ledger row carries the classification, which tests/test_crew_census.py:283 does, and gate-census.log records 72 passed with a bare EXIT=0.\nVERDICT write_paths: the declared paths are the s6 evidence fragment, its figures directory, reckon/crew/census.py, reckon/crew_run_commands.py and tests/test_crew_census.py; the diff 7d135ce7b1..5691b33626 touches exactly the three source and test paths and nothing else.\nVERDICT manifest: read in full; it names commit 5691b33626, states 72 passed EXIT=0, cites gate-census.log and negative-control.log, and puts the login-node zero-orphan bound in outside_scope rather than claiming it.\nVERDICT diff: read against 7d135ce7b1; the single commit 5691b33626 changes census.py (+65/-1), crew_run_commands.py (+6/-4) and tests/test_crew_census.py (+61/-5), replacing the assertion that the pointer survives with one that it is completed into a ledger row.\nCALL_SITES: reckon/crew_run_commands.py:157 (crew census --apply), reckon/crew/station.py:274 (CensusBeat.beat_once)\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/census.py:428 completes the run named by a stopped process's recorded owner with gate failed and infrastructure-failure, and _complete_swept_run at census.py:315 never falls back to discard, matching the swept-pointer rule.\nSCORE evidence: 16\nJUSTIFICATION evidence: tests/test_crew_census.py:318 asserts the swept pointer no longer exists and tests/test_crew_census.py:322-326 asserts the ledger row carries the classification, both green in gate-census.log (72 passed, EXIT=0); the plan's login-node zero-orphan bound is genuinely absent, though the manifest records that in outside_scope.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: every path in the delivered diff (reckon/crew/census.py, reckon/crew_run_commands.py, tests/test_crew_census.py) is inside the declared write paths, and no plan or index file is touched.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_crew_census.py:318 and tests/test_crew_census.py:324 fail if completion is removed or the classification changes, which the negative-control log shows as 1 failed EXIT=1, but the completion-refusal branch at census.py:338 is asserted by no test.\nSCORE fit: 19\nJUSTIFICATION fit: the new constants and helper sit beside census.py:298 in the file's existing commented-constant and lazy-import idiom, and the apply_census docstring at census.py:305-312 states the new behaviour in the same voice.\nSCORE reuse: 20\nJUSTIFICATION reuse: the change calls the repository's existing owner of run completion, promotion.complete at reckon/crew/promotion.py:1023, rather than writing its own ledger and pointer handling, so no capability is forked.\nFINDING reckon/crew/census.py:338 non-blocking: the completion-refusal branch (the pointer is kept and the row is marked completion-refused) is asserted by no test, so a regression there would leave no pointer and no ledger row while every other assertion in the suite passes.\nFINDING reckon/crew_run_commands.py:158 non-blocking: the exit-status check fires only on action equal to refused, so a completion-refused result is printed but the sweep still exits 0 while the swept pointer it could not complete remains live.\n",
+  "review_run_id": "r-20261204T041257102481-review-of-a-crew-process-ends-with-its-owner-s6-5691b33626bb",
+  "reviewed_base_sha": "7d135ce7b1e8e0f193a977c25d28af8ba2b1338f",
+  "reviewed_head_sha": "5691b33626bbe87a30b9c3495508fc53ea981410",
+  "reviewed_run_id": "r-20261123T163728748427-a-crew-process-ends-with-its-owner-s6",
+  "scores": {
+    "durability": 17,
+    "evidence": 16,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T04:33:10.725710+00:00",
+  "total": 110
+}

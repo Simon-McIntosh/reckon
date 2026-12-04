@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="docs-project" content="reckon">
+<meta name="reckon-type" content="evidence">
+<title>Five seconds on the real store, cold and warm</title>
+</head>
+<body>
+<main class="plan-doc">
+<h2 id="a-read-costs-what-changed-s7-title">Six operations on the real store, cold and warm</h2>
+
+<p id="a-read-costs-what-changed-s7-verdict">Both instrument controls hold, so the log is valid. The section does not pass: at the merged head <strong>four of the six operations are over five seconds</strong>, cold and warm. <code>read_plan(view="summary")</code> of one plan, <code>roadmap(project="reckon", view="summary")</code>, <code>crew dispatch --dry-run</code> and one <code>advance_waiting_requests</code> pass are all over the target; <code>edit_plan</code> <code>set</code> and the admission launch decision are under it.</p>
+
+<figure id="a-read-costs-what-changed-s7-chart">
+<svg viewBox="0 0 760 260" width="100%" role="img" aria-labelledby="a-read-costs-what-changed-s7-chart-title">
+  <title id="a-read-costs-what-changed-s7-chart-title">Head cold elapsed time per operation, log scale, against the five-second target</title>
+  <g font-family="system-ui, sans-serif" font-size="13">
+    <line x1="319.1" y1="24" x2="319.1" y2="242" stroke="#7a7a7a" stroke-width="1.2" stroke-dasharray="3 3"/>
+    <g fill="#7a7a7a" font-size="12">
+      <text x="319.1" y="16" text-anchor="middle">5 s target</text>
+      <text x="200.9" y="256" text-anchor="middle">1 s</text>
+      <text x="370.0" y="256" text-anchor="middle">10 s</text>
+      <text x="539.1" y="256" text-anchor="middle">100 s</text>
+    </g>
+    <g fill="#1a1a1a">
+      <text x="145" y="47" text-anchor="end">read_plan</text>
+      <text x="145" y="83" text-anchor="end">roadmap</text>
+      <text x="145" y="119" text-anchor="end">dispatch dry-run</text>
+      <text x="145" y="155" text-anchor="end">advance_waiting</text>
+      <text x="145" y="191" text-anchor="end">edit_plan set</text>
+      <text x="145" y="227" text-anchor="end">launch decision</text>
+    </g>
+    <g fill="#2f6fb0">
+      <rect x="150" y="31" width="312.2" height="22"/>
+      <rect x="150" y="67" width="408.1" height="22"/>
+      <rect x="150" y="103" width="210.2" height="22"/>
+      <rect x="150" y="139" width="414.1" height="22"/>
+    </g>
+    <g fill="#929292">
+      <rect x="150" y="175" width="37.7" height="22"/>
+      <rect x="150" y="211" width="60.7" height="22"/>
+    </g>
+    <g fill="#1a1a1a" font-size="12">
+      <text x="470" y="47">35.1 s</text>
+      <text x="566" y="83">129.5 s</text>
+      <text x="368" y="119">8.8 s</text>
+      <text x="572" y="155">140.7 s</text>
+      <text x="195" y="191">0.84 s</text>
+      <text x="218" y="227">1.14 s</text>
+    </g>
+  </g>
+</svg>
+<figcaption id="a-read-costs-what-changed-s7-chart-caption">Best of three cold calls at head from the counters-off matrix, log scale. Blue bars are the four operations over the target, grey the two under it. The roadmap and advance bars are the ones the profiles name, and both were measured on a shared, loaded node, so their absolute values are an upper bound.</figcaption>
+</figure>
+
+<table id="a-read-costs-what-changed-s7-calls">
+  <caption>Every operation, both trees, cold (three fresh processes) and warm (one process), at the real store. Elapsed seconds; the count columns are one cold call at head.</caption>
+  <thead><tr><th>Operation</th><th>Tree</th><th>Cold, three apart</th><th>Warm, three in one process</th><th>stats</th><th>scandir</th><th>parses</th></tr></thead>
+  <tbody>
+    <tr><td><code>read_plan(view="summary")</code> of <code>work-is-never-stuck-behind-the-admission-loop</code></td><td>head <code>4fa07b80a8</code></td><td>35.8, 35.1, 36.7</td><td>41.0, 11.1, 12.1</td><td>104,125</td><td>609</td><td>215</td></tr>
+    <tr><td>same</td><td>base <code>9bdaea5ab6</code></td><td>121.0, 123.1, 117.7</td><td>141.4, 91.0, 87.4</td><td>360,598</td><td>5,692</td><td>217</td></tr>
+    <tr><td><code>roadmap(project="reckon", view="summary")</code></td><td>head</td><td>134.8, 142.0, 129.5</td><td>119.0, 50.3, 48.0</td><td>410,584</td><td>2,866</td><td>1</td></tr>
+    <tr><td>same</td><td>base</td><td>167.7, 214.7, 166.1</td><td>178.4, 91.7, 107.1</td><td>930,566</td><td>12,929</td><td>1</td></tr>
+    <tr><td><code>edit_plan</code> <code>set</code> of <code>status</code> on a scratch copy</td><td>head</td><td>0.88, 0.84, 2.41</td><td>0.90, 0.69, 0.80</td><td>303</td><td>0</td><td>6</td></tr>
+    <tr><td>same</td><td>base</td><td>1.83, 1.85, 1.77</td><td>1.83, 1.94, 1.68</td><td>353</td><td>0</td><td>6</td></tr>
+    <tr><td><code>crew dispatch --dry-run</code> of a one-section node</td><td>head</td><td>8.75, 9.76, 10.74</td><td>8.88, 4.07, 3.70</td><td>114,626</td><td>300</td><td>1</td></tr>
+    <tr><td>same</td><td>base</td><td>3.42, 2.59, 2.87</td><td>3.11, 2.45, 2.60</td><td>11,032</td><td>163</td><td>0</td></tr>
+    <tr><td>one <code>advance_waiting_requests</code> pass over the live pointers, pointer writes patched out</td><td>head</td><td>143.3, 150.2, 140.7</td><td>140.5, 155.5, 158.2</td><td>755,607</td><td>5,561</td><td>48</td></tr>
+    <tr><td>same</td><td>base</td><td colspan="5">not present at base: <code>reckon.crew.admission</code> does not exist at <code>9bdaea5ab6</code></td></tr>
+    <tr><td>one admission launch decision for a queued request</td><td>head</td><td>1.38, 1.36, 1.14</td><td>1.12, 0.019, 0.005</td><td>560</td><td>1</td><td>0</td></tr>
+    <tr><td>same</td><td>base</td><td colspan="5">not present at base: <code>dispatch_picker.launch_route_decision</code> does not exist at <code>9bdaea5ab6</code></td></tr>
+  </tbody>
+</table>
+
+<p id="a-read-costs-what-changed-s7-controls">Both controls hold, so the log is valid. The base arm's cold <code>read_plan</code> took 117.7–123.1 s, far over five seconds, which proves the cold arm is cold and the target is being tested against the defect. The parse counter's control — one cold head run with §3's parser digest patched so every stored entry is invalid — recorded <strong>560 parses on 560 distinct plan texts in 560 distinct files</strong>, exactly one parse per plan read.</p>
+
+<p id="a-read-costs-what-changed-s7-profile-read_plan"><strong><code>read_plan</code>, 35.1 s cold, 11.1 s warm.</strong> The parse memo works: the second call in a process parses nothing (0 parses) and still spends 11 s on 72,254 stats and 499 directory scans. The cold call parses 215 plans and costs 104,125 stats. Under <code>cProfile</code> (which inflates absolute time, so only the shares matter) 57.0 s of 116.4 s sits under <code>file_memo.memoized</code> and 52.4 s under <code>mcp_discovery._index_discovery</code>. Reads are answered from the persisted index; what remains is the directory walk that decides whether the index is still current.</p>
+
+<p id="a-read-costs-what-changed-s7-profile-roadmap"><strong><code>roadmap</code>, 129.5 s cold, 48.0 s warm.</strong> The roadmap parses the store once (1 parse, served from the persisted index) and then spends its time on crew state: <code>_roadmap_scoped</code> takes 117.3 s of 182.7 s under the profiler, and <code>crew.recovery_classification.classify_pointer</code> is called 474 times at 0.197 s each for 93.4 s of that. Each pointer classification is a store read of its own.</p>
+
+<p id="a-read-costs-what-changed-s7-profile-advance"><strong><code>advance_waiting_requests</code>, 140.7 s cold, 140.5 s warm.</strong> It does not improve warm at all. <code>admission/readiness._readiness_rows</code> is called 56 times and takes 235.7 s of 257.8 s under the profiler, 4.2 s per call. The pass costs 755,607 stats and 5,561 directory scans. §6 caches the whole-project read inside a pass; this measurement says the per-call cost that remains is still the whole cost.</p>
+
+<p id="a-read-costs-what-changed-s7-profile-dryrun"><strong><code>crew dispatch --dry-run</code>, 8.8 s cold, 3.7 s warm — a head regression against base, not a load artefact.</strong> Base does the same dry run in 2.6–3.4 s on 11,032 stats and 163 scans; head spends 114,626 stats and 300 scans. The same regression shows in the earlier quiet-window matrix (head 8.9–10.6 s, base 2.6–3.4 s), so it is not the node's load. Under the profiler <code>fences.plan_dispatch</code> takes 8.9 s of 15.4 s, <code>routing.require_plan_reviewed</code> 4.9 s, <code>runs.list_live</code> 4.7 s over 850 pointer records, and <code>dispatch_picker.build_picker_inputs</code> 4.5 s.</p>
+
+<p id="a-read-costs-what-changed-s7-reading">The four failures have one shape between them. The parse work §3 removed is gone — warm calls parse nothing — and what is left is <em>enumeration</em>: directory scans to prove the index is current, and one store read per pointer or per request in the crew paths. That is why the warm arm barely helps <code>roadmap</code> and not at all <code>advance_waiting_requests</code>: those costs are not parses to memoize, they are reads the code makes once per object it visits. The dry run is a separate matter and a genuine regression: 10× the stats of base for the same dry run.</p>
+
+<p id="a-read-costs-what-changed-s7-instrument">Instrument note. Elapsed times come from a counters-off pass; the stat and parse columns come from a second pass with counting wrappers on <code>os.stat</code>, <code>os.lstat</code>, <code>os.scandir</code>, <code>os.listdir</code> and <code>_plan_html.read_state</code>, paired row by row. The wrappers inflate elapsed time badly — the same warm <code>read_plan</code> reads 2.0 s uninstrumented and 9.2 s counted — so no elapsed figure above is taken from the counted pass. Work ran in a scratch <code>RECKON_HOME</code> over the real mounts so the persisted index was writable, with <code>RECKON_RUN_ID</code> unset so reads resolved the real store; the store, pointers and crew home were the live ones. The node was shared during both passes (load average 9–19, 34–49% user CPU from other tenants), and the quiet-window figures kept for comparison put head cold <code>read_plan</code> at 16.9–20.3 s and head cold <code>roadmap</code> at 61–64 s; every failing operation is over the target in both windows, so the load changes how far over, not whether. Operations 5 and 6 do not exist at the base revision, so their base arm is recorded as absent rather than as a failure.</p>
+
+<p id="a-read-costs-what-changed-s7-artifacts">The full log is <code>logs/s7-measure-merged.jsonl</code> under this run (40 timed rows plus the four absent-at-base rows). The two source matrices are <code>logs/s7-measure.jsonl</code> (counted) and <code>logs/s7-measure-plain.jsonl</code> (counters off); the earlier quiet-window pass is <code>logs/s7-measure-uninstrumented.jsonl</code>. Profiles are <code>logs/s7-profile.txt</code> (top six cumulative frames per failing operation, with load average and timestamp per operation) and the parse-counter control is its own row in the counted log.</p>
+</main>
+</body>
+</html>

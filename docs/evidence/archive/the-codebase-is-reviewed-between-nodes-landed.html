@@ -75,6 +75,11 @@
     <p><code>_staging_review_record_by_run</code> in <code>reckon/crew/promotion_checks.py</code> now recognises a promoting code-review run by its node id, using <code>_code_review_key_for_promoting_run</code>, and stores its delivery through <code>_store_code_review_for_promoting_run</code>. That function matches the <code>code-review.json</code> sidecar by neighbourhood key and stores it through the refusal-recording loop that plan reviews use. Nothing is returned to commit, so the committed review tree, which files only run and plan reviews, is unchanged. Commits <code>27121e475</code> and <code>56338a477</code> (run <code>r-20261015T062330409776-a-promoted-code-review-is-stored</code>), merged as <code>656a0c7b4</code>.</p><p><strong>Measures.</strong></p><ul><li><code>tests/test_a_promoted_code_review_is_stored.py</code>: 6 passed, EXIT=0. The cases drive the real <code>crew.complete</code> and check the stored record, a landing with no code-review payload, the findings view by path, <code>crew dispose</code> by the promoting run id, <code>store_error</code> on an undelivered report, and no second store.</li><li>Negative control, with the code-review branch removed: the first case fails, EXIT=1.</li><li>Coordinator arms over the 12 test files that import <code>promotion_checks</code> or call <code>store_delivered_reviews</code>, plus the module-size test, at base <code>7dd3203a5</code> and the integrated head: 69 passed against 75 passed, with no added failure.</li><li>Format and lint findings in <code>promotion_checks.py</code> are unchanged from base.</li></ul><p>Review: 117/120. Two follow-ons are exempted:</p><ul><li>the neighbourhood key is derived twice per promoting run;</li><li>the worker left its <code>baseline_suite</code> and <code>after_suite</code> empty. The coordinator arms above measured that population.</li></ul>
   </section>
 
+  <section id="the-codebase-is-reviewed-between-nodes-s11" data-evidence-origin="append">
+    <h2>s11 landed</h2>
+    <p>Run <code>r-20261201T055333919180-the-codebase-is-reviewed-between-nodes-s11</code> landed after the landing pass measured its suite at base and head.</p>
+  </section>
+
 </main>
 </body>
 </html>

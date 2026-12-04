@@ -3358,6 +3358,59 @@ def run_acknowledgement(pointer: Mapping[str, Any]) -> dict[str, Any] | None:
     return dict(recorded) if isinstance(recorded, Mapping) else None
 
 
+def acknowledgement_reason(record: Mapping[str, Any]) -> str:
+    """The line a landing pass prints when it leaves an acknowledged run alone."""
+    reason = str(record.get("reason") or "").strip()
+    until = str(record.get("until") or "").strip()
+    return (
+        f"acknowledged until {until}: {reason}" if until else f"acknowledged: {reason}"
+    )
+
+
+def _read_promoted_acknowledgement(run_id: str) -> dict[str, Any] | None:
+    """A promoted run's recorded deferral from its own file, or None when absent."""
+    try:
+        payload = json.loads(acknowledgement_path(run_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def landing_acknowledgement(
+    run_id: str,
+    pointer: Mapping[str, Any] | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any] | None:
+    """The acknowledgement withholding this run's landing, or ``None``.
+
+    A coordinator's acknowledgement defers a run's landing exactly as it
+    withholds the run's duties, so an automatic landing pass must not merge the
+    delivery it excuses. The deferral is read from the pointer the landing
+    holds while the run has one, and from the run's own file under the crew
+    home once a promotion left no pointer. It stops excusing the run at its
+    ``until`` instant, or when its named condition ends — the same expiry the
+    obligations reader applies, read against the same clock, so a deferral one
+    surface honours is never ignored by the other.
+    """
+    record = run_acknowledgement(pointer) if pointer is not None else None
+    if record is None:
+        record = _read_promoted_acknowledgement(run_id)
+    if record is None:
+        return None
+    if str(record.get("run_id") or "") not in ("", run_id):
+        return None
+    moment = now if now is not None else _deferral_clock()
+    until = parse_utc(record.get("until"))
+    if until is None or until <= moment:
+        return None
+    from reckon.crew import obligations
+
+    if obligations._acknowledgement_condition_ended(record):
+        return None
+    return record
+
+
 def release_run_acknowledgement(
     run_id: str, expected: Mapping[str, Any], *, promoted: bool = False
 ) -> None:

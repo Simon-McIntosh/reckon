@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/dispatch_claims.py:1569"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T01:08:41Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html",
+      "line": 61,
+      "severity": "non-blocking",
+      "text": "the negative-control row quotes 5 failed, 3 passed in 0.47s from s11-negative-control-base.log whose tree /tmp/39486-fleet-1319168/s11/base names no partition, while the all_debug base arm recorded one row above (job 1355056, line 58) is the partition run with 0.40s; the row cites the superseded in-place run rather than the partition arm the same table records."
+    },
+    {
+      "file": "tests/test_a_measure_in_any_form_asks_for_a_figure.py",
+      "line": 121,
+      "severity": "non-blocking",
+      "text": "the directory assertion only checks that the set of docs/figures paths in one composed prompt has size one; it never asserts the expected directory, so a change naming the same wrong directory in both the location sentence and the manifest template would still pass."
+    },
+    {
+      "file": "tests/test_a_measure_in_any_form_asks_for_a_figure.py",
+      "line": 102,
+      "severity": "non-blocking",
+      "text": "test_a_count_stated_in_words_never_reads_as_no_measure repeats the counted parametrization at line 95 verbatim (same done-when string, same two assertions), so it adds a case but no distinct guard."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a measure stated as a count or in words still asks for a figure and that every prompt names one figure directory; the gained commit aec1e2c348 edits only docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html, and the deliverable it records lives at reckon/crew/prompts.py:278-288 (MEASURE_PATTERN) and prompts.py:1024-1034 (one figure_directory).\nVERDICT done_when: the done-when names tests/test_a_measure_in_any_form_asks_for_a_figure.py; I re-ran that file at head aec1e2c3 (8 passed in 0.87s, EXIT=0), the manifest and fragment record 5 failed 3 passed at base on all_debug job 1355056 and 8 passed at head on job 1355057, and the importing-tests clause is now measured on all_debug by jobs 1355067 (44 files, 441 passed) and 1355068 (45 files, 449 passed), both EXIT=0.\nVERDICT write_paths: the source node declared docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html and docs/figures/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11; the gained commit edits only the fragment, inside that set, while the run's earlier commits edited reckon/crew/prompts.py and two test files outside it, which are the section's expected deliverable but not a declared path.\nVERDICT manifest: read; it records status complete, the six commits, the 8-passed/5-failed node gate and the 441/449 importing gate, each log under the run directory with a partition, revision, literal command and closing EXIT= line.\nVERDICT diff: read commit by commit from 3e04feabb23e to aec1e2c348a3: one docs(evidence) commit adding two table rows that record the base and head importing-gate arms on all_debug, and no other path changes.\nCALL_SITES: reckon/crew/dispatch_claims.py:1569\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/prompts.py:278-288 adds a bare count and proportional verbs or fractions to MEASURE_PATTERN, and prompts.py:1024-1034 resolves one figure_directory that both the location sentence and the figures line read, which is what the goal and the fragment state.\nSCORE evidence: 18\nJUSTIFICATION evidence: s11-base-arm-all_debug.log and s11-head-arm-all_debug.log name partition all_debug, jobs 1355056/1355057 and 5-failed/8-passed, and s11-import-base-all_debug.log and s11-import-head-all_debug.log name jobs 1355067/1355068 with 441/449 passed and EXIT=0, so the importing-tests clause is now measured on the partition; the negative-control row at fragment line 61 still cites the unpartitioned in-place log.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: the gained commit edits only docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html, inside the declared set, but the delivered diff also carries reckon/crew/prompts.py and two test files outside the dispatch's declared write paths.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_measure_in_any_form_asks_for_a_figure.py:98-99 assert clause literals written in the test and redden at base for the counted and proportion forms, and lines 121-123 redden 5-of-8 when the template's literal directory is restored, so reinstating either regression fails the test; the directory assertion checks consistency only and line 102 duplicates the counted case.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/prompts.py:278-288 keeps MEASURE_PATTERN one compiled pattern extended in place and the added comment adds no plan, stage or ticket identifier.\nSCORE reuse: 20\nJUSTIFICATION reuse: MEASURE_PATTERN is extended in place and one resolved figure_directory at reckon/crew/prompts.py:1024 feeds both the location sentence and the manifest figures line; reckon/capability.py:39 _EXECUTION_MEASURE_PATTERNS answers a different question (whether a done-when requires an execution-capable role), so nothing is forked.\nFINDING docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html:61 non-blocking: the negative-control row quotes 5 failed, 3 passed in 0.47s from s11-negative-control-base.log whose tree names no partition, while the all_debug base arm at job 1355056 records 0.40s, so the row cites the superseded in-place run.\nFINDING tests/test_a_measure_in_any_form_asks_for_a_figure.py:121 non-blocking: the directory assertion only checks the set has size one and never asserts the expected directory, so both sentences naming the same wrong directory would pass.\nFINDING tests/test_a_measure_in_any_form_asks_for_a_figure.py:102 non-blocking: test_a_count_stated_in_words_never_reads_as_no_measure duplicates the counted parametrization at line 95 verbatim and adds no distinct guard.",
+  "review_run_id": "r-20261203T010812376898-review-of-a-report-is-kept-only-when-persisted-s11-aec1e2c348a3",
+  "reviewed_base_sha": "3e04feabb23e76b358e5c1e9c701ae44fc422645",
+  "reviewed_head_sha": "aec1e2c348a3f9c81863e5ba32d5fe38d74347d9",
+  "reviewed_run_id": "r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T01:13:21.918517+00:00",
+  "total": 109
+}

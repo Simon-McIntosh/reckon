@@ -203,6 +203,27 @@ REPRODUCIBLE_REFUSAL_REASONS = (
 #: the product a suite pair runs.
 DOCUMENTATION_TREE = "docs"
 
+#: The suffixes a prose file at the repository root may carry. A README or a
+#: changelog beside the tree is the same kind of thing as a document under
+#: ``docs/``: prose no runner imports and no test loads as data. Only these
+#: suffixes are recognised, so a root file this code cannot place outside the
+#: product — a data fixture, a script, a lock file — stays a measured input.
+ROOT_DOCUMENTATION_SUFFIXES = (".md", ".rst")
+
+
+def _is_documentation_path(name: str) -> bool:
+    """Whether one repository path is documentation no suite pair measures.
+
+    A path under the documentation tree is documentation unless it is a Python
+    file, which a runner can import. A prose file at the repository root is
+    documentation for the same reason. Every other path is a measured input:
+    the classifier places a path outside the product only on a positive answer.
+    """
+    if name.split("/", 1)[0] == DOCUMENTATION_TREE:
+        return not name.endswith(".py")
+    return "/" not in name and name.lower().endswith(ROOT_DOCUMENTATION_SUFFIXES)
+
+
 #: The sentence a delivery that changes no measured input states in its record,
 #: so a reader sees why no baseline and after pair was taken rather than an
 #: absent measurement.
@@ -218,12 +239,12 @@ def changes_no_measured_input(paths: Iterable[str]) -> bool:
     The pair runs the tests, exercised by the product's source, against the
     environment its dependency pins build. Only a path this function can place
     outside all three is left out of the pair, so the rule fails toward
-    measuring: a document under ``docs/`` is documentation, while a file
-    anywhere else — a source module, a test, a pin, or a path this code cannot
-    classify — is a measured input and the delivery is measured as before. A
-    Python file under ``docs/`` is source a runner can import, so it is
-    measured too. A delivery that changed nothing is not this case: the
-    unchanged-run rule decides it.
+    measuring: a document under ``docs/`` or a prose file at the repository root
+    is documentation, while a file anywhere else — a source module, a test, a
+    pin, or a path this code cannot classify — is a measured input and the
+    delivery is measured as before. A Python file under ``docs/`` is source a
+    runner can import, so it is measured too. A delivery that changed nothing is
+    not this case: the unchanged-run rule decides it.
     """
     seen = False
     for path in paths:
@@ -233,9 +254,7 @@ def changes_no_measured_input(paths: Iterable[str]) -> bool:
         if not name:
             continue
         seen = True
-        if name.split("/", 1)[0] != DOCUMENTATION_TREE:
-            return False
-        if name.endswith(".py"):
+        if not _is_documentation_path(name):
             return False
     return seen
 
@@ -542,6 +561,12 @@ def read_measurement_job(job: Mapping[str, Any]) -> Measurement | None:
         error = "the job result names a different delivery"
     elif measured.population.get("main_sha") != job["primary"]:
         error = "the job result names a different primary"
+    recorded = str(record.get("unreadable") or "").strip()
+    if error and recorded:
+        # A result that is itself a refusal carries no delivery identity to
+        # match, so the mismatch only follows from it; its own reason is the
+        # cause a coordinator acts on and is named beside the mismatch.
+        error = f"{error}; the result itself records: {recorded}"
     if error:
         raise MeasurementJobError(
             f"measurement job {job_id} {RECEIPT_UNREADABLE}; log {log_path}: {error}"
@@ -1375,10 +1400,55 @@ def environment_covers(environment: Path, declared: Iterable[str]) -> bool:
     return required <= environment_distributions(environment)
 
 
+def outside_path_sources(text: str) -> tuple[str, ...]:
+    """The relative ``tool.uv.sources`` paths a manifest resolves outside its tree.
+
+    A source such as ``imas-ink = { path = "../imas-ink" }`` names a sibling
+    checkout. A measured tree is built away from the checkout's siblings, so a
+    sync there cannot resolve it and fails before the arm's command runs.
+    """
+    data = _pyproject_toml(text)
+    tool = data.get("tool")
+    sources = tool.get("uv", {}).get("sources", {}) if isinstance(tool, Mapping) else {}
+    if not isinstance(sources, Mapping):
+        return ()
+    outside: list[str] = []
+    for spec in sources.values():
+        entries = spec if isinstance(spec, list) else [spec]
+        for entry in entries:
+            if not isinstance(entry, Mapping):
+                continue
+            path = str(entry.get("path") or "").strip()
+            if not path or Path(path).is_absolute():
+                continue
+            if os.path.normpath(path).split(os.sep)[0] == "..":
+                outside.append(path)
+    return tuple(outside)
+
+
+def _unreachable_path_sources(tree: Path | str) -> tuple[str, ...]:
+    """The outside path sources ``tree``'s manifest names that do not exist from it."""
+    root = Path(tree)
+    try:
+        text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return ()
+    return tuple(
+        path for path in outside_path_sources(text) if not (root / path).exists()
+    )
+
+
 def needs_synced_environment(tree: Path | str, environment: Path) -> bool:
-    """Whether ``tree``'s revision declares a dependency ``environment`` lacks."""
+    """Whether ``tree``'s revision declares a dependency ``environment`` lacks.
+
+    A sync is needed only where it can succeed: a manifest naming a path source
+    that does not exist from the tree cannot be synced there, so the tree keeps
+    the primary environment, which the checkout that has that sibling built.
+    """
     declared = declared_dependencies(tree)
-    return bool(declared) and not environment_covers(environment, declared)
+    if not declared or environment_covers(environment, declared):
+        return False
+    return not _unreachable_path_sources(tree)
 
 
 def sync_environment(
@@ -2275,11 +2345,27 @@ def _partition_runner(
         declares a dependency the primary lacks — a workspace package the run
         added — gets an environment synced to its own lock inside the arm's
         node-local tree, which the arm's own EXIT trap removes with the tree.
+        A revision whose manifest names a path source outside its tree cannot
+        be synced in that node-local tree, which has no siblings, so it links
+        the primary environment and the log header names the source.
         """
         declared = _declared(revision)
         if not declared or environment_covers(environment, declared):
             return (
                 "printf '# environment: primary\\n'\n"
+                f'ln -s {quote(str(environment))} "$scratch/tree/.venv"\n'
+            )
+        shown = _git(
+            shared_repo,
+            "show",
+            f"{revision}:pyproject.toml",
+            timeout=DEFAULT_MEASURE_TIMEOUT_SECONDS,
+        )
+        outside = () if shown.returncode else outside_path_sources(shown.stdout)
+        if outside:
+            named = ", ".join(outside)
+            return (
+                f"printf '%s\\n' {quote(f'# environment: primary (a sync cannot resolve the path source {named} outside the tree)')}\n"
                 f'ln -s {quote(str(environment))} "$scratch/tree/.venv"\n'
             )
         frozen = " --frozen" if _locked(revision) else ""

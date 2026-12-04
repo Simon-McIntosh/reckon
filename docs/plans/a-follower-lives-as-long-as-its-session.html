@@ -21,12 +21,12 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-depends-on" content="a-follower-outlives-its-monitor">
   <meta name="plan-north-star" content="unattended-execution">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;deferred&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;deferred&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;descoped&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;descoped&quot;}">
   <title>A Follower Lives As Long As Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="84">
-<meta name="plan-modified" content="2026-11-21">
+<meta name="plan-version" content="85">
+<meta name="plan-modified" content="2026-12-03">
 <meta name="plan-commits" content="25c025d3">
 <meta name="plan-archived" content="1">
 </head>
@@ -131,7 +131,7 @@
 </section>
 
     <h2 id="s9">§9 — The session host removes its FIFO when it ends</h2>
-<section data-reckon="section" data-id="s9" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s9" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="descoped" data-descope-reason="plan superseded; its work moved to the-monitor-shows-the-work-it-watches" data-links=""></section>
 <p><strong>Deliverable.</strong> When <code>reckon crew host</code> stops, because its owner ended or
 it was signalled, it removes the FIFO it was handed. The entry point removes the FIFO only when its
 owner ends before the first request; once it has become <code>reckon crew host</code>, nothing does,
@@ -185,7 +185,7 @@ and the entry-point test because no trap removes it on <code>TERM</code>.</p>
 </section>
 
     <h2 id="s16">§16 — A run that changes state across a producer reload still wakes its session</h2>
-<section data-reckon="section" data-id="s16" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s16" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="descoped" data-descope-reason="plan superseded; the section moved to the-monitor-shows-the-work-it-watches §14, which has landed" data-links=""></section>
 <p>A run that finishes while the producer reloads never wakes its session. Measured on 2026-10-11: the lane plan review <code>r-20261011T002225507072</code> was observed <code>working</code> by a <code>transition</code> row at 00:22:59Z. The producer reloaded at 00:28:22Z, after peers landed reckon code, and the run's completion was first published by the replacement as a <code>baseline</code> row with a null <code>from_state</code>. The session's follower and producer were live throughout (follower since 2026-10-10T18:03Z, producer pid since 23:41Z), but a baseline row is inventory, not news, so nothing woke the coordinator. It sat idle for 52 hours on a review that had finished in six minutes.</p><p>The replacement producer has its predecessor's last published state for every run in the event stream it appends to. A run whose state differs from that last published state is a transition, and the replacement publishes it as one, with the predecessor's state as <code>from_state</code>. Only a run the stream has never named is a baseline.</p><p>Write paths: <code>reckon/crew/recovery_watch.py</code> (<code>watch_follow</code>, which emits the baseline and transition rows) and a new test module.</p><p><strong>Done when</strong> a test writes an event stream whose last row for a run is <code>working</code>, marks the run complete, starts <code>watch_follow</code> as a replacement producer over that stream, and asserts the run's first new row is a <code>transition</code> from <code>working</code> to the completed state. A run absent from the stream still arrives as a <code>baseline</code>. On main the completed run arrives as a <code>baseline</code> with a null <code>from_state</code>, so the test fails there.</p>
 
     <section data-reckon="decisions" id="decisions" class="r-decisions">

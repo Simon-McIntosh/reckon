@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T23:50:39Z",
+  "figures_reviewed": [
+    "docs/figures/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16/whole-plan-queue-decision.svg"
+  ],
+  "findings": [
+    {
+      "file": "docs/figures/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16/whole-plan-queue-decision.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figure depicts a truth table as a bitmap-rendered image: a 2x3 matrix of the words 'queued' and 'skipped' keyed by declaration state and run state. That content is naturally tabular and would be better served by an HTML table in the evidence fragment, where it stays searchable, copyable and readable by assistive technology without depending on alt text. The reader loses nothing today because the img alt attribute restates every cell, but the image is redundant with the surrounding prose."
+    },
+    {
+      "file": "docs/figures/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16/whole-plan-queue-decision.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two rows state their reasons asymmetrically. Each 'declared implementable' cell carries a second line giving why ('first request', 'names the live run', 'names the landed run'), while all three 'declared done' cells read a bare 'skipped' and give no reason, although the evidence prose states it is the 'done' declaration. A reader comparing rows is left to infer that the done row is unconditional."
+    },
+    {
+      "file": "docs/figures/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16/whole-plan-queue-decision.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "About 118 of the canvas's 420 px (28%) are empty below the last row, while no space is left above the column headers. The figure reads as top-heavy and, at the embed width, spends vertical space on nothing; cropping to the content bounds would tighten it without losing information."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261203T234759400429-review-of-a-reviewed-plan-is-queued-at-full-width-s16-436494f92886-figure",
+  "reviewed_base_sha": "db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99",
+  "reviewed_head_sha": "436494f92886dab4215189defb381f21fc2d3c65",
+  "reviewed_run_id": "r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Passes on measurement of the rendered PNG. Core text colours are #3a3a3a (11.4:1 on white), #6f6f6f for 'skipped' and every sublabel (5.0:1) and #2e7d5b for 'queued' (5.0:1). The lighter greys in the palette are anti-aliasing edges, not glyph cores. All clear 4.5:1.",
+    "data_ink": "The decision words are the entire figure. Between the two rules there is no ornament, tick, fill, frame or border beyond one header rule and one row rule, so nothing competes with the data.",
+    "decoration": "Passes. No gradient, no background fill, no drop shadow. The two light rules (#e1e1e1) only separate the column header from the first row and the two rows from each other; they are structural, not decorative.",
+    "label_collision": "Passes. No label is clipped: content occupies x 40-1329 and y 48-302 inside a 1400x420 canvas, with no ink on any edge. No two labels overlap; the header rule (y 87-88) and row rule (y 219-220) both sit in clear space between text bands.",
+    "legibility": "Readable at a glance. A 2x3 grid: row headers 'declared implementable' and 'declared done' in dark #3a3a3a; column headers 'no run', 'run in flight', 'run landed'; each cell states queued or skipped in 19px type. At the evidence page's 1200px embed width the 1400px canvas scales to ~0.857, leaving text near 12pt, still comfortably readable.",
+    "table_form": "Fails. The image is a 2x3 matrix of words whose axes are declaration state and run state; it is a truth table and is naturally HTML table or list content. Rendered as an image it cannot be searched, copied or read by a screen reader without the alt text, and the same information already exists in prose in the section it illustrates."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T23:56:41.382678+00:00",
+  "total": null
+}

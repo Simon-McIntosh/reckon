@@ -239,6 +239,42 @@ def test_bare_model_implies_its_one_lane(repo, catalogue, config) -> None:
     assert resolved["backend"] == "claude-opus"
 
 
+def test_an_unnamed_dispatch_takes_the_default_backend_and_its_task_model(
+    repo, catalogue, config
+) -> None:
+    """Neither a backend nor a model named: the default backend runs the model
+    and effort the flight picks for the task, not one the caller supplied."""
+    resolved = payload(dispatch(repo))
+
+    assert resolved["backend"] == CONFIG["default_backend"]
+    assert resolved["agent"]["model"] == CONFIG["backends"]["claude"]["model"]
+    assert resolved["agent"]["effort"] == CONFIG["backends"]["claude"]["effort"]
+
+
+def test_unversioned_model_resolves_to_the_latest_implemented(
+    repo, catalogue, config
+) -> None:
+    """A model named without its version reaches the newest declared release.
+
+    A superseded release is declared beside the current one, so a resolution
+    that merely matched the first entry would answer the older model; only the
+    latest-version rule reaches the current release the lane launches.
+    """
+    data = yaml.safe_load(catalogue.read_text())
+    data["lanes"]["claude"]["models"]["sonnet46"] = {
+        "model": "claude-sonnet-4-6",
+        "effort": "high",
+    }
+    catalogue.write_text(yaml.safe_dump(data))
+
+    resolved = payload(dispatch(repo, model="claude-sonnet"))
+    assert resolved["backend"] == "claude"
+    assert resolved["agent"]["model"] == "claude-sonnet-5-5"
+
+    partially_versioned = payload(dispatch(repo, model="claude-sonnet-5"))
+    assert partially_versioned["agent"]["model"] == "claude-sonnet-5-5"
+
+
 def test_ambiguous_bare_model_is_refused_naming_both_lanes(
     repo, catalogue, config
 ) -> None:

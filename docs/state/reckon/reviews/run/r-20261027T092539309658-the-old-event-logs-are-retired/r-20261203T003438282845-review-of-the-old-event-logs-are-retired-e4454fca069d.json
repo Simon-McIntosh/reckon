@@ -1,0 +1,56 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/gc.py:1417-1421 garbage_collect -> sweep_retired_event_state",
+    "reckon/crew_run_commands.py:2888 crew gc CLI -> garbage_collect",
+    "reckon/crew/gc.py:1692,1853,1908 _scratch_activity callers keep the default ctime_matters=True"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T00:36:18Z",
+  "findings": [
+    {
+      "file": "reckon/crew/event_log_retirement.py",
+      "line": "156",
+      "severity": "non-blocking",
+      "text": "non-blocking: the unreadable-candidate refusal row is built without a newest_mtime key while every other row carries one (compare :166-171), so a reader indexing row['newest_mtime'] over the report's documented row shape raises KeyError on exactly the path that was refused."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "diff": "read both commits against 4c22ca5bcc: 738b39ad0 adds the 217-line sweeper, its call in gc.py and 273 test lines, and e4454fca replaces the private _walk_bytes/_newest_mtime pair with gc._scratch_activity(ctime_matters=False), extends the census with that keyword, drops the dead suffix constants and adds the census-routing case, all within the declared three files.",
+    "done_when": "the done_when names tests/test_the_old_event_logs_are_retired.py and tests/test_crew_gc.py; the source manifest.md:13 names that gate, gate-node-tests-repair.log records 57 passed EXIT=0 at e4454fca including both files, base-fails-new-cases.log records 5 failed EXIT=1 at 4c22ca5b, and negative-control-repair.log records the census case failing EXIT=1, so the recorded gate asserts the stated measure.",
+    "goal": "the node goal is a gc sweep that archives and removes the retired event logs, follower leases, seat locks and stale registration temporaries; reckon/crew/event_log_retirement.py:131 sweep_retired_event_state exposed by reckon/crew/gc.py:1419-1421 is that sweep, and the gained commit changes only how a candidate's bytes and newest stamp are measured.",
+    "manifest": "read the source manifest; it records status complete at e4454fca, the gate, both arm logs at failure_count 0 with empty failure_ids, the repair negative control and the three changed paths; its baseline_suite and after_suite command fields at manifest.md:19-20 still omit the env PYTHONPATH wrapper their own log headers carry, the discrepancy the prior review already filed.",
+    "write_paths": "the node declared three source/test paths plus a docs evidence fragment and a figures directory; the gained diff 738b39ad0..e4454fca touches reckon/crew/event_log_retirement.py, reckon/crew/gc.py and tests/test_the_old_event_logs_are_retired.py, all inside the declared set, while no docs path is written by the gain."
+  },
+  "justifications": {
+    "durability": "tests/test_the_old_event_logs_are_retired.py:303 reddens when a private walk is reinstated (negative-control-repair.log records that failure), and :184's removed-list assertion empties if the census is asked to judge ctime instead of mtime.",
+    "evidence": "gate-node-tests-repair.log records 57 passed EXIT=0 at e4454fca and negative-control-repair.log fails the new census case EXIT=1, though manifest.md:19-20 record arm commands without the env PYTHONPATH wrapper their log headers carry.",
+    "fit": "reckon/crew/event_log_retirement.py:70 calls a private same-package helper in the family's keyword-only style at reckon/crew/gc.py:1602-1604, though :156's refusal row drops the newest_mtime key every other row carries.",
+    "goal_fidelity": "reckon/crew/event_log_retirement.py:70 measures each candidate through the crew census while :152-196 keep the list, archive-before-unlink and recent-window refusal order the goal names.",
+    "reuse": "reckon/crew/event_log_retirement.py:70 extends the owner of the byte/mtime census, reckon/crew/gc.py:1602 _scratch_activity, with a keyword rather than keeping the removed _walk_bytes/_newest_mtime pair, so the capability is reused, not forked.",
+    "scope_discipline": "git diff 738b39ad0..e4454fca touches only reckon/crew/event_log_retirement.py, reckon/crew/gc.py and tests/test_the_old_event_logs_are_retired.py, every one declared, and adds nothing the goal does not imply."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is a gc sweep that archives and removes the retired event logs, follower leases, seat locks and stale registration temporaries; reckon/crew/event_log_retirement.py:131 sweep_retired_event_state exposed by reckon/crew/gc.py:1419-1421 is that sweep, and the gained commit changes only how a candidate's bytes and newest stamp are measured.\nVERDICT done_when: the done_when names tests/test_the_old_event_logs_are_retired.py and tests/test_crew_gc.py; the source manifest.md:13 names that gate, gate-node-tests-repair.log records 57 passed EXIT=0 at e4454fca including both files, base-fails-new-cases.log records 5 failed EXIT=1 at 4c22ca5b, and negative-control-repair.log records the census case failing EXIT=1, so the recorded gate asserts the stated measure.\nVERDICT write_paths: the node declared three source/test paths plus a docs evidence fragment and a figures directory; the gained diff 738b39ad0..e4454fca touches reckon/crew/event_log_retirement.py, reckon/crew/gc.py and tests/test_the_old_event_logs_are_retired.py, all inside the declared set, while no docs path is written by the gain.\nVERDICT manifest: read the source manifest; it records status complete at e4454fca, the gate, both arm logs at failure_count 0 with empty failure_ids, the repair negative control and the three changed paths; its baseline_suite and after_suite command fields at manifest.md:19-20 still omit the env PYTHONPATH wrapper their own log headers carry, the discrepancy the prior review already filed.\nVERDICT diff: read both commits against 4c22ca5bcc: 738b39ad0 adds the 217-line sweeper, its call in gc.py and 273 test lines, and e4454fca replaces the private _walk_bytes/_newest_mtime pair with gc._scratch_activity(ctime_matters=False), extends the census with that keyword, drops the dead suffix constants and adds the census-routing case, all within the declared three files.\nCALL_SITES: reckon/crew/gc.py:1417-1421 garbage_collect -> sweep_retired_event_state, reckon/crew_run_commands.py:2888 crew gc CLI -> garbage_collect, reckon/crew/gc.py:1692,1853,1908 _scratch_activity callers keep the default ctime_matters=True\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/event_log_retirement.py:70 measures each candidate through the crew census while :152-196 keep the list, archive-before-unlink and recent-window refusal order the goal names.\nSCORE evidence: 17\nJUSTIFICATION evidence: gate-node-tests-repair.log records 57 passed EXIT=0 at e4454fca and negative-control-repair.log fails the new census case EXIT=1, though manifest.md:19-20 record arm commands without the env PYTHONPATH wrapper their log headers carry.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff 738b39ad0..e4454fca touches only reckon/crew/event_log_retirement.py, reckon/crew/gc.py and tests/test_the_old_event_logs_are_retired.py, every one declared, and adds nothing the goal does not imply.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_the_old_event_logs_are_retired.py:303 reddens when a private walk is reinstated (negative-control-repair.log records that failure), and :184's removed-list assertion empties if the census is asked to judge ctime instead of mtime.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/event_log_retirement.py:70 calls a private same-package helper in the family's keyword-only style at reckon/crew/gc.py:1602-1604, though :156's refusal row drops the newest_mtime key every other row carries.\nSCORE reuse: 19\nJUSTIFICATION reuse: reckon/crew/event_log_retirement.py:70 extends the owner of the byte/mtime census, reckon/crew/gc.py:1602 _scratch_activity, with a keyword rather than keeping the removed _walk_bytes/_newest_mtime pair, so the capability is reused, not forked.\nFINDING reckon/crew/event_log_retirement.py:156 non-blocking: the unreadable-candidate refusal row is built without a newest_mtime key while every other row carries one (compare :166-171), so a reader indexing row['newest_mtime'] over the report's documented row shape raises KeyError on exactly the path that was refused.",
+  "review_run_id": "r-20261203T003438282845-review-of-the-old-event-logs-are-retired-e4454fca069d",
+  "reviewed_base_sha": "738b39ad0450eb082649378e8c0cc26f686d84fc",
+  "reviewed_head_sha": "e4454fca069ddcd18670aaad21af17fd84774050",
+  "reviewed_run_id": "r-20261027T092539309658-the-old-event-logs-are-retired",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T00:58:00+00:00",
+  "total": 111
+}
