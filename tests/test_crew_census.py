@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
+from reckon import ledger
 from reckon.cli import main
 from reckon.crew import census as census_module
 from reckon.crew.process_liveness import _process_start_time, process_alive
@@ -258,16 +259,71 @@ def test_changed_target_identity_refuses_a_signal(processes):
     assert child.poll() is None
 
 
-def test_stopping_a_run_child_preserves_its_pointer(processes):
+def _mounted_repository() -> Path:
+    """A committed checkout holding the mounted project the sweep completes into."""
+    root = crew_home().parent / "repo"
+    (root / "docs" / "state" / "fixture-project").mkdir(parents=True)
+    (root / "seed.txt").write_text("seed\n", encoding="utf-8")
+    for arguments in (
+        ("init", "-q", "-b", "main"),
+        ("config", "user.email", "worker@example.invalid"),
+        ("config", "user.name", "Worker"),
+    ):
+        subprocess.run(["git", *arguments], cwd=root, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    subprocess.run(
+        ["git", "commit", "-q", "-m", "test: seed repository"], cwd=root, check=True
+    )
+    (crew_home().parent / "mounts.json").write_text(
+        json.dumps({"fixture-project": str(root / "docs")}), encoding="utf-8"
+    )
+    return root
+
+
+def test_stopping_a_run_child_completes_its_pointer_with_a_ledger_row(processes):
+    """A swept pointer is completed, never discarded.
+
+    The stopped process was the last thing holding the run, so the sweep
+    records the run's ending with an infrastructure classification. A discard
+    would free the same member and leave no ledger row, so the run would vanish
+    from every later count of what failed and why.
+    """
+    root = _mounted_repository()
     owner = _dead_owner(processes)
     child = processes({"RECKON_RUN_ID": "orphan-run"})
     path = _registered(crew_home(), child, owner, "run", live=False)
-    before = path.read_bytes()
+    record = json.loads(path.read_text())
+    record.update(
+        run_id="orphan-run",
+        repo=str(root),
+        launch="cli",
+        role="implement",
+        member="worker-a",
+        backend="local",
+        argv=["local", "-p"],
+        node={
+            "id": "orphan",
+            "plan": "fixture-section-plan",
+            "section": "conftest",
+            "time_budget": "35m",
+            "write_paths": [],
+        },
+    )
+    path.write_text(json.dumps(record))
     report = census_module.census()
     assert [row["pid"] for row in report["orphaned"]] == [child.pid]
-    assert census_module.apply_census(report)[0]["action"] == "stopped"
-    child.wait(timeout=2)
-    assert path.read_bytes() == before
+    results = census_module.apply_census(report)
+    assert results[0]["action"] == "stopped"
+    child.wait(timeout=8)
+    assert not path.exists(), "the swept pointer was left live"
+    completion = [row for row in results if row.get("action") == "completed"]
+    assert completion, results
+    assert completion[0]["ledger_path"]
+    data, _version = ledger.load("fixture-project", root=root)
+    rows = [row for row in data["runs"] if row.get("run_id") == "orphan-run"]
+    assert rows, "the sweep left no ledger row for the swept run"
+    assert rows[0]["gate"] == "failed"
+    assert rows[0]["failure_classification"] == "infrastructure-failure"
 
 
 def test_apply_escalates_only_its_listed_stubborn_process(processes):
