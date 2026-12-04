@@ -1065,9 +1065,9 @@ def format_checklist(
     for item in payload.get("acknowledged") or ():
         condition = item.get("until_condition") or {}
         ending = f" or {condition['condition']}" if condition else ""
+        project_label = f"[project {item.get('project')}] " if projects else ""
         lines.append(
-            f"- {f'[project {item.get("project")}] ' if projects else ''}"
-            f"[acknowledged] {item.get('run_id')}: {item.get('reason')}; "
+            f"- {project_label}[acknowledged] {item.get('run_id')}: {item.get('reason')}; "
             f"until {item.get('until')}{ending}"
         )
     pending = pending_model_notices()
@@ -1131,12 +1131,6 @@ def locate_sessions(payload: dict[str, Any]) -> list[tuple[str, str]]:
         for name, rows in registrations.items()
         if any(row.get("session") == session for row in rows)
     ]
-
-
-def locate_session(payload: dict[str, Any]) -> tuple[str, str] | None:
-    """The stable primary registration used for this session's digest files."""
-    sessions = locate_sessions(payload)
-    return sessions[0] if sessions else None
 
 
 def follow_each_local_lane(
@@ -1523,11 +1517,7 @@ def _inject_list(
     """
     if not prepared:
         obligations = reapply_acknowledgements(obligations, project=project)
-    for item in obligations.get("obligations") or ():
-        if isinstance(item, dict):
-            item["next_command"] = follow_local_lane(
-                str(item.get("next_command") or ""), project=project
-            )
+        follow_each_local_lane(obligations, project=project)
     items = obligations.get("obligations") or ()
     acknowledged = obligations.get("acknowledged") or ()
     retained = obligations.get("stale")

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from contextlib import ExitStack
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -181,7 +182,10 @@ def test_one_followed_project_keeps_its_answer(
         expected = obligation_snapshot.live_payload(
             obligation_snapshot.read_snapshot(FIRST, SESSION)
         )
-        assert _text(answer, mode) == format_checklist(expected)
+        age = r"\b\d+(?:d\d+h|h\d+m|m\d+s|s)\b"
+        assert re.sub(age, "<age>", _text(answer, mode)) == re.sub(
+            age, "<age>", format_checklist(expected)
+        )
 
 
 def test_another_sessions_registration_does_not_add_its_project(
@@ -195,3 +199,40 @@ def test_another_sessions_registration_does_not_add_its_project(
         _publish(SECOND, "run-other-session", session="other-session")
         assert _hook("prompt", projects[FIRST]) == {}
         assert _hook("stop", projects[FIRST]) == {}
+
+
+@pytest.mark.parametrize("mode", ["prompt", "stop"])
+def test_a_session_can_follow_only_the_project_outside_its_directory(
+    projects: dict[str, Path], mode: str
+) -> None:
+    with runs.follower_claim(SECOND, SESSION):
+        _publish(SECOND, RUN)
+        answer = _hook(mode, projects[FIRST])
+        assert RUN in _text(answer, mode)
+        assert SECOND in _text(answer, mode)
+        if mode == "stop":
+            assert answer.get("decision") == "block"
+
+
+@pytest.mark.parametrize("mode", ["prompt", "stop"])
+def test_a_stale_project_does_not_hide_another_projects_known_duty(
+    projects: dict[str, Path], mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with ExitStack() as stack:
+        for project in projects:
+            stack.enter_context(runs.follower_claim(project, SESSION))
+        _publish(FIRST, RUN)
+        _publish(SECOND)
+        path = obligation_snapshot.snapshot_path(SECOND, SESSION)
+        document = json.loads(path.read_text())
+        document["computed_at"] = (
+            datetime.now(tz=UTC) - timedelta(hours=1)
+        ).isoformat()
+        path.write_text(json.dumps(document))
+        monkeypatch.setenv("RECKON_STOP_DERIVATION_BUDGET_SECONDS", "0")
+        answer = _hook(mode, projects[FIRST])
+        text = _text(answer, mode)
+        assert RUN in text
+        assert SECOND in text and "not current" in text
+        if mode == "stop":
+            assert answer.get("decision") == "block"
