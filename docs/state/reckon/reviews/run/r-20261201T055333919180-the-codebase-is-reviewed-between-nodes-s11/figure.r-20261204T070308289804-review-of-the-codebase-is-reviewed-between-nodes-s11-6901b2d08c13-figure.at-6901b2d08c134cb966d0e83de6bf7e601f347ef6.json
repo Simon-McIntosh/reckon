@@ -16,14 +16,12 @@
   "findings": [
     {
       "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone_census.py",
-      "id": "fba465259f1",
       "line": 131,
       "severity": "non-blocking",
       "summary": "Both panels carry the identical y-axis title 'clone pairs [count]' and the identical x-axis title 'corpus a changed function may match', while their scales differ sevenfold (0-300 against 0-2,100), so a reader comparing bar heights across the panel gap reads 'every tracked .py' (1,944) as roughly eight times 'three modules' (36) when it is fifty-four times. Nothing in the figure says the heights are not comparable across panels. It does not hold a reader: every one of the twelve bars prints its value above it and the evidence fragment tabulates the same twelve values directly beneath the figure, so no magnitude depends on the cross-panel height comparison."
     },
     {
       "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone_census.py",
-      "id": "f067029fe5a",
       "line": 133,
       "severity": "non-blocking",
       "summary": "The same two series are drawn at two physical widths in one figure: a bar measures 59-60 px in the left panel and 75 px in the right, because a 0.34 data-unit bar width is fixed while the axes span 4.1 and 2.1 data units across similar panel widths. A reader moving from 'reckon/ (the plan's)' to 'default (reckon/ + tests/)' sees the same grey and blue encoding change size, which reads as a difference in the mark rather than in the axis range. Cosmetic; it does not obscure any value."
