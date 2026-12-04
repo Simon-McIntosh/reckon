@@ -1,0 +1,68 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:28:03Z",
+  "findings": [
+    {
+      "disposition": "exempted: the caption and the adjacent table state the invocation framing explicitly, and the distinct rates are a second reading of the same events rather than a correction of the plotted ones",
+      "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
+      "id": "f069ef756cb",
+      "line": 107,
+      "severity": "non-blocking",
+      "summary": "The right panel plots only the raw invocation rate \u2014 --no-impl-change on corrective 52.4 to 30.2 and --outcome on review 54.4 to 10.3 \u2014 while escape-rates.json and the fragment's table also carry the distinct run-and-value rates, which are roughly half: 32.2 to 16.1 and 50.5 to 8.3. The panel's y-axis label ('uses per hundred relevant runs') does not say which definition is drawn, so a reader can take the 30 that ends the green line as the share of corrective runs that typed the flag, when the distinct share is 16.1. The picture overstates the remaining exposure for a reader who does not go on to the table."
+    },
+    {
+      "disposition": "exempted: the figcaption names the October value as the census's figure for reference, and redrawing the marker is a figure change this read-only review may not make",
+      "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
+      "id": "fb412b39f31",
+      "line": 82,
+      "severity": "non-blocking",
+      "summary": "The left panel concatenates three values of different provenance into one continuous solid line with identical markers: the October point is the October census's point-in-time reference (113 of 327 promotions, from a run store the fragment says can no longer be re-read), while the other two are recomputed from the run ledger for the two measured weeks. Seen as a continuous line, 34.6 to 37.7 to 12.3 reads as one series measured one way. Only the caption discloses that the first point is a reference from another measurement; the figure itself carries no mark distinguishing it."
+    },
+    {
+      "disposition": "exempted: 4.24:1 is a near miss on a legible label, and the colour is the repository's role colour for this series, carried consistently from earlier figures",
+      "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
+      "id": "fb698759e47",
+      "line": 22,
+      "severity": "non-blocking",
+      "summary": "The green series colour #2e8b57 is used for the '--no-impl-change' direct label and measures 4.24:1 against white, marginally below the 4.5:1 WCAG AA floor for normal-weight 14 pt text. The label is legible in the render, but it is the one text colour in the figure that does not clear the floor; the blue (5.31:1) and purple (6.75:1) labels do."
+    },
+    {
+      "disposition": "exempted: both points stay visible and the table carries the exact start values, so the overlap costs precision a reader gets elsewhere",
+      "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
+      "id": "fc6c9da73d8",
+      "line": 110,
+      "severity": "non-blocking",
+      "summary": "At the Nov 9-16 point the two markers sit 2.0 units apart on a 0-70 axis, so the 9 pt circles drawn at x=0 for --outcome (54.4) and --no-impl-change (52.4) overlap; the green circle is partly covered by the blue one in the render. Both points remain distinguishable and both lines leave the pair in different directions, so nothing is hidden, but the start values cannot be read from the markers alone \u2014 and the right panel prints no value labels, so the start values exist only in the table."
+    },
+    {
+      "disposition": "folded: a script-side widening of check() to every text artist, and a label-over-data test, belongs in the node that next touches the plot script",
+      "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
+      "id": "fa722c73205",
+      "line": 50,
+      "severity": "non-blocking",
+      "summary": "The save-time mechanical check covers only the four annotations passed in `labels`. Its docstring claims it refuses 'a label that leaves the canvas or overlaps another label', but tick labels and axis labels are never in the list, and no check compares a label against plotted data. In this render none of those omitted cases is violated by eye, so the guard is narrower than the repository's figure rule rather than the picture being wrong; a later edit that pushes a tick label past the canvas would pass this check."
+    }
+  ],
+  "notes": "Read-only figure review. No suite ran; added_failure_count is 0 with an empty id list by construction. Judged only from the rendered PNG attached to the review run; the SVG and the JSON were read only to check the plotted values against the receipts, never as a visual source.",
+  "project": "reckon",
+  "review_run_id": "r-20261204T052718872520-review-of-an-orchestrator-can-discharge-a-refusal-s8-a2d71e446f14-figure",
+  "reviewed_base_sha": "4fa07b80a8d5335def32b0297d595958115ae7e4",
+  "reviewed_figure": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/escape-rates.svg",
+  "reviewed_head_sha": "a2d71e446f147c73178616826de29566ebed3aa0",
+  "reviewed_run_id": "r-20261123T164604543883-an-orchestrator-can-discharge-a-refusal-s8",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "passes at a glance, marginally under AA on one label \u2014 all text is drawn on white. Measured contrast: purple #6a4b9e 6.75:1, blue #3a6ea5 5.31:1, and axis/tick text near-black. The green #2e8b57 used for the '--no-impl-change' direct label and its line measures 4.24:1 against white, just below the 4.5:1 WCAG AA floor for normal-weight 14 pt text; the label is legible but is the one mark that misses the floor. Recorded as a non-blocking finding.",
+    "data_ink": "passes \u2014 plotted marks are three 3.0 pt lines with 9 pt markers, plus four direct labels and seven point labels. No fills, no bands, no shading, no legend box: the only non-data ink is the axis, ticks and text that carry scale and identity. The wide blank to the right of x=1 in the right panel is reserved for the direct labels, not decoration.",
+    "decoration": "passes \u2014 white background, no gradient, no background fill, no gridlines, no frame; top and right spines removed on both panels, and the dense purple fill of the area under the line is absent. Styling is limited to line and marker weight.",
+    "label_collision": "passes \u2014 no label is clipped by the canvas, none overlaps another label, and none sits over a plotted mark. Checked by eye on the rendered PNG: the '34.6%' label straddles the left y-axis spine (its left edge sits in the tick-label margin) but overlaps no tick label, no marker and no line; 'October' likewise hangs left of the spine but clears the '0' tick label; the right-panel direct labels sit in reserved space beyond x=1. The nearest call is the two Nov 9-16 markers (52.4 and 54.4 on a 0-70 axis), whose circles touch but do not hide either point \u2014 recorded as a non-blocking finding.",
+    "legibility": "passes \u2014 the two panels read at a glance as: left, purple promotions still carrying --no-impl-change at 34.6% (October), 37.7% (Nov 9-16), 12.3% (Nov 16-23); right, green --no-impl-change and blue --outcome both falling between Nov 9-16 and Nov 16-23. Axis labels name each quantity and its unit, both y-axes start at 0 so 'neither reading reaches zero' is visible, and every left-panel point is annotated with its value. Exact right-panel values are not printed on the figure (they are in the fragment's table), which does not stop the picture being read.",
+    "table_form": "passes \u2014 the tendency over time is the message ('every figure fell; neither reaches zero'), so a line chart is the right form and not a table in disguise. The seven plotted numbers are not a lookup relation; the fragment beside the figure does carry the full numeric table, including the distinct-rate rows the right panel does not plot."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T05:33:24.154913+00:00",
+  "total": null
+}
