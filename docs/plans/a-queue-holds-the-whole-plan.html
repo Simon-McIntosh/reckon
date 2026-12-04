@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="431">
+<meta name="plan-version" content="432">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -1231,7 +1231,10 @@
     <div class="r-comment-body"><p>Review of r-20261123T164118043208-a-queue-holds-the-whole-plan-s46, read at ea1223eb2e9adf84d9c5d0b419e4a7e9fb1590c0..981e6ade422dc3968ff5b856cb4317ad0f60a8a1: parsed record, scores 88/120 (goal_fidelity 17, evidence 13, scope_discipline 14, durability 11, fit 16, reuse 17), one blocking finding — re-keying measure_live_interventions to edited_at leaves tests/test_the_drain_measures_its_own_week.py red — and five non-blocking findings.</p></div>
 </div>
 <div class="r-comment" data-section="s46" data-id="c-run-r-20261204T050259673332-review-of-a-queue-holds-the-whole-plan-s46-177b6a5b6fd4" data-who="reckon-build" data-when="2026-12-04T05:10:07.492Z">
-    <div class="r-comment-body"><p>Reviewed only the commit the node gained since its prior review (981e6ade..177b6a5b, &quot;count a live edit by the stamp the edit verb writes&quot;): it repairs the prior review&#x27;s blocking finding by re-aligning tests/test_the_drain_measures_its_own_week.py:273 with reckon/crew/drain_measure.py:680, and one non-blocking finding records that the test fabricates edited_at rather than driving its producer at reckon/crew/queue_edit.py:688.</p></div>
+    <div class="r-comment-body"><p>Reviewed only the commit the node gained since its prior review (981e6ade..177b6a5b, "count a live edit by the stamp the edit verb writes"): it repairs the prior review's blocking finding by re-aligning tests/test_the_drain_measures_its_own_week.py:273 with reckon/crew/drain_measure.py:680, and one non-blocking finding records that the test fabricates edited_at rather than driving its producer at reckon/crew/queue_edit.py:688.</p></div>
+</div>
+<div class="r-comment" data-section="s46" data-id="c-run-r-20261123T164118043208-a-queue-holds-the-whole-plan-s46" data-who="reckon-build" data-when="2026-12-04T05:01:26Z">
+    <div class="r-comment-body"><p>The live-intervention measure now counts an edit by the stamp the edit verb writes rather than a digest field no verb writes to a pointer, and the drain test&#x27;s fixture supplies that stamp; the finding&#x27;s assertion fails at the pre-repair head (assert 0 == 1) and its file passes 17/17 after. The original change still passes 4/4 at head and fails 4/4 at base with KeyError &#x27;steering&#x27;, and both suite arms — base ea1223e, head 177b6a5b — exit 0 with 0 failures over their own revision&#x27;s file set.</p></div>
 </div>
 <div class="r-comment" data-section="s53" data-id="c-run-r-20261204T041556898667-review-of-a-queue-holds-the-whole-plan-s53-9477cf17d77c" data-who="reckon-build" data-when="2026-12-04T04:37:47.640Z">
     <div class="r-comment-body"><p>Reviewed 9477cf17d7 against cf2e411d81: the hold is charged to its placing session in both obligations.py:3446/6125 and obligation_snapshot.py:2333, `crew hold --session` records it, and the five-case test passes with a base negative control; four non-blocking findings, total score 97/120.</p></div>
