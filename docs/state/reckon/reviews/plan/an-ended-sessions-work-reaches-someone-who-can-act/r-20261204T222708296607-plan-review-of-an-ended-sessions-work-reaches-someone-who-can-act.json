@@ -1,0 +1,50 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T22:27:38Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:37",
+      "id": "done_when-1",
+      "reason": "without a terminal unpromoted run in the fixture the arm passes on an empty result whatever the guard does, or fails for a fixture reason unrelated to the defect, so the plan must add that run to the fixture or drop the arm.",
+      "text": "\u00a71's done-when says the forgotten-run sweep finds the session's runs, but its fixture gives only queued review and implement requests and reckon/crew/forgotten_runs.py:82 reports only terminal unpromoted pointers (TERMINAL_UNPROMOTED_CLASSIFICATIONS excludes queued), so that arm has nothing to report and cannot fail as written",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:43",
+      "id": "reasoning-1",
+      "reason": "the endpoint's only fallback record is not created by the behaviour it names, so the done-when's \"present in the lead's decision\" arm cannot pass and a worker would either invent a new decision-raise rule or leave the refusal charged to no one.",
+      "text": "\u00a72 routes the refusal, when no live session has dispatched in the project, into \"the lead's decision for that ended session, the same decision that lists a lost session's implement work\", but that decision is raised only for a session read lost (unheard past lost_session.after_hours) and only when it holds implement records: reckon/crew/lost_session_work.py:raise_lost_session_work skips a session whose implement rows are empty (`if not rows: continue`) and skips review records, and the plan's cited case is two queued reviews with no implement work, so no such decision exists for that session and the refusal is reported nowhere",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "c7f31e11537486080a13fb38e7cd8823631a7506",
+  "plan_fingerprint": "7b844dbe262b1c33a789f3ad033ccfcb40733759646140fcdb98b9937d8db652",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 1,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261204T222708296607-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "22e0dab70222189d298afe14e29e9d11ad358eeb",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every cited module resolves in the tree (lost_sessions.py, forgotten_runs.py, runs.py, follower_registration.py, obligations.py, directory.py, lost_session_work.py); the two test files are named as new deliverables.",
+    "done_when": "a finding \u2014 \u00a71's fixture gives the session only queued review and implement requests, so the \"forgotten-run sweep finds its runs\" arm has no terminal unpromoted pointer to find.",
+    "evidence_paths": "pass \u2014 the only deliverables named are repository test paths and module paths; no evidence or gate log is placed in a scratchpad or node-local temporary directory.",
+    "naming": "pass \u2014 no plan, sprint or ticket label reaches a symbol, path or comment, and each test name states the behaviour.",
+    "reasoning": "a finding \u2014 \u00a72's no-live-dispatcher fallback targets a lead decision that the named machinery raises only for a session read lost and holding implement records, which the plan's own evidence does not give.",
+    "single_goal": "pass \u2014 each section names one behavioural rule and one test file.",
+    "wiring": "pass \u2014 s1 and s2 gate independently: s2's ended-session reading uses harness reachability, which already answers at the resolved base (reckon/crew/obligations.py:_session_reachability), and neither section consumes the other's record."
+  },
+  "section_digests": {
+    "_document": "565737473f3b730dc93ea06ece4fa6be002107ac54989b2583bfeadf4a92cdbd",
+    "s1": "683c697453208fec80b97b99eb8c1de7b26804dd269188338b33792fdd4b0007",
+    "s2": "9201badc94ff88d742e55f594007d7b99a2fe567f051e4ea3c34f0c216d96baa"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T22:42:27.143986+00:00",
+  "total": null
+}
