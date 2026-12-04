@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="376">
+<meta name="plan-version" content="377">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -1618,7 +1618,10 @@
     <div class="r-comment-body"><p>Reviewed node r-20261204T061741596043-delivered-work-lands-without-a-coordinator-s94 at base 707279e735 and head 875d3b634b: all six dimensions scored, goal_fidelity 19, evidence 18, scope_discipline 16, durability 19, fit 18, reuse 5, added_failure_count 0, and two non-blocking findings (a duplicated documentation-classifier wrapper, and a declared write scope that named none of the code the section required) — the docs-only landing behaves as §94 states.</p></div>
 </div>
 <div class="r-comment" data-section="s94" data-id="c-run-r-20261204T073615800510-review-of-delivered-work-lands-without-a-coordinator-s94-3d7765f14b5e" data-who="reckon-build" data-when="2026-12-04T07:44:45.412Z">
-    <div class="r-comment-body"><p>The review of r-20261204T061741596043 at reviewed base 707279e735 / reviewed head 3d7765f14b is parsed with scores goal_fidelity 19, evidence 19, scope_discipline 17, durability 19, fit 19, reuse 20, added_failure_count 0 from the reviewed run&#x27;s suite-base.log (5 failed) and suite-head.log (0 failed), and two non-blocking findings: the guard passes an empty primary for a run with no suite_command, and a root-level .md/.rst file is placed outside the suite pair by suffix alone.</p></div>
+    <div class="r-comment-body"><p>The review of r-20261204T061741596043 at reviewed base 707279e735 / reviewed head 3d7765f14b is parsed with scores goal_fidelity 19, evidence 19, scope_discipline 17, durability 19, fit 19, reuse 20, added_failure_count 0 from the reviewed run's suite-base.log (5 failed) and suite-head.log (0 failed), and two non-blocking findings: the guard passes an empty primary for a run with no suite_command, and a root-level .md/.rst file is placed outside the suite pair by suffix alone.</p></div>
+</div>
+<div class="r-comment" data-section="_top" data-id="c-landing-evidence-defects" data-who="reckon-build" data-when="">
+    <div class="r-comment-body"><p><strong>Defects to sections: three ways the lander discards or refuses good evidence.</strong> Measured 2026-12-04. Each held a delivered run outside main until the coordinator re-filed it by hand.</p><ul><li><strong>A finished arm read as timed out.</strong> The population head arm of crew-runtime-positive-controls §66 printed its summary (206 failed, 8163 passed in 7562 s). The scheduler then cancelled the step 23 s past its 7539 s bound, and the landing was refused as unreadable. That discarded a complete result whose failure ids matched its completed base arm, except for 12 ids that pass alone at base and at head.</li><li><strong>Prose gate and suite fields accepted at write, refused at landing.</strong> A <code>gate_command</code> written as prose is replayed through <code>sh -c</code>: nova's cached-point-program was refused twice with exit 2, a syntax error. Prose <code>baseline_suite</code> and <code>after_suite</code> pass the manifest check and are refused hours later (§88, §92: <em>missing baseline_suite, after_suite</em>).</li><li><strong>A run with no recorded passing gate is refused, not measured.</strong> a-reviewed-plan-is-queued-at-full-width §16 and a-read-costs-what-changed §39 were refused with <em>the run records no passing gate to re-run at the merged head</em>. Their own gate files passed at head when run.</li></ul><p>Endpoints for the sections, each with a negative control:</p><ul><li>An arm whose own summary line was written is read as that result.</li><li>A manifest whose gate or suite field is neither a command nor an inline JSON observation is refused when it is checked.</li><li>A run whose gate is unrecorded is measured with its manifest's test files rather than refused.</li></ul></div>
 </div>
 </section>
   </main>
