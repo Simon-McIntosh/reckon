@@ -48,9 +48,9 @@
   <code>merge._blob_id</code> out of the namespace reddens the treatment's named test
   <code>test_a_head_adding_a_binary_file_lands_and_is_judged_by_blob_identity</code>
   with <code>ImportError: cannot import name '_blob_id' from 'reckon.crew.merge'</code>,
-  <code>EXIT=4</code> (<code>s11-treatment-negative-control.log</code>) — which shows the
-  surviving reader is the owner's, since at the base the same removal could not have
-  reddened it.</p>
+  <code>EXIT=4</code> (<code>s11-treatment-negative-control.log</code>). That control
+  proves an import edge rather than behaviour; the behavioural control measured over a
+  scratch tree is recorded below.</p>
 
   <figure id="the-codebase-is-reviewed-between-nodes-s11-census-figure">
     <img src="/reckon/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone-census-by-corpus.svg"
@@ -102,6 +102,23 @@
   <code>EXIT=1</code>. The after arm adds no failure the base did not already
   carry, one base failure is cleared at the head, and the six errors and the
   remaining failure are identical in both arms.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-durability">The control this record
+  first carried renamed <code>merge._blob_id</code> out of the namespace, so it
+  reddened by <code>ImportError</code> at collection and proved an import edge
+  rather than the behaviour the treatment moved. A behavioural control was measured
+  over a scratch tree at this head: leaving the delivered code in place but making
+  <code>merge._blob_id</code> return a wrong, well-formed id reddened
+  <code>test_a_staged_reversal_of_an_earlier_landing_is_reported</code> (the parent
+  read inside <code>_staged_reversals</code>) and
+  <code>test_a_path_changed_after_the_commit_is_reported</code> (the <code>HEAD</code>
+  read inside <code>_landing_path_mismatches</code>) — <strong>2 failed, 10
+  passed</strong>. The same two files also ran over a tree with
+  <code>ff284d65b9</code> undone, and gave <strong>12 passed</strong>: restoring an
+  identical second reader changes no behaviour, so the revert is invisible to the
+  suite. That is the nature of a de-duplication — the suite protects the surviving
+  owner's behaviour, which both tests above exercise, not the existence of a copy
+  that behaved the same.</p>
 
   <p id="the-codebase-is-reviewed-between-nodes-s11-dispositions">All seven findings
   of the stored review now carry a disposition. Findings 0, 1 and 2 are
