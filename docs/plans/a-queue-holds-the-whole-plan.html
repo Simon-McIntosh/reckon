@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="434">
+<meta name="plan-version" content="435">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -1241,6 +1241,9 @@
 </div>
 <div class="r-comment" data-section="s53" data-id="c-run-r-20261204T041556898667-review-of-a-queue-holds-the-whole-plan-s53-9477cf17d77c" data-who="reckon-build" data-when="2026-12-04T04:37:47.640Z">
     <div class="r-comment-body"><p>Reviewed 9477cf17d7 against cf2e411d81: the hold is charged to its placing session in both obligations.py:3446/6125 and obligation_snapshot.py:2333, `crew hold --session` records it, and the five-case test passes with a base negative control; four non-blocking findings, total score 97/120.</p></div>
+</div>
+<div class="r-comment" data-section="s53" data-id="c-run-r-20261201T053832421703-a-queue-holds-the-whole-plan-s53" data-who="reckon-build" data-when="2026-12-01T16:30:05.561Z">
+    <div class="r-comment-body"><p>A delivery hold now records the coordinator session that placed it beside the label it already recorded (resume.HOLD_SESSION_FIELD), `crew hold` gains --session defaulting to the caller&#x27;s own session, and a resume&#x27;s hold carries the resuming session; both the obligations derivation (duty_charge_session in obligations.py) and the station slice (obligation_snapshot.py) charge a classified row to the hold&#x27;s placing session instead of the run&#x27;s dispatcher, while a legacy hold with no session id keeps the dispatcher&#x27;s charge. Node test tests/test_a_hold_is_charged_to_its_holder.py: 5 passed at the head (checkout test, including 63 passed across the declared suite); at the base revision the first case fails with the hold appearing as a run-held row in the dispatching session&#x27;s obligations.</p></div>
 </div>
 </section>
 <section data-reckon="gates" id="gates" class="r-gates">
