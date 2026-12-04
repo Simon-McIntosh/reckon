@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="372">
+<meta name="plan-version" content="374">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -1578,6 +1578,9 @@
 <div class="r-comment" data-section="s89" data-id="c-run-r-20261202T025049966617-review-of-delivered-work-lands-without-a-coordinator-s89-07a759e3a9e3" data-who="reckon-build" data-when="2026-12-02T03:09:14.359Z">
     <div class="r-comment-body"><p>Independent review of run r-20261201T164222430076-delivered-work-lands-without-a-coordinator-s89 read base 4e2df4280c and head 07a759e3a9e3ab29f14b36a4697472d520c9af36; scores goal_fidelity 19, evidence 18, scope_discipline 13, durability 15, fit 18, reuse 20; added_failure_count 0 with no ids from the matched population arms (13 failed/755 passed at base versus 13 failed/758 passed at head, identical ids); three non-blocking findings (release test lacks a positive control, partitioned-arm path untested, links leak if sync raises).</p></div>
 </div>
+<div class="r-comment" data-section="s89" data-id="c-run-r-20261204T060003808744-review-of-delivered-work-lands-without-a-coordinator-s89-c58922cee425" data-who="reckon-build" data-when="2026-12-04T06:09:03.142Z">
+    <div class="r-comment-body"><p>Independent review of run r-20261201T164222430076-delivered-work-lands-without-a-coordinator-s89 for the commits after its first review (base 07a759e3a9e3, head c58922cee4) read the four-file delivery and its logs: scores goal_fidelity 17, evidence 16, scope_discipline 13, durability 17, fit 19, reuse 11; added_failure_count 0 with no ids from the matched population arms (13 failed/755 passed at base versus 13 failed/762 passed at the delivered revision, identical ids); five non-blocking findings (the release case has no positive control, links leak if a sync raises, outside_path_sources duplicates main's own, the negative-control summary says all four cases fail with "Distribution not found" where one fails with a TypeError, and the plan's done_when refusal clause is superseded by the directed primary-environment fallback).</p></div>
+</div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-11-17T04:42:00Z">
     <div class="r-comment-body"><p>§9 landed by direct merge (head <code>ba288c05cd</code>), on the lead's instruction. The delivered count holds only runs for which no promotion has been asked, runs waiting in the promotion queue are counted apart and not listed as owed, and each owed row carries the command that promotes that run. Reviewed with one blocking finding on a lost remedy, repaired, and re-reviewed 120 of 120. Merged candidate gate: 16 passed in 5.84s.</p></div>
 </div>
@@ -1593,6 +1596,12 @@
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261116T233752526352-delivered-rows-say-what-is-owed" data-who="reckon-build" data-when="2026-11-17T01:05:40Z">
     <div class="r-comment-body"><p>Shared live classification separates 1 delivered run, 2 promotion requests and 1 landed leftover across pane and obligations/MCP reads; refusal rows now keep their complete remedy beside the new counters. The committed gate passes 74 tests versus 70 at the repair base and 58 at the original base; all 9 affected importer tests pass unchanged, and reversing the answering commit makes the review-named assertion fail (1 failed). Earlier importer observations remain outside scope.</p></div>
 </div>
+<div class="r-comment" data-section="s90" data-id="c-run-r-20261204T055803287984-review-of-delivered-work-lands-without-a-coordinator-s90-836fab980569" data-who="reckon-build" data-when="2026-12-04T06:08:31.468Z">
+    <div class="r-comment-body"><p>Review of run r-20261202T122026747727 at base f295c6d9ab / head 836fab9805 stored as parsed (6/6 dimensions; goal_fidelity 18, evidence 16, scope_discipline 16, durability 11, fit 18, reuse 16; added_failure_count 0), with one blocking finding that the promoted-run acknowledgement path (runs._read_promoted_acknowledgement) is untested and five non-blocking findings.</p></div>
+</div>
+<div class="r-comment" data-section="s90" data-id="c-run-r-20261204T062027108388-review-of-delivered-work-lands-without-a-coordinator-s90-471c2bb31cf5" data-who="reckon-build" data-when="2026-12-04T06:27:57.065Z">
+    <div class="r-comment-body"><p>Review of run r-20261202T122026747727 at base f295c6d9ab / head 471c2bb31c stored as parsed (6/6 dimensions; goal_fidelity 18, evidence 16, scope_discipline 18, durability 15, fit 18, reuse 16; added_failure_count 0), with one non-blocking finding that the new case&#x27;s `assert delivery[&quot;landed&quot;] == []` is vacuous.</p></div>
+</div>
 <div class="r-comment" data-section="s92" data-id="c-run-r-20261204T045654170644-review-of-delivered-work-lands-without-a-coordinator-s92-b6b2f3cb3314" data-who="reckon-build" data-when="2026-12-04T05:09:05.729Z">
     <div class="r-comment-body"><p>The review of r-20261202T122036429696-delivered-work-lands-without-a-coordinator-s92 is delivered as a parsed record scoring six dimensions (goal_fidelity 17, evidence 19, scope_discipline 12, durability 16, fit 18, reuse 19) with added_failure_count 0 and two non-blocking findings, stored under both declared record names and accepted by crew check --review.</p></div>
 </div>
@@ -1604,9 +1613,6 @@
 </div>
 <div class="r-comment" data-section="s93" data-id="c-close-s93" data-who="reckon-build" data-when="2026-12-04T05:09:02.705218+00:00">
     <div class="r-comment-body"><p>Landed r-20261202T122039101130-delivered-work-lands-without-a-coordinator-s93 on the measured suite pair; <a href="/reckon/evidence/archive/delivered-work-lands-without-a-coordinator-landed.html#delivered-work-lands-without-a-coordinator-s93">evidence</a></p></div>
-</div>
-<div class="r-comment" data-section="s90" data-id="c-run-r-20261204T055803287984-review-of-delivered-work-lands-without-a-coordinator-s90-836fab980569" data-who="reckon-build" data-when="2026-12-04T06:08:31.468Z">
-    <div class="r-comment-body"><p>Review of run r-20261202T122026747727 at base f295c6d9ab / head 836fab9805 stored as parsed (6/6 dimensions; goal_fidelity 18, evidence 16, scope_discipline 16, durability 11, fit 18, reuse 16; added_failure_count 0), with one blocking finding that the promoted-run acknowledgement path (runs._read_promoted_acknowledgement) is untested and five non-blocking findings.</p></div>
 </div>
 </section>
   </main>

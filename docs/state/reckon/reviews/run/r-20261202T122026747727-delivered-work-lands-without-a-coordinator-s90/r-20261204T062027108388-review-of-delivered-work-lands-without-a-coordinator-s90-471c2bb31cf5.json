@@ -15,7 +15,6 @@
   "findings": [
     {
       "file": "tests/test_a_deferred_delivery_is_never_landed_automatically.py",
-      "id": "f9db8f2748c",
       "line": "356",
       "severity": "non-blocking",
       "text": "non-blocking: `assert delivery[\"landed\"] == []` cannot fail in the new case \u2014 delivery[\"landed\"] is appended only by the queue_landing._land monkeypatch, and the pending-landing pass is handed _merge_recorder, so the list is never touched; the genuine guard is `assert attempts == []` at line 355."
