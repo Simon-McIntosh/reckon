@@ -14,10 +14,15 @@
     now carries the program this host resolved, the same value the submitted-task recipe
     substitutes, so a direct launch and a submitted one cannot disagree. The nine-step
     killed-and-resumed sequence was blocked at step one by this and nothing else.</li>
-    <li><strong>A waiver of nothing was refused.</strong> The same test handed promotion a
-    <code>review_waiver</code>, but its run changes no runtime source, so no review is owed
-    and <code>_require_review_waiver</code> refuses a waiver when none is owed. The argument
-    is gone; the run now reaches the lander the way an ordinary clean run does.</li>
+    <li><strong>The promotion now has the review it asks for. A waiver was the wrong
+instrument.</strong> The test handed promotion a <code>review_waiver</code>, which
+    <code>_require_review_waiver</code> refuses when no review is owed — and on a serial run
+    the same fixture was classified <code>scoring</code> instead, refused for want of a
+    stored review. Both readings agree on one thing: the waiver was covering a gate rather
+    than passing it. The fixture now writes the review a review run would deliver — six
+    dimensions at the maximum, the worktree's own base and head, through the store's own
+    writer — so the sequence reaches the lander through the review gate rather than beside
+    it.</li>
     <li><strong>Stream enumeration has one owner.</strong> The newest-stream reader carried
     its own glob for the initial stream, the resume turns and the lane changes, so a stream
     kind added to <code>metering.run_streams</code> was invisible through it. It now
@@ -34,15 +39,25 @@
 
   <h3>Measured</h3>
 
-  <p>One selection of thirteen files, the same list at each arm. Each log's first line names
-  its revision and its last reads <code>EXIT=&lt;code&gt;</code>.</p>
+  <p>Every arm below ran on the <code>all_debug</code> partition, not on the host the worker
+  landed on. Each log's first line names its revision, its head carries the literal command,
+  and its last reads <code>EXIT=&lt;code&gt;</code>.</p>
 
   <table>
     <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
     <tbody>
+      <tr><td>the section's own measure, serially</td>
+        <td><code>9bceef8007</code></td>
+        <td><strong>1 passed</strong>, exit 0</td></tr>
+      <tr><td>suite pair, head</td>
+        <td><code>9bceef8007</code></td>
+        <td><strong>114 passed</strong>, exit 0</td></tr>
+      <tr><td>suite pair, base</td>
+        <td><code>226ca41523</code></td>
+        <td><strong>114 passed</strong>, exit 0</td></tr>
       <tr><td>head, thirteen-file gate</td>
         <td><code>b87a38499e</code></td>
-        <td><strong>83 passed, 2 failed</strong>, 2 skipped, exit 1</td></tr>
+        <td>83 passed, <strong>2 failed</strong>, 2 skipped, exit 1</td></tr>
       <tr><td>base, same thirteen files</td>
         <td><code>226ca41523</code></td>
         <td>80 passed, <strong>3 failed</strong>, 2 skipped, exit 1</td></tr>
@@ -52,6 +67,13 @@
         <code>FileNotFoundError: 'bwrap'</code>, exit 1</td></tr>
     </tbody>
   </table>
+
+  <p><strong>Why the head moved.</strong> The first head recorded here passed the sequence in
+  isolation, and a serial run of the same file then failed at promotion: the run read
+  <code>scoring</code> and no review was stored. That is the failure the review bullet above
+  repairs. Everything the first head proved still holds; what changed is that the sequence
+  now crosses the review gate instead of relying on the run reading
+  <code>promotable</code>.</p>
 
   <p><strong>The delta.</strong> Three tests the base could not pass now pass, and one of
   the base's three failures — the killed-and-resumed sequence — is the section's own
@@ -81,10 +103,11 @@
   <code>signal</code> 15 and <code>signal_name</code> <code>SIGTERM</code> in the row's own
   detail; the run to be routed to <code>resume</code>, with the launcher that verb calls
   building its plan rather than refusing; the resumed attempt to run as a supervised process
-  of its own with <code>exit_code</code> 0 and a manifest the worker wrote; and promotion to
-  land from that manifest, with the committed ledger row carrying the resumed attempt's exit
-  rather than the killed one's <code>SIGTERM</code>. That is the section's measure passing as
-  a sequence rather than as a manual demonstration.</p>
+  of its own with <code>exit_code</code> 0 and a manifest the worker wrote; a stored independent review of the
+  landed head so promotion proceeds through its review gate; and promotion to land from
+  that manifest, with the committed ledger row carrying the resumed attempt's exit rather
+  than the killed one's <code>SIGTERM</code>. That is the section's measure passing as a
+  sequence rather than as a manual demonstration.</p>
 
   <h3>What is not measured here</h3>
 
