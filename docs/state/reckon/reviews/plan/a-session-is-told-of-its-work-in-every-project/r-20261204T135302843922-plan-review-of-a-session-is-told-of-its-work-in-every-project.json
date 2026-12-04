@@ -1,0 +1,174 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T13:53:41Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-session-is-told-of-its-work-in-every-project.html:57",
+      "id": "wiring-1",
+      "reason": "the followup is the record that drives the build, so an under-count silently drops the follower-registration repair.",
+      "text": "the driving followup \"Review, then build both sections\" under-counts the plan, which declares and authors three sections (s1, s2, s3), so a coordinator following the followup queues two of three and s3 is never built",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-session-is-told-of-its-work-in-every-project.html:47",
+      "id": "wiring-2",
+      "reason": "the per-section record is what the picker scores and what a landing splices, so s3 is dispatched and closed without its declared risk and effort.",
+      "text": "\u00a73 has an `<h2 id=\"s3\">` heading and prose but no `<section data-reckon=\"section\" data-id=\"s3\" \u2026>` record element, unlike \u00a71 and \u00a72, so its declared effort (1.5 h) and risk (`data-capability-risk=\"elevated\"`) exist only in prose while the parsed record carries only the status word; the other two sections' records carry effort, capability class and risk",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-session-is-told-of-its-work-in-every-project.html:51",
+      "id": "done_when-1",
+      "reason": "a control that cannot fail is no control; the node would ship a test that passes on unfixed code, and the observable that does fail (a dispatch refused for want of a live follower, or the record naming the departed pid) is the one the measure must name.",
+      "text": "\u00a73's negative control asserts \"at the base revision, the registration is absent after the first follower exits\", but `_FollowerRegistration.release` (reckon/crew/follower_registration.py:433-465) deliberately leaves the registration file in place \u2014 \"Drop the claim, leaving the file as a record rather than removing it\" \u2014 and drops only the advisory lock; the control therefore cannot go red as written and the defect would not reproduce",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-session-is-told-of-its-work-in-every-project.html:36",
+      "id": "done_when-2",
+      "reason": "the endpoint clause is the one that makes the stop hook usable, and a node can satisfy the whole done-when while leaving the digest keyed on a single project, so the multi-project path would re-emit or swallow obligations undetected.",
+      "text": "\u00a71's endpoint declares \"its once-per-change behaviour holds across the combined answer, so an unchanged answer is not repeated\", but the hook keys its digest per project-and-session (`digest_path(project, session)` in reckon/hooks/coordinator_obligations.py:612) and the done-when only asserts that both answers carry the second project's item; nothing in the measure would fail if the combined answer repeated every turn or suppressed a genuine change in the second project",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-session-is-told-of-its-work-in-every-project.html:49",
+      "id": "reasoning-1",
+      "reason": "a repair targeted at a deletion that the code forbids leaves the real loss of the registration in place, and the incident's evidence (lease present, exit record present, registration gone) points at a different mechanism, so the node would build a test around an ordering that cannot occur.",
+      "text": "\u00a73 states \"the most likely cause is the departing follower removing the registration its replacement had just written\", but at the reviewed revision `release()` never removes the registration file and the only unlink of a registration is `sweep_released_followers` (reckon/crew/follower_registration.py:891-896), which requires the advisory lock to be free and the file to be 14 days old (FOLLOWER_REGISTRY_STALE_SECONDS) and removes the lease alongside the record \u2014 so neither `release()` nor the sweep can leave a directory holding a live session's lease and no registration, which is exactly what the plan cites finding; the stated cause does not explain its own evidence",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+  "plan_fingerprint": "af32b500e516423fe3348e9a76e05c71a0879a28acdb9c50c5cfdbfc61ff575d",
+  "plan_slug": "a-session-is-told-of-its-work-in-every-project",
+  "plan_version": 1,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "finding": "wiring-1",
+      "note": "The followup is replaced by one naming every implementable section.",
+      "reason": "",
+      "when": "2026-12-04T14:06:09.791345+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "finding": "wiring-2",
+      "note": "s3 now carries its section record element with its effort and risk.",
+      "reason": "",
+      "when": "2026-12-04T14:06:58.601400+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "s3's negative control now reproduces the measured state: a registration file old enough for the sweep, a follower replaced, the sweep run; at base the live follower is left unregistered.",
+      "reason": "",
+      "when": "2026-12-04T14:07:01.812833+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "s1's done-when adds a measure that an unchanged combined answer is not repeated and a change in either project is.",
+      "reason": "",
+      "when": "2026-12-04T14:07:04.862314+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "s3's Why now records that release keeps the file and the sweep of released registrations is the only unlink, and names the measured state rather than a cause.",
+      "reason": "",
+      "when": "2026-12-04T14:07:08.004942+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "note": "s3's negative control now reproduces the measured state: a registration file old enough for the sweep, a follower replaced, the sweep run; at base the live follower is left unregistered.",
+      "reason": "",
+      "when": "2026-12-04T14:07:01.812833+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "note": "s1's done-when adds a measure that an unchanged combined answer is not repeated and a change in either project is.",
+      "reason": "",
+      "when": "2026-12-04T14:07:04.862314+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "note": "s3's Why now records that release keeps the file and the sweep of released registrations is the only unlink, and names the measured state rather than a cause.",
+      "reason": "",
+      "when": "2026-12-04T14:07:08.004942+00:00"
+    },
+    "wiring-1": {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "note": "The followup is replaced by one naming every implementable section.",
+      "reason": "",
+      "when": "2026-12-04T14:06:09.791345+00:00"
+    },
+    "wiring-2": {
+      "action": "acted",
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "commit": "2e9ab355113f226e50a1e18f094f3b1d3ca6c1ea",
+      "commit_basis": "edit",
+      "note": "s3 now carries its section record element with its effort and risk.",
+      "reason": "",
+      "when": "2026-12-04T14:06:58.601400+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/.config/reckon/crew/reviews/reckon/plan-a-session-is-told-of-its-work-in-every-project.v1.at-eaef99a0-r-20261204T135302843922-plan-review-of-a.json",
+  "review_run_id": "r-20261204T135302843922-plan-review-of-a-session-is-told-of-its-work-in-every-project",
+  "reviewed_blob_sha": "eaef99a0cf5a16a3490b1793e0d666254eef59ae",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/hooks/coordinator_obligations.py`, `reckon/crew/ticker.py` and `reckon/crew_follow_commands.py` all exist at the reviewed revision.",
+    "done_when": "a finding \u2014 \u00a73's negative control cannot go red at the base revision, and \u00a71's endpoint clause about once-per-change across the combined answer has no measure.",
+    "evidence_paths": "pass \u2014 each section writes its evidence to `docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/sN.html` and its test under `tests/`, both durable in the repository.",
+    "naming": "pass \u2014 section headings and prose carry no planner labels, ticket numbers or version tags into the cited paths or the proposed test names.",
+    "reasoning": "a finding \u2014 \u00a73's stated root cause is contradicted by the cited code, and \u00a71's and \u00a72's stated causes are consistent with their code.",
+    "single_goal": "pass \u2014 \u00a71 (multi-project obligations), \u00a72 (pane scoping) and \u00a73 (registration across follower replacement) each name one deliverable.",
+    "wiring": "a finding \u2014 the driving followup (docs/plans/a-session-is-told-of-its-work-in-every-project.html#f-asto-001) tells the build to queue \"both sections\" while the plan declares three, and \u00a73's section record is absent."
+  },
+  "section_digests": {
+    "_document": "38fc47aea541d2fce286f0c2d09aa91752b8af0c4fd850fc553c48a23625247f",
+    "s1": "adf9347989ae7f81766b7aa1dd374b79d821465058f1204527849aed0a564852",
+    "s2": "6007ce7c173a7c3fb63c0b061bf4677480101909c2d09492cf835c526bd48eb1",
+    "s3": "da11c479815d2a2fc4eb703ec80cc63d8644494b593a9a6953654b7d05bd442e"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T14:06:08.058538+00:00",
+  "total": null
+}
