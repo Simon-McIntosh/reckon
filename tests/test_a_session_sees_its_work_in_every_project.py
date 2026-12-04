@@ -230,7 +230,7 @@ def test_a_stale_project_does_not_hide_another_projects_known_duty(
             datetime.now(tz=UTC) - timedelta(hours=1)
         ).isoformat()
         path.write_text(json.dumps(document))
-        monkeypatch.setenv("RECKON_STOP_DERIVATION_BUDGET_SECONDS", "0")
+        monkeypatch.setenv("RECKON_STOP_DERIVATION_BUDGET_SECONDS", "0.000001")
         answer = _hook(mode, projects[FIRST])
         text = _text(answer, mode)
         assert RUN in text
