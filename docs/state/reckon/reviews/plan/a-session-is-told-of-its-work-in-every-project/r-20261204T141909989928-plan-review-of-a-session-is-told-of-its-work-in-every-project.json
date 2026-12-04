@@ -1,0 +1,44 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T14:19:50Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-session-is-told-of-its-work-in-every-project.html:58",
+      "id": "done_when-1",
+      "reason": "without a measure for the newer-judgement clear, a worker can satisfy the gate while leaving that branch of the endpoint unimplemented, and the obligation would not clear when a later admission judgement supersedes the refusal.",
+      "text": "s4's endpoint declares two clearing conditions, but its done-when tests only \"after the run lands, the item is gone\" and leaves \"clears when a newer judgement of the run replaces the refusal\" unmeasured",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "277e527738216f342d86c2709a44d0dbe585b3eb",
+  "plan_fingerprint": "1fae656390d81b303a40a09d5ddf1ee1cca545631001c4762a6b2cd97c55841d",
+  "plan_slug": "a-session-is-told-of-its-work-in-every-project",
+  "plan_version": 3,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261204T141909989928-plan-review-of-a-session-is-told-of-its-work-in-every-project",
+  "reviewed_blob_sha": "edc998469fa9874f3df26ef0fc7d605adb9c879f",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every cited file exists in the tree (reckon/hooks/coordinator_obligations.py, reckon/crew/follower_registration.py, reckon/crew_follow_commands.py, reckon/crew/obligations.py, reckon/crew/ticker.py); the test paths are new deliverables, not stale anchors; no extensionless href is cited.",
+    "done_when": "a finding \u2014 s4's done-when measures only one of the two clearing conditions its endpoint declares (the endpoint at line 57 also clears \"when a newer judgement of the run replaces the refusal\", which line 58 does not exercise).",
+    "evidence_paths": "pass \u2014 each section writes its gate evidence to docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/sN.html under the repository, not a scratch or temporary path.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or version tags reach the cited file or test names; run and session ids are evidence data, not symbols.",
+    "reasoning": "pass \u2014 the stated causes match the cited evidence (the hook resolves one project from cwd at coordinator_obligations.py:1080-1093 and digest_path keys per project-and-session at :612; follower release keeps its file and sweep_released_followers is the only unlink at follower_registration.py:824-891; obligations.py:3755 returns None for a promotion-queued delivery before the landing-refused duty at :3809), each endpoint is reachable and each measure can fail, and no section prescribes a code path, step sequence, formula or function to extend.",
+    "single_goal": "pass \u2014 each of s1\u2013s4 carries one deliverable: combined-project obligations, a per-session pane, a replaced follower that stays registered, and a refused landing that stays an obligation.",
+    "wiring": "pass \u2014 the plan is declared standalone with no depends-on/informs/gates edges, and the open followup f-asto-002 names all four declared sections (\u00a71 \u00a72 \u00a73 \u00a74), matching plan-section-declarations."
+  },
+  "section_digests": {
+    "_document": "f0df38e35323f7e9d3fe161053f3fe2fb2344d1ab2920d75e810c7b8f3e46fbe",
+    "s1": "27a711346907a1f68ceb91787f884292b031cbc623d95321983ad1dbf2fbda76",
+    "s2": "6007ce7c173a7c3fb63c0b061bf4677480101909c2d09492cf835c526bd48eb1",
+    "s3": "524519cdac257c741bc5747017381e82cda5cdf8e8485a95805dadff3133bd21",
+    "s4": "b8b2b35e6ce2ff8bec4dd1e66a925baa61185eefa83272455af5719699d657cc"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T14:48:10.563113+00:00",
+  "total": null
+}
