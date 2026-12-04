@@ -19,11 +19,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A defect in the obligations hook and the follow pane alone; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;}">
   <title>A Session Is Told Of Its Work In Every Project | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="16">
+<meta name="plan-version" content="17">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -32,7 +32,7 @@
     <p>The cause is in the hook, not the producer. The hook resolves one project from the session's working directory and reads only that project's snapshot for the session, while the producer already publishes a snapshot for the same session in both imas-codex and imas-standard-names, each with a follower registration naming it.</p>
 
     <h2 id="s1">§1 — A session's obligations cover every project it follows</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p><strong>Endpoint.</strong> The obligations a session's prompt and stop hooks report are those of every mounted project in which a follower registration names that session, not only the project its working directory belongs to. Each item names its project. The stop hook blocks a turn while any of those projects owes the session an action, and its once-per-change behaviour holds across the combined answer, so an unchanged answer is not repeated.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_a_session_sees_its_work_in_every_project.py</code>, registers one session's followers in two mounted projects, publishes a snapshot for that session in each with one outstanding item in the second project only, and runs the prompt and stop hooks from a working directory inside the first project. Both answers carry the second project's item, labelled with that project, and the stop hook blocks the turn. Asked again with neither snapshot changed, the stop hook does not repeat the combined answer; after the second project's item changes, it reports again. A session with a follower in only one project answers as before. Negative control: at the base revision, both answers read zero outstanding and the stop hook lets the turn end.</p>
     <p>Write paths: <code>reckon/hooks/coordinator_obligations.py</code>, <code>tests/test_a_session_sees_its_work_in_every_project.py</code>, <code>docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/s1.html</code>.</p>
@@ -80,7 +80,10 @@
     <div class="r-comment-body"><p>Parsed incremental review stored; six dimensions score 20/20, no new findings, previous suppressed-warning defect repaired, and zero added failures derived from source gate logs.</p></div>
 </div>
 <div class="r-comment" data-section="s1" data-id="c-run-r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project" data-who="reckon-build" data-when="2026-12-04T15:41:56Z">
-    <div class="r-comment-body"><p>Prompt and stop hooks combine the session&#x27;s obligations across mounted follower projects and label combined rows by project; empty combined answers now preserve stale and retained freshness warnings with once-per-change delivery. All 14 new regression cases and 58 census checks pass (72 total), against 70 checks at the repair base; reversing the answering commit fails both new zero-duty warning cases.</p></div>
+    <div class="r-comment-body"><p>Prompt and stop hooks combine the session's obligations across mounted follower projects and label combined rows by project; empty combined answers now preserve stale and retained freshness warnings with once-per-change delivery. All 14 new regression cases and 58 census checks pass (72 total), against 70 checks at the repair base; reversing the answering commit fails both new zero-duty warning cases.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-04T17:16:46.703897+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project on the measured suite pair; <a href="/reckon/evidence/archive/a-session-is-told-of-its-work-in-every-project-landed.html#asto-s1-obligations-cover-every-followed-project">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261204T143328058730-review-of-asto-s2-pane-draws-only-its-sessions-runs-1f991795a139" data-who="reckon-build" data-when="2026-12-04T14:38:47Z">
     <div class="r-comment-body"><p>Independent review scores all six dimensions 20/20; no findings; recorded suite delta is zero added failures at 1f991795a139a8ea22d004d59b7601c467c8d9a4.</p></div>
