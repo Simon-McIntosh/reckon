@@ -273,3 +273,59 @@ def test_a_retained_combined_answer_speaks_on_state_changes_not_age(
         returned = json.loads(capsys.readouterr().out)
         assert RUN in _text(returned, "prompt")
         assert "retained answer" not in _text(returned, "prompt")
+
+
+@pytest.mark.parametrize("reading", ["stale", "retained"])
+def test_an_empty_combined_answer_keeps_each_projects_freshness_warning(
+    projects: dict[str, Path], reading: str
+) -> None:
+    with ExitStack() as stack:
+        for project in projects:
+            stack.enter_context(runs.follower_claim(project, SESSION))
+        _publish(FIRST)
+        _publish(SECOND)
+        assert _hook("prompt", projects[FIRST]) == {}
+        path = obligation_snapshot.snapshot_path(SECOND, SESSION)
+        document = json.loads(path.read_text())
+        moment = datetime.now(tz=UTC)
+        if reading == "stale":
+            document["computed_at"] = (moment - timedelta(hours=1)).isoformat()
+            expected = "not current"
+        else:
+            document["stale"] = {
+                "key": "retained-empty-fixture",
+                "stored_at": moment.timestamp() - 180,
+                "reason": "refresh pending",
+            }
+            expected = "retained answer, stale"
+        path.write_text(json.dumps(document))
+        if reading == "stale":
+            assert (
+                obligation_snapshot.freshness(
+                    obligation_snapshot.read_snapshot(SECOND, SESSION),
+                    project=SECOND,
+                    session=SESSION,
+                )
+                == obligation_snapshot.STALE_SNAPSHOT
+            )
+        else:
+            assert (
+                obligation_snapshot.live_payload(
+                    obligation_snapshot.read_snapshot(SECOND, SESSION)
+                )["stale"]["reason"]
+                == "refresh pending"
+            )
+
+        answer = _hook("prompt", projects[FIRST])
+        text = _text(answer, "prompt")
+        assert expected in text, (
+            f"the empty combined answer lost its warning: {answer!r}"
+        )
+        assert SECOND in text and "0 outstanding" in text
+        if reading == "stale":
+            assert f"watch --ensure --project {SECOND}" in text
+        assert _hook("prompt", projects[FIRST]) == {}
+        _publish(SECOND)
+        assert _hook("prompt", projects[FIRST]) == {}
+        path.write_text(json.dumps(document))
+        assert expected in _text(_hook("prompt", projects[FIRST]), "prompt")
