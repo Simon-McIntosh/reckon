@@ -7,7 +7,6 @@
     {
       "disposition": "exempted: the caption and the adjacent table state the invocation framing explicitly, and the distinct rates are a second reading of the same events rather than a correction of the plotted ones",
       "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
-      "id": "f069ef756cb",
       "line": 107,
       "severity": "non-blocking",
       "summary": "The right panel plots only the raw invocation rate \u2014 --no-impl-change on corrective 52.4 to 30.2 and --outcome on review 54.4 to 10.3 \u2014 while escape-rates.json and the fragment's table also carry the distinct run-and-value rates, which are roughly half: 32.2 to 16.1 and 50.5 to 8.3. The panel's y-axis label ('uses per hundred relevant runs') does not say which definition is drawn, so a reader can take the 30 that ends the green line as the share of corrective runs that typed the flag, when the distinct share is 16.1. The picture overstates the remaining exposure for a reader who does not go on to the table."
@@ -15,7 +14,6 @@
     {
       "disposition": "exempted: the figcaption names the October value as the census's figure for reference, and redrawing the marker is a figure change this read-only review may not make",
       "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
-      "id": "fb412b39f31",
       "line": 82,
       "severity": "non-blocking",
       "summary": "The left panel concatenates three values of different provenance into one continuous solid line with identical markers: the October point is the October census's point-in-time reference (113 of 327 promotions, from a run store the fragment says can no longer be re-read), while the other two are recomputed from the run ledger for the two measured weeks. Seen as a continuous line, 34.6 to 37.7 to 12.3 reads as one series measured one way. Only the caption discloses that the first point is a reference from another measurement; the figure itself carries no mark distinguishing it."
@@ -23,7 +21,6 @@
     {
       "disposition": "exempted: 4.24:1 is a near miss on a legible label, and the colour is the repository's role colour for this series, carried consistently from earlier figures",
       "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
-      "id": "fb698759e47",
       "line": 22,
       "severity": "non-blocking",
       "summary": "The green series colour #2e8b57 is used for the '--no-impl-change' direct label and measures 4.24:1 against white, marginally below the 4.5:1 WCAG AA floor for normal-weight 14 pt text. The label is legible in the render, but it is the one text colour in the figure that does not clear the floor; the blue (5.31:1) and purple (6.75:1) labels do."
@@ -31,7 +28,6 @@
     {
       "disposition": "exempted: both points stay visible and the table carries the exact start values, so the overlap costs precision a reader gets elsewhere",
       "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
-      "id": "fc6c9da73d8",
       "line": 110,
       "severity": "non-blocking",
       "summary": "At the Nov 9-16 point the two markers sit 2.0 units apart on a 0-70 axis, so the 9 pt circles drawn at x=0 for --outcome (54.4) and --no-impl-change (52.4) overlap; the green circle is partly covered by the blue one in the render. Both points remain distinguishable and both lines leave the pair in different directions, so nothing is hidden, but the start values cannot be read from the markers alone \u2014 and the right panel prints no value labels, so the start values exist only in the table."
@@ -39,7 +35,6 @@
     {
       "disposition": "folded: a script-side widening of check() to every text artist, and a label-over-data test, belongs in the node that next touches the plot script",
       "file": "docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py",
-      "id": "fa722c73205",
       "line": 50,
       "severity": "non-blocking",
       "summary": "The save-time mechanical check covers only the four annotations passed in `labels`. Its docstring claims it refuses 'a label that leaves the canvas or overlaps another label', but tick labels and axis labels are never in the list, and no check compares a label against plotted data. In this render none of those omitted cases is violated by eye, so the guard is narrower than the repository's figure rule rather than the picture being wrong; a later edit that pushes a tick label past the canvas would pass this check."
@@ -63,6 +58,6 @@
   },
   "status": "parsed",
   "times_source": "run-record",
-  "timestamp": "2026-12-04T05:33:24.154913+00:00",
+  "timestamp": "2026-12-04T05:46:12.897229+00:00",
   "total": null
 }
