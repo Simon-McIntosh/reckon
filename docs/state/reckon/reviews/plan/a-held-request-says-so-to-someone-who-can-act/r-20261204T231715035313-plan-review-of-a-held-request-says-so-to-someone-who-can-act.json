@@ -1,0 +1,80 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T23:27:37Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/admission/holds.py:1520",
+      "id": "reuse_search-1",
+      "reason": "the plan would be rebuilt on a parallel path and would place its change in files that do not own the classification or the guard.",
+      "text": "\u00a71's endpoint (\"hold until the cause changes, no retry time, raise one obligation\") is already implemented as `held-until-changed`: `_until_changed_hold` holds a failure retrying cannot cure, `_dependency_guard` (holds.py:639) releases it when its brief/plan/config/code stamp moves, `_is_permanent_launch_refusal` (holds.py:438) classifies plan-fact refusals, and `obligations.py:2998` (`_queued_plan_refusal`) plus `obligation_snapshot.py:2367` raise exactly one duty naming the refusal and its remedy; `holds.py:1530` records the motivating incident (\"attempted 54 times\"). The worktree-kept refusal (`reckon/crew/routing.py:2669`, `_stale_launch_tree_refusal`) is simply not yet in that classifier, so the plan's \u00a71 write paths (`selection.py`, `obligations.py`) miss the owners it must edit \u2014 `reckon/crew/admission/holds.py` and `reckon/crew/routing.py` \u2014 and the one genuinely new condition, that `_dependency_guard` must watch the launch worktree path/commit so removal clears the hold.",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/obligations.py:5691",
+      "id": "reuse_search-2",
+      "reason": "the plan asks for a derivation that already exists and should instead name joining and delivering the two existing obligation items.",
+      "text": "\u00a72's endpoint (\"one row naming the plan, the unanswered findings and the number of that session's requests the review holds, re-drawn while held\") already exists in two stored forms: `plan_review_unanswered_items_by_session` raises one `plan-review-unanswered` duty per plan to the plan's coordinating session with `unanswered_count` + `finding_ids`, consumed by `_obligations_view` (`obligations.py:5849`) and `obligation_snapshot.py:2275`; and the `plan-review-owed` item (`obligations.py:6105`) already carries `held_count` \u2014 the number of that session's requests held \u2014 keyed on the same stored review. The only missing piece is delivery to the pane stream, not the derivation.",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/obligations.py:5691",
+      "id": "duplicate_owner-1",
+      "reason": "a forked derivation of plan-review obligations will disagree with the obligations list the session already reads, the exact two-implementations-one-truth defect the repo bans.",
+      "text": "\u00a72 duplicates a shared-infrastructure owner: `plan_review_unanswered_items_by_session` (with `review_lifecycle` gating at obligations.py:5719) is the single derivation of \"which stored review's unanswered findings a session owes\"; composing the same row in `ticker.py`/`crew_follow_commands.py` (`_with_stored_findings_count`, crew_follow_commands.py:1240; `plan_review_unanswered`, ticker.py:482) forks that owner and the two will drift on plan-version and lifecycle rules. Extend `obligations.py`/its consumer to publish the row to the stream rather than re-deriving it.",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/obligations.py:2998",
+      "id": "duplicate_owner-2",
+      "reason": "naming the existing owner turns three new mechanisms into one classifier entry plus one guard stamp, and the plan should direct the node there.",
+      "text": "\u00a71 duplicates the raise-once obligation owner: `_queued_plan_refusal` and `recovery_classification._queued_failure_remedy` (recovery_classification.py:415, which already special-cases `_is_permanent_launch_refusal`) are the mechanism that turns a queued permanent refusal into one session duty with its remedy; \u00a71 would add another obligation emission beside them. The honest change is to make the worktree-kept refusal a `PermanentLaunchRefusal` (raised at `reckon/crew/admission/launching.py:324`) so the existing owners raise it, with the release condition added to `_dependency_guard`.",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/admission/selection.py:683",
+      "id": "thin_wrapper-1",
+      "reason": "a wrapper with no stated reason is the parallel mechanism the rubric rejects; the plan should extend `holds.py`'s classifier and guard and say so.",
+      "text": "\u00a71's proposed placement adds a thin layer in the admission pass (`selection.py` around the existing `_until_changed_hold`/`_retry_backoff_hold` calls) without stating why `reckon/crew/admission/holds.py` cannot be extended instead; as written it would wrap the pass's hold decision rather than deepen the owner, and provides no justification for the parallel path.",
+      "type": "thin_wrapper",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew_follow_commands.py:1240",
+      "id": "thin_wrapper-2",
+      "reason": "extending the existing adapter (or emitting from obligations.py) avoids a second store read and a second row shape.",
+      "text": "\u00a72's `_with_stored_findings_count` is already a thin adapter that attaches a plan review's unanswered count to a transition row by re-reading the review store; the plan would add a second adapter in `ticker.py` to re-derive the entire row rather than extend this one or the obligations producer, with no justification why the existing reader cannot carry the held-request count too.",
+      "type": "thin_wrapper",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "1b1b4c4a49ede41bf693a17bac4672a13b645a94",
+  "plan_fingerprint": "a52ac00e4dda5f49c9ef5e16b0cd63fc53787b030bbbfd0292f5ab7bf0695c2e",
+  "plan_slug": "a-held-request-says-so-to-someone-who-can-act",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261204T231715035313-plan-review-of-a-held-request-says-so-to-someone-who-can-act",
+  "reviewed_blob_sha": "5fdab489f87efff0f7f858f5e7b5738b19fd031d",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "a finding \u2014 \u00a72 spreads one derivation (plan, unanswered findings, number of held requests) across `ticker.py`, `crew_follow_commands.py` and `plan_review.py` when `obligations.py` already derives it in one place.",
+    "duplicate_owner": "a finding \u2014 \u00a72 re-derives the plan-review duty already owned by `reckon/crew/obligations.py` (`plan_review_unanswered_items_by_session`, the `plan-review-owed` item), and \u00a71 re-derives the raise-once obligation already owned by `reckon/crew/obligations.py` (`_queued_plan_refusal`) and `reckon/crew/recovery_classification.py`.",
+    "interface_budget": "pass \u2014 public_definitions 3377, cli_options 562, mcp_views 15, refusal_families 25; neither section adds a CLI option, MCP view, public definition or refusal family, and \u00a71 reuses the existing `held-until-changed` verdict rather than adding one.",
+    "reuse_search": "a finding \u2014 both endpoints rebuild machinery the codebase already owns: \u00a71's hold-until-changed/raise-once path exists as `held-until-changed` plus `PermanentLaunchRefusal` in `reckon/crew/admission/holds.py`, and \u00a72's duty exists as `plan_review_unanswered_items_by_session` in `reckon/crew/obligations.py`.",
+    "thin_wrapper": "a finding \u2014 \u00a71 places the hold in `reckon/crew/admission/selection.py` as a layer over the pass rather than extending `_dependency_guard`/`_until_changed_hold`, with no statement of why the owner cannot be extended."
+  },
+  "section_digests": {
+    "_document": "eae1e9ca93da638db96b261350ef4f1704d07bf04a8760bb83bf0c1ce852a835",
+    "s1": "672f873b0a3022b9c26e9f6b4739210a443f41c2b58a0ce4abd10f11caff1c36",
+    "s2": "bb948a34da28fdc202cbf83617cb9635bd94d0f6197c15e699b1734920a9d35b"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T23:50:32.389076+00:00",
+  "total": null
+}
