@@ -1,0 +1,71 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Derived from the reviewed run's own suite pair: baseline_suite at 78972b6f failed 0 and after_suite at 1b998823 failed 0, so no failure ids are added (baseline-suite.log 228 passed, after-suite.log 240 passed, both EXIT=0). The merged-tree arm at 0758ff55 also reads 240 passed, EXIT=0.",
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T13:44:36Z",
+  "findings": [
+    {
+      "file": "reckon/crew/runs.py",
+      "line": 5040,
+      "severity": "non-blocking",
+      "text": "The watch-stream producer's fold calls fleet_transitions without critical_path_coverage and its baseline branch calls _transition_counts at reckon/crew/runs.py:5009 without it, so every row this producer publishes carries critical_path_coverage None and the pane draws a dash where the cell should be. The fleet monitor a follower reads is never given the roadmap's figure on this path. The repair is in a file outside this node's declared write paths."
+    },
+    {
+      "file": "reckon/crew/station.py",
+      "line": 1412,
+      "severity": "non-blocking",
+      "text": "The station's fleet fold calls recovery.fleet_transitions without critical_path_coverage, so the station's rows also carry None and the coverage cell renders its dash permanently on that surface; the same repair, also outside this node's declared write paths."
+    },
+    {
+      "file": "reckon/crew/recovery_watch.py",
+      "line": 4367,
+      "severity": "non-blocking",
+      "text": "No test passes critical_path_coverage through fleet_transitions (or the watch_ticker call at this line) to the transition event: the new tests feed the event dict directly. Dropping this kwarg would leave the pane permanently on the dash with no failing test, which is exactly the state the runs.py and station.py producers are already in."
+    },
+    {
+      "file": "tests/test_the_pane_shows_the_paths_coverage.py",
+      "line": 232,
+      "severity": "non-blocking",
+      "text": "This assertion compares _critical_path_coverage's return against the literal its monkeypatched roadmap_snapshot_coverage stub supplies, and the fixture holds no live pointer. An implementation that measured live runs itself would also answer 0 and pass, so the assertion does not discriminate reading the published snapshot from counting the fleet. The three real-store snapshot cases cover the derivation independently, so durability does not rest on this line alone."
+    },
+    {
+      "file": "reckon/roadmap_snapshot.py",
+      "line": 604,
+      "severity": "non-blocking",
+      "text": "roadmap_snapshot_coverage takes the newest composition across every request shape, and the shape carries sprint (reckon/mcp.py:2298), so a sprint-scoped composition is a distinct shape and can be the newest. Its critical path is narrowed to the sprint's plan set, so the project-wide pane can report a sprint's coverage rather than the project's."
+    },
+    {
+      "file": "docs/evidence/fragments/monitor-renders-what-it-is-given/monitor-renders-what-it-is-given-s10.html",
+      "line": 105,
+      "severity": "non-blocking",
+      "text": "The prose says four of the five repaired tests pin the counter block's literal, width, labels or words, but one of the five (tests/test_sprint_summary_lists_pending.py) is the roadmap summary's byte-exact JSON, changed because critical_path now carries coverage and uncovered_hours, not because of the counter block. A reader cannot reconcile the sentence with the failure list the manifest records."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit from 78972b6f to 6bfbeecf, and the delta c5ef22ca..6bfbeecf commit by commit: 1b998823 repairs five test expectations the appended cell alters and 6bfbeecf records the suite arms, all six paths in scope.",
+    "done_when": "The done_when asks for a fixture where coverage and the working count disagree; tests/test_the_pane_shows_the_paths_coverage.py:64-83 renders working=7 beside coverage=0 and asserts the cell reads 0; gate-focused.log records 150 passed at a221ecce.",
+    "goal": "The node goal is the critical-path coverage cell fed by the roadmap's own derivation; reckon/crew/ticker.py:3959 renders the event field and computes nothing, and reckon/crew/recovery_watch.py:2921 reads the roadmap's published snapshot.",
+    "manifest": "Read; it records baseline 228 passed at 78972b6f, head 240 passed at 1b998823, merged 240 passed at 0758ff55 and a wrong-source control at 6 failed, 6 passed, with the four log paths.",
+    "write_paths": "The six paths gained since the prior review are all inside the declared list (the evidence fragment and five test expectation files); the full 19-path diff is also entirely inside it."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is a critical-path coverage cell on the pane row fed by the roadmap's own derivation; reckon/crew/ticker.py:3959 _coverage_cell renders event['critical_path_coverage'] and computes nothing, and reckon/crew/recovery_watch.py:2921 _critical_path_coverage reads the roadmap's published snapshot.\nVERDICT done_when: the done_when requires a fixture where the cell's figure and the working count disagree; tests/test_the_pane_shows_the_paths_coverage.py:64-83 renders working=7 beside coverage=0 and asserts the cell reads 0, and gate-focused.log records 150 passed at a221ecce.\nVERDICT write_paths: read the declared list; the six paths gained since the run was last reviewed (the evidence fragment and five test expectation files) are all inside it, as is every path of the full 19-path diff.\nVERDICT manifest: read; it records baseline 228 passed at 78972b6f, head 240 passed at 1b998823, merged 240 passed at 0758ff55 and a wrong-source control of 6 failed, 6 passed, naming the four log paths.\nVERDICT diff: read 78972b6f..6bfbeecf and the delta c5ef22ca..6bfbeecf commit by commit; 1b998823 repairs five test expectations the appended cell alters and 6bfbeecf records the suite arms, all six delta paths in scope.\nCALL_SITES: reckon/crew/recovery_watch.py:watch_ticker, reckon/crew/recovery_watch.py:fleet_transitions, reckon/crew/recovery_watch.py:_critical_path_coverage, reckon/crew/ticker.py:Ticker._stats, reckon/crew/runs.py:_produce_watch_lines, reckon/crew/station.py:Station.tick, reckon/flight.py:_path_coverage, reckon/mcp_views.py:partition_live_runs\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: reckon/crew/recovery_watch.py:4317-4324 passes the roadmap's figure into the row, but reckon/crew/runs.py:5040 and reckon/crew/station.py:1412 never do, so those rows draw a dash.\nSCORE evidence: 18\nJUSTIFICATION evidence: tests/test_the_pane_shows_the_paths_coverage.py:64-83 holds the two figures apart, and after-suite.log records 240 passed with EXIT=0 at 1b998823.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: every path in the six-path delta and in the full 19-path diff is inside the node's declared write paths.\nSCORE durability: 16\nJUSTIFICATION durability: the delta's literals fail on a wrong width, label or order, but tests/test_the_pane_shows_the_paths_coverage.py:232 is non-discriminating and no test covers the wiring at reckon/crew/recovery_watch.py:4367.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/ticker.py:743-800 follows the surrounding cell constants and the added names carry no plan or ticket label.\nSCORE reuse: 18\nJUSTIFICATION reuse: reckon/flight.py:3279 now delegates to reckon/roadmap.py:3610 instead of keeping a second derivation, though reckon/roadmap_snapshot.py:604 restates its module's in-process-plus-disk enumeration.\nFINDING reckon/crew/runs.py:5040 non-blocking: the watch-stream producer never passes critical_path_coverage, so the follower pane it feeds always draws the coverage dash.\nFINDING reckon/crew/station.py:1412 non-blocking: the station fold never passes critical_path_coverage, so the station's rows always draw the coverage dash.\nFINDING reckon/crew/recovery_watch.py:4367 non-blocking: no test carries critical_path_coverage through fleet_transitions to the event, so dropping the kwarg leaves the pane on a dash with no failing test.\nFINDING tests/test_the_pane_shows_the_paths_coverage.py:232 non-blocking: the assertion compares against its own monkeypatched stub over an empty fleet, so a fleet-counting implementation also passes.\nFINDING reckon/roadmap_snapshot.py:604 non-blocking: newest-across-shapes can return a sprint-scoped coverage figure for a project-wide pane.\nFINDING docs/evidence/fragments/monitor-renders-what-it-is-given/monitor-renders-what-it-is-given-s10.html:105 non-blocking: the prose describes the roadmap-summary test as a counter-block test, which it is not.\n",
+  "review_run_id": "r-20261204T134224926545-review-of-monitor-renders-what-it-is-given-s10-6bfbeecf7d54",
+  "reviewed_base_sha": "78972b6f6072f501ae11f82baf0cbc8a5ed91337",
+  "reviewed_head_sha": "6bfbeecf7d54e08c14a4ba765b9f976cadc72ee9",
+  "reviewed_run_id": "r-20261123T165222306024-monitor-renders-what-it-is-given-s10",
+  "scope_note": "This review covers the commits the run gained since it was last reviewed (c5ef22ca..6bfbeecf, six paths: the evidence fragment and five test expectation files). The full node diff 78972b6f..6bfbeecf was read as context, and the prior record at .at-c5ef22ca86050f21aaeee4157218214624e4396f.json covers the production change it already reviewed.",
+  "scores": {
+    "durability": 16,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 17,
+    "reuse": 18,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T14:08:12.266798+00:00",
+  "total": 108
+}
