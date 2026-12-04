@@ -3815,7 +3815,7 @@ def _review_duty_detail(
             return None
         item = _live_item(row, kind="landing-refused", now=now)
         item["head"] = resumed_head
-        item["reason"] = f"automatic landing refused: {landing['guard']}"
+        item["reason"] = str(landing["guard"])
         # The guard names the rule that refused; the remedy names the one edit
         # that satisfies it. A coordinator reading only the guard goes looking
         # at the command it ran, when the defect is usually a missing record in
