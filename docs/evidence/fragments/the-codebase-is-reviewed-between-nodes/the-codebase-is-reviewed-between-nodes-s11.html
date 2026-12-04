@@ -120,6 +120,19 @@
   owner's behaviour, which both tests above exercise, not the existence of a copy
   that behaved the same.</p>
 
+  <p id="the-codebase-is-reviewed-between-nodes-s11-one-reader">Because the suite cannot
+  see the revert, this record carries a check that can:
+  <code>check_one_blob_reader.py</code> beside the census asserts that
+  <code>promotion_scope._blob_id</code> <em>is</em> <code>merge._blob_id</code> and that
+  no <code>_revision_blob</code> survives in the module. It passes on the delivered
+  tree (<code>EXIT=0</code>, <code>one-owner-head.log</code>) and fails on a tree with
+  <code>ff284d65b9</code> undone — <code>FAIL: promotion_scope defines its own
+  _revision_blob reader</code>, <code>FAIL: promotion_scope imports no _blob_id</code>,
+  <code>EXIT=1</code> (<code>one-owner-reverted.log</code>). Both readings resolve
+  <code>reckon</code> from the scratch tree they ran in. The check lives beside the
+  figure rather than in <code>tests/</code> because this round's write grant is these
+  two directories; moving it into the suite is the durable home.</p>
+
   <p id="the-codebase-is-reviewed-between-nodes-s11-dispositions">All seven findings
   of the stored review now carry a disposition. Findings 0, 1 and 2 are
   <code>exempted</code> because the rows they name were repaired before the review
