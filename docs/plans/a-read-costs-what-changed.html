@@ -25,7 +25,7 @@
   <title>A Read Costs What Changed | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="152">
+<meta name="plan-version" content="153">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -493,6 +493,9 @@
 <div class="r-comment" data-section="s38" data-id="c-run-r-20261122T073648055016-arcwc-a-plan-write-parses-its-document-once" data-who="reckon-build" data-when="2026-11-22T10:54:09Z">
     <div class="r-comment-body"><p>A versioned plan write now enters one re-entrant parse scope per document text, so the stored document and the written document are each parsed once across the version check, the heading guard, the coverage check and the heading lookup, instead of seventeen soups and twelve structural scans over the stored document on a thirty-section plan.</p></div>
 </div>
+<div class="r-comment" data-section="s40" data-id="c-run-r-20261204T042303621994-review-of-a-read-costs-what-changed-s40-6af6e7044d27" data-who="reckon-build" data-when="2026-12-04T04:49:16.078Z">
+    <div class="r-comment-body"><p>Review of r-20261123T185311158845-a-read-costs-what-changed-s40 at base 016348b8860d / head 6af6e7044d27: goal_fidelity 19, evidence 16, scope_discipline 20, durability 15, fit 19, reuse 18, 0 added failures, four non-blocking findings.</p></div>
+</div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20261105T103332065056-review-of-a-one-plan-read-composes-one-plan-874cc0925004" data-who="reckon-build" data-when="2026-11-05T10:49:44.033Z">
     <div class="r-comment-body"><p>review of r-20261103T022604894618-a-one-plan-read-composes-one-plan at 874cc09250 scores goal_fidelity 16, evidence 14, scope_discipline 19, durability 16, fit 18, reuse 20 (total 103); added_failure_count 0 from the reviewed run's own base arm (44 passed, 2 failed at 87ec84d706, both the node's new count case) and head arm (46 passed, 0 failed); the north-star read no longer composes the project in either layout, but a distributed summary read still composes once through reckon/mcp_views.py:1275 for its inventory, so the plan's distributed zero is unasserted and recorded as a non-blocking finding</p></div>
 </div>
@@ -517,14 +520,14 @@
 <div class="r-comment" data-section="s7" data-id="c-partial-r-20261113T031406256175-ready-a-read-costs-what-changed-s7" data-who="" data-when="">
     <div class="r-comment-body"><p>Partial delivery: run <code>r-20261113T031406256175-ready-a-read-costs-what-changed-s7</code> merged 6ebda02b85 with its gate failed. It carries the measurement only: cold <code>read_plan</code> on the real store took 228.9–234.8 s against the five-second target, and the profile named <code>_section_dependency_rows</code> and a fresh BeautifulSoup parse under <code>_unparsed_section_warnings</code>. The done-when is unmet, so the section stays implementable.</p></div>
 </div>
+<div class="r-comment" data-section="s7" data-id="c-run-r-20261123T164143981148-a-read-costs-what-changed-s7" data-who="reckon-build" data-when="2026-11-24T00:32:01.311Z">
+    <div class="r-comment-body"><p>docs/evidence/fragments/a-read-costs-what-changed/a-read-costs-what-changed-s7.html</p></div>
+</div>
 <div class="r-comment" data-section="s8" data-id="c-run-r-20261105T061644194563-review-of-a-persisted-answer-still-reuses-rows-10a19d771e5f" data-who="reckon-build" data-when="2026-11-05T06:35:24.654Z">
     <div class="r-comment-body"><p>Reviewed r-20261103T103857095482-a-persisted-answer-still-reuses-rows at base 86b3c34d and head 10a19d771e: parsed record scoring goal_fidelity 19, evidence 14, scope_discipline 20, durability 18, fit 18, reuse 5 (total 94), with four non-blocking findings — a second stat-keyed digest cache beside file_memo's, the head importer log naming the pre-fix revision, the digest/identity pair taken in two separate stats, and no ruff receipt in the manifest — and added_failure_count 0 because the head importer failure set is a strict subset of the base arm's.</p></div>
 </div>
 <div class="r-comment" data-section="s8" data-id="c-run-r-20261103T103857095482-a-persisted-answer-still-reuses-rows" data-who="reckon-build" data-when="2026-11-04T09:22:03.388Z">
     <div class="r-comment-body"><p>Revalidating a persisted value no longer hashes the source file of each module that produced it: the envelope records each producer's source stat identity beside its digest and reuses the recorded digest when that identity has not moved, so a cold build reuses every covered row by stat identity again; both stat-identity tests and the code-version test pass 8/8 in each of three serial head passes, and reverting the fix turns exactly the two declared tests red.</p></div>
-</div>
-<div class="r-comment" data-section="s40" data-id="c-run-r-20261204T042303621994-review-of-a-read-costs-what-changed-s40-6af6e7044d27" data-who="reckon-build" data-when="2026-12-04T04:49:16.078Z">
-    <div class="r-comment-body"><p>Review of r-20261123T185311158845-a-read-costs-what-changed-s40 at base 016348b8860d / head 6af6e7044d27: goal_fidelity 19, evidence 16, scope_discipline 20, durability 15, fit 19, reuse 18, 0 added failures, four non-blocking findings.</p></div>
 </div>
 </section>
 </main>
