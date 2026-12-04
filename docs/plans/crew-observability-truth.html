@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-artifacts" content="~/.config/reckon/crew/reports/display-reuse-map.md,~/.config/reckon/crew/reports/display-truth-reuse-wave-soft-limit.md,~/.config/reckon/crew/reports/display-truth-reuse-promotion-row.md,~/.config/reckon/crew/reports/display-truth-reuse-refusal-classifier.md">
-<meta name="plan-version" content="776">
+<meta name="plan-version" content="777">
 <meta name="plan-modified" content="2026-12-04">
 <meta name="plan-commits" content="896ba48,45fc1b9,6af76565e2e88cc4b482ea8f5f89fc0fa0f92a9b,20e52db,ba487aa,8891cfa">
 <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;deferred&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;done&quot;,&quot;s22&quot;:&quot;done&quot;,&quot;s24&quot;:&quot;done&quot;,&quot;s25&quot;:&quot;done&quot;,&quot;s26&quot;:&quot;done&quot;,&quot;s27&quot;:&quot;done&quot;,&quot;s28&quot;:&quot;done&quot;,&quot;s29&quot;:&quot;done&quot;,&quot;s30&quot;:&quot;done&quot;,&quot;s31&quot;:&quot;done&quot;,&quot;s32&quot;:&quot;done&quot;,&quot;s33&quot;:&quot;done&quot;,&quot;s34&quot;:&quot;done&quot;,&quot;s35&quot;:&quot;done&quot;,&quot;s36&quot;:&quot;done&quot;,&quot;s37&quot;:&quot;done&quot;,&quot;s38&quot;:&quot;done&quot;,&quot;s39&quot;:&quot;implementable&quot;,&quot;s40&quot;:&quot;done&quot;,&quot;s41&quot;:&quot;done&quot;,&quot;s42&quot;:&quot;done&quot;,&quot;s43&quot;:&quot;done&quot;,&quot;s44&quot;:&quot;done&quot;,&quot;s45&quot;:&quot;done&quot;,&quot;s46&quot;:&quot;done&quot;,&quot;s47&quot;:&quot;done&quot;,&quot;s48&quot;:&quot;done&quot;,&quot;s49&quot;:&quot;done&quot;,&quot;s50&quot;:&quot;done&quot;,&quot;s51&quot;:&quot;done&quot;,&quot;s52&quot;:&quot;done&quot;,&quot;s53&quot;:&quot;done&quot;,&quot;s54&quot;:&quot;descoped&quot;,&quot;s55&quot;:&quot;implementable&quot;}">
@@ -2530,6 +2530,9 @@ resume-2.jsonl           0 bytes   (no parsable record)</pre><p><strong>The refu
 </div>
 <div class="r-comment" data-section="_top" data-id="c-close-s49" data-who="" data-when="">
     <div class="r-comment-body"><p>Landed: a scheduler state that <code>sacct</code> truncates with a <code>+</code> still lifts its wait in both readers. <a href="/reckon/evidence/archive/crew-observability-truth-landed.html#s49-a-truncated-state-lifts-its-wait">Landing record</a>.</p></div>
+</div>
+<div class="r-comment" data-section="_top" data-id="c-s55-too-wide" data-who="reckon-build" data-when="">
+    <div class="r-comment-body"><p>A whole-plan dispatch on 4 December refused §55 before queueing it: the estimated input is 330,737 tokens against the local lane's 230,144-token window, driven by <code>reckon/crew/plan_review.py</code> (97,412) and <code>reckon/crew_run_commands.py</code> (79,183). §55 needs splitting into one section per change command (a finding answer, a completion, a promotion, a queue drop), each naming only its own module, before it can be queued.</p></div>
 </div>
 <div class="r-comment" data-section="s1" data-id="c-run-r-20260903T091121108445-display-cumulative-evidence-record" data-who="doc-evidence" data-when="2026-09-03T09:16:07.351Z">
     <div class="r-comment-body"><p>Cumulative evidence record created with an anchor per landed outcome, a dedicated anchor for each of the three corrections, and an outage-timeline figure; audit-doc clean</p></div>
