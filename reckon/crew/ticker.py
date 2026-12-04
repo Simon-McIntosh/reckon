@@ -3073,12 +3073,14 @@ class PaneRowPath:
         show_observer: bool = False,
         own_session: str | None = None,
         observed_sessions: Iterable[str] = (),
+        run_owners: Mapping[str, str] | None = None,
         lift_groups: Iterable[str] = (),
         lift_claim: Callable[[str, str], bool] | None = None,
     ) -> None:
         self._selects = selects
         self._show_observer = bool(show_observer)
         self._own_session = str(own_session) if own_session else None
+        self._run_owners = dict(run_owners or {})
         self._observed_sessions = frozenset(
             str(name) for name in observed_sessions if name
         )
@@ -3214,6 +3216,11 @@ class PaneRowPath:
         """The rows the pane receives for one event this follower read."""
         if event is None:
             return []
+        # Compact replay rows can omit their owner. Explicit run selection
+        # supplies that context; an owner carried by the row always wins.
+        owner = self._run_owners.get(str(event.get("run_id") or ""))
+        if owner and not event.get("session"):
+            event = {**event, "session": owner}
         if self._selects is not None and not self._selects(event):
             return []
         return self._remember(self._in_order(self._policy.feed(event, now=now)))

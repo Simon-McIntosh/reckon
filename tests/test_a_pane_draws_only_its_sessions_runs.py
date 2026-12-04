@@ -102,3 +102,18 @@ def test_explicit_observation_keeps_its_named_session():
     row = _row("beta", "observed-run", PEER, "working", "completed_unpromoted")
     rows = pane.feed(row, now=0.0) + pane.flush(now=60.0)
     assert [row["run_id"] for row in rows] == ["observed-run"]
+
+
+def test_explicit_run_selection_restores_only_missing_ownership():
+    pane = follower_row_path(
+        session=SESSION, run_ids=("selected-run",), lift_claim=lambda *_: True
+    )
+    foreign = _row("beta", "selected-run", PEER, "working", "completed_unpromoted")
+    assert pane.feed(foreign, now=0.0) + pane.flush(now=60.0) == []
+    unknown = _row("beta", "unselected-run", "", "working", "completed_unpromoted")
+    assert pane.feed(unknown, now=100.0) + pane.flush(now=160.0) == []
+    own = _row("beta", "selected-run", "", "working", "completed_unpromoted")
+    rows = pane.feed(own, now=200.0) + pane.flush(now=260.0)
+    assert [row["run_id"] for row in rows] == ["selected-run"]
+    assert rows[0]["session"] == SESSION
+    assert own["session"] == ""

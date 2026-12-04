@@ -1217,6 +1217,9 @@ def follower_row_path(
         # context, and a live follower shows nothing between a run's launch and
         # its end — the silence this pane's second reader cannot read.
         own_session=session,
+        # A caller naming both a session and particular runs supplies the
+        # ownership context for compact replay rows that omit that field.
+        run_owners={str(run_id): session for run_id in selected_runs if session},
         # The sessions this pane was asked to observe. Observing a session is a
         # request to see its rows, so the policy must know which sessions those
         # are; without this the observed session's rows are held back as observer
@@ -3060,7 +3063,7 @@ def _follow_live_state_rows(project: str, session: str) -> list[dict[str, str]]:
     pointers = [
         pointer
         for pointer in runs_module.list_live(project=project)
-        if str(pointer.get("session") or "") == session
+        if ticker_module.session_owns_run(pointer, session)
     ]
     rows: dict[str, dict[str, str]] = {}
     for row in project_live_rows(pointers, session=session, pointers=pointers):
@@ -3070,6 +3073,8 @@ def _follow_live_state_rows(project: str, session: str) -> list[dict[str, str]]:
         state = str(row.get("classification") or row.get("phase") or "")
         rows[run_id] = {
             "run_id": run_id,
+            "session": session,
+            "project": project,
             "to_state": ticker_module._display_state(state) or state,
             "node": str(row.get("node") or ""),
         }
