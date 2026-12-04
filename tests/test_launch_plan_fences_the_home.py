@@ -41,6 +41,11 @@ import pytest
 
 from reckon import _backends, _worker_fence
 
+# The fence's head is the program this host resolved, because a worker's PATH
+# drops the directories carrying scheduler binaries and the fence program
+# commonly lives in one of them.
+FENCE_PROGRAM = _worker_fence.fence_program() or _backends.FENCE_BINARY
+
 NEGATIVE_CONTROL_MUTATION = (
     "grant a writable --bind for the ~/.claude stand-in so its sentinel can be deleted"
 )
@@ -498,7 +503,7 @@ def _redundant_overlay_control_report(root: Path) -> list[str]:
 def test_the_fence_seals_every_protected_class(tmp_path: Path) -> None:
     fence = Fence(tmp_path)
     argv = fence.argv()
-    assert argv[:4] == ["bwrap", "--ro-bind", "/", "/"]
+    assert argv[:4] == [FENCE_PROGRAM, "--ro-bind", "/", "/"]
     assert "--ro-bind" in argv
     # The node tmp is still sealed; the fixture only moved it beside the home.
     # Asserting it here keeps that fixture honest: a home sitting under no seal
@@ -557,7 +562,7 @@ def test_a_symlinked_protected_path_does_not_stop_the_launch(tmp_path: Path) -> 
     fence = SymlinkFence(tmp_path)
     argv = fence.argv()
 
-    assert argv[:4] == ["bwrap", "--ro-bind", "/", "/"]
+    assert argv[:4] == [FENCE_PROGRAM, "--ro-bind", "/", "/"]
     assert "--ro-bind" in argv
     # No mount destination has a symlink anywhere in its ancestry: bubblewrap
     # refuses a point below a link exactly as it refuses a symlinked leaf.
@@ -629,7 +634,7 @@ def test_a_protected_path_below_a_symlinked_directory_does_not_stop_the_launch(
     fence = AncestorSymlinkFence(tmp_path)
     argv = fence.argv()
 
-    assert argv[:4] == ["bwrap", "--ro-bind", "/", "/"]
+    assert argv[:4] == [FENCE_PROGRAM, "--ro-bind", "/", "/"]
     for destination in _bind_destinations(argv):
         assert not _has_symlink_component(destination), destination
     # Each protected child is bound at the real directory behind the link, and
