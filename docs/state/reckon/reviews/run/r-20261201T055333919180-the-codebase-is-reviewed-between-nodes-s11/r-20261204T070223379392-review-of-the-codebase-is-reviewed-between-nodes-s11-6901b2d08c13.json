@@ -7,14 +7,12 @@
   "findings": [
     {
       "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/check_one_blob_reader.py",
-      "id": "f52b531e832",
       "line": 42,
       "severity": "non-blocking",
       "summary": "The one-reader check is a standalone script under docs/figures/ and is neither collected by pytest nor wired into a promotion gate, so a future re-introduction of _revision_blob is caught only if someone runs it; the fragment at s11.html:132 itself names tests/ as the durable home, which this round's write fence did not grant."
     },
     {
       "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
-      "id": "f5cd6e9c5af",
       "line": 127,
       "severity": "non-blocking",
       "summary": "The fragment says the check passes 'on the delivered tree', but one-owner-head.log records module.__file__ = /tmp/rep-one-reader/reckon/__init__.py, a scratch copy; the reading is sound because the scratch tree carries the delivered module, but the sentence names a tree the log did not run in."
@@ -43,7 +41,7 @@
   },
   "status": "parsed",
   "times_source": "run-record",
-  "timestamp": "2026-12-04T07:12:47.075379+00:00",
+  "timestamp": "2026-12-04T09:59:36.653849+00:00",
   "total": 104,
   "verdicts": {
     "diff": "Read commit by commit over a1400d2297..6901b2d08c. The gained commits are 4fdd300b9c (+13 fragment, +48 check_one_blob_reader.py; it adds the object-identity guard and its evidence paragraph) and 6901b2d08c (+2/-2 fragment; it updates the quoted after arm from 60025a86fa to 4fdd300b9c and its timing). Both are inside the declared fragment and figure directory.",
