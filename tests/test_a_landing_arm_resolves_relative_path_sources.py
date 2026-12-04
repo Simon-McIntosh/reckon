@@ -5,8 +5,10 @@ as paths relative to its own root. A landing arm that builds its own environment
 does not sit beside its checkout — it sits under node-local scratch — so those
 relative paths point at nothing there, and uv refuses with a bare
 "Distribution not found" URL. The arm resolves each source to the project the
-main checkout resolves it to, and refuses naming the source and the path it
-looked for when that project is not there.
+main checkout resolves it to, and a sync against a source that resolves nowhere
+is refused naming the source and the path it looked for. A measured tree keeps
+the primary environment instead when its source resolves nowhere, because a
+sync there cannot succeed.
 
 The runner is a stand-in for the project's tooling: it resolves a path source
 the way uv does — relative to the manifest's own root, failing with uv's own
@@ -217,20 +219,35 @@ def test_a_syncing_arm_resolves_its_relative_path_source(delivery, tmp_path):
     assert [arm for arm in recorder.arms if arm["tree"] == str(delivery["head_tree"])]
 
 
-def test_a_missing_sibling_is_refused_naming_the_source_and_its_path(
+def test_a_missing_sibling_leaves_the_tree_on_the_primary_environment(
     delivery, tmp_path
 ):
-    """No sibling project means a refusal in the arm's words, not uv's."""
+    """A sync that cannot resolve its source is not attempted at all."""
     _head_worktree(delivery)
-    shutil_removed = delivery["sibling"]
-    shutil_removed.rename(tmp_path / "moved-away")
+    delivery["sibling"].rename(tmp_path / "moved-away")
+
+    measured, recorder = _measure(delivery)
+
+    assert measured.unreadable == ""
+    assert not [
+        sync for sync in recorder.syncs if Path(sync["cwd"]) == delivery["head_tree"]
+    ]
+    assert [arm for arm in recorder.arms if arm["tree"] == str(delivery["head_tree"])]
+
+
+def test_a_sync_with_a_missing_sibling_is_refused_in_the_arms_words(delivery, tmp_path):
+    """A sync against an absent source refuses naming it, not with uv's URL."""
+    _head_worktree(delivery)
+    delivery["sibling"].rename(tmp_path / "moved-away")
 
     with pytest.raises(landing_measure.BaseCheckoutError) as refused:
-        _measure(delivery)
+        landing_measure.sync_environment(
+            delivery["head_tree"], main_checkout=delivery["repo"]
+        )
 
     message = str(refused.value)
     assert "'../nova'" in message
-    assert str(shutil_removed) in message
+    assert str((delivery["repo"] / "../nova").resolve()) in message
     assert "Distribution not found" not in message
 
 
