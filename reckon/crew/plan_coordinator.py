@@ -238,31 +238,41 @@ def _plans_and_owners(docs_dir: Path | None) -> dict[str, str]:
     return owners
 
 
-def _session_sets(
+def _session_states(
     project: str, pointers: Iterable[Mapping[str, Any]]
-) -> tuple[set[str], set[str]]:
-    """The sessions with a live run pointer, and those among them dispatching.
+) -> dict[str, str]:
+    """Every session holding a live run pointer, with the state it reads.
 
     A pointer is still held: a request waiting in the router and a worker
     between turns both leave one, and both belong to a session that has not
     gone away. Only a session with no pointer left has ended, which is the
-    state a plan whose work landed and whose dispatcher left is in. The
-    dispatching subset is the stronger reading the directory's own state
-    gives, and callers that need "is this session working right now" use it.
+    state a plan whose work landed and whose dispatcher left is in.
     """
     view = directory.directory(
         project=project, pointers=list(pointers), queue_places=False
     )
-    sessions: set[str] = set()
-    dispatching: set[str] = set()
+    states: dict[str, str] = {}
     for row in view["coordinators"]:
         session = str(row.get("session") or "")
-        if not session:
-            continue
-        sessions.add(session)
-        if row.get("state") == "dispatching":
-            dispatching.add(session)
-    return dispatching, sessions
+        if session:
+            states[session] = str(row.get("state") or "")
+    return states
+
+
+def _live_sessions(project: str, pointers: Iterable[Mapping[str, Any]]) -> set[str]:
+    """The sessions dispatching right now: working, or waiting on admission."""
+    states = _session_states(project, pointers)
+    return {session for session, state in states.items() if state == "dispatching"}
+
+
+def _active_sessions(project: str, pointers: Iterable[Mapping[str, Any]]) -> set[str]:
+    """The sessions that still hold any run pointer at all.
+
+    This is the weaker, wider reading: a session whose requests all sit in the
+    router queues nothing right now but has not ended, so it still holds the
+    plans it coordinates.
+    """
+    return set(_session_states(project, pointers))
 
 
 def coordinator_in_force(row: Mapping[str, Any] | None) -> str:
@@ -331,7 +341,8 @@ def resolve_plan_coordinators(
         live_pointers,
         modified_since=(horizon - DOCUMENT_AGE_MARGIN).timestamp(),
     )
-    live_sessions, active_sessions = _session_sets(project, live_pointers)
+    live_sessions = _live_sessions(project, live_pointers)
+    active_sessions = _active_sessions(project, live_pointers)
     # The review-subject rule is applied once over the whole set rather than
     # once per row: a listing holds many reviews, and resolving each one by
     # scanning the rows makes one read quadratic in the rows.
