@@ -12,6 +12,9 @@ a temporary crew home and repository:
 
 * an acknowledged run is merged by neither pass, and each pass reports it
   skipped, naming the acknowledgement;
+* a promoted run keeps no live pointer once promotion deletes it, so its
+  deferral filed under the crew home is the only record left, and the pass
+  must read that file or the delivery lands anyway;
 * a held run is merged by neither pass; releasing the hold lets the next pass
   merge it;
 * once the acknowledgement's ``--until`` instant passes, the next pass merges
@@ -326,6 +329,33 @@ def test_an_acknowledged_delivery_is_not_landed_by_the_admission_pass(
     assert delivery["landed"] == [], delivery["landed"]
     acknowledged = _skipped(result, "acknowledged")
     assert acknowledged, result
+    assert "awaiting the lead's verdict" in acknowledged[0]["reason"], acknowledged
+
+
+def test_a_promoted_delivery_with_no_pointer_honours_its_own_record(delivery) -> None:
+    """A promoted run keeps no pointer, so its own filed record must defer it.
+
+    Promotion deletes the live pointer, and the pending record's copy predates
+    the acknowledgement the coordinator filed afterwards, so the run's own file
+    under the crew home is the only place the deferral exists. This is the
+    shape the incident took, and it must be read or the delivery lands anyway.
+    """
+    runs.pointer_path(RUN).unlink()
+    until = (datetime.now(UTC) + timedelta(hours=6)).isoformat()
+    runs.record_run_acknowledgement(
+        RUN, "awaiting the lead's verdict on the 14 MB log", until, project=PROJECT
+    )
+    assert runs.acknowledgement_path(RUN).is_file(), "the deferral was not filed"
+    attempts: list[str] = []
+
+    rows = pending_landing.finish_pending_landings(
+        only_run=RUN, land=_merge_recorder(delivery, attempts)
+    )
+
+    assert attempts == [], rows
+    assert delivery["landed"] == [], delivery["landed"]
+    acknowledged = _skipped(rows, "acknowledged")
+    assert acknowledged, rows
     assert "awaiting the lead's verdict" in acknowledged[0]["reason"], acknowledged
 
 
