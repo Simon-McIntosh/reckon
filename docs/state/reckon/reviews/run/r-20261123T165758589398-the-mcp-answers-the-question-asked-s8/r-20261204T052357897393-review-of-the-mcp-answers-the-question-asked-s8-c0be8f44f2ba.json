@@ -1,0 +1,60 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failure_note": "Derived from the reviewed run's own arms: logs/baseline-suite.log (58 passed, EXIT=0) and logs/after-suite.log (66 passed, EXIT=0), plus logs/after-suite-repair-head.log (69 passed, EXIT=0); no failing id on any head arm, so the change adds no suite failure.",
+  "call_sites": [
+    "reckon/project_maintenance_commands.py:1230",
+    "reckon/project_maintenance_commands.py:_echo_mcp_census",
+    "reckon/velocity.py:1841",
+    "reckon/mcp_census.py:census"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:24:30Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-04T12:55:18.613534+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261123T165758589398-the-mcp-answers-the-question-asked-s8",
+      "section": "\u00a78"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/velocity.py",
+      "line": 1796,
+      "severity": "non-blocking",
+      "text": "the shared reader was extended outside the node's declared write paths; the manifest scope_note names the reuse finding that required the one-parameter extension and the default behaviour is unchanged for promotion_receipts."
+    },
+    {
+      "file": "docs/evidence/fragments/the-mcp-answers-the-question-asked/the-mcp-answers-the-question-asked-s8.html",
+      "line": 47,
+      "severity": "non-blocking",
+      "text": "the 2026-11-23 before-window gate run (13 session-days, 98.77/day, 39.0% reduction) was overwritten by the 2026-12-04 regeneration, so that headline figure has no surviving gate log; the record states this explicitly and both arms still fail."
+    },
+    {
+      "file": "reckon/velocity.py",
+      "line": 1823,
+      "severity": "non-blocking",
+      "text": "in whole_file mode a tool_use record with no timestamp is dropped (when is None -> continue), so an in-window result whose call lacks a timestamp no longer pairs to its tool; no observed count changed between 5376254 and 6c956e9, so the effect is latent."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is '\u00a78 \u2014 The surface is re-measured from the transcripts'; reckon/mcp_census.py:267-476 adds the transcript reader and reckon/mcp_census.py:546 wires its block into `census()`, delivering the three counts over one window.\nVERDICT done_when: the done_when requires two windows of >=10 session-days, pointer+plan-HTML down >=50%, roadmap not-ok <5%, and three controls; logs/gate-two-windows.log records 6 (before, pruned) and 37 session-days, 78.33->60.24 (23.1%), 0.1429 roadmap, and the 6 call-less after session-days, printing VERDICT: not met and EXIT=1 \u2014 a measured shortfall, honestly recorded rather than engineered into a pass.\nVERDICT write_paths: declared were the evidence fragment, the figures dir, mcp_census.py, project_maintenance_commands.py and the test file; the diff touches those plus reckon/velocity.py, which is outside the declared set and is disclosed in the manifest scope_note.\nVERDICT manifest: read; status complete, commits f89e235585..c0be8f44f2, gate-two-windows.log EXIT=1 VERDICT not met, four negative-control logs each red on its named guard, baseline 58 passed / after 66 passed / repair-head 69 passed.\nVERDICT diff: read commit by commit at bee04f7, with the gained repair range 5376254..c0be8f4 examined in detail; the repair replaces the private walk with transcript_tool_blocks(whole_file=True), adds three wiring guards and scrubs the plan reference from the docstrings.\nCALL_SITES: reckon/project_maintenance_commands.py:1230 (mcp_census.census call), reckon/project_maintenance_commands.py:_echo_mcp_census, reckon/velocity.py:1841 (promotion_receipts, default whole_file=False), reckon/mcp_census.py:census\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: reckon/mcp_census.py:546 returns the transcripts block and the record cites both windows and their causes, so the re-measurement is delivered even though the bars are unmet.\nSCORE evidence: 15\nJUSTIFICATION evidence: logs/gate-two-windows.log records revision/command/module/EXIT=1 and every done_when condition, but its file was regenerated on 2026-12-04 and overwrote the 2026-11-23 before-window run that the 39.0% headline rests on.\nSCORE scope_discipline: 13\nJUSTIFICATION scope_discipline: the diff is inside the declared paths except reckon/velocity.py:1796, a deliberate owner extension disclosed in the manifest scope_note.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_the_census_counts_the_transcripts_it_reads.py:299 and :315/:331 each red a specific negative-control arm (logs/nc-shared-reader.log, nc-census-wiring.log, nc-doctor-print.log) when the repair is reverted.\nSCORE fit: 18\nJUSTIFICATION fit: the new helpers follow the module's idiom (reckon/mcp_census.py:97 dt.UTC, module-level constants) and the plan reference at the old docstring is gone.\nSCORE reuse: 19\nJUSTIFICATION reuse: reckon/mcp_census.py:311 now calls transcript_tool_blocks at reckon/velocity.py:1796 with whole_file=True, extending the owner rather than duplicating it; no other owner of this capability exists in reckon/.\nFINDING reckon/velocity.py:1796 non-blocking: the shared reader was extended outside the node's declared write paths; the manifest scope_note names the reuse finding that required the one-parameter extension and the default behaviour is unchanged for promotion_receipts.\nFINDING docs/evidence/fragments/the-mcp-answers-the-question-asked/the-mcp-answers-the-question-asked-s8.html:47 non-blocking: the 2026-11-23 before-window gate run (13 session-days, 98.77/day, 39.0% reduction) was overwritten by the 2026-12-04 regeneration, so that headline figure has no surviving gate log; the record states this explicitly and both arms still fail.\nFINDING reckon/velocity.py:1823 non-blocking: in whole_file mode a tool_use record with no timestamp is dropped (when is None -> continue), so an in-window result whose call lacks a timestamp no longer pairs to its tool; no observed count changed between 5376254 and 6c956e9, so the effect is latent.\n",
+  "review_run_id": "r-20261204T052357897393-review-of-the-mcp-answers-the-question-asked-s8-c0be8f44f2ba",
+  "reviewed_base_sha": "bee04f7fb92b66ebdd1f107eeb8cbc466a98b5ae",
+  "reviewed_head_sha": "c0be8f44f2ba218ca122b004f5c75b8a5a5e9930",
+  "reviewed_run_id": "r-20261123T165758589398-the-mcp-answers-the-question-asked-s8",
+  "scores": {
+    "durability": 18,
+    "evidence": 15,
+    "fit": 18,
+    "goal_fidelity": 17,
+    "reuse": 19,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T05:45:15.476097+00:00",
+  "total": 100
+}
