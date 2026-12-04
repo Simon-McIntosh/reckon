@@ -1,0 +1,50 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T23:25:45Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-held-request-says-so-to-someone-who-can-act.html#s1",
+      "id": "done_when-1",
+      "reason": "the base arm written as stated asserts a state the unfixed code never reaches on that pass, so a worker implementing it literally sees the control fail for the wrong reason and may conclude the defect cannot be reproduced.",
+      "text": "the negative control says \"at the base revision the first pass records the request as held on retry backoff\", but a request is held on backoff only after a pass has attempted and failed the launch, so the base's first pass records `refused` with `retry_at` stamped and the backoff hold first appears on a later pass",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-held-request-says-so-to-someone-who-can-act.html#s1",
+      "id": "reasoning-1",
+      "reason": "the count is inflated but the 18-hour retry history and the permanent `kept` worktree it evidences still support the same diagnosis and the same endpoint.",
+      "text": "the Why says the verdict log recorded the run as `held-on-retry-backoff` 275 times; the reachable verdict store carries 181 such rows for this run (and 93 refusals), with the first backoff row at 05:02:52Z against a first recorded failure at 04:38:51Z",
+      "type": "reasoning",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "1b1b4c4a49ede41bf693a17bac4672a13b645a94",
+  "plan_fingerprint": "a52ac00e4dda5f49c9ef5e16b0cd63fc53787b030bbbfd0292f5ab7bf0695c2e",
+  "plan_slug": "a-held-request-says-so-to-someone-who-can-act",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261204T231653938823-plan-review-of-a-held-request-says-so-to-someone-who-can-act",
+  "reviewed_blob_sha": "5fdab489f87efff0f7f858f5e7b5738b19fd031d",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 all five cited modules resolve (`reckon/crew/admission/selection.py`, `reckon/crew/obligations.py`, `reckon/crew/ticker.py`, `reckon/crew_follow_commands.py`, `reckon/crew/plan_review.py`), the cited run id resolves to a live pointer, and the cited refusal wording matches `reckon/crew/routing.py`.",
+    "done_when": "a finding \u2014 \u00a71's negative control expects the backoff hold on the first admission pass, but at the base revision the first pass records the failed launch (`refused`) and only a later pass records `held-on-retry-backoff`.",
+    "evidence_paths": "pass \u2014 the done-whens are tests under `tests/`, which reckon runs and logs under the promoted run's own directory; no evidence is directed to a session scratchpad or node-local temporary path.",
+    "naming": "pass \u2014 the two test filenames name the behaviour, and no plan label, stage name, ticket number or version tag is carried into a symbol or comment.",
+    "reasoning": "a finding \u2014 the stated root cause matches the cited evidence (93 launch refusals, held-on-retry-backoff with a permanent `kept` worktree from 23 November), the endpoint is reachable through the existing per-plan coordinator resolution (`reckon/crew/obligations.py` `_plan_coordinator_sessions`), and neither section prescribes a method; only the cited frequency of the verdict does not reconcile with the log.",
+    "single_goal": "pass \u2014 \u00a71 delivers one endpoint (a permanent launch refusal holds and is raised once) and \u00a72 delivers one endpoint (a stored review's hold is drawn in its session's pane).",
+    "wiring": "pass \u2014 the plan declares no depends-on/informs/gates and `plan-standalone` states no other plan's work waits on or feeds it; the two sections are independent of each other, so no relationship is missing."
+  },
+  "section_digests": {
+    "_document": "eae1e9ca93da638db96b261350ef4f1704d07bf04a8760bb83bf0c1ce852a835",
+    "s1": "672f873b0a3022b9c26e9f6b4739210a443f41c2b58a0ce4abd10f11caff1c36",
+    "s2": "bb948a34da28fdc202cbf83617cb9635bd94d0f6197c15e699b1734920a9d35b"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T23:50:32.087373+00:00",
+  "total": null
+}
