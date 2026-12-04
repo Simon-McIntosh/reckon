@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project"   content="reckon">
+  <meta name="reckon-type"    content="plan">
+  <meta name="plan-slug"      content="a-session-is-told-of-its-work-in-every-project">
+  <meta name="plan-title"     content="A Session Is Told Of Its Work In Every Project">
+  <meta name="plan-summary"   content="A session's obligations cover every project it follows, each row naming its project, and its pane draws only its own runs.">
+  <meta name="plan-status"    content="active">
+  <meta name="plan-roi"       content="high">
+  <meta name="plan-effort-hours" content="3.5">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="deep">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-sprint"    content="S28">
+  <meta name="plan-owner"     content="Simon McIntosh">
+  <meta name="plan-tags"      content="crew,reckon-tooling">
+  <meta name="plan-standalone" content="A defect in the obligations hook and the follow pane alone; no other open plan's work waits on it or feeds it.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <title>A Session Is Told Of Its Work In Every Project | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>Reported by imas-codex-f8 at the lead's request on 4 December 2026. The run <code>r-20261202T120142788786-species-charge-class-repairs-s4</code>, in project <code>imas-standard-names</code>, belongs to session <code>8e101d1f-e306-47cb-a56a-48cba5e5c742</code>, which works in the imas-codex checkout. The run went to <code>help</code> at 14:07 and 14:17 (+0100). Every obligations answer that session received in that window read <q>(project imas-codex): 0 outstanding</q>, so the request never appeared and the stop hook let the turn end. The session's follow pane drew the run's row without saying whose run it was, so the coordinator took it for another session's.</p>
+    <p>The cause is in the hook, not the producer. The hook resolves one project from the session's working directory and reads only that project's snapshot for the session, while the producer already publishes a snapshot for the same session in both imas-codex and imas-standard-names, each with a follower registration naming it.</p>
+
+    <h2 id="s1">§1 — A session's obligations cover every project it follows</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="2" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+    <p><strong>Endpoint.</strong> The obligations a session's prompt and stop hooks report are those of every mounted project in which a follower registration names that session, not only the project its working directory belongs to. Each item names its project. The stop hook blocks a turn while any of those projects owes the session an action, and its once-per-change behaviour holds across the combined answer, so an unchanged answer is not repeated.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_session_sees_its_work_in_every_project.py</code>, registers one session's followers in two mounted projects, publishes a snapshot for that session in each with one outstanding item in the second project only, and runs the prompt and stop hooks from a working directory inside the first project. Both answers carry the second project's item, labelled with that project, and the stop hook blocks the turn. A session with a follower in only one project answers as before. Negative control: at the base revision, both answers read zero outstanding and the stop hook lets the turn end.</p>
+    <p>Write paths: <code>reckon/hooks/coordinator_obligations.py</code>, <code>tests/test_a_session_sees_its_work_in_every_project.py</code>, <code>docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/s1.html</code>.</p>
+
+    <h2 id="s2">§2 — A session's pane draws only that session's runs</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Why.</strong> The lead ruled on 4 December 2026 that a monitor reports its own session's work and not other sessions'. A session's pane drew rows for every run in a project it followed: reckon-28's pane drew temporary-divertor rows the lead asked about, and imas-codex's pane drew a run whose owner it could not tell, so its coordinator took its own help request for another session's.</p>
+    <p><strong>Endpoint.</strong> A session's follow pane draws a run row only for a run that session dispatched, in every project the session follows, and draws no row for a run another session dispatched. A notice addressed to every session, such as a usage-limit reset, is still drawn.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_pane_draws_only_its_sessions_runs.py</code>, follows one session across two projects and replays state changes for three runs: one the session dispatched in each project and one another session dispatched. The pane draws rows for the session's two runs and none for the other session's run, and a notice addressed to every session is drawn. Negative control: at the base revision, the pane draws a row for the other session's run.</p>
+    <p>Write paths: <code>reckon/crew/ticker.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>tests/test_a_pane_draws_only_its_sessions_runs.py</code>, <code>docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/s2.html</code>.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+      <h2><span class="sec">§</span> Followups</h2>
+      <article class="r-fu" data-id="f-asto-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-create" data-written-at="2026-12-04" data-recommends-skill="/reckon-build a-session-is-told-of-its-work-in-every-project">
+        <h4 class="r-fu-title">Review, then build both sections</h4>
+        <div class="r-fu-body"><p>Compose the content and design reviews, answer them, then queue both sections.</p></div>
+        <pre class="r-fu-prompt">/reckon-build a-session-is-told-of-its-work-in-every-project</pre>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
