@@ -658,9 +658,9 @@ def measure_live_interventions(
 ) -> dict[str, Any]:
     """Report the interventions the live queue is carrying right now.
 
-    A priority override, a queue hold and a steering digest are each recorded on
-    the request pointer and nowhere else, so the queue at this moment is the only
-    place they can be observed. Their presence here is evidence the queue carries
+    A priority override, a queue hold and the stamp an edit leaves are each
+    recorded on the request pointer and nowhere else, so the queue at this
+    moment is the only place they can be observed. Their presence here is evidence the queue carries
     them; their disappearance at launch is why the launch cannot be checked
     against them afterwards.
     """
