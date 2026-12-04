@@ -21,7 +21,13 @@ from pathlib import Path
 
 import pytest
 
-from reckon.crew import landing_measure, promotion_requests, queue_landing, runs
+from reckon.crew import (
+    landing_measure,
+    promotion_records,
+    promotion_requests,
+    queue_landing,
+    runs,
+)
 from reckon.crew import review as review_module
 from tests.helpers.git import git as fixture_git
 from tests.helpers.landing_repository import PLAN as LANDING_PLAN
@@ -67,8 +73,15 @@ def _delivery(
     changed: list[str],
     *,
     after_suite: object = None,
+    merge_primary: bool = False,
 ) -> dict:
-    """A delivered run whose one commit changes exactly ``changed``."""
+    """A delivered run whose own commit changes exactly ``changed``.
+
+    ``merge_primary`` advances the primary branch after dispatch with a source
+    commit and merges it into the worktree before the delivery's own commit,
+    which is what a run that carried the primary forward looks like: its diff
+    from the dispatch revision holds a source change it did not make.
+    """
     home = tmp_path / "config"
     home.mkdir()
     monkeypatch.setenv("RECKON_HOME", str(home))
@@ -80,6 +93,12 @@ def _delivery(
     base = fixture_git(repository, "rev-parse", "HEAD")
     worktree = tmp_path / "worker-tree"
     fixture_git(repository, "worktree", "add", "--detach", str(worktree), "HEAD")
+    if merge_primary:
+        (repository / SOURCE).parent.mkdir(parents=True, exist_ok=True)
+        (repository / SOURCE).write_text("# primary moves on\n", encoding="utf-8")
+        fixture_git(repository, "add", SOURCE)
+        fixture_git(repository, "commit", "-q", "-m", "feat: primary moves on")
+        fixture_git(worktree, "merge", "-q", "--no-edit", "main")
     for name in changed:
         path = worktree / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -264,6 +283,43 @@ def test_a_root_readme_delivery_lands(
     assert (
         fixture_git(delivery["repo"], "show", f"main:{README}") == f"delivered {README}"
     )
+    record = queue_landing._measurement_record(delivery["run_id"])
+    assert record is not None
+    assert record["no_measured_input_changed"] == (
+        landing_measure.NO_MEASURED_INPUT_REASON
+    )
+
+
+def test_a_delivery_that_merged_primary_reads_the_same_at_the_guard_and_promotion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The primary revision is part of the classification, not of one caller.
+
+    A run that merged the primary branch carries commits it did not make, so a
+    diff from the dispatch revision classifies it as a measured input. Both
+    readers pass the primary they resolved, so the landing guard and promotion
+    agree and the delivery lands rather than being refused at promotion for the
+    arms the guard skipped.
+    """
+    delivery = _delivery(
+        tmp_path,
+        monkeypatch,
+        [DOCUMENT],
+        after_suite="the suite was not run: this delivery changes only documentation",
+        merge_primary=True,
+    )
+    primary = fixture_git(delivery["repo"], "rev-parse", "HEAD")
+    assert promotion_records._delivery_changes_no_measured_input(
+        delivery["pointer"], delivery["head"], primary
+    )
+    # Without the primary revision the same delivery reads as a source change:
+    # this is the divergence that made the classification caller-dependent.
+    assert not promotion_records._delivery_changes_no_measured_input(
+        delivery["pointer"], delivery["head"]
+    )
+
+    _landed_message(delivery)
+
     record = queue_landing._measurement_record(delivery["run_id"])
     assert record is not None
     assert record["no_measured_input_changed"] == (
