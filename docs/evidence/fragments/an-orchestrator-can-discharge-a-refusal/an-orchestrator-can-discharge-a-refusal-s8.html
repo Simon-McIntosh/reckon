@@ -23,12 +23,20 @@
       <h2>What changed</h2>
       <p><span class="badge">measured, not met</span> This node changed no
         product source and no test. It adds one script, the census it ran:
-        <code>scripts/census/refusal_escape_census.py</code>. The script is
-        committed because the earlier measurement's scanner lived only in a run
-        directory that has since been pruned, so its figures cannot be re-derived
-        from anything in the tree. The numbers below are the readings it produced;
-        the per-use records stay in the run directory, because they name
-        transcript paths and operator text.</p>
+        <code>scripts/census/refusal_escape_census.py</code>, and one figure under
+        <code>docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/</code>
+        with the script and the receipts that draw it. The census is committed
+        because the earlier measurement's scanner lived only in a run directory
+        that has since been pruned, so its figures could not be re-derived from
+        anything in the tree. The numbers below are the readings it produced; the
+        per-use records stay in the run directory, because they name transcript
+        paths and operator text.</p>
+      <p>The census reads transcripts through <code>reckon.velocity</code>'s
+        <code>transcript_tool_blocks</code> and run records through
+        <code>reckon.run_store.stored_run_rows</code>, the same readers the
+        velocity ledger uses. Only the rules that are the census's own stay in
+        the census: heredoc stripping, segment grouping, pairing each flag with
+        its value, and resolving a run named through a same-command variable.</p>
     </section>
 
     <section id="an-orchestrator-can-discharge-a-refusal-s8-measure">
@@ -65,16 +73,27 @@
         (12.3) in the second.</p>
       <table>
         <thead>
-          <tr><th>Window</th><th>Coordinators (known / with transcript)</th><th>Records read</th><th>Runs completed</th><th>Invocations <code>--no-impl-change</code> / <code>--outcome</code></th></tr>
+          <tr><th>Window</th><th>Coordinators (known / with transcript)</th><th>Tool calls read</th><th>Runs completed</th><th>Invocations <code>--no-impl-change</code> / <code>--outcome</code></th></tr>
         </thead>
         <tbody>
-          <tr><td>Nov 9-16</td><td>16 / 15</td><td>137,387</td><td>1,297</td><td>245 / 1,227</td></tr>
-          <tr><td>Nov 16-23</td><td>23 / 23</td><td>124,572</td><td>1,083</td><td>137 / 551</td></tr>
+          <tr><td>Nov 9-16</td><td>16 / 15</td><td>19,854</td><td>1,297</td><td>245 / 1,227</td></tr>
+          <tr><td>Nov 16-23</td><td>23 / 23</td><td>16,191</td><td>1,086</td><td>137 / 551</td></tr>
         </tbody>
       </table>
       <p>The denominators are the runs the covered coordinators completed in the same
-        window: 233 corrective and 942 review in the first week, 149 and 865 in the
+        window: 233 corrective and 942 review in the first week, 149 and 867 in the
         second.</p>
+
+      <figure>
+        <img src="/reckon/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/escape-rates.svg"
+             alt="Left, promotions still carrying --no-impl-change read from the ledger: 34.6 per cent in October, 37.7 in the week of Nov 9-16, 12.3 in the week of Nov 16-23. Right, uses per hundred relevant runs from the transcripts: --no-impl-change on corrective runs falls 52.4 to 30.2 and --outcome on review runs falls 54.4 to 10.3 between the two weeks.">
+        <figcaption>Both readings fall between the two weeks and neither reaches
+          zero. The left panel is the run ledger's own record of
+          <code>--no-impl-change</code> on corrective-exempt promotions, including
+          the October census's 34.6 per cent for reference. The right panel is the
+          transcript census of the two measured weeks. The script and the receipts
+          it reads live beside the figure in the tree.</figcaption>
+      </figure>
     </section>
 
     <section id="an-orchestrator-can-discharge-a-refusal-s8-evidence">
@@ -90,11 +109,22 @@
           Raw flag mentions in the covered commands exceed the accepted uses in every
           cell: 270 to 245 and 1,293 to 1,227 in the first week, 168 to 137 and 629 to
           551 in the second.</li>
-        <li><strong>Both weeks reproduce from the committed instrument.</strong> Re-running
-          each window from <code>scripts/census/refusal_escape_census.py</code> after
-          the code was moved into the tree produced a document identical in every
-          field to the recorded one, on a host whose local timezone is not UTC. The
-          window bounds are read as UTC so the boundary cannot move with the machine.</li>
+        <li><strong>Both weeks reproduce from the committed instrument.</strong>
+          Re-running each window from <code>scripts/census/refusal_escape_census.py</code>
+          after the reader was moved onto <code>reckon.velocity</code>'s transcript
+          walk and <code>reckon.run_store</code>'s record reader reproduces every
+          invocation, bucket, rate and ledger figure above. One figure does not
+          reproduce, and the reason is the store rather than the scanner: the run
+          store has grown since the first reading, so the second week's
+          completed-run count now reads 1,086 runs (867 review) against the recorded
+          1,083 (865). The added runs carry neither escape, so the rates hold.
+          The window bounds are read as UTC, so the boundary cannot move with the
+          host's timezone.</li>
+        <li><strong>The named test files pass on both arms of the gate.</strong> At
+          revision <code>4fa07b80a8</code> the two named test files report
+          <code>58 passed in 45.82s</code>, and at revision <code>470189701f</code>
+          they report <code>58 passed in 44.86s</code>, both exercised over their own
+          tree with <code>PYTHONPATH=. .venv/bin/python -m pytest</code>.</li>
         <li><strong>The ledger control agrees with the transcripts</strong> in both
           weeks, which is the check that the join is finding the same events the
           ledger records.</li>
