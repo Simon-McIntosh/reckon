@@ -7,6 +7,12 @@ script bodies, and sidechain records are excluded. The population is the
 coordinator sessions the run store records for the window; the denominators are
 the runs those covered coordinators completed in the same window.
 
+The transcript walk, the shell-token split, the crew-verb scan, the run-id
+pattern and the run-store read are `reckon.velocity`'s, so the two transcript
+readers cannot drift apart. This module adds only what the escape census needs
+on top: heredoc stripping, segment grouping, pairing every flag occurrence with
+its value, and resolving a run named through a same-command variable.
+
 Read-only over the run store and the harness transcripts. Prints the result as
 JSON and writes the same document to --out.
 """
@@ -20,10 +26,12 @@ import hashlib
 import json
 import pathlib
 import re
-import shlex
 import sqlite3
 
-RUN_ID = re.compile(r"r-\d{8}T\d+-[a-zA-Z0-9_.-]+")
+from reckon import run_store, velocity
+
+RUN_ID = velocity.RUN_ID
+PROMOTION_VERBS = velocity.PROMOTION_VERBS | {"merge"}
 HEREDOC = re.compile(
     r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?[^\n]*\n.*?\n\1\b", re.DOTALL
 )
@@ -50,19 +58,29 @@ def stamp(value):
     return moment.astimezone(dt.UTC)
 
 
-def load_runs(db_path):
+def projects(db_path):
+    """Each project the store holds runs for, so its reader can be asked per project.
+
+    The store's reader answers one project at a time. Listing the projects is
+    the only direct read of the store file this module keeps; every run record
+    comes back through the same reader the velocity ledger uses.
+    """
     connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    connection.execute("BEGIN")
+    try:
+        rows = connection.execute("SELECT DISTINCT project FROM runs ORDER BY project")
+        return [name for (name,) in rows if name]
+    finally:
+        connection.close()
+
+
+def load_runs(db_path):
+    """Every stored run, keyed by run id, with the store reader's own record."""
     rows = {}
-    for run_id, project, payload, detail in connection.execute(
-        "SELECT r.run_id, r.project, r.payload, d.detail FROM runs r "
-        "LEFT JOIN run_details d USING(run_id)"
-    ):
-        record = json.loads(payload)
-        if detail:
-            record.update(json.loads(detail))
-        rows[run_id] = {"project": project, "record": record}
-    connection.close()
+    for name in projects(db_path):
+        for record in run_store.stored_run_rows(name, path=db_path) or []:
+            run_id = record.get("run_id")
+            if run_id:
+                rows[run_id] = {"project": name, "record": record}
     return rows
 
 
@@ -73,20 +91,20 @@ def coordinator_session(record):
 
 
 def segments(command):
+    """Split a command into shell-separated segments, script bodies removed.
+
+    The token split is velocity's, so a command that splits here splits the same
+    way for the promotion reader. Grouping the tokens back into segments is what
+    this census adds: a segment carrying a promotion verb is one invocation.
+    """
     text = command or ""
     while True:
         stripped = HEREDOC.sub("", text)
         if stripped == text:
             break
         text = stripped
-    lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
-    lexer.whitespace_split = True
-    try:
-        tokens = list(lexer)
-    except ValueError:
-        return []
     out, current = [], []
-    for token in tokens:
+    for token in velocity._shell_tokens(text):
         if token and set(token) <= set("&|;()"):
             if current:
                 out.append(current)
@@ -134,12 +152,28 @@ def resolve_run(tokens, assignments):
     return None, "unresolved"
 
 
+def crew_verbs(tokens):
+    """The verb token following each ``crew`` token, velocity's adjacency rule.
+
+    ``velocity._crew_verbs`` applies this rule by splitting the command text
+    itself. The census already holds that split, and re-joining the tokens to
+    hand them back would lose an escaped quote and make the second split read
+    the command differently, so the rule is applied to the tokens in place.
+    """
+    return {
+        tokens[index + 1] for index, word in enumerate(tokens[:-1]) if word == "crew"
+    }
+
+
 def promotion_segments(tokens_by_segment):
+    """Each segment that carries a promotion verb, with its index.
+
+    The verb vocabulary is velocity's, widened by ``merge``, the other way the
+    operator completes a run.
+    """
     for index, tokens in enumerate(tokens_by_segment):
-        for position, word in enumerate(tokens[:-1]):
-            if word == "crew" and tokens[position + 1] in ("complete", "merge"):
-                yield index, tokens
-                break
+        if crew_verbs(tokens) & PROMOTION_VERBS:
+            yield index, tokens
 
 
 def classify(record):
@@ -160,100 +194,87 @@ def classify(record):
 
 
 def session_uses(path, start, end):
-    """Return (uses, raw command texts, records read) for one transcript."""
+    """Return (uses, raw command texts, tool calls read) for one transcript.
+
+    The record walk is velocity's ``transcript_tool_blocks``: it skips sidechain
+    records and anything outside the window, exactly as the promotion reader
+    does. The window's end is passed one microsecond short because that reader's
+    bound is inclusive while a census window is half-open, so adjacent windows
+    share no record. Streaming duplicates are collapsed by block id, which the
+    reader leaves to its callers.
+    """
     uses, commands = [], []
-    seen, records = set(), 0
-    with pathlib.Path(path).open() as stream:
-        for line in stream:
-            try:
-                raw = json.loads(line)
-            except json.JSONDecodeError:
+    seen, blocks = set(), 0
+    end_edge = stamp(end) - dt.timedelta(microseconds=1)
+    for block in velocity.transcript_tool_blocks(
+        path, window_start=start.isoformat(), window_end=end_edge.isoformat()
+    ):
+        if block.get("type") != "tool_use":
+            continue
+        identity = block.get("id")
+        if identity and identity in seen:
+            continue
+        if identity:
+            seen.add(identity)
+        blocks += 1
+        name = block.get("name") or ""
+        tool_input = block.get("input") or {}
+        if name in SHELL_TOOLS:
+            command = str(tool_input.get("command") or tool_input.get("cmd") or "")
+            commands.append(command)
+            tokens_by_segment = segments(command)
+            if not tokens_by_segment:
                 continue
-            record = raw.get("record") or raw
-            at = stamp(record.get("timestamp"))
-            if not at or not (start <= at < end):
-                continue
-            records += 1
-            if record.get("isSidechain"):
-                continue
-            message = record.get("message") or {}
-            content = message.get("content")
-            if not isinstance(content, list):
-                continue
-            for block in content:
-                if not isinstance(block, dict):
+            assignments = assignments_in(tokens_by_segment)
+            for index, tokens in promotion_segments(tokens_by_segment):
+                values = flag_values(tokens)
+                if not values:
                     continue
-                if block.get("type") != "tool_use":
-                    continue
-                identity = block.get("id")
-                if identity and identity in seen:
-                    continue
-                if identity:
-                    seen.add(identity)
-                name = block.get("name") or ""
-                tool_input = block.get("input") or {}
-                at_text = at.isoformat().replace("+00:00", "Z")
-                if name in SHELL_TOOLS:
-                    command = str(
-                        tool_input.get("command") or tool_input.get("cmd") or ""
+                run, how = resolve_run(tokens, assignments)
+                for flag, value in values:
+                    if not value:
+                        continue
+                    uses.append(
+                        {
+                            "flag": flag,
+                            "value": value,
+                            "run": run,
+                            "resolution": how,
+                            "segment": index,
+                            "command_sha": hashlib.sha256(command.encode()).hexdigest()[
+                                :16
+                            ],
+                            "source": f"{path}:{identity or ''}",
+                        }
                     )
-                    commands.append(command)
-                    tokens_by_segment = segments(command)
-                    if not tokens_by_segment:
-                        continue
-                    assignments = assignments_in(tokens_by_segment)
-                    for index, tokens in promotion_segments(tokens_by_segment):
-                        values = flag_values(tokens)
-                        if not values:
-                            continue
-                        run, how = resolve_run(tokens, assignments)
-                        for flag, value in values:
-                            if not value:
-                                continue
-                            uses.append(
-                                {
-                                    "flag": flag,
-                                    "value": value,
-                                    "run": run,
-                                    "resolution": how,
-                                    "segment": index,
-                                    "command_sha": hashlib.sha256(
-                                        command.encode()
-                                    ).hexdigest()[:16],
-                                    "at": at_text,
-                                    "source": f"{path}:{identity or ''}",
-                                }
-                            )
-                elif name == "mcp__reckon__crew":
-                    action = str(tool_input.get("action") or "").lower()
-                    if action not in ("complete", "merge", "promote"):
-                        continue
-                    commands.append(json.dumps(tool_input, sort_keys=True))
-                    run = str(tool_input.get("run") or tool_input.get("run_id") or "")
-                    for flag, key in (
-                        ("--no-impl-change", "no_impl_change"),
-                        ("--outcome", "outcome"),
-                    ):
-                        value = str(tool_input.get(key) or "")
-                        if not value.strip():
-                            continue
-                        uses.append(
-                            {
-                                "flag": flag,
-                                "value": value,
-                                "run": run if RUN_ID.fullmatch(run) else None,
-                                "resolution": "literal"
-                                if RUN_ID.fullmatch(run)
-                                else "unresolved",
-                                "segment": 0,
-                                "command_sha": hashlib.sha256(
-                                    json.dumps(tool_input, sort_keys=True).encode()
-                                ).hexdigest()[:16],
-                                "at": at_text,
-                                "source": f"{path}:{identity or ''}",
-                            }
-                        )
-    return uses, commands, records
+        elif name == "mcp__reckon__crew":
+            action = str(tool_input.get("action") or "").lower()
+            if action not in ("complete", "merge", "promote"):
+                continue
+            text = json.dumps(tool_input, sort_keys=True)
+            commands.append(text)
+            run = str(tool_input.get("run") or tool_input.get("run_id") or "")
+            for flag, key in (
+                ("--no-impl-change", "no_impl_change"),
+                ("--outcome", "outcome"),
+            ):
+                value = str(tool_input.get(key) or "")
+                if not value.strip():
+                    continue
+                uses.append(
+                    {
+                        "flag": flag,
+                        "value": value,
+                        "run": run if RUN_ID.fullmatch(run) else None,
+                        "resolution": "literal"
+                        if RUN_ID.fullmatch(run)
+                        else "unresolved",
+                        "segment": 0,
+                        "command_sha": hashlib.sha256(text.encode()).hexdigest()[:16],
+                        "source": f"{path}:{identity or ''}",
+                    }
+                )
+    return uses, commands, blocks
 
 
 def bucket_for(flag, kind, use):
@@ -419,16 +440,16 @@ def main():
             missing.append(session)
 
     uses, commands = [], []
-    record_counts = {}
+    call_counts = {}
     for session, paths in covered.items():
-        record_counts[session] = 0
+        call_counts[session] = 0
         for path in paths:
-            found, found_commands, found_records = session_uses(path, start, end)
+            found, found_commands, found_calls = session_uses(path, start, end)
             for use in found:
                 use["session"] = session
             uses.extend(found)
             commands.extend(found_commands)
-            record_counts[session] += found_records
+            call_counts[session] += found_calls
 
     completed = collections.Counter()
     corrective_exempt = 0
@@ -491,10 +512,10 @@ def main():
             "coordinator_sessions_known": len(dispatched),
             "with_transcript": len(covered),
             "without_transcript": len(missing),
-            "with_records_in_window": sum(
-                1 for count in record_counts.values() if count
+            "with_tool_calls_in_window": sum(
+                1 for count in call_counts.values() if count
             ),
-            "records_read": sum(record_counts.values()),
+            "tool_calls_read": sum(call_counts.values()),
         },
         "runs_completed_by_covered_coordinators": dict(completed),
         "invocations": dict(invocations),
@@ -522,7 +543,7 @@ def main():
         },
         "sessions": {
             session: {
-                "records": record_counts.get(session, 0),
+                "tool_calls": call_counts.get(session, 0),
                 "uses": dict(
                     collections.Counter(
                         use["flag"] for use in uses if use["session"] == session
