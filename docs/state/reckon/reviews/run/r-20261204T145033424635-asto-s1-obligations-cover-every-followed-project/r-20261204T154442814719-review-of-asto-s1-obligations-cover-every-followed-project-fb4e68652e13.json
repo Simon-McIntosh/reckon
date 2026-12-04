@@ -1,0 +1,101 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T154442814719-review-of-asto-s1-obligations-cover-every-followed-project-fb4e68652e13/assertion-analysis.md",
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/hooks/install.py:339 prompt command installed for prompt events at :344",
+    "reckon/hooks/coordinator_obligations.py:2369 main invokes _prompt",
+    "reckon/hooks/coordinator_obligations.py:1853 _prompt invokes _inject_list with combined obligations and freshness note"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T15:47:49Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call sites",
+    "diff": "Read commits 7a6536e4157c4ec40f5e3dbdbbf94eef1037924a and fb4e68652e136ee06c24fa5b3561285ad759d8e1 separately against the prior reviewed head a61b0fac7777d51037919e16b21f76e63bfb0e55; the delta adds 56 test lines and one empty-list condition plus its explanatory docstring.",
+    "done_when": "Read source node.json and its multi-project hook measure; repair-head-1796398740279918023.log records 72 passed at the exact head, including the original cross-project prompt/stop measures and the two added empty-reading warning cases at tests/test_a_session_sees_its_work_in_every_project.py:278.",
+    "goal": "Read live docs/plans/a-session-is-told-of-its-work-in-every-project.html:36 and the source goal; the incremental repair at reckon/hooks/coordinator_obligations.py:1545 preserves a followed project's freshness warning even with zero known duties, answering the prior blocking finding.",
+    "manifest": "Read source manifest.md and actual baseline, repair-base, repaired-head, reversed-answer and prompt-compatibility logs; the new assertions fail before the answer commit and pass at the reviewed head, with no added suite failures.",
+    "write_paths": "Read the source manifest's four declared write paths; both incremental commits modify only the declared reckon/hooks/coordinator_obligations.py and tests/test_a_session_sees_its_work_in_every_project.py."
+  },
+  "justifications": {
+    "durability": "tests/test_a_session_sees_its_work_in_every_project.py:321 and :331 fail if the new not-note condition is removed, :324-326 fail on lost project/zero-count/remedy, and :287/:327/:329 fail on fresh-empty noise or broken change suppression; the reversed-answer log confirms both primary failures.",
+    "evidence": "Source baseline_suite-1796397051892939251.log records 58 passed, repair-baseline-1796398652896551770.log records 70 passed, repair-head-1796398740279918023.log records 72 passed, and repair-answer-reversed-1796398741123925977.log records both new cases failing at :321 with EXIT=1.",
+    "fit": "reckon/hooks/coordinator_obligations.py:1545 extends the existing empty-list predicate and reuses the established reading digest at :1583-1599 without adding production definitions or forbidden names.",
+    "goal_fidelity": "reckon/hooks/coordinator_obligations.py:1545 prevents the empty-list shortcut from discarding the project-labelled stale or retained note already supplied by _prompt at :1859.",
+    "reuse": "Capability searches for freshness, retained answers, note_identity and empty-list handling in reckon/hooks and reckon/crew/obligation_snapshot.py locate the existing _inject_list owner; the repair extends that owner at coordinator_obligations.py:1545 and its established regression fixture rather than duplicating a mechanism.",
+    "scope_discipline": "The a61b0fac7777d51037919e16b21f76e63bfb0e55..fb4e68652e136ee06c24fa5b3561285ad759d8e1 diff changes only the two source-declared hook and regression-test paths."
+  },
+  "prior_finding_resolution": "The suppressed-freshness-warning defect is repaired by the reviewed condition at coordinator_obligations.py:1545; both new cases reproduce its absence at the test-only parent and pass with the repair.",
+  "prior_review_record": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project/review-records/r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project.at-a61b0fac7777d51037919e16b21f76e63bfb0e55.json",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read live docs/plans/a-session-is-told-of-its-work-in-every-project.html:36 and the source goal; the incremental repair at reckon/hooks/coordinator_obligations.py:1545 preserves a followed project's freshness warning even with zero known duties, answering the prior blocking finding.\nVERDICT done_when: Read source node.json and its multi-project hook measure; repair-head-1796398740279918023.log records 72 passed at the exact head, including the original cross-project prompt/stop measures and the two added empty-reading warning cases at tests/test_a_session_sees_its_work_in_every_project.py:278.\nVERDICT write_paths: Read the source manifest's four declared write paths; both incremental commits modify only the declared reckon/hooks/coordinator_obligations.py and tests/test_a_session_sees_its_work_in_every_project.py.\nVERDICT manifest: Read source manifest.md and actual baseline, repair-base, repaired-head, reversed-answer and prompt-compatibility logs; the new assertions fail before the answer commit and pass at the reviewed head, with no added suite failures.\nVERDICT diff: Read commits 7a6536e4157c4ec40f5e3dbdbbf94eef1037924a and fb4e68652e136ee06c24fa5b3561285ad759d8e1 separately against the prior reviewed head a61b0fac7777d51037919e16b21f76e63bfb0e55; the delta adds 56 test lines and one empty-list condition plus its explanatory docstring.\nCALL_SITES: reckon/hooks/install.py:339 prompt command installed for prompt events at :344, reckon/hooks/coordinator_obligations.py:2369 main invokes _prompt, reckon/hooks/coordinator_obligations.py:1853 _prompt invokes _inject_list with combined obligations and freshness note\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/hooks/coordinator_obligations.py:1545 prevents the empty-list shortcut from discarding the project-labelled stale or retained note already supplied by _prompt at :1859.\nSCORE evidence: 20\nJUSTIFICATION evidence: Source baseline_suite-1796397051892939251.log records 58 passed, repair-baseline-1796398652896551770.log records 70 passed, repair-head-1796398740279918023.log records 72 passed, and repair-answer-reversed-1796398741123925977.log records both new cases failing at :321 with EXIT=1.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The a61b0fac7777d51037919e16b21f76e63bfb0e55..fb4e68652e136ee06c24fa5b3561285ad759d8e1 diff changes only the two source-declared hook and regression-test paths.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_session_sees_its_work_in_every_project.py:321 and :331 fail if the new not-note condition is removed, :324-326 fail on lost project/zero-count/remedy, and :287/:327/:329 fail on fresh-empty noise or broken change suppression; the reversed-answer log confirms both primary failures.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/hooks/coordinator_obligations.py:1545 extends the existing empty-list predicate and reuses the established reading digest at :1583-1599 without adding production definitions or forbidden names.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for freshness, retained answers, note_identity and empty-list handling in reckon/hooks and reckon/crew/obligation_snapshot.py locate the existing _inject_list owner; the repair extends that owner at coordinator_obligations.py:1545 and its established regression fixture rather than duplicating a mechanism.\n",
+  "review_method": "Incremental read-only review of the two commits gained since a61b0fac7777d51037919e16b21f76e63bfb0e55; inspected recorded gate logs without rerunning tests or mutating code.",
+  "review_run_id": "r-20261204T154442814719-review-of-asto-s1-obligations-cover-every-followed-project-fb4e68652e13",
+  "reviewed_base_sha": "a61b0fac7777d51037919e16b21f76e63bfb0e55",
+  "reviewed_head_sha": "fb4e68652e136ee06c24fa5b3561285ad759d8e1",
+  "reviewed_run_id": "r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_session_sees_its_work_in_every_project.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project/repair-head-1796398740279918023.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "fb4e68652e136ee06c24fa5b3561285ad759d8e1",
+      "summary": "72 passed in 48.60s"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project/baseline_suite-1796397051892939251.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "6cd748ab9ebf930312be940550ac3c21132cb5e9",
+      "summary": "58 passed in 38.99s"
+    },
+    "repair_baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_session_sees_its_work_in_every_project.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T145033424635-asto-s1-obligations-cover-every-followed-project/repair-baseline-1796398652896551770.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "a61b0fac7777d51037919e16b21f76e63bfb0e55",
+      "summary": "70 passed in 43.24s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T15:56:12.475086+00:00",
+  "total": 120
+}
