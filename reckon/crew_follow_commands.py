@@ -228,9 +228,10 @@ class _StationRegistration:
         """Take the session's claim, writing the pane's row only while held."""
         if self._claim is None:
             return True
+        was_held = self._claim.held
         held = self._claim.acquire()
         self.subscriber.persist = held
-        if held:
+        if held and not was_held:
             self.subscriber.register(delivery=self.delivery, scope=self.scope)
         return held
 
@@ -3637,14 +3638,14 @@ def crew_follow(
         )
 
         def poll(checkpoint) -> None:
-            """Take over a registration whose holder has gone, while streaming.
+            """Keep the streaming follower's claim at its registration path.
 
             Silently. A second follower streaming read-only, and its later
             takeover, are facts about the followers rather than about the fleet.
             The session that needs telling is one trying to dispatch, and the
             dispatch guard tells it there, with the remedy.
             """
-            if registration is not None and not registration.held:
+            if registration is not None:
                 registration.acquire()
             if reloader is not None:
                 reloader.poll(checkpoint)
