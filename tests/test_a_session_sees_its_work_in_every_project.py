@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from reckon.crew import obligation_snapshot, runs
+from reckon.hooks import coordinator_obligations as hook
 from reckon.hooks.coordinator_obligations import format_checklist
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -236,3 +237,39 @@ def test_a_stale_project_does_not_hide_another_projects_known_duty(
         assert SECOND in text and "not current" in text
         if mode == "stop":
             assert answer.get("decision") == "block"
+
+
+def test_a_retained_combined_answer_speaks_on_state_changes_not_age(
+    projects: dict[str, Path], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    with ExitStack() as stack:
+        for project in projects:
+            stack.enter_context(runs.follower_claim(project, SESSION))
+        _publish(FIRST)
+        _publish(SECOND, RUN)
+        path = obligation_snapshot.snapshot_path(SECOND, SESSION)
+        document = json.loads(path.read_text())
+        moment = datetime.now(tz=UTC)
+        document["stale"] = {
+            "key": "retained-fixture",
+            "stored_at": moment.timestamp() - 180,
+            "reason": "refresh pending",
+        }
+        path.write_text(json.dumps(document))
+        monkeypatch.setattr(obligation_snapshot, "_utc_now", lambda: moment)
+        event = {"session_id": SESSION, "cwd": str(projects[FIRST])}
+        hook._prompt(event)
+        first = json.loads(capsys.readouterr().out)
+        text = _text(first, "prompt")
+        assert RUN in text and "retained answer, stale 3m0s old" in text
+        monkeypatch.setattr(
+            obligation_snapshot, "_utc_now", lambda: moment + timedelta(seconds=1)
+        )
+        hook._prompt(event)
+        assert capsys.readouterr().out == ""
+        del document["stale"]
+        path.write_text(json.dumps(document))
+        hook._prompt(event)
+        returned = json.loads(capsys.readouterr().out)
+        assert RUN in _text(returned, "prompt")
+        assert "retained answer" not in _text(returned, "prompt")

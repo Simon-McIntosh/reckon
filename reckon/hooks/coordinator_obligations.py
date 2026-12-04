@@ -1094,43 +1094,50 @@ def format_checklist(
     return "\n".join(lines)
 
 
-def locate_sessions(payload: dict[str, Any]) -> list[tuple[str, str]]:
-    """Resolve one crew identity and all mounted projects that register it.
+def locate_session(payload: dict[str, Any]) -> tuple[str, str] | None:
+    """Resolve the crew identity, preferring an exact registration in any mount.
 
-    An exact harness-session registration wins across the mounts before the
-    process-descent fallback is considered. Once the identity is resolved,
-    other projects join only by that same name, never by descent from a host
-    that may also deliver another session's follower. Sorting makes the digest
-    home independent of which followed checkout the harness is working in.
+    Process descent is a fallback only after checking the harness name across
+    the mounts: a host can also deliver a different session's follower.
     """
     cwd = Path(
         str(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     )
     project = resolve_project(cwd)
     if project is None:
-        return []
-    module = snapshot_module()
-    registrations = {name: module.read_followers(name) for name in sorted(_mounts())}
+        return None
     harness_session = str(payload.get("session_id") or "")
-    session = (
-        harness_session
-        if harness_session
-        and any(
-            row.get("session") == harness_session
-            for rows in registrations.values()
-            for row in rows
-        )
-        else _session_from_followers(
-            project, harness_session=harness_session, claude_pid=_claude_pid()
-        )
+    if harness_session:
+        for name in (project, *sorted(set(_mounts()) - {project})):
+            if (
+                _session_from_followers(
+                    name, harness_session=harness_session, claude_pid=None
+                )
+                is not None
+            ):
+                return name, harness_session
+    session = _session_from_followers(
+        project, harness_session="", claude_pid=_claude_pid()
     )
-    if session is None:
+    return (project, session) if session is not None else None
+
+
+def locate_sessions(payload: dict[str, Any]) -> list[tuple[str, str]]:
+    """The session's registrations in every mounted project, in stable order.
+
+    Resolve the identity once, then add projects only by that same crew name.
+    Sorting makes the digest home independent of the current checkout.
+    """
+    located = locate_session(payload)
+    if located is None:
         return []
-    return [
-        (name, session)
-        for name, rows in registrations.items()
-        if any(row.get("session") == session for row in rows)
-    ]
+    project, session = located
+    module = snapshot_module()
+    projects = {project}
+    for name in set(_mounts()) - projects:
+        if any(row.get("session") == session for row in module.read_followers(name)):
+            projects.add(name)
+    return [(name, session) for name in sorted(projects)]
 
 
 def follow_each_local_lane(
@@ -1500,6 +1507,7 @@ def _inject_list(
     reloading: bool,
     note: str = "",
     prepared: bool = False,
+    note_identity: str | None = None,
 ) -> None:
     """Inject a list once per change, staying silent when there is no news.
 
@@ -1569,12 +1577,14 @@ def _inject_list(
             },
             sort_keys=True,
         )
-    if note:
+    if note or note_identity:
         # A note naming a live host is news the duties alone cannot carry: the
         # same list under a host that has gained or lost its follower must be
         # spoken once more, or the session reads the list without the line
         # that tells it not to arm a second one.
-        reading += json.dumps({"note": note}, sort_keys=True)
+        reading += json.dumps(
+            {"note": note if note_identity is None else note_identity}, sort_keys=True
+        )
     digest = duty_digest(
         [*items, *acknowledged],
         reloading=reloading,
@@ -1794,6 +1804,26 @@ def _answer_note(answers: Sequence[tuple[str, str, _ProjectAnswer]]) -> str:
     return "; ".join(notes)
 
 
+def _answer_note_identity(answers: Sequence[tuple[str, str, _ProjectAnswer]]) -> str:
+    """Identify combined reading changes without counting growing ages as news."""
+    states = []
+    for project, _, answer in answers:
+        retained = (answer.obligations or {}).get("stale")
+        states.append(
+            {
+                "project": project,
+                "reading": answer.reading
+                or ("reloading" if answer.reloading else answer.note),
+                "retained": (
+                    {key: retained.get(key) for key in ("key", "stored_at", "reason")}
+                    if isinstance(retained, Mapping)
+                    else None
+                ),
+            }
+        )
+    return json.dumps(states, sort_keys=True)
+
+
 def _prompt(payload: dict[str, Any]) -> int:
     """Inject the session's combined followed-project reading once per change."""
     sessions = locate_sessions(payload)
@@ -1825,6 +1855,7 @@ def _prompt(payload: dict[str, Any]) -> int:
         reloading=any(answer.reloading for _, _, answer in answers),
         note=note,
         prepared=True,
+        note_identity=_answer_note_identity(answers) if len(answers) > 1 else None,
     )
     return 0
 
