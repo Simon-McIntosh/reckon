@@ -2880,6 +2880,21 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         if hold_reason:
             skipped.append({"run_id": run_id, "status": "held", "reason": hold_reason})
             continue
+        # An acknowledged landing is deferred exactly as a hold defers it: the
+        # coordinator recorded the deferral with ``crew ack``, and the pass may
+        # not retract a decision it did not make. The acknowledgement is read
+        # against its own ``until`` instant and named condition, so it stops
+        # covering the run once it expires and the next pass lands it.
+        acknowledged = runs.landing_acknowledgement(run_id, pointer)
+        if acknowledged:
+            skipped.append(
+                {
+                    "run_id": run_id,
+                    "status": "acknowledged",
+                    "reason": runs.acknowledgement_reason(acknowledged),
+                }
+            )
+            continue
         from reckon.crew.review_landing import manual_landing_reason
 
         manual_reason = manual_landing_reason(pointer)
