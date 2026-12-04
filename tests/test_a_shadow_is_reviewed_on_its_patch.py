@@ -129,7 +129,7 @@ def test_the_shadow_block_reads_worktree_and_base_from_the_record(
 
 
 def test_a_run_that_is_not_a_shadow_keeps_todays_brief(tmp_path: Path) -> None:
-    """A non-shadow brief is the rubric, the identity, the scope and the contract."""
+    """A brief names its rubric, then the identity, the scope and the contract."""
     record = _plain_record(tmp_path)
 
     text = recovery_review_subject._review_brief_text(record, HEAD)
@@ -137,6 +137,7 @@ def test_a_run_that_is_not_a_shadow_keeps_todays_brief(tmp_path: Path) -> None:
     expected = (
         load_review_prompt().rstrip("\n")
         + "\n\n"
+        + "Review rubric: landed\n"
         + NON_SHADOW_IDENTITY
         + "\n"
         + NON_SHADOW_SCOPE_BLOCK
