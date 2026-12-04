@@ -1,0 +1,72 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T17:26:08Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/lost_sessions.py:345",
+      "id": "duplicate_owner-1",
+      "reason": "the brief must scope `reckon/crew/lost_sessions.py` as the owner to extend, or the node cannot change the judgement at all.",
+      "text": "the decision \u00a71 asks to change is made here: `if _follower_liveness(follower_lock_path(project, session)).get(\"live\"):` returns the session as heard *now* for any live follower, including one armed from another session's process, so it can never read lost; \u00a71's write paths name `reckon/crew/lost_session_work.py:271`, whose `raise_lost_session_work` only consumes pre-computed `answers` and cannot alter who is judged lost",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/forgotten_runs.py:117",
+      "id": "duplicate_owner-2",
+      "reason": "fixing only the lost-session path leaves the forgotten-run sweep and the unattended-age reading still treating a proxy follower as attendance, so the same bug reports recur one review at a time.",
+      "text": "the same defect appears at a second attended-derivation site: `if _follower_liveness(follower_lock_path(project, session)).get(\"live\"): continue` treats a proxy follower as attendance, so the runs of an ended session's proxy-followed session are never forgotten; the census of this defect type is `lost_sessions.py:345`, `forgotten_runs.py:117`, and `runs.py:6473` (`_unattended_seconds` appends `now - lease` for the lease at `runs.py:6473-6475`, so a proxy follower's renewal also keeps the session unattended=false)",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/harness_sessions.py:74",
+      "id": "reuse_search-1",
+      "reason": "names the mechanism to extend so the node does not add another `/proc` scan; the other readers of the same walk are `lost_sessions.live_process_sessions` (reckon/crew/lost_sessions.py:92, discards pid), `fleet_supervisor.all_process_cmdlines` (reckon/crew/fleet_supervisor.py:2155, pid\u2192argv), `dispatch_watch._current_and_ancestor_argvs` (reckon/crew/dispatch_watch.py:153) and `fleet_migrate` (reckon/crew/fleet_migrate.py:575).",
+      "text": "`addresses(sessions)` already returns `{session: {\"name\", \"reachable\"}}` from the harness's per-session records naming its pid, and `obligations._session_reachability` (reckon/crew/obligations.py:2409) already wraps it; the design needs only to compare a follower's recorded `parent_pid` (`follower_registration.py:412-413`) against `addresses({session})` reachability, not to build a new pid\u2192session walk",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/obligations.py:2468",
+      "id": "duplicate_owner-3",
+      "reason": "the brief should extend `directory._last_dispatch_by_session` as the owner of \"dispatched in this project\" rather than add a second spelling inside obligations.",
+      "text": "\u00a72 asks that a refusal reach \"live sessions that have dispatched work in that project\", but `orphaned_refusal_readings` derives `project_sessions` from live *pointers* (any session owning any live pointer), and `_last_dispatch_by_session` (reckon/crew/directory.py:551) already derives each session's most recent dispatch for a project from the ledger (`ledger.run_rows_from_documents`); widening the pointer-derived set is a proxy for the dispatch fact and is exactly the mislabel the bug report names",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/lost_sessions.py:1",
+      "id": "deep_module-1",
+      "reason": "the design the brief hands the node should be one seam (`session_lost` consulting the armer's own session through `harness_sessions.addresses`), with the followers' attended-derivations routed through it, rather than three parallel edits.",
+      "text": "the module docstring states the governing principle (\"A session id outlives any one process ... the question is instead about the last instant the session was *heard*\"), and `_follower_liveness` is a deep reader of a registration whose `live` verdict folds four facts together (`follower_registration.py:775-790`); \u00a71's write paths spread one judgement across `lost_session_work.py` and `follower_registration.py` while the decision stays in `lost_sessions.py`, so the node is handed three shallow seams over one deep one",
+      "type": "deep_module",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "25b167dcd6de01a16c00ef306975c3118ea7e423",
+  "plan_fingerprint": "052927a83862fc0280af111c0701ab8d3676d4767ca12a8d509c60df0a2dd68d",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261204T172520685730-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "649df98742df0762e6d0941cc274f6f41aa7798b",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "a finding \u2014 the \"is this session attended\" judgement is derived in three separate modules (`lost_sessions.session_lost`, `forgotten_runs.forgotten_runs`, `runs._unattended_seconds`) and \u00a71's write paths place a new branch in a fourth (`lost_session_work`), rather than exposing one deep seam over one derivation.",
+    "duplicate_owner": "a finding \u2014 \u00a71 names `lost_session_work.py` as a write path but the lost judgement lives in `lost_sessions.session_lost`, and the same \"a live follower means the session is attended\" defect exists at every attended-derivation site, which must be fixed as one census.",
+    "interface_budget": "pass \u2014 public_definitions 3377, cli_options 562, mcp_views 15, refusal_families 25; neither section adds a CLI option, MCP view, refusal family or public definition, so there is no surface to retire or merge.",
+    "reuse_search": "a finding \u2014 the two mechanisms both endpoints need already exist: `harness_sessions.addresses()` answers \"is this session's own harness process alive and which pid is it\", and `directory._last_dispatch_by_session()` answers \"which sessions have dispatched in this project\"; neither is in the reuse map the plan's write paths imply, and \u00a71 as scoped would add a third `/proc` cmdline walk to build a pid\u2192session map that `harness_sessions` already provides.",
+    "thin_wrapper": "pass \u2014 neither section proposes a new layer; both extend an existing derivation, so there is no wrapper whose justification is missing."
+  },
+  "section_digests": {
+    "_document": "565737473f3b730dc93ea06ece4fa6be002107ac54989b2583bfeadf4a92cdbd",
+    "s1": "50fb71eee6217fd5b4592ce217dc518db9ffc13fd79ff17f521c7886ebd27e6c",
+    "s2": "5a6518b1b263672fa8ef0dd04ea2e7adab33dd049769ec2c6c83c428ab38ee09"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T17:42:35.862604+00:00",
+  "total": null
+}
