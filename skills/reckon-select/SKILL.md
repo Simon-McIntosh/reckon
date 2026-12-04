@@ -41,7 +41,7 @@ its held requests leave their hold at the next admission pass.
 ## 1. Read this project's decisions
 
 ```bash
-reckon crew decision present --session <this-session> --project <this-project> --pretty
+reckon crew decision present --session <this-session> --project <this-project> --ready --pretty
 ```
 
 `<this-project>` is the reckon project of the repository the session is
@@ -49,10 +49,10 @@ working in. The call claims each choice for this session before returning it;
 the claim is what keeps two presenting sessions from asking the lead the same
 question.
 
-Keep the choices whose `state` is `ready`. Those hold work. Drop every other
-choice from the presentation: a plan-block choice reports `session`,
-`recorded_at` and `held_work` as `absent`, which is how to recognise it, and
-it is released in step 4 without being shown.
+`--ready` returns and claims only the choices whose `state` is `ready`, the
+ones that hold work. A decision written only in a plan's decisions block is
+neither returned nor claimed; `not_offered.plan_block` counts them. A field a choice does not have is reported as
+`absent`, never as empty or zero.
 
 If nothing is left, say in one line that no decision in this project is
 waiting on the lead, run step 4, and stop.
@@ -105,8 +105,8 @@ reckon crew decision answer --id <decision> --answers '{"<run>": {"action": "ado
 reckon crew decision release --session <this-session>
 ```
 
-This gives up the claim on every choice the lead did not answer, the dropped
-plan-block choices included, so the next presentation offers them again. A
+This gives up the claim on every choice the lead did not answer, so the next
+presentation offers them again. A
 claim left behind hides the decision from every other presenter, which reads
 as a decision that no longer waits.
 

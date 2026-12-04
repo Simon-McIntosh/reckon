@@ -358,3 +358,35 @@ def test_a_refused_project_is_named_and_does_not_reorder_the_fleet(
     assert [item["held_work_count"] for item in view["choices"]] == [4, 1]
     assert [row["project"] for row in view["unread_projects"]] == ["broken"]
     assert "colliding.html" in view["unread_projects"][0]["detail"]
+
+
+def test_a_ready_presentation_neither_offers_nor_claims_a_plan_block_choice(fleet):
+    """``--ready`` hands over held work only, and leaves plan-block claims free.
+
+    A presenter that shows only held work otherwise claimed every plan-block
+    decision only to release it again, hiding it from other presenters while it
+    held the claim.
+    """
+    from reckon.crew.decision_answers import presenting_claims
+    from reckon.crew.lead_decisions import record_decision
+
+    home, mounts, _sessions = fleet
+    _pointer(home, "held-request", "sample")
+    ready = record_decision(_record("sample", held_requests=["held-request"]))
+    _plan_block(mounts["companion"], "surface")
+
+    result = CliRunner().invoke(
+        main,
+        ["crew", "decision", "present", "--session", "probe", "--ready", "--pretty"],
+    )
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert [item["id"] for item in payload["choices"]] == [ready["id"]]
+    assert payload["not_offered"]["plan_block"] == 1
+    claimed = {str(claim.get("decision_id")) for claim in presenting_claims()}
+    assert claimed == {ready["id"]}
+
+    # Without the flag the plan-block choice is still offered, so the filter is
+    # what removed it rather than an empty plan-block read.
+    other = lead_presentation.present(session="other")
+    assert [item["state"] for item in other["choices"]] == ["plan-block"]

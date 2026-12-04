@@ -791,8 +791,14 @@ def crew_decision_record(record_file, pretty):
     help="The one session presenting the choices to the lead.",
 )
 @click.option("--project", default=None, help="Present one project's decisions.")
+@click.option(
+    "--ready",
+    "ready_only",
+    is_flag=True,
+    help="Offer and claim only decisions that hold work, not plan-block ones.",
+)
 @click.option("--pretty", is_flag=True, help="Indent the JSON for reading.")
-def crew_decision_present(session, project, pretty):
+def crew_decision_present(session, project, ready_only, pretty):
     """Hold every open decision for one session and return them as choices.
 
     Largest held work first, each with its repository, session, plan and
@@ -804,7 +810,10 @@ def crew_decision_present(session, project, pretty):
     from reckon.crew.lead_presentation import present
 
     try:
-        _emit(present(session=session, project=project), pretty)
+        _emit(
+            present(session=session, project=project, ready_only=ready_only),
+            pretty,
+        )
     except (OSError, ValueError, TypeError) as exc:
         _emit({"ok": False, "error": "presentation_error", "detail": str(exc)}, pretty)
         raise click.exceptions.Exit(1) from exc
