@@ -3604,13 +3604,7 @@ def _review_duty_item(
                     return None
         if reason:
             item["reason"] = reason
-    elif item["kind"] == "landing-refused":
-        item["reason"] = str(
-            (pointer.get("admission_landing") or {}).get("guard")
-            or item.get("reason")
-            or ""
-        )
-    else:
+    elif item["kind"] != "landing-refused":
         return item
     if (
         not held
@@ -3752,7 +3746,11 @@ def _review_duty_detail(
     may leave them out, and the queued reading reads the pointers and the
     ordering for itself when it needs them.
     """
-    if (row.get("delivery") or {}).get("status") == "promotion-queued":
+    promotion_queued = (row.get("delivery") or {}).get("status") == "promotion-queued"
+    landing = pointer.get("admission_landing") if pointer is not None else None
+    if promotion_queued and not (
+        isinstance(landing, Mapping) and landing.get("status") == "refused"
+    ):
         return None
     age = _row_age(row, now=now)
     classification = str(row.get("classification") or "")
@@ -3803,7 +3801,6 @@ def _review_duty_detail(
         resolution.update(head=resumed_head, tree=_tree)
     if supersedes_head(pointer, resumed_head):
         return None
-    landing = pointer.get("admission_landing")
     if (
         isinstance(landing, Mapping)
         and landing.get("status") == "refused"
@@ -3828,6 +3825,9 @@ def _review_duty_detail(
         if remedy:
             item["reason"] += f"; remedy: {remedy}"
         return item
+
+    if promotion_queued:
+        return None
 
     head, tree = resumed_head, _tree
     try:
