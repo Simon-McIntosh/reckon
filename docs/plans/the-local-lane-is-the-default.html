@@ -22,8 +22,8 @@
   <title>The local lane is the default | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="80">
-<meta name="plan-modified" content="2026-12-03">
+<meta name="plan-version" content="81">
+<meta name="plan-modified" content="2026-12-04">
 <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
 </head>
 <body>
@@ -477,6 +477,9 @@
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261203T182418065845-review-of-the-local-lane-is-the-default-s2-f8eda685f2e1" data-who="reckon-build" data-when="2026-12-03T18:40:48.312Z">
     <div class="r-comment-body"><p>Review of r-20261201T055400205765-the-local-lane-is-the-default-s2 at head f8eda685f2e1 (base bc20a6fb76c5), covering the commits gained since its prior review at 7a0d056e3b: scores goal_fidelity 15, evidence 15, scope_discipline 17, durability 17, fit 18, reuse 20; added_failure_count 0; three non-blocking findings.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261201T055400205765-the-local-lane-is-the-default-s2" data-who="reckon-build" data-when="2026-12-03T18:23:25Z">
+    <div class="r-comment-body"><p>Route-by-backend-and-model now closes its versionless-name gap: ledger.resolve_name resolves an unversioned or partly versioned model id (claude-opus, claude-opus-5) to the newest version the catalogue declares, ids whose version sits mid-string (gpt-6.1-sol, deepseek-v4.1-flash) stay unmatched, crew dispatch --model documents the rule, and the shipped flight defaults carry a per-model-to-lanes migration note; the shipped and host layers already declare lanes with member models and no per-model entries (checked: shipped backends=[native], host backends=[clive,codex,native,omp-local], zero &lt;lane&gt;-&lt;model&gt; entries in either); gate 54 passed, negative control on the HEAD~1 resolver 3 failed/51 passed.</p></div>
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20260924T211841912909-review-of-paid-headroom-is-published" data-who="reckon-build" data-when="2026-09-24T22:06:40.930Z">
     <div class="r-comment-body"><p>review of paid-headroom-is-published stored at 75; four findings sent back to the node by resume: inert argv, implicit global read, untested gatherer, production preflight unwired</p></div>
