@@ -1793,7 +1793,9 @@ def _literal_flag(command, flag):
     )
 
 
-def transcript_tool_blocks(path, *, window_start=START, window_end=END):
+def transcript_tool_blocks(
+    path, *, window_start=START, window_end=END, whole_file=False
+):
     """Yield each tool_use and tool_result block in one transcript's window.
 
     A transcript is a JSONL file whose records carry a ``message.content`` list
@@ -1802,6 +1804,12 @@ def transcript_tool_blocks(path, *, window_start=START, window_end=END):
     skipped, the same window and sidechain rules the session and promotion
     readers apply. Yielding blocks rather than whole records keeps one walk over
     the file so the promotion reader and the MCP census read it the same way.
+
+    ``whole_file`` yields ``(when, block)`` for every such block in the file,
+    where ``when`` is the record's timestamp in epoch seconds and may fall
+    outside the window. A reader that pairs a result with the call that
+    produced it needs the call it cannot see inside the window, and needs each
+    block's own time to place the ones it counts.
     """
     start, end = stamp(window_start), stamp(window_end)
     with Path(path).open("r", errors="replace") as stream:
@@ -1813,7 +1821,9 @@ def transcript_tool_blocks(path, *, window_start=START, window_end=END):
             if record.get("isSidechain"):
                 continue
             when = stamp(record.get("timestamp"))
-            if when is None or not start <= when <= end:
+            if when is None:
+                continue
+            if not whole_file and not start <= when <= end:
                 continue
             content = (record.get("message") or {}).get("content")
             if not isinstance(content, list):
@@ -1822,7 +1832,10 @@ def transcript_tool_blocks(path, *, window_start=START, window_end=END):
                 if not isinstance(block, dict):
                     continue
                 if block.get("type") in ("tool_use", "tool_result"):
-                    yield block
+                    if whole_file:
+                        yield when, block
+                    else:
+                        yield block
 
 
 def promotion_receipts(paths, *, window_start=START, window_end=END):

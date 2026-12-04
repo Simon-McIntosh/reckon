@@ -9,8 +9,8 @@ to a cause. Each cause carries its count, its newest occurrence, one example log
 path and the kind of working directory it failed in — a main checkout, a worker
 worktree, the system temporary directory, or a directory that is gone.
 
-The causes are the failure signatures the plan's first section records, matched
-by the module-level table below. A failure is attributed once, to the first
+The causes are the failure signatures the module-level table below matches, in
+the order it lists them. A failure is attributed once, to the first
 cause in the table's own order that its log carries, so the cause counts sum to
 the number of failures; the signatures it also carried that come later in the
 table are reported beside that cause rather than counted again. A failure no
@@ -115,8 +115,8 @@ FALLBACK_CLASSES: tuple[tuple[str, str], ...] = (
     ),
 )
 
-# The two classes the plan's own measure exists to remove: a coordinator that
-# reads plan HTML or a run's pointer files by hand instead of asking the MCP.
+# The two classes that name a coordinator reading plan HTML or a run's pointer
+# files by hand instead of asking the MCP.
 PLAN_HTML_AND_POINTER = ("read crew json/pointers", "parse plan html")
 
 # The error code a reckon MCP tool result carries in its first characters. The
@@ -268,21 +268,21 @@ def _transcripts(transcript_root: Path, start: float, end: float) -> dict:
     """Count reckon MCP calls, their outcomes and the Bash fallbacks they replace.
 
     One pass over every transcript under ``transcript_root`` yields four things
-    the plan's measure needs, all over the same window: each reckon tool call
-    with its view, each of those calls' outcomes paired by ``tool_use_id``, the
-    Bash commands that reach around the MCP surface by class, and the
-    coordinator session-day each of the first two happened in. A coordinator
-    session-day is one distinct pair of a session id and a calendar day (UTC) on
-    which that session made at least one reckon MCP call or one fallback
-    command, so a session that spent a day editing without asking reckon
-    anything does not dilute the rate.
+    a caller measuring the MCP surface needs, all over the same window: each
+    reckon tool call with its view, each of those calls' outcomes paired by
+    ``tool_use_id``, the Bash commands that reach around the MCP surface by
+    class, and the coordinator session-day each of the first two happened in. A
+    coordinator session-day is one distinct pair of a session id and a calendar
+    day (UTC) on which that session made at least one reckon MCP call or one
+    fallback command, so a session that spent a day editing without asking
+    reckon anything does not dilute the rate.
 
     A session's transcript is appended to as it runs, so one whose modification
     time predates ``start`` cannot hold a record inside the window and is never
-    opened. Sidechain records are skipped, the same rule the rest of the
-    transcript readers apply. Tool names are collected from the whole file
-    rather than the window, so a call just before ``start`` whose result landed
-    inside it still pairs.
+    opened. The blocks come from :func:`reckon.velocity.transcript_tool_blocks`
+    over the whole file, which applies the sidechain rule the rest of the
+    transcript readers use and keeps a call just before ``start`` available, so
+    its result inside the window still pairs.
     """
 
     index = transcript_index(transcript_root)
@@ -308,83 +308,68 @@ def _transcripts(transcript_root: Path, start: float, end: float) -> dict:
                 continue
             names: dict = {}
             views: dict = {}
-            with path.open("r", errors="replace") as stream:
-                for line in stream:
-                    if '"tool_use"' not in line and '"tool_result"' not in line:
+            for when, block in transcript_tool_blocks(
+                path,
+                window_start=_iso(start),
+                window_end=_iso(end),
+                whole_file=True,
+            ):
+                inside = start <= when <= end
+                kind = block.get("type")
+                if kind == "tool_use":
+                    name = str(block.get("name") or "")
+                    uid = block.get("id")
+                    payload = block.get("input")
+                    payload = payload if isinstance(payload, dict) else {}
+                    view = str(payload.get("view") or payload.get("action") or "-")
+                    # The pair maps are built from every record, so a result
+                    # inside the window can name a call outside it.
+                    if uid is not None:
+                        names[uid] = name
+                        views[uid] = view
+                    if not inside:
                         continue
-                    try:
-                        record = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    sidechain = bool(record.get("isSidechain"))
-                    content = (record.get("message") or {}).get("content")
-                    if not isinstance(content, list):
-                        continue
-                    stamp = record.get("timestamp")
-                    when = (
-                        parse_utc(stamp).timestamp() if isinstance(stamp, str) else None
-                    )
-                    inside = when is not None and start <= when <= end
-                    for block in content:
-                        if not isinstance(block, dict):
+                    if not name.startswith(RECKON_TOOL_PREFIX):
+                        if name != "Bash":
                             continue
-                        kind = block.get("type")
-                        if kind == "tool_use":
-                            name = str(block.get("name") or "")
-                            uid = block.get("id")
-                            payload = block.get("input")
-                            payload = payload if isinstance(payload, dict) else {}
-                            view = str(
-                                payload.get("view") or payload.get("action") or "-"
-                            )
-                            # The pair maps are built from every record, so a
-                            # result inside the window can name a call outside it.
-                            if uid is not None and not sidechain:
-                                names[uid] = name
-                                views[uid] = view
-                            if sidechain or not inside:
-                                continue
-                            if not name.startswith(RECKON_TOOL_PREFIX):
-                                if name != "Bash":
-                                    continue
-                                days_with_bash.add((session, _day(when)))
-                                command = str(payload.get("command") or "")
-                                hit = False
-                                for label, pattern in patterns.items():
-                                    if pattern.search(command):
-                                        fallbacks[label] += 1
-                                        hit = True
-                                if hit:
-                                    sessions.add(session)
-                                    session_days.add((session, _day(when)))
-                                continue
-                            tool = _TOOL_PREFIX.sub("", name) or name
-                            calls[(tool, view)] += 1
-                            days_with_call.add((session, _day(when)))
+                        days_with_bash.add((session, _day(when)))
+                        command = str(payload.get("command") or "")
+                        hit = False
+                        for label, pattern in patterns.items():
+                            if pattern.search(command):
+                                fallbacks[label] += 1
+                                hit = True
+                        if hit:
                             sessions.add(session)
                             session_days.add((session, _day(when)))
-                        elif kind == "tool_result":
-                            if sidechain or not inside:
-                                continue
-                            uid = block.get("tool_use_id")
-                            name = names.get(uid, "")
-                            if not name.startswith(RECKON_TOOL_PREFIX):
-                                continue
-                            tool = _TOOL_PREFIX.sub("", name) or name
-                            view = views.get(uid, "-")
-                            matched = RESULT_ERROR.search(_result_text(block))
-                            if matched is not None:
-                                code = matched.group(1) or matched.group(2)
-                            elif block.get("is_error"):
-                                code = "is_error"
-                            else:
-                                code = "ok"
-                            results[(tool, view)] += 1
-                            results_by_tool[tool] += 1
-                            outcomes[code] += 1
-                            if code != "ok":
-                                not_ok[(tool, view)] += 1
-                                not_ok_by_tool[(tool, code)] += 1
+                        continue
+                    tool = _TOOL_PREFIX.sub("", name) or name
+                    calls[(tool, view)] += 1
+                    days_with_call.add((session, _day(when)))
+                    sessions.add(session)
+                    session_days.add((session, _day(when)))
+                elif kind == "tool_result":
+                    if not inside:
+                        continue
+                    uid = block.get("tool_use_id")
+                    name = names.get(uid, "")
+                    if not name.startswith(RECKON_TOOL_PREFIX):
+                        continue
+                    tool = _TOOL_PREFIX.sub("", name) or name
+                    view = views.get(uid, "-")
+                    matched = RESULT_ERROR.search(_result_text(block))
+                    if matched is not None:
+                        code = matched.group(1) or matched.group(2)
+                    elif block.get("is_error"):
+                        code = "is_error"
+                    else:
+                        code = "ok"
+                    results[(tool, view)] += 1
+                    results_by_tool[tool] += 1
+                    outcomes[code] += 1
+                    if code != "ok":
+                        not_ok[(tool, view)] += 1
+                        not_ok_by_tool[(tool, code)] += 1
 
     days = len(session_days)
     divisor = days or None

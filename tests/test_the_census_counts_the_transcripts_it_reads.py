@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from reckon import mcp_census
+from reckon.project_maintenance_commands import _echo_mcp_census
 
 WINDOW_START = "2026-10-01T00:00:00Z"
 WINDOW_END = "2026-10-03T00:00:00Z"
@@ -294,3 +295,46 @@ def test_a_session_day_missing_one_side_is_listed(tmp_path):
     assert report["controls"]["session_days_without_mcp_call"] == [
         {"session": "fallback-only", "day": "2026-10-01"}
     ]
+
+
+def test_the_walk_goes_through_the_shared_reader(transcript_root, monkeypatch):
+    seen = []
+    real = mcp_census.transcript_tool_blocks
+
+    def recorder(path, **options):
+        seen.append(options)
+        return real(path, **options)
+
+    monkeypatch.setattr(mcp_census, "transcript_tool_blocks", recorder)
+    report = _census(transcript_root)
+
+    assert seen, "the census walked the transcripts itself instead of the shared reader"
+    assert all(options.get("whole_file") for options in seen)
+    assert report["mcp"]["calls"] == 3
+
+
+def test_census_reports_the_transcript_block(transcript_root, tmp_path):
+    report = mcp_census.census(
+        window_start=WINDOW_START,
+        window_end=WINDOW_END,
+        log_root=tmp_path / "logs",
+        transcript_root=transcript_root,
+        temp_root=tmp_path,
+    )
+    block = report.get("transcripts") or {}
+
+    assert block.get("session_days") == 3
+    assert block["mcp"]["calls"] == 3
+    assert block["fallbacks"]["total"] == 5
+
+
+def test_the_doctor_print_reports_the_transcript_block(transcript_root, capsys):
+    _echo_mcp_census(
+        {"servers": {}, "storage_slow": {}, "transcripts": _census(transcript_root)}
+    )
+    out = capsys.readouterr().out
+
+    assert "transcripts: 2 sessions, 3 coordinator session-days" in out
+    assert "3 reckon MCP calls" in out
+    assert "parse plan html  2  0.67 per session-day" in out
+    assert "roadmap: 1 not ok of 1 results" in out
