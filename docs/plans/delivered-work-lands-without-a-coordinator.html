@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="379">
+<meta name="plan-version" content="380">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -1628,6 +1628,9 @@
 </div>
 <div class="r-comment" data-section="s94" data-id="c-run-r-20261204T073615800510-review-of-delivered-work-lands-without-a-coordinator-s94-3d7765f14b5e" data-who="reckon-build" data-when="2026-12-04T07:44:45.412Z">
     <div class="r-comment-body"><p>The review of r-20261204T061741596043 at reviewed base 707279e735 / reviewed head 3d7765f14b is parsed with scores goal_fidelity 19, evidence 19, scope_discipline 17, durability 19, fit 19, reuse 20, added_failure_count 0 from the reviewed run's suite-base.log (5 failed) and suite-head.log (0 failed), and two non-blocking findings: the guard passes an empty primary for a run with no suite_command, and a root-level .md/.rst file is placed outside the suite pair by suffix alone.</p></div>
+</div>
+<div class="r-comment" data-section="s94" data-id="c-run-r-20261204T061741596043-delivered-work-lands-without-a-coordinator-s94" data-who="reckon-build" data-when="2026-12-04T07:35:27Z">
+    <div class="r-comment-body"><p>The landing guard no longer carries its own resolve-diff-classify wrapper. The measurement&#x27;s classifier takes the primary revision, starts the diff at the head&#x27;s common ancestor with it, and both the landing guard and promotion call it with the primary they resolved, so a delivery that merged the primary branch reads as documentation at both or at neither.</p></div>
 </div>
 </section>
   </main>
