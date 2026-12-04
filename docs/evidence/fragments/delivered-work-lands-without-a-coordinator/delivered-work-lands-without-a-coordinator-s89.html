@@ -73,6 +73,10 @@ that path</code></pre>
         <td><code>8e59554f8c64</code></td>
         <td><code>4 passed in 1.22s</code>, <code>EXIT=0</code></td>
         <td><code>gate-after.log</code></td></tr>
+      <tr><td>gate, documentation head (same code as the merge head)</td>
+        <td><code>096bbe931e4f</code></td>
+        <td><code>4 passed in 1.40s</code>, <code>EXIT=0</code></td>
+        <td><code>gate-after-head.log</code></td></tr>
       <tr><td>gate at the delivered revision, before the merge</td>
         <td><code>c58922cee425</code></td>
         <td><code>4 passed in 0.85s</code>, <code>EXIT=0</code></td>
@@ -102,7 +106,8 @@ that path</code></pre>
   head passes 18 more tests than the base arm: the four gate cases that do not
   exist at base, three dependency-arm cases the reconciled behaviour adds, and
   eleven cases the merged primary main brings into the population. Both arms
-  ran as one <code>all_debug</code> job (1359242) with the base tree
+  ran as one <code>all_debug</code> job (1359242) at the merge head, whose only
+  later change is this page, with the base tree
   extracted inside the job; each log opens with its revision, tree and literal
   command and ends with an <code>EXIT=</code> line, and the base arm's log
   records the module it imported
