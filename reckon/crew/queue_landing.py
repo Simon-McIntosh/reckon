@@ -2075,7 +2075,6 @@ def _delivery_is_documentation_only(
 def _red_suite_guard(
     arms: Mapping[str, Any],
     review: Mapping[str, Any] | None,
-    *,
     documentation_only: bool = False,
 ) -> str:
     """The refusal the run's own evidence raises, or "" when it may be judged.
@@ -3141,9 +3140,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         documentation_only = bool(suite_arms) and _delivery_is_documentation_only(
             pointer, head, primary
         )
-        red_suite = _red_suite_guard(
-            suite_arms, review, documentation_only=documentation_only
-        )
+        red_suite = _red_suite_guard(suite_arms, review, documentation_only)
         if red_suite:
             _record_attempt(
                 run_id,
