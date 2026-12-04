@@ -4825,37 +4825,36 @@ _PLAN_EDITS = file_memo.bounded_map("owed_plan_review_plan_edits", limit=512)
 _REVIEW_STORE_EDITS = file_memo.bounded_map("owed_plan_review_store_edits", limit=512)
 
 
-def _directory_identity(path: Path) -> tuple[int, ...] | None:
-    """The identity a directory's entry set moves with, or ``None``.
+def _directory_identity(path: Path) -> list[int] | None:
+    """A directory's entry-set identity, from the index's one owner of that rule.
 
-    mtime and ctime move when an entry is added to or removed from the
-    directory, and inode and size distinguish a replaced directory from one
-    with a reused name. A rewrite that leaves the entry set alone does not move
-    it, so a record rewritten in place keeps its name and is left to the
-    interval.
+    The rule is the metadata index's: mtime and ctime move on an entry added or
+    removed, and inode and size distinguish a replaced directory from one with a
+    reused name. Delegating rather than restating it keeps the two readers
+    agreeing on what "unchanged" means, and lets the identity a pass already
+    observed be reused rather than statted a second time.
     """
-    try:
-        info = path.stat()
-    except OSError:
-        return None
-    return (
-        int(info.st_mtime_ns),
-        int(info.st_ctime_ns),
-        int(info.st_ino),
-        int(info.st_size),
-    )
+    from reckon import metadata_index
+
+    return metadata_index.covered_dir_identity(path)
 
 
 def _plan_edit_stamp(project: str) -> tuple | None:
     """The cheap stamp a plan-edit reading is reused against, or ``None``.
 
     Two signals. The project's plan-write generation moves on every write its
-    store makes, so a plan edited through the writer is a change. The docs
-    tree's directory identity moves when a plan file is added to or removed from
-    the tree, so a file that appears or leaves without the writer is a change
-    too. ``None`` means the project keeps no generation or has no recorded tree
-    shape, so neither signal is trustworthy and the caller must read every plan
-    — slower, and never wrong.
+    store makes, so a plan edited through the writer is a change on the next
+    sweep. The docs tree's directory identity moves when a plan file is added to
+    or removed from the tree, so a file that appears or leaves by any route is a
+    change too. ``None`` means the project keeps no generation or has no recorded
+    tree shape, so neither signal is trustworthy and the caller must read every
+    plan — slower, never wrong.
+
+    A plan rewritten in place by a byte-level write that bypasses the store
+    moves neither signal, so it is seen at the interval rather than on the next
+    sweep. That is the same bound the review store's in-place rewrite has, and
+    it is the price of not stating every plan: the supported write path is the
+    store's, and it advances the generation.
     """
     from reckon import _store
 

@@ -250,3 +250,15 @@ def test_a_stored_review_reports_the_footprint_changed(project):
     assert settled["reviews"] == changed["reviews"], (
         "the store was relisted after the change had been read"
     )
+
+
+def test_the_footprint_reuses_the_index_directory_identity(project, monkeypatch):
+    """The directory identity is the index's own rule, not a second copy of it."""
+    from reckon import metadata_index
+
+    sentinel = [11, 22, 33, 44]
+    monkeypatch.setattr(metadata_index, "covered_dir_identity", lambda path: sentinel)
+    assert plan_review._directory_identity(project.staging) is sentinel, (
+        "the footprint restates the directory identity instead of delegating to "
+        "metadata_index.covered_dir_identity"
+    )

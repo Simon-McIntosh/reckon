@@ -27,17 +27,23 @@
   stock footprint, so the count is the base cost this node removes.</p>
 
   <p id="a-read-costs-what-changed-s39-gate"><strong>Gate and suite arms.</strong>
-  The target test passes (<code>3 passed in 1.17s</code>) at the change. A same-node two-arm suite run on
-  <code>all_debug</code> job <code>1341459</code> over the <strong>169</strong>
-  test files that import the changed module, each extracted from a git archive
-  with its pytest basetemp on GPFS: the base arm at <code>99a6ec19b5</code>
-  reported <code>34 failed, 1356 passed, 10 errors</code> and the mine arm at
+  The target test passes (<code>4 passed in 0.80s</code>) at the change. A same-node two-arm suite run on
+  <code>all_debug</code> job <code>1341459</code> over the test files that
+  import the changed module, each arm extracted from a git archive with its
+  pytest basetemp on GPFS: the base arm at <code>99a6ec19b5</code> reported
+  <code>34 failed, 1356 passed, 10 errors</code> and the mine arm at
   <code>9ce94d66bc</code> reported <code>33 failed, 1357 passed, 10 errors</code>.
   The delta is <strong>0 added failures and 0 added errors</strong>; the single
   base-only failure is the timing test
   <code>test_the_read_over_three_hundred_plans_completes_under_two_seconds</code>.
-  Each arm's log (<code>all_debug-base.log</code>,
-  <code>all_debug-mine.log</code>) names its revision, its literal command and
+  The population is the files the run resolved over each tree with
+  <code>grep -rl plan_review tests --include='*.py'</code> — <strong>169</strong>
+  at the base revision and 170 at the mine revision, the extra file being this
+  node's own test. Each arm's log (<code>all_debug-base.log</code>,
+  <code>all_debug-mine.log</code>) records its revision, its worktree, its
+  basetemp, the resolved population size, and the command it ran in the form
+  <code>PYTHONPATH=&lt;tree&gt; .venv/bin/python -m pytest -p no:cacheprovider
+  -q -n 4 --basetemp=&lt;basetemp&gt; &lt;the resolved file list&gt;</code>, and
   closes with <code>EXIT=1</code>, the exit the pre-existing failures give.</p>
 
   <p id="a-read-costs-what-changed-s39-measure"><strong>What the readings reuse.</strong>
@@ -47,7 +53,13 @@
   is read; and the answer it reuses is the one a cold reading gives. The reviews
   input is reused while the directories holding the records keep their entry-set
   identities, so a record added or removed is seen on the next sweep and a record
-  rewritten in place is left to the interval. The test's two change cases report
-  the plans input and the reviews input moved on the sweep after the change, and
-  settle on the sweep after that.</p>
+  rewritten in place is left to the interval. The directory identity both
+  readings rely on is the metadata index's own rule, delegated to
+  <code>metadata_index.covered_dir_identity</code>; a regression case pins that
+  delegation. The test's change cases report the plans input and the reviews
+  input moved on the sweep after the change, and settle on the sweep after that.
+  A plan rewritten by a byte-level write that bypasses the store moves neither
+  signal, so it is seen at the interval, exactly as the review record's in-place
+  rewrite is; the supported write path is the store's, which advances the
+  generation.</p>
 </section>
