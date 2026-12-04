@@ -19,11 +19,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A defect in the obligations hook and the follow pane alone; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;}">
   <title>A Session Is Told Of Its Work In Every Project | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="12">
+<meta name="plan-version" content="13">
 <meta name="plan-modified" content="2026-12-04">
 </head>
 <body>
@@ -52,7 +52,7 @@
 <p>Write paths: <code>reckon/crew/follower_registration.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>tests/test_a_replaced_follower_stays_registered.py</code>, <code>docs/evidence/fragments/a-session-is-told-of-its-work-in-every-project/s3.html</code>.</p>
 
     <h2 id="s4">§4 — A refused landing is an obligation while another acceptance request waits</h2>
-<section data-reckon="section" data-id="s4" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s4" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> Reported by temporary-divertor-35 and traced by reckon-69 on 4 December 2026. The reviewed run <code>r-20261203T190310522365-floor-frame-sizing-s2</code> (temporary-divertor), owned by session 50a7fdb0 after its re-homing, had its landing refused by the admission service (guard <q>red-suite: the manifest records no after_suite observation of the delivered head</q>) while a further acceptance request for it waited in the promotion queue. Because the run counted as promotion-queued, the obligations list suppressed the refusal, so the session's hook read 0 outstanding for about 80 minutes until its coordinator looked by hand. The queue then held 34 waiting requests at width 2, so a refusal that will repeat could stay hidden for hours.</p>
 <p><strong>Endpoint.</strong> A run whose landing the admission service refused raises an obligation for the run's session naming that refusal and its remedy, whether or not another acceptance request for the run is queued. The obligation clears when the run lands or when a newer judgement of the run replaces the refusal.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_a_refused_landing_is_owed_while_queued.py</code>, records a refused admission landing for a run of session S and queues a further acceptance request for the same run: S's obligations carry one item naming the refusal. After the run lands, the item is gone. Negative control: at the base revision, S's obligations carry nothing for the run while the request is queued.</p>
@@ -99,6 +99,9 @@
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261204T145003306493-asto-s4-refused-landing-owed-while-queued" data-who="reckon-build" data-when="2026-12-04T15:09:08Z">
     <div class="r-comment-body"><p>A current refused admission landing remains one session obligation while acceptance is queued, naming its guard and remedy; it clears after merge or a replacing judgement. Four new regression cases pass; scoped gate 19 passed; armed base/head suites 58/62 passed with zero added failures.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-close-s4" data-who="reckon-build" data-when="2026-12-04T17:04:29.569926+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T145003306493-asto-s4-refused-landing-owed-while-queued on the measured suite pair; <a href="/reckon/evidence/archive/a-session-is-told-of-its-work-in-every-project-landed.html#asto-s4-refused-landing-owed-while-queued">evidence</a></p></div>
 </div>
 </section>
 </main>
