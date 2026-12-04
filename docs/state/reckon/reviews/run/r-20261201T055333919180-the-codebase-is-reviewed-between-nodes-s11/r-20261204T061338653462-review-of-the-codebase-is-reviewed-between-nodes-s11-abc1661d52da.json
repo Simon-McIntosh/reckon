@@ -1,0 +1,84 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": "reckon/crew/promotion_scope.py:_commit_landing_writes, reckon/crew/promotion_scope.py:_commit_preserving_plan_text, reckon/crew/promotion_scope.py:_commit_branch_writes, reckon/crew/promotion_scope.py:_staged_reversals, reckon/crew/promotion_scope.py:_landing_path_mismatches, reckon/crew/merge.py:_blob_id",
+  "completed_at": "",
+  "dimension_dispositions": {
+    "durability": {
+      "kind": "folded",
+      "node": "repair-of-the-codebase-is-reviewed-between-nodes-s11-abc1661d52da",
+      "recorded_at": "2026-12-04T07:03:20.109725+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-04T06:14:05Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
+      "line": 45,
+      "severity": "non-blocking",
+      "summary": "The gate is described as 'the two files that exercise both call sites', but tests/test_a_landing_reads_binary_files.py imports only reckon.crew.merge and never reaches promotion_scope, so only tests/test_a_landing_checks_what_it_left.py exercises _staged_reversals or _landing_path_mismatches; the evidence sentence overstates the gate's reach."
+    },
+    {
+      "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
+      "line": 103,
+      "severity": "non-blocking",
+      "summary": "'one base failure is cleared at the head' misattributes a scaffolding failure: the base arm ran in /tmp/base-a1400d2297, which is not a git repository, so test_the_package_holds_one_holder_scan_and_one_lock_age_function failed at s11-baseline-suite.log:291 with 'fatal: not a git repository' before reaching the code; the clearance in the after arm is the worktree environment, not the change."
+    },
+    {
+      "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
+      "line": 62,
+      "severity": "non-blocking",
+      "summary": "The figure legend and this sentence call a1400d2297 the 'integrated head', but that is the run's base commit (orientation_base_sha); the run's delivered head is abc1661d52. I re-ran clone_matches at both revisions and the census is identical (255 over reckon/, 1851 default, 1944 every tracked .py), so no plotted value is wrong, but the revision the reader is told was measured is the base."
+    },
+    {
+      "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone_census.py",
+      "line": 23,
+      "severity": "non-blocking",
+      "summary": "os.environ.setdefault('MPLCONFIGDIR', tempfile.gettempdir()/'reckon-mpl') creates a named shared /tmp tree that nothing removes, against the workstation rule that temporary trees are per-job and die with the run."
+    },
+    {
+      "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
+      "line": 52,
+      "severity": "non-blocking",
+      "summary": "The fragment disowns the ImportError control as proving only an import edge, but the manifest's negative_control_log still names s11-treatment-negative-control.log rather than the behavioural control at s11-durability-mutated.log, which carries two FAILED ids and EXIT=1."
+    },
+    {
+      "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone_census.py",
+      "line": 32,
+      "severity": "non-blocking",
+      "summary": "The default-corpus series (787 at 646bbacf5, 1851 at a1400d2297) has no committed measurement log: s11-clone-census.log records 833/1944 under the label 'whole tree' and never records the default corpus, so one of the figure's six series rests on the manifest's prose alone (I reproduced 787 and 1851 with corpus_prefixes=('reckon/','tests/'), so the numbers are right)."
+    }
+  ],
+  "justifications": {
+    "durability": "No test is added; a tree with ff284d65b9 undone gives 12 passed (s11-durability-reverted.log), so a revert to the duplicated reader is invisible, and only the owner's behaviour is guarded by the two mutated-control failures.",
+    "evidence": "The done_when's measurement is present and reconciles with its logs (s11-clone-census.log, s11-treatment-gate.log, s11-baseline-suite.log), but the base suite arm ran in a non-git extraction so its one cleared failure is scaffolding, and one figure series has no committed log.",
+    "fit": "The deletion, the late reckon.crew.merge import block at promotion_scope.py:3839 and the docstring follow the module's existing idiom, and clone_census.py follows the despined, gridless style of docs/figures, though it hand-sets sizes rather than applying the repository's data-ink sheet.",
+    "goal_fidelity": "reckon/crew/promotion_scope.py:3005 and :3033 now read through merge._blob_id, the -7-line treatment the stored review's finding 3 names, and the census in docs/figures/.../clone_census.py reproduces the plan's 107 exactly.",
+    "reuse": "The change removes a second implementation and routes to the existing owner merge._blob_id at reckon/crew/merge.py:586, and the census calls reckon.clones.clone_matches rather than reimplementing the detector.",
+    "scope_discipline": "Every path in the diff is a declared write path or the treatment path the review's finding 3 names, and no product code beyond the 13-line de-duplication was touched."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261204T061338653462-review-of-the-codebase-is-reviewed-between-nodes-s11-abc1661d52da",
+  "reviewed_base_sha": "a1400d229757feb735f36c49273643044a48fb1e",
+  "reviewed_head_sha": "abc1661d52daa65abf7c51394340d9fe77eb5cea",
+  "reviewed_run_id": "r-20261201T055333919180-the-codebase-is-reviewed-between-nodes-s11",
+  "scores": {
+    "durability": 7,
+    "evidence": 12,
+    "fit": 15,
+    "goal_fidelity": 16,
+    "reuse": 19,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T09:58:04.786984+00:00",
+  "total": 86,
+  "verdicts": {
+    "diff": "Read commit by commit over a1400d2297..abc1661d52: ff284d65b9 is the only product commit (3 insertions, 10 deletions in promotion_scope.py); 91641554fe, 0f3b56c6fb, 96997ea96a, 60025a86fa and abc1661d52 add and then correct only the evidence fragment, clone_census.py and its SVG (2051 insertions, all documentation).",
+    "done_when": "The done_when asks for a stored review served with every finding disposed, a treatment with a passing gate and its own negative control, a negative product-line delta, and clone_matches over the three modules reported at the integrated head beside 107 at 646bbacf5. The manifest records all four; I independently re-ran clone_matches and got 107 at 646bbacf5 (split 60/30/17) and 255 at both a1400d2297 and abc1661d52, and read the gate, negative-control and suite logs.",
+    "goal": "The node's goal is the proving run for the-codebase-is-reviewed-between-nodes \u00a711: treat the promotion family's stored code-mode review and carry its treatment to a landed node. Commit ff284d65b9 deletes promotion_scope._revision_blob (reckon/crew/promotion_scope.py:2956 at the base) and routes both call sites through merge._blob_id at :3005 and :3033, a net -7 product lines; all seven findings of the stored review carry dispositions and the census reproduces the plan's 107.",
+    "manifest": "Read; it states status: complete, cites the 12-passed treatment gate at ff284d65b9, the ImportError control, the 34-file suite pair (2 failed/410 passed/6 errors at base, 1 failed/411 passed/6 errors at head) and the census; I reconciled every quoted summary line against the log files it names.",
+    "write_paths": "The manifest declares the evidence fragment and the figure directory; the diff's fourth path, reckon/crew/promotion_scope.py, is the treatment path the stored review's finding 3 names and the section's done_when admits ('Write paths: the treatment node's own, named by the review'). Every diff path is inside that set."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": "reckon/crew/promotion_scope.py:_staged_reversals, reckon/crew/promotion_scope.py:_landing_path_mismatches, reckon/crew/merge.py:_blob_id",
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T07:02:48Z",
+  "findings": [
+    {
+      "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/check_one_blob_reader.py",
+      "id": "f52b531e832",
+      "line": 42,
+      "severity": "non-blocking",
+      "summary": "The one-reader check is a standalone script under docs/figures/ and is neither collected by pytest nor wired into a promotion gate, so a future re-introduction of _revision_blob is caught only if someone runs it; the fragment at s11.html:132 itself names tests/ as the durable home, which this round's write fence did not grant."
+    },
+    {
+      "file": "docs/evidence/fragments/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11.html",
+      "id": "f5cd6e9c5af",
+      "line": 127,
+      "severity": "non-blocking",
+      "summary": "The fragment says the check passes 'on the delivered tree', but one-owner-head.log records module.__file__ = /tmp/rep-one-reader/reckon/__init__.py, a scratch copy; the reading is sound because the scratch tree carries the delivered module, but the sentence names a tree the log did not run in."
+    }
+  ],
+  "justifications": {
+    "durability": "check_one_blob_reader.py:25-42 fails on a tree with ff284d65b9 undone (one-owner-reverted.log, EXIT=1) but is not collected by pytest or wired to a promotion gate, so a regression is caught only when it is run by hand.",
+    "evidence": "s11-after-suite-round3.log records 1 failed, 411 passed, 6 errors in 1300.63s at 4fdd300b9c and the fragment quotes that line at s11.html:94-104, so the quoted after arm reconciles with its own log; the base arm reconciles with s11-baseline-suite.log.",
+    "fit": "check_one_blob_reader.py follows the module-docstring, typed-helper idiom of the surrounding reckon/crew modules and names the capability by what it does, with no plan label.",
+    "goal_fidelity": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/check_one_blob_reader.py:25-32 asserts promotion_scope._blob_id is merge._blob_id and that no _revision_blob survives, the durable control the \u00a711 treatment needed.",
+    "reuse": "The change removes a duplicate and routes both call sites at promotion_scope.py:3005 and :3033 to the existing owner merge._blob_id at merge.py:586; a search over reckon/ found no separate object-identity owner to extend.",
+    "scope_discipline": "Both gained commits touch only the declared fragment and figure directory, and the sole out-of-declared path in the delivered diff is the treatment path the section's done_when admits."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261204T070223379392-review-of-the-codebase-is-reviewed-between-nodes-s11-6901b2d08c13",
+  "reviewed_base_sha": "a1400d229757feb735f36c49273643044a48fb1e",
+  "reviewed_head_sha": "6901b2d08c134cb966d0e83de6bf7e601f347ef6",
+  "reviewed_run_id": "r-20261201T055333919180-the-codebase-is-reviewed-between-nodes-s11",
+  "scores": {
+    "durability": 14,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T07:12:47.075379+00:00",
+  "total": 104,
+  "verdicts": {
+    "diff": "Read commit by commit over a1400d2297..6901b2d08c. The gained commits are 4fdd300b9c (+13 fragment, +48 check_one_blob_reader.py; it adds the object-identity guard and its evidence paragraph) and 6901b2d08c (+2/-2 fragment; it updates the quoted after arm from 60025a86fa to 4fdd300b9c and its timing). Both are inside the declared fragment and figure directory.",
+    "done_when": "The done_when asks for a stored review served with every finding disposed, a treatment with a passing gate and its own negative control, a negative product-line delta, and clone_matches over the three modules at the integrated head beside the plan's 107. The gained commits address the durability half: check_one_blob_reader.py (docs/figures/.../check_one_blob_reader.py:25-42) is verified red on a tree with ff284d65b9 undone (one-owner-reverted.log, EXIT=1) and green on the delivered module (one-owner-head.log, EXIT=0).",
+    "goal": "The source node's goal is the \u00a711 proving run: carry the promotion family's stored code-mode review treatment to a landed node. The gained commits 4fdd300b9c and 6901b2d08c add the durability control the earlier review found missing and refresh the fragment to the current arm; the treatment itself (reckon/crew/promotion_scope.py:3005,3033 reading through merge._blob_id) is unchanged and already landed.",
+    "manifest": "Read; it records status: complete, the treatment gate (12 passed at ff284d65b9), the ImportError and behavioural controls, the 34-file suite pair, and the census. Every quoted summary line reconciled against the log it names: s11-baseline-suite.log (2 failed, 410 passed, 6 errors at a1400d2297) and s11-after-suite-round3.log (1 failed, 411 passed, 6 errors in 1300.63s at 4fdd300b9c).",
+    "manifest_gained": "The gained commits answer the durability dimension the prior review scored 7: an executable check now fails on the reverted tree where the promotion suite passed (12 passed). It is not wired into pytest, so the gap is narrowed rather than closed.",
+    "write_paths": "The declared write paths are the evidence fragment and the figure directory. Both gained commits touch only those; the only out-of-declared path in the whole delivered diff, reckon/crew/promotion_scope.py, is the treatment path the section's own done_when admits ('Write paths: the treatment node's own, named by the review'), so the landed change stayed inside the section's expected scope."
+  }
+}

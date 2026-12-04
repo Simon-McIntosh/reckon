@@ -1,0 +1,46 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T06:14:42Z",
+  "figures_reviewed": [
+    "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone-census-by-corpus.svg"
+  ],
+  "findings": [
+    {
+      "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone_census.py",
+      "id": "f7f75fd07eb",
+      "line": 132,
+      "severity": "non-blocking",
+      "summary": "The two panels carry independent y scales (left set_ylim 0-300, right set_ylim 0-2100) with no axis-break marker and a 0.18 gutter between them, under one shared legend. The 255 bar at reckon/ therefore renders visibly taller than the 1851 bar at the detector's default corpus, so a reader who compares bar heights across the seam reads the narrowest corpus as the larger of the two. Nothing is hidden \u2014 every bar is annotated with its value and each axis is labelled \u2014 and the split is what lets the 26 and the 1944 both be readable, but the figure exists to show the counts rising 'as the corpus widens', and the seam breaks that progression at its largest step."
+    },
+    {
+      "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone_census.py",
+      "id": "f372da91f46",
+      "line": 31,
+      "severity": "non-blocking",
+      "summary": "The fourth category is ticked 'reckon/ (the plan's)', which names a document rather than the corpus it stands for. Read without the caption the parenthetical says nothing about what the bar covers; the table beside the figure spells the same row 'reckon/ - the plan's corpus'. A tick label naming the corpus ('reckon/ package' or 'reckon/, as the plan measured') would be self-contained, but the label is legible and the caption supplies the meaning."
+    }
+  ],
+  "project": "reckon",
+  "rendered_images": [
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T061420614158-review-of-the-codebase-is-reviewed-between-nodes-s11-abc1661d52da-figure/image-0.png"
+  ],
+  "review_run_id": "r-20261204T061420614158-review-of-the-codebase-is-reviewed-between-nodes-s11-abc1661d52da-figure",
+  "reviewed_base_sha": "a1400d229757feb735f36c49273643044a48fb1e",
+  "reviewed_head_sha": "abc1661d52daa65abf7c51394340d9fe77eb5cea",
+  "reviewed_run_id": "r-20261201T055333919180-the-codebase-is-reviewed-between-nodes-s11",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Passes: near-black value labels and black axis text sit on white; the grey reference bars (#929292) and the blue subject bars (#2f6f8f) are each cleanly separated from the ground and from each other, and the legend swatches match the bar colours.",
+    "data_ink": "Passes: twelve bars, a value over each, one figure-level legend and two labelled axes. No gridlines, no error bars, no third ink; the precise numbers a reader needs are in the annotations rather than left to be interpolated from the scale.",
+    "decoration": "Passes: plain white ground throughout, the top and right spines removed on both panels, no gradient, background fill, frame or styled theme. The only non-data marks are the two bars themselves and their value labels.",
+    "label_collision": "Passes: no label is clipped by the canvas and no two labels or a label and a bar overlap. The tightest point is the left panel's last tick label ('reckon/ (the plan's)') against the right panel's y-axis label, and clear white space separates them; the 1944 label at top right sits inside the 2100 headroom.",
+    "legibility": "Passes at a glance: both y-axis labels, both x-axis labels, the frameless legend and the value printed over every bar render at 14-16 pt on the 1400x720 canvas, none clipped, and the twelve values agree with the table beside the figure in the fragment. The one wording weakness is the category ticked 'reckon/ (the plan's)', which identifies the corpus by a document rather than by what it covers (recorded as a non-blocking finding).",
+    "table_form": "Passes: six corpora at two revisions are naturally a grouped bar chart, and the same twelve numbers are also given as a table beside the figure in the fragment, so the tabular reading is served and the picture is not asked to carry precision."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T06:19:33.765097+00:00",
+  "total": null
+}

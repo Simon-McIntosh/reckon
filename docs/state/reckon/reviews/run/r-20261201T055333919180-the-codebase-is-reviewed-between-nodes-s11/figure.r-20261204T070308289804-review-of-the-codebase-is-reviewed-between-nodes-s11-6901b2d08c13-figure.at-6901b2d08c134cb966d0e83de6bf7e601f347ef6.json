@@ -1,0 +1,53 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T07:03:30Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "every bar is value-labelled and all twelve values are tabulated directly beneath the figure in the same evidence fragment, so no magnitude a reader needs is read from comparing bar heights across the two differently-scaled panels"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "the width difference is cosmetic; both panels encode the two revisions with the same grey and blue fill, the legend names them once for the whole figure, and every value is printed on its bar"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone_census.py",
+      "id": "fba465259f1",
+      "line": 131,
+      "severity": "non-blocking",
+      "summary": "Both panels carry the identical y-axis title 'clone pairs [count]' and the identical x-axis title 'corpus a changed function may match', while their scales differ sevenfold (0-300 against 0-2,100), so a reader comparing bar heights across the panel gap reads 'every tracked .py' (1,944) as roughly eight times 'three modules' (36) when it is fifty-four times. Nothing in the figure says the heights are not comparable across panels. It does not hold a reader: every one of the twelve bars prints its value above it and the evidence fragment tabulates the same twelve values directly beneath the figure, so no magnitude depends on the cross-panel height comparison."
+    },
+    {
+      "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone_census.py",
+      "id": "f067029fe5a",
+      "line": 133,
+      "severity": "non-blocking",
+      "summary": "The same two series are drawn at two physical widths in one figure: a bar measures 59-60 px in the left panel and 75 px in the right, because a 0.34 data-unit bar width is fixed while the axes span 4.1 and 2.1 data units across similar panel widths. A reader moving from 'reckon/ (the plan's)' to 'default (reckon/ + tests/)' sees the same grey and blue encoding change size, which reads as a difference in the mark rather than in the axis range. Cosmetic; it does not obscure any value."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261204T070308289804-review-of-the-codebase-is-reviewed-between-nodes-s11-6901b2d08c13-figure",
+  "reviewed_base_sha": "a1400d229757feb735f36c49273643044a48fb1e",
+  "reviewed_figures": [
+    "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone-census-by-corpus.svg"
+  ],
+  "reviewed_head_sha": "6901b2d08c134cb966d0e83de6bf7e601f347ef6",
+  "reviewed_run_id": "r-20261201T055333919180-the-codebase-is-reviewed-between-nodes-s11",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass \u2014 every text mark is dark on white: the bar value labels are #333333 (about 12.6:1 on white) and the tick and axis labels are near-black, both far above the text floor. The grey #929292 appears only as bar fill and measures about 3.1:1 against white, above the 3:1 floor for a graphical mark; no label is drawn in it.",
+    "data_ink": "pass \u2014 the bars are the ink: twelve solid fills, twelve printed values, one legend. The ground is white with no grid, no band and no fill_between; the only other marks are the four axis scales and their tick labels. The y-axis title is repeated on both panels, which costs a line of ink but names a real need, since the two panels carry different scales.",
+    "decoration": "pass \u2014 no gradient, no background fill, no shading, no drop shadow and no styled theme; the top and right spines are absent on both panels and only the left and bottom scales are drawn. The grey and blue fills encode the two revisions and nothing is drawn for effect.",
+    "label_collision": "pass \u2014 no label is clipped, overlapping another label, or over the data. A scan of the delivered PNG puts the content bounding box at x 9-1379 and y 17-702 inside 1400 x 720, so no text touches or crosses the canvas edge, consistent with the visible 9 px left margin and 21 px right margin. The legend sits in clear space above both axes; each value label sits about 3 pt above its own bar top; '255' clears the 300 top of the left scale and '1944' the 2,100 top of the right, so neither is cut by the axes. No two labels touch: the pairs '107'/'255' and '787'/'1,851' are separated by the bar pairs' own spacing.",
+    "legibility": "pass \u2014 a grouped-bar figure of two panels on a 1400 x 720 canvas, read at native size: 16 pt axis titles ('clone pairs [count]' on both panels, 'corpus a changed function may match' beneath both), 14 pt x tick labels on two lines ('three / modules', 'promotion / family', 'reckon/crew', \"reckon/ / (the plan's)\", 'default / (reckon/ + tests/)', 'every / tracked .py'), 14 pt y ticks (0-300 by 50 left, 0-2,000 by 250 right), and a printed value above every one of the twelve bars. The top-centre legend reads 'baseline 646bbacf5' and 'integrated head a1400d2297'. Nothing is too small to read at the size the page shows it.",
+    "table_form": "pass \u2014 a grouped bar chart is the right form for two revisions across six corpora, and splitting the four narrow-corpus bars from the two wide-corpus bars keeps the small counts visible instead of flattening them into the 0-2,000 scale. The twelve values are also tabulated in the evidence fragment, as a companion rather than a substitute: the figure's job is the growth shape, which the table does not carry."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T08:20:00.000000+00:00",
+  "total": null
+}
