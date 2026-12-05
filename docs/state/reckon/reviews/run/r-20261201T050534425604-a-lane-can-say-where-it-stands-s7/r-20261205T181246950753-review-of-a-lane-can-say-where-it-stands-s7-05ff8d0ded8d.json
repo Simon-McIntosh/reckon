@@ -19,14 +19,12 @@
   "findings": [
     {
       "file": "tests/test_the_declared_window_is_read_from_the_endpoint.py",
-      "id": "fd928ee576d",
       "line": 347,
       "severity": "non-blocking",
       "text": "non-blocking: the recorded parity negative control gains its failure from an AttributeError \u2014 flight.endpoints_document_reading does not exist at the pre-repair revision \u2014 rather than from the guard reading a re-implemented document reader, so gate/reuse-negative-control.log shows the test depends on the shared reader existing, not that the guard fires on duplication; the assertion at line 363 would redden on a reinstated inline reader, but that firing is not demonstrated by a recorded run."
     },
     {
       "file": "reckon/flight.py",
-      "id": "f7c7721c65f",
       "line": 3162,
       "severity": "non-blocking",
       "text": "non-blocking: the refactor widens _probe_serving to report serving when an endpoint's model_id equals the raw configured model as well as the dialect-served identifier, a deliberate change to the picker's lane column (reckon/crew/picker/snapshot.py:700) that no test pins; a later narrowing would revert it without a red case."
