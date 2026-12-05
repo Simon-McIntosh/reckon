@@ -1,0 +1,58 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T17:53:59Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:162",
+      "id": "done_when-1",
+      "reason": "one added assertion that the file is rewritten at least once when the carried heartbeat has moved and the refresh interval has elapsed turns a one-sided bound into a measure of the endpoint's \"rewritten only on its heartbeat\", and its base arm shows the same write happening too often.",
+      "text": "the ten-minute assertion only bounds writes above (\"no more often than the 90-second heartbeat allows\") and the other two assertions hold on a frozen file (the first export stays in place and the reader ages the row from `age_since`), so a fix that suppresses all republishing passes the gate although the station then reads stale off-node",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "31823775703c2788270ca8a64f10c717740317a2",
+  "plan_fingerprint": "613af4424ebd244cec746bccae28602de3a5ad93f5b9c9be8e95088ea8aa4af6",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 95,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T175322224035-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "d88f3316e4bc599791b1676eb6381f92b7ed59aa",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/station_obligations.py` and `reckon/crew/obligation_snapshot.py` exist, the test path is new rather than dangling, and the cited numbers resolve: `EXPORT_MIN_INTERVAL_SECONDS = 10.0` (`station_obligations.py:67`), `EXPORT_HEARTBEAT_REFRESH_SECONDS = 90.0` (`:82`), inside `FRESHNESS_WINDOW_SECONDS = 120.0`, and \u00a714 exists as a section.",
+    "done_when": "a finding \u2014 \u00a718's write-rate assertion (`docs/plans/an-owed-obligation-nudges-its-session.html:162`) is an upper bound only, so a fix that stops republishing the snapshot passes every assertion while contradicting the endpoint's \"rewritten \u2026 on its heartbeat\".",
+    "evidence_paths": "pass \u2014 the gate writes `tests/test_an_unchanged_record_keeps_its_snapshot.py` and durable source under `reckon/crew/`, with no session-scratch path.",
+    "naming": "pass \u2014 the new test is named for the mechanism it proves, and no plan label, stage name or ticket number enters a symbol or path.",
+    "reasoning": "pass \u2014 the stated cause reproduces in the head this section's base will carry: at `3e994455b6fa`, `_with_unanswered_records` sets `\"age_seconds\": max(0, int((now - recorded).total_seconds()))` (`reckon/crew/station_obligations.py:412` in that head) and `export_snapshot` hashes it inside `documents` (`:751`), so the identity moves at every eligible export; the finding is recorded non-blocking and dispositioned `folded` to `oons-s18-unchanged-record-keeps-its-snapshot`, so \u00a714's landing will not absorb the repair and the negative control stays reproducible; the endpoint is reachable because the reader recomputes an age from `age_since` (`_row_with_age`/`live_payload`, `obligation_snapshot.py:1314`, used by the snapshot read in `crew_follow_commands.py:1311`), and the section names no code path or step sequence to implement.",
+    "single_goal": "pass \u2014 \u00a718 delivers one invariant: the export identity ignores an unanswered record's advancing age while a reader still sees that age.",
+    "wiring": "pass \u2014 `plan-section-depends-on` declares `s18` after `s14`, and \u00a718's defect is introduced by \u00a714's landing (the `_with_unanswered_records` enrichment folded into `oons-s18-unchanged-record-keeps-its-snapshot`), so the dependency is correct and no other section consumes \u00a718."
+  },
+  "section_digests": {
+    "_document": "7d8a800d27fe6580a2534b2a7bba79fc61abd49a358fc412bcf0c092b6e47c54",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s10": "a22889a9ff690a067fa81d88300e6a67dce6e6194e6b00c8c7e634282d074f30",
+    "s11": "9debe53342ad41928db71b956955b889d14a8c066f30b4da07318211f47f3b18",
+    "s12": "7570dbe58807844febb25b5fab6481656721e1311db0bb3a3d5f0af136901269",
+    "s13": "5d5055942929fd1457a495fc7b87e66ae289a3f4120bf3b7dca7728657cc1fe6",
+    "s14": "df21bbf5ed9dec340de249564b1dafb33006810e7009170e6e6df1e895c7da93",
+    "s15": "b6acbc3a92886db7df178bc634e6b815f5004620dd80b8d02ca292094e5c60cf",
+    "s16": "6666cf131e714a5586c06f293edd1736b4ae809a2316fb3870864ecb4468d439",
+    "s17": "b0a5f41c0d143e5a6b94325a9c34b5d4c0531d12010b12673b6dfc377e86f9d4",
+    "s18": "50c71ef9a0772a5e87a442df805ebcfe4414eb5eefd67918703f6fd6430c4099",
+    "s2": "cb01cd7f2668023c9ab373ed85aa9872c7632c536fef6ae93f265dd5a0a64d0d",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "864e78714419c5dbcc456964f28317f25517072e95d76daf09dd6f31eaac8b00",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T18:06:53.545588+00:00",
+  "total": null
+}
