@@ -198,7 +198,7 @@ measured instances: `~/.agents/AGENTS.md`, *Name The Target*.
    silently treating them as schedule-ready.
 5. **Coordinators delegate every executable node, on all targets.** This includes a plan holding exactly one node, investigation, test execution, operational pipelines, and corrective repair. Inline is the reported exception of §All targets are coordinator-only, never the default for small work.
 6. **Verify every worker by reading what it produced, not by trusting its gate.** Run the cheap untrust checks of §5b first — manifest mtime against dispatch time, `commits:` against the worktree's `rev-parse HEAD`, a clean `status --porcelain`, `git show --stat <sha>` against declared scope, and the gate log actually existing and agreeing with the `tests:` line. Then read the diff by anomaly rather than sequentially, at a depth set by blast radius × mechanicalness. A passing gate the implementing worker wrote and ran against its own diff measures internal consistency, not correctness. Test execution is itself a worker node.
-7. **Scope allocation precedes dispatch.** Use isolated worktrees by default; list each worker's write paths before sending a prompt. Two workers may name one source file: their edits meet at the merge, and a conflicting landing is repaired in its own worktree. Exclusive scope remains only for a path a textual merge cannot reconcile — a plan document, a cumulative evidence record, generated state, a figure topic directory, a dependency lock, or a directory claim — and no two live workers hold one of those.
+7. **Scope allocation precedes dispatch.** Use isolated worktrees by default. A worker declares no write paths for source or test files, because it may change any file in its repository; two workers may name one source file, their edits meet at the merge, and a conflicting landing is repaired in its own worktree. Declare a path only for an exclusive kind a textual merge cannot reconcile — a plan document, a cumulative evidence record, generated state, a figure topic directory, a dependency lock, a generated or binary receipt, or a directory claim — and no two live workers hold one of those.
 8. **The portable dispatch contract is mandatory.** `reckon crew dispatch`
    composes it. Read and embed the reference contract only when hand-composing a
    delegation Reckon did not prepare.
@@ -348,15 +348,17 @@ denominator; omitting it means the remainder is unknown, never zero.
 
 ### 3. Scope allocation
 
-List the **write paths** per item, and dispatch two items that name one source
-file rather than serialising them: their edits are made in separate worktrees and
+A node declares no write paths for source or test files, because a run may
+change any file in its repository. Dispatch two items that name one source file
+rather than serialising them: their edits are made in separate worktrees and
 meet at the merge, which returns a conflict for repair when the two touch the
 same lines.
 
 **Exclusive scope is for what a textual merge cannot reconcile**: a plan
 document, a cumulative evidence record, generated state, a figure topic
-directory, a dependency lock, and a directory claim. Give each of those to one
-live node at a time, and list it on that node alone.
+directory, a dependency lock, a generated or binary receipt, and a directory
+claim. Give each of those to one live node at a time, and list it on that node
+alone.
 
 ### 3b. Pre-dispatch checklist — a node is well-formed BEFORE it is sent
 
@@ -375,8 +377,9 @@ All eight must hold:
       subjective adjective ("clean", "robust", "better") fails.
 - [ ] **Closed** — no decision from outside the node is needed; a
       required-but-unlocked decision means a decision node precedes it.
-- [ ] **Scoped** — write paths enumerated, and no exclusive path is shared with
-      a concurrent node; a source or test file may be.
+- [ ] **Scoped** — a source or test file is never declared, because a run may
+      change any file in its repository; a declared exclusive path is shared with
+      no concurrent node, while a source or test file may be.
 - [ ] **Bounded** — fits the resolved time budget. If it cannot, split it; a
       budget is not a target to overrun.
 - [ ] **Independently verifiable** — auditable from the manifest, `git show

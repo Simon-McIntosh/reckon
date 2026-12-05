@@ -781,20 +781,21 @@ dispatch gate would have refused them. Queueing is therefore never deferred to
 after a review round; the reviews are answered as they land, while the work
 waits. The whole-plan call
 `reckon crew dispatch --project <project> --plan <slug> --session <session>`
-with no `--section` queues them all, each section's done-when, write paths and
-waits taken from the plan, and reports one row per section (queued,
+with no `--section` queues them all, each section's done-when and waits taken
+from the plan, and reports one row per section (queued,
 awaiting-upstream, already queued, held or refused) without a refused section
 stopping the rest. The picker routes each request. Use
 `reckon crew dispatch --batch <file>` only to add what a section does not carry,
 such as a node split or a time budget. The set may include sections whose
 upstream has not landed. A section the coordinator knows to be wrong is queued
 and held with `crew queue hold` and a reason, never left out; the coordinator
-steers the queue as earlier results come back. Consult the plan's declared `plan-section-depends-on` waits and give
-each node its write paths. Two nodes may name one source file: they are
-dispatched together and their edits meet at the merge, and only an exclusive
-path — a plan document, a cumulative evidence record, generated state, a figure
-topic directory, a dependency lock, or a directory claim — is given to one node
-at a time. A node waiting on an unlanded section
+steers the queue as earlier results come back. Consult the plan's declared `plan-section-depends-on` waits. A node declares no write
+paths for source or test files, because it may change any file in its
+repository; two nodes may name one source file, are dispatched together and
+their edits meet at the merge. Only an exclusive path — a plan document, a
+cumulative evidence record, generated state, a figure topic directory, a
+dependency lock, a generated or binary receipt, or a directory claim — is
+declared, and given to one node at a time. A node waiting on an unlanded section
 parks `awaiting-upstream`; admission releases it when that section lands, with
 no new coordinator dispatch. The queue orders only declared waits.
 

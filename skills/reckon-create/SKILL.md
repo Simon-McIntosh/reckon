@@ -256,7 +256,12 @@ mechanism, create it there and use a qualified relationship from the consumer.
    sample") needed none.
    - **What a section may name.** The reference an outcome is measured
      against (a record, a function's output at a stated point, a held design
-     value), the paths the node may write, and the records it reads as inputs.
+     value) and the records it reads as inputs. It names no write paths for
+     source or test files, because a run may change any file in its repository.
+     It names a path only for an exclusive kind a textual merge cannot
+     reconcile — a plan document, a cumulative evidence record, generated state,
+     a figure topic directory, a dependency lock, a generated or binary receipt,
+     or a directory claim — so that claim is held by one live run at a time.
      Naming a reference is part of the endpoint; prescribing how to reach it is
      not.
    - **A relation the plan exists to state is an endpoint.** When the

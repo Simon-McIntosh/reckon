@@ -111,7 +111,11 @@ reckon crew dispatch --project <project> --plan <slug> --session <session>
 ```
 
 With no `--section`, that call queues every implementable section of the plan,
-each with the done-when, write paths and waits its section declares. It is the
+each with the done-when and waits its section declares. A section names a path
+only for an exclusive kind git cannot merge — a plan document, a cumulative
+evidence record, generated state, a figure topic directory, a dependency lock,
+a generated or binary receipt, or a directory claim — because a run may change
+any other file in its repository. It is the
 default form; do not size sections into nodes by hand or write a batch file to
 queue a plan. A section that already has an implement run for the same plan
 and section, live or landed, is skipped and named with that run, so a repeat
@@ -189,14 +193,15 @@ live in a plan or brief.
 ## Shape the wave
 
 The unit of dispatch is the section's deliverable. A section is one node unless
-two of its parts must run in parallel. List each node's write paths and dispatch
-it even when a peer names one of them: concurrent edits to one source file are
-dispatched in isolated worktrees, and they meet at the merge — a landing that
-conflicts is repaired in the worktree that produced it and re-integrated, never
-held back at dispatch. Exclusive scope remains only for a path a textual merge
-cannot reconcile: a plan document, a cumulative evidence record, generated
-state, a figure topic directory, a dependency lock, or a directory claim. Two
-live nodes never hold one of those. Each node carries a brief citing the reuse
+two of its parts must run in parallel. A node declares no write paths for source
+or test files: a run may change any file in its repository, and concurrent edits
+to one source file are dispatched in isolated worktrees and meet at the merge —
+a landing that conflicts is repaired in the worktree that produced it and
+re-integrated, never held back at dispatch. Declare a path only for an exclusive
+kind a textual merge cannot reconcile: a plan document, a cumulative evidence
+record, generated state, a figure topic directory, a dependency lock, a generated
+or binary receipt, or a directory claim. Two live nodes never hold one of those.
+Each node carries a brief citing the reuse
 map: the module to extend, the interface not to widen, the question the worker
 may not settle.
 That reuse map stays in the brief. The plan states the endpoint and names no
@@ -223,8 +228,9 @@ The detailed loading rule is in
 [references/sprint-orchestration.md §12](references/sprint-orchestration.md).
 
 Each implementation dispatch carries a `health_review` block: the newest code
-review whose neighbourhood covers the node's write paths, its age and the open
-findings already stored against them, or the compose command when no covering
+review whose neighbourhood covers the node's declared exclusive paths and the
+paths its plan's landed runs changed, its age and the open findings already
+stored against them, or the compose command when no covering
 review is younger than seven days. When the block names a compose command and
 the plan writes product source, run `/reckon-review --around <plan>` once as a
 parallel node in the wave, and treat its result in the next beat like any other
@@ -235,14 +241,17 @@ Demonstrable, Closed, Scoped, Bounded and Independently verifiable all hold, and
 the specification level is declared. `reckon crew dispatch --dry-run` enforces
 the same checks and exits 2 naming every failing property. `reckon crew
 dispatch` needs nothing installed in the dispatched repository; commit the plan
-before dispatching. A goal containing `;` is not one deliverable, and every node
-needs at least one `--write-path`. Every refusal answers with a JSON document on
-stdout carrying `error` and `detail`.
+before dispatching. A goal containing `;` is not one deliverable. A node needs
+no `--write-path` for source or test files, because a run may change any file in
+its repository; declare one only for an exclusive kind — a plan document, a
+cumulative evidence record, generated state, a figure topic directory, a
+dependency lock, a generated or binary receipt, or a directory claim. Every
+refusal answers with a JSON document on stdout carrying `error` and `detail`.
 
 `--input <path>` names a file the node reads to do its work, resolved against
 the dispatched repository, and dispatch is refused with the path when the
 repository does not hold it — a fit is not started on constants nobody has.
-A node whose write paths match a `model_paths` glob the project declares is
+A node whose declared write paths match a `model_paths` glob the project declares is
 building a model, and states in `--compares-with` the measurement or reference
 its result is checked against, or `none-exists: <the search that established
 it>`. Stating neither is reported with the admission findings beside the
