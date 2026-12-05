@@ -1294,6 +1294,90 @@ def _workspace_members(text: str) -> tuple[str, ...]:
     )
 
 
+def relative_path_sources(tree: Path | str) -> tuple[str, ...]:
+    """The relative path sources one tree's ``pyproject.toml`` declares.
+
+    A project that keeps sibling checkouts declares them as local path sources
+    in ``[tool.uv.sources]``, written relative to its own root — ``../nova``.
+    Those paths resolve against the project the manifest belongs to, so a copy
+    of the tree anywhere else finds nothing there unless the arm recreates
+    them. Absolute paths, git and URL sources, and workspace sources declare no
+    path this resolution owns, so they are not returned.
+    """
+    root = Path(tree)
+    try:
+        text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return ()
+    return _relative_path_sources_in_text(text)
+
+
+def _relative_path_sources_in_text(text: str) -> tuple[str, ...]:
+    """The relative path sources one ``pyproject.toml`` body declares."""
+    data = _pyproject_toml(text)
+    tool = data.get("tool")
+    sources = tool.get("uv", {}).get("sources", {}) if isinstance(tool, Mapping) else {}
+    if not isinstance(sources, Mapping):
+        return ()
+    relative: list[str] = []
+
+    def add(value: object) -> None:
+        entries = value if isinstance(value, list) else [value]
+        for entry in entries:
+            if not isinstance(entry, Mapping):
+                continue
+            path = entry.get("path")
+            if not isinstance(path, str):
+                continue
+            candidate = path.strip()
+            if not candidate or candidate.startswith(("/", "~")):
+                continue
+            if "://" in candidate:
+                continue
+            if candidate not in relative:
+                relative.append(candidate)
+
+    for value in sources.values():
+        add(value)
+    return tuple(relative)
+
+
+def outside_path_sources(text: str) -> tuple[str, ...]:
+    """The relative ``tool.uv.sources`` paths a manifest resolves outside its tree.
+
+    A source such as ``imas-ink = { path = "../imas-ink" }`` names a sibling
+    checkout. A measured tree is built away from the checkout's siblings, so a
+    sync there cannot resolve it and fails before the arm's command runs.
+    """
+    return tuple(
+        path
+        for path in _relative_path_sources_in_text(text)
+        if os.path.normpath(path).split(os.sep)[0] == ".."
+    )
+
+
+def _unreachable_path_sources(
+    tree: Path | str, main_checkout: Path | str | None = None
+) -> tuple[str, ...]:
+    """The outside path sources ``tree``'s manifest names that it cannot reach.
+
+    A source is reachable when the project it names exists where the tree
+    resolves it, or — when the checkout the tree is measured against is known —
+    where that checkout resolves it, because the arm links it before syncing.
+    """
+    root = Path(tree)
+    try:
+        text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return ()
+    main = Path(main_checkout) if main_checkout is not None else None
+    return tuple(
+        path
+        for path in outside_path_sources(text)
+        if not (root / path).exists() and (main is None or not (main / path).exists())
+    )
+
+
 def declared_dependencies(tree: Path | str) -> frozenset[str]:
     """The distributions a tree's own packaging declares for itself.
 
@@ -1358,6 +1442,48 @@ def _revision_declared_dependencies(
     return frozenset(names)
 
 
+def _revision_relative_path_sources(
+    repo: Path, revision: str, *, timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS
+) -> tuple[str, ...]:
+    """The relative path sources a revision declares, read from the object store.
+
+    A partitioned arm has no local checkout at its revision, so its declaration
+    is read from git rather than from a tree. A revision with no manifest
+    declares nothing.
+    """
+    shown = _git(repo, "show", f"{revision}:pyproject.toml", timeout=timeout)
+    if shown.returncode:
+        return ()
+    return _relative_path_sources_in_text(shown.stdout)
+
+
+def _source_link_step(relative: str, main_checkout: Path, quote) -> str:
+    """The shell step that links one relative path source into an arm's tree.
+
+    The arm's tree is built fresh under the job's scratch, so a source written
+    relative to the project root — ``../nova`` — resolves to a path beside that
+    scratch that holds nothing. The step refuses first, naming the source and
+    the absolute path the main checkout resolves it to, and only then links the
+    revision's tree to that project.
+    """
+    expected = (main_checkout / relative).resolve()
+    steps: list[str] = []
+    parent = os.path.dirname(relative)
+    if parent not in ("", "."):
+        steps.append(f'mkdir -p "$scratch/tree"/{quote(parent)}')
+    message = (
+        f"the relative path source {relative!r} declared by this revision "
+        f"resolves to {expected}, and no project exists at that path"
+    )
+    steps.append(
+        f"[ -d {quote(str(expected))} ] || "
+        f"{{ printf '%s\\n' {quote(message)} >&2; exit 1; }}"
+    )
+    destination = f'"$scratch/tree"/{quote(relative)}'
+    steps.append(f"ln -sfn {quote(str(expected))} {destination}")
+    return "\n".join(steps) + "\n"
+
+
 def _site_packages(environment: Path) -> Iterator[Path]:
     """The site-packages directories an environment holds."""
     for pattern in ("lib/python*/site-packages", "lib64/python*/site-packages"):
@@ -1400,60 +1526,76 @@ def environment_covers(environment: Path, declared: Iterable[str]) -> bool:
     return required <= environment_distributions(environment)
 
 
-def outside_path_sources(text: str) -> tuple[str, ...]:
-    """The relative ``tool.uv.sources`` paths a manifest resolves outside its tree.
-
-    A source such as ``imas-ink = { path = "../imas-ink" }`` names a sibling
-    checkout. A measured tree is built away from the checkout's siblings, so a
-    sync there cannot resolve it and fails before the arm's command runs.
-    """
-    data = _pyproject_toml(text)
-    tool = data.get("tool")
-    sources = tool.get("uv", {}).get("sources", {}) if isinstance(tool, Mapping) else {}
-    if not isinstance(sources, Mapping):
-        return ()
-    outside: list[str] = []
-    for spec in sources.values():
-        entries = spec if isinstance(spec, list) else [spec]
-        for entry in entries:
-            if not isinstance(entry, Mapping):
-                continue
-            path = str(entry.get("path") or "").strip()
-            if not path or Path(path).is_absolute():
-                continue
-            if os.path.normpath(path).split(os.sep)[0] == "..":
-                outside.append(path)
-    return tuple(outside)
-
-
-def _unreachable_path_sources(tree: Path | str) -> tuple[str, ...]:
-    """The outside path sources ``tree``'s manifest names that do not exist from it."""
-    root = Path(tree)
-    try:
-        text = (root / "pyproject.toml").read_text(encoding="utf-8")
-    except OSError:
-        return ()
-    return tuple(
-        path for path in outside_path_sources(text) if not (root / path).exists()
-    )
-
-
-def needs_synced_environment(tree: Path | str, environment: Path) -> bool:
+def needs_synced_environment(
+    tree: Path | str,
+    environment: Path,
+    *,
+    main_checkout: Path | str | None = None,
+) -> bool:
     """Whether ``tree``'s revision declares a dependency ``environment`` lacks.
 
     A sync is needed only where it can succeed: a manifest naming a path source
-    that does not exist from the tree cannot be synced there, so the tree keeps
-    the primary environment, which the checkout that has that sibling built.
+    that the tree cannot reach from where the arm runs cannot be synced there,
+    so the tree keeps the primary environment, which the checkout that has that
+    sibling built. ``main_checkout`` names that checkout: a sibling present
+    beside it is reachable, because the arm links it before syncing.
     """
     declared = declared_dependencies(tree)
     if not declared or environment_covers(environment, declared):
         return False
-    return not _unreachable_path_sources(tree)
+    return not _unreachable_path_sources(tree, main_checkout)
+
+
+def resolve_relative_path_sources(
+    tree: Path | str, main_checkout: Path | str
+) -> tuple[Path, ...]:
+    """Make ``tree``'s relative path sources resolve where ``main_checkout``'s do.
+
+    A manifest declaring ``nova = { path = "../nova" }`` resolves that path
+    against the manifest's own root, so a tree copied away from its checkout
+    finds nothing there unless the arm recreates the locations. Each relative
+    source is linked where ``tree`` will look for it, to the project the main
+    checkout resolves it to. A source whose project is not beside the main
+    checkout cannot be resolved, and is refused here naming the source and the
+    absolute path that was looked for, rather than left for uv to report as a
+    bare distribution URL.
+
+    Returns the links this call created, so a caller that does not own the tree
+    can release them when its measurement ends. A location the tree already
+    holds is left as it is: a workspace member's own copy belongs to the
+    revision being measured.
+    """
+    root = Path(tree)
+    main = Path(main_checkout)
+    created: list[Path] = []
+    for relative in relative_path_sources(root):
+        expected = (main / relative).resolve()
+        if not expected.exists():
+            raise BaseCheckoutError(
+                f"the relative path source {relative!r} declared by {root} "
+                f"resolves to {expected} from the main checkout {main}, and no "
+                "project exists at that path"
+            )
+        link = root / relative
+        if link.exists() or link.is_symlink():
+            continue
+        try:
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(expected)
+        except OSError as exc:
+            raise BaseCheckoutError(
+                f"the relative path source {relative!r} declared by {root} "
+                f"resolves to {expected} from the revision's checkout, and cannot "
+                f"be linked at {link}: {type(exc).__name__}: {exc}"
+            ) from exc
+        created.append(link)
+    return tuple(created)
 
 
 def sync_environment(
     tree: Path | str,
     *,
+    main_checkout: Path | str | None = None,
     runner=None,
     timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS,
 ) -> Path:
@@ -1464,8 +1606,14 @@ def sync_environment(
     project's dependencies. ``--frozen`` is used when the revision committed its
     lock, so the environment installs exactly the pins the revision declares and
     the tree is never rewritten during a measurement.
+
+    ``main_checkout`` names the checkout whose sibling projects the tree's
+    relative path sources refer to; when it is given, those sources are linked
+    before uv resolves them.
     """
     root = Path(tree)
+    if main_checkout is not None:
+        resolve_relative_path_sources(root, main_checkout)
     target = root / ".venv"
     command = ["uv", "sync", "--project", str(root), "--quiet"]
     if (root / "uv.lock").is_file() or (root / "uv.lock").is_symlink():
@@ -1522,11 +1670,11 @@ def _link_environment(
     # the repository never asked for.
     if not environment.exists():
         return
-    if not needs_synced_environment(tree, environment):
+    if not needs_synced_environment(tree, environment, main_checkout=repo):
         with contextlib.suppress(OSError):
             link.symlink_to(environment)
         return
-    sync_environment(tree, runner=runner, timeout=timeout)
+    sync_environment(tree, main_checkout=repo, runner=runner, timeout=timeout)
 
 
 @dataclass
@@ -1536,6 +1684,7 @@ class _ArmEnvironment:
     built: bool = False
     path: Path | None = None
     replaced_link: Path | None = None
+    linked: tuple[Path, ...] = ()
 
     def overrides(self) -> dict[str, str]:
         """The variables an arm inherits so it resolves this environment."""
@@ -1547,7 +1696,11 @@ class _ArmEnvironment:
         }
 
     def release(self) -> None:
-        """Remove the environment this measurement built, restoring the link."""
+        """Remove the environment and source links this measurement created."""
+        for link in self.linked:
+            with contextlib.suppress(OSError):
+                if link.is_symlink():
+                    link.unlink()
         if not self.built or self.path is None:
             return
         shutil_rmtree(self.path)
@@ -1576,7 +1729,7 @@ def prepare_measured_tree(
     environment = resolved_environment(repo)
     if not environment.exists():
         return _ArmEnvironment()
-    if not needs_synced_environment(tree, environment):
+    if not needs_synced_environment(tree, environment, main_checkout=repo):
         return _ArmEnvironment()
     link = tree / ".venv"
     if link.exists() or link.is_symlink():
@@ -1585,11 +1738,16 @@ def prepare_measured_tree(
             # made it, and is not this measurement's to replace.
             return _ArmEnvironment()
         link.unlink()
+    # The tree may sit anywhere — a run's worktree, not beside its checkout —
+    # so its relative path sources are linked before uv resolves them, and the
+    # links are released with the environment that needed them.
+    linked = resolve_relative_path_sources(tree, repo)
     built = sync_environment(tree, runner=runner, timeout=timeout)
     return _ArmEnvironment(
         built=True,
         path=built,
         replaced_link=environment,
+        linked=linked,
     )
 
 
@@ -2547,9 +2705,10 @@ def _partition_runner(
         declares a dependency the primary lacks — a workspace package the run
         added — gets an environment synced to its own lock inside the arm's
         node-local tree, which the arm's own EXIT trap removes with the tree.
-        A revision whose manifest names a path source outside its tree cannot
-        be synced in that node-local tree, which has no siblings, so it links
-        the primary environment and the log header names the source.
+        A revision naming a path source outside its tree is synced only when
+        that project exists beside the checkout the arm is measured against,
+        and links it first; a source that resolves nowhere keeps the primary
+        environment, and the log header names it.
         """
         declared = _declared(revision)
         if not declared or environment_covers(environment, declared):
@@ -2563,16 +2722,30 @@ def _partition_runner(
             f"{revision}:pyproject.toml",
             timeout=DEFAULT_MEASURE_TIMEOUT_SECONDS,
         )
-        outside = () if shown.returncode else outside_path_sources(shown.stdout)
-        if outside:
-            named = ", ".join(outside)
+        text = "" if shown.returncode else shown.stdout
+        unreachable = tuple(
+            path
+            for path in outside_path_sources(text)
+            if not (shared_repo / path).exists()
+        )
+        if unreachable:
+            named = ", ".join(unreachable)
+            header = (
+                "# environment: primary (a sync cannot resolve the path source "
+                f"{named} outside the tree)"
+            )
             return (
-                f"printf '%s\\n' {quote(f'# environment: primary (a sync cannot resolve the path source {named} outside the tree)')}\n"
+                f"printf '%s\\n' {quote(header)}\n"
                 f'ln -s {quote(str(environment))} "$scratch/tree/.venv"\n'
             )
         frozen = " --frozen" if _locked(revision) else ""
+        sources = "".join(
+            _source_link_step(relative, shared_repo, quote)
+            for relative in _revision_relative_path_sources(shared_repo, revision)
+        )
         return (
             "printf '# environment: synced\\n'\n"
+            f"{sources}"
             'UV_PROJECT_ENVIRONMENT="$scratch/tree/.venv" '
             f'uv sync --project "$scratch/tree"{frozen} --quiet\n'
         )

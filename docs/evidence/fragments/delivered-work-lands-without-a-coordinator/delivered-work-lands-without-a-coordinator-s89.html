@@ -1,0 +1,124 @@
+<section id="delivered-work-lands-without-a-coordinator-s89-relative-path-sources">
+  <h2>A landing arm resolves its revision's relative path sources</h2>
+
+  <p><strong>The defect.</strong> A project that keeps sibling checkouts
+  declares them as paths relative to its own root in
+  <code>[tool.uv.sources]</code> — imas-ambix writes
+  <code>nova = { path = "../nova" }</code>. A landing arm that must build its
+  own environment does not sit beside its checkout: an in-place arm's tree is
+  under the landing scratch, and a partitioned arm's tree is under
+  <code>$scratch/tree</code> on the compute node. <code>../nova</code>
+  therefore resolves to a directory beside that scratch that holds nothing,
+  and uv refuses with its own sentence. Reproduced with real uv 0.11.7 on
+  2026-12-02, syncing a copy of a project whose sibling <code>nova</code> is
+  present beside the main checkout:</p>
+
+  <pre><code>error: Failed to determine installation plan
+  Caused by: Distribution not found at: file:///tmp/…/scratch/nova</code></pre>
+
+  <p>That is the shape of the failure that stopped the landing of
+  imas-ambix's <code>r-20261122T200421513259-llac-ready-means-admissible</code>
+  in its arm setup, which had to be landed by hand.</p>
+
+  <p><strong>The change.</strong> Before an arm syncs, the relative path
+  sources its revision declares are linked where that tree will look for
+  them, to the project the main checkout resolves them to — the checkout the
+  landing is measured against. Two sites do this: the in-place sync
+  (<code>sync_environment</code>, through <code>resolve_relative_path_sources</code>)
+  and the script a partitioned arm's job runs, which links the sources inside
+  its own scratch before <code>uv sync</code>. A source whose project is not
+  beside the main checkout is refused first, naming the source and the
+  absolute path that was looked for, rather than left to uv's bare URL. Links
+  created in a tree the measurement does not own are removed with the
+  environment that needed them. Absolute, git, URL and workspace sources are
+  untouched.</p>
+
+  <p><strong>A source the arm cannot reach keeps the primary environment.</strong>
+  Where a project names a sibling outside its tree and that sibling is not
+  present beside the checkout the measurement resolves it against, a sync
+  there cannot succeed. The measured tree is given the checkout's primary
+  environment instead — the environment the checkout that holds the sibling
+  already built — rather than being refused or left to fail in uv's setup. The
+  partitioned arm makes the same decision from the revision's manifest and
+  says so in its log:</p>
+
+  <pre><code># environment: primary (a sync cannot resolve the path source ../nova outside the tree)</code></pre>
+
+  <p><strong>Both directions, with real uv.</strong> With the sibling present,
+  <code>sync_environment</code> returns a built environment and installs the
+  sibling as an editable distribution
+  (<code>nova-0.1.0.dist-info</code>) through the link
+  <code>scratch/nova -&gt; Code/nova</code>. A sync attempted while the sibling
+  is moved away refuses in the arm's own words:</p>
+
+  <pre><code>the relative path source '../nova' declared by …/scratch/tree resolves to
+…/Code/nova from the main checkout …/Code/mainproj, and no project exists at
+that path</code></pre>
+
+  <p><strong>Reconciled with main's own fallback.</strong> Primary main had
+  meanwhile stopped syncing any revision that names an outside path source.
+  The merged head keeps both intents in one rule: a source the arm can reach —
+  from the tree, or from the checkout it is measured against — is linked and
+  synced, and only a source that resolves nowhere keeps the primary
+  environment. The merge into <code>8e59554f8c64</code> from
+  <code>83ed644f</code> conflicted only in
+  <code>reckon/crew/landing_measure.py</code>; main's reachability helpers and
+  its refused-result reason are present at the merged head, and its own test
+  file passes there unchanged.</p>
+
+  <table id="delivered-work-lands-without-a-coordinator-s89-arms">
+    <thead><tr><th>arm</th><th>revision</th><th>result</th><th>header</th></tr></thead>
+    <tbody>
+      <tr><td>gate, repaired merge head</td>
+        <td><code>8e59554f8c64</code></td>
+        <td><code>4 passed in 1.22s</code>, <code>EXIT=0</code></td>
+        <td><code>gate-after.log</code></td></tr>
+      <tr><td>gate, documentation head (same code as the merge head)</td>
+        <td><code>096bbe931e4f</code></td>
+        <td><code>4 passed in 1.40s</code>, <code>EXIT=0</code></td>
+        <td><code>gate-after-head.log</code></td></tr>
+      <tr><td>gate, final head</td>
+        <td><code>3e2cbfa7534a</code></td>
+        <td><code>4 passed in 1.38s</code>, <code>EXIT=0</code></td>
+        <td><code>gate-after-final.log</code></td></tr>
+      <tr><td>gate plus the dependency-arm cases, final head</td>
+        <td><code>3e2cbfa7534a</code></td>
+        <td><code>15 passed in 2.79s</code>, <code>EXIT=0</code></td>
+        <td><code>joint-gate-after-final.log</code></td></tr>
+      <tr><td>gate at the delivered revision, before the merge</td>
+        <td><code>c58922cee425</code></td>
+        <td><code>4 passed in 0.85s</code>, <code>EXIT=0</code></td>
+        <td><code>…/arms-round2/gate-after.log</code></td></tr>
+      <tr><td>gate plus the dependency-arm cases exercising the same decision</td>
+        <td><code>8e59554f8c64</code></td>
+        <td><code>15 passed in 3.20s</code>, <code>EXIT=0</code></td>
+        <td><code>joint-gate-after.log</code></td></tr>
+      <tr><td>population importing the changed modules, repaired head</td>
+        <td><code>8e59554f8c64</code></td>
+        <td><code>13 failed, 773 passed in 956.41s (0:15:56)</code>, <code>EXIT=1</code></td>
+        <td><code>population-after.log</code></td></tr>
+      <tr><td>same population, base revision</td>
+        <td><code>4e2df4280c01</code></td>
+        <td><code>13 failed, 755 passed in 921.11s (0:15:21)</code>, <code>EXIT=1</code></td>
+        <td><code>population-base.log</code></td></tr>
+      <tr><td>negative control: gate file against base source</td>
+        <td><code>4e2df4280c01</code></td>
+        <td><code>4 failed in 1.38s, EXIT=1</code>, each in setup with
+        <q>Distribution not found</q></td>
+        <td><code>negative-control-base.log</code></td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>No failure is added.</strong> The 13 failing ids are the same set
+  in both population arms, so the change adds none against base. The repaired
+  head passes 18 more tests than the base arm: the four gate cases that do not
+  exist at base, three dependency-arm cases the reconciled behaviour adds, and
+  eleven cases the merged primary main brings into the population. Both arms
+  ran as one <code>all_debug</code> job (1359242) at the merge head, whose only
+  later change is this page, with the base tree
+  extracted inside the job; each log opens with its revision, tree and literal
+  command and ends with an <code>EXIT=</code> line, and the base arm's log
+  records the module it imported
+  (<code>/tmp/…/base/reckon/crew/landing_measure.py</code>) and its resolved
+  working directory.</p>
+</section>
