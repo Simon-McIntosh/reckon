@@ -1,0 +1,75 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T13:31:47Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:127",
+      "id": "thin_wrapper-1",
+      "reason": "the plan must either state why the existing stale-answer derive cannot be extended or restate the endpoint as an extension of it.",
+      "text": "s13's endpoint (\"that session's stored obligations are rewritten within one minute\") is a second producer of a session's current duties beside the one that already exists: the stop hook already re-derives inline when a retained answer is older than `FRESHNESS_WINDOW_SECONDS` (hooks/coordinator_obligations.py:1670-1687, 1712-1715), and the codebase already has an inputs-moved comparator (`_inputs_digest`, recovery_review_acceptance.py:555). The section names no reason the stop hook cannot be made to rederive when an input moves, or the freshness window lowered, instead of the station rewriting on an input-change trigger \u2014 so the plan resolves the symptom with a parallel path whose divergence from the existing derivation no test can see",
+      "type": "thin_wrapper",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:120",
+      "id": "duplicate_owner-1",
+      "reason": "the plan names no module; the brief must name `station_obligations.live_host_sessions` and forbid a new predicate, so the plan text is unaffected.",
+      "text": "s12's \"a nudge row is drawn only for a set whose owner is a live session\" is a liveness test, and three already exist: `station_obligations.live_host_sessions` (reckon/crew/station_obligations.py:327, the one scoped to a project's live sessions and the right owner here), `plan_coordinator._live_sessions` (reckon/crew/plan_coordinator.py:262) and `harness_sessions.live_sessions` (reckon/crew/harness_sessions.py:117); a node left to its own judgement will add a fourth predicate that drifts from the census the other three read",
+      "type": "duplicate_owner",
+      "would_change": false
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:113",
+      "id": "duplicate_owner-2",
+      "reason": "s2 will be built from a sentence s11 contradicts, and either s2's classification must drop the shrink clause or s11 must say why the classification may differ from the schedule reset.",
+      "text": "s11 changes \"acted\" to command-only (\"returns to its first step only when the session issues a crew command carrying its session, or acknowledges an owed item\") while s2, which is still implementable and will be built from its own text, defines active to include \"its owed set shrinking\" (line 52); two sections of one plan now define the same state word differently and s11's text says only that s2 \"counts\" the shrink, not that s2's classification is superseded",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:106",
+      "id": "reuse_search-1",
+      "reason": "the endpoint already says \"by run and cause\", which the brief resolves to `_nudge_item_key`; no plan change needed.",
+      "text": "s10's \"digest is the set of owed items by run and cause\" is the identity `_nudge_item_key` already computes (obligations.py:658: kind, run_id, plan), but `_advance_nudge_state` currently digests the whole item dict with only `age_seconds`/`age_since`/`observed_at` stripped (obligations.py:672-687), so a rebuilt duty whose fresh timestamp falls under any other field still moves the digest and defeats the backoff; the endpoint is correct but its \"by run and cause\" must be read as keying the digest on `_nudge_item_key`, not on the full item",
+      "type": "reuse_search",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "be41fa0a75427352485573a012a1e2491cef615b",
+  "plan_fingerprint": "15965bac924b682b9530be8a2922bd2e889be117863006e24843df72cda32e32",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 63,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T133059050397-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "f45dbcb377b589c6b35bb34eb8790bf8b25656d7",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "a finding \u2014 the per-session nudge state is correctly one owner behind `_nudge_path`/`read_nudge_state`/`_advance_nudge_state` (obligations.py:605-773), but s11's endpoint leaves two definitions of \"acted\" in the plan (s2's shrink-based definition and s11's command-only one), so the state model is not hidden behind one definition.",
+    "duplicate_owner": "a finding \u2014 s12's \"owner is a live session\" would add a fourth session-liveness predicate beside `station_obligations.live_host_sessions:327`, `plan_coordinator._live_sessions:262` and `harness_sessions.live_sessions:117`.",
+    "interface_budget": "pass \u2014 public_definitions 3404, cli_options 563, mcp_views 15, refusal_families 25; none of s10\u2013s13 adds a CLI option, MCP view or refusal family, and s12 reuses the existing acknowledgement surface (`record_run_acknowledgement`, reckon/crew_run_commands.py:2480) rather than adding a command.",
+    "reuse_search": "pass \u2014 every mechanism s10\u2013s12 needs already exists and is the owner they extend: the nudge-key identity `_nudge_item_key` (reckon/crew/obligations.py:658) and the schedule `_advance_nudge_state` (obligations.py:664) for s10/s11, the session-action marker `note_nudge_action` (obligations.py:623) for s11, and the project live-session predicate `live_host_sessions` (reckon/crew/station_obligations.py:327) for s12; s13's nearest prior art is the stop-hook inline derive against a stale retained answer (reckon/hooks/coordinator_obligations.py:1670-1715) plus `_inputs_digest` (reckon/crew/recovery_review_acceptance.py:555).",
+    "thin_wrapper": "a finding \u2014 s13 adds a within-one-minute station rewrite path, a second producer over the same duty derivation the stop hook already performs on a stale answer, without saying why that existing path cannot be extended."
+  },
+  "section_digests": {
+    "_document": "58a596e284bb4999f5ff3c7ee726b04f91d4cd1eed73fd6ef084654689828207",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s10": "955013da1736dd87de3ff0fae934a86236f216cb9f2d062cedf8df794de8017d",
+    "s11": "ffedc4725a7c30d055776ee792b18e7e14c7de613d3a0224ac6f84970784012c",
+    "s12": "86ce683d9f1d6aef20985df30fa86353aec078e70d5f68fa6d5e6420a50dc2fd",
+    "s13": "5d5055942929fd1457a495fc7b87e66ae289a3f4120bf3b7dca7728657cc1fe6",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "864e78714419c5dbcc456964f28317f25517072e95d76daf09dd6f31eaac8b00",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T13:37:26.507889+00:00",
+  "total": null
+}
