@@ -133,6 +133,62 @@ def test_a_changed_width_applies_at_the_next_pass(crew_home):
         assert service.wait_for_in_flight(10) == []
 
 
+def test_the_width_is_answered_from_the_shared_memo(crew_home, monkeypatch):
+    """A repeated read reuses the memo, and a cold memo resolves again.
+
+    The width is configuration read on a service that runs for days, so the
+    resolved value is kept in the process's shared memo rather than in a cache
+    of its own: a clear that every cold read honours must reach this value too,
+    or a reader asking for a fresh configuration is answered with the old one.
+    """
+    from reckon import file_memo, flight
+
+    real = flight.resolve
+    calls: list[int] = []
+
+    def counting(*args, **kwargs):
+        calls.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(flight, "resolve", counting)
+    _write_width(crew_home, 4)
+    file_memo.clear()
+    assert promotion_requests.service_width() == 4
+    assert promotion_requests.service_width() == 4
+    assert len(calls) == 1, "the second read rebuilt the configuration"
+    file_memo.clear()
+    assert promotion_requests.service_width() == 4
+    assert len(calls) == 2, "a cleared memo did not resolve the configuration again"
+
+
+def test_a_failed_read_keeps_the_last_readable_width(crew_home, monkeypatch):
+    from reckon import file_memo, flight
+    from reckon.crew.resumption import SERVICE_PROMOTION_WIDTH
+
+    _write_width(crew_home, 7)
+    file_memo.clear()
+    assert promotion_requests.service_width() == 7
+    _write_width(crew_home, 8)
+    file_memo.clear()
+    assert promotion_requests.service_width() == 8
+
+    def unreadable(*args, **kwargs):
+        raise OSError("the configuration is unreadable this pass")
+
+    monkeypatch.setattr(flight, "resolve", unreadable)
+    # The layer is written again, so a reader keyed on its identity must look
+    # again and meet the failure rather than answer from a remembered read.
+    _write_width(crew_home, 8)
+    width = promotion_requests.service_width()
+    assert width == 8, (
+        f"a failed read replaced the last readable width with {width} "
+        f"(the shipped default is {SERVICE_PROMOTION_WIDTH})"
+    )
+    assert promotion_requests.service_width() == 8, (
+        "the failure was remembered instead of retried"
+    )
+
+
 def test_an_unconfigured_service_holds_the_whole_queue(crew_home):
     yaml_path = crew_home
     _write_width(yaml_path, None)
