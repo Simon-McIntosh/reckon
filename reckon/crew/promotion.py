@@ -3582,16 +3582,25 @@ def _complete_locked(
         # no declaration, and a declaration a coordinator wrote while the
         # landing was in flight is not rolled back with the landing's comment.
         from reckon.crew.promotion_scope import _close_a_landed_section
+        from reckon.crew.recovery_review_delivery import _is_review_run
 
-        section_closure = _close_a_landed_section(
-            project=project,
-            plan=str(node.get("plan") or ""),
-            section=str(node.get("section") or ""),
-            run_id=run_id,
-            checkout=checkout,
-            verdict=str(gate).strip().lower(),
-            head=promoted_revision,
-        )
+        # A review run's head is the reviewed node's, asserted from that node's
+        # tree and never landed by the reviewer, so a section-close check
+        # against it would ask the remote whether the reviewed work has landed
+        # and read the branch to answer a question this promotion never posed.
+        # The declaration belongs to the node that lands the work.
+        if record and _is_review_run(record):
+            section_closure = {"closed": False, "reason": "review_run"}
+        else:
+            section_closure = _close_a_landed_section(
+                project=project,
+                plan=str(node.get("plan") or ""),
+                section=str(node.get("section") or ""),
+                run_id=run_id,
+                checkout=checkout,
+                verdict=str(gate).strip().lower(),
+                head=promoted_revision,
+            )
 
         # Return capture metadata while the pointer still exists. Session
         # ownership has already been copied onto the committed ledger row.
