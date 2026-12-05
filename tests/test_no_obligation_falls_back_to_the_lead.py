@@ -80,6 +80,11 @@ def test_a_returning_plan_coordinator_receives_the_refusal(unaddressed):
 
     coordinator = "returning-coordinator"
     admission._coordinator(coordinator)
+    dispatch = runs.read_pointer(f"r-{coordinator}")
+    dispatch["dispatched_at"] = datetime.now(UTC).isoformat()
+    runs._write_json(runs.pointer_path(f"r-{coordinator}"), dispatch)
+    ownership = admission.plan_coordinator.resolve_plan_coordinators(admission.PROJECT)
+    assert ownership["plans"][admission.PLAN]["coordinator"] == coordinator
 
     items = admission._run_items(coordinator)
     assert [item["kind"] for item in items] == ["landing-refused"], items
