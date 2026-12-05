@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="delivered-work-lands-without-a-coordinator">
+  <meta name="plan-evidence-for" content="delivered-work-lands-without-a-coordinator">
+  <title>A red primary branch is not a failed gate | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <section id="delivered-work-lands-without-a-coordinator-s101-red-primary">
+      <header>
+        <p class="eyebrow">Execution evidence &middot; fragment</p>
+        <h2>A red primary branch is not a failed gate</h2>
+      </header>
+      <p id="delivered-work-lands-without-a-coordinator-s101-red-primary-rule">
+        The landing pass now judges a delivery's recorded suite pair by the
+        failures its head arm adds to a completed baseline arm, not by either
+        arm's exit status. A delivery whose baseline and after arms both exit 1
+        on the same ids is accepted, one that adds an id is refused naming that
+        id, and one whose baseline arm is absent or does not declare
+        <code>completed: true</code> is refused for recording no completed
+        baseline observation.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s101-red-primary-why">
+        On 4 December four reviewed deliveries were refused "red-suite: the
+        manifest's after_suite exit status is 1" while each recorded a baseline
+        and an after arm with the same failure ids: the primary branch carried
+        failures the run did not cause, so both arms exited 1 and the run added
+        none.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s101-red-primary-measure">
+        On a temporary crew home, the four cases drive the landing pass: the
+        pair that exits 1 on the same two ids promotes, one added id is refused
+        by name, a missing baseline is refused for no completed baseline
+        observation, and a baseline present but not completed is refused the
+        same way. At the base revision the first case is refused for its after
+        arm's exit status. Against the 65 test files importing the changed
+        module, the base and head arms report the same 10 failures and 520
+        passes, so the delivery adds none.
+      </p>
+    </section>
+  </main>
+</body>
+</html>
