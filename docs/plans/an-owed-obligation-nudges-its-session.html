@@ -24,7 +24,7 @@
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="91">
+<meta name="plan-version" content="92">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -251,6 +251,9 @@
 </div>
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261205T162949775552-review-of-oons-s17-absent-digest-reaches-no-peer-4802b90c8f05" data-who="reckon-build" data-when="2026-12-05T16:40:25Z">
     <div class="r-comment-body"><p>Independent incremental review of 6cc620b0a859ed79466697ad139aff539e19ab04..4802b90c8f05e9d23029c664451cebf25f55856a is parsed with all six dimensions scored, no findings, and zero added suite failures; product and plan state unchanged.</p></div>
+</div>
+<div class="r-comment" data-section="s17" data-id="c-run-r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer" data-who="reckon-build" data-when="2026-12-05T16:29:26Z">
+    <div class="r-comment-body"><p>Added digest-ownership regression coverage and repaired its incidental scheduler-freshness assumption: an ended session may retain run-0, while the live pane still draws only its own digest. The refused composition bf11ad477b45 reproduces 4 failed/12 passed before repair and passes 74 tests with repair 1bca5ceac7d3; the repaired worker and pinned-main composition each pass 63. Removing the owner filter still fails all four routing cases (4 failed, 1 passed). No product source changed.</p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261205T100107386160-review-of-oons-s2-silent-session-escalated-once-61dc4698620b" data-who="reckon-build" data-when="2026-12-05T10:08:20Z">
     <div class="r-comment-body"><p>Independent review of 44391b79cc7ed78454433853677bdc0b1445304d..61dc4698620be385a2e93e2aec62a5c0da9f8dd4: all six dimensions scored; one blocking finding for pointerless adopt/retire decisions; 0 added failures in the named suite pair; coordinator repairs the handoff before landing.</p></div>
