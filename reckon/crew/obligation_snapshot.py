@@ -2565,6 +2565,14 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
     items.extend(state.sub_floor.get(session, []))
     items.extend(state.held_worktrees.get(session, []))
     items.extend(state.plan_review_findings.get(session, []))
+    items.extend(
+        module.plan_review_owed_items(
+            state.pointers.values(),
+            session=session,
+            project=state.project,
+            now=state.now,
+        )
+    )
     items.extend(state.merged_sections.get(session, []))
     from reckon.crew.promotion_requests import failure_obligations
 

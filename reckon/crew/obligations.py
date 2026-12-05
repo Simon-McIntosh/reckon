@@ -5934,6 +5934,59 @@ def held_plan_review_requests(
     return review_holds
 
 
+def plan_review_owed_items(
+    live_pointers: Iterable[Mapping[str, Any]],
+    *,
+    session: str,
+    project: str,
+    now: datetime,
+) -> list[dict[str, Any]]:
+    """One existing review hold duty per plan, shared by live and stored views."""
+    items: list[dict[str, Any]] = []
+    review_holds = held_plan_review_requests(
+        live_pointers, session=session, project=project
+    )
+    if review_holds:
+        from reckon.crew import plan_review
+
+        recorded_by_owner: dict[str, dict[str, dict[str, Any]]] = {}
+        for (owner, plan), held in review_holds.items():
+            started = [
+                parse_utc((pointer.get("queue_hold") or {}).get("started_at"))
+                for pointer in held
+            ]
+            ages = [int((now - moment).total_seconds()) for moment in started if moment]
+            # Why the reflex could not compose the review this request waits
+            # on, when it has recorded one: a unit at its review cap, or an
+            # unanswered finding with its id. The row names it beside the
+            # remedy so the owner reads why the review is still owed rather
+            # than only that it is.
+            recorded = recorded_by_owner.get(owner)
+            if recorded is None:
+                recorded = plan_review._reflex_obligations(owner)
+                recorded_by_owner[owner] = recorded
+            obligation = recorded.get(plan) or {}
+            items.append(
+                {
+                    "kind": "plan-review-owed",
+                    "run_id": str(held[0].get("run_id") or ""),
+                    "plan": plan,
+                    "held_count": len(held),
+                    "age_seconds": min(ages) if ages else 0,
+                    "reason": queue_admission.PLAN_REVIEW_HELD_REASON,
+                    "review_obligation": str(obligation.get("reason") or ""),
+                    "finding_ids": [
+                        str(finding_id)
+                        for finding_id in (obligation.get("finding_ids") or [])
+                    ],
+                    "next_command": plan_review.review_invocation(
+                        owner, plan, session=session
+                    ),
+                }
+            )
+    return items
+
+
 @operational_read
 def obligations(
     project: str, session: str, *, fields: Iterable[str] | None = None
@@ -6308,47 +6361,9 @@ def _obligations_view(
     # stored review are one duty per plan, not one per request: one composed
     # review answers every one of them, so the row names how many wait and the
     # command that releases them.
-    review_holds = held_plan_review_requests(
-        live_pointers, session=session, project=project
+    items.extend(
+        plan_review_owed_items(live_pointers, session=session, project=project, now=now)
     )
-    if review_holds:
-        from reckon.crew import plan_review
-
-        recorded_by_owner: dict[str, dict[str, dict[str, Any]]] = {}
-        for (owner, plan), held in review_holds.items():
-            started = [
-                parse_utc((pointer.get("queue_hold") or {}).get("started_at"))
-                for pointer in held
-            ]
-            ages = [int((now - moment).total_seconds()) for moment in started if moment]
-            # Why the reflex could not compose the review this request waits
-            # on, when it has recorded one: a unit at its review cap, or an
-            # unanswered finding with its id. The row names it beside the
-            # remedy so the owner reads why the review is still owed rather
-            # than only that it is.
-            recorded = recorded_by_owner.get(owner)
-            if recorded is None:
-                recorded = plan_review._reflex_obligations(owner)
-                recorded_by_owner[owner] = recorded
-            obligation = recorded.get(plan) or {}
-            items.append(
-                {
-                    "kind": "plan-review-owed",
-                    "run_id": str(held[0].get("run_id") or ""),
-                    "plan": plan,
-                    "held_count": len(held),
-                    "age_seconds": min(ages) if ages else 0,
-                    "reason": queue_admission.PLAN_REVIEW_HELD_REASON,
-                    "review_obligation": str(obligation.get("reason") or ""),
-                    "finding_ids": [
-                        str(finding_id)
-                        for finding_id in (obligation.get("finding_ids") or [])
-                    ],
-                    "next_command": plan_review.review_invocation(
-                        owner, plan, session=session
-                    ),
-                }
-            )
     # A request the most recent admission pass found held by a finished run:
     # the holder's own session is the one that can settle it, so the duty is
     # raised there rather than left to read as an ordinary wait. A session
