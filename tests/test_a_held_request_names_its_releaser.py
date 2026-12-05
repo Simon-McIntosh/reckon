@@ -258,3 +258,33 @@ def test_a_hold_nobody_will_release_reads_unreleased_and_is_a_project_duty(
     ]
     assert [item["run_id"] for item in unreleased] == ["r-orphan"]
     assert unreleased[0]["plan"] == PLAN
+
+
+def test_the_releaser_reads_the_gate_vocabulary_from_its_owner(monkeypatch):
+    """The releaser holds no copy of the phrases the gate publishes.
+
+    A copy that is byte-identical today would drift silently the moment the
+    gate's wording changes, and no behavioural test can see the drift while
+    the copies agree. The reading is therefore pinned to the owner's own
+    object: changing the owner's marker moves the releaser with it, and the
+    module carrying a name of its own fails before any phrase is compared.
+    """
+    from reckon.crew.admission import answer_compose, releaser, review_compose
+
+    for name in (
+        "_DESIGN_OWED_PHRASES",
+        "_UNCOVERED_MARKER",
+        "_UNANSWERED_MARKER",
+    ):
+        assert name not in vars(releaser), f"releaser carries its own {name}"
+
+    monkeypatch.setattr(review_compose, "_DESIGN_OWED_PHRASES", ("zz-design-owed",))
+    monkeypatch.setattr(review_compose, "_UNCOVERED_MARKER", "zz-uncovered: ")
+    monkeypatch.setattr(answer_compose, "_UNANSWERED_MARKER", "zz-findings-open")
+
+    assert releaser._composition("zz-design-owed: s2") == "design"
+    assert releaser._composition("zz-uncovered: s2") == "content"
+    assert releaser._hold_names_findings("zz-findings-open") is True
+    # The old wording no longer reads, so the test cannot pass on a copy.
+    assert releaser._composition("uncovered units: s2") == ""
+    assert releaser._hold_names_findings("finding(s) unanswered") is False
