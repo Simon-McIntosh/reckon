@@ -1,0 +1,106 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T19:51:45Z",
+  "findings": [
+    {
+      "file": "scripts/measure_lane_at_eighty.py",
+      "id": "f5c1cb9bd66",
+      "line": 20,
+      "severity": "non-blocking",
+      "text": "the added harness carries 27 findings in the repo's configured ruff rule set (I001 import order, UP031 percent formatting, SIM105, and F841 unused `quote` at :306), so this commit adds findings against AGENTS.md's 'your commit adds no findings'; the files are new, so the staged-paths exemption does not apply."
+    },
+    {
+      "file": "docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html",
+      "id": "f70f0d70d9c",
+      "line": 42,
+      "severity": "non-blocking",
+      "text": "the prose states 'Twelve of the fourteen readings ... median 76.5' and '180 at all fourteen readings', but the table at :24-40 has 13 rows: it omits the window-close sample (in_flight 77 at 19:00:53 in artifacts/samples.json), and the median reproduced from the table's 13 rows is 76.0, so the quoted 76.0/76.5 difference rests on a row the table does not show."
+    },
+    {
+      "file": "scripts/measure_lane_at_eighty.py",
+      "id": "fba4b34000f",
+      "line": 743,
+      "severity": "non-blocking",
+      "text": "the positive arm's own verdict is all:false because ramp_passes_ok is false (ramp max 33.816 s) and repeat/positive-slurm-1363265.log ends EXIT=2; the done_when's literal 'every admission pass under 30 seconds' is met only by scoping the clause to in-window passes, which fragment :61 states but the report's all:false does not."
+    },
+    {
+      "file": "docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html",
+      "id": "f2a2318df93",
+      "line": "60",
+      "severity": "non-blocking",
+      "text": "the bound is met only with a non-default pass budget of 20 s; the fragment states a lane at the shipped 30 s default reports a pass over the bound on every sweep, so the record demonstrates a tuned setting, not the shipped configuration."
+    },
+    {
+      "file": "scripts/measure_lane_at_eighty.py",
+      "id": "f458aefbc48",
+      "line": 367,
+      "severity": "non-blocking",
+      "text": "publish_router re-implements the stand-in router document writer the repository already has at tests/test_a_launch_waits_for_a_slot.py:67 (_publish_router), duplicating its width/worker_slots document shape rather than sharing it; the surrounding harness does extend the real admission pass, so the duplication is confined to this helper."
+    },
+    {
+      "file": "docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html",
+      "id": "fb39d006437",
+      "line": 76,
+      "severity": "non-blocking",
+      "text": "the record is written at the dispatch's longer path while the plan's done_when names docs/evidence/fragments/work-scales-to-eighty-across-nodes/s6.html, which does not exist; the fragment discloses the mismatch but the path the plan cites is still unresolved."
+    },
+    {
+      "file": "scripts/measure_lane_at_eighty.py",
+      "id": "f34fb484e1c",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "the three harness files (scripts/measure_lane_at_eighty.py, scripts/lane_eighty_arm.sh, scripts/lane_eighty_budget_probe.sh) were added outside the node's two declared write paths; the harness is implied by the done_when but the declaration did not cover it, so the declared scope understates the change."
+    },
+    {
+      "file": "docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html",
+      "id": "f75afa93551",
+      "line": 21,
+      "severity": "non-blocking",
+      "text": "the only test gate the manifest records (tests/test_an_admission_pass_is_bounded.py and tests/test_a_full_reading_does_not_hold_queued_work.py, 8 passed) passes identically at base c4b90466 and head 4b2548572a, so it asserts nothing about the landed scripts or record; no test fails if the harness or its verdicts regress."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read commit by commit over c4b90466..793cf783af: six added files (+2958/-0) \u2014 the fragment, one SVG, a figure script and three measurement scripts, with no product code changed.",
+    "done_when": "the done_when's window clauses all have a computed verdict in scripts/measure_lane_at_eighty.py:736-753 and the report records them: in-flight median 76.5 >= 72, live min 180 >= 175, zero OOM, window pass max 21.959 < 30, queue 500 present; the harness's overall verdict is all:false because ramp passes reach 33.816 s and the arm log records EXIT=2.",
+    "goal": "the node goal is '\u00a76 \u2014 The lane holds 80 concurrent requests for an hour' (dispatch-detail.json node.goal); the landed record docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html reports that hour, and its numbers match repeat/arms/positive-1363265/artifacts/report.json.",
+    "manifest": "read the source manifest.md: status complete, seven commits, the arm jobs and figures recorded, the pytest gate '8 passed in 27.13s' with log gate-pytest-1363520.log, and the plan-path mismatch and lint follow-on disclosed.",
+    "write_paths": "the node declared docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html and docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6; the diff touches both plus three files under scripts/ that the declaration omits."
+  },
+  "justifications": {
+    "durability": "the only test gate recorded (8 passed at both c4b90466 and 4b2548572a) passes identically at both ends, so no test fails if the harness or its verdicts regress.",
+    "evidence": "scripts/measure_lane_at_eighty.py:736-753 computes each done_when clause and repeat/arms/positive-1363265/artifacts/report.aio records them, but the arm's own all verdict is false and the table at fragment line 24 omits the sample the 76.5 median depends on.",
+    "fit": "scripts/measure_lane_at_eighty.py:20-30 carries unsorted imports and the file earns 27 ruff findings, against the repo rule that a commit adds none.",
+    "goal_fidelity": "the record at docs/evidence/.../work-scales-to-eighty-across-nodes-s6.html reports the one-hour width-80 window the goal names, with median 76.5, live 180 and zero OOM.",
+    "reuse": "scripts/measure_lane_at_eighty.py:367 re-implements the stand-in router document writer already present at tests/test_a_launch_waits_for_a_slot.py:67.",
+    "scope_discipline": "scripts/measure_lane_at_eighty.py:1, scripts/lane_eighty_arm.sh:1 and scripts/lane_eighty_budget_probe.sh:1 are added outside the two declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is '\u00a76 \u2014 The lane holds 80 concurrent requests for an hour' (dispatch-detail.json node.goal); the landed record docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html reports that hour, and its numbers match repeat/arms/positive-1363265/artifacts/report.json.\nVERDICT done_when: the done_when's window clauses all have a computed verdict in scripts/measure_lane_at_eighty.py:736-753 and the report records them: in-flight median 76.5 >= 72, live min 180 >= 175, zero OOM, window pass max 21.959 < 30, queue 500 present; the harness's overall verdict is all:false because ramp passes reach 33.816 s and the arm log records EXIT=2.\nVERDICT write_paths: the node declared docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html and docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6; the diff touches both plus three files under scripts/ that the declaration omits.\nVERDICT manifest: read the source manifest.md: status complete, seven commits, the arm jobs and figures recorded, the pytest gate '8 passed in 27.13s' with log gate-pytest-1363520.log, and the plan-path mismatch and lint follow-on disclosed.\nVERDICT diff: read commit by commit over c4b90466..793cf783af: six added files (+2958/-0) \u2014 the fragment, one SVG, a figure script and three measurement scripts, with no product code changed.\nCALL_SITES: none (no runtime module imports the added scripts; the harness itself calls reckon.crew.queue_admission.admit_once and reckon.crew.runs.list_live)\nSCORE goal_fidelity: 17\nSCORE evidence: 13\nSCORE scope_discipline: 13\nSCORE durability: 8\nSCORE fit: 12\nSCORE reuse: 5\nJUSTIFICATION goal_fidelity: the record at docs/evidence/.../work-scales-to-eighty-across-nodes-s6.html reports the one-hour width-80 window the goal names, with median 76.5, live 180 and zero OOM.\nJUSTIFICATION evidence: scripts/measure_lane_at_eighty.py:736-753 computes each done_when clause and repeat/arms/positive-1363265/artifacts/report.aio records them, but the arm's own all verdict is false and the table at fragment line 24 omits the sample the 76.5 median depends on.\nJUSTIFICATION scope_discipline: scripts/measure_lane_at_eighty.py:1, scripts/lane_eighty_arm.sh:1 and scripts/lane_eighty_budget_probe.sh:1 are added outside the two declared write paths.\nJUSTIFICATION durability: the only test gate recorded (8 passed at both c4b90466 and 4b2548572a) passes identically at both ends, so no test fails if the harness or its verdicts regress.\nJUSTIFICATION fit: scripts/measure_lane_at_eighty.py:20-30 carries unsorted imports and the file earns 27 ruff findings, against the repo rule that a commit adds none.\nJUSTIFICATION reuse: scripts/measure_lane_at_eighty.py:367 re-implements the stand-in router document writer already present at tests/test_a_launch_waits_for_a_slot.py:67.\nFINDING scripts/measure_lane_at_eighty.py:20 non-blocking: the added harness carries 27 findings in the repo's configured ruff rule set (I001 import order, UP031 percent formatting, SIM105, and F841 unused `quote` at :306), so this commit adds findings against AGENTS.md's 'your commit adds no findings'; the files are new, so the staged-paths exemption does not apply.\nFINDING docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:42 non-blocking: the prose states 'Twelve of the fourteen readings ... median 76.5' and '180 at all fourteen readings', but the table at :24-40 has 13 rows: it omits the window-close sample (in_flight 77 at 19:00:53 in artifacts/samples.json), and the median reproduced from the table's 13 rows is 76.0, so the quoted 76.0/76.5 difference rests on a row the table does not show.\nFINDING scripts/measure_lane_at_eighty.py:743 non-blocking: the positive arm's own verdict is all:false because ramp_passes_ok is false (ramp max 33.816 s) and repeat/positive-slurm-1363265.log ends EXIT=2; the done_when's literal 'every admission pass under 30 seconds' is met only by scoping the clause to in-window passes, which fragment :61 states but the report's all:false does not.\nFINDING docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:60 non-blocking: the bound is met only with a non-default pass budget of 20 s; the fragment states a lane at the shipped 30 s default reports a pass over the bound on every sweep, so the record demonstrates a tuned setting, not the shipped configuration.\nFINDING scripts/measure_lane_at_eighty.py:367 non-blocking: publish_router re-implements the stand-in router document writer the repository already has at tests/test_a_launch_waits_for_a_slot.py:67 (_publish_router), duplicating its width/worker_slots document shape rather than sharing it; the surrounding harness does extend the real admission pass, so the duplication is confined to this helper.\nFINDING docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:76 non-blocking: the record is written at the dispatch's longer path while the plan's done_when names docs/evidence/fragments/work-scales-to-eighty-across-nodes/s6.html, which does not exist; the fragment discloses the mismatch but the path the plan cites is still unresolved.\nFINDING scripts/measure_lane_at_eighty.py:1 non-blocking: the three harness files (scripts/measure_lane_at_eighty.py, scripts/lane_eighty_arm.sh, scripts/lane_eighty_budget_probe.sh) were added outside the node's two declared write paths; the harness is implied by the done_when but the declaration did not cover it, so the declared scope understates the change.\nFINDING docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:21 non-blocking: the only test gate the manifest records (tests/test_an_admission_pass_is_bounded.py and tests/test_a_full_reading_does_not_hold_queued_work.py, 8 passed) passes identically at base c4b90466 and head 4b2548572a, so it asserts nothing about the landed scripts or record; no test fails if the harness or its verdicts regress.\n",
+  "review_run_id": "r-20261205T194707713548-review-of-work-scales-to-eighty-across-nodes-s6-793cf783af73",
+  "reviewed_base_sha": "c4b904663a29d78b1901faa899972038e37a42aa",
+  "reviewed_head_sha": "793cf783af737077b30c065e272f405e9203a3cb",
+  "reviewed_run_id": "r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6",
+  "rubric": "six-dimension",
+  "scores": {
+    "durability": 8,
+    "evidence": 13,
+    "fit": 12,
+    "goal_fidelity": 17,
+    "reuse": 5,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T20:19:37.550557+00:00",
+  "total": 68,
+  "verdicts": {
+    "diff": "read commit by commit over c4b90466..793cf783af: six added files (+2958/-0) \u2014 the fragment, one SVG, a figure script and three measurement scripts, with no product code changed.",
+    "done_when": "the done_when's window clauses all have a computed verdict in scripts/measure_lane_at_eighty.py:736-753 and the report records them: in-flight median 76.5 >= 72, live min 180 >= 175, zero OOM, window pass max 21.959 < 30, queue 500 present; the harness's overall verdict is all:false because ramp passes reach 33.816 s and the arm log records EXIT=2.",
+    "goal": "the node goal is '\u00a76 \u2014 The lane holds 80 concurrent requests for an hour' (dispatch-detail.json node.goal); the landed record docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html reports that hour, and its numbers match repeat/arms/positive-1363265/artifacts/report.json.",
+    "manifest": "read the source manifest.md: status complete, seven commits, the arm jobs and figures recorded, the pytest gate '8 passed in 27.13s' with log gate-pytest-1363520.log, and the plan-path mismatch and lint follow-on disclosed.",
+    "write_paths": "the node declared docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html and docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6; the diff touches both plus three files under scripts/ that the declaration omits."
+  }
+}
