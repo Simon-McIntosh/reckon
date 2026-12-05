@@ -1,0 +1,43 @@
+<section id="a-run-changes-any-file-in-its-repository-s5-landing">
+  <h2>§5 — one containment rule, one refusal set, one wording</h2>
+
+  <p><strong>What changed.</strong> Promotion's own scope verdict already refused
+  the write-time audit's set — the §1 repair routed both through
+  <code>_declaration_needed_paths</code>, so the outside-repository class of §1's
+  repair is refused by both. What differed was the sentence: the audit names each
+  path's kind, while promotion listed the paths bare. Promotion's
+  <code>_accepted_scope_exceptions</code> now reads the <code>(path, kind)</code>
+  pairs the one classifier produces, through
+  <code>_outside_scope_paths_and_kinds</code> and <code>_named_with_kinds</code>,
+  and prints <code>path (a path outside the run's repository)</code> or
+  <code>path (a figure topic directory)</code> exactly as the audit does.</p>
+
+  <h3 id="a-run-changes-any-file-in-its-repository-s5-measure">The measure</h3>
+
+  <p>The deliverable is
+  <code>tests/test_the_audit_and_promotion_refuse_one_set.py</code>, four cases
+  driving the same path through <code>_orientation_substance</code> and through
+  <code>_landing_scope_products</code>: an outside-repository path refused by both
+  naming the outside kind, a plan document and a figure topic directory refused by
+  both naming each exclusive kind, and two ordinary in-repository paths refused by
+  neither.</p>
+
+  <table>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>focused, base</td><td>8ef78f60ba</td><td><strong>3 failed, 1 passed</strong> — the outside case and both exclusive kinds fail on promotion's missing kind</td></tr>
+      <tr><td>focused, head</td><td>d262cc6de6</td><td><strong>4 passed</strong></td></tr>
+      <tr><td>importer population, base (71 files)</td><td>8ef78f60ba</td><td>9 failed, 6 errors, 683 passed</td></tr>
+      <tr><td>importer population, head (71 files + the deliverable)</td><td>d262cc6de6</td><td>9 failed, 6 errors, 687 passed</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>Verdict.</strong> Added failures against the base arm: <strong>0</strong>
+  — the 15 failure and error ids are identical across the two arms, and the four
+  extra passes at head are the deliverable's own cases. The base arm's red log is
+  the declared control: at <code>8ef78f60ba</code> the outside-repository case
+  fails on promotion while the audit already refuses it, which is §5's claim in one
+  line. Both arms ran on <code>all_debug</code> in one job, each log carrying its
+  revision, tree, literal command, the imported module's absolute path and a closing
+  <code>EXIT=</code> line.</p>
+</section>
