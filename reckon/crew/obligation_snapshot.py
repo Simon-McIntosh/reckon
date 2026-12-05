@@ -2811,6 +2811,7 @@ def sweep(
         ledger_module.index_reuse(),
         head_module.review_heads_resolve_once(),
         section_obligations.plan_directory_identity(plan_identity),
+        _derivation_module().admission_coordinators_shared(),
     ):
         try:
             state = fleet_state(project, now=instant)

@@ -1227,6 +1227,31 @@ _VIEW_REVIEWS_IN_FLIGHT: ContextVar[Mapping[str, Any] | None] = ContextVar(
 _VIEW_ADMISSION_COORDINATORS: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
     "reckon_obligations_view_admission_coordinators", default=None
 )
+# The coordinators one sweep resolves, shared by every session's slice of it.
+# Each slice publishes its own snapshot and so its own view cache, but every
+# slice of one sweep reads the same fleet state, so the answer is the same for
+# all of them. Resolving it builds the session directory; per slice, that was
+# about three quarters of a sweep's time on a project with many sessions.
+_SWEEP_ADMISSION_COORDINATORS: ContextVar[dict[str, dict[str, str]] | None] = (
+    ContextVar("reckon_obligations_sweep_admission_coordinators", default=None)
+)
+
+
+@contextmanager
+def admission_coordinators_shared() -> Iterator[None]:
+    """Resolve each project's plan coordinators once for the whole block.
+
+    Opened around the per-session slices of one sweep, which all derive from
+    one fleet state. A nested block joins the one already open.
+    """
+    if _SWEEP_ADMISSION_COORDINATORS.get() is not None:
+        yield None
+        return
+    token = _SWEEP_ADMISSION_COORDINATORS.set({})
+    try:
+        yield None
+    finally:
+        _SWEEP_ADMISSION_COORDINATORS.reset(token)
 
 
 @contextmanager
@@ -3820,7 +3845,9 @@ def duty_charge_session(
     # Keep the dispatcher responsible when no plan can supply a replacement.
     if not plan and owner != ADMISSION_SERVICE_SESSION:
         return owner
-    cache = _VIEW_ADMISSION_COORDINATORS.get()
+    cache = _SWEEP_ADMISSION_COORDINATORS.get()
+    if cache is None:
+        cache = _VIEW_ADMISSION_COORDINATORS.get()
     if cache is None:
         cache = {}
     if project not in cache:
