@@ -31,6 +31,7 @@ def test_a_refusal_is_set_aside_without_asking_the_lead(unaddressed, tmp_path):
     print(f"DECISIONS={decisions}\nOBLIGATIONS={items}")
     assert decisions == []
     assert all(item.get("decision_for") != "lead" for item in items)
+    assert items == []
 
     parked = "r-parked-request"
     runs._write_json(
@@ -72,16 +73,22 @@ def test_a_refusal_is_set_aside_without_asking_the_lead(unaddressed, tmp_path):
     )
 
 
-def test_a_returning_plan_coordinator_receives_the_refusal(refused):
+def test_a_returning_plan_coordinator_receives_the_refusal(unaddressed):
     assert admission._run_items(admission.SERVICE_SESSION) == []
     assert admission._decisions() == []
     assert len(queue_view.queue_view(admission.PROJECT)["set_aside"]) == 1
 
-    admission._coordinator(admission.SESSION)
+    coordinator = "returning-coordinator"
+    admission._coordinator(coordinator)
 
-    items = admission._run_items(admission.SESSION)
+    items = admission._run_items(coordinator)
     assert [item["kind"] for item in items] == ["landing-refused"], items
-    assert "crew resume" in items[0]["next_command"]
+    if unaddressed["session"] == admission.SERVICE_SESSION:
+        assert "crew resume" in items[0]["next_command"]
+    else:
+        assert not items[0]["next_command"]
+        assert items[0]["set_aside"] is True
+    assert admission._run_items(admission.SESSION) == []
     assert queue_view.queue_view(admission.PROJECT)["set_aside"] == []
     assert admission._decisions() == []
 

@@ -19,6 +19,7 @@ from tests.test_a_landing_refusal_names_its_remedy import (
 from tests.test_a_landing_refusal_names_its_remedy import (
     delivery as _delivery_fixture,
 )
+from tests.test_an_admission_run_is_owed_to_its_plan import PLAN, _coordinator
 
 obligations = importlib.import_module("reckon.crew.obligations")
 landing_delivery = _delivery_fixture
@@ -141,7 +142,9 @@ def test_a_refusal_without_a_known_repair_is_set_aside_without_a_command(
     pointer["admission_landing"].update(
         guard="acceptance policy requires a new decision", remedy=""
     )
+    pointer["plan"] = PLAN
     runs._write_json(runs.pointer_path(RUN), pointer)
+    _coordinator(SESSION)
     rows = obligations.obligations(PROJECT, SESSION)["obligations"]
     refused = [row for row in rows if row["kind"] == "landing-refused"]
     assert len(refused) == 1, rows

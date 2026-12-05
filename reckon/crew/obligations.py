@@ -3792,7 +3792,10 @@ def duty_charge_session(
 
     if pointer is not None:
         owner = hold_session(pointer) or owner
-    if owner != ADMISSION_SERVICE_SESSION:
+    refusal = recovery_classification.refused_landing_remedy(pointer or {})
+    if owner != ADMISSION_SERVICE_SESSION and not (
+        refusal and refusal.get("set_aside")
+    ):
         return owner
     project = str(row.get("project") or (pointer or {}).get("project") or "")
     plan = str(row.get("plan") or (pointer or {}).get("plan") or "")
