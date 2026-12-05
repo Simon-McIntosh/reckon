@@ -208,6 +208,9 @@ def _store_figure_review(base: str, head: str, *, complete: bool = True) -> dict
         "findings": [],
     }
     if complete:
+        record["rubric_items"] = dict.fromkeys(
+            review_module.FIGURE_REVIEW_ITEMS, "the rendered figure passes"
+        )
         record["added_failure_count"] = 0
         record["added_failure_ids"] = []
     review_module.store_review(record)
