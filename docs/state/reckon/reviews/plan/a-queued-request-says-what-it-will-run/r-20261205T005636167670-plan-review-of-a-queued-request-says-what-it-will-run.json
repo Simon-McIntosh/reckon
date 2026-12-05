@@ -1,0 +1,59 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T00:57:23Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:50",
+      "id": "reasoning-1",
+      "reason": "the endpoint and the done-when must say the dedup is by plan and section across sessions, otherwise the fix keys on a tuple the module explicitly forbids.",
+      "text": "\u00a73's endpoint says a section \"the same session already has waiting\" returns the existing request, but `_node_identity` is `(plan, section, node id)` and its docstring at `reckon/crew/runs.py:922-928` states the session is deliberately absent because two sessions naming the same section are asking for the same run; a worker reading the endpoint literally must add the session to the key, which breaks that invariant and leaves the cross-session duplicate unstated",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:44",
+      "id": "done_when-1",
+      "reason": "one of the endpoint's two stated answers is unmeasured, and a coordinator who edited a queued request's done-when would be told the wrong text at launch.",
+      "text": "\u00a72's done-when queues a section, edits it and reads the row, then checks an unchanged section; both arms land on \"the section as it then reads\" (when unchanged the two texts are identical), so the endpoint's second value, \"the fields stored with the request\", is never exercised; that branch is reachable \u2014 `reckon/crew/queue_edit.py:666-673` clears `section_derived` on a field the coordinator edits, and `reckon/crew/admission/reviews.py:573-578` then skips the re-derivation \u2014 so a row reporting \"the section as it then reads\" for every request would pass the whole done-when",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:37",
+      "id": "done_when-2",
+      "reason": "the endpoint's second sentence is a distinct, load-bearing state \u2014 `_works_in_sprint` (`reckon/crew/dispatch_batch.py:1341`) reads standing from the coordinator resolution (`reckon/crew/plan_coordinator.py:308`) \u2014 and only a second queue read from the same session shows it.",
+      "text": "\u00a71's endpoint states that after the batch \"the session then works in that sprint\", but the done-when only asserts the batch is queued and the coordinated plan is refused; it never reads the sprint gate again, so a fix that stores the batch's requests without attributing them to the session (leaving the session unable to queue a further section in that sprint) passes the test while the reported pain recurs on the next dispatch",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "d2b2cfcd54fe76f9d3e17d617cddbcee5224fbbc",
+  "plan_fingerprint": "aecf89e3fe90eaf0b9483f7e603f6785a0fdd4be44be77509018d995a4ae80c6",
+  "plan_slug": "a-queued-request-says-what-it-will-run",
+  "plan_version": 2,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T005636167670-plan-review-of-a-queued-request-says-what-it-will-run",
+  "reviewed_blob_sha": "2bcb3dafd913f74d651f1b7207199cc3ce0306eb",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/dispatch_batch.py`, `reckon/crew/queue_view.py`, `reckon/crew/dispatching/requests.py`, `reckon/crew/dispatch_plan.py`, `reckon/crew/dispatch_sections.py` and `reckon/crew/runs.py` all exist, section ids `s1`/`s2`/`s3`/`followups` all resolve in the rendered snapshot, and the refusal string quoted in \u00a71 matches `QUEUE_ANSWER_SPRINT` at `reckon/crew/dispatch_batch.py:1113` verbatim.",
+    "done_when": "a finding \u2014 \u00a71's done-when never asserts the endpoint's second half (the session then works in that sprint), and \u00a72's done-when never produces the \"fields stored with the request\" answer it declares.",
+    "evidence_paths": "pass \u2014 every done-when writes a test under `tests/`, a durable repository path; no gate log is placed in a scratchpad or node-local temporary directory.",
+    "naming": "pass \u2014 the test filenames and the prose name behaviour, not plan labels, stage names or ticket numbers; the visible change in this revision (`plan-roi` medium\u2192mid) corrects the value to the schema's declared `ROI_ENUM` (`reckon/_schema.py:121`).",
+    "reasoning": "a finding \u2014 \u00a73's endpoint scopes the dedup to \"the same session\", which contradicts the request identity it is changing, whose documented invariant deliberately omits the session.",
+    "single_goal": "pass \u2014 \u00a71 holds only the newcomer-batch acceptance, \u00a72 only the queue row's report, \u00a73 only the duplicate-request identity; the earlier split of \u00a71 is complete.",
+    "wiring": "pass \u2014 the plan declares `plan-sprint S28`, no `depends-on` relation, and nothing resolves to this plan (no other plan names the slug), so its \"no other plan waits on it or feeds it\" claim holds."
+  },
+  "section_digests": {
+    "_document": "e819556381d1e4bae55dbe28967811418574f52640fb7f08727200a826d20c56",
+    "s1": "ab46ded986d548a78d35329b2363e67d6dddd3efa7b87077933fc697ccafcc5f",
+    "s2": "ea5dbdf139a5069de2ebe54bb50f6d85442d5befc112eceeaed34c2e521c8700",
+    "s3": "d5cd4cde3b948facf932c5254b409a0aa3bd743928a9e3d87ef7e8a212dab3a0"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:12:47.369547+00:00",
+  "total": null
+}
