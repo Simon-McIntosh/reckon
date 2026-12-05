@@ -383,7 +383,8 @@ def test_a_red_after_suite_is_not_promoted(
 
     guard = result["obligations"][0]["guard"]
     assert guard.startswith("red-suite:"), guard
-    assert "exit status is 1" in guard, guard
+    assert "names failures its baseline_suite does not" in guard, guard
+    assert NEW_FAILURE in guard, guard
     landing = runs.read_pointer(RUN)["admission_landing"]
     assert landing["status"] == "refused", landing
     assert landing["guard"] == guard, landing
@@ -391,7 +392,7 @@ def test_a_red_after_suite_is_not_promoted(
     row = next(item for item in duties if item["run_id"] == RUN)
     assert row["kind"] == "landing-refused", row
     assert "red-suite" in str(row.get("reason") or ""), row
-    assert "exit status is 1" in str(row.get("reason") or ""), row
+    assert NEW_FAILURE in str(row.get("reason") or ""), row
 
 
 def test_a_review_that_added_a_failure_is_not_promoted(
@@ -493,30 +494,33 @@ def test_an_unreadable_after_suite_is_not_promoted(
     assert "completed: true" in guard, guard
 
 
-def test_a_red_exit_with_every_failure_id_in_the_baseline_is_not_promoted(
+def test_a_red_primary_with_the_same_failure_ids_is_promoted(
     delivery, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Zero added against a red base is still a red gate, and a coordinator's call."""
+    """A base red with the same failures adds nothing, so the pair lands.
+
+    The primary branch carried two failures the delivery did not cause. Both
+    arms exit 1 and the head names exactly the baseline's ids: the pair shows
+    the delivery added nothing.
+    """
+    both = (
+        "tests/test_alpha.py::test_first",
+        "tests/test_alpha.py::test_second",
+    )
     _write_arms(
         delivery["manifest"],
         delivery["base"],
         delivery["head"],
         base_exit=1,
-        base_ids=(NEW_FAILURE,),
+        base_ids=both,
         head_exit=1,
-        head_ids=(NEW_FAILURE,),
+        head_ids=both,
     )
     _accept(base=str(delivery["base"]), head=str(delivery["head"]))
 
-    result = _refusal(delivery)
+    result = _promoted(delivery, monkeypatch)
 
-    guard = result["obligations"][0]["guard"]
-    assert guard.startswith("red-suite:"), guard
-    assert "exit status is 1" in guard, guard
-    assert "names failures its baseline_suite does not" not in guard, guard
-    # No gate passed is recorded: promotion, which is where a gate verdict is
-    # written, is stubbed to fail if the pass reaches it.
-    assert runs.read_pointer(RUN)["admission_landing"]["status"] == "refused"
+    assert result["obligations"] == [], result
 
 
 def test_a_clean_run_with_every_finding_disposed_is_promoted(
@@ -596,14 +600,20 @@ def _unreadable_arm(delivery: dict) -> None:
 
 
 def _red_base_covered(delivery: dict) -> None:
+    """A head that adds a failure over a red base, for the added-id guard.
+
+    The base is red with one failure and the head carries a second that the
+    base does not name, so the pair is refused for that added id rather than
+    for either arm's exit status.
+    """
     _write_arms(
         delivery["manifest"],
         delivery["base"],
         delivery["head"],
         base_exit=1,
-        base_ids=(NEW_FAILURE,),
+        base_ids=("tests/test_alpha.py::test_first",),
         head_exit=1,
-        head_ids=(NEW_FAILURE,),
+        head_ids=("tests/test_alpha.py::test_first", NEW_FAILURE),
     )
     _accept(base=str(delivery["base"]), head=str(delivery["head"]))
 
@@ -638,7 +648,15 @@ def _read_every_arm_as_clean(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _compare_failure_ids_alone(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(queue_landing, "_after_suite_exit_guard", lambda after: "")
+    """An added-failure case with the added-failure arm removed.
+
+    The pair is red at both arms and the head names an id the base does not
+    name; removing the added-id guard is what lets the case promote, so the
+    refusal is shown to be that guard's own doing.
+    """
+    monkeypatch.setattr(
+        queue_landing, "_after_suite_added_guard", lambda after, baseline: ""
+    )
 
 
 @pytest.mark.parametrize(

@@ -39,7 +39,7 @@ def _refuse(landing_delivery, monkeypatch):
     }
     manifest.write_text(manifest.read_text() + f"after_suite: {json.dumps(after)}\n")
     guard = queue_landing._red_suite_guard({"after_suite": after}, None)
-    assert "exit status is 1" in guard
+    assert guard.startswith("red-suite:"), guard
     _review(base=str(landing_delivery["base"]), head=str(landing_delivery["head"]))
     monkeypatch.setattr(queue_landing, "_land", lambda run_id: (False, guard))
     queue_landing.land_once()
