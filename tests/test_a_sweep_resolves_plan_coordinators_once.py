@@ -69,3 +69,29 @@ def test_a_new_sweep_resolves_again(resolutions: list[str]) -> None:
             obligations.duty_charge_session(_row("r-0"), None)
 
     assert resolutions == ["sample", "sample"]
+
+
+def test_every_coordinator_reader_in_one_block_shares_one_resolution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[str, bool]] = []
+
+    def resolve(project: str, *, live_only: bool = False) -> dict[str, str]:
+        calls.append((project, live_only))
+        return {"plan-a": "coordinator-session"}
+
+    monkeypatch.setattr(obligations, "_resolve_plan_coordinator_sessions", resolve)
+
+    with obligations.admission_coordinators_shared():
+        for _reader in range(3):
+            assert obligations._plan_coordinator_sessions("sample") == {
+                "plan-a": "coordinator-session"
+            }
+            obligations._plan_coordinator_sessions("sample", live_only=True)
+        answer = obligations._plan_coordinator_sessions("sample")
+        answer["plan-b"] = "changed by a caller"
+        assert "plan-b" not in obligations._plan_coordinator_sessions("sample")
+
+    obligations._plan_coordinator_sessions("sample")
+
+    assert calls == [("sample", False), ("sample", True), ("sample", False)]

@@ -729,8 +729,13 @@ class DutyBeat:
         # The worker owns its connection: a store handle is bound to the thread
         # that opened it, and the tick keeps its own to the same database.
         store = station_store.StationStore(self.root, guard=self.guard)
+        from reckon.crew.obligations import admission_coordinators_shared
+
         try:
-            with _store.one_home_reading():
+            # One project's publish and its stopped-run report each resolve the
+            # project's plan coordinators several times over one reading of the
+            # fleet; the shared block answers all of them from one resolution.
+            with _store.one_home_reading(), admission_coordinators_shared():
                 station_obligations.publish(
                     store,
                     project=project,
