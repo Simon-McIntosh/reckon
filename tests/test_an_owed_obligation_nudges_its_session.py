@@ -27,6 +27,10 @@ def duty(kind="landing-refused", run="refused-run", age=0, **extra):
 
 @pytest.fixture
 def producer(monkeypatch, isolated_reckon_home):
+    # Schedule cases keep their owner active; silence has its own integration cases.
+    monkeypatch.setattr(
+        obligations, "_nudge_session_classification", lambda *a, **k: "active"
+    )
     current = {"duties": [], "time": 0}
     state = SimpleNamespace(findings=[])
     monkeypatch.setattr(snapshot, "fleet_state", lambda *a, **k: state)

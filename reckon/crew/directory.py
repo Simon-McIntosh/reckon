@@ -865,6 +865,26 @@ def directory(
         coordinator["last_heard_at"] = answer["last_heard_at"]
         coordinator["lost"] = answer["lost"]
         coordinator["lost_since"] = answer["lost_since"]
+    from reckon.crew.obligations import read_nudge_state
+
+    for coordinator in coordinators:
+        nudge = read_nudge_state(
+            str(coordinator.get("project") or ""),
+            str(coordinator.get("session") or ""),
+        )
+        if nudge.get("classification"):
+            coordinator["obligation_nudge"] = {
+                key: nudge.get(key)
+                for key in (
+                    "classification",
+                    "stalled",
+                    "set_digest",
+                    "backoff_step",
+                    "decision_id",
+                )
+            }
+        if nudge.get("stalled"):
+            coordinator["state"] = "stalled"
     windows = _context_windows(project)
     for coordinator in coordinators:
         session = str(coordinator.get("session") or "")

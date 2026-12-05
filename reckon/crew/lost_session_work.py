@@ -268,6 +268,56 @@ def close_void_service_decision(moment: datetime | None = None) -> str:
     return record_id
 
 
+def raise_stalled_session_work(
+    payload: Mapping[str, Any], *, state: Mapping[str, Any], moment: datetime
+) -> str:
+    """Raise stalled duties through the same adopt-or-retire decision owner."""
+    from reckon.node_exclusive_lock import exclusive_lock
+
+    from .lead_decisions import record_decision_at
+
+    session = str(payload["session"])
+    path = decision_path(session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        existing = _read(path)
+        if existing is not None and _is_open(existing):
+            return str(existing["id"])
+        items = [dict(item) for item in payload.get("obligations") or ()]
+        records = []
+        for run_id in sorted({str(item.get("run_id") or "") for item in items} - {""}):
+            pointer = runs.read_pointer(run_id)
+            if pointer is not None:
+                records.append(_row(pointer, moment))
+        first = records[0] if records else (items[0] if items else {})
+        record = {
+            "project": str(payload["project"]),
+            "session": session,
+            "plan": str(first.get("plan") or "session-obligations"),
+            "section": str(first.get("section") or "session-obligations"),
+            "question": (
+                f"Session {session!r} is {state['classification']} with unanswered "
+                "obligations. Adopt its work into a named live session, or retire it."
+            ),
+            "context": "Its nudge schedule stopped; no guard or landing is waived.",
+            "options": list(OPTIONS),
+            "recommended": ADOPT,
+            "lead_action": "adopt names a live session; retire records the work's disposition",
+            SESSION_FIELD: session,
+            "records": records,
+            "obligations": items,
+            "set_digest": state["set_digest"],
+            "classification": state["classification"],
+            "held_requests": [row["run_id"] for row in records],
+            "held_sections": sorted(
+                {row["section"] for row in records if row["section"]}
+            ),
+            "answers": {},
+            "modified": moment.isoformat(),
+        }
+        stored = record_decision_at(record, decision_id=decision_id(session))
+        return str(stored["id"])
+
+
 def raise_lost_session_work(
     live: Sequence[Mapping[str, Any]],
     *,

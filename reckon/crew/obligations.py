@@ -582,6 +582,8 @@ def _utc_now() -> datetime:
 NUDGE_BACKOFF_SECONDS = (600, 1200, 2400, 4800, 7200)
 NUDGE_COALESCE_SECONDS = 60
 NUDGE_HOURLY_CAP = 3
+NUDGE_UNANSWERED_LIMIT = 3
+NUDGE_UNREACHABLE_SECONDS = 1800
 NUDGE_GRACE_SECONDS = {
     "landing-refused": 0,
     "promotion-failed": 0,
@@ -662,10 +664,15 @@ def _nudge_item_key(item: Mapping[str, Any]) -> str:
 
 
 def _advance_nudge_state(
-    state: Mapping[str, Any], payload: Mapping[str, Any], *, now: datetime
+    state: Mapping[str, Any],
+    payload: Mapping[str, Any],
+    *,
+    now: datetime,
+    reachable: bool = True,
 ) -> dict[str, Any]:
     """Advance one owed set under its grace, coalescing, backoff and cap."""
     result = dict(state)
+    result.update(project=str(payload["project"]), session=str(payload["session"]))
     moment = now.timestamp()
     items = _nudge_items(payload)
     keys = sorted({_nudge_item_key(item) for item in items})
@@ -689,9 +696,14 @@ def _advance_nudge_state(
         result.get("acted_at") or 0
     ) > float(result.get("last_action_seen") or 0)
     if acted:
+        result["unanswered_nudges"] = 0
         result["backoff_step"] = 0
         result["last_action_seen"] = moment
         result["action_pending"] = True
+    if digest != result.get("set_digest"):
+        result["unanswered_nudges"] = 0
+        result["stalled"] = False
+        result.pop("escalated_digest", None)
     result["item_keys"] = keys
     result["set_digest"] = digest
     result["rows_this_hour"] = [
@@ -699,6 +711,33 @@ def _advance_nudge_state(
     ]
     if not items:
         result["nudge"] = None
+        result.pop("unreachable_since", None)
+        return result
+    classification = _nudge_session_classification(
+        result, reachable=reachable, acted=acted
+    )
+    result["classification"] = classification
+    if classification == "active":
+        result["unanswered_nudges"] = 0
+    if classification == "unreachable":
+        result.setdefault("unreachable_since", moment)
+        result["nudge"] = None
+    else:
+        result.pop("unreachable_since", None)
+    if result.get("escalated_digest") == digest:
+        result["nudge"] = None
+        return result
+    if (
+        classification == "silent"
+        and int(result.get("unanswered_nudges") or 0) >= NUDGE_UNANSWERED_LIMIT
+    ) or (
+        classification == "unreachable"
+        and moment - result["unreachable_since"] >= NUDGE_UNREACHABLE_SECONDS
+    ):
+        result["nudge"] = None
+        result["escalation_pending"] = True
+        return result
+    if classification == "unreachable":
         return result
     last = result.get("last_nudge")
     step = int(result.get("backoff_step") or 0)
@@ -725,6 +764,7 @@ def _advance_nudge_state(
         "observed_at": now.isoformat(),
         "nudge_id": sequence,
         "set_digest": digest,
+        "classification": classification,
         "backoff_step": step,
         "counts": dict(sorted(counts.items())),
         "oldest_age_seconds": max(int(item.get("age_seconds") or 0) for item in items),
@@ -758,20 +798,90 @@ def _advance_nudge_state(
         backoff_step=step,
         last_nudge=moment,
         rows_this_hour=[*result["rows_this_hour"], moment],
+        ledger=[*result.get("ledger", []), row],
     )
     return result
 
 
+def _nudge_session_classification(
+    state: Mapping[str, Any], *, reachable: bool, acted: bool
+) -> str:
+    """Classify action separately from process presence and confirmed delivery."""
+    if not reachable:
+        return "unreachable"
+    if acted or state.get("action_pending") or state.get("last_nudge") is None:
+        return "active"
+    if int(state.get("delivered_nudge_id") or 0) < int(state.get("sequence") or 0):
+        return "unreachable"
+    return "silent"
+
+
+def note_nudge_command(arguments: Sequence[str]) -> None:
+    """A crew command carrying a session is action even within a long turn."""
+
+    def option(name: str) -> str:
+        for index, value in enumerate(arguments):
+            if value.startswith(name + "="):
+                return value.partition("=")[2]
+            if value == name and index + 1 < len(arguments):
+                return arguments[index + 1]
+        return ""
+
+    session, project = option("--session"), option("--project")
+    if not session:
+        return
+    if project:
+        note_nudge_action(project, session)
+        return
+    for path in (crew_home() / "obligation-nudges").glob("*.json"):
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if state.get("session") == session:
+            note_nudge_action(str(state["project"]), session)
+
+
+def stalled_obligation_sessions(project: str) -> list[str]:
+    """Sessions awaiting a lead decision, read from the schedule's own state."""
+    sessions = []
+    for path in (crew_home() / "obligation-nudges").glob("*.json"):
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if state.get("project") == project and state.get("stalled"):
+            sessions.append(str(state["session"]))
+    return sorted(sessions)
+
+
 def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> None:
-    """Schedule from the producer's already derived duty slice."""
+    """Schedule and escalate from the producer's already derived duty slice."""
     project, session = str(payload["project"]), str(payload["session"])
     path = _nudge_path(project, session)
+    harness = _session_reachability([session]).get(session)
+    reachable = harness is not False and (
+        harness is True or runs.follower_state(project, session).get("live") is True
+    )
     with exclusive_lock(path.with_suffix(".lock")):
         previous = read_nudge_state(project, session)
-        state = _advance_nudge_state(previous, payload, now=now)
+        state = _advance_nudge_state(previous, payload, now=now, reachable=reachable)
+        if state.pop("escalation_pending", False):
+            from .lost_session_work import raise_stalled_session_work
+
+            decision = raise_stalled_session_work(payload, state=state, moment=now)
+            row = {
+                "event": "obligation-escalation",
+                "project": project,
+                "session": session,
+                "observed_at": now.isoformat(),
+                "set_digest": state["set_digest"],
+                "classification": state["classification"],
+                "backoff_step": int(state.get("backoff_step") or 0),
+                "decision_id": decision,
+            }
+            state.update(
+                stalled=True,
+                escalated_digest=state["set_digest"],
+                decision_id=decision,
+                ledger=[*state.get("ledger", []), row],
+            )
         if state != previous:
             _store.write_json_atomically(path, state)
-
 
 
 def claim_stored_review_notice(project: str, session: str, review_key: str) -> bool:
@@ -793,11 +903,16 @@ def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:
     with exclusive_lock(path.with_suffix(".lock")):
         state = read_nudge_state(project, session)
         row = state.get("nudge") or {}
-        if row.get("nudge_id") != nudge_id or nudge_id <= state.get(
-            "delivered_nudge_id", 0
+        if (
+            row.get("nudge_id") != nudge_id
+            or row.get("set_digest") != state.get("set_digest")
+            or state.get("classification") == "unreachable"
+            or state.get("stalled")
+            or nudge_id <= state.get("delivered_nudge_id", 0)
         ):
             return False
         state["delivered_nudge_id"] = nudge_id
+        state["unanswered_nudges"] = int(state.get("unanswered_nudges") or 0) + 1
         _store.write_json_atomically(path, state)
     return True
 
