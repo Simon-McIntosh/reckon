@@ -558,56 +558,14 @@ INDEX_LAG_GIT_ENV = {"GIT_OPTIONAL_LOCKS": "0"}
 _INDEX_LAG_READINGS: dict[str, tuple[tuple[Any, ...], dict[str, Any] | None]] = {}
 _SOURCE_CLEAN_READINGS: dict[str, tuple[Any, tuple[str, ...], tuple[Any, ...]]] = {}
 
-# The duty kinds that are listed but never hold a stop open: the work behind
-# them is already owned by a reflex that retries, so blocking would ask the
-# coordinator to act on a wait it cannot shorten.
-NON_BLOCKING_DUTY_KINDS = frozenset(
-    {
-        REVIEW_QUEUED_DUTY_KIND,
-        REVIEW_IN_FLIGHT_DUTY_KIND,
-        QUEUED_RUN_DUTY_KIND,
-        STALLED_RUN_DUTY_KIND,
-        INDEX_LAG_DUTY_KIND,
-        SCOPE_HELD_DUTY_KIND,
-        REPAIR_ROUND_DUTY_KIND,
-        ROUTE_DEFAULTED_DUTY_KIND,
-        # A review record caught mid-write and a fleet disk reading the
-        # sampler has not published are notices: each names what is wrong
-        # without naming anything a session's action clears, so they are
-        # listed for a reader and never counted as a debt.
-        "unreadable-review-record",
-        "node-disk-stale",
-        "node-disk-missing",
-        "node-disk-unreadable",
-    }
-)
-
-
-def duty_is_owed(row: Mapping[str, Any]) -> bool:
-    """Whether this duty is a debt the session can discharge.
-
-    A duty whose kind is in :data:`NON_BLOCKING_DUTY_KINDS` names a wait that
-    no action of the session shortens: it is listed so a reader sees it, but it
-    is never counted as owed. A review an armed reflex owns is the same wait
-    until the window that reflex promises has passed, because until then
-    dispatching it by hand duplicates work already under way.
-    """
-    if str(row.get("kind") or "") in NON_BLOCKING_DUTY_KINDS:
-        return False
-    if str(row.get("review_owner") or "") != "reflex":
-        return True
-    window = row.get("reflex_window_seconds")
-    if not isinstance(window, (int, float)) or isinstance(window, bool):
-        return True
-    age = row.get("age_seconds")
-    if not isinstance(age, (int, float)) or isinstance(age, bool):
-        age = 0
-    return age >= window
-
-
-def owed_count(rows: Iterable[Mapping[str, Any]]) -> int:
-    """How many of these rows are duties a session owes, waits excluded."""
-    return sum(1 for row in rows if duty_is_owed(row))
+# The wait vocabulary and its classification live in the snapshot module, which
+# the prompt hook loads by path because it must not import this derivation. One
+# implementation serves both readers; these names are re-exported here because
+# the kinds are this derivation's own vocabulary and its callers read them from
+# this module.
+NON_BLOCKING_DUTY_KINDS = obligation_snapshot.NON_BLOCKING_DUTY_KINDS
+duty_is_owed = obligation_snapshot.duty_is_owed
+owed_count = obligation_snapshot.owed_count
 
 
 def _utc_now() -> datetime:

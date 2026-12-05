@@ -1687,15 +1687,62 @@ def _resume_answers_the_manifest(document: Mapping[str, Any]) -> bool:
     return resumed_at > written_at
 
 
-def _owed_count(rows: Iterable[Any]) -> int:
-    """How many rows are debts, through the derivation's own classification.
+#: Duty kinds that are listed for a reader but name no action this session can
+#: run, so they are never counted as owed and never hold a stop open: a review
+#: the reflex already queues or runs, a request the lane's admission pass will
+#: start, a run that pass could launch and did not, an index lag belonging to
+#: the project, a scope held by another run, a resumed repair round, a route the
+#: picker defaulted, a review record caught mid-write, and a disk reading the
+#: sampler has not published. The vocabulary lives with the snapshot because the
+#: derivation and the prompt hook both read it here: the hook loads this module
+#: by path and must not import the derivation.
+NON_BLOCKING_DUTY_KINDS = frozenset(
+    {
+        "review-queued",
+        "review-in-flight",
+        "run-queued",
+        "run-stalled",
+        "index-lags-head",
+        "scope-held",
+        "repair-round",
+        "route-defaulted",
+        "unreadable-review-record",
+        "node-disk-stale",
+        "node-disk-missing",
+        "node-disk-unreadable",
+    }
+)
 
-    Imported lazily for the same reason the derivation imports this module
-    lazily: ``runs`` imports this module at module scope, so a module-scope
-    import back would close the loop.
+
+def duty_is_owed(row: Mapping[str, Any]) -> bool:
+    """Whether this duty is a debt the session can discharge.
+
+    A duty whose kind is in :data:`NON_BLOCKING_DUTY_KINDS` names a wait no
+    action of the session shortens: it is listed so a reader sees it, but it is
+    never counted as owed. A review an armed reflex owns is the same wait until
+    the window that reflex promises has passed, because until then dispatching
+    it by hand duplicates work already under way.
     """
-    from reckon.crew.obligations import owed_count
+    if str(row.get("kind") or "") in NON_BLOCKING_DUTY_KINDS:
+        return False
+    if str(row.get("review_owner") or "") != "reflex":
+        return True
+    window = row.get("reflex_window_seconds")
+    if not isinstance(window, (int, float)) or isinstance(window, bool):
+        return True
+    age = row.get("age_seconds")
+    if not isinstance(age, (int, float)) or isinstance(age, bool):
+        age = 0
+    return age >= window
 
+
+def owed_count(rows: Iterable[Mapping[str, Any]]) -> int:
+    """How many of these rows are duties a session owes, waits excluded."""
+    return sum(1 for row in rows if duty_is_owed(row))
+
+
+def _owed_count(rows: Iterable[Any]) -> int:
+    """How many rows are debts, through this module's one classification."""
     return owed_count(rows)
 
 

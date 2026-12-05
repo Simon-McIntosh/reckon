@@ -196,3 +196,72 @@ def test_the_derived_view_counts_no_wait_as_owed(
     rendered = _rendered(view)
     assert "0 outstanding" in rendered.splitlines()[0], rendered
     assert _blocking_items(view["obligations"]) == []
+
+
+def test_the_wait_vocabulary_has_one_implementation() -> None:
+    """One owner for the rule, and the named kinds still say what it holds.
+
+    The predicate and its vocabulary live in the snapshot module because the
+    prompt hook loads that by path and must not import the derivation. The
+    derivation re-exports the same objects, so a caller reading either module
+    reaches one implementation; the named kinds are checked against the set so
+    a renamed kind turns this red rather than letting the set and the rows
+    drift apart.
+    """
+    import reckon.crew.obligations as derivation
+    from reckon.crew import obligation_snapshot
+
+    assert derivation.duty_is_owed is obligation_snapshot.duty_is_owed
+    assert derivation.owed_count is obligation_snapshot.owed_count
+    assert (
+        derivation.NON_BLOCKING_DUTY_KINDS
+        is obligation_snapshot.NON_BLOCKING_DUTY_KINDS
+    )
+
+    assert set(obligation_snapshot.NON_BLOCKING_DUTY_KINDS) == {
+        derivation.REVIEW_QUEUED_DUTY_KIND,
+        derivation.REVIEW_IN_FLIGHT_DUTY_KIND,
+        derivation.QUEUED_RUN_DUTY_KIND,
+        derivation.STALLED_RUN_DUTY_KIND,
+        derivation.INDEX_LAG_DUTY_KIND,
+        derivation.SCOPE_HELD_DUTY_KIND,
+        derivation.REPAIR_ROUND_DUTY_KIND,
+        derivation.ROUTE_DEFAULTED_DUTY_KIND,
+        "unreadable-review-record",
+        "node-disk-stale",
+        "node-disk-missing",
+        "node-disk-unreadable",
+    }
+
+
+def test_a_stamp_answers_before_a_kind_does() -> None:
+    """The stamp is authoritative; an unstamped row takes the shared rule."""
+    from reckon.hooks.coordinator_obligations import _row_is_actionable
+
+    assert _row_is_actionable({**_wait_row(), "owed": False}) is False
+    assert _row_is_actionable({**_wait_row(), "owed": True}) is True
+    assert _row_is_actionable(_row("blocked", run_id="run-stamped", owed=True)) is True
+    assert (
+        _row_is_actionable(_row("blocked", run_id="run-stamped", owed=False)) is False
+    )
+    unstamped = _row("blocked", run_id="run-unstamped")
+    assert _row_is_actionable(unstamped) is True
+    assert _row_is_actionable(_wait_row()) is False
+
+
+def test_the_station_recounts_only_the_duties_owed(
+    repository: Path, tmp_path: Path
+) -> None:
+    """A raised sweep failure joins the owed count; the wait stays uncounted."""
+    from reckon.crew import station_obligations
+
+    _write_pointer(repository, tmp_path, run_id="run-sweep-failed", phase="working")
+    payload = _payload(_wait_row())
+
+    settled = station_obligations._with_sweep_failures(
+        payload, [{"run_id": "run-sweep-failed", "error": "station sweep failed"}]
+    )
+
+    kinds = [row["kind"] for row in settled["obligations"]]
+    assert kinds == ["run-queued", "sweep-failed"], kinds
+    assert settled["summary"]["count"] == 1, settled["summary"]

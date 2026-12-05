@@ -297,7 +297,9 @@ def _with_sweep_failures(
             }
         )
     summary = dict(payload.get("summary") or {})
-    summary["count"] = len(rows)
+    # The sweep-failed rows join a list that may already hold waits, so the
+    # header is recounted over the classification rather than over every row.
+    summary["count"] = obligation_snapshot.owed_count(rows)
     return {**payload, "obligations": rows, "summary": summary}
 
 

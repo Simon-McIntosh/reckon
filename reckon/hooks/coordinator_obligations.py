@@ -237,40 +237,11 @@ def derive_within_budget(
         signal.signal(alarm, previous)
 
 
-# The duty kinds listed but never holding a stop open. A queued review's work
-# is already owned by a reflex that retries, a review in flight is that same
-# reflex's reviewer running and named by the row's own text as a thing to read
-# rather than to shorten, a queued run waits on the lane's own admission pass, a
-# stalled run is one that pass could launch and did not, an unreadable record is
-# a reading of a file caught mid-write rather than a duty the coordinator can
-# act on, an index that stages a path HEAD still holds belongs to the project
-# rather than to any run's work, a repair round is a worker the reflex resumed
-# and will re-fire when the round ends, and a route the picker defaulted is a
-# notice about a run that is working rather than a debt, so blocking would ask a
-# coordinator to act on a condition no run of this session created. A disk
-# reading the sampler has not published is the same shape of duty: it names no
-# run, no session owns the sampler, and the row names the process and the
-# reading's age so a coordinator can say what is wrong without being able to
-# clear it. Only a published reading that is low on space is a duty here, and
-# that row still holds the turn.
-# Mirrors the derivation's own vocabulary, which cannot be imported here on the
-# paths that read a fresh snapshot.
-_NON_BLOCKING_KINDS = frozenset(
-    {
-        "review-queued",
-        "review-in-flight",
-        "run-queued",
-        "run-stalled",
-        "unreadable-review-record",
-        "index-lags-head",
-        "repair-round",
-        "scope-held",
-        "route-defaulted",
-        "node-disk-stale",
-        "node-disk-missing",
-        "node-disk-unreadable",
-    }
-)
+# The duty kinds listed but never holding a stop open. The vocabulary and the
+# rule that uses it live in the snapshot module, which this hook already loads
+# by path and which the derivation imports; reading them from that one owner is
+# what keeps a prompt turn's count and a stop's verdict from drifting apart.
+_NON_BLOCKING_KINDS = snapshot_module().NON_BLOCKING_DUTY_KINDS
 
 # The waiting kinds the checklist still names row by row. A skipped review
 # record is the one non-blocking duty whose row is the only place its subject
@@ -901,22 +872,12 @@ def _row_is_actionable(item: Mapping[str, Any]) -> bool:
     # The derivation stamps each row with its own answer, and that stamp is
     # authoritative where it is present: the count and the stop must read the
     # population the view does. Rows served from a snapshot written before the
-    # stamp carry none, so the mirror below still answers for them.
+    # stamp carries none, so the same rule answers for it -- read from the
+    # snapshot module, the one owner this hook and the derivation both load.
     stamped = item.get("owed")
-    if isinstance(stamped, bool):
-        return stamped
-    kind = str(item.get("kind") or "")
-    if kind in _NON_BLOCKING_KINDS:
-        return False
-    if str(item.get("review_owner") or "") != "reflex":
-        return True
-    window = item.get("reflex_window_seconds")
-    if not isinstance(window, (int, float)) or isinstance(window, bool):
-        return True
-    age = item.get("age_seconds")
-    if not isinstance(age, (int, float)) or isinstance(age, bool):
-        age = 0
-    return age >= window
+    return (
+        stamped if isinstance(stamped, bool) else snapshot_module().duty_is_owed(item)
+    )
 
 
 def _row_is_printed(item: Mapping[str, Any]) -> bool:
