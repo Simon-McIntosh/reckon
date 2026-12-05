@@ -749,7 +749,8 @@ def _advance_nudge_state(
         or (not changed and elapsed < NUDGE_BACKOFF_SECONDS[step])
     ):
         return result
-    if last is not None and not result.pop("action_pending", False):
+    action_pending = result.pop("action_pending", False)
+    if last is not None and not action_pending:
         step = min(step + 1, len(NUDGE_BACKOFF_SECONDS) - 1)
     counts: dict[str, int] = {}
     for item in items:

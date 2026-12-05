@@ -354,3 +354,12 @@ def test_adoption_into_a_session_without_a_live_process_is_refused(world, monkey
         )
     assert runs.read_pointer("run-unreachable")["session"] == "unreachable"
     assert lost_session_work.open_decisions()[0]["choice"] == ""
+
+
+def test_a_command_before_the_first_nudge_does_not_answer_that_nudge(world):
+    obligations.note_nudge_action(PROJECT, "silent", now=ORIGIN - timedelta(seconds=1))
+    for seconds in (0, 600, 1800, 4200, 4201):
+        world.tick("silent", seconds)
+    assert len(world.emitted["silent"]) == 3
+    assert len(lost_session_work.open_decisions()) == 1
+    assert obligations.read_nudge_state(PROJECT, "silent")["nudge"] is None
