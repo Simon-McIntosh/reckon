@@ -202,12 +202,17 @@ def test_an_hour_of_changes_is_capped_and_the_cap_expires(producer):
     assert len(producer.tick(3600)) == 1
 
 
-def test_a_shrinking_set_resets_the_next_backoff(producer):
+def test_a_shrinking_set_preserves_the_unanswered_count_and_backoff(producer):
     assert len(producer.tick(0, [duty(), duty(run="answered")])) == 1
     assert len(producer.tick(600)) == 1
     assert len(producer.tick(4000, [duty()])) == 1
+    state = obligations.read_nudge_state(PROJECT, SESSION)
+    assert state["unanswered_nudges"] == 2 and state["backoff_step"] == 2
     assert producer.tick(4599) == []
-    assert len(producer.tick(4600)) == 1
+    assert producer.tick(4600) == []
+    assert producer.tick(6399) == []
+    assert len(producer.tick(6400)) == 1
+    assert obligations.read_nudge_state(PROJECT, SESSION)["unanswered_nudges"] == 2
 
 
 def test_a_recorded_action_resets_the_backoff_without_changing_the_set(producer):
