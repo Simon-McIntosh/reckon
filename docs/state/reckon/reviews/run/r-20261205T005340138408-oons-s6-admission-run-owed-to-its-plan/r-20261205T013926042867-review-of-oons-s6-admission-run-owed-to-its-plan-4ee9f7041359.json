@@ -1,0 +1,211 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_review": {
+    "cases": [
+      {
+        "fails_if": "The landing call does not report the red-suite guard; this prevents an unexercised guard from masquerading as a refused landing.",
+        "line": 61
+      },
+      {
+        "fails_if": "The production landing guard does not durably record admission_landing.status=refused.",
+        "line": 62
+      },
+      {
+        "fails_if": "The real plan resolver fails to select the independent harness/pointer fixture as the plan coordinator; this is a fixture ownership control, not the routing regression assertion.",
+        "line": 87
+      },
+      {
+        "fails_if": "Returning the recorded admission-service owner at duty_charge_session leaves the live coordinator without a landing-refused item; the base log demonstrates this failure.",
+        "line": 91
+      },
+      {
+        "fails_if": "Routing drops the independent red-suite refusal cause from the emitted obligation.",
+        "line": 92
+      },
+      {
+        "fails_if": "Routing broadcasts the run to the coordinator of another plan.",
+        "line": 93
+      },
+      {
+        "fails_if": "Returning the admission-service owner charges its obligations to that unread service.",
+        "line": 94
+      },
+      {
+        "fails_if": "A reachable coordinator incorrectly triggers the lead fallback.",
+        "line": 95
+      },
+      {
+        "fails_if": "Routing implements reassignment by rewriting the original run session, rather than projecting the duty.",
+        "line": 96
+      },
+      {
+        "fails_if": "The published snapshot path stops using the new shared owner resolver; the base log demonstrates the empty payload failure.",
+        "line": 104
+      },
+      {
+        "fails_if": "Published payloads retain the service as addressee.",
+        "line": 106
+      },
+      {
+        "fails_if": "With no live coordinator, any queried session including the service still receives the run; both parameter arms fail on this at base.",
+        "line": 118
+      },
+      {
+        "fails_if": "Lead fallback records no decision or records multiple unanswered decisions for repeated reads.",
+        "line": 120
+      },
+      {
+        "fails_if": "The persisted question omits the independently created refused run ID.",
+        "line": 122
+      },
+      {
+        "fails_if": "The persisted context omits the independently triggered red-suite cause.",
+        "line": 123
+      },
+      {
+        "fails_if": "The persisted decision is attached to a different plan from the refusal fixture.",
+        "line": 124
+      },
+      {
+        "fails_if": "The decision itself is addressed to the admission service.",
+        "line": 125
+      },
+      {
+        "fails_if": "The decision store rejects the record or its held_runs omits or changes the refused run.",
+        "line": 126
+      },
+      {
+        "fails_if": "The production decision-list reader filters out the record that was independently read from disk; equal IDs identify a cross-surface record, not a supplied-value echo.",
+        "line": 128
+      },
+      {
+        "fails_if": "Repeated obligation reads rewrite the existing decision instead of leaving it unchanged; before is an independent filesystem observation.",
+        "line": 132
+      },
+      {
+        "fails_if": "The new routing overrides an ordinary human dispatcher in favor of another plan coordinator.",
+        "line": 140
+      },
+      {
+        "fails_if": "The coordinator of the plan receives a run still owned by an ordinary human dispatcher.",
+        "line": 141
+      },
+      {
+        "fails_if": "A human-owned refusal incorrectly triggers service-specific lead fallback.",
+        "line": 142
+      },
+      {
+        "fails_if": "A queued service request without a live coordinator is charged to an unrelated or absent session.",
+        "line": 150
+      },
+      {
+        "fails_if": "The service remains an addressee even for its queued request; this fails at base.",
+        "line": 151
+      },
+      {
+        "fails_if": "The new helper escalates a queued non-actionable request merely because no coordinator is live.",
+        "line": 152
+      }
+    ],
+    "file": "tests/test_an_admission_run_is_owed_to_its_plan.py",
+    "method": "Read each assertion against the production change it guards; no source mutation or suite rerun during review.",
+    "self_comparison_findings": []
+  },
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/obligations.py:_obligations_view:6334",
+    "reckon/crew/obligation_snapshot.py:payload_for:2484",
+    "reckon/crew/lead_decisions.py:read_decisions:506"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T01:42:34Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read ab46e2a5c8a5b63e3af3b8532a307d566a25fb19 and 4ee9f70413590770c9259747dc92eda6051c75b4 individually against d51ebcb6f0850e9e9256ab7e527997db8333a1d6; the first adds refusal tests and the second extends shared duty ownership and adds visibility/wait controls, with no unrelated edits.",
+    "done_when": "docs/plans/an-owed-obligation-nudges-its-session.html#s6 requires a real refused landing, live-coordinator delivery and lead fallback; tests/test_an_admission_run_is_owed_to_its_plan.py:52-132 exercises these, and the recorded exact-base control fails five cases while the head gate passes all six.",
+    "goal": "dispatch-detail.json asks for an admission-service run's obligation to reach its plan's coordinators or the lead; reckon/crew/obligations.py:3533-3548 applies the existing plan ownership resolver and falls back to a lead decision.",
+    "manifest": "manifest.md names both delivered commits and completed baseline_suite/after_suite logs; reading those logs confirms 58 passed at base and 64 passed at head with EXIT=0, yielding zero added failure IDs.",
+    "write_paths": "the manifest declares obligations.py, plan_coordinator.py, the new test and evidence paths; the exact diff changes only reckon/crew/obligations.py and tests/test_an_admission_run_is_owed_to_its_plan.py, both inside that scope."
+  },
+  "justifications": {
+    "durability": "tests/test_an_admission_run_is_owed_to_its_plan.py:91 and :104 fail if ownership reverts to the service, :118-132 fail if lead fallback or deduplication breaks, and the recorded base control demonstrates five failures rather than merely a green head.",
+    "evidence": "tests/test_an_admission_run_is_owed_to_its_plan.py:60-62 verifies an actual red-suite refusal, and baseline_suite-1796432977348892636.log, after_suite-1796433052005329183.log and negative-control-base-1796433010626279755.log record completed results at the reviewed revisions.",
+    "fit": "reckon/crew/obligations.py:980 and :1028-1034 follow the existing ContextVar snapshot lifetime, while :3586-3613 uses the existing lock and validated atomic decision store with mechanism-based names.",
+    "goal_fidelity": "reckon/crew/obligations.py:3533-3548 routes admission-owned duties through the existing plan coordinator, returns no session when the lead must act, and preserves ordinary dispatch and hold ownership.",
+    "reuse": "capability searches found plan ownership in reckon/crew/plan_coordinator.py:resolve_plan_coordinators, reachability in obligations.py:_session_reachability and durable decisions in lead_decisions.py:record_decision_at, all reused by the new routing helper rather than duplicated.",
+    "scope_discipline": "the two-path diff in reckon/crew/obligations.py and tests/test_an_admission_run_is_owed_to_its_plan.py stays inside the declared write paths and implements routing, lead fallback and their direct controls."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json asks for an admission-service run's obligation to reach its plan's coordinators or the lead; reckon/crew/obligations.py:3533-3548 applies the existing plan ownership resolver and falls back to a lead decision.\nVERDICT done_when: docs/plans/an-owed-obligation-nudges-its-session.html#s6 requires a real refused landing, live-coordinator delivery and lead fallback; tests/test_an_admission_run_is_owed_to_its_plan.py:52-132 exercises these, and the recorded exact-base control fails five cases while the head gate passes all six.\nVERDICT write_paths: the manifest declares obligations.py, plan_coordinator.py, the new test and evidence paths; the exact diff changes only reckon/crew/obligations.py and tests/test_an_admission_run_is_owed_to_its_plan.py, both inside that scope.\nVERDICT manifest: manifest.md names both delivered commits and completed baseline_suite/after_suite logs; reading those logs confirms 58 passed at base and 64 passed at head with EXIT=0, yielding zero added failure IDs.\nVERDICT diff: read ab46e2a5c8a5b63e3af3b8532a307d566a25fb19 and 4ee9f70413590770c9259747dc92eda6051c75b4 individually against d51ebcb6f0850e9e9256ab7e527997db8333a1d6; the first adds refusal tests and the second extends shared duty ownership and adds visibility/wait controls, with no unrelated edits.\nCALL_SITES: reckon/crew/obligations.py:_obligations_view:6334, reckon/crew/obligation_snapshot.py:payload_for:2484, reckon/crew/lead_decisions.py:read_decisions:506\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:3533-3548 routes admission-owned duties through the existing plan coordinator, returns no session when the lead must act, and preserves ordinary dispatch and hold ownership.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_an_admission_run_is_owed_to_its_plan.py:60-62 verifies an actual red-suite refusal, and baseline_suite-1796432977348892636.log, after_suite-1796433052005329183.log and negative-control-base-1796433010626279755.log record completed results at the reviewed revisions.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the two-path diff in reckon/crew/obligations.py and tests/test_an_admission_run_is_owed_to_its_plan.py stays inside the declared write paths and implements routing, lead fallback and their direct controls.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_an_admission_run_is_owed_to_its_plan.py:91 and :104 fail if ownership reverts to the service, :118-132 fail if lead fallback or deduplication breaks, and the recorded base control demonstrates five failures rather than merely a green head.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/obligations.py:980 and :1028-1034 follow the existing ContextVar snapshot lifetime, while :3586-3613 uses the existing lock and validated atomic decision store with mechanism-based names.\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches found plan ownership in reckon/crew/plan_coordinator.py:resolve_plan_coordinators, reachability in obligations.py:_session_reachability and durable decisions in lead_decisions.py:record_decision_at, all reused by the new routing helper rather than duplicated.\n",
+  "reuse_review": {
+    "conclusion": "The ContextVar extends the existing snapshot caches; the helper composes existing duty builders, locking and lead-decision storage. Existing lost-session work handles ended human sessions and is not an owner for admission-service duty routing. Test helpers use existing harness/pointer APIs and reuse the real landing fixture.",
+    "owners_opened": [
+      "reckon/crew/plan_coordinator.py",
+      "reckon/crew/lead_decisions.py",
+      "reckon/crew/lost_session_work.py",
+      "reckon/crew/obligations.py"
+    ],
+    "production_additions": [
+      "_VIEW_ADMISSION_COORDINATORS",
+      "_raise_unaddressed_admission_duty"
+    ],
+    "search_capabilities": [
+      "plan coordinator resolution",
+      "harness session reachability",
+      "durable lead-decision recording",
+      "admission-owned unaddressed duty"
+    ]
+  },
+  "review_limits": "Reviewed the exact source revisions through git show; the assigned read-only review tree is at a different orientation revision. No tests rerun, no source changes, no broader inherited failures investigated.",
+  "review_run_id": "r-20261205T013926042867-review-of-oons-s6-admission-run-owed-to-its-plan-4ee9f7041359",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "4ee9f70413590770c9259747dc92eda6051c75b4",
+  "reviewed_run_id": "r-20261205T005340138408-oons-s6-admission-run-owed-to-its-plan",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005340138408-oons-s6-admission-run-owed-to-its-plan/after_suite-1796433052005329183.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "4ee9f70413590770c9259747dc92eda6051c75b4",
+      "verified_failure_ids": []
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005340138408-oons-s6-admission-run-owed-to-its-plan/baseline_suite-1796432977348892636.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+      "verified_failure_ids": []
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:49:54.030752+00:00",
+  "total": 120
+}
