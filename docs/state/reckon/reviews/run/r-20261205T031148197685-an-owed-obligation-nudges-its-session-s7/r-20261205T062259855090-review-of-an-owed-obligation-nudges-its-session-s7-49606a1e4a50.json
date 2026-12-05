@@ -1,0 +1,138 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": {
+    "104": "Fails if the lead-decision case is suppressed or duplicated.",
+    "105": "Fails if an unknown-repair policy refusal carries any command.",
+    "106": "Fails if the command-free item loses its lead addressee.",
+    "107": "Fails if the lead choices are missing or fewer than two; does not validate their semantics.",
+    "108-112": "Fails if the shared composer offers a command rather than the empty string for that policy refusal.",
+    "121": "Fails if a refusal for the base head is applied to a different delivered head.",
+    "125": "Fails if stale refusal handling suppresses the current completion offer.",
+    "139": "Fails if a refusal with known evidence-repair prose loses or duplicates its row.",
+    "140": "Fails if a known evidence-repair refusal does not offer resume.",
+    "141": "Fails if the known-repair item is also marked as a lead decision.",
+    "154": "Fails if an unreadable head permits completion or another offer instead of observe.",
+    "39": "Fails if the real red-suite guard stops recognizing exit_status=1; this independently fixes the expected guard behavior.",
+    "44": "Fails if land_once stops recording a refused landing after _land reports failure.",
+    "45": "Fails if land_once fails to preserve the injected refusal text; compares against the guard passed by the test and proves propagation only, not the production _land guard invocation. Durability credit for the guard itself rests on line 39, not this equality.",
+    "57": "Fails when _promotion_command once again composes crew complete for the refused current head, as the exact-base log shows.",
+    "58": "Fails if the offered action is not resume for this run, including restoring the old complete offer.",
+    "59": "Fails if the resume advice option is omitted.",
+    "76": "Fails if normalization drops or multiplies the cached refusal item.",
+    "79": "Fails if cached completion advice survives normalization, as the exact-base log shows.",
+    "80": "Fails if cached advice does not resume the refused run.",
+    "87": "Fails if the live obligation loses or duplicates its refusal row.",
+    "90": "Fails if the direct obligation again offers completion, as the exact-base log shows.",
+    "91": "Fails if the live refusal fails to offer resume for its run."
+  },
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/recovery_classification.py:classify_pointer at 2706",
+    "reckon/crew/recovery_classification.py:_promotion_command at 4151",
+    "reckon/crew/obligations.py:measured_remedy_items at 2282",
+    "reckon/crew/obligations.py:_review_duty_item at 3756",
+    "reckon/crew/obligations.py:_partition_acknowledged at 2216"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T06:24:28Z",
+  "findings": [
+    {
+      "file": "reckon/crew/recovery_classification.py",
+      "line": "4075",
+      "severity": "blocking",
+      "text": "blocking: The helper treats every non-red-suite refusal without remedy prose as unrepairable and offers only revising acceptance or retiring the run; the recorded merged-head gate failure in importer-head-1796447921425213366.log (test_twelve_deliveries_leave_three_bounded_decisions) takes this branch even though repairing the candidate and remeasuring can clear it, contradicting the plan's only-when-no-command-can-clear rule."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "3756",
+      "severity": "blocking",
+      "text": "blocking: The changed offer leaves four previously passing importer tests failing at this reviewed head (test_a_refused_landing_never_offers_a_promotion_that_merges_nothing, both test_refusal_names_its_guard_and_remedy cases, and test_twelve_deliveries_leave_three_bounded_decisions); reconcile their legacy completion expectations with repair/decision semantics and rerun their focused gate before accepting this revision, preserving the guard/remedy, no-empty-promotion and bounded-three-row assertions."
+    }
+  ],
+  "importer_delta": {
+    "added_failure_count": 4,
+    "added_failure_ids": [
+      "tests/test_a_landing_refusal_names_its_remedy.py::test_a_refused_landing_never_offers_a_promotion_that_merges_nothing",
+      "tests/test_a_refused_landing_is_owed_while_queued.py::test_refusal_names_its_guard_and_remedy[False]",
+      "tests/test_a_refused_landing_is_owed_while_queued.py::test_refusal_names_its_guard_and_remedy[True]",
+      "tests/test_a_wave_of_landings_is_one_decision.py::test_twelve_deliveries_leave_three_bounded_decisions"
+    ],
+    "baseline_summary": "37 failed, 1635 passed, 17 warnings, 10 errors in 1826.28s (0:30:26)",
+    "head_summary": "41 failed, 1638 passed, 17 warnings, 10 errors in 1756.91s (0:29:16)",
+    "source": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/importer-comparison.json"
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read the single commit 49606a1e4a50bf79132962eef326faa447c64c9c against 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe; it adds one shared refusal-remedy helper, wires direct/cached offers to it, retains decision fields, and adds seven tests in tests/test_an_obligation_offers_no_guard_waiver.py.",
+    "done_when": "Read node.json done_when and the plan measure; seven new cases pass and three base reproduction cases fail, but the required importer comparison still adds four failures in importer-comparison.json.",
+    "goal": "Read the dispatched goal in dispatch-detail.json and live docs/plans/an-owed-obligation-nudges-its-session.html#s7; the red-suite waiver is removed, but recovery_classification.py:4075 also sends repairable merged-head gate failures to the lead.",
+    "manifest": "Read source manifest.md and its named logs; scoped baseline/head arms complete with 58/65 passes and zero failures, while the separate completed importer arms record 47/51 failure IDs and the worker is now in-progress repairing that delta.",
+    "write_paths": "Read dispatch-detail.json and manifest.md declared paths; the three delivered paths are all declared, and no evidence or figure file was added."
+  },
+  "justifications": {
+    "durability": "tests/test_an_obligation_offers_no_guard_waiver.py:57,79,90 redden when the old completion offers return and the other cases guard decision/head branches, but the repairable non-red-suite/no-remedy branch at recovery_classification.py:4075 has no test.",
+    "evidence": "The source baseline_suite and after_suite logs establish 58/65 passes, and negative-control.log establishes three real advice regressions, but importer-comparison.json still records four added failures required by node.json done_when.",
+    "fit": "reckon/crew/recovery_classification.py:4055 follows the local Mapping, lazy-import, same_revision and shlex.quote idioms and obligations.py:827 preserves the new decision fields through the existing projection.",
+    "goal_fidelity": "reckon/crew/recovery_classification.py:4075 prevents current red-suite completion offers but mistakes an absent stored remedy for proof that no session repair can clear the refusal.",
+    "reuse": "Capability searches for refusal repair and completion composition found recovery_classification.py:_promotion_command and obligations.py:measured_remedy_items as existing offer owners, which this change extends; queue_landing.py:896 only derives missing-evidence remedy prose and is reused through its stored remedy rather than duplicated.",
+    "scope_discipline": "The commit changes only reckon/crew/obligations.py, reckon/crew/recovery_classification.py and tests/test_an_obligation_offers_no_guard_waiver.py, all explicitly declared in dispatch-detail.json."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read the dispatched goal in dispatch-detail.json and live docs/plans/an-owed-obligation-nudges-its-session.html#s7; the red-suite waiver is removed, but recovery_classification.py:4075 also sends repairable merged-head gate failures to the lead.\nVERDICT done_when: Read node.json done_when and the plan measure; seven new cases pass and three base reproduction cases fail, but the required importer comparison still adds four failures in importer-comparison.json.\nVERDICT write_paths: Read dispatch-detail.json and manifest.md declared paths; the three delivered paths are all declared, and no evidence or figure file was added.\nVERDICT manifest: Read source manifest.md and its named logs; scoped baseline/head arms complete with 58/65 passes and zero failures, while the separate completed importer arms record 47/51 failure IDs and the worker is now in-progress repairing that delta.\nVERDICT diff: Read the single commit 49606a1e4a50bf79132962eef326faa447c64c9c against 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe; it adds one shared refusal-remedy helper, wires direct/cached offers to it, retains decision fields, and adds seven tests in tests/test_an_obligation_offers_no_guard_waiver.py.\nCALL_SITES: reckon/crew/recovery_classification.py:classify_pointer at 2706, reckon/crew/recovery_classification.py:_promotion_command at 4151, reckon/crew/obligations.py:measured_remedy_items at 2282, reckon/crew/obligations.py:_review_duty_item at 3756, reckon/crew/obligations.py:_partition_acknowledged at 2216\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/recovery_classification.py:4075 prevents current red-suite completion offers but mistakes an absent stored remedy for proof that no session repair can clear the refusal.\nSCORE evidence: 16\nJUSTIFICATION evidence: The source baseline_suite and after_suite logs establish 58/65 passes, and negative-control.log establishes three real advice regressions, but importer-comparison.json still records four added failures required by node.json done_when.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The commit changes only reckon/crew/obligations.py, reckon/crew/recovery_classification.py and tests/test_an_obligation_offers_no_guard_waiver.py, all explicitly declared in dispatch-detail.json.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_an_obligation_offers_no_guard_waiver.py:57,79,90 redden when the old completion offers return and the other cases guard decision/head branches, but the repairable non-red-suite/no-remedy branch at recovery_classification.py:4075 has no test.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/recovery_classification.py:4055 follows the local Mapping, lazy-import, same_revision and shlex.quote idioms and obligations.py:827 preserves the new decision fields through the existing projection.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for refusal repair and completion composition found recovery_classification.py:_promotion_command and obligations.py:measured_remedy_items as existing offer owners, which this change extends; queue_landing.py:896 only derives missing-evidence remedy prose and is reused through its stored remedy rather than duplicated.\nFINDING reckon/crew/recovery_classification.py:4075 blocking: The helper treats every non-red-suite refusal without remedy prose as unrepairable and offers only revising acceptance or retiring the run; the recorded merged-head gate failure in importer-head-1796447921425213366.log (test_twelve_deliveries_leave_three_bounded_decisions) takes this branch even though repairing the candidate and remeasuring can clear it, contradicting the plan's only-when-no-command-can-clear rule.\nFINDING reckon/crew/obligations.py:3756 blocking: The changed offer leaves four previously passing importer tests failing at this reviewed head (test_a_refused_landing_never_offers_a_promotion_that_merges_nothing, both test_refusal_names_its_guard_and_remedy cases, and test_twelve_deliveries_leave_three_bounded_decisions); reconcile their legacy completion expectations with repair/decision semantics and rerun their focused gate before accepting this revision, preserving the guard/remedy, no-empty-promotion and bounded-three-row assertions.\n",
+  "reuse_search": {
+    "production_helper": "Searched refusal remedy, red-suite and completion composition in the reviewed revision; opened _promotion_command, measured_remedy_items, _review_duty_item, _queued_failure_remedy and queue_landing._landing_remedy. The new helper owns the new cross-surface choice and extends existing offer owners.",
+    "test_definitions": "The added _refuse and seven tests extend the existing landing-refusal fixture and _review helper from tests/test_a_landing_refusal_names_its_remedy.py rather than recreating delivery setup; each tests a distinct refusal offer branch."
+  },
+  "review_run_id": "r-20261205T062259855090-review-of-an-owed-obligation-nudges-its-session-s7-49606a1e4a50",
+  "review_text": "VERDICT goal: Read the dispatched goal in dispatch-detail.json and live docs/plans/an-owed-obligation-nudges-its-session.html#s7; the red-suite waiver is removed, but recovery_classification.py:4075 also sends repairable merged-head gate failures to the lead.\nVERDICT done_when: Read node.json done_when and the plan measure; seven new cases pass and three base reproduction cases fail, but the required importer comparison still adds four failures in importer-comparison.json.\nVERDICT write_paths: Read dispatch-detail.json and manifest.md declared paths; the three delivered paths are all declared, and no evidence or figure file was added.\nVERDICT manifest: Read source manifest.md and its named logs; scoped baseline/head arms complete with 58/65 passes and zero failures, while the separate completed importer arms record 47/51 failure IDs and the worker is now in-progress repairing that delta.\nVERDICT diff: Read the single commit 49606a1e4a50bf79132962eef326faa447c64c9c against 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe; it adds one shared refusal-remedy helper, wires direct/cached offers to it, retains decision fields, and adds seven tests in tests/test_an_obligation_offers_no_guard_waiver.py.\nCALL_SITES: reckon/crew/recovery_classification.py:classify_pointer at 2706, reckon/crew/recovery_classification.py:_promotion_command at 4151, reckon/crew/obligations.py:measured_remedy_items at 2282, reckon/crew/obligations.py:_review_duty_item at 3756, reckon/crew/obligations.py:_partition_acknowledged at 2216\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/recovery_classification.py:4075 prevents current red-suite completion offers but mistakes an absent stored remedy for proof that no session repair can clear the refusal.\nSCORE evidence: 16\nJUSTIFICATION evidence: The source baseline_suite and after_suite logs establish 58/65 passes, and negative-control.log establishes three real advice regressions, but importer-comparison.json still records four added failures required by node.json done_when.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The commit changes only reckon/crew/obligations.py, reckon/crew/recovery_classification.py and tests/test_an_obligation_offers_no_guard_waiver.py, all explicitly declared in dispatch-detail.json.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_an_obligation_offers_no_guard_waiver.py:57,79,90 redden when the old completion offers return and the other cases guard decision/head branches, but the repairable non-red-suite/no-remedy branch at recovery_classification.py:4075 has no test.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/recovery_classification.py:4055 follows the local Mapping, lazy-import, same_revision and shlex.quote idioms and obligations.py:827 preserves the new decision fields through the existing projection.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for refusal repair and completion composition found recovery_classification.py:_promotion_command and obligations.py:measured_remedy_items as existing offer owners, which this change extends; queue_landing.py:896 only derives missing-evidence remedy prose and is reused through its stored remedy rather than duplicated.\nFINDING reckon/crew/recovery_classification.py:4075 blocking: The helper treats every non-red-suite refusal without remedy prose as unrepairable and offers only revising acceptance or retiring the run; the recorded merged-head gate failure in importer-head-1796447921425213366.log (test_twelve_deliveries_leave_three_bounded_decisions) takes this branch even though repairing the candidate and remeasuring can clear it, contradicting the plan's only-when-no-command-can-clear rule.\nFINDING reckon/crew/obligations.py:3756 blocking: The changed offer leaves four previously passing importer tests failing at this reviewed head (test_a_refused_landing_never_offers_a_promotion_that_merges_nothing, both test_refusal_names_its_guard_and_remedy cases, and test_twelve_deliveries_leave_three_bounded_decisions); reconcile their legacy completion expectations with repair/decision semantics and rerun their focused gate before accepting this revision, preserving the guard/remedy, no-empty-promotion and bounded-three-row assertions.\n",
+  "reviewed_base_sha": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe",
+  "reviewed_commits": [
+    "49606a1e4a50bf79132962eef326faa447c64c9c"
+  ],
+  "reviewed_head_sha": "49606a1e4a50bf79132962eef326faa447c64c9c",
+  "reviewed_run_id": "r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7",
+  "scores": {
+    "durability": 18,
+    "evidence": 16,
+    "fit": 19,
+    "goal_fidelity": 16,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_obligation_offers_no_guard_waiver.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/after_suite-1796447909755412959.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "49606a1e4a50bf79132962eef326faa447c64c9c"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/baseline_suite-1796447835079070931.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T06:30:54.343103+00:00",
+  "total": 109
+}
