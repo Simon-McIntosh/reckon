@@ -530,7 +530,7 @@ def _wait_until_holder(pid: int, *, deadline: float, tag: str) -> None:
 
 
 def _wait_until_read_only(
-    pid: int, holder_pid: int, *, deadline: float, tag: str
+    pid: int, holder_pid: int, *, pass_log: Path, deadline: float, tag: str
 ) -> None:
     """Wait for a second follower to be live and streaming read-only."""
     while time.monotonic() < deadline:
@@ -538,7 +538,12 @@ def _wait_until_read_only(
             pytest.fail(f"{tag}: the read-only follower ended before it was observed")
         state = runs.follower_state(PROJECT, SESSION)
         held = str(state["follower"].get("pid"))
-        if state["registered"] is True and held == str(holder_pid) and held != str(pid):
+        if (
+            state["registered"] is True
+            and held == str(holder_pid)
+            and held != str(pid)
+            and _pass_count(pass_log) > 0
+        ):
             return
         time.sleep(POLL_SECONDS)
     pytest.fail(
@@ -786,6 +791,7 @@ def test_a_read_only_follower_leaves_when_its_own_owner_dies(home) -> None:
         _wait_until_read_only(
             reader_pid,
             holder_pid,
+            pass_log=reader_log,
             deadline=time.monotonic() + ARM_WITHIN_SECONDS,
             tag="reader",
         )
