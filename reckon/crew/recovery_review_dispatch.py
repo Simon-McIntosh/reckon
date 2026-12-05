@@ -1565,6 +1565,31 @@ CARRY_FORWARD_FIELD = "review_carry_forward"
 REVIEW_SETTLE_SECONDS = 300
 
 
+def delivered_under_blocked_reading(row: Mapping[str, Any]) -> bool:
+    """Whether a run stopped on its own blocker after committing work.
+
+    A worker that writes a ``blocked`` manifest has finished delivering the
+    commits it names: the manifest carries the head and the blocker, and the
+    review of that work is owed exactly as a completed run's is. The
+    classification reads such a run ``blocked`` rather than ``scoring``, so a
+    review gate that admits only ``scoring`` never composes one, and the
+    delivery is left unreviewed however long it waits.
+
+    The blocking manifest is what tells this apart from the other readings that
+    classify as blocked: a lane refusal, a killed retry and a run waiting on
+    background work write no blocking manifest and name no commits of their
+    own, so nothing is delivered for a review to read. A run with no commit in
+    its manifest or past its base has delivered no head, and is left out too.
+    """
+    if str(row.get("classification") or "") != "blocked":
+        return False
+    if str(row.get("manifest_status") or "") != "blocked":
+        return False
+    if row.get("manifest_commits"):
+        return True
+    return int(row.get("commits_beyond_base") or 0) > 0
+
+
 # The remote a clone records the integration branch under, and the branch names
 # a remote uses for its primary line when its own ``HEAD`` is not set.
 INTEGRATION_REMOTE = "origin"
@@ -3474,7 +3499,11 @@ def _dispatch_text_review_for_run(
     from reckon.crew.pending_landing import pending_repair_head
 
     repair_head = pending_repair_head(record)
-    if row["classification"] != "scoring" and not repair_head:
+    if (
+        row["classification"] != "scoring"
+        and not repair_head
+        and not delivered_under_blocked_reading(row)
+    ):
         return {
             "run_id": run_id,
             "dispatched": False,
@@ -3573,7 +3602,11 @@ def _dispatch_figure_review_for_run(
     row = classify_pointer(record)
     from reckon.crew.pending_landing import pending_repair_head
 
-    if row["classification"] != "scoring" and not pending_repair_head(record):
+    if (
+        row["classification"] != "scoring"
+        and not pending_repair_head(record)
+        and not delivered_under_blocked_reading(row)
+    ):
         return {
             "run_id": run_id,
             "dispatched": False,

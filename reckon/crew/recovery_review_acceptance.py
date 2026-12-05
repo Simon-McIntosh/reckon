@@ -1789,7 +1789,10 @@ def dispatch_awaiting_reviews(
             scan = classify_pointer(
                 pointer, **({"pointers": live} if pointers is not None else {})
             )
-            if scan is not None and scan["classification"] == "scoring":
+            if scan is not None and (
+                scan["classification"] == "scoring"
+                or delivered_under_blocked_reading(scan)
+            ):
                 # A run whose tier is none changes no runtime source, so promotion
                 # lands it with the review gate standing down and records the tier
                 # as the reason no review exists. Composing a review for it anyway
@@ -2039,6 +2042,7 @@ from .recovery_review_dispatch import (  # noqa: E402
     _plan_review_pointer_slug,
     _record_review_dispatch,
     _review_head_and_tree,
+    delivered_under_blocked_reading,
     dispatch_review_for_run,
     review_settle_seconds_remaining,
     withdraw_superseded_review,

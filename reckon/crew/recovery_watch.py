@@ -4555,7 +4555,7 @@ def recover(
         if unreadable:
             report["detail"] = f"{report['detail']} (stream unreadable — {unreadable})"
         reports.append(report)
-        if report["classification"] == "scoring":
+        if report["classification"] == "scoring" or delivered_under_blocked_reading(report):
             scoring.append(observed)
     reports = group_terminal_lane_events(reports)
     counts = {
@@ -4671,6 +4671,7 @@ from .recovery_review_delivery import (  # noqa: E402
 )
 from .recovery_review_dispatch import (  # noqa: E402
     _resolved_review_config,
+    delivered_under_blocked_reading,
     dispatch_review_for_run,
 )
 from .recovery_vocabulary import (  # noqa: E402
