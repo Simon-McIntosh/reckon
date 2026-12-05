@@ -80,9 +80,13 @@ harness_home_adjacent_files:
     <code>~/.agents/AGENTS.md</code> content appearing in the attachment the run's
     first request is built from, reached through the run's own
     <code>CLAUDE.md</code> — not through a bind of the operator's home. The
-    <code>SessionStart</code> hook is recorded as a successful hook response in
-    the stream, which is the Stop-hook side of the qualification: the hooks the
-    run home declares are the hooks the run executes.</p>
+    <code>SessionStart</code> hook did fire: the stream records its
+    <code>hook_started</code>/<code>hook_response</code> pairs with outcome
+    success. The Stop-hook marker of the qualification was <strong>not
+    observed</strong> in this run — the stream carries no record naming
+    <code>Stop</code> at all, and a <code>SessionStart</code> hook is not a Stop
+    hook. What this run does show is the PreToolUse marker: the git guard's
+    refusal, quoted below.</p>
   </section>
 
   <section id="a-worker-cannot-write-your-home-s6-codex">
@@ -99,7 +103,8 @@ harness_home_adjacent_files:
       <li>The launch exited 0 and replied <code>ready</code>.</li>
       <li>Rollout <code>rollout-2026-11-23T21-32-40-01a20a1c-5822-7371-bc00-3e2f6e51feff.jsonl</code>
       (kept beside the record as <code>codex-rollout.jsonl</code> in the run
-      directory), row 7 — the first user request — carries
+      directory), the first <code>user</code> record — row 8 of the file, its
+      lines counted from 1 — carries
       <code># AGENTS.md instructions</code> followed by the operator's
       <code>Agent Guidelines — User Space</code> content. That is the marker: the
       file named <code>AGENTS.md</code> in the run's own codex home is what codex
