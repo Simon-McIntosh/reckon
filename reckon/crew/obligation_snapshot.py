@@ -2756,6 +2756,7 @@ def sweep(
                     continue
                 try:
                     payload = payload_for(state, session)
+                    _derivation_module().schedule_obligation_nudge(payload, now=instant)
                     document = document_for(
                         payload,
                         computed_at=instant,

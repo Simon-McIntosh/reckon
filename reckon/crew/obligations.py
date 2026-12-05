@@ -577,6 +577,208 @@ def _utc_now() -> datetime:
     return datetime.now(tz=UTC)
 
 
+# The interval after each nudge, capped after the fourth increase. Set changes
+# may bring a row forward, but only session action resets the interval.
+NUDGE_BACKOFF_SECONDS = (600, 1200, 2400, 4800, 7200)
+NUDGE_COALESCE_SECONDS = 60
+NUDGE_HOURLY_CAP = 3
+NUDGE_GRACE_SECONDS = {
+    "landing-refused": 0,
+    "promotion-failed": 0,
+    "blocked": 300,
+    "needs-help": 300,
+    "review-blocked": 300,
+    "review-refused": 300,
+    "review-dispatch-refused": 300,
+    "turn-ended-early": 300,
+    "launch-failed": 300,
+    "unreadable": 300,
+    "exited-unfinished": 300,
+    "review-missing": 600,
+    "review-ready": 600,
+    "promotable-stale": 600,
+    "review-awaiting-promotion": 600,
+    "plan-review-unanswered": 600,
+}
+
+
+def _nudge_path(project: str, session: str) -> Path:
+    identity = hashlib.sha256(json.dumps([project, session]).encode()).hexdigest()
+    return crew_home() / "obligation-nudges" / f"{identity}.json"
+
+
+def read_nudge_state(project: str, session: str) -> dict[str, Any]:
+    """The producer's durable schedule and the follower's delivery receipt.
+
+    Classification and escalation read this same owner. Rows in the hour are
+    epoch instants in a rolling window; ``backoff_step`` selects the next
+    interval, and ``last_nudge`` is the last scheduled row's epoch instant.
+    """
+    try:
+        return json.loads(_nudge_path(project, session).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+def note_nudge_action(
+    project: str, session: str, *, now: datetime | None = None
+) -> None:
+    """Record session action without resetting the hourly delivery allowance."""
+    path = _nudge_path(project, session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        state = read_nudge_state(project, session)
+        state["acted_at"] = (_utc_now() if now is None else now).timestamp()
+        _store.write_json_atomically(path, state)
+
+
+def _nudge_items(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+    items = []
+    for item in payload.get("obligations") or ():
+        kind = str(item.get("kind") or "")
+        if (
+            kind in NON_BLOCKING_DUTY_KINDS
+            or item.get("acknowledged")
+            or item.get("informational")
+            or item.get("actionable") is False
+        ):
+            continue
+        age = max(0, int(item.get("age_seconds") or 0))
+        window = item.get("reflex_window_seconds")
+        if (
+            item.get("review_owner") == "reflex"
+            and isinstance(window, (int, float))
+            and age < window
+        ):
+            continue
+        if age >= NUDGE_GRACE_SECONDS.get(kind, 0):
+            items.append(dict(item))
+    return items
+
+
+def _nudge_item_key(item: Mapping[str, Any]) -> str:
+    return json.dumps(
+        [item.get(key) for key in ("kind", "run_id", "plan")], sort_keys=True
+    )
+
+
+def _advance_nudge_state(
+    state: Mapping[str, Any], payload: Mapping[str, Any], *, now: datetime
+) -> dict[str, Any]:
+    """Advance one owed set under its grace, coalescing, backoff and cap."""
+    result = dict(state)
+    moment = now.timestamp()
+    items = _nudge_items(payload)
+    keys = sorted({_nudge_item_key(item) for item in items})
+    signature = sorted(
+        json.dumps(
+            {
+                key: value
+                for key, value in item.items()
+                if key not in {"age_seconds", "age_since", "observed_at"}
+            },
+            sort_keys=True,
+        )
+        for item in items
+    )
+    digest = hashlib.sha256(json.dumps(signature).encode()).hexdigest() if items else ""
+    acted = len(keys) < len(result.get("item_keys") or ()) or float(
+        result.get("acted_at") or 0
+    ) > float(result.get("last_action_seen") or 0)
+    if acted:
+        result["backoff_step"] = 0
+        result["last_action_seen"] = moment
+        result["action_pending"] = True
+    result["item_keys"] = keys
+    result["set_digest"] = digest
+    result["rows_this_hour"] = [
+        stamp for stamp in result.get("rows_this_hour") or () if moment - stamp < 3600
+    ]
+    if not items:
+        result["nudge"] = None
+        return result
+    last = result.get("last_nudge")
+    step = int(result.get("backoff_step") or 0)
+    changed = digest != result.get("nudged_digest")
+    elapsed = moment - last if last is not None else float("inf")
+    if (
+        elapsed < NUDGE_COALESCE_SECONDS
+        or len(result["rows_this_hour"]) >= NUDGE_HOURLY_CAP
+        or (not changed and elapsed < NUDGE_BACKOFF_SECONDS[step])
+    ):
+        return result
+    if last is not None and not result.pop("action_pending", False):
+        step = min(step + 1, len(NUDGE_BACKOFF_SECONDS) - 1)
+    counts: dict[str, int] = {}
+    for item in items:
+        kind = str(item["kind"])
+        counts[kind] = counts.get(kind, 0) + 1
+    sequence = int(result.get("sequence") or 0) + 1
+    row = {
+        "event": "obligation-nudge",
+        "project": payload["project"],
+        "session": payload["session"],
+        "run_id": None,
+        "observed_at": now.isoformat(),
+        "nudge_id": sequence,
+        "set_digest": digest,
+        "backoff_step": step,
+        "counts": dict(sorted(counts.items())),
+        "oldest_age_seconds": max(int(item.get("age_seconds") or 0) for item in items),
+        "list_command": (
+            f"reckon crew view obligations --project {shlex.quote(str(payload['project']))} "
+            f"--session {shlex.quote(str(payload['session']))}"
+        ),
+        "urgent": [
+            {key: item.get(key, "") for key in ("run_id", "reason", "next_command")}
+            for item in items
+            if item.get("kind")
+            in {
+                "landing-refused",
+                "review-blocked",
+                "review-refused",
+                "review-dispatch-refused",
+                "blocked",
+                "needs-help",
+            }
+        ],
+    }
+    result.update(
+        sequence=sequence,
+        nudge=row,
+        nudged_digest=digest,
+        backoff_step=step,
+        last_nudge=moment,
+        rows_this_hour=[*result["rows_this_hour"], moment],
+    )
+    return result
+
+
+def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> None:
+    """Schedule from the producer's already derived duty slice."""
+    project, session = str(payload["project"]), str(payload["session"])
+    path = _nudge_path(project, session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        previous = read_nudge_state(project, session)
+        state = _advance_nudge_state(previous, payload, now=now)
+        if state != previous:
+            _store.write_json_atomically(path, state)
+
+
+def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:
+    """Deliver a scheduled row once across follower reloads and competing panes."""
+    path = _nudge_path(project, session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        state = read_nudge_state(project, session)
+        row = state.get("nudge") or {}
+        if row.get("nudge_id") != nudge_id or nudge_id <= state.get(
+            "delivered_nudge_id", 0
+        ):
+            return False
+        state["delivered_nudge_id"] = nudge_id
+        _store.write_json_atomically(path, state)
+    return True
+
+
 def _holder_idle_seconds(
     project: str,
     holder_session: str,
