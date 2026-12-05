@@ -1,0 +1,57 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T01:35:14Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:47",
+      "id": "done_when-1",
+      "reason": "the test must hold two refused items (two refused landings, or a refused landing and a blocked review) and assert both are named \u2014 a one-refusal set leaves the newly added plurality clause unmeasured.",
+      "text": "\u00a71's endpoint now requires the row to name `each such run` (every refused landing or blocked review in the set, \"whatever other items the set holds\"), but its done-when drives only one refused landing beside a newer delivered run, so an implementation that names a single refused run when the set holds two passes the test and violates the endpoint",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:86",
+      "id": "done_when-2",
+      "reason": "the lead-decision arm is the endpoint's other half and is entirely unmeasured, so the test cannot show the guard holds for a refusal no command clears.",
+      "text": "\u00a77's endpoint requires two outcomes (\"A refusal the run's own session can repair offers that repair\" and \"Only when no command can clear it is the item marked as a decision for the lead with its choices\"), but its done-when asserts only the repairable red-suite case, so a node that marks every unrepairable refusal without a lead decision, or with no choices, passes the gate",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "b595d9244179f39c6951fd949c5a33e8f2d9c92c",
+  "plan_fingerprint": "81997798f2d785108e5b3523619da316f695e6d9e25d656833b5f4e5e6379cb9",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 4,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T012046058581-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "25c437134d201e8632eb8708cd20c663312e6562",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every declared write-path file resolves in the repository (all 15 checked, including `reckon/crew/obligations.py`, `reckon/crew/ticker.py`, `reckon/crew_follow_commands.py`, `reckon/crew/station_obligations.py`, `reckon/crew/session_host.py`, `reckon/crew/dispatch_watch.py`, `reckon/hooks/coordinator_obligations.py`), each `h2` id s1\u2013s9 exists, and the evidence table's truncated id `r-20261204T191500903770-review-of-deep-box-prototype-tile-fixing-\u2026` resolves uniquely to the one live run directory.",
+    "done_when": "two findings \u2014 \u00a71's done-when never drives a set with more than one refused item although the endpoint demands the row name `each such run`, and \u00a77's done-when never measures the endpoint's lead-decision arm for a refusal no command can clear.",
+    "evidence_paths": "pass \u2014 every gate is a test file under `tests/`, and no section routes a gate log to a scratchpad or node-local path.",
+    "naming": "pass \u2014 no plan label, stage name, ticket number or changelog prose reaches a symbol, file or comment; the run ids in the prose are data.",
+    "reasoning": "pass \u2014 \u00a71's evidence table row (\"only working and delivered rows\" for a refused landing) supports its root cause, \u00a73's landing/promotion duplication is real at base (`reckon/crew/obligations.py:3840` builds `landing-refused` while `reckon/crew/promotion_requests.py:2153` builds `promotion-failed` for the same run), and \u00a77's guard-waiver reproduces at base (`reckon/crew/obligations.py:2240-2250` rewrites an offered `--gate <verdict>` to `--gate passed`); none of the four changed sections prescribes a code path, step sequence or formula.",
+    "single_goal": "pass \u2014 each section names one deliverable; \u00a73's two assertions are the two halves of one dedupe fact.",
+    "wiring": "pass \u2014 the declared `plan-section-depends-on` holds s2 \u2192 s1."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "e8dd21bff9ce5580639fba4c3cba1765aca91269c4207b78708126376acfb919",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "ea5ee71e52d89c63993241e7a11829459fe2c479687d29fe99dcd5a2f306741c",
+    "s8": "d0e473f5f7dd943d24e02b75f91a5f574a218d24e1c9ec700d154eb369db0517",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:48:18.867311+00:00",
+  "total": null
+}
