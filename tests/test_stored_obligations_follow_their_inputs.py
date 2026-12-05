@@ -466,3 +466,26 @@ def test_a_review_change_refreshes_while_the_tick_is_committing(
             )
     finally:
         retained.node.duties.drain(timeout=10)
+
+
+def test_an_input_beat_leaves_the_first_derivation_to_the_tick(retained, monkeypatch):
+    calls = []
+
+    def rows():
+        return [{"kind": "review-refused", "run_id": RUN, "age_seconds": 0}]
+
+    _derive_only(monkeypatch, rows)
+
+    def derive(*args, **kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(findings=[])
+
+    monkeypatch.setattr(obligation_snapshot, "fleet_state", derive)
+    retained.node.reflex.arm_once()
+    retained.node.duties.drain(timeout=10)
+    assert calls == [], "the independent beat started a project's first derivation"
+    assert retained.store.read_obligation(SESSION) is None
+    _publish(retained)
+    assert len(calls) == 1, (
+        "the tick's initial publication must still derive the answer"
+    )
