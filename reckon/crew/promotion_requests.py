@@ -1492,32 +1492,32 @@ def _failure_text(exc: BaseException) -> str:
     return f"{text} (raised at {site})" if site else text
 
 
-def _layer_identity() -> tuple[tuple[str, int, int, int], ...]:
-    """The stat identity of every layer the width can be read from.
+def _layer_identity() -> tuple[tuple[str, tuple[int, ...] | None], ...]:
+    """The identity of every layer the width can be read from.
 
-    A resolved configuration is reused only while these files' bytes are
-    unchanged, so a rewritten layer is resolved again on the next pass while an
-    unchanged one costs a stat rather than a full parse of every layer.
+    Each layer carries the same stat identity every memoised parse in the
+    process uses, rather than a field list kept here, so the width's key follows
+    a file exactly as the layer parse beneath it does.
     """
     from reckon import flight
 
-    identity: list[tuple[str, int, int, int]] = []
+    identity: list[tuple[str, tuple[int, ...] | None]] = []
     for path in (
         flight.shipped_defaults_path(),
         flight.host_config_path(),
         flight.model_catalogue_path(),
     ):
         try:
-            stat = path.stat()
+            signature: tuple[int, ...] | None = file_memo.file_signature(path)
         except OSError:
-            identity.append((str(path), -1, -1, -1))
-        else:
-            identity.append((str(path), stat.st_size, stat.st_mtime_ns, stat.st_ino))
+            signature = None
+        identity.append((str(path), signature))
     return tuple(identity)
 
 
-_width_cache: tuple[tuple[tuple[str, int, int, int], ...], int] | None = None
-_last_width: int | None = None
+#: The width the last readable configuration resolved, in the memo's own
+#: container so it is bounded, locked and cleared with every other cache.
+_last_width = file_memo.bounded_map("promotion_width_last", limit=1)
 
 
 def service_width() -> int:
@@ -1525,38 +1525,29 @@ def service_width() -> int:
 
     The running service calls this on every tick, so a changed
     ``promotion.width`` applies at the next pass without restarting the
-    process. The resolved configuration is kept only while the layer files
-    themselves are unchanged: a pass over an unchanged configuration pays a
-    stat per layer rather than building a configuration it will discard, which
-    matters because a service runs for days and a tick every couple of seconds
-    would otherwise allocate one per pass forever. A configuration that cannot
-    be read is not a reason to stop the drain, so the shipped default stands in
-    for it.
+    process. The resolved value is kept in the process's shared memo, under the
+    identity of the layers it was read from, so a pass over an unchanged
+    configuration pays a stat per layer instead of building a configuration it
+    will discard, and a cold memo — every cache the process holds is cleared
+    together — reads the configuration again. A pass whose configuration cannot
+    be read keeps the width the last readable one resolved, which is what the
+    lander was already running at, and only a successful read is remembered so
+    the next pass tries again.
     """
-    global _width_cache, _last_width
-
     from reckon.crew.resumption import SERVICE_PROMOTION_WIDTH, _promotion_settings
 
-    try:
-        identity = _layer_identity()
-    except Exception:  # noqa: BLE001 - an unreadable layer path cannot key a cache
-        identity = None
-    if identity is not None and _width_cache is not None and _width_cache[0] == identity:
-        return _width_cache[1]
-    try:
+    def compute() -> int:
         from reckon import flight
 
         config = flight.resolve().config
-        width = _promotion_settings(config, default_width=SERVICE_PROMOTION_WIDTH)[0]
+        return _promotion_settings(config, default_width=SERVICE_PROMOTION_WIDTH)[0]
+
+    try:
+        width = file_memo.memoized_key("promotion_width", _layer_identity(), compute)
     except Exception:  # noqa: BLE001 - an unreadable config is not a width of 0
-        # A pass that cannot read the configuration keeps the width the last
-        # readable one resolved, which is what the lander was already running
-        # at. Only a successful read is remembered, so the next pass tries
-        # again rather than trusting a failure for as long as the files stand.
-        return SERVICE_PROMOTION_WIDTH if _last_width is None else _last_width
-    _last_width = width
-    if identity is not None:
-        _width_cache = (identity, width)
+        last = _last_width.get("width")
+        return SERVICE_PROMOTION_WIDTH if last is None else int(last)
+    _last_width.put("width", width)
     return width
 
 
