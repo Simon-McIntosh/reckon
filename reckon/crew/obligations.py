@@ -96,7 +96,10 @@ def _ordering_key(
     material = json.dumps(
         list(pointers), sort_keys=True, default=str, separators=(",", ":")
     )
-    return (hashlib.sha256(material.encode("utf-8")).hexdigest(), f"{now!r}|{lane or ''}")
+    return (
+        hashlib.sha256(material.encode("utf-8")).hexdigest(),
+        f"{now!r}|{lane or ''}",
+    )
 
 
 class _QueueAdmissionViews:
@@ -2337,9 +2340,7 @@ def _option_values(tokens: Sequence[str], option: str) -> list[str]:
     return values
 
 
-def _landing_for_a_passing_head(
-    command: str, pointer: Mapping[str, Any]
-) -> str:
+def _landing_for_a_passing_head(command: str, pointer: Mapping[str, Any]) -> str:
     """Name the landing a passing promotion of an unlanded head requires.
 
     ``crew complete --gate passed`` promotes a run as landed, and the verb
@@ -2485,27 +2486,20 @@ def orphaned_refusal_readings(
     pointers: Iterable[Mapping[str, Any]],
     now: datetime,
 ) -> tuple[list[dict[str, Any]], set[str]]:
-    """The refusals an ended dispatcher left behind, and the project's live sessions.
+    """Refusals of observed-ended dispatchers and live project dispatchers.
 
-    A refused queued request is charged to the session that dispatched it. When
-    no live process carries that session the refusal sits in an obligations view
-    nobody reads, and nothing on the lane ends it. Each such request is built
-    into an orphaned-refusal row here, naming the ended session, and paired with
-    the set of the project's sessions a live process still carries so a caller
-    can tell whether it is the session that should be told.
-
-    Only a session observed ended is orphaned. A session the harness keeps no
-    record for is unknown rather than gone, so its refusals stay with it and are
-    reported exactly as they were before.
+    Dispatch ownership comes from live pointers and the ledger. A follower is
+    only a reader. With no live dispatcher, the shared lost-session decision
+    lists the refusal immediately, independently of the lost-session threshold.
     """
+    from reckon.crew import directory, lost_session_work
+
     candidates = [
         row
         for row in classified
         if str(row.get("classification") or "") == "queued"
         and (row.get("session_refusal") or row.get("contract_refusal"))
     ]
-    if not candidates:
-        return [], set()
     reachability = _session_reachability(
         str(row.get("session") or "") for row in candidates
     )
@@ -2514,21 +2508,16 @@ def orphaned_refusal_readings(
         for row in candidates
         if reachability.get(str(row.get("session") or "")) is False
     ]
-    if not items:
-        return [], set()
-    ended = {str(row.get("session") or "") for row in candidates}
-    ended = {session for session in ended if reachability.get(session) is False}
-    project_sessions = {
-        str(pointer.get("session") or "")
-        for pointer in pointers
-        if str(pointer.get("session") or "")
-    }
+    project_sessions = directory.dispatching_sessions(project, pointers)
     project_reachability = _session_reachability(project_sessions)
     live_sessions = {
         session
         for session in project_sessions
-        if session not in ended and project_reachability.get(session) is not False
+        if project_reachability.get(session) is True
     }
+    lost_session_work.refresh_orphaned_refusals(
+        project, items if not live_sessions else [], moment=now
+    )
     return items, live_sessions
 
 
@@ -2552,6 +2541,7 @@ def _orphaned_refusal_item(row: Mapping[str, Any], *, now: datetime) -> dict[str
         str(refusal.get("next_command") or "") or f"reckon crew discard --run {run_id}"
     )
     item["ended_session"] = ended_session
+    item["section"] = str(row.get("section") or "")
     recorded_at = str(refusal.get("recorded_at") or "").strip()
     if recorded_at:
         item["age_seconds"] = _seconds_since(recorded_at, now=now)
@@ -2564,26 +2554,9 @@ def _orphaned_refusals_for_session(
     project_live_sessions: Iterable[str],
     session: str,
 ) -> list[dict[str, Any]]:
-    """The orphaned refusals one session's view should list.
-
-    A live session of the project answers the request, so every such session is
-    told. When the project has no live session at all, the request is told to
-    any live session on the lane rather than left in the ended session's view,
-    which is the whole loss this row exists to end. The ended dispatcher's own
-    session is never told: no process carries it, and reporting to it repeats
-    the loss rather than closing it.
-    """
-    if not items:
-        return []
+    """List orphaned refusals only for live dispatchers in this project."""
     live = set(project_live_sessions)
-    if live:
-        return [dict(item) for item in items if session in live]
-    # The lane fallback is the only reading that has to ask about this caller
-    # itself, so it is the only one that pays for the harness read: a project
-    # with a live session answers every session from the fleet reading.
-    if _session_reachability([session]).get(session) is False:
-        return []
-    return [dict(item) for item in items]
+    return [dict(item) for item in items if session in live]
 
 
 def _route_defaulted_items(
@@ -2703,9 +2676,10 @@ def _newest_launch_attempt(pointer: Mapping[str, Any] | None) -> datetime | None
     """
     if not pointer:
         return None
-    if parse_utc(pointer.get("attempt_started_at")) is None and parse_utc(
-        pointer.get("launched_at")
-    ) is None:
+    if (
+        parse_utc(pointer.get("attempt_started_at")) is None
+        and parse_utc(pointer.get("launched_at")) is None
+    ):
         return None
     started = recovery._attempt_started_seconds(pointer)
     if started is not None:
@@ -5902,12 +5876,8 @@ def plan_review_unanswered_items_by_session(
             version = 0
         row = grouped.get((session, slug, version))
         if row is None:
-            started = parse_utc(
-                record.get("timestamp") or record.get("dispatched_at")
-            )
-            identity = str(record.get("review_run_id") or "").strip() or Path(
-                path
-            ).stem
+            started = parse_utc(record.get("timestamp") or record.get("dispatched_at"))
+            identity = str(record.get("review_run_id") or "").strip() or Path(path).stem
             row = {
                 "kind": PLAN_REVIEW_UNANSWERED_KIND,
                 "run_id": identity or f"plan-review:{slug}",
@@ -5938,8 +5908,7 @@ def plan_review_unanswered_items_by_session(
     for (session, _slug, _version), row in grouped.items():
         count = int(row["unanswered_count"])
         row["reason"] = (
-            f"{count} unanswered finding(s) on the stored review of plan "
-            f"{row['plan']}"
+            f"{count} unanswered finding(s) on the stored review of plan {row['plan']}"
         )
         items.setdefault(session, []).append(row)
     return items

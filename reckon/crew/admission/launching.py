@@ -1086,6 +1086,9 @@ def _restore_queued(
         if _retain_launched_record(current, restored):
             restored = current
         _write_pointer(run_id, restored)
+    from ..lost_session_work import record_orphaned_refusal
+
+    record_orphaned_refusal(restored, moment=moment or _service._now())
 
 
 def _return_claim_refusal_to_queue(
@@ -1154,6 +1157,9 @@ def _record_queued_failure(
             restoration = f"restore {type(restore_error).__name__}: {restore_error}"
             return original_run_id, f"{annotation}; {restoration}"
         return original_run_id, None
+    from ..lost_session_work import record_orphaned_refusal
+
+    record_orphaned_refusal(runs.read_pointer(original_run_id), moment=failed_at)
     return original_run_id, None
 
 

@@ -120,8 +120,125 @@ def sessions_with_open_decision() -> set[str]:
     return {
         str(record.get(SESSION_FIELD) or "")
         for record in open_decisions()
-        if record.get(SESSION_FIELD)
+        if record.get(SESSION_FIELD) and record.get("records") != []
     }
+
+
+def refresh_orphaned_refusals(
+    project: str,
+    items: Sequence[Mapping[str, Any]],
+    *,
+    moment: datetime,
+    run_ids: set[str] | None = None,
+) -> None:
+    """Refresh refusal rows without putting the session's other work on hold.
+
+    A view refresh replaces this project's rows. A refusal writer replaces only
+    the request it just recorded. Rows from other projects and implement work
+    already raised for the session are preserved in either case.
+    """
+    from .lead_decisions import close_decision_at, record_decision_at
+
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        session = str(item.get("ended_session") or "")
+        grouped.setdefault(session, []).append({**item, "project": project})
+    existing = {str(record[SESSION_FIELD]): record for record in open_decisions()}
+    affected = set(grouped) | {
+        session
+        for session, record in existing.items()
+        if any(
+            row.get("project") == project
+            for row in record.get("orphaned_refusals") or ()
+        )
+    }
+    for session in sorted(affected):
+        previous = existing.get(session)
+        kept = [
+            row
+            for row in (previous or {}).get("orphaned_refusals") or ()
+            if row.get("project") != project
+            or (run_ids is not None and row.get("run_id") not in run_ids)
+        ]
+        refusals = sorted(
+            kept + grouped.get(session, []), key=lambda row: row["run_id"]
+        )
+        if previous is None:
+            if not refusals:
+                continue
+            first = refusals[0]
+            record = {
+                "project": project,
+                "session": session,
+                "plan": first["plan"],
+                "section": first["section"],
+                "question": f"Session {session!r} has ended and left refused requests with no live project dispatcher. Adopt or retire them.",
+                "context": "Each refusal carries its recorded reason and remedy. Other landings remain eligible until the session is judged lost.",
+                "options": list(OPTIONS),
+                "recommended": RETIRE,
+                SESSION_FIELD: session,
+                "records": [],
+                "answers": {},
+                "choice": "",
+                "held_requests": [],
+                "held_runs": [],
+                "held_sections": [],
+            }
+        else:
+            record = dict(previous)
+        if previous is not None and previous.get("orphaned_refusals") == refusals:
+            continue
+        record.update(orphaned_refusals=refusals, modified=moment.isoformat())
+        if not refusals and not record.get("records"):
+            record.update(
+                choice="withdrawn",
+                answered_at=moment.isoformat(),
+                outcome="Live project dispatchers now own the refusals, or the requests no longer stand.",
+            )
+            close_decision_at(record, decision_id=decision_id(session))
+        else:
+            record_decision_at(
+                record,
+                decision_id=decision_id(session),
+                recorded_at=(previous or {}).get("recorded_at"),
+            )
+
+
+def record_orphaned_refusal(pointer: Mapping[str, Any], *, moment: datetime) -> None:
+    """Raise a newly recorded refusal without waiting for an obligations read."""
+    from . import harness_sessions, obligations, recovery_classification
+    from .directory import dispatching_sessions
+
+    project = str(pointer.get("project") or "")
+    session = str(pointer.get("session") or "")
+    if pointer.get("phase") != "queued" or session not in harness_sessions.ended(
+        {session}
+    ):
+        return
+    refusal = recovery_classification._queued_failure_remedy(pointer)
+    plan, section = _identity(pointer)
+    row = {
+        **pointer,
+        "node": str((pointer.get("node") or {}).get("id") or ""),
+        "plan": plan,
+        "section": section,
+        "classification": "queued",
+        "session_refusal": refusal,
+    }
+    contract = obligations._queued_contract_refusal(pointer, row)
+    if not refusal and not contract:
+        return
+    sessions = dispatching_sessions(project, runs.list_live(project=project))
+    live = obligations._session_reachability(sessions)
+    item = obligations._orphaned_refusal_item(
+        {**row, "contract_refusal": contract}, now=moment
+    )
+    refresh_orphaned_refusals(
+        project,
+        [] if any(value is True for value in live.values()) else [item],
+        moment=moment,
+        run_ids={str(pointer["run_id"])},
+    )
 
 
 def _role(pointer: Mapping[str, Any]) -> str:
@@ -340,6 +457,12 @@ def raise_lost_session_work(
                 **existing,
                 "records": rows,
                 "held_requests": [row["run_id"] for row in rows],
+                "held_sections": sorted(
+                    {row["section"] for row in rows if row["section"]}
+                ),
+                "last_heard_at": answer.get("last_heard_at"),
+                "lost_since": answer.get("lost_since"),
+                "question": f"Session {session!r} is lost. Adopt each record into a live session, or retire it.",
                 "modified": now.isoformat(),
             }
             recorded_at = existing.get("recorded_at")
