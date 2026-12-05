@@ -1049,6 +1049,8 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
                 "review_tier",
                 "reason",
                 "next_command",
+                "decision_for",
+                "choices",
             )
             if key in item
         }
@@ -2477,6 +2479,7 @@ def measured_remedy_items(
         completing = "complete" in tokens and "crew" in tokens
         repairing = "repair" in tokens and "--status" in tokens and "complete" in tokens
         settlement_kind = item.get("kind") in {
+            "landing-refused",
             "promotion-failed",
             "review-ready",
             "promotable-stale",
@@ -2500,6 +2503,12 @@ def measured_remedy_items(
             if settlement_kind:
                 continue
             item["next_command"] = f"reckon crew observe --run {shlex.quote(run_id)}"
+        elif (
+            refusal := recovery_classification.refused_landing_remedy(pointer)
+        ) is not None:
+            item.pop("decision_for", None)
+            item.pop("choices", None)
+            item.update(refusal)
         elif not repairing:
             offered = recovery_classification._promotion_command(
                 run_id, pointer, list(item.get("manifest_commits") or ())
@@ -3971,10 +3980,14 @@ def _review_duty_item(
         and str(pointer.get("role") or (pointer.get("node") or {}).get("role"))
         == "implement"
     ):
-        item["next_command"] = (
-            f"reckon crew complete --run {shlex.quote(str(row['run_id']))} "
-            "--gate passed --land --wait"
-        )
+        refusal = recovery_classification.refused_landing_remedy(pointer)
+        if refusal is not None:
+            item.update(refusal)
+        else:
+            item["next_command"] = (
+                f"reckon crew complete --run {shlex.quote(str(row['run_id']))} "
+                "--gate passed --land --wait"
+            )
     item["_delivery_decision"] = str((pointer.get("node") or {}).get("section") or " ")
     return item
 
