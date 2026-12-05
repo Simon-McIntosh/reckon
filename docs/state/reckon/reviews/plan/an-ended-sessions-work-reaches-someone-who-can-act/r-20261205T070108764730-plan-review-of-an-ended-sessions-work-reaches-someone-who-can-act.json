@@ -1,0 +1,52 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:01:47Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:58",
+      "id": "done_when-1",
+      "reason": "either the endpoint is narrowed to \"leaves no pointer behind\" (with the control leaving its pointer in place for the after-record, and a harness outside the guard removing it afterwards) or the measure must observe the write while it exists, because as written a node can implement both clauses literally and produce a done-when with no falsifying control.",
+      "text": "\u00a74's negative control is a deliberately leaking fixture that writes one pointer into the real live directory and then \"removes that pointer on every exit path\", and the test \"asserts the fixture listing is back to its before state\", but the measure compares the same listing before and after the run \u2014 so the control's cleanup restores exactly the state compared, the guard passes, and the control cannot make the test fail or show that the guard fires",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:58",
+      "id": "reasoning-1",
+      "reason": "the clause is redundant rather than harmful (the guard fails on the leak's first recurrence by name anyway), so no node is sent down a wrong path, though the stated rationale overstates what the clause adds.",
+      "text": "the amended record claims to catch \"a leak that rewrites a fixed run id in place\", but \u00a74's Why states the seven leaked pointers are quarantined, and the real live directory now holds no pointer of any of the four fixture projects (measured: 0 of 166 live pointers; the quarantine holds 7 across the four projects), so the before-record is empty and a leaking test that rewrites a fixed run id must first create it, which the name comparison alone already detects",
+      "type": "reasoning",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "59bdafab0b94df8aa782aa7963a1ec83f3cb9ac9",
+  "plan_fingerprint": "253922f20dd894891ee8dc1646ac0e74f60a8f3b1aaccaeaeb43219c358624b5",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 19,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T070108764730-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "b0c020b20fe796db4098a1d3dc1ad4ae8f3c5f4a",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `tests/conftest.py` resolves, the quarantine directory cited in \u00a74, the four named test paths of \u00a71\u2013\u00a73 resolve (`tests/test_a_proxy_follower_does_not_keep_a_session_alive.py`, `tests/test_an_orphaned_refusal_reaches_a_live_session.py`, `tests/test_an_unmounted_lost_run_does_not_stop_admission.py`), and the one new file \u00a74 names is a declared deliverable rather than a citation, so it is not required to exist yet.",
+    "done_when": "a finding \u2014 \u00a74's negative control mandates removing the deliberately leaked pointer on every exit path and asserting the fixture listing is back to its before state, while the measure is a before/after comparison of that same listing, so the control restores the state the measure compares and the guard passes.",
+    "evidence_paths": "pass \u2014 \u00a74 requires no evidence on a scratchpad or temporary path; the attribution record (\"names in its manifest which test leaked each quarantined file\") lands on the run's durable manifest, and the quarantined evidence it cites resolves at `~/.config/reckon/crew/quarantine-leaked-test-pointers-20261205/` (7 files, projects alpha, concurrent-dispatch-fixture, promotion-fixture and session-duties-fixture).",
+    "naming": "pass \u2014 \u00a74's file names are mechanism-named (`test_no_test_writes_the_real_crew_home.py`), and the section carries no plan label, stage name, ticket number or version tag into code.",
+    "reasoning": "a finding \u2014 the section's justification for the amended measure (\"so a leak that rewrites a fixed run id in place is caught\") presumes a fixture-project pointer already present in the real live directory, which the section's own Why removes by quarantining all seven, so the baseline record is empty and every leak within the run appears as a new name that the original name comparison already caught.",
+    "single_goal": "pass \u2014 \u00a74 carries one deliverable: running the four fixture-project tests writes no pointer of a fixture project into the real crew home's live directory; fixing the leaking tests is that same deliverable, not a second one.",
+    "wiring": "pass \u2014 the plan is stand-alone (its `plan-standalone` meta says no other open plan waits on or feeds it), the four section elements declare no `depends-on`, `informs` or `gates`, and s4 itself consumes nothing from s1\u2013s3: its endpoint and measure are self-contained."
+  },
+  "section_digests": {
+    "_document": "d4f3fc2cc5d55db7d1e809cf53defa4747e2894328f82048c6b0e54c8cb8f120",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "e47e9d161fb8d091de9536fcf0e2f62d379e9b36acdccaaf0b45d68de9b83a1e",
+    "s3": "78b5588be957099d121f6703c1be095e0cbbe38d09db25c50dd7fe2dbea5d4cc",
+    "s4": "dc43a456bbc1e5dd996af76bf61b9f6c7a5d48d9dfc3f9d164f1317ccb608d82"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:11:10.914107+00:00",
+  "total": null
+}
