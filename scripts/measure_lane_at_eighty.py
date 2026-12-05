@@ -603,10 +603,17 @@ def measure_main(args):
         result = queue_admission.admit_once(config_for=resolve, launcher=launcher)
         seconds = time.monotonic() - started
         readings = oom_readings()
+        reads = result.get("reads") if isinstance(result.get("reads"), dict) else {}
         record = {
             "at": datetime.now(UTC).isoformat(),
             "note": note,
             "seconds": round(seconds, 3),
+            "queue_seconds": result.get("queue_seconds"),
+            "waits_seconds": result.get("waits_seconds"),
+            "gate": result.get("gate"),
+            "stage_reads": {
+                str(stage): len(entries or ()) for stage, entries in reads.items()
+            },
             "launched": len(result["launched"]),
             "failed": len(result["failed"]),
             "live_before": live,
