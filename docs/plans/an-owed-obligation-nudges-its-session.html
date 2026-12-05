@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="12">
+<meta name="plan-version" content="13">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -87,7 +87,7 @@
 <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/recovery_classification.py</code>, <code>tests/test_an_obligation_offers_no_guard_waiver.py</code>.</p>
 
     <h2 id="s8">§8 — A stopped run with no reader is itself reported</h2>
-<section data-reckon="section" data-id="s8" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s8" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> Each of temporary-divertor-35's silent cases was a run in a stopped state, refused or blocked, that no live session's obligations carried. Nothing compared the two.</p>
 <p><strong>Endpoint.</strong> Each station tick counts, per project, the runs in a state that needs someone to act against the runs carried by a live session's obligations or by a lead decision. When any run is in the first set but not the second, every live session of the project is shown one item naming those runs, and that item clears when every such run has a reader.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_a_stopped_run_with_no_reader_is_reported.py</code>, gives a project two refused runs, one carried by a live session's obligations and one carried by none. One tick shows every live session of the project one item naming only the second run. When that run gains a reader, the next tick clears the item. Negative control: at the base revision no item names the unread run.</p>
@@ -144,6 +144,9 @@
 </div>
 <div class="r-comment" data-section="s8" data-id="c-run-r-20261205T005344225945-oons-s8-stopped-run-without-reader-reported" data-who="reckon-build" data-when="2026-12-05T02:04:25Z">
     <div class="r-comment-body"><p>Station duty passes compare stopped runs with live session and open lead-decision readers, publishing one item per live session naming only unread runs and clearing it when covered; 12 regression cases pass, scoped base/head 58/70 pass, and the 235/236-file importer comparison adds zero failure IDs (42 at base, 41 at head).</p></div>
+</div>
+<div class="r-comment" data-section="s8" data-id="c-close-s8" data-who="reckon-build" data-when="2026-12-05T02:18:26.964216+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T005344225945-oons-s8-stopped-run-without-reader-reported on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#oons-s8-stopped-run-without-reader-reported">evidence</a></p></div>
 </div>
 </section>
 </main>
