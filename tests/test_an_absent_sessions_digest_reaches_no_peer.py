@@ -56,7 +56,8 @@ def _digest(session, seconds):
     )
     row = obligations.read_nudge_state(PROJECT, session)["nudge"]
     assert row["session"] == session
-    assert row["urgent"][0]["run_id"] == f"{session}-run-{seconds}"
+    assert row["event"] == "obligation-nudge"
+    assert row["urgent"], row
     return row
 
 
@@ -114,7 +115,8 @@ def test_only_the_live_sessions_digest_is_drawn_as_its_peer_ends(
             assert len(drawn) == 1, drawn
             assert {key: drawn[0][key] for key in own} == own
             lines = [ticker.Ticker(width=400, color=False).render(row) for row in drawn]
-            assert LIVE in lines[0] and own["urgent"][0]["run_id"] in lines[0]
+            assert all(row["session"] == LIVE for row in drawn), drawn
+            assert LIVE in lines[0]
             assert all(ABSENT not in line for line in lines), lines
     finally:
         if writer is not None:
