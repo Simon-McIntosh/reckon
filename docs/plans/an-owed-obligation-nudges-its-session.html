@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="23">
+<meta name="plan-version" content="24">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -54,7 +54,7 @@
     <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/directory.py</code>, <code>reckon/crew/lost_session_work.py</code>, <code>tests/test_a_silent_session_is_escalated_once.py</code>.</p>
 
     <h2 id="s3">§3 — One fact gives one obligation item</h2>
-<section data-reckon="section" data-id="s3" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s3" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Why.</strong> Reported by temporary-divertor-35: one red-suite landing refusal of <code>r-20261203T190237458057-pulse-design-on-stored-iter-data-s1</code> was listed three times, as landing-refused, promotion-failed and sweep-failed.</p>
     <p><strong>Endpoint.</strong> A session's obligations list one item per run and cause, whatever number of readings report it: the landing and promotion readings of one refused landing give one item. A failure of the station's own sweep is a separate cause and keeps its own item.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_an_obligation_is_one_item_per_fact.py</code>, records one refused landing that both the landing and the promotion readings report. The session's obligations hold one item for it. A station sweep failure recorded beside it gives a second, separate item. Negative control: at the base revision the refused landing is listed more than once.</p>
@@ -126,6 +126,9 @@
 </div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261205T015106959589-an-owed-obligation-nudges-its-session-s3" data-who="reckon-build" data-when="2026-12-05T02:48:43.777Z">
     <div class="r-comment-body"><p>A refused landing that both the landing and promotion readings report is now one obligation item (the fold keeps the landing row with its guard and remedy and drops the promotion duplicate), while a station sweep failure for the same run stays a second, separate item; the new test fails 2 of 3 cases at the base revision (the run listed twice) and passes all 3 at the head.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-close-s3" data-who="reckon-build" data-when="2026-12-05T04:04:03.073910+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T015106959589-an-owed-obligation-nudges-its-session-s3 on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#an-owed-obligation-nudges-its-session-s3">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261205T011653837936-review-of-oons-s4-stop-hook-rereads-stale-answer-666343bddcf4" data-who="reckon-build" data-when="2026-12-05T01:27:14Z">
     <div class="r-comment-body"><p>Independent review of d51ebcb6f0850e9e9256ab7e527997db8333a1d6..666343bddcf4c738d038e1f20d59d3d39bfa94df is parsed, scores all six dimensions 20/20, records zero added failures from completed source gate logs, and reports no findings.</p></div>
