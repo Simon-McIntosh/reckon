@@ -24,7 +24,7 @@
   <title>Work Scales To Eighty Across Nodes | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="32">
+<meta name="plan-version" content="33">
 <meta name="plan-modified" content="2026-12-05">
 <meta name="plan-sprint" content="S28">
 </head>
@@ -159,6 +159,9 @@
 </div>
 <div class="r-comment" data-section="s6" data-id="c-run-r-20261205T204959740390-review-of-work-scales-to-eighty-across-nodes-s6-9e5f00c98cc2-figure" data-who="reckon-build" data-when="2026-12-05T21:12:34.844Z">
     <div class="r-comment-body"><p>figure review of r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6 at 9e5f00c98cc2 (base c4b904663a29d78b1901faa899972038e37a42aa) stored parsed at both declared paths with all six rubric items and one non-blocking finding (the width-80 bound is covered by the in-flight line where the series sits on 80).</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6" data-who="reckon-build" data-when="2026-12-05T21:19:11Z">
+    <div class="r-comment-body"><p>A width-80 stand-in router held a median of 76.5 requests in flight across 14 five-minute readings (floor 72) for one hour on three nodes with 180 live workers at every reading (floor 175), zero OOM kills on any node, all 94 window admission passes under 30 s (slowest 21.959 s), and 500 queued requests still present at the close (420 queued, 80 launched); the pass bound is the configured budget rather than an emergent cost (arms at 5 s and 20 s read 5.492 s and 20.491 s medians at the same width), so the shipped 30 s default sits just over the bound and this arm ran at 20 s, and the negative control with no published allowance reached 248 live workers and took two kernel OOM kills.</p></div>
 </div>
 </section>
 </main>
