@@ -109,7 +109,10 @@ def test_twelve_deliveries_leave_three_bounded_decisions(repository, tmp_path):
         assert len(json.dumps(row)) <= 400, row
         assert "gate" in row["reason"]
         assert row["record_action"] == "observe"
-        assert "crew complete" in row["next_command"]
+        assert not row.get("next_command"), row
+        assert row["decision_for"] == "lead", row
+        assert len(row["choices"]) >= 2, row
+        assert all(isinstance(choice, str) and choice for choice in row["choices"])
         assert (
             runs.read_pointer(row["run_id"])["admission_landing"]["status"] == "refused"
         )

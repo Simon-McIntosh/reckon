@@ -43,7 +43,10 @@ def test_refusal_names_its_guard_and_remedy(
     landing = runs.read_pointer(RUN)["admission_landing"]
     assert landing["guard"] in row["reason"], row
     assert landing["remedy"] in row["reason"], row
-    assert f"crew complete --run {RUN}" in row["next_command"], row
+    assert f"crew resume --run {RUN}" in row["next_command"], row
+    assert "--advice" in row["next_command"], row
+    assert "crew complete" not in row["next_command"], row
+    assert runs.pointer_path(RUN).exists()
     assert obligations.obligations(PROJECT, "another-session")["obligations"] == []
 
 

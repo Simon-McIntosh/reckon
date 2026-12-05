@@ -288,13 +288,7 @@ def _promotes_without_landing(command: str) -> bool:
 def test_a_refused_landing_never_offers_a_promotion_that_merges_nothing(
     delivery: dict[str, Path | str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The duty for a refused landing never prints a completion without --land.
-
-    The run's suite arm did not measure its head, so the shared completion
-    offer narrows to ``--gate not-run`` with the run's commits. Replayed as the
-    remedy for a refused landing, that command promoted a reviewed run whose
-    code never reached the primary branch.
-    """
+    """A refused landing offers repair while keeping its commits unpromoted."""
     from reckon.crew import recovery_classification
 
     _review(base=str(delivery["base"]), head=str(delivery["head"]))
@@ -302,19 +296,22 @@ def test_a_refused_landing_never_offers_a_promotion_that_merges_nothing(
     monkeypatch.setattr(queue_landing, "_land", lambda run_id: (False, guard))
     queue_landing.land_once()
 
-    # Positive control: the shared offer for this run is the not-run promotion
-    # the duty must not pass on, so the assertion below is not vacuous.
+    assert _promotes_without_landing(f"reckon crew complete --run {RUN} --gate not-run")
     offer = recovery_classification._promotion_command(
         RUN, runs.read_pointer(RUN), [str(delivery["head"])]
     )
-    assert _promotes_without_landing(offer), offer
+    assert not _promotes_without_landing(offer), offer
+    assert f"crew resume --run {RUN}" in offer, offer
+    assert "--advice" in offer, offer
 
     duties = obligations.obligations(PROJECT, SESSION)["obligations"]
     landing_rows = [item for item in duties if item["kind"] == "landing-refused"]
     assert landing_rows, duties
     command = str(landing_rows[0]["next_command"])
     assert not _promotes_without_landing(command), command
-    assert RUN in command
+    assert command == offer, command
+    assert guard in landing_rows[0]["reason"], landing_rows[0]
+    assert runs.pointer_path(RUN).exists()
 
 
 def test_a_failed_landing_request_is_replayed_as_a_landing(
