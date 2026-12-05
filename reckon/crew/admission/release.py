@@ -642,6 +642,7 @@ def _file_idle_upstreams(
                     repo_root=target_root,
                     queued_by=queued_by,
                     ownership=owners[waited_project],
+                    automatic=True,
                 )
             except Exception:  # noqa: BLE001, S112 - one unreadable plan ends nothing
                 continue

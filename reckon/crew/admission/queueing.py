@@ -349,6 +349,7 @@ class PlanQueue:
                         queued_by=SERVICE_SESSION,
                         live=live,
                         ownership=ownership,
+                        automatic=True,
                     )
                 except Exception as error:  # noqa: BLE001 - one plan cannot end a pass
                     failed.add(slug)

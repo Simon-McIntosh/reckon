@@ -1594,6 +1594,7 @@ def queue_plan(
     queued_by: str = "",
     live: Sequence[Mapping[str, Any]] | None = None,
     ownership: Mapping[str, Any] | None = None,
+    automatic: bool = False,
 ) -> dict[str, Any]:
     """Queue a plan's implementable sections, reporting every authored section.
 
@@ -1709,6 +1710,33 @@ def queue_plan(
                 ):
                     landed_run = str(candidate.get("run_id") or "")
                     break
+        if existing is None and automatic:
+            # A filing nobody asked for -- the service's own fill, or the plan
+            # a stranded wait points at -- never re-queues a section a run has
+            # already attempted, whether that run landed under a declaration
+            # left implementable or was stopped, discarded or dropped. Each is
+            # a coordinator's work to dispatch again, and a stop must stay a
+            # stop rather than come back on the next pass.
+            attempted = next(
+                (
+                    candidate
+                    for candidate in [*live, *history]
+                    if _run_builds_section(candidate, plan, identity)
+                ),
+                None,
+            )
+            if attempted is not None:
+                attempted_id = str(attempted.get("run_id") or "")
+                attempted_phase = str(
+                    attempted.get("phase") or attempted.get("status") or "landed"
+                )
+                row["reason"] = (
+                    f"an automatic filing does not re-queue a section run "
+                    f"{attempted_id} already attempted ({attempted_phase}); a "
+                    "coordinator dispatches it again"
+                )
+                row["prior_run_id"] = attempted_id
+                continue
         if existing is not None:
             held_session = str(existing.get("session") or "")
             run_id = str(existing.get("run_id") or "")
