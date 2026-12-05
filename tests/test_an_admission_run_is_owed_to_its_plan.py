@@ -1,4 +1,4 @@
-"""An admission-owned refusal reaches its plan's live coordinator or the lead."""
+"""An admission-owned refusal reaches a live coordinator or is set aside."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ import pytest
 
 from reckon.crew import (
     harness_sessions,
-    lead_decisions,
     obligation_snapshot,
     obligations,
     plan_coordinator,
+    queue_view,
     runs,
 )
 from reckon.crew.admission.queueing import SERVICE_SESSION
@@ -107,7 +107,7 @@ def test_the_published_payload_reaches_the_same_plan_coordinator(refused):
 
 
 @pytest.mark.parametrize("ended_coordinator", [False, True])
-def test_without_a_live_plan_coordinator_the_lead_gets_the_refusal_once(
+def test_without_a_live_plan_coordinator_the_refusal_is_set_aside(
     refused, ended_coordinator
 ):
     if ended_coordinator:
@@ -116,37 +116,30 @@ def test_without_a_live_plan_coordinator_the_lead_gets_the_refusal_once(
 
     for session in (OTHER, SESSION, SERVICE_SESSION):
         assert _run_items(session) == []
-    decisions = _decisions()
-    assert len(decisions) == 1, decisions
-    decision = decisions[0]
-    assert RUN in decision["question"]
-    assert "red-suite:" in decision["context"]
-    assert decision["plan"] == PLAN
-    assert decision["session"] != SERVICE_SESSION
-    assert lead_decisions.recorded_decision(decision["id"])["held_runs"] == [RUN]
-    visible = lead_decisions.read_decisions(PROJECT)["decisions"]
-    assert any(row["id"] == decision["id"] for row in visible), visible
-    path = lead_decisions.decision_path(decision["id"])
-    before = path.stat().st_mtime_ns
+    assert _decisions() == []
+    aside = queue_view.queue_view(PROJECT)["set_aside"]
+    assert [row["run_id"] for row in aside] == [RUN], aside
+    assert "red-suite:" in aside[0]["reason"]
+    assert aside[0]["plan"] == PLAN
     _run_items(OTHER)
-    assert path.stat().st_mtime_ns == before
+    assert queue_view.queue_view(PROJECT)["set_aside"] == aside
 
 
 def test_an_unobserved_coordinator_is_not_a_live_reader(refused):
     """A plan's recorded coordinator the harness keeps no record for is not live.
 
     The harness not observing a session is not the same fact as observing it
-    ended, but neither one is a live coordinator, so the duty falls to the
-    lead's decision list rather than waiting on a session nothing carries.
+    ended, but neither one is a live coordinator, so the duty is set aside
+    until a coordinator can act.
     """
     _coordinator(SESSION)
     (harness_sessions.sessions_dir() / f"{SESSION}.json").unlink()
 
     assert _run_items(SESSION) == []
     assert _run_items(SERVICE_SESSION) == []
-    decisions = _decisions()
-    assert len(decisions) == 1, decisions
-    assert RUN in decisions[0]["question"]
+    assert _decisions() == []
+    aside = queue_view.queue_view(PROJECT)["set_aside"]
+    assert [row["run_id"] for row in aside] == [RUN], aside
 
 
 def test_a_human_dispatchers_refusal_keeps_its_recorded_owner(refused):

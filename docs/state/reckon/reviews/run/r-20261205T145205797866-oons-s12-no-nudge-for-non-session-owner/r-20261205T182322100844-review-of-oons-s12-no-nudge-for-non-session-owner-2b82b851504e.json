@@ -1,0 +1,246 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_independence": "No assertion compares an expected value merely against the same value supplied as an input to the tested code; digest consistency checks are backed by independent cardinality, row-count and changed-run/cause controls.",
+  "assertion_review": [
+    {
+      "analysis": "Restoring timestamp-dependent digest serialization produces multiple digests and rows; deleting fixture harness registration produces KeyError or zero rows; wrong counts fail the literal sweep-failed count.",
+      "file": "tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py",
+      "lines": "59-68"
+    },
+    {
+      "analysis": "Treating autonomous empty-set shrinkage as session action can redraw a returning duty or set action_pending; a repeated row, incremented backoff or pending action fails independent literal expectations.",
+      "file": "tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py",
+      "lines": "71-79"
+    },
+    {
+      "analysis": "A digest that omits run identity or cause, or a scheduler that ignores additions, suppresses the expected changed-set row or retains the first digest; a constant digest fails these positive controls.",
+      "file": "tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py",
+      "lines": "82-94"
+    },
+    {
+      "analysis": "Serializing item order or duplicates instead of a sorted identity set emits another row or changes the saved digest; the before/after digest checks compare different calls, not an input supplied as its own expected output.",
+      "file": "tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py",
+      "lines": "97-101"
+    },
+    {
+      "analysis": "Restoring timer-driven unchanged repeats reddens interval-empty and sequence-one assertions; removing coalescing changes the early empty outcomes, counts or row count; ignoring a fourth run fails the later positive four-item count.",
+      "file": "tests/test_an_owed_obligation_nudges_its_session.py",
+      "lines": "176-185,188-203"
+    },
+    {
+      "analysis": "Restoring shrink-as-action resets backoff instead of leaving step one; restoring unchanged-repeat delivery fails the empty checks after shrink or explicit action; suppressing action handling leaves step one instead of zero, while a changed run must still draw a row.",
+      "file": "tests/test_an_owed_obligation_nudges_its_session.py",
+      "lines": "216-244"
+    },
+    {
+      "analysis": "Restoring observation-dependent digest or timed unchanged repeats makes the later polls nonempty or raises sequence above one.",
+      "file": "tests/test_an_owed_obligation_nudges_its_session.py",
+      "lines": "297-303"
+    },
+    {
+      "analysis": "Removing all live-owner filters lets the deliberately registered service through; routing to another pane fails its empty/replay assertions; restoring timestamp-sensitive digest fails cardinality one; restoring unchanged repeats fails row count one; dropping scheduling also fails row count one; deleting ack generation or rendering fails literal command checks. The row/state digest membership assertion is supplementary consistency evidence, not the basis for identity stability.",
+      "file": "tests/test_no_nudge_for_a_non_session_owner.py",
+      "lines": "146-153"
+    }
+  ],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:2825",
+    "reckon/crew/station_obligations.py:575",
+    "reckon/crew_follow_commands.py:1366-1373",
+    "reckon/crew/ticker.py:3233-3243"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T18:24:55Z",
+  "findings": [],
+  "importer_evidence": {
+    "added_failure_ids": [],
+    "after": {
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 40,
+      "failure_ids": [
+        "tests/test_a_review_duty_reads_its_run_review_once.py::test_each_review_is_read_once_until_its_entries_move",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[True]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[False]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_obligations_offer_exactly_the_runs_commits_and_merge",
+        "tests/test_a_worktree_held_row_is_rechecked_at_read.py::test_a_tree_the_promotion_released_is_not_offered",
+        "tests/test_an_acknowledgement_ends_on_its_condition.py::test_a_probe_can_end_the_deferral_before_the_deadline",
+        "tests/test_a_refresh_lists_each_review_store_once.py::test_a_refresh_lists_the_review_store_once",
+        "tests/test_crew_obligations.py::test_obligations_reads_scoring_without_observing_or_dispatching",
+        "tests/test_answering_edits_stay_covered.py::test_answering_edits_leave_both_sections_covered",
+        "tests/test_crew_recovery.py::test_fleet_counts_scope_to_the_session_the_reader_follows",
+        "tests/test_crew_recovery.py::test_an_unowned_snapshot_stays_counted_for_a_scoped_reader",
+        "tests/test_an_overdue_review_names_why_it_is_held.py::test_an_overdue_review_names_the_undisposed_finding",
+        "tests/test_crew_tool_carries_the_write_verbs.py::test_a_commitless_promotion_keeps_its_waiver_and_outcome",
+        "tests/test_answering_edits_stay_covered.py::test_a_decline_beside_an_edit_leaves_the_section_uncovered",
+        "tests/test_delivered_rows_say_what_is_owed.py::test_delivered_counts_and_owed_rows_share_the_classified_population",
+        "tests/test_a_wait_that_cannot_resolve_is_removed.py::test_a_request_whose_upstream_plan_is_superseded_is_retired",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_waiting_host_announces_a_stored_reviews_unanswered_findings",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_promoted_run_and_a_refused_landing_are_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_an_event_is_announced_once",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_landed_plan_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_superseded_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_the_run_has_moved_past_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_landed_runs_are_read_through_the_ledgers_own_listing",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_by_a_stored_figure_review_is_announced",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_bounds_pointer_decodes_and_preserves_its_answers",
+        "tests/test_refused_promotion_request_settles.py::test_a_promoted_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_discarded_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_landed_run_settles_its_refused_request_as_landed",
+        "tests/test_refused_promotion_request_settles.py::test_a_run_with_no_pointer_and_no_record_settles_its_refusal_as_gone",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_pointer_written_during_a_sweep_is_seen_by_the_next",
+        "tests/test_queue_hold_release.py::test_plan_hold_restores_each_phase_and_pauses_starvation_age",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_reports_its_pointer_read_callers",
+        "tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views",
+        "tests/test_fleet_state_reads_the_live_pointers_once.py::test_one_derivation_lists_the_live_directory_once",
+        "tests/test_the_pane_counts_parked_work.py::test_a_stuck_request_reads_in_the_alarm_colour_beside_its_cell",
+        "tests/test_the_pane_counts_parked_work.py::test_nothing_stuck_renders_a_dimmed_zero_in_the_same_position",
+        "tests/test_the_hook_lists_only_actionable_rows.py::test_a_refusal_from_before_the_delivery_leaves_the_reflex_the_owner",
+        "tests/test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation",
+        "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[obligations]",
+        "tests/test_in_flight_review_has_one_predicate.py::test_a_non_object_pointer_is_not_in_flight_to_either"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner/merge-head-importers-1796493768931604025.log",
+      "revision": "2b82b851504ec63796a8065a6482454b098a5c3d",
+      "summary": "40 failed, 2343 passed, 9 warnings in 554.63s (0:09:14)"
+    },
+    "baseline": {
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 40,
+      "failure_ids": [
+        "tests/test_a_review_duty_reads_its_run_review_once.py::test_each_review_is_read_once_until_its_entries_move",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[True]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[False]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_obligations_offer_exactly_the_runs_commits_and_merge",
+        "tests/test_a_worktree_held_row_is_rechecked_at_read.py::test_a_tree_the_promotion_released_is_not_offered",
+        "tests/test_an_acknowledgement_ends_on_its_condition.py::test_a_probe_can_end_the_deferral_before_the_deadline",
+        "tests/test_a_refresh_lists_each_review_store_once.py::test_a_refresh_lists_the_review_store_once",
+        "tests/test_answering_edits_stay_covered.py::test_answering_edits_leave_both_sections_covered",
+        "tests/test_an_overdue_review_names_why_it_is_held.py::test_an_overdue_review_names_the_undisposed_finding",
+        "tests/test_answering_edits_stay_covered.py::test_a_decline_beside_an_edit_leaves_the_section_uncovered",
+        "tests/test_crew_recovery.py::test_fleet_counts_scope_to_the_session_the_reader_follows",
+        "tests/test_crew_recovery.py::test_an_unowned_snapshot_stays_counted_for_a_scoped_reader",
+        "tests/test_crew_tool_carries_the_write_verbs.py::test_a_commitless_promotion_keeps_its_waiver_and_outcome",
+        "tests/test_a_wait_that_cannot_resolve_is_removed.py::test_a_request_whose_upstream_plan_is_superseded_is_retired",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_waiting_host_announces_a_stored_reviews_unanswered_findings",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_promoted_run_and_a_refused_landing_are_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_an_event_is_announced_once",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_landed_plan_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_superseded_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_the_run_has_moved_past_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_landed_runs_are_read_through_the_ledgers_own_listing",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_by_a_stored_figure_review_is_announced",
+        "tests/test_fleet_state_reads_the_live_pointers_once.py::test_one_derivation_lists_the_live_directory_once",
+        "tests/test_crew_obligations.py::test_obligations_reads_scoring_without_observing_or_dispatching",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_bounds_pointer_decodes_and_preserves_its_answers",
+        "tests/test_refused_promotion_request_settles.py::test_a_promoted_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_discarded_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_landed_run_settles_its_refused_request_as_landed",
+        "tests/test_refused_promotion_request_settles.py::test_a_run_with_no_pointer_and_no_record_settles_its_refusal_as_gone",
+        "tests/test_queue_hold_release.py::test_plan_hold_restores_each_phase_and_pauses_starvation_age",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_pointer_written_during_a_sweep_is_seen_by_the_next",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_reports_its_pointer_read_callers",
+        "tests/test_delivered_rows_say_what_is_owed.py::test_delivered_counts_and_owed_rows_share_the_classified_population",
+        "tests/test_in_flight_review_has_one_predicate.py::test_a_non_object_pointer_is_not_in_flight_to_either",
+        "tests/test_the_hook_lists_only_actionable_rows.py::test_a_refusal_from_before_the_delivery_leaves_the_reflex_the_owner",
+        "tests/test_the_pane_counts_parked_work.py::test_a_stuck_request_reads_in_the_alarm_colour_beside_its_cell",
+        "tests/test_the_pane_counts_parked_work.py::test_nothing_stuck_renders_a_dimmed_zero_in_the_same_position",
+        "tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views",
+        "tests/test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation",
+        "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[obligations]"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner/merge-baseline-importers-1796493768931290296.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+      "summary": "40 failed, 2306 passed, 9 warnings in 519.24s (0:08:39)"
+    }
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "Verified four runtime sites at the exact reviewed head.",
+    "diff": "Read the four requested paths in 4e959f53f0de97aa54b4947ccbd428dbe0b6156a..2b82b851504ec63796a8065a6482454b098a5c3d commit by commit; the merge imports stable-set scheduling and its tests, and the repair registers real live harness evidence without weakening assertions.",
+    "done_when": "Read source node.json done_when; scoped-gate-1796493706935906378.log records 127 passes including the required ownership test, and the fresh contracted suite pair and importer pair both add zero failure IDs on all_debug.",
+    "goal": "Read source prompt.txt:38 and live plan section 12; the incremental changes preserve live-owner-only delivery through reckon/crew/obligations.py:777-806 and add an hour-long mixed-owner check at tests/test_no_nudge_for_a_non_session_owner.py:134-153.",
+    "manifest": "Read source manifest.md and its referenced receipts; it names merge e880c2f24b143c1cbca9d33e9f1f27f3dcfd4671, repair 2b82b851504ec63796a8065a6482454b098a5c3d, six changed paths, completed suite arms and the six-failure fixture reproduction.",
+    "write_paths": "Read the six original declarations in the source brief; the repair changes tests/test_no_nudge_for_a_non_session_owner.py and the undeclared but directly affected tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py, while the other two targeted paths arrive through the explicit upstream merge."
+  },
+  "justifications": {
+    "durability": "tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:59-101 and tests/test_no_nudge_for_a_non_session_owner.py:146-153 fail on unstable digests, absent or repeated live rows, omitted acknowledgement advice or service/wrong-pane delivery, rather than accepting a vacuous empty schedule.",
+    "evidence": "The source scoped-gate-1796493564152514773.log shows six failures including KeyError: 'set_digest' before fixture repair, and scoped-gate-1796493706935906378.log records 127 passed at the exact reviewed head with EXIT=0.",
+    "fit": "tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:30-45 follows the existing isolated harness-record fixture in tests/test_an_owed_obligation_nudges_its_session.py:30-36 and adds no forbidden source names or comments.",
+    "goal_fidelity": "tests/test_no_nudge_for_a_non_session_owner.py:134-153 exercises the merged digest rule alongside real owner validation, service rejection, acknowledgement advice and wrong-pane replay refusal.",
+    "reuse": "Capability searches for digest identity, nudge scheduling and harness evidence locate reckon/crew/obligations.py:658-697 and reckon/crew/harness_sessions.py:74-97 as existing owners; the diff extends the former and the added test helpers invoke those owners without a second production mechanism.",
+    "scope_discipline": "The repair commit changes only tests/test_no_nudge_for_a_non_session_owner.py and tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py, with the latter a necessary extra fixture path beyond the original declarations and the upstream merge explicitly accounted for."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read source prompt.txt:38 and live plan section 12; the incremental changes preserve live-owner-only delivery through reckon/crew/obligations.py:777-806 and add an hour-long mixed-owner check at tests/test_no_nudge_for_a_non_session_owner.py:134-153.\nVERDICT done_when: Read source node.json done_when; scoped-gate-1796493706935906378.log records 127 passes including the required ownership test, and the fresh contracted suite pair and importer pair both add zero failure IDs on all_debug.\nVERDICT write_paths: Read the six original declarations in the source brief; the repair changes tests/test_no_nudge_for_a_non_session_owner.py and the undeclared but directly affected tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py, while the other two targeted paths arrive through the explicit upstream merge.\nVERDICT manifest: Read source manifest.md and its referenced receipts; it names merge e880c2f24b143c1cbca9d33e9f1f27f3dcfd4671, repair 2b82b851504ec63796a8065a6482454b098a5c3d, six changed paths, completed suite arms and the six-failure fixture reproduction.\nVERDICT diff: Read the four requested paths in 4e959f53f0de97aa54b4947ccbd428dbe0b6156a..2b82b851504ec63796a8065a6482454b098a5c3d commit by commit; the merge imports stable-set scheduling and its tests, and the repair registers real live harness evidence without weakening assertions.\nCALL_SITES: reckon/crew/obligation_snapshot.py:2825, reckon/crew/station_obligations.py:575, reckon/crew_follow_commands.py:1366-1373, reckon/crew/ticker.py:3233-3243\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: tests/test_no_nudge_for_a_non_session_owner.py:134-153 exercises the merged digest rule alongside real owner validation, service rejection, acknowledgement advice and wrong-pane replay refusal.\nSCORE evidence: 20\nJUSTIFICATION evidence: The source scoped-gate-1796493564152514773.log shows six failures including KeyError: 'set_digest' before fixture repair, and scoped-gate-1796493706935906378.log records 127 passed at the exact reviewed head with EXIT=0.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: The repair commit changes only tests/test_no_nudge_for_a_non_session_owner.py and tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py, with the latter a necessary extra fixture path beyond the original declarations and the upstream merge explicitly accounted for.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:59-101 and tests/test_no_nudge_for_a_non_session_owner.py:146-153 fail on unstable digests, absent or repeated live rows, omitted acknowledgement advice or service/wrong-pane delivery, rather than accepting a vacuous empty schedule.\nSCORE fit: 20\nJUSTIFICATION fit: tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:30-45 follows the existing isolated harness-record fixture in tests/test_an_owed_obligation_nudges_its_session.py:30-36 and adds no forbidden source names or comments.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for digest identity, nudge scheduling and harness evidence locate reckon/crew/obligations.py:658-697 and reckon/crew/harness_sessions.py:74-97 as existing owners; the diff extends the former and the added test helpers invoke those owners without a second production mechanism.\n",
+  "reproduction": {
+    "interpretation": "Merged fixture supplied no live-owner evidence, so the valid ownership guard refused scheduling before digest assertions could execute.",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner/scoped-gate-1796493564152514773.log",
+    "quote": "E           KeyError: 'set_digest'",
+    "revision": "e880c2f24b143c1cbca9d33e9f1f27f3dcfd4671",
+    "summary": "6 failed in 0.63s"
+  },
+  "review_run_id": "r-20261205T182322100844-review-of-oons-s12-no-nudge-for-non-session-owner-2b82b851504e",
+  "review_scope_note": "Incremental review only, relative to the previous reviewed head. Used git show at the exact submitted revision because assigned worktree HEAD f070cf255074be7cbfde393eeec559174580a917 predates the source repair and lacks the new ownership test file. No repository files changed and no test suite rerun. Broader upstream merge paths were not re-reviewed. The suite baseline remains the source run's original 54801fbfdcef9510416c7931a12fe4ee3510233c, distinct from the incremental review base.",
+  "reviewed_base_sha": "4e959f53f0de97aa54b4947ccbd428dbe0b6156a",
+  "reviewed_commits": [
+    "e880c2f24b143c1cbca9d33e9f1f27f3dcfd4671",
+    "2b82b851504ec63796a8065a6482454b098a5c3d"
+  ],
+  "reviewed_head_sha": "2b82b851504ec63796a8065a6482454b098a5c3d",
+  "reviewed_paths": [
+    "tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py",
+    "tests/test_no_nudge_for_a_non_session_owner.py",
+    "reckon/crew/obligations.py",
+    "tests/test_an_owed_obligation_nudges_its_session.py"
+  ],
+  "reviewed_run_id": "r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_no_nudge_for_a_non_session_owner.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner/after_suite-1796493781739243254.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "2b82b851504ec63796a8065a6482454b098a5c3d",
+      "summary": "70 passed in 51.41s"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner/baseline_suite-1796493706950252408.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+      "summary": "58 passed in 38.46s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T18:31:00.577844+00:00",
+  "total": 118,
+  "treatment": "none: no defect found within the requested incremental review scope"
+}

@@ -72,6 +72,19 @@ REPEATS = 3
 #: Parallelism for the importer population.
 POPULATION_WORKERS = 8
 
+#: How many population files one scheduler job may read before the population
+#: is divided across several jobs. A population at or below this size runs as
+#: one job, exactly as it always has. The figure is a flight setting under
+#: ``landing.population_job_files``.
+DEFAULT_POPULATION_JOB_FILES = 400
+
+#: The longest wall clock one population job is estimated to carry, in seconds.
+#: A population whose measured rate projects past this is divided even when its
+#: file count alone fits one job, because a population that is small but slow
+#: does not finish inside one job's bound. Read from
+#: ``landing.population_job_seconds``.
+DEFAULT_POPULATION_JOB_SECONDS = 1800.0
+
 #: Wall-clock bound for one measurement subprocess, in seconds. A flight config
 #: may retune it under ``landing.measure_timeout_seconds``; this is the floor a
 #: project with no measurement history is bounded by, and it is deliberately
@@ -1979,6 +1992,58 @@ def arm_bound(
     return max(float(floor), float(multiple) * float(file_count) * seconds_per_file)
 
 
+def population_job_files(config: Mapping[str, Any] | None) -> int:
+    """How many population files one scheduler job may read."""
+    landing = (config or {}).get("landing") or {}
+    raw = landing.get("population_job_files", DEFAULT_POPULATION_JOB_FILES)
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw <= 0:
+        return DEFAULT_POPULATION_JOB_FILES
+    return int(raw)
+
+
+def population_job_seconds(config: Mapping[str, Any] | None) -> float:
+    """The longest wall clock one population job is estimated to carry."""
+    landing = (config or {}).get("landing") or {}
+    raw = landing.get("population_job_seconds", DEFAULT_POPULATION_JOB_SECONDS)
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return DEFAULT_POPULATION_JOB_SECONDS
+    if not math.isfinite(raw) or raw <= 0:
+        return DEFAULT_POPULATION_JOB_SECONDS
+    return float(raw)
+
+
+def population_shares(
+    files: Iterable[str],
+    *,
+    job_files: int,
+    job_seconds: float,
+    seconds_per_file: float | None,
+) -> list[list[str]]:
+    """Divide one population into the file sets its jobs each read.
+
+    A population within one job's file count and projected wall clock is one
+    share, so an ordinary population runs exactly as it did before. A larger
+    population is divided into as many contiguous shares as either limit needs,
+    and the shares partition the population: every file is in exactly one.
+
+    The contiguous division is deterministic, so the base and head arms of one
+    population are divided the same way and their added-failure comparison is
+    unchanged. A projection is used only when the project has a measured rate;
+    without one the file count is the sole limit.
+    """
+    names = list(files)
+    count = len(names)
+    if count == 0:
+        return [[]]
+    jobs = max(1, math.ceil(count / job_files))
+    if seconds_per_file and seconds_per_file > 0 and job_seconds > 0:
+        projected = count * float(seconds_per_file)
+        jobs = max(jobs, math.ceil(projected / job_seconds))
+    jobs = min(jobs, count)
+    size = math.ceil(count / jobs)
+    return [names[start : start + size] for start in range(0, count, size)]
+
+
 #: The directory a src-layout project keeps its importable package under,
 #: relative to the checkout root.
 PACKAGE_SOURCE_DIRS = ("src",)
@@ -2291,6 +2356,124 @@ def _arm(
             time_limit=str(getattr(finished, "time_limit", "") or ""),
             collected_nothing=collects_no_tests(output, int(finished.returncode)),
         )
+
+
+def _combine_share_arms(arms: Sequence[Arm], command: Sequence[str]) -> Arm:
+    """One population arm from the jobs a split population ran as.
+
+    An arm's failure ids are the union of its shares', so an arm's added
+    failures are the same whether its population ran as one job or several. A
+    share that timed out makes the whole arm timed out rather than clean,
+    because a partial log does not say which ids would have failed next, so no
+    id is taken from any share. The first share that could not be read as a
+    result makes the whole arm unreadable and supplies its own account.
+    """
+    elapsed = sum(arm.elapsed_seconds for arm in arms)
+    file_count = sum(arm.file_count for arm in arms)
+    jobs = ",".join(arm.job_id for arm in arms if arm.job_id)
+    limit = next((arm.time_limit for arm in arms if arm.time_limit), "")
+
+    def combined(**fields: Any) -> Arm:
+        return Arm(
+            tuple(command),
+            fields.pop("exit_status", None),
+            fields.pop("failure_ids", ()),
+            "; ".join(arm.log_path for arm in arms if arm.log_path),
+            elapsed_seconds=elapsed,
+            file_count=file_count,
+            job_id=jobs,
+            time_limit=limit,
+            **fields,
+        )
+
+    for arm in arms:
+        if arm.timed_out:
+            return combined(timed_out=True, node=arm.node)
+    for arm in arms:
+        if arm.storage_failure:
+            return combined(storage_failure=arm.storage_failure, node=arm.node)
+    for arm in arms:
+        if not arm.readable and not arm.collected_nothing:
+            return combined(
+                unreadable_reason=arm.unreadable_reason,
+                submission_failed=arm.submission_failed,
+                setup_failed=arm.setup_failed,
+                node=arm.node,
+            )
+    failures = tuple(
+        dict.fromkeys(test_id for arm in arms for test_id in arm.failure_ids)
+    )
+    return combined(
+        exit_status=1 if failures else 0,
+        failure_ids=failures,
+        collected_nothing=bool(arms) and all(arm.collected_nothing for arm in arms),
+        node=next((arm.node for arm in arms if arm.node), ""),
+    )
+
+
+def _population_arm(
+    armed_argv: Sequence[str],
+    files: Sequence[str],
+    *,
+    tree: Path,
+    log_path: Path,
+    runner,
+    variables: Mapping[str, str],
+    bound,
+    config: Mapping[str, Any] | None,
+    rate: float | None,
+    partition: str,
+) -> Arm:
+    """Run one population arm, split across jobs when it does.
+
+    A population within one job's file count and projected wall clock runs as
+    one job, exactly as before. A larger one is divided into contiguous shares
+    that partition it; each share is submitted as its own bounded job and the
+    arm's failure ids are their union. An in-place measure has no scheduler to
+    run the shares in parallel, so it keeps one command.
+    """
+    names = list(files)
+    shares = (
+        population_shares(
+            names,
+            job_files=population_job_files(config),
+            job_seconds=population_job_seconds(config),
+            seconds_per_file=rate,
+        )
+        if partition
+        else [names]
+    )
+    if len(shares) == 1:
+        command = [*armed_argv, *names, "-n", str(POPULATION_WORKERS)]
+        return _arm(
+            command,
+            tree,
+            log_path,
+            runner,
+            bound(len(names)),
+            variables,
+            file_count=len(names),
+        )
+    arms: list[Arm] = []
+    for index, share in enumerate(shares):
+        command = [*armed_argv, *share, "-n", str(POPULATION_WORKERS)]
+        share_log = log_path.with_name(f"{log_path.stem}.{index}{log_path.suffix}")
+        arm = _arm(
+            command,
+            tree,
+            share_log,
+            runner,
+            bound(len(share)),
+            variables,
+            file_count=len(share),
+        )
+        arms.append(arm)
+        if arm.timed_out or (not arm.readable and not arm.collected_nothing):
+            # No later share can make an unreadable arm readable, so stop
+            # before submitting another job for a question already lost.
+            break
+    whole = [*armed_argv, *names, "-n", str(POPULATION_WORKERS)]
+    return _combine_share_arms(arms, whole)
 
 
 def partition_for_bound(
@@ -3366,14 +3549,17 @@ def _measure_run(
             population_head = _unsubmitted_arm(population_head_command)
         else:
             population_base = (
-                _arm(
-                    population_base_command,
-                    base_tree,
-                    _unused_log_path(logs / "population-base.log"),
-                    runner,
-                    population_base_bound,
-                    variables,
-                    file_count=len(pop_base_tests),
+                _population_arm(
+                    base_argv,
+                    pop_base_files,
+                    tree=base_tree,
+                    log_path=_unused_log_path(logs / "population-base.log"),
+                    runner=runner,
+                    variables=variables,
+                    bound=bound,
+                    config=config,
+                    rate=rate,
+                    partition=partition,
                 )
                 if population_base_runs
                 else _empty_arm(population_base_command)
@@ -3389,14 +3575,17 @@ def _measure_run(
                 population_head = _unsubmitted_arm(population_head_command)
             else:
                 population_head = (
-                    _arm(
-                        population_head_command,
-                        tree,
-                        _unused_log_path(logs / "population-head.log"),
-                        runner,
-                        population_head_bound,
-                        variables,
-                        file_count=len(pop_head_tests),
+                    _population_arm(
+                        head_argv,
+                        pop_head_files,
+                        tree=tree,
+                        log_path=_unused_log_path(logs / "population-head.log"),
+                        runner=runner,
+                        variables=variables,
+                        bound=bound,
+                        config=config,
+                        rate=rate,
+                        partition=partition,
                     )
                     if population_head_runs
                     else _empty_arm(population_head_command)

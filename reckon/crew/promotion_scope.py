@@ -810,9 +810,39 @@ def _path_change_reaches_integration_head(
     return touched
 
 
+def _outside_scope_paths_and_kinds(
+    outside: Iterable[str | tuple[str, str]],
+) -> tuple[tuple[str, ...], dict[str, str]]:
+    """Split the paths needing a declaration from the kind each refusal names.
+
+    The write-time audit hands promotion ``(path, kind)`` pairs, so a promotion
+    refusal states the same kind the audit does. A caller that only names paths
+    still works: its paths carry no kind and are named alone. Later entries win,
+    so one path presented twice is named with the kind most recently stated.
+    """
+    paths: list[str] = []
+    kinds: dict[str, str] = {}
+    for entry in outside:
+        if isinstance(entry, tuple):
+            path, kind = str(entry[0]), str(entry[1])
+        else:
+            path = str(entry)
+        paths.append(path)
+        if isinstance(entry, tuple) and kind:
+            kinds[path] = kind
+    return tuple(paths), kinds
+
+
+def _named_with_kinds(paths: Iterable[str], kinds: Mapping[str, str]) -> str:
+    """Name each path beside its kind, where a kind is known."""
+    return ", ".join(
+        f"{path} ({kinds[path]})" if kinds.get(path) else path for path in paths
+    )
+
+
 def _accepted_scope_exceptions(
     run_id: str,
-    outside: Iterable[str],
+    outside: Iterable[str | tuple[str, str]],
     accepted_paths: Mapping[str, str] | None,
     *,
     record: Mapping[str, Any],
@@ -835,16 +865,18 @@ def _accepted_scope_exceptions(
     pointer are left untouched.
 
     ``outside`` is the set whose acceptance the landing cannot proceed without.
+    Each entry may name just the path or pair it with the kind the audit would
+    name, so a refusal states what the path is rather than only where it is.
     A companion source file needs no acceptance at all, so it never reaches here.
     """
     from reckon.crew.dispatch_claims import stopped_with_terminal_manifest
 
-    outside_paths = tuple(str(path) for path in outside)
+    outside_paths, kinds = _outside_scope_paths_and_kinds(outside)
     supplied = accepted_paths or {}
     if not supplied:
         raise CrewError(
             f"run {run_id!r} changed paths outside its declared "
-            f"write scope: {', '.join(outside_paths)}"
+            f"write scope: {_named_with_kinds(outside_paths, kinds)}"
         )
     if not isinstance(supplied, Mapping):
         raise CrewError("accepted paths must map each repository path to its reason")
@@ -874,7 +906,7 @@ def _accepted_scope_exceptions(
     if unaccepted:
         raise CrewError(
             f"run {run_id!r} changed paths outside its declared "
-            f"write scope: {', '.join(unaccepted)}"
+            f"write scope: {_named_with_kinds(unaccepted, kinds)}"
         )
 
     shared_files = _shared_write_paths(str(record.get("project") or ""), repository)
