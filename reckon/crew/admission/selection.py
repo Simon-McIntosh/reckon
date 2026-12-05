@@ -827,6 +827,19 @@ def admit_once(
                 launcher=launcher,
             )
         )
+        # A review that is stored and still holds findings has nobody to answer
+        # them on a plan no session coordinates, so the service dispatches the
+        # one run that answers them. A plan whose reviews keep coming back with
+        # a finding open goes to the lead instead of a further run.
+        from . import answer_compose as _answer_compose
+
+        result["answered_unowned_findings"] = (
+            _answer_compose.answer_unowned_plan_findings(
+                live,
+                config_for=config_for,
+                launcher=launcher,
+            )
+        )
         result["launch_budget_seconds"] = budget
         result["launch_budget_exhausted"] = budget_spent
         # What each role got from this pass and the oldest it left waiting, so a
