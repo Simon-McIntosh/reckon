@@ -1,0 +1,40 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T20:24:37Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/releaser.py",
+      "line": 29,
+      "severity": "non-blocking",
+      "text": "non-blocking: _DESIGN_OWED_PHRASES, _UNCOVERED_MARKER and _UNANSWERED_MARKER duplicate the constants owned by reckon/crew/admission/review_compose.py:46-50 and answer_compose.py:53, so a change to the gate's refusal wording in the owner silently mislabels what the releaser says the service is doing; import the owner's constants instead."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "pass: verified queue_view._row, obligations._obligations_view and ticker.queue_pane_row.",
+    "diff": "pass: read commit by commit; the change is the releaser resolution and its two surfaces.",
+    "done_when": "pass: the named test file passes at head with identical pre-existing failures to base.",
+    "goal": "pass: every held row names its releaser or reads unreleased; obligations raises the unreleased duty.",
+    "manifest": "pass: the manifest reports the gate, commits and logs and reads complete.",
+    "write_paths": "pass: only the declared evidence fragment plus goal-implied source/test paths changed."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that every held request names what releases it or reads unreleased; reckon/crew/queue_view.py:_row now sets a releaser or reports the row unreleased, and obligations.py:unreleased_hold_items raises the same reading as a project duty.\nVERDICT done_when: the done_when names tests/test_a_held_request_names_its_releaser.py; the manifest records the head 2 failed/88 passed and base 2 failed/83 passed arms with identical failing ids, logs at gate-head.log and gate-base.log.\nVERDICT write_paths: declared paths are the evidence fragment and figures dir; the diff's four source/test paths are mergeable source implied by the goal, and the declared fragment is written inside the declared path.\nVERDICT manifest: read; it reports the gate, states status complete, cites three commits and names the three gate logs.\nVERDICT diff: read commit by commit from 9ffc0ea6a9 to 95b7cafb5d; two source commits add reckon/crew/admission/releaser.py plus queue_view/obligations changes and the test, the third adds the evidence fragment.\nCALL_SITES: reckon/crew/queue_view.py:_row (called from queue_view.queue_view:564), reckon/crew/obligations.py:unreleased_hold_items (called from _obligations_view), reckon/crew/ticker.py:queue_pane_row\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/queue_view.py:410-440 sets wait_part held with a releaser or unreleased with a reason, and obligations.py:6244 raises the unreleased duty per plan.\nSCORE evidence: 16\nJUSTIFICATION evidence: gate-head.log and gate-base.log record 2 failed/88 passed and 2 failed/83 passed with identical failing ids, each ending EXIT=1, so added failures are zero.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: every diff path is either the goal's source/test work or the declared docs/evidence fragment; no undeclared exclusive path is touched.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_held_request_names_its_releaser.py:243 asserts the unreleased reading, and gate-negative-control.log at base reddens, so the core guard fails if the change regresses.\nSCORE fit: 16\nJUSTIFICATION fit: reckon/crew/admission/releaser.py follows the package's reader idiom and reuses review_compose._is_service_filed and plan_coordinator.resolve_plan_coordinators rather than re-deriving them.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/admission/releaser.py:29-34 and its _composition at :64 duplicate the hold-detail marker classification owned by review_compose.py:46-50 without importing it.\nFINDING reckon/crew/admission/releaser.py:29 non-blocking: _DESIGN_OWED_PHRASES, _UNCOVERED_MARKER and _UNANSWERED_MARKER duplicate the constants owned by reckon/crew/admission/review_compose.py:46-50 and answer_compose.py:53, so a change to the gate's refusal wording in the owner silently mislabels what the releaser says the service is doing; import the owner's constants instead.\n",
+  "review_run_id": "r-20261205T201318799151-review-of-a-queue-holds-the-whole-plan-s58-95b7cafb5d7a",
+  "reviewed_base_sha": "9ffc0ea6a9a0ab701acc8c0d58316e38b90e1438",
+  "reviewed_head_sha": "95b7cafb5d7a49ab2d6314fca967ed2c2b47d1d0",
+  "reviewed_run_id": "r-20261202T121420309924-a-queue-holds-the-whole-plan-s58",
+  "scores": {
+    "durability": 17,
+    "evidence": 16,
+    "fit": 16,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T20:44:06.192604+00:00",
+  "total": 90
+}
