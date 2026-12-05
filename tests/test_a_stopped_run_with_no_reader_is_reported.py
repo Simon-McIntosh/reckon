@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from reckon.crew import (
+    lead_decisions,
     obligation_snapshot,
     promotion,
     recovery,
@@ -49,6 +50,11 @@ STOPPED = (
 def fleet(tmp_path, monkeypatch, isolated_reckon_home):
     now = datetime.now(UTC)
     home = isolated_reckon_home / "crew"
+    docs = tmp_path / "project" / "docs"
+    (docs / "plans").mkdir(parents=True)
+    mounts = isolated_reckon_home / "mounts.json"
+    mounts.write_text(json.dumps({PROJECT: str(docs)}))
+    monkeypatch.setenv("RECKON_MOUNTS_PATH", str(mounts))
     store = station_store.StationStore(tmp_path / "station")
     pointers, states = {}, {}
     monkeypatch.setattr(store, "tick", lambda **kwargs: None)
@@ -367,6 +373,76 @@ def test_each_stopped_classification_is_named_until_another_reader_carries_it(
     )
 
 
+def _lead_decision(**extra):
+    return lead_decisions.record_decision(
+        {
+            "project": PROJECT,
+            "session": SESSIONS[0],
+            "plan": "transport",
+            "section": "payload",
+            "question": "Which route carries the work?",
+            "context": "Both routes can carry this work.",
+            "options": ["wait", "route"],
+            "recommended": "route",
+            "held_runs": ["r-unread"],
+            "held_requests": [],
+            "held_sections": [],
+            **extra,
+        }
+    )
+
+
+@pytest.mark.parametrize("bucket", ["decisions", "pending", "taken_and_reversible"])
+def test_a_plan_answer_releases_the_decisions_reader(fleet, bucket):
+    from reckon._plan_html import write_state
+    from reckon.flight import mounted_project_docs
+
+    store, tick, add, _, _, _, _ = fleet
+    add("r-unread")
+    tick()
+    assert _reports(store, SESSIONS[1])[0]["run_ids"] == ["r-unread"]
+    plan = mounted_project_docs()[PROJECT] / "plans" / "transport.html"
+
+    def write_plan(choice):
+        plan.write_text(
+            write_state(
+                "<html><head><title>Transport</title></head><body></body></html>",
+                {
+                    "slug": "transport",
+                    "status": "active",
+                    "decisions": {"route": {"title": "Which route?", "choice": choice}},
+                },
+            )
+        )
+
+    write_plan("")
+    extra = (
+        {"pending_on": {"run_id": "r-prerequisite"}}
+        if bucket == "pending"
+        else {"choice": "route", "reversible": True}
+        if bucket == "taken_and_reversible"
+        else {}
+    )
+    decision = _lead_decision(decision_key="route", **extra)
+    assert [row["id"] for row in lead_decisions.read_decisions(PROJECT)[bucket]] == [
+        decision["id"]
+    ]
+    tick(1)
+    assert all(not _reports(store, session) for session in SESSIONS)
+    write_plan("route")
+    assert lead_decisions._read_record(lead_decisions.decision_path(decision["id"]))[
+        "choice"
+    ] == extra.get("choice", "")
+    view = lead_decisions.read_decisions(PROJECT)
+    assert not any(
+        view[key]
+        for key in ("decisions", "pending", "taken_and_reversible", "plan_block")
+    ), "the linked plan answer removes the decision from every visible list"
+    tick(2)
+    for session in SESSIONS:
+        assert _reports(store, session)[0]["run_ids"] == ["r-unread"]
+
+
 @pytest.mark.parametrize("reader", ["lead", "review", "repair", "landing"])
 def test_a_decision_or_work_in_flight_is_a_reader(fleet, reader):
     store, tick, add, pointers, _, _, home = fleet
@@ -374,31 +450,8 @@ def test_a_decision_or_work_in_flight_is_a_reader(fleet, reader):
     tick()
     assert _reports(store, SESSIONS[1])
     if reader == "lead":
-        from reckon.crew.lead_decisions import _read_record
-
-        path = home / "decisions" / "reader.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        record = dict.fromkeys(
-            (
-                "id",
-                "project",
-                "session",
-                "plan",
-                "section",
-                "question",
-                "context",
-                "options",
-                "recommended",
-                "recorded_at",
-                "choice",
-                "held_requests",
-                "held_sections",
-            ),
-            "",
-        )
-        record.update(id="reader", project=PROJECT, held_runs=["r-unread"])
-        path.write_text(json.dumps(record))
-        assert _read_record(path)["held_runs"] == ["r-unread"]
+        decision = _lead_decision()
+        path = lead_decisions.decision_path(decision["id"])
         clear = path.unlink
     elif reader == "review":
         reviewer = {
