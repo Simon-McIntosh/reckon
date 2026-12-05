@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from reckon import nested_launch
 from reckon.crew import review as review_module
 from tests.test_a_review_delivers_past_a_replaced_directory import Store
 
@@ -65,7 +66,9 @@ def test_a_review_launches_past_a_vanished_sibling(
     stub.write_text(_STUB)
     stub.chmod(0o755)
     argv = store.composed_argv(write_paths, stub=stub)
-    assert str(vanishing) in argv, (
+    recipe = argv[argv.index(nested_launch.WORKER_FENCE_ENV) + 1]
+    inherited = nested_launch.job_fence({nested_launch.WORKER_FENCE_ENV: recipe})
+    assert str(vanishing) in inherited.sealed, (
         "the composed fence does not seal the sibling this test removes, so it "
         "would pass without exercising a vanished seal"
     )

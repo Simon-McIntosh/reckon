@@ -72,9 +72,10 @@ def test_a_worker_fence_does_not_grow_with_run_files(tmp_path, monkeypatch):
     pairs["scheduler"] = tuple(
         nested_launch._task_command(recipe, ["true"]) for recipe in recipes
     )
-    for kind, (first, second) in pairs.items():
-        before, after = _metrics(first), _metrics(second)
+    measurements = {kind: tuple(map(_metrics, pair)) for kind, pair in pairs.items()}
+    for kind, (before, after) in measurements.items():
         print(f"launch_metrics {kind} files=20 {before} files=2000 {after}")
+    for kind, (before, after) in measurements.items():
         assert before["total"] == after["total"], (kind, before, after)
         assert after["longest"] < 128 * 1024, (kind, after)
 
