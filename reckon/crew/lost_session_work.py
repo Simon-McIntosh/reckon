@@ -831,7 +831,7 @@ def answer_decision(
 
 
 def _duty_identity(item: Mapping[str, Any]) -> tuple[str, ...]:
-    """Keep a disposition tied to its cause, rather than a later refusal."""
+    """Identify a duty's cause independently of its rendered remedy."""
     return tuple(
         str(item.get(key) or "")
         for key in (
@@ -839,7 +839,6 @@ def _duty_identity(item: Mapping[str, Any]) -> tuple[str, ...]:
             "run_id",
             "plan",
             "reason",
-            "next_command",
             "head",
             "version",
         )
