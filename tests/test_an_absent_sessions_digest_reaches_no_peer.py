@@ -37,7 +37,7 @@ def sessions(tmp_path, monkeypatch, isolated_reckon_home):
     return record
 
 
-def _digest(session, seconds):
+def _schedule(session, seconds):
     obligations.schedule_obligation_nudge(
         {
             "project": PROJECT,
@@ -54,7 +54,11 @@ def _digest(session, seconds):
         },
         now=ORIGIN + timedelta(seconds=seconds),
     )
-    row = obligations.read_nudge_state(PROJECT, session)["nudge"]
+    return obligations.read_nudge_state(PROJECT, session)["nudge"]
+
+
+def _digest(session, seconds):
+    row = _schedule(session, seconds)
     assert row["session"] == session
     assert row["event"] == "obligation-nudge"
     assert row["urgent"], row
@@ -78,6 +82,8 @@ def test_only_the_live_sessions_digest_is_drawn_as_its_peer_ends(
         if store is not None
         else None
     )
+    notices = follow._ObligationNudges(PROJECT, LIVE, clock=lambda: clock[0])
+    foreign = _digest(ABSENT, 0)
     try:
         for seconds, ended in ((0, False), (60, True)):
             if ended:
@@ -88,7 +94,22 @@ def test_only_the_live_sessions_digest_is_drawn_as_its_peer_ends(
             assert not runs.follower_state(PROJECT, ABSENT)["live"]
             clock[0] = (ORIGIN + timedelta(seconds=seconds)).timestamp()
             own = _digest(LIVE, seconds)
-            foreign = _digest(ABSENT, seconds)
+            assert notices.poll() == [own]
+            assert (
+                obligations.read_nudge_state(PROJECT, LIVE)["delivered_nudge_id"]
+                == own["nudge_id"]
+            )
+            if ended:
+                new_row = _schedule(ABSENT, seconds)
+                assert new_row is None
+                claimed = obligations.claim_obligation_nudge(
+                    PROJECT, ABSENT, foreign["nudge_id"]
+                )
+                assert claimed is False
+                print(
+                    f"ENDED_DIGEST session={ABSENT} new_row={new_row} claimed={claimed}"
+                )
+            # A broadcaster can replay a row queued before its owner ended.
             if store is None:
                 drawn = [
                     row
@@ -112,6 +133,9 @@ def test_only_the_live_sessions_digest_is_drawn_as_its_peer_ends(
                     )
                 drawn = list(subscriber.poll())
                 drawn.extend(subscriber.flush())
+            assert "delivered_nudge_id" not in obligations.read_nudge_state(
+                PROJECT, ABSENT
+            )
             assert len(drawn) == 1, drawn
             assert {key: drawn[0][key] for key in own} == own
             lines = [ticker.Ticker(width=400, color=False).render(row) for row in drawn]
