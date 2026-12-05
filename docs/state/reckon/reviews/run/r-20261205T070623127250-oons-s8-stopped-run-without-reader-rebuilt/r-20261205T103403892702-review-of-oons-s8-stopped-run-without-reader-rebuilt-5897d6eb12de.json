@@ -1,0 +1,105 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T103403892702-review-of-oons-s8-stopped-run-without-reader-rebuilt-5897d6eb12de/assertion-audit.md",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/station.py:DutyBeat._run:725",
+    "reckon/crew/obligation_snapshot.py:owed_count:1748",
+    "reckon/crew/obligations.py:_with_action_form:1087",
+    "reckon/hooks/coordinator_obligations.py:_row_is_actionable:882",
+    "reckon/hooks/coordinator_obligations.py:format_checklist:971"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T10:37:16Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "6333",
+      "severity": "blocking",
+      "text": "blocking: The raw decisions-directory scan treats an unanswered-on-disk record with held_runs as a reader even when its decision_key has been answered in the linked plan; lead_decisions.read_decisions filters that record through _answered_in_plan at lead_decisions.py:538, so no lead decision remains visible while this report suppresses the run, defeating the unread-work guarantee; consume or extend the decision owner's authoritative open-record selection."
+    }
+  ],
+  "gate_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stopped_run_with_no_reader_is_reported.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt/source-proven-head-1796462930817000841.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "5897d6eb12de0c68ceb0adda36e084f5669c4488"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt/source-proven-base-1796462930814975109.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "f76a04ade2ef871de9565acd1166aa03bf56b6c9"
+    }
+  },
+  "importer_evidence": {
+    "added_failure_ids": [],
+    "after_failure_count": 42,
+    "after_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt/importers-after-extended-1796464458368569086.log",
+    "after_summary": "42 failed, 1986 passed, 2 warnings in 2097.24s (0:34:57)",
+    "baseline_failure_count": 42,
+    "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt/importers-baseline-extended-1796464458368564693.log",
+    "baseline_summary": "42 failed, 1962 passed, 2 warnings in 2000.40s (0:33:20)",
+    "removed_failure_ids": []
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read b09021ea5444, 7ccaf4423e52, 86ae31895cac and 5897d6eb12de against f76a04ade2ef871de9565acd1166aa03bf56b6c9; the five-path diff adds station publication, shared informational counting, hook rendering and 24 regression cases.",
+    "done_when": "The reviewed node.json requires the section's 15-classification gate and importer coverage on all_debug; source-proven-head-1796462930817000841.log records 82 passes and the extended importer logs record identical 42 failure IDs at base and head.",
+    "goal": "Live plan docs/plans/an-owed-obligation-nudges-its-session.html section s8 requires each unread stopped run to be reported informationally; reckon/crew/obligations.py:6275 implements that report but its raw decision scan can hide work behind an answered plan-linked decision.",
+    "manifest": "The reviewed manifest.md records four resolvable commits, five changed paths, completed baseline_suite and after_suite receipts, the missing-report negative control and the unchanged importer failures.",
+    "write_paths": "The reviewed manifest.md declares obligations.py, station.py, the new test and evidence paths; the diff additionally changes obligation_snapshot.py and hooks/coordinator_obligations.py, both disclosed in scope_note and necessary to the informational behavior."
+  },
+  "justifications": {
+    "durability": "tests/test_a_stopped_run_with_no_reader_is_reported.py:336 fails if reporting is removed or exclusions regress and lines 341-360 guard debt and self-reader regressions, but line 401 only verifies the raw decision fixture and never tests an answered linked decision.",
+    "evidence": "tests/test_a_stopped_run_with_no_reader_is_reported.py:310 exercises all fifteen real classifier recipes, the source-proven base control fails at line 335, and the head and importer logs carry revision and imported-module markers.",
+    "fit": "reckon/crew/station.py:725 extends the existing serial duty worker and obligation_snapshot.py:1731 extends the shared owed predicate with mechanism-based names and comments.",
+    "goal_fidelity": "reckon/crew/obligations.py:6333 counts raw decision records without the answered-plan exclusion used by lead_decisions.py:538, allowing an unread stopped run to disappear from the report.",
+    "reuse": "Capability searches found no prior unread-stopped report and existing review, repair, lease and owed owners are reused, but obligations.py:6333 duplicates open-decision selection owned by lead_decisions.py:484 rather than extending it and omits that owner's answered-plan rule.",
+    "scope_discipline": "The five changed paths in manifest.md include two disclosed additions beyond the expected list, while obligation_snapshot.py:1731 and hooks/coordinator_obligations.py:943 directly support the required informational semantics."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Live plan docs/plans/an-owed-obligation-nudges-its-session.html section s8 requires each unread stopped run to be reported informationally; reckon/crew/obligations.py:6275 implements that report but its raw decision scan can hide work behind an answered plan-linked decision.\nVERDICT done_when: The reviewed node.json requires the section's 15-classification gate and importer coverage on all_debug; source-proven-head-1796462930817000841.log records 82 passes and the extended importer logs record identical 42 failure IDs at base and head.\nVERDICT write_paths: The reviewed manifest.md declares obligations.py, station.py, the new test and evidence paths; the diff additionally changes obligation_snapshot.py and hooks/coordinator_obligations.py, both disclosed in scope_note and necessary to the informational behavior.\nVERDICT manifest: The reviewed manifest.md records four resolvable commits, five changed paths, completed baseline_suite and after_suite receipts, the missing-report negative control and the unchanged importer failures.\nVERDICT diff: Read b09021ea5444, 7ccaf4423e52, 86ae31895cac and 5897d6eb12de against f76a04ade2ef871de9565acd1166aa03bf56b6c9; the five-path diff adds station publication, shared informational counting, hook rendering and 24 regression cases.\nCALL_SITES: reckon/crew/station.py:DutyBeat._run:725, reckon/crew/obligation_snapshot.py:owed_count:1748, reckon/crew/obligations.py:_with_action_form:1087, reckon/hooks/coordinator_obligations.py:_row_is_actionable:882, reckon/hooks/coordinator_obligations.py:format_checklist:971\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:6333 counts raw decision records without the answered-plan exclusion used by lead_decisions.py:538, allowing an unread stopped run to disappear from the report.\nSCORE evidence: 19\nJUSTIFICATION evidence: tests/test_a_stopped_run_with_no_reader_is_reported.py:310 exercises all fifteen real classifier recipes, the source-proven base control fails at line 335, and the head and importer logs carry revision and imported-module markers.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: The five changed paths in manifest.md include two disclosed additions beyond the expected list, while obligation_snapshot.py:1731 and hooks/coordinator_obligations.py:943 directly support the required informational semantics.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_stopped_run_with_no_reader_is_reported.py:336 fails if reporting is removed or exclusions regress and lines 341-360 guard debt and self-reader regressions, but line 401 only verifies the raw decision fixture and never tests an answered linked decision.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/station.py:725 extends the existing serial duty worker and obligation_snapshot.py:1731 extends the shared owed predicate with mechanism-based names and comments.\nSCORE reuse: 5\nJUSTIFICATION reuse: Capability searches found no prior unread-stopped report and existing review, repair, lease and owed owners are reused, but obligations.py:6333 duplicates open-decision selection owned by lead_decisions.py:484 rather than extending it and omits that owner's answered-plan rule.\nFINDING reckon/crew/obligations.py:6333 blocking: The raw decisions-directory scan treats an unanswered-on-disk record with held_runs as a reader even when its decision_key has been answered in the linked plan; lead_decisions.read_decisions filters that record through _answered_in_plan at lead_decisions.py:538, so no lead decision remains visible while this report suppresses the run, defeating the unread-work guarantee; consume or extend the decision owner's authoritative open-record selection.\n",
+  "review_method": "Read-only committed-source review; no suite rerun; base negative-control receipt read; assertion regression conditions recorded separately.",
+  "review_run_id": "r-20261205T103403892702-review-of-oons-s8-stopped-run-without-reader-rebuilt-5897d6eb12de",
+  "reviewed_base_sha": "f76a04ade2ef871de9565acd1166aa03bf56b6c9",
+  "reviewed_commits": [
+    "b09021ea54446f26abc962941115c58f82ef67ec",
+    "7ccaf4423e52acdd73912a67430c1d08a71f310c",
+    "86ae31895cac5bf3ecbd7edd995ed8e2199f6f03",
+    "5897d6eb12de0c68ceb0adda36e084f5669c4488"
+  ],
+  "reviewed_head_sha": "5897d6eb12de0c68ceb0adda36e084f5669c4488",
+  "reviewed_run_id": "r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt",
+  "scores": {
+    "durability": 17,
+    "evidence": 19,
+    "fit": 19,
+    "goal_fidelity": 16,
+    "reuse": 5,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T10:45:11.095729+00:00",
+  "total": 94
+}

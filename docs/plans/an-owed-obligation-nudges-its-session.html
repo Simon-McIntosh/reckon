@@ -24,7 +24,7 @@
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="54">
+<meta name="plan-version" content="55">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -219,6 +219,9 @@
 </div>
 <div class="r-comment" data-section="s8" data-id="c-reopen-s8" data-who="reckon-build" data-when="">
     <div class="r-comment-body"><p>Reopened. The landing at 395847776c was reverted at 1c94464813. It counted every unpromoted run as stopped, including runs delivered and awaiting review and runs promoted and awaiting their landing, and counted only obligation items as readers, so a run with its review in flight read as unread. It published an item with no run id that counted as owed and blocked every live imas-ambix session's stop hook (reported by reckon-69 on 5 December 2026). The endpoint now names the stopped states, counts reviews and landings in flight as readers, and makes the item informational.</p></div>
+</div>
+<div class="r-comment" data-section="s8" data-id="c-run-r-20261205T103403892702-review-of-oons-s8-stopped-run-without-reader-rebuilt-5897d6eb12de" data-who="reckon-build" data-when="2026-12-05T10:44:50Z">
+    <div class="r-comment-body"><p>Reviewed f76a04ade2ef871de9565acd1166aa03bf56b6c9..5897d6eb12de0c68ceb0adda36e084f5669c4488; six dimensions scored, one blocking reader-selection finding, zero added gate or importer failure IDs; no source or plan changes.</p></div>
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261205T024410366658-review-of-an-owed-obligation-nudges-its-session-s9-2ef77dc1d87a" data-who="reckon-build" data-when="2026-12-05T03:17:44.400Z">
     <div class="r-comment-body"><p>Independent review of f04851d7b76934c..2ef77dc1d87af stores a parsed record scoring 61/120 (goal 11, evidence 14, scope 15, durability 14, fit 15, reuse 5) with one blocking finding at reckon/crew/station_obligations.py:300 and two non-blocking findings, and zero added failures from the reviewed run's 0-failure baseline and after arms.</p></div>
