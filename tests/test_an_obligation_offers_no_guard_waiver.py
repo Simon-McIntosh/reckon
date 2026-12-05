@@ -134,7 +134,7 @@ def test_a_merged_head_gate_failure_offers_repair(landing_delivery, monkeypatch,
     assert guard in refused[0]["reason"], refused
 
 
-def test_a_refusal_without_a_known_repair_is_a_command_free_lead_decision(
+def test_a_refusal_without_a_known_repair_is_set_aside_without_a_command(
     landing_delivery, monkeypatch
 ):
     pointer, _guard = _refuse(landing_delivery, monkeypatch)
@@ -146,8 +146,13 @@ def test_a_refusal_without_a_known_repair_is_a_command_free_lead_decision(
     refused = [row for row in rows if row["kind"] == "landing-refused"]
     assert len(refused) == 1, rows
     assert not refused[0].get("next_command"), refused[0]
-    assert refused[0]["decision_for"] == "lead", refused[0]
-    assert len(refused[0]["choices"]) >= 2, refused[0]
+    assert "decision_for" not in refused[0], refused[0]
+    assert refused[0]["set_aside"] is True, refused[0]
+    assert refused[0]["choices"] == [
+        "Repair the run",
+        "Adopt the run",
+        "Retire the run",
+    ]
     assert (
         recovery_classification._promotion_command(
             RUN, pointer, [str(landing_delivery["head"])]
