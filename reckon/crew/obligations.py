@@ -5857,6 +5857,112 @@ def obligations(
         return _obligations_view(project, session, fields=fields)
 
 
+def report_unread_stopped_runs(store: Any, project: str, *, now: datetime) -> bool:
+    """Compare stopped work with its readers and publish one project duty.
+
+    Run on the station's serial per-project duty worker after publication, so
+    no ordinary refresh can overwrite the report concurrently. Only ordinary
+    obligations count as readers: counting this report would clear it on the
+    next tick without anyone taking responsibility for the work.
+    """
+    from reckon.crew import lead_decisions, station_obligations
+
+    stopped = {
+        run_id
+        for run_id, row in store.recorded_fleet(project).items()
+        if row.get("state") in recovery.FLEET_BLOCKED_STATES
+        or row.get("state") in recovery.FLEET_UNPROMOTED_STATES
+    }
+    kind = "stopped-runs-without-reader"
+    sessions = station_obligations.live_host_sessions(project) | {
+        str(row["session"])
+        for row in station_obligations.follower_rows(project)
+        if row.get("live") and row.get("session")
+    }
+    if not sessions:
+        return False
+    documents = {
+        session: station_obligations.stored_document(store.read_obligation(session))
+        for session in sessions
+    }
+    readers: set[str] = set()
+    for document in documents.values():
+        if not document or document.get("project") != project:
+            continue
+        for field in ("obligations", "acknowledged"):
+            for item in document.get(field) or ():
+                if item.get("kind") == kind:
+                    continue
+                readers.add(str(item.get("run_id") or ""))
+                readers.update(item.get("run_ids") or ())
+    if stopped - readers:
+        # Use the decision store's own parser, including lost-session work's
+        # held requests. An answered or withdrawn decision is no live reader.
+        for path in sorted((crew_home() / "decisions").glob("*.json")):
+            decision = lead_decisions._read_record(path)
+            if decision.get("project") != project or decision.get("withdrawn_by"):
+                continue
+            if decision.get("choice") and not decision.get("reversible"):
+                continue
+            readers.update(decision.get("held_runs") or ())
+            readers.update(decision.get("held_requests") or ())
+    unread = sorted(stopped - readers)
+    changed = False
+    for session, published in documents.items():
+        original = published if published and published.get("project") == project else None
+        if original is None:
+            if not unread:
+                continue
+            original = obligation_snapshot.document_for(
+                {
+                    "project": project,
+                    "session": session,
+                    "obligations": [],
+                    "acknowledged": [],
+                    "summary": {"count": 0},
+                },
+                computed_at=now,
+                stream_offset=0,
+                producer=station_obligations._station_producer(store),
+                findings=[],
+            )
+        before = list(original.get("obligations") or ())
+        items = [item for item in before if item.get("kind") != kind]
+        if unread:
+            previous = next((item for item in before if item.get("kind") == kind), {})
+            command = f"reckon crew view live --project {shlex.quote(project)}"
+            items.append(
+                {
+                    "kind": kind,
+                    "run_id": "",
+                    "run_ids": unread,
+                    "age_since": previous.get("age_since") or now.isoformat(),
+                    "detail": f"{len(unread)} stopped runs have no live reader: {', '.join(unread)}",
+                    "next_command": command,
+                    "action": {"verb": "inspect", "command": command},
+                    "stopped_count": len(stopped),
+                    "read_count": len(stopped & readers),
+                }
+            )
+        if items == before:
+            continue
+        document = {
+            **original,
+            "obligations": items,
+            "summary": {**(original.get("summary") or {}), "count": len(items)},
+        }
+        store.write_obligation(
+            session,
+            {
+                "identity": station_obligations.payload_identity(document),
+                "document": document,
+            },
+            changed_at=now,
+        )
+        changed = True
+    return changed
+
+
 def _obligations_view(
     project: str, session: str, *, fields: Iterable[str] | None = None
 ) -> dict[str, Any]:
