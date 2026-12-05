@@ -401,82 +401,129 @@ def close_void_service_decision(moment: datetime | None = None) -> str:
     return record_id
 
 
-def raise_stalled_session_work(
+def _stalled_work_dir() -> Path:
+    return crew_home() / "stalled-obligations"
+
+
+def stalled_work(project: str, *, parked: bool = False) -> list[dict[str, Any]]:
+    """The station's unanswered sets, with parked duties available to the queue."""
+    records = []
+    for path in sorted(_stalled_work_dir().glob("*.json")):
+        record = _read(path)
+        if not record or record.get("project") != project:
+            continue
+        if parked:
+            for index, route in enumerate(record.get("routes", ())):
+                if route["status"] != "parked":
+                    continue
+                from . import obligation_snapshot, obligations
+
+                state = obligation_snapshot.fleet_state(project)
+                with obligations.live_pointer_snapshot(
+                    project, pointers=state.pointers.values()
+                ):
+                    source = obligation_snapshot._payload_for_state(
+                        state,
+                        record["session"],
+                        ignored_lost_decisions=frozenset({f"{record['id']}:{index}"}),
+                    )["obligations"]
+                identities = {_duty_identity(item) for item in route["obligations"]}
+                records.extend(
+                    {
+                        **item,
+                        "session": record["session"],
+                        "reason": route["reason"],
+                        "source_reason": item.get("reason", ""),
+                        "status": "parked",
+                    }
+                    for item in source
+                    if _duty_identity(item) in identities
+                )
+        else:
+            records.append(record)
+    return records
+
+
+def record_stalled_session_work(
     payload: Mapping[str, Any], *, state: Mapping[str, Any], moment: datetime
 ) -> str:
-    """Raise stalled duties through the same adopt-or-retire decision owner."""
-    from reckon.node_exclusive_lock import exclusive_lock
+    """Record an unanswered set once and route unreachable work within its plan."""
+    import hashlib
 
-    from .lead_decisions import record_decision_at
+    from reckon import _store
 
-    session = str(payload["session"])
-    path = decision_path(session)
+    from . import obligations
+
+    project, session = str(payload["project"]), str(payload["session"])
+    identity = hashlib.sha256(
+        json.dumps([project, session, state["set_digest"]]).encode()
+    ).hexdigest()
+    path = _stalled_work_dir() / f"{identity}.json"
     with exclusive_lock(path.with_suffix(".lock")):
-        existing = _read(path)
-        if existing is not None and existing.get("set_digest") == state["set_digest"]:
-            return str(existing["id"])
+        if path.is_file():
+            return identity
         items = [dict(item) for item in payload.get("obligations") or ()]
-        records = []
-        for run_id in sorted({str(item.get("run_id") or "") for item in items} - {""}):
-            source = "pointer"
+        routes = []
+        coordinators = (
+            obligations._plan_coordinator_sessions(project, live_only=True)
+            if state["classification"] == "unreachable"
+            else {}
+        )
+        for item in items:
+            if state["classification"] != "unreachable":
+                continue
+            run_id = str(item.get("run_id") or "")
             try:
-                pointer = runs.read_pointer(run_id)
+                pointer = runs.read_pointer(run_id) if run_id else {}
             except runs.CrewError:
                 if runs.pointer_path(run_id).exists():
                     raise
-                source = "obligation"
-                item = next(item for item in items if item.get("run_id") == run_id)
-                pointer = {
-                    **item,
-                    "project": payload["project"],
-                    "phase": item["kind"],
+                pointer = {}
+            plan = str(item.get("plan") or _identity(pointer)[0]).split("#", 1)[0]
+            coordinator = coordinators.get(plan, "")
+            if coordinator == session:
+                coordinator = ""
+            reason = (
+                f"session {session!r} is unreachable; adopted by plan coordinator {coordinator!r}"
+                if coordinator
+                else f"session {session!r} is unreachable and plan {plan or 'unplanned'!r} has no live coordinator"
+            )
+            routes.append(
+                {
+                    "obligations": [item],
+                    "session": coordinator,
+                    "status": "adopted" if coordinator else "parked",
+                    "reason": reason,
                 }
-            records.append({**_row(pointer, moment), "source": source})
-        first = records[0] if records else (items[0] if items else {})
+            )
         record = {
-            "project": str(payload["project"]),
+            "id": identity,
+            "project": project,
             "session": session,
-            "plan": str(first.get("plan") or "session-obligations"),
-            "section": str(first.get("section") or "session-obligations"),
-            "question": (
-                f"Session {session!r} is {state['classification']} with unanswered "
-                "obligations. Adopt its work into a named live session, or retire it."
-            ),
-            "context": "Its nudge schedule stopped; no guard or landing is waived.",
-            "options": list(OPTIONS),
-            "recommended": ADOPT,
-            "lead_action": "adopt names a live session; retire records the work's disposition",
-            SESSION_FIELD: session,
-            "records": records,
-            "obligations": items,
-            "set_digest": state["set_digest"],
             "classification": state["classification"],
-            "held_requests": [row["run_id"] for row in records],
-            "held_sections": sorted(
-                {row["section"] for row in records if row["section"]}
-            ),
-            "answers": {},
-            "obligation_dispositions": _obligation_dispositions(existing),
-            "modified": moment.isoformat(),
+            "set_digest": state["set_digest"],
+            "recorded_at": moment.isoformat(),
+            "obligations": items,
+            "routes": routes,
         }
-        if existing is not None and _is_open(existing):
-            by_run = {row["run_id"]: row for row in existing.get("records") or ()}
-            by_run.update({row["run_id"]: row for row in records})
-            record = {
-                **existing,
-                "records": sorted(by_run.values(), key=lambda row: row["run_id"]),
-                "obligations": items,
-                "set_digest": state["set_digest"],
-                "classification": state["classification"],
-                "modified": moment.isoformat(),
-                "held_requests": sorted(by_run),
-            }
-        stored = record_decision_at(
-            record,
-            decision_id=decision_id(session),
-            recorded_at=existing.get("recorded_at") if existing is not None else None,
-        )
-        return str(stored["id"])
+        _store.write_json_atomically(path, record)
+        for route in routes:
+            if route["status"] != "adopted":
+                continue
+            for item in route["obligations"]:
+                run_id = str(item.get("run_id") or "")
+                if run_id and runs.pointer_path(run_id).is_file():
+
+                    def adopt(
+                        current: dict[str, Any], _to: str = route["session"]
+                    ) -> dict[str, Any]:
+                        if current.get("session") == session:
+                            current["session"] = _to
+                            current["adopted_from"] = session
+                        return current
+
+                    runs._mutate_pointer(run_id, adopt)
+    return identity
 
 
 def raise_lost_session_work(
@@ -882,10 +929,34 @@ def resolved_obligation_items(
 
     result = [dict(item) for item in items]
     transferred: set[tuple[str, ...]] = set()
-    for path in sorted(_decisions_dir().glob("*.json")):
-        record = _read(path)
-        if not record or record.get("project") != project:
-            continue
+    records = [
+        record
+        for path in sorted(_decisions_dir().glob("*.json"))
+        if (record := _read(path)) and record.get("project") == project
+    ]
+    for stalled in stalled_work(project):
+        dispositions = [
+            {
+                "id": f"{stalled['id']}:{index}",
+                "obligations": {str(item.get("run_id") or ""): [item]},
+                "answers": {
+                    str(item.get("run_id") or ""): {
+                        "action": ADOPT if route["status"] == "adopted" else "park",
+                        "session": route["session"],
+                    }
+                },
+            }
+            for index, route in enumerate(stalled.get("routes", ()))
+            for item in route["obligations"]
+        ]
+        records.append(
+            {
+                **stalled,
+                SESSION_FIELD: stalled["session"],
+                "obligation_dispositions": dispositions,
+            }
+        )
+    for record in records:
         source_session = str(record.get(SESSION_FIELD) or "")
         for disposition in _obligation_dispositions(record):
             if disposition["id"] in ignored:

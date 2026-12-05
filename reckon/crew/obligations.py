@@ -855,7 +855,7 @@ def sessions_for_nudges(
 
 
 def stalled_obligation_sessions(project: str) -> list[str]:
-    """Sessions awaiting a lead decision, read from the schedule's own state."""
+    """Sessions whose unanswered sets reached the schedule's cap."""
     sessions = []
     for path in (crew_home() / "obligation-nudges").glob("*.json"):
         state = json.loads(path.read_text(encoding="utf-8"))
@@ -885,9 +885,9 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
         previous = read_nudge_state(project, session)
         state = _advance_nudge_state(previous, payload, now=now, reachable=reachable)
         if state.pop("escalation_pending", False):
-            from .lost_session_work import raise_stalled_session_work
+            from .lost_session_work import record_stalled_session_work
 
-            decision = raise_stalled_session_work(
+            record_id = record_stalled_session_work(
                 {**payload, "obligations": _nudge_items(payload)},
                 state=state,
                 moment=now,
@@ -900,12 +900,12 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
                 "set_digest": state["set_digest"],
                 "classification": state["classification"],
                 "backoff_step": int(state.get("backoff_step") or 0),
-                "decision_id": decision,
+                "station_record_id": record_id,
             }
             state.update(
                 stalled=True,
                 escalated_digest=state["set_digest"],
-                decision_id=decision,
+                station_record_id=record_id,
                 ledger=[*state.get("ledger", []), row],
             )
         if state != previous:

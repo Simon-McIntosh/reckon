@@ -1,4 +1,4 @@
-"""Confirmed nudges stop at a single lead decision when their owner stops acting."""
+"""Unanswered nudges stop, and unreachable duties are adopted or parked."""
 
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -39,6 +39,16 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
                 "created_at": ORIGIN.isoformat(),
             },
         )
+    coordinators = {}
+    monkeypatch.setattr(
+        obligations,
+        "_plan_coordinator_sessions",
+        lambda project, **kwargs: {
+            plan: session
+            for plan, session in coordinators.items()
+            if reachable.get(session) is True
+        },
+    )
     emitted = {session: [] for session in reachable}
 
     def tick(session, seconds, *, deliver=True, items=None):
@@ -74,7 +84,39 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
         return obligations.read_nudge_state(PROJECT, session)
 
     return SimpleNamespace(
-        tick=tick, emitted=emitted, reachable=reachable, root=tmp_path
+        tick=tick,
+        emitted=emitted,
+        reachable=reachable,
+        root=tmp_path,
+        coordinators=coordinators,
+    )
+
+
+def legacy_decision(world, items):
+    lead_decisions.record_decision_at(
+        {
+            "project": PROJECT,
+            "session": "unreachable",
+            "plan": "work",
+            "section": "delivery",
+            "question": "Adopt or retire the work?",
+            "context": "The session is lost.",
+            "options": lost_session_work.OPTIONS,
+            "recommended": "adopt",
+            "lost_session": "unreachable",
+            "set_digest": "captured-duty",
+            "obligations": items,
+            "records": [
+                {
+                    "run_id": item["run_id"],
+                    "project": PROJECT,
+                    "plan": "work",
+                    "section": "delivery",
+                }
+                for item in items
+            ],
+        },
+        decision_id=lost_session_work.decision_id("unreachable"),
     )
 
 
@@ -100,6 +142,10 @@ def duty_payload(request, monkeypatch, world):
 
 
 def test_three_sessions_escalate_only_the_unanswered_owners(world):
+    import json
+
+    from reckon.crew import station_obligations
+
     for at in (0, 600, 1800, 1801, 4200, 9000, 20000):
         if at:
             obligations.note_nudge_action(
@@ -107,21 +153,19 @@ def test_three_sessions_escalate_only_the_unanswered_owners(world):
             )
         for session in ("active", "silent", "unreachable"):
             world.tick(session, at)
-    decisions = {
-        record["lost_session"]: record for record in lost_session_work.open_decisions()
+    records = {
+        record["session"]: record for record in lost_session_work.stalled_work(PROJECT)
     }
-    assert set(decisions) == {"silent", "unreachable"}, decisions
+    assert set(records) == {"silent", "unreachable"}
+    assert lost_session_work.open_decisions() == []
     assert len(world.emitted["silent"]) == 3
     assert world.emitted["unreachable"] == []
     assert len(world.emitted["active"]) > 3
-    for session, record in decisions.items():
-        assert record["id"] == lost_session_work.decision_id(session)
-        assert {option["value"] for option in record["options"]} == {"adopt", "retire"}
+    for session, record in records.items():
         assert record["obligations"][0]["run_id"] == f"run-{session}"
-        assert record["records"][0]["run_id"] == f"run-{session}"
         state = obligations.read_nudge_state(PROJECT, session)
-        assert state["stalled"] is True
-        assert state["nudge"] is None
+        assert state["stalled"] is True and state["nudge"] is None
+        assert state["station_record_id"] == record["id"]
         ledger = state["ledger"]
         assert sum(row["event"] == "obligation-escalation" for row in ledger) == 1
         assert sum(row["event"] == "obligation-nudge" for row in ledger) == len(
@@ -133,22 +177,34 @@ def test_three_sessions_escalate_only_the_unanswered_owners(world):
             and isinstance(row["backoff_step"], int)
             for row in ledger
         )
+    store = SimpleNamespace(
+        obligation_rows=list, station_value=lambda key: ORIGIN.isoformat()
+    )
+    path = station_obligations.export_snapshot(
+        store, project=PROJECT, home=world.root, now=ORIGIN, force=True
+    )
+    snapshot = json.loads(path.read_text())
+    assert {row["id"] for row in snapshot["unanswered_obligations"]} == {
+        row["id"] for row in records.values()
+    }
     print(
-        "silent: 3 nudges, 1 decision; unreachable: 0 nudges, 1 decision; active: 0 decisions"
+        "silent: 3 nudges, 1 station record; unreachable: 0 nudges, 1 parked set; lead decisions: 0"
     )
 
 
-def test_unreachable_timeout_has_an_exact_boundary_and_reuses_the_decision(world):
+def test_unreachable_timeout_has_an_exact_boundary_and_reuses_the_station_record(world):
     world.tick("unreachable", 0)
     world.tick("unreachable", 1799)
-    assert lost_session_work.open_decisions() == []
-    world.tick("unreachable", 1800)
-    path = lost_session_work.decision_path("unreachable")
-    assert path.is_file(), "thirty minutes unreachable must raise the lead decision"
-    before = path.read_bytes()
-    stamp = path.stat().st_mtime_ns
+    assert lost_session_work.stalled_work(PROJECT) == []
+    state = world.tick("unreachable", 1800)
+    path = lost_session_work._stalled_work_dir() / (
+        state["station_record_id"] + ".json"
+    )
+    assert path.is_file(), "thirty minutes unreachable must record the unanswered set"
+    before, stamp = path.read_bytes(), path.stat().st_mtime_ns
     world.tick("unreachable", 10000)
     assert path.read_bytes() == before and path.stat().st_mtime_ns == stamp
+    assert lost_session_work.open_decisions() == []
 
 
 def test_a_missing_delivery_receipt_is_unreachable_even_with_a_live_harness(world):
@@ -159,7 +215,8 @@ def test_a_missing_delivery_receipt_is_unreachable_even_with_a_live_harness(worl
     state = world.tick("silent", 1801, deliver=False)
     assert state.get("classification") == "unreachable", state
     assert state.get("stalled") is True
-    assert len(lost_session_work.open_decisions()) == 1
+    assert lost_session_work.open_decisions() == []
+    assert len(lost_session_work.stalled_work(PROJECT)) == 1
     assert world.emitted["silent"] == []
 
 
@@ -225,41 +282,34 @@ def test_a_crew_command_carrying_the_session_records_activity(world, monkeypatch
     assert state["backoff_step"] == 0
 
 
-def test_an_escalated_decision_uses_the_existing_adopt_and_retire_answers(
-    world, monkeypatch
+def test_unreachable_work_uses_the_live_coordinator_or_queue(world, monkeypatch):
+    from reckon.crew.queue_view import queue_view
+
+    world.coordinators["work"] = "active"
+    world.tick("unreachable", 0)
+    world.tick("unreachable", 1800)
+    assert runs.read_pointer("run-unreachable")["session"] == "active"
+    assert (
+        lost_session_work.stalled_work(PROJECT)[0]["routes"][0]["status"] == "adopted"
+    )
+    world.coordinators.clear()
+    world.reachable["silent"] = False
+    world.tick("silent", 0)
+    world.tick("silent", 1800)
+    view = queue_view(
+        PROJECT, checkout_path=str(world.root), now=ORIGIN + timedelta(seconds=1800)
+    )
+    assert [row["run_id"] for row in view["parked_obligations"]] == ["run-silent"]
+    assert "no live coordinator" in view["parked_obligations"][0]["reason"]
+    assert lost_session_work.open_decisions() == []
+
+
+@pytest.mark.parametrize("route", ["adopt", "park"])
+def test_a_stalled_set_without_a_live_pointer_is_adopted_or_parked(
+    world, monkeypatch, route, duty_payload
 ):
-    from reckon.crew import lost_sessions
-
-    for session in ("silent", "unreachable"):
-        world.reachable[session] = False
-        world.tick(session, 0)
-        world.tick(session, 1800)
-    monkeypatch.setattr(
-        lost_sessions, "live_process_sessions", lambda sessions: {"active"}
-    )
-    adopted = lost_session_work.answer_decision(
-        lost_session_work.decision_id("silent"),
-        {
-            "run-silent": {"action": "adopt", "session": "active"},
-        },
-    )
-    assert adopted["adopted"] == ["run-silent"]
-    assert runs.read_pointer("run-silent")["session"] == "active"
-    retired = lost_session_work.answer_decision(
-        lost_session_work.decision_id("unreachable"),
-        {
-            "run-unreachable": {"action": "retire"},
-        },
-    )
-    assert retired["retired"] == ["run-unreachable"]
-    assert not runs.pointer_path("run-unreachable").exists()
-
-
-@pytest.mark.parametrize("action", ["adopt", "retire"])
-def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(
-    world, monkeypatch, action, duty_payload
-):
-    from reckon.crew import lost_sessions, promotion_requests
+    from reckon.crew import promotion_requests
+    from reckon.crew.queue_view import queue_view
 
     own = {
         "kind": "landing-refused",
@@ -268,14 +318,6 @@ def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(
         "age_seconds": 0,
     }
     ignored = {"kind": "run-queued", "run_id": "waiting-run", "age_seconds": 9999}
-    world.tick("unreachable", 0, items=[own, ignored])
-    world.tick("unreachable", 1800, items=[own, ignored])
-    record = lost_session_work.open_decisions()[0]
-    assert record["records"][0]["run_id"] == "promoted-run"
-    assert [item["run_id"] for item in record["obligations"]] == ["promoted-run"]
-    monkeypatch.setattr(
-        lost_sessions, "live_process_sessions", lambda sessions: {"active"}
-    )
     current = [own, {**own, "kind": "promotion-failed"}]
     monkeypatch.setattr(
         promotion_requests,
@@ -284,21 +326,6 @@ def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(
             list(current) if session == "unreachable" else []
         ),
     )
-    before = duty_payload("unreachable")["obligations"]
-    assert [
-        item["kind"] for item in before if item.get("run_id") == "promoted-run"
-    ] == ["landing-refused"]
-    answer = {"action": action}
-    if action == "adopt":
-        answer["session"] = "active"
-    result = lost_session_work.answer_decision(
-        record["id"], {"promoted-run": answer}, answered_by="lead"
-    )
-    assert result["adopted" if action == "adopt" else "retired"] == ["promoted-run"]
-    assert lost_session_work.open_decisions() == []
-    stored = lost_session_work._read(lost_session_work.decision_path("unreachable"))
-    assert stored["answers"] == {"promoted-run": answer}
-    assert not runs.pointer_path("promoted-run").exists()
 
     def owed(session):
         return [
@@ -308,30 +335,41 @@ def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(
             and item.get("kind") in {"landing-refused", "promotion-failed"}
         ]
 
+    assert [item["kind"] for item in owed("unreachable")] == ["landing-refused"]
+    if route == "adopt":
+        world.coordinators["work"] = "active"
+    world.tick("unreachable", 0, items=[own, ignored])
+    world.tick("unreachable", 1800, items=[own, ignored])
+    record = lost_session_work.stalled_work(PROJECT)[0]
+    assert [item["run_id"] for item in record["obligations"]] == ["promoted-run"]
+    assert record["routes"][0]["status"] == (
+        "adopted" if route == "adopt" else "parked"
+    )
+    assert lost_session_work.open_decisions() == []
+    assert not runs.pointer_path("promoted-run").exists()
     assert owed("unreachable") == []
-    assert bool(owed("active")) is (action == "adopt")
+    assert bool(owed("active")) is (route == "adopt")
+    queue = queue_view(PROJECT, checkout_path=str(world.root), now=ORIGIN)
+    assert bool(queue["parked_obligations"]) is (route == "park")
+    if route == "park":
+        assert "no live coordinator" in queue["parked_obligations"][0]["reason"]
     current.clear()
     assert owed("active") == [], "resolved source duties must not be replayed"
+    assert (
+        queue_view(PROJECT, checkout_path=str(world.root), now=ORIGIN)[
+            "parked_obligations"
+        ]
+        == []
+    )
     current.append({**own, "reason": "a different refusal"})
-    assert owed("unreachable"), "an answer must not dispose of a later refusal"
+    assert owed("unreachable"), "routing must not dispose of a later refusal"
     assert owed("active") == []
     later = {**own, "run_id": "later-run"}
     current[:] = [own, later]
     world.tick("unreachable", 10000, items=[later])
-    assert lost_session_work.open_decisions(), "the next owed set needs its own answer"
+    assert len(lost_session_work.stalled_work(PROJECT)) == 2
     assert owed("unreachable") == []
-    assert bool(owed("active")) is (action == "adopt")
-    lost_session_work.answer_decision(record["id"], {"later-run": {"action": "retire"}})
-    assert owed("unreachable") == []
-    assert bool(owed("active")) is (action == "adopt")
-    refreshed = lost_session_work.raise_lost_session_work(
-        [runs.read_pointer("run-unreachable")],
-        answers=[{"session": "unreachable", "lost": True}],
-        moment=ORIGIN + timedelta(seconds=20000),
-    )
-    assert refreshed["written"] == [record["id"]] and refreshed["errors"] == []
-    assert owed("unreachable") == []
-    assert bool(owed("active")) is (action == "adopt")
+    assert bool(owed("active")) is (route == "adopt")
 
 
 def test_pointerless_answers_refuse_dead_adopters_and_uncaptured_runs(
@@ -340,8 +378,7 @@ def test_pointerless_answers_refuse_dead_adopters_and_uncaptured_runs(
     from reckon.crew import lost_sessions
 
     own = {"kind": "landing-refused", "run_id": "promoted-run", "age_seconds": 0}
-    world.tick("unreachable", 0, items=[own])
-    world.tick("unreachable", 1800, items=[own])
+    legacy_decision(world, [own])
     path = lost_session_work.decision_path("unreachable")
     before = path.read_bytes()
     pointer = runs.pointer_path("run-unreachable").read_bytes()
@@ -368,27 +405,27 @@ def test_pointerless_answers_refuse_dead_adopters_and_uncaptured_runs(
     assert runs.pointer_path("run-unreachable").read_bytes() == pointer
 
 
-@pytest.mark.parametrize("action", ["adopt", "retire"])
+@pytest.mark.parametrize("route", ["adopt", "park"])
 def test_pointerless_work_keeps_its_owner_through_a_second_handoff(
-    world, monkeypatch, action, duty_payload
+    world, monkeypatch, route, duty_payload
 ):
-    from reckon.crew import lost_sessions, promotion_requests
+    from reckon.crew import promotion_requests
+    from reckon.crew.queue_view import queue_view
 
-    own = {"kind": "landing-refused", "run_id": "promoted-run", "age_seconds": 0}
+    own = {
+        "kind": "landing-refused",
+        "run_id": "promoted-run",
+        "plan": "work",
+        "age_seconds": 0,
+    }
     monkeypatch.setattr(
         promotion_requests,
         "failure_obligations",
         lambda project, session, **kwargs: [own] if session == "unreachable" else [],
     )
-    monkeypatch.setattr(
-        lost_sessions, "live_process_sessions", lambda sessions: {"active", "third"}
-    )
+    world.coordinators["work"] = "active"
     world.tick("unreachable", 0, items=[own])
     world.tick("unreachable", 1800, items=[own])
-    lost_session_work.answer_decision(
-        lost_session_work.decision_id("unreachable"),
-        {"promoted-run": {"action": "adopt", "session": "active"}},
-    )
 
     def owed(session):
         return [
@@ -400,17 +437,18 @@ def test_pointerless_work_keeps_its_owner_through_a_second_handoff(
 
     assert owed("active"), "the first adopter must carry the live source duty"
     world.reachable["active"] = False
+    world.reachable["third"] = True
+    world.coordinators.clear()
+    if route == "adopt":
+        world.coordinators["work"] = "third"
     world.tick("active", 0, items=[own])
     world.tick("active", 1800, items=[own])
-    answer = {"action": action}
-    if action == "adopt":
-        answer["session"] = "third"
-    lost_session_work.answer_decision(
-        lost_session_work.decision_id("active"), {"promoted-run": answer}
-    )
     assert owed("unreachable") == []
     assert owed("active") == []
-    assert bool(owed("third")) is (action == "adopt")
+    assert bool(owed("third")) is (route == "adopt")
+    queue = queue_view(PROJECT, checkout_path=str(world.root), now=ORIGIN)
+    assert bool(queue["parked_obligations"]) is (route == "park")
+    assert lost_session_work.open_decisions() == []
 
 
 def test_an_existing_lost_session_decision_keeps_its_work_when_nudging_escalates(world):
@@ -442,9 +480,12 @@ def test_an_existing_lost_session_decision_keeps_its_work_when_nudging_escalates
     assert len(decisions) == 1
     assert {row["run_id"] for row in decisions[0]["records"]} == {
         "earlier-run",
-        "run-unreachable",
     }
-    assert decisions[0]["obligations"][0]["run_id"] == "run-unreachable"
+    assert "obligations" not in decisions[0]
+    assert (
+        lost_session_work.stalled_work(PROJECT)[0]["obligations"][0]["run_id"]
+        == "run-unreachable"
+    )
 
 
 @pytest.mark.parametrize("producer", ["snapshot", "station"])
@@ -498,16 +539,16 @@ def test_an_unreachable_schedule_keeps_ticking_without_registered_followers(
         station_obligations.refresh(
             store, project=PROJECT, inputs={}, now=ORIGIN + timedelta(seconds=1800)
         )
-    decisions = lost_session_work.open_decisions()
-    assert len(decisions) == 1, "losing the follower must not lose the escalation clock"
-    assert decisions[0]["lost_session"] == "unreachable"
+    records = lost_session_work.stalled_work(PROJECT)
+    assert len(records) == 1, "losing the follower must not lose the routing clock"
+    assert records[0]["session"] == "unreachable"
+    assert lost_session_work.open_decisions() == []
 
 
 def test_adoption_into_a_session_without_a_live_process_is_refused(world, monkeypatch):
     from reckon.crew import lost_sessions
 
-    world.tick("unreachable", 0)
-    world.tick("unreachable", 1800)
+    legacy_decision(world, [{"kind": "landing-refused", "run_id": "run-unreachable"}])
     monkeypatch.setattr(lost_sessions, "live_process_sessions", lambda sessions: set())
     with pytest.raises(ValueError, match="live"):
         lost_session_work.answer_decision(
@@ -525,7 +566,8 @@ def test_a_command_before_the_first_nudge_does_not_answer_that_nudge(world):
     for seconds in (0, 600, 1800, 4200, 4201):
         world.tick("silent", seconds)
     assert len(world.emitted["silent"]) == 3
-    assert len(lost_session_work.open_decisions()) == 1
+    assert lost_session_work.open_decisions() == []
+    assert len(lost_session_work.stalled_work(PROJECT)) == 1
     assert obligations.read_nudge_state(PROJECT, "silent")["nudge"] is None
 
 
@@ -538,7 +580,8 @@ def test_an_unobserved_session_can_confirm_its_first_delivery(world, delivered):
     assert len(world.emitted["silent"]) == (3 if delivered else 0)
     assert state["classification"] == ("silent" if delivered else "unreachable")
     assert state["stalled"] is True
-    assert len(lost_session_work.open_decisions()) == 1
+    assert lost_session_work.open_decisions() == []
+    assert len(lost_session_work.stalled_work(PROJECT)) == 1
 
 
 def test_a_released_follower_does_not_get_an_unobserved_first_delivery(
@@ -557,4 +600,5 @@ def test_a_released_follower_does_not_get_an_unobserved_first_delivery(
     world.tick("silent", 0)
     world.tick("silent", 1800)
     assert world.emitted["silent"] == []
-    assert len(lost_session_work.open_decisions()) == 1
+    assert lost_session_work.open_decisions() == []
+    assert len(lost_session_work.stalled_work(PROJECT)) == 1

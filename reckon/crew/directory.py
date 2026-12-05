@@ -891,7 +891,7 @@ def directory(
                     "stalled",
                     "set_digest",
                     "backoff_step",
-                    "decision_id",
+                    "station_record_id",
                 )
             }
         if nudge.get("stalled"):
