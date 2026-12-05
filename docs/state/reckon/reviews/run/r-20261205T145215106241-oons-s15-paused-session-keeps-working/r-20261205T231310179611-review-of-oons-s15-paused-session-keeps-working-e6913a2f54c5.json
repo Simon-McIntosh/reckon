@@ -1,0 +1,400 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_independence": "The urgent run assertion at line 135 compares output with fixture input, but restoring stale pre-pause urgent data makes the changed=True arm fail; it is not tautological. Pane feed equality checks acceptance of a known scheduled row; explicit old-row refusals independently check the filtering regression. Fixed owner equality checks attribution, not worker progress; the attended comparison and final phase inequality provide the progress checks. No assertion compares an object to itself regardless of product behavior.",
+  "assertion_review": [
+    {
+      "assertion": "assert rows == [], rows",
+      "failure_condition": "Removing the paused early return permits nudges, stalled state, escalation ledger or persisted unanswered duties; the matching empty/count/classification assertion then fails.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 101
+    },
+    {
+      "assertion": "assert state[\"classification\"] == \"paused\"",
+      "failure_condition": "Removing the paused early return permits nudges, stalled state, escalation ledger or persisted unanswered duties; the matching empty/count/classification assertion then fails.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 102
+    },
+    {
+      "assertion": "assert not state.get(\"stalled\")",
+      "failure_condition": "Removing the paused early return permits nudges, stalled state, escalation ledger or persisted unanswered duties; the matching empty/count/classification assertion then fails.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 103
+    },
+    {
+      "assertion": "assert not state.get(\"ledger\")",
+      "failure_condition": "Removing the paused early return permits nudges, stalled state, escalation ledger or persisted unanswered duties; the matching empty/count/classification assertion then fails.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 104
+    },
+    {
+      "assertion": "assert lost_session_work.stalled_work(PROJECT) == []",
+      "failure_condition": "Removing the paused early return permits nudges, stalled state, escalation ledger or persisted unanswered duties; the matching empty/count/classification assertion then fails.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 105
+    },
+    {
+      "assertion": "assert lead_decisions.read_decisions(project=PROJECT)[\"total_count\"] == 0",
+      "failure_condition": "Removing the paused early return permits nudges, stalled state, escalation ledger or persisted unanswered duties; the matching empty/count/classification assertion then fails.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 106
+    },
+    {
+      "assertion": "assert json.loads(snapshot.read_text())[\"unanswered_obligations\"] == []",
+      "failure_condition": "Removing the paused early return permits nudges, stalled state, escalation ledger or persisted unanswered duties; the matching empty/count/classification assertion then fails.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 117
+    },
+    {
+      "assertion": "assert len(first) == 1",
+      "failure_condition": "Suppressing initial delivery, resumption bypass or current payload construction breaks row counts/current urgent identity; allowing replay or unchanged repeats breaks the subsequent empty assertions.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 125
+    },
+    {
+      "assertion": "assert world.tick(1) == []",
+      "failure_condition": "Suppressing initial delivery, resumption bypass or current payload construction breaks row counts/current urgent identity; allowing replay or unchanged repeats breaks the subsequent empty assertions.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 127
+    },
+    {
+      "assertion": "assert world.tick(seconds, current) == []",
+      "failure_condition": "Suppressing initial delivery, resumption bypass or current payload construction breaks row counts/current urgent identity; allowing replay or unchanged repeats breaks the subsequent empty assertions.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 130
+    },
+    {
+      "assertion": "assert len(rows) == 1, rows",
+      "failure_condition": "Suppressing initial delivery, resumption bypass or current payload construction breaks row counts/current urgent identity; allowing replay or unchanged repeats breaks the subsequent empty assertions.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 133
+    },
+    {
+      "assertion": "assert rows[0][\"counts\"] == {\"landing-refused\": 1}",
+      "failure_condition": "Suppressing initial delivery, resumption bypass or current payload construction breaks row counts/current urgent identity; allowing replay or unchanged repeats breaks the subsequent empty assertions.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 134
+    },
+    {
+      "assertion": "assert [item[\"run_id\"] for item in rows[0][\"urgent\"]] == [current[0][\"run_id\"]]",
+      "failure_condition": "Suppressing initial delivery, resumption bypass or current payload construction breaks row counts/current urgent identity; allowing replay or unchanged repeats breaks the subsequent empty assertions.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 135
+    },
+    {
+      "assertion": "assert world.pane.feed(rows[0], now=3602) == rows",
+      "failure_condition": "Suppressing initial delivery, resumption bypass or current payload construction breaks row counts/current urgent identity; allowing replay or unchanged repeats breaks the subsequent empty assertions.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 136
+    },
+    {
+      "assertion": "assert world.tick(3603, current) == []",
+      "failure_condition": "Suppressing initial delivery, resumption bypass or current payload construction breaks row counts/current urgent identity; allowing replay or unchanged repeats breaks the subsequent empty assertions.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 137
+    },
+    {
+      "assertion": "assert world.tick(4203, current) == []",
+      "failure_condition": "Removing claim/pane pause checks accepts the queued row; removing paused_through_nudge_id admits it after return; either restored regression reddens the corresponding refusal assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 138
+    },
+    {
+      "assertion": "assert row",
+      "failure_condition": "Removing claim/pane pause checks accepts the queued row; removing paused_through_nudge_id admits it after return; either restored regression reddens the corresponding refusal assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 148
+    },
+    {
+      "assertion": "assert (\n        obligations.claim_obligation_nudge(PROJECT, SESSION, row[\"nudge_id\"]) is False\n    )",
+      "failure_condition": "Removing claim/pane pause checks accepts the queued row; removing paused_through_nudge_id admits it after return; either restored regression reddens the corresponding refusal assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 150
+    },
+    {
+      "assertion": "assert world.pane.feed(row, now=1) == []",
+      "failure_condition": "Removing claim/pane pause checks accepts the queued row; removing paused_through_nudge_id admits it after return; either restored regression reddens the corresponding refusal assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 153
+    },
+    {
+      "assertion": "assert world.pane.feed({**row, \"event\": \"plan-review-unanswered\"}, now=1) == []",
+      "failure_condition": "Removing claim/pane pause checks accepts the queued row; removing paused_through_nudge_id admits it after return; either restored regression reddens the corresponding refusal assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 154
+    },
+    {
+      "assertion": "assert len(current) == 1",
+      "failure_condition": "Removing claim/pane pause checks accepts the queued row; removing paused_through_nudge_id admits it after return; either restored regression reddens the corresponding refusal assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 158
+    },
+    {
+      "assertion": "assert world.pane.feed(row, now=2) == []",
+      "failure_condition": "Returning cached pre-pause duties creates a row after the set emptied; omitting empty-return reclassification leaves paused instead of active.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 159
+    },
+    {
+      "assertion": "assert world.tick(0) == []",
+      "failure_condition": "Returning cached pre-pause duties creates a row after the set emptied; omitting empty-return reclassification leaves paused instead of active.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 164
+    },
+    {
+      "assertion": "assert world.tick(3600, []) == []",
+      "failure_condition": "Returning cached pre-pause duties creates a row after the set emptied; omitting empty-return reclassification leaves paused instead of active.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 165
+    },
+    {
+      "assertion": "assert world.tick(3601, []) == []",
+      "failure_condition": "Returning cached pre-pause duties creates a row after the set emptied; omitting empty-return reclassification leaves paused instead of active.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 167
+    },
+    {
+      "assertion": "assert obligations.read_nudge_state(PROJECT, SESSION)[\"classification\"] == \"active\"",
+      "failure_condition": "Returning cached pre-pause duties creates a row after the set emptied; omitting empty-return reclassification leaves paused instead of active.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 168
+    },
+    {
+      "assertion": "assert len(world.tick(seconds, [duty(f\"owed-{seconds}\")])) == 1",
+      "failure_condition": "Omitting the resumption bypass preserves the spent hourly cap or prior stall and loses the single active return row; allowing duplicates violates the next empty assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 173
+    },
+    {
+      "assertion": "assert world.tick(180, [duty(\"still-owed\")]) == []",
+      "failure_condition": "Omitting the resumption bypass preserves the spent hourly cap or prior stall and loses the single active return row; allowing duplicates violates the next empty assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 174
+    },
+    {
+      "assertion": "assert world.tick(181, [duty(\"still-owed\")]) == []",
+      "failure_condition": "Omitting the resumption bypass preserves the spent hourly cap or prior stall and loses the single active return row; allowing duplicates violates the next empty assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 176
+    },
+    {
+      "assertion": "assert paused[\"classification\"] == \"paused\"",
+      "failure_condition": "Omitting the resumption bypass preserves the spent hourly cap or prior stall and loses the single active return row; allowing duplicates violates the next empty assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 178
+    },
+    {
+      "assertion": "assert not paused[\"stalled\"]",
+      "failure_condition": "Omitting the resumption bypass preserves the spent hourly cap or prior stall and loses the single active return row; allowing duplicates violates the next empty assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 179
+    },
+    {
+      "assertion": "assert len(rows) == 1",
+      "failure_condition": "Omitting the resumption bypass preserves the spent hourly cap or prior stall and loses the single active return row; allowing duplicates violates the next empty assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 182
+    },
+    {
+      "assertion": "assert rows[0][\"classification\"] == \"active\"",
+      "failure_condition": "Omitting the resumption bypass preserves the spent hourly cap or prior stall and loses the single active return row; allowing duplicates violates the next empty assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 183
+    },
+    {
+      "assertion": "assert world.tick(183, [duty(\"current-run\")]) == []",
+      "failure_condition": "Omitting the resumption bypass preserves the spent hourly cap or prior stall and loses the single active return row; allowing duplicates violates the next empty assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 184
+    },
+    {
+      "assertion": "assert len(world.tick(0)) == 1",
+      "failure_condition": "Treating prose/account overage as refusal wrongly suppresses the expected initial row.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 213
+    },
+    {
+      "assertion": "assert world.tick(0) == []",
+      "failure_condition": "Clearing pause on a user prompt produces a premature row; failing to clear it on a served assistant turn suppresses the required return row.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 226
+    },
+    {
+      "assertion": "assert len(world.tick(3600)) == 1",
+      "failure_condition": "Clearing pause on a user prompt produces a premature row; failing to clear it on a served assistant turn suppresses the required return row.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 233
+    },
+    {
+      "assertion": "assert lost_sessions.session_lost(PROJECT, SESSION, **options)[\"lost\"] is True",
+      "failure_condition": "The unpaused positive controls must first produce lost=True and owner=None; removing pause immunity or ownership retention restores those values during pause and fails; failure to clear immunity fails the final lost=True assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 259
+    },
+    {
+      "assertion": "assert obligations.duty_charge_session(pointer, pointer) is None",
+      "failure_condition": "The unpaused positive controls must first produce lost=True and owner=None; removing pause immunity or ownership retention restores those values during pause and fails; failure to clear immunity fails the final lost=True assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 260
+    },
+    {
+      "assertion": "assert lost_sessions.session_lost(PROJECT, SESSION, **options)[\"lost\"] is False",
+      "failure_condition": "The unpaused positive controls must first produce lost=True and owner=None; removing pause immunity or ownership retention restores those values during pause and fails; failure to clear immunity fails the final lost=True assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 262
+    },
+    {
+      "assertion": "assert obligations.duty_charge_session(pointer, pointer) == SESSION",
+      "failure_condition": "The unpaused positive controls must first produce lost=True and owner=None; removing pause immunity or ownership retention restores those values during pause and fails; failure to clear immunity fails the final lost=True assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 263
+    },
+    {
+      "assertion": "assert obligations.set_aside_obligations(PROJECT, pointers=[pointer]) == []",
+      "failure_condition": "The unpaused positive controls must first produce lost=True and owner=None; removing pause immunity or ownership retention restores those values during pause and fails; failure to clear immunity fails the final lost=True assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 264
+    },
+    {
+      "assertion": "assert lost_sessions.session_lost(PROJECT, SESSION, **options)[\"lost\"] is True",
+      "failure_condition": "The unpaused positive controls must first produce lost=True and owner=None; removing pause immunity or ownership retention restores those values during pause and fails; failure to clear immunity fails the final lost=True assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 266
+    },
+    {
+      "assertion": "assert readings[0][\"phase\"] == readings[1][\"phase\"]",
+      "failure_condition": "A pause-specific observation stop produces unequal attended/paused phases or discarded work; suppressing stream progress for both is caught by final phase inequality; wrong ownership fails the fixed session assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 316
+    },
+    {
+      "assertion": "assert readings[0][\"session\"] == SESSION",
+      "failure_condition": "A pause-specific observation stop produces unequal attended/paused phases or discarded work; suppressing stream progress for both is caught by final phase inequality; wrong ownership fails the fixed session assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 317
+    },
+    {
+      "assertion": "assert not readings[0].get(\"discarded\")",
+      "failure_condition": "A pause-specific observation stop produces unequal attended/paused phases or discarded work; suppressing stream progress for both is caught by final phase inequality; wrong ownership fails the fixed session assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 318
+    },
+    {
+      "assertion": "assert phases[-1] != phases[0], phases",
+      "failure_condition": "A pause-specific observation stop produces unequal attended/paused phases or discarded work; suppressing stream progress for both is caught by final phase inequality; wrong ownership fails the fixed session assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 320
+    },
+    {
+      "assertion": "assert lost_session_work.stalled_work(PROJECT) == []",
+      "failure_condition": "A pause-specific observation stop produces unequal attended/paused phases or discarded work; suppressing stream progress for both is caught by final phase inequality; wrong ownership fails the fixed session assertion.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 321
+    }
+  ],
+  "call_site_count": 8,
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:2305",
+    "reckon/crew/obligation_snapshot.py:2550",
+    "reckon/crew/obligation_snapshot.py:2828",
+    "reckon/crew_follow_commands.py:1371",
+    "reckon/crew/ticker.py:3233",
+    "reckon/crew/lost_sessions.py:251",
+    "reckon/crew/lost_session_work.py:477",
+    "reckon/crew/obligations.py:4192"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T23:13:47Z",
+  "figure_review": {
+    "rendered": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T231310179611-review-of-oons-s15-paused-session-keeps-working-e6913a2f54c5/pause-timeline.png",
+    "source": "docs/figures/an-owed-obligation-nudges-its-session/oons-s15-paused-session-keeps-working/pause-timeline.svg",
+    "verdict": "Exact-head SVG rendered and visually inspected: readable axes and legend, no clipping or collisions, clear zero paused rows and one return digest."
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "715",
+      "severity": "blocking",
+      "text": "blocking: The fallback runs only when no cwd-derived transcript exists, so an older direct transcript ending in rejected wins over a newer encoded-directory transcript ending in allowed; a returned session then stays paused, receives no digest and retains loss immunity indefinitely, whereas the existing directory._session_transcripts owner at reckon/crew/directory.py:114 selects the newest candidate across directories; reuse or extend that owner and add the two-candidate regression case."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 8 production call site(s)",
+    "diff": "Read all five commits from 49a5e18ada7daa44c067df793ae8e4fb49d0a1d6 through e6913a2f54c502bab844fd4b15bcb4a4a2f49092; the five-path diff adds pause detection, scheduling and pane guards, ownership protection, twelve test cases and a readable rendered timeline, with the transcript-selection defect at reckon/crew/obligations.py:715.",
+    "done_when": "The source node.json requires the new simulated-hour test and importer arms on all_debug; scoped-gate-1796511654590044972.log records 70 passed, the base control records 8 failed and 4 passed, and importer logs record zero added failure IDs, but tests/test_a_paused_session_keeps_working.py:45 omits competing transcript copies.",
+    "goal": "The goal in the live plan docs/plans/an-owed-obligation-nudges-its-session.html:140 is mostly implemented, but reckon/crew/obligations.py:708 can retain an obsolete pause instead of delivering the returning session's current digest.",
+    "manifest": "The reviewed run's manifest.md names all five delivered commits and paths, its completed baseline_suite and after_suite logs reconcile to 58 and 70 passing tests, and its broader importer receipts reconcile to 41 and 40 existing failures.",
+    "write_paths": "The sole changed exclusive resource is the declared docs/figures/an-owed-obligation-nudges-its-session/oons-s15-paused-session-keeps-working directory; the added mergeable reckon/crew/lost_sessions.py change directly implements the no-adoption endpoint."
+  },
+  "justifications": {
+    "durability": "tests/test_a_paused_session_keeps_working.py:100,147,155,185,267 reject restored nudging, replay, cap suppression and ownership loss, but its single-transcript fixture at line 45 cannot detect the newer-transcript selection failure.",
+    "evidence": "The reviewed run's scoped-gate-1796511654590044972.log ends with 70 passed and EXIT=0 while control-delivery-1796511654497932860.log demonstrates eight failures at the exact base, although tests/test_a_paused_session_keeps_working.py:45 exercises only one transcript.",
+    "fit": "reckon/crew/obligations.py:721 uses the existing incremental stream fold and existing locked state transition idiom, and the added definitions and comments use mechanism names without forbidden source labels.",
+    "goal_fidelity": "reckon/crew/obligations.py:756 suppresses pause nudges and reckon/crew/lost_sessions.py:355 preserves work, but obligations.py:715 can ignore the served return in a newer transcript.",
+    "reuse": "reckon/crew/obligations.py:708 duplicates transcript resolution already owned by reckon/crew/directory.py:114 rather than extending that owner, and its conditional fallback changes the owner's newest-transcript semantics.",
+    "scope_discipline": "The five paths in the reviewed diff implement the endpoint, including the necessary loss guard in reckon/crew/lost_sessions.py:355 and the declared timeline figure."
+  },
+  "limitations": "Read-only review; no product mutation or suite rerun. Mixed transcript defect established from control flow and the opened owner, not a new experiment. No review/landing pipeline execution is claimed by the worker observation test.",
+  "negative_control_evidence": {
+    "head_summary": "70 passed in 44.48s",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145215106241-oons-s15-paused-session-keeps-working/control-delivery-1796511654497932860.log",
+    "reproduction_quote": "Left contains 3 more items, first extra item:",
+    "summary": "8 failed, 4 passed in 0.85s"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal in the live plan docs/plans/an-owed-obligation-nudges-its-session.html:140 is mostly implemented, but reckon/crew/obligations.py:708 can retain an obsolete pause instead of delivering the returning session's current digest.\nVERDICT done_when: The source node.json requires the new simulated-hour test and importer arms on all_debug; scoped-gate-1796511654590044972.log records 70 passed, the base control records 8 failed and 4 passed, and importer logs record zero added failure IDs, but tests/test_a_paused_session_keeps_working.py:45 omits competing transcript copies.\nVERDICT write_paths: The sole changed exclusive resource is the declared docs/figures/an-owed-obligation-nudges-its-session/oons-s15-paused-session-keeps-working directory; the added mergeable reckon/crew/lost_sessions.py change directly implements the no-adoption endpoint.\nVERDICT manifest: The reviewed run's manifest.md names all five delivered commits and paths, its completed baseline_suite and after_suite logs reconcile to 58 and 70 passing tests, and its broader importer receipts reconcile to 41 and 40 existing failures.\nVERDICT diff: Read all five commits from 49a5e18ada7daa44c067df793ae8e4fb49d0a1d6 through e6913a2f54c502bab844fd4b15bcb4a4a2f49092; the five-path diff adds pause detection, scheduling and pane guards, ownership protection, twelve test cases and a readable rendered timeline, with the transcript-selection defect at reckon/crew/obligations.py:715.\nCALL_SITES: reckon/crew/obligation_snapshot.py:2305, reckon/crew/obligation_snapshot.py:2550, reckon/crew/obligation_snapshot.py:2828, reckon/crew_follow_commands.py:1371, reckon/crew/ticker.py:3233, reckon/crew/lost_sessions.py:251, reckon/crew/lost_session_work.py:477, reckon/crew/obligations.py:4192\nSCORE goal_fidelity: 15\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:756 suppresses pause nudges and reckon/crew/lost_sessions.py:355 preserves work, but obligations.py:715 can ignore the served return in a newer transcript.\nSCORE evidence: 18\nJUSTIFICATION evidence: The reviewed run's scoped-gate-1796511654590044972.log ends with 70 passed and EXIT=0 while control-delivery-1796511654497932860.log demonstrates eight failures at the exact base, although tests/test_a_paused_session_keeps_working.py:45 exercises only one transcript.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The five paths in the reviewed diff implement the endpoint, including the necessary loss guard in reckon/crew/lost_sessions.py:355 and the declared timeline figure.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_paused_session_keeps_working.py:100,147,155,185,267 reject restored nudging, replay, cap suppression and ownership loss, but its single-transcript fixture at line 45 cannot detect the newer-transcript selection failure.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/obligations.py:721 uses the existing incremental stream fold and existing locked state transition idiom, and the added definitions and comments use mechanism names without forbidden source labels.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/obligations.py:708 duplicates transcript resolution already owned by reckon/crew/directory.py:114 rather than extending that owner, and its conditional fallback changes the owner's newest-transcript semantics.\nFINDING reckon/crew/obligations.py:715 blocking: The fallback runs only when no cwd-derived transcript exists, so an older direct transcript ending in rejected wins over a newer encoded-directory transcript ending in allowed; a returned session then stays paused, receives no digest and retains loss immunity indefinitely, whereas the existing directory._session_transcripts owner at reckon/crew/directory.py:114 selects the newest candidate across directories; reuse or extend that owner and add the two-candidate regression case.\n",
+  "reuse_search": {
+    "new_definitions": "_usage_pause_fold is a new domain fold over the existing stream owner; session_usage_paused reuses the fold and latest-file ordering but duplicates directory resolution; test duty/world helpers are local fixture construction, not a second production capability.",
+    "owners": [
+      "reckon/crew/directory.py:114 (_session_transcripts)",
+      "reckon/crew/dispatch_accounting.py:118 (_latest_transcript)",
+      "reckon/_backends.py:4400 (cached_stream_fold)",
+      "reckon/crew/window_reading.py:184 (window reading, distinct capability)"
+    ],
+    "searched": "session pause, rate_limit_info, cached_stream_fold, transcript selection by session capability across reckon/crew and reckon/_backends.py"
+  },
+  "review_run_id": "r-20261205T231310179611-review-of-oons-s15-paused-session-keeps-working-e6913a2f54c5",
+  "reviewed_base_sha": "49a5e18ada7daa44c067df793ae8e4fb49d0a1d6",
+  "reviewed_head_sha": "e6913a2f54c502bab844fd4b15bcb4a4a2f49092",
+  "reviewed_run_id": "r-20261205T145215106241-oons-s15-paused-session-keeps-working",
+  "scores": {
+    "durability": 16,
+    "evidence": 18,
+    "fit": 20,
+    "goal_fidelity": 15,
+    "reuse": 5,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_paused_session_keeps_working.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145215106241-oons-s15-paused-session-keeps-working/scoped-gate-1796511654590044972.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "e6913a2f54c502bab844fd4b15bcb4a4a2f49092"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145215106241-oons-s15-paused-session-keeps-working/baseline_suite-1796510904613707206.log",
+      "partition": "all_debug",
+      "revision": "49a5e18ada7daa44c067df793ae8e4fb49d0a1d6"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T23:19:51.953157+00:00",
+  "total": 94
+}

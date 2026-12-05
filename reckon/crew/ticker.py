@@ -3231,7 +3231,16 @@ class PaneRowPath:
         if event is None:
             return []
         if event.get("event") in {"obligation-nudge", "plan-review-unanswered"}:
-            return [event] if event.get("session") == self._own_session else []
+            if event.get("session") != self._own_session:
+                return []
+            if event.get("event") == "obligation-nudge":
+                from reckon.crew.obligations import nudge_owner_is_live
+
+                if not nudge_owner_is_live(
+                    str(event.get("project") or ""), str(self._own_session or "")
+                ):
+                    return []
+            return [event]
         # Compact replay rows can omit their owner. Explicit run selection
         # supplies that context; an owner carried by the row always wins.
         owner = self._run_owners.get(str(event.get("run_id") or ""))
@@ -3833,10 +3842,12 @@ class Ticker:
                 for item in event["urgent"]
             )
             reviews = ", ".join(
-                f"{item['run_id']} ({item['plan']})" for item in event.get("reviews", ())
+                f"{item['run_id']} ({item['plan']})"
+                for item in event.get("reviews", ())
             )
             text = (
                 f"owed {counts}; oldest {event['oldest_age_seconds']}s; "
+                "reckon crew ack; "
                 f"{event['list_command']}"
                 + (f"; {urgent}" if urgent else "")
                 + (f"; reviews: {reviews}" if reviews else "")

@@ -1,0 +1,91 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T183526280597-review-of-oons-s2-silent-session-escalated-once-75376143856f/assertion-audit.txt",
+  "call_sites": [
+    "reckon/crew/obligations.py:schedule_obligation_nudge:881",
+    "reckon/crew/obligation_snapshot.py:sweep:2827",
+    "reckon/crew/station_obligations.py:refresh:522",
+    "reckon/crew/station_obligations.py:refresh:581",
+    "reckon/crew/station_obligations.py:_publish_now:834",
+    "reckon/crew_follow_commands.py:_ObligationNudges.poll:1371",
+    "reckon/crew_follow_commands.py:follow:2212",
+    "reckon/crew/station_subscriber.py:StationSubscriber.__init__:560"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T18:36:22Z",
+  "findings": [],
+  "item_verdicts": {
+    "diff": "read first-parent merge e276b05e5c2c1f3037046da5e1f14076b080b0db and follow-up 75376143856f158fb1c3cdb0ae17a575ffb6420a against prior reviewed head 28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f; the five-file delta preserves stable run/cause keys, suppresses unchanged redraws, refreshes retained inputs and repairs the delivery fixture.",
+    "done_when": "node.json refers to live section 2 and its negative control; merge-repair-final-focused-1796494629028173679.log records 176 passed with CHANGED_SET nudges=3 unanswered=3 stalled=True, and the original-base control records five expected failures.",
+    "goal": "dispatch-detail.json names one-time escalation to the lead, but live plan section 2 supersedes that with station-only recording; obligations.py:862-907 preserves that endpoint while reconciling stable set identity.",
+    "manifest": "source manifest.md names head 75376143856f158fb1c3cdb0ae17a575ffb6420a and completed suite receipts; the opened logs confirm baseline 1 failed/66 passed and head 1 failed/89 passed with the identical terminal-wait failure ID.",
+    "write_paths": "read the original obligations, directory, lost-session-work and silent-session-test grants plus added evidence/test grants; the five requested delta paths integrate current scheduling and transport coverage, and the broader merged history is not attributed as new worker edits."
+  },
+  "justifications": {
+    "durability": "test_an_owed_obligation_nudges_its_session.py:173-182 fails on restored timed repeats, and test_an_absent_sessions_digest_reaches_no_peer.py:97-145 fails on missing live delivery, ended-owner scheduling or claiming, foreign-pane leakage, or loss of the live positive control.",
+    "evidence": "source baseline_suite-1796463163924820201.log and merge-repair-final-after-suite-1796494629028291232.log contain completed summaries and the same FAILED identifier, and the focused head log explicitly records all four ended-owner refusals.",
+    "fit": "obligations.py:678-681 uses the existing item-key owner and station_obligations.py:465-475 uses writer-maintained review signatures; added helper names describe scheduling and digest delivery without transient labels.",
+    "goal_fidelity": "reckon/crew/obligations.py:678-681 and :729-734 reconcile stable run/cause identity and no unchanged redraw with live sections 2 and 14 while preserving the existing three-unanswered station record.",
+    "reuse": "capability searches and opened owners locate PaneRowPath.feed at ticker.py:3233-3234, _ObligationNudges.poll at crew_follow_commands.py:1359-1373, and review_entries_signature at review_records.py:2802; the delta reuses those mechanisms and adds no production definition.",
+    "scope_discipline": "the e276b05e5c2c first-parent diff in station_obligations.py:417-499 and the neighbouring nudge tests reconcile incoming scheduling owners; 75376143856f changes only the requested absent-session transport test."
+  },
+  "limitations": "No product tests rerun; completed source logs and negative-control evidence were read. The separate two-hour unchanged-set station endpoint remains section14 work and is not certified here. The terminal-wait failure remains in both source suite arms; zero added failures is a delta, not an absolute green result.",
+  "project": "reckon",
+  "raw_text": "reviewed_base_sha: 28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f\nreviewed_head_sha: 75376143856f158fb1c3cdb0ae17a575ffb6420a\nVERDICT goal: dispatch-detail.json names one-time escalation to the lead, but live plan section 2 supersedes that with station-only recording; obligations.py:862-907 preserves that endpoint while reconciling stable set identity.\nVERDICT done_when: node.json refers to live section 2 and its negative control; merge-repair-final-focused-1796494629028173679.log records 176 passed with CHANGED_SET nudges=3 unanswered=3 stalled=True, and the original-base control records five expected failures.\nVERDICT write_paths: read the original obligations, directory, lost-session-work and silent-session-test grants plus added evidence/test grants; the five requested delta paths integrate current scheduling and transport coverage, and the broader merged history is not attributed as new worker edits.\nVERDICT manifest: source manifest.md names head 75376143856f158fb1c3cdb0ae17a575ffb6420a and completed suite receipts; the opened logs confirm baseline 1 failed/66 passed and head 1 failed/89 passed with the identical terminal-wait failure ID.\nVERDICT diff: read first-parent merge e276b05e5c2c1f3037046da5e1f14076b080b0db and follow-up 75376143856f158fb1c3cdb0ae17a575ffb6420a against prior reviewed head 28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f; the five-file delta preserves stable run/cause keys, suppresses unchanged redraws, refreshes retained inputs and repairs the delivery fixture.\nCALL_SITES: reckon/crew/obligations.py:schedule_obligation_nudge:881, reckon/crew/obligation_snapshot.py:sweep:2827, reckon/crew/station_obligations.py:refresh:522, reckon/crew/station_obligations.py:refresh:581, reckon/crew/station_obligations.py:_publish_now:834, reckon/crew_follow_commands.py:_ObligationNudges.poll:1371, reckon/crew_follow_commands.py:follow:2212, reckon/crew/station_subscriber.py:StationSubscriber.__init__:560\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:678-681 and :729-734 reconcile stable run/cause identity and no unchanged redraw with live sections 2 and 14 while preserving the existing three-unanswered station record.\nSCORE evidence: 20\nJUSTIFICATION evidence: source baseline_suite-1796463163924820201.log and merge-repair-final-after-suite-1796494629028291232.log contain completed summaries and the same FAILED identifier, and the focused head log explicitly records all four ended-owner refusals.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the e276b05e5c2c first-parent diff in station_obligations.py:417-499 and the neighbouring nudge tests reconcile incoming scheduling owners; 75376143856f changes only the requested absent-session transport test.\nSCORE durability: 20\nJUSTIFICATION durability: test_an_owed_obligation_nudges_its_session.py:173-182 fails on restored timed repeats, and test_an_absent_sessions_digest_reaches_no_peer.py:97-145 fails on missing live delivery, ended-owner scheduling or claiming, foreign-pane leakage, or loss of the live positive control.\nSCORE fit: 20\nJUSTIFICATION fit: obligations.py:678-681 uses the existing item-key owner and station_obligations.py:465-475 uses writer-maintained review signatures; added helper names describe scheduling and digest delivery without transient labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches and opened owners locate PaneRowPath.feed at ticker.py:3233-3234, _ObligationNudges.poll at crew_follow_commands.py:1359-1373, and review_entries_signature at review_records.py:2802; the delta reuses those mechanisms and adds no production definition.\n",
+  "reproduction_quote": "CHANGED_SET nudges=3 unanswered=3 stalled=True; ENDED_DIGEST session=absent-coordinator new_row=None claimed=False (four transport/observer cases).",
+  "review_run_id": "r-20261205T183526280597-review-of-oons-s2-silent-session-escalated-once-75376143856f",
+  "review_scope": "Five named paths only, incremental first-parent delta; all source judgements use explicit git objects at reviewed_head_sha, not orientation HEAD ac765aae5c63de17def9bffec94bf5d17523823d.",
+  "reviewed_base_sha": "28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f",
+  "reviewed_commits": [
+    "e276b05e5c2c1f3037046da5e1f14076b080b0db",
+    "75376143856f158fb1c3cdb0ae17a575ffb6420a"
+  ],
+  "reviewed_head_sha": "75376143856f158fb1c3cdb0ae17a575ffb6420a",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/merge-repair-final-after-suite-1796494629028291232.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "75376143856f158fb1c3cdb0ae17a575ffb6420a"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/baseline_suite-1796463163924820201.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "44391b79cc7ed78454433853677bdc0b1445304d"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T18:42:32.372963+00:00",
+  "total": 120,
+  "treatment": "none \u2014 the reviewed reconciliation already narrows redraws and uses existing owners."
+}

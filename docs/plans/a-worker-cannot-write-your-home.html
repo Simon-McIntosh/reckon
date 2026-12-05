@@ -25,7 +25,7 @@
 <meta name="plan-sprint" content="S22">
 <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;done&quot;,&quot;s22&quot;:&quot;done&quot;,&quot;s23&quot;:&quot;done&quot;,&quot;s24&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
 <meta name="plan-commits" content="9125b986,984c4f05,78e179c5,6dcb6cc1d,31e84061f">
-<meta name="plan-version" content="256">
+<meta name="plan-version" content="257">
 <meta name="plan-modified" content="2026-12-05">
 <meta name="plan-section-depends-on" content="{&quot;s17&quot;:[&quot;a-worker-cannot-write-your-home#s15&quot;],&quot;s16&quot;:[&quot;a-worker-cannot-write-your-home#s15&quot;],&quot;s18&quot;:[&quot;a-worker-cannot-write-your-home#s15&quot;,&quot;a-worker-cannot-write-your-home#s16&quot;],&quot;s22&quot;:[&quot;a-worker-cannot-write-your-home#s21&quot;]}">
 </head>
@@ -2354,6 +2354,9 @@
 </div>
 <div class="r-comment" data-section="s6" data-id="c-close-s6" data-who="reckon-build" data-when="2026-12-05T14:45:09.811311+00:00">
     <div class="r-comment-body"><p>Landed r-20261205T142844747208-review-of-a-worker-cannot-write-your-home-s6-0aaf063e3ea0 on the measured suite pair; <a href="/reckon/evidence/archive/a-worker-cannot-write-your-home-landed.html#review-of-a-worker-cannot-write-your-home-s6-0aaf063e3ea0">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261123T164448755028-a-worker-cannot-write-your-home-s6" data-who="reckon-build" data-when="2026-12-05T14:27:13Z">
+    <div class="r-comment-body"><p>The harness-home carry is verified merged rather than reimplemented; a fenced clive run loads the operator&#x27;s global memory through its own harness home (65,133 input tokens, the instructions attachment lists the run&#x27;s CLAUDE.md and ~/.agents/AGENTS.md), and one controlled fenced codex launch reaches AGENTS.md in its first request (46,531 total tokens, CODEX_HOME the run&#x27;s own, the operator login bound read-write at sha256 139e04…ea3d). The record now states the Stop-hook marker as not observed, and the codex row as the file&#x27;s row 8. The third arm — lifting the codex pause — is not met: decision aeba5ccd keeps the pause. Suite arms: 8 passed at base 4fa07b80a8 and 8 passed at head 0ee53ae44c.</p></div>
 </div>
 <div class="r-comment" data-section="s7" data-id="c-run-r-20261003T070950174121-review-of-codex-login-cannot-be-removed" data-who="reckon-build" data-when="2026-10-03T07:19:10.840Z">
     <div class="r-comment-body"><p>Stored a parsed five-dimension review (goal_fidelity 18, evidence 18, scope_discipline 19, durability 18, fit 18; total 91) of the codex-login-cannot-be-removed run at reviewed_base_sha 9e5081bb32085947e24a8b17921c94c7935e32df and reviewed_head_sha ccd96c93f1a9a0b1870bb78cf4e1466c20cc955a, with zero added failures and one follow-on finding.</p></div>

@@ -1,0 +1,64 @@
+{
+  "added_failure_count": 1,
+  "added_failure_ids": [
+    "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "durability": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s96-e3371b97d696",
+      "recorded_at": "2026-12-05T20:05:14.888587+00:00"
+    },
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s96-e3371b97d696",
+      "recorded_at": "2026-12-05T20:05:17.280544+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-05T19:09:52Z",
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_requests.py",
+      "line": 1495,
+      "severity": "non-blocking",
+      "summary": "_layer_identity restates the stat identity fields the repository centralises in reckon/file_memo.py:391 (omitting st_dev and st_ctime_ns), and _width_cache at line 1519 is a second, unlocked one-entry memo that file_memo.memoized_key already provides, so a change to the canonical identity never reaches this cache and the two can disagree about what counts as unchanged."
+    },
+    {
+      "file": "tests/test_the_lander_runs_at_the_width_it_is_given.py",
+      "line": 105,
+      "severity": "non-blocking",
+      "summary": "no assertion covers the cache added in 05f1966c8833, so neither deleting it nor corrupting its key comparison fails a test by construction; the only detector is the memory case's timing margin, which is not a test of the cache."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96.html",
+      "line": 55,
+      "severity": "non-blocking",
+      "summary": "the paragraph quotes 124.6 MB at the base revision, while logs/memory_probe.log's fiftieth-pass reading is 124.5 MB, so the quoted figure is the base arm's peak rather than the reading it names."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96/manifest.md",
+      "line": 24,
+      "severity": "non-blocking",
+      "summary": "after_suite names 07228395dc03, three commits before the cache lands at 05f1966c8833, so the matched arms do not cover the landed source and their 'no failure introduced' reading is about the earlier head."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is plan section 96 \u2014 the lander runs at the promotion width it is given, read each pass; the delta since the last review is reckon/crew/promotion_requests.py:1495-1554, which keeps the per-pass configuration read cheap while leaving the width a per-pass value, so it serves the goal rather than widening it.\nVERDICT done_when: the section's done_when names tests/test_the_lander_runs_at_the_width_it_is_given.py and matched importer arms; the delta adds no test of its own and its evidence is logs/memory_head_run1.log, run2 and run3 (7 passed each at 05f1966c8833, EXIT=0) plus logs/width_cost.log (EXIT=0), while logs/importers_head.log was run at 07228395dc03, three commits before the cache landed.\nVERDICT write_paths: the declared paths are the delivered-work-lands-without-a-coordinator-s96 evidence fragment and its figure directory; the delta writes docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96.html as declared and reckon/crew/promotion_requests.py outside them, as the whole delivered diff already does.\nVERDICT manifest: read; it records the memory case three isolated runs, the width-cost probe, the matched arms at 07228395dc03 and the negative control, and its baseline_suite and after_suite lines are prose rather than the armed JSON the contract asks for.\nVERDICT diff: read commit by commit; the delta since 5dea73b827838367c1a3a8604186d071530dbf46 is 05f1966c8833 (promotion_requests.py, +47 -4, the layer-identity width cache) and e3371b97d696 (the evidence fragment, +15), with the earlier four commits of d51ebcb6f085..e3371b97d696 read for context.\nCALL_SITES: reckon/crew/admission/service.py:546, reckon/crew/promotion_requests.py:1697, reckon/crew/promotion_requests.py:1783, reckon/crew/resumption.py:2644\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/promotion_requests.py:1543 answers from the cache only while _layer_identity is unchanged, so the width is still reread from configuration on every pass as section 96 requires.\nSCORE evidence: 14\nJUSTIFICATION evidence: logs/memory_head_run1.log, run2 and run3 record 7 passed and EXIT=0 at 05f1966c8833 and logs/width_cost.log records the fifty-read cost, but logs/importers_head.log ran at 07228395dc03 and never exercised the cache the delta lands.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the delta's two paths are reckon/crew/promotion_requests.py and the section's own evidence fragment, and nothing unrelated appears.\nSCORE durability: 6\nJUSTIFICATION durability: commit 05f1966c8833 adds no assertion, so deleting _width_cache and the identity comparison at reckon/crew/promotion_requests.py:1543 leaves every gate test green; only the memory case's roughly 260 s against a 300 s bound would redden.\nSCORE fit: 15\nJUSTIFICATION fit: the cache follows the file's existing lazy-import and broad-except idiom at reckon/crew/promotion_requests.py:1535-1554, and the added names carry no plan, stage or ticket identifier.\nSCORE reuse: 4\nJUSTIFICATION reuse: _layer_identity and _width_cache at reckon/crew/promotion_requests.py:1495-1519 duplicate reckon/file_memo.py's stat-identity memo (signature_from_stat, documented there as the one place the identity's fields and their order are written, and memoized_key) instead of extending it.\nFINDING reckon/crew/promotion_requests.py:1495 non-blocking: _layer_identity restates the stat identity fields the repository centralises in reckon/file_memo.py:391 (omitting st_dev and st_ctime_ns) and _width_cache at line 1519 is a second, unlocked one-entry memo that file_memo.memoized_key already provides, so a change to the canonical identity never reaches this cache and the two can disagree about what counts as unchanged.\nFINDING tests/test_the_lander_runs_at_the_width_it_is_given.py:105 non-blocking: no assertion covers the cache added in 05f1966c8833, so neither deleting it nor corrupting its key comparison fails a test by construction; the only detector is the memory case's timing margin, which is not a test of the cache.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96.html:55 non-blocking: the paragraph quotes 124.6 MB at the base revision, while logs/memory_probe.log's fiftieth-pass reading is 124.5 MB, so the quoted figure is the base arm's peak rather than the reading it names.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96/manifest.md:24 non-blocking: after_suite names 07228395dc03, three commits before the cache lands at 05f1966c8833, so the matched arms do not cover the landed source and their \"no failure introduced\" reading is about the earlier head.\n",
+  "review_run_id": "r-20261205T190928414538-review-of-delivered-work-lands-without-a-coordinator-s96-e3371b97d696",
+  "reviewed_base_sha": "5dea73b827838367c1a3a8604186d071530dbf46",
+  "reviewed_head_sha": "e3371b97d696eb9b068ee7e6387ee41cd8e4f516",
+  "reviewed_run_id": "r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96",
+  "scores": {
+    "durability": 6,
+    "evidence": 14,
+    "fit": 15,
+    "goal_fidelity": 18,
+    "reuse": 4,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T19:29:38.130370+00:00",
+  "total": 75
+}

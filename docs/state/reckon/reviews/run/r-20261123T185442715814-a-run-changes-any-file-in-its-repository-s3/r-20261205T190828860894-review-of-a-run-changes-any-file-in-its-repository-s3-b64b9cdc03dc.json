@@ -1,0 +1,58 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:3421",
+    "reckon/crew/plan_review.py:6841",
+    "reckon/crew/dispatch_admission.py:911",
+    "reckon/crew/dispatch_admission.py:1015"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T19:08:59Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html",
+      "line": "40",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment reports the new test as \"4 passed\" at head ba0c3f3408c743a9956ae497a956ba4c324d6110, but no log under logs/ runs that file alone at head \u2014 focused-gate.log runs it beside two other files (100 passed) and suite-head.log includes it in the population (1698 passed) \u2014 so the per-file figure the fragment attributes to that command is inferred from those two runs rather than recorded by an arm of its own."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s): code_review_subject reached at reckon/crew_dispatch_commands.py:3421, its landed_run_paths call at reckon/crew/plan_review.py:6841, and the health-review fallback through reckon/crew/dispatch_admission.py:911 and :1015.",
+    "diff": "Read the increment ba0c3f3408..b64b9cdc commit by commit: one commit (b64b9cdc) changing one file, the declared evidence fragment, 17 insertions and 20 deletions inside its measure and population paragraphs; the earlier commits 46ca6c6..ba0c3f3 were read for context at the prior review.",
+    "done_when": "The done_when names tests/test_guidance_asks_for_no_write_paths.py, the existing skill-contract tests and the base/head population arms; logs/focused-gate.log records 100 passed EXIT=0, logs/negative-control.log records 4 failed EXIT=1 at base a4e1d734, and logs/suite-base.log and logs/suite-head.log record 18 failed each with identical failure-id sets.",
+    "goal": "The node's goal is that plans, skills and guidance stop asking for write paths; the increment at b64b9cdc updates only the section's evidence fragment at docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html:37-67 so its quoted arms match the re-run logs.",
+    "manifest": "Read; it records status complete, the five commits, baseline_suite and after_suite with revision, literal command, exit_status, completed and failure ids, the negative control path, the focused gate command, and figures: none; each population figure it states reconciles with the log summary it cites.",
+    "write_paths": "The declared exclusive paths are the section evidence fragment and its figure topic directory; b64b9cdc changes docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html only, and no figure is committed."
+  },
+  "justifications": {
+    "durability": "b64b9cdc adds no assertion \u2014 it is a documentation edit \u2014 so what guards the node's behaviour is tests/test_guidance_asks_for_no_write_paths.py:127 and :207, unchanged by this increment; nothing reddens if the fragment's quoted figures drift from the logs.",
+    "evidence": "logs/suite-base.log and logs/suite-head.log both end 18 failed with identical failing ids, logs/focused-gate.log ends 100 passed EXIT=0, and logs/negative-control.log ends 4 failed EXIT=1, which is what the fragment at ...-s3.html:40-50 now states.",
+    "fit": "the rewritten paragraphs keep the fragment's existing section id, measure id and prose idiom at docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html:32-67 and introduce no name the naming rules forbid.",
+    "goal_fidelity": "the increment makes the section's evidence record state the arms it actually ran, at docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html:40-60, so the delivered record matches 46ca6c6..ba0c3f3.",
+    "reuse": "the increment introduces no new mechanism; it reuses the existing evidence-fragment format and the run's own gate logs, so there is no capability to duplicate.",
+    "scope_discipline": "the only path b64b9cdc changes is the declared evidence fragment docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html, and it adds nothing the goal does not imply."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal is that plans, skills and guidance stop asking for write paths; the increment at b64b9cdc updates only the section's evidence fragment at docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html:37-67 so its quoted arms match the re-run logs.\nVERDICT done_when: The done_when names tests/test_guidance_asks_for_no_write_paths.py, the existing skill-contract tests and the base/head population arms; logs/focused-gate.log records 100 passed EXIT=0, logs/negative-control.log records 4 failed EXIT=1 at base a4e1d734, and logs/suite-base.log and logs/suite-head.log record 18 failed each with identical failure-id sets.\nVERDICT write_paths: The declared exclusive paths are the section evidence fragment and its figure topic directory; b64b9cdc changes docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html only, and no figure is committed.\nVERDICT manifest: Read; it records status complete, the five commits, baseline_suite and after_suite with revision, literal command, exit_status, completed and failure ids, the negative control path, the focused gate command, and figures: none; each population figure it states reconciles with the log summary it cites.\nVERDICT diff: Read the increment ba0c3f3408..b64b9cdc commit by commit: one commit (b64b9cdc) changing one file, the declared evidence fragment, 17 insertions and 20 deletions inside its measure and population paragraphs; the earlier commits 46ca6c6..ba0c3f3 were read for context at the prior review.\nCALL_SITES: reckon/crew_dispatch_commands.py:3421, reckon/crew/plan_review.py:6841, reckon/crew/dispatch_admission.py:911, reckon/crew/dispatch_admission.py:1015\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: the increment makes the section's evidence record state the arms it actually ran, at docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html:40-60, so the delivered record matches 46ca6c6..ba0c3f3.\nSCORE evidence: 18\nJUSTIFICATION evidence: logs/suite-base.log and logs/suite-head.log both end 18 failed with identical failing ids, logs/focused-gate.log ends 100 passed EXIT=0, and logs/negative-control.log ends 4 failed EXIT=1, which is what the fragment at ...-s3.html:40-50 now states.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the only path b64b9cdc changes is the declared evidence fragment docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html, and it adds nothing the goal does not imply.\nSCORE durability: 15\nJUSTIFICATION durability: b64b9cdc adds no assertion \u2014 it is a documentation edit \u2014 so what guards the node's behaviour is tests/test_guidance_asks_for_no_write_paths.py:127 and :207, unchanged by this increment; nothing reddens if the fragment's quoted figures drift from the logs.\nSCORE fit: 19\nJUSTIFICATION fit: the rewritten paragraphs keep the fragment's existing section id, measure id and prose idiom at docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html:32-67 and introduce no name the naming rules forbid.\nSCORE reuse: 20\nJUSTIFICATION reuse: the increment introduces no new mechanism; it reuses the existing evidence-fragment format and the run's own gate logs, so there is no capability to duplicate.\nFINDING docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html:40 non-blocking: the fragment reports the new test as \"4 passed\" at head ba0c3f3408c743a9956ae497a956ba4c324d6110, but no log under logs/ runs that file alone at head \u2014 focused-gate.log runs it beside two other files (100 passed) and suite-head.log includes it in the population (1698 passed) \u2014 so the per-file figure the fragment attributes to that command is inferred from those two runs rather than recorded by an arm of its own.",
+  "review_run_id": "r-20261205T190828860894-review-of-a-run-changes-any-file-in-its-repository-s3-b64b9cdc03dc",
+  "reviewed_base_sha": "ba0c3f3408c743a9956ae497a956ba4c324d6110",
+  "reviewed_head_sha": "b64b9cdc03dc96448d4cadcaaa42ae484bbed054",
+  "reviewed_run_id": "r-20261123T185442715814-a-run-changes-any-file-in-its-repository-s3",
+  "scores": {
+    "durability": 15,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T19:31:02.914704+00:00",
+  "total": 111
+}

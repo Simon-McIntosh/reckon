@@ -3,8 +3,8 @@
 The recovery classifier owns each live run's state and remedy.  This module
 only projects those rows into coordinator duties, adds the duties whose
 evidence lives outside live pointers, and reports the closure figure from the
-drain view. An admission-owned duty with no reachable coordinator raises a
-question in the existing lead-decision store.
+drain view. An admission-owned duty with no reachable coordinator is set aside
+with its reason until the plan has a live coordinator.
 
 One of those duties is derived rather than projected: a stored review whose
 dimension sits below the floor flight configuration declares for it is a
@@ -582,6 +582,8 @@ def _utc_now() -> datetime:
 NUDGE_BACKOFF_SECONDS = (600, 1200, 2400, 4800, 7200)
 NUDGE_COALESCE_SECONDS = 60
 NUDGE_HOURLY_CAP = 3
+NUDGE_UNANSWERED_LIMIT = 3
+NUDGE_UNREACHABLE_SECONDS = 1800
 NUDGE_GRACE_SECONDS = {
     "landing-refused": 0,
     "promotion-failed": 0,
@@ -662,36 +664,31 @@ def _nudge_item_key(item: Mapping[str, Any]) -> str:
 
 
 def _advance_nudge_state(
-    state: Mapping[str, Any], payload: Mapping[str, Any], *, now: datetime
+    state: Mapping[str, Any],
+    payload: Mapping[str, Any],
+    *,
+    now: datetime,
+    reachable: bool = True,
 ) -> dict[str, Any]:
     """Advance one owed set under its grace, coalescing, backoff and cap."""
     result = dict(state)
+    result.update(project=str(payload["project"]), session=str(payload["session"]))
     moment = now.timestamp()
     items = _nudge_items(payload)
     keys = sorted({_nudge_item_key(item) for item in items})
-    signature = sorted(
-        json.dumps(
-            {
-                key: value
-                for key, value in item.items()
-                if key not in {"age_seconds", "age_since", "observed_at"}
-                and not (
-                    item.get("overdue_remedy")
-                    and key in {"next_command", "next_action_form"}
-                )
-            },
-            sort_keys=True,
-        )
-        for item in items
+    # Kind identifies the cause; observations and remedies describe it without
+    # changing which run and cause the session owes.
+    digest = hashlib.sha256(json.dumps(keys).encode()).hexdigest() if items else ""
+    acted = float(result.get("acted_at") or 0) > float(
+        result.get("last_action_seen") or 0
     )
-    digest = hashlib.sha256(json.dumps(signature).encode()).hexdigest() if items else ""
-    acted = len(keys) < len(result.get("item_keys") or ()) or float(
-        result.get("acted_at") or 0
-    ) > float(result.get("last_action_seen") or 0)
     if acted:
+        result["unanswered_nudges"] = 0
         result["backoff_step"] = 0
         result["last_action_seen"] = moment
         result["action_pending"] = True
+        result["stalled"] = False
+        result.pop("escalated_digest", None)
     result["item_keys"] = keys
     result["set_digest"] = digest
     result["rows_this_hour"] = [
@@ -699,6 +696,31 @@ def _advance_nudge_state(
     ]
     if not items:
         result["nudge"] = None
+        result.pop("unreachable_since", None)
+        return result
+    classification = _nudge_session_classification(
+        result, reachable=reachable, acted=acted
+    )
+    result["classification"] = classification
+    if classification == "unreachable":
+        result.setdefault("unreachable_since", moment)
+        result["nudge"] = None
+    else:
+        result.pop("unreachable_since", None)
+    if result.get("stalled") or result.get("escalated_digest") == digest:
+        result["nudge"] = None
+        return result
+    if (
+        classification == "silent"
+        and int(result.get("unanswered_nudges") or 0) >= NUDGE_UNANSWERED_LIMIT
+    ) or (
+        classification == "unreachable"
+        and moment - result["unreachable_since"] >= NUDGE_UNREACHABLE_SECONDS
+    ):
+        result["nudge"] = None
+        result["escalation_pending"] = True
+        return result
+    if classification == "unreachable":
         return result
     last = result.get("last_nudge")
     step = int(result.get("backoff_step") or 0)
@@ -707,10 +729,11 @@ def _advance_nudge_state(
     if (
         elapsed < NUDGE_COALESCE_SECONDS
         or len(result["rows_this_hour"]) >= NUDGE_HOURLY_CAP
-        or (not changed and elapsed < NUDGE_BACKOFF_SECONDS[step])
+        or not changed
     ):
         return result
-    if last is not None and not result.pop("action_pending", False):
+    action_pending = result.pop("action_pending", False)
+    if last is not None and not action_pending:
         step = min(step + 1, len(NUDGE_BACKOFF_SECONDS) - 1)
     counts: dict[str, int] = {}
     for item in items:
@@ -725,9 +748,22 @@ def _advance_nudge_state(
         "observed_at": now.isoformat(),
         "nudge_id": sequence,
         "set_digest": digest,
+        "classification": classification,
+        "content_changed": changed,
         "backoff_step": step,
         "counts": dict(sorted(counts.items())),
         "oldest_age_seconds": max(int(item.get("age_seconds") or 0) for item in items),
+        "ack_command": (
+            "reckon crew ack --run "
+            + shlex.quote(
+                str(
+                    next(
+                        (item["run_id"] for item in items if item.get("run_id")), "RUN"
+                    )
+                )
+            )
+            + " --reason REASON --until ISO-8601"
+        ),
         "list_command": (
             f"reckon crew view obligations --project {shlex.quote(str(payload['project']))} "
             f"--session {shlex.quote(str(payload['session']))}"
@@ -758,20 +794,166 @@ def _advance_nudge_state(
         backoff_step=step,
         last_nudge=moment,
         rows_this_hour=[*result["rows_this_hour"], moment],
+        ledger=[*result.get("ledger", []), row],
     )
     return result
 
 
+def _nudge_session_classification(
+    state: Mapping[str, Any], *, reachable: bool, acted: bool
+) -> str:
+    """Classify action separately from process presence and confirmed delivery."""
+    if not reachable:
+        return "unreachable"
+    if acted or state.get("action_pending") or state.get("last_nudge") is None:
+        return "active"
+    if int(state.get("delivered_nudge_id") or 0) < int(state.get("sequence") or 0):
+        return "unreachable"
+    return "silent"
+
+
+def note_nudge_command(arguments: Sequence[str]) -> None:
+    """A crew command carrying a session is action even within a long turn."""
+
+    def option(name: str) -> str:
+        for index, value in enumerate(arguments):
+            if value.startswith(name + "="):
+                return value.partition("=")[2]
+            if value == name and index + 1 < len(arguments):
+                return arguments[index + 1]
+        return ""
+
+    session, project = option("--session"), option("--project")
+    if not session:
+        if arguments and arguments[0] == "ack" and (run_id := option("--run")):
+            # Acknowledgements name a run; its recorded duties name the owners.
+            for path in (crew_home() / "obligation-nudges").glob("*.json"):
+                state = json.loads(path.read_text(encoding="utf-8"))
+                if project and state.get("project") != project:
+                    continue
+                if any(
+                    json.loads(key)[1] == run_id
+                    for key in state.get("item_keys") or ()
+                ):
+                    note_nudge_action(str(state["project"]), str(state["session"]))
+        return
+    if project:
+        note_nudge_action(project, session)
+        return
+    for path in (crew_home() / "obligation-nudges").glob("*.json"):
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if state.get("session") == session:
+            note_nudge_action(str(state["project"]), session)
+
+
+def sessions_for_nudges(
+    project: str, pointers: Iterable[Mapping[str, Any]] = ()
+) -> set[str]:
+    """Keep an owed schedule ticking when its follower or harness disappears."""
+    from .admission.queueing import SERVICE_SESSION
+
+    sessions = {str(pointer.get("session") or "") for pointer in pointers}
+    for path in (crew_home() / "obligation-nudges").glob("*.json"):
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if state.get("project") == project and state.get("item_keys"):
+            sessions.add(str(state["session"]))
+    return sessions - {"", SERVICE_SESSION}
+
+
+def stalled_obligation_sessions(project: str) -> list[str]:
+    """Sessions whose unanswered sets reached the schedule's cap."""
+    sessions = []
+    for path in (crew_home() / "obligation-nudges").glob("*.json"):
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if state.get("project") == project and state.get("stalled"):
+            sessions.append(str(state["session"]))
+    return sorted(sessions)
+
+
+def nudge_owner_is_live(project: str, session: str) -> bool:
+    """Require a session's own harness or live host, never its proxy follower."""
+    from reckon.crew.admission.queueing import SERVICE_SESSION
+
+    if not session or session == SERVICE_SESSION:
+        return False
+    reachable = _session_reachability([session]).get(session)
+    if reachable is not None:
+        return reachable is True
+    from reckon.crew.station_obligations import live_host_sessions
+
+    return session in live_host_sessions(project)
+
+
+def _has_confirmed_nudge_receipt(
+    state: Mapping[str, Any], project: str, session: str
+) -> bool:
+    """A claimed delivery confirms a session even without current host evidence."""
+    sequence, delivered = state.get("sequence"), state.get("delivered_nudge_id")
+    if (
+        type(sequence) is not int
+        or type(delivered) is not int
+        or not 0 < delivered <= sequence
+    ):
+        return False
+    row = state.get("nudge")
+    # Cleared work retains its receipt; pending rows can follow a claimed row.
+    return row is None or (
+        isinstance(row, Mapping)
+        and row.get("event") == "obligation-nudge"
+        and row.get("project") == project
+        and row.get("session") == session
+        and row.get("nudge_id") == sequence
+    )
+
+
 def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> None:
-    """Schedule from the producer's already derived duty slice."""
+    """Schedule and escalate from the producer's already derived duty slice."""
     project, session = str(payload["project"]), str(payload["session"])
+    from .admission.queueing import SERVICE_SESSION
+
+    if not session or session == SERVICE_SESSION:
+        return
+    live_owner = nudge_owner_is_live(project, session)
     path = _nudge_path(project, session)
     with exclusive_lock(path.with_suffix(".lock")):
         previous = read_nudge_state(project, session)
-        state = _advance_nudge_state(previous, payload, now=now)
+        # A known session keeps its recording clock after its harness disappears.
+        # Unknown owners never enter that clock or become eligible for a row.
+        if (
+            not live_owner
+            and not previous.get("known_session")
+            and not _has_confirmed_nudge_receipt(previous, project, session)
+            and _session_reachability([session]).get(session) is None
+        ):
+            return
+        state = _advance_nudge_state(previous, payload, now=now, reachable=live_owner)
+        state["known_session"] = True
+        if state.pop("escalation_pending", False):
+            from .lost_session_work import record_stalled_session_work
+
+            record_id = record_stalled_session_work(
+                {**payload, "obligations": _nudge_items(payload)},
+                state=state,
+                moment=now,
+            )
+            row = {
+                "event": "obligation-escalation",
+                "project": project,
+                "session": session,
+                "observed_at": now.isoformat(),
+                "set_digest": state["set_digest"],
+                "classification": state["classification"],
+                "backoff_step": int(state.get("backoff_step") or 0),
+                "station_record_id": record_id,
+            }
+            state.update(
+                stalled=True,
+                escalated_digest=state["set_digest"],
+                station_record_id=record_id,
+                ledger=[*state.get("ledger", []), row],
+            )
         if state != previous:
             _store.write_json_atomically(path, state)
-
 
 
 def claim_stored_review_notice(project: str, session: str, review_key: str) -> bool:
@@ -789,15 +971,23 @@ def claim_stored_review_notice(project: str, session: str, review_key: str) -> b
 
 def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:
     """Deliver a scheduled row once across follower reloads and competing panes."""
+    if not nudge_owner_is_live(project, session):
+        return False
     path = _nudge_path(project, session)
     with exclusive_lock(path.with_suffix(".lock")):
         state = read_nudge_state(project, session)
         row = state.get("nudge") or {}
-        if row.get("nudge_id") != nudge_id or nudge_id <= state.get(
-            "delivered_nudge_id", 0
+        if (
+            row.get("nudge_id") != nudge_id
+            or row.get("set_digest") != state.get("set_digest")
+            or state.get("classification") == "unreachable"
+            or state.get("stalled")
+            or nudge_id <= state.get("delivered_nudge_id", 0)
         ):
             return False
         state["delivered_nudge_id"] = nudge_id
+        if row.get("content_changed", True):
+            state["unanswered_nudges"] = int(state.get("unanswered_nudges") or 0) + 1
         _store.write_json_atomically(path, state)
     return True
 
@@ -1049,7 +1239,7 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
                 "review_tier",
                 "reason",
                 "next_command",
-                "decision_for",
+                "set_aside",
                 "choices",
             )
             if key in item
@@ -1212,6 +1402,41 @@ _VIEW_REVIEWS_IN_FLIGHT: ContextVar[Mapping[str, Any] | None] = ContextVar(
 _VIEW_ADMISSION_COORDINATORS: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
     "reckon_obligations_view_admission_coordinators", default=None
 )
+# The coordinators one sweep resolves, shared by every session's slice of it.
+# Each slice publishes its own snapshot and so its own view cache, but every
+# slice of one sweep reads the same fleet state, so the answer is the same for
+# all of them. Resolving it builds the session directory; per slice, that was
+# about three quarters of a sweep's time on a project with many sessions.
+_SWEEP_ADMISSION_COORDINATORS: ContextVar[dict[str, dict[str, str]] | None] = (
+    ContextVar("reckon_obligations_sweep_admission_coordinators", default=None)
+)
+# Every resolution of a project's plan coordinators inside one block, keyed by
+# project and whether only reachable sessions count. The admission duty charge,
+# the unanswered plan-review reader, the set-aside report and the stopped-run
+# report each resolve them, and the station's per-project pass calls all four.
+_SWEEP_COORDINATOR_RESOLUTIONS: ContextVar[
+    dict[tuple[str, bool], dict[str, str]] | None
+] = ContextVar("reckon_obligations_sweep_coordinator_resolutions", default=None)
+
+
+@contextmanager
+def admission_coordinators_shared() -> Iterator[None]:
+    """Resolve each project's plan coordinators once for the whole block.
+
+    Opened around the per-session slices of one sweep, which all derive from
+    one fleet state, and around the station's per-project pass. A nested block
+    joins the one already open.
+    """
+    if _SWEEP_ADMISSION_COORDINATORS.get() is not None:
+        yield None
+        return
+    token = _SWEEP_ADMISSION_COORDINATORS.set({})
+    resolutions_token = _SWEEP_COORDINATOR_RESOLUTIONS.set({})
+    try:
+        yield None
+    finally:
+        _SWEEP_COORDINATOR_RESOLUTIONS.reset(resolutions_token)
+        _SWEEP_ADMISSION_COORDINATORS.reset(token)
 
 
 @contextmanager
@@ -2514,6 +2739,7 @@ def measured_remedy_items(
         ) is not None:
             item.pop("decision_for", None)
             item.pop("choices", None)
+            item.pop("set_aside", None)
             item.update(refusal)
         elif not repairing:
             offered = recovery_classification._promotion_command(
@@ -3784,7 +4010,7 @@ def duty_charge_session(
     dispatcher at a command it could not run. A hold recorded before holds
     carried a session id names none, and its duty stays with the dispatcher as
     it always did. Admission-owned duties go to the plan's reachable
-    coordinator; ``None`` means the lead must answer and no session is charged.
+    coordinator; ``None`` means the duty is set aside and no session is charged.
     """
     owner = str(row.get("session") or "")
     from reckon.crew.dispatch_batch import ADMISSION_SERVICE_SESSION
@@ -3792,13 +4018,21 @@ def duty_charge_session(
 
     if pointer is not None:
         owner = hold_session(pointer) or owner
-    if owner != ADMISSION_SERVICE_SESSION:
+    refusal = recovery_classification.refused_landing_remedy(pointer or {})
+    if owner != ADMISSION_SERVICE_SESSION and not (
+        refusal and refusal.get("set_aside")
+    ):
         return owner
     project = str(row.get("project") or (pointer or {}).get("project") or "")
     plan = str(row.get("plan") or (pointer or {}).get("plan") or "")
     if not plan:
         plan = str(((pointer or {}).get("node") or {}).get("plan") or "")
-    cache = _VIEW_ADMISSION_COORDINATORS.get()
+    # Keep the dispatcher responsible when no plan can supply a replacement.
+    if not plan and owner != ADMISSION_SERVICE_SESSION:
+        return owner
+    cache = _SWEEP_ADMISSION_COORDINATORS.get()
+    if cache is None:
+        cache = _VIEW_ADMISSION_COORDINATORS.get()
     if cache is None:
         cache = {}
     if project not in cache:
@@ -3806,25 +4040,22 @@ def duty_charge_session(
     coordinator = cache[project].get(plan.split("#", 1)[0])
     if coordinator:
         return coordinator
-    _raise_unaddressed_admission_duty(project, plan, row, pointer)
     return None
 
 
-def _raise_unaddressed_admission_duty(
+def _unaddressed_admission_duty(
     project: str,
-    plan: str,
     row: Mapping[str, Any],
     pointer: Mapping[str, Any] | None,
-) -> None:
-    """Keep a service-filed run's actionable duty on the lead's decision list.
+    *,
+    now: datetime,
+) -> dict[str, Any] | None:
+    """The same actionable duty a live coordinator would receive.
 
     The ordinary duty builder decides whether there is anything to answer. A
-    queued request or an automatic review in flight therefore creates no lead
-    decision merely because its plan currently has no live coordinator.
+    queued request or an automatic review in flight has nothing to set aside
+    merely because its plan currently has no live coordinator.
     """
-    from reckon.crew import lead_decisions
-
-    now = _utc_now()
     classification = str(row.get("classification") or "")
     if classification in REVIEW_CLASSIFICATION_KINDS:
         config = flight.resolve(project).config
@@ -3838,41 +4069,97 @@ def _raise_unaddressed_admission_duty(
         ) or CLASSIFICATION_DUTY_KINDS.get(classification)
         item = _live_item(row, kind=kind, now=now) if kind else None
     if item is None or item["kind"] in NON_BLOCKING_DUTY_KINDS:
-        return
-    run_id = str(row.get("run_id") or "")
-    reason = str(item.get("reason") or "")
-    digest = hashlib.sha256(
-        f"{project}|{run_id}|{item['kind']}|{reason}".encode()
-    ).hexdigest()
-    decision_id = f"unaddressed-admission-{digest[:24]}"
-    with runs._pointer_lock(decision_id):
-        if lead_decisions.decision_path(decision_id).exists():
-            return
-        lead_decisions.record_decision_at(
-            {
-                "project": project,
-                "session": "lead",
-                "plan": plan or "unplanned",
-                "section": str((pointer or {}).get("section") or "plan"),
-                "question": f"Who will answer the obligation of run {run_id}?",
-                "context": (
-                    f"The admission service filed this run for {plan or 'no plan'}, "
-                    f"and no live coordinator of that plan can answer it: {reason}"
+        return None
+    return item
+
+
+def set_aside_obligations(
+    project: str,
+    *,
+    pointers: Sequence[Mapping[str, Any]] | None = None,
+    now: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Unaddressed duties, distinct from dispatch requests parked on a hold.
+
+    These rows are derived from current refusals, not a second store of work.
+    Repair or retirement removes the refusal; a live plan coordinator takes
+    the duty through the ordinary ownership resolver without changing its guard.
+    """
+    from reckon.crew.admission.queueing import SERVICE_SESSION
+    from reckon.crew.promotion import discard_recorded
+
+    moment = now or _utc_now()
+    live = list(pointers) if pointers is not None else _live_pointers(project)
+    coordinators = _plan_coordinator_sessions(project, live_only=True)
+    classified = None
+    aside = []
+    for pointer in live:
+        if str(pointer.get("project") or "") != project:
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
+        if (
+            not run_id
+            or coordinators.get(plan.split("#", 1)[0])
+            or discard_recorded(run_id)
+        ):
+            continue
+        refusal = recovery_classification.refused_landing_remedy(pointer)
+        item = None
+        if refusal and refusal.get("set_aside"):
+            item = {
+                "kind": "landing-refused",
+                "reason": str(
+                    (pointer.get("admission_landing") or {}).get("guard") or ""
                 ),
-                "options": [
-                    {"value": "assign", "label": "Assign a live plan coordinator"},
-                    {
-                        "value": "retire",
-                        "label": "Retire the run with a recorded disposition",
-                    },
-                ],
-                "recommended": "assign",
-                "held_runs": [run_id],
-                "held_requests": [],
-                "held_sections": [],
-            },
-            decision_id=decision_id,
+            }
+        elif pointer.get("session") == SERVICE_SESSION:
+            if classified is None:
+                classified = {
+                    str(row.get("run_id") or ""): row
+                    for row in _classified_rows(project)
+                }
+            row = classified.get(run_id)
+            if row is not None:
+                item = _unaddressed_admission_duty(project, row, pointer, now=moment)
+        if item is not None:
+            aside.append(
+                {
+                    "run_id": run_id,
+                    "project": project,
+                    "session": str(pointer.get("session") or ""),
+                    "plan": plan,
+                    "status": "set-aside",
+                    "kind": item["kind"],
+                    "reason": str(item.get("reason") or ""),
+                    "head": str(
+                        (pointer.get("admission_landing") or {}).get("head") or ""
+                    ),
+                }
+            )
+    return sorted(aside, key=lambda row: row["run_id"])
+
+
+def _record_set_aside_obligations(store: Any, project: str, *, now: datetime) -> None:
+    """Record each unaddressed refusal once on the station, without pane rows."""
+    key = f"set-aside-obligations:{project}"
+    recorded = set(json.loads(store.station_value(key) or "[]"))
+    for item in set_aside_obligations(project, now=now):
+        digest = hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
+        if digest in recorded:
+            continue
+        store.write_event(
+            audience="station",
+            at=now,
+            project=project,
+            run=item["run_id"],
+            kind="obligation-set-aside",
+            to_state="set-aside",
+            detail=item["reason"],
+            payload=item,
         )
+        recorded.add(digest)
+        store.set_station_value(key, json.dumps(sorted(recorded)))
 
 
 def _review_duty_item(
@@ -6044,6 +6331,26 @@ PLAN_REVIEW_FINDINGS_BY_RECORD = obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_REC
 def _plan_coordinator_sessions(
     project: str, *, live_only: bool = False
 ) -> dict[str, str]:
+    """The coordinating session of each plan, answered once per shared block.
+
+    Inside :func:`admission_coordinators_shared` every caller asking the same
+    question of the same project reads the first answer; outside it each call
+    resolves afresh. A copy is returned so no caller can change another's.
+    """
+    resolutions = _SWEEP_COORDINATOR_RESOLUTIONS.get()
+    if resolutions is None:
+        return _resolve_plan_coordinator_sessions(project, live_only=live_only)
+    key = (project, live_only)
+    if key not in resolutions:
+        resolutions[key] = _resolve_plan_coordinator_sessions(
+            project, live_only=live_only
+        )
+    return dict(resolutions[key])
+
+
+def _resolve_plan_coordinator_sessions(
+    project: str, *, live_only: bool = False
+) -> dict[str, str]:
     """The coordinating session of each plan, by slug, where one is recorded.
 
     A stored review composed by the station carries no session, so the session
@@ -6282,6 +6589,7 @@ def report_unread_stopped_runs(store: Any, project: str, *, now: datetime) -> bo
     """
     from reckon.crew import lead_decisions, promotion, station_obligations
 
+    _record_set_aside_obligations(store, project, now=now)
     stopped_classifications = {
         "blocked",
         "blocked-upstream",

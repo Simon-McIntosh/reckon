@@ -1,0 +1,166 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T14:40:51Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:150",
+      "id": "done_when-1",
+      "reason": "\u00a719 must state that its fixture turns the fill on for the project, or the plan must order \u00a721 after \u00a719, or the section's whole measure decays into a test that passes because the fill never ran.",
+      "text": "\u00a719's done-when says \"with the fill driven over its own passes\" and its negative control needs the fill to re-file the dropped section, but \u00a721 flips the fill's default to off, so a fixture that names no setting files nothing and the dropped section is never re-filed: the green arm then passes without exercising the removal path, and the red arm cannot be produced at a base that already carries \u00a721",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:163",
+      "id": "reasoning-1",
+      "reason": "the node cannot satisfy \u00a721's release arm and \u00a78's landed test at once; the author must either keep \u00a78's exception in \u00a721 or declare \u00a721 supersedes \u00a78 and grant that test, exactly as \u00a716 had to do against \u00a712.",
+      "text": "\u00a721's done-when requires \"a fill pass and a release pass over a plan ... and a stranded wait file no request\", and its deliverable says \"the release of a stranded wait files nothing for a project whose fill is off\", but \u00a78 (status `done`) states its idle-wait upstream filing \"holds whether or not the project has switched \u00a77's queueing off\", and the landed test `tests/test_an_idle_wait_queues_its_upstream.py::test_the_upstream_is_queued_with_the_services_own_queueing_off` asserts a request is filed with `service_queues_plans: False`; \u00a721 names no supersession of \u00a78 and grants no path into that test, so building \u00a721 as written turns \u00a78's gate red",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:162",
+      "id": "reasoning-2",
+      "reason": "the Why's stated risk is the section's justification and it does not match the code; the surviving risk (a rewritten host file) should be the one written, or the default flip is argued from a case that cannot happen.",
+      "text": "\u00a721's Why says \"the closure is today a flight entry naming every project\", but the live closure is one host-layer key, `service_queues_plans: false` at `~/.config/reckon/flight.yaml` (a top-level scalar), which every project inherits, so the stated risk \"A project added later ... has the fill on again\" is false: a project added later inherits the host `false`; only a rewritten host file drops it",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:168",
+      "id": "reasoning-3",
+      "reason": "the descope argument is contradicted by the section it cites, so either \u00a722 stays implementable or its descope reason must state the accepted risk for a project that turns the fill on.",
+      "text": "\u00a722's descope reason says \"with the fill off unless a project turns it on (s21) every section is queued by explicit dispatch\", but \u00a721 itself keeps the fill available per project (\"unless the project's flight settings turn the fill on\"), so a project that turns it on queues shared-service and aged sections automatically again, which is exactly the case \u00a722 held",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "cf15870d1467170e8e2af9812804b0b03459014b",
+  "plan_fingerprint": "2edd68fff9d3d823104e504524676a553f4409e7dc167dfb296ec6e1af1f1368",
+  "plan_slug": "a-reviewed-plan-is-queued-at-full-width",
+  "plan_version": 58,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "cf15870d1467170e8e2af9812804b0b03459014b",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a719's fixture turns the fill on for its project, so the removal path is exercised whatever the default",
+      "reason": "",
+      "when": "2026-12-05T14:59:59.931745+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "cf15870d1467170e8e2af9812804b0b03459014b",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a721 keeps \u00a78's exception: the release of a stranded wait still files the upstream a queued request waits on; the release arm is removed from \u00a721's deliverable and done-when",
+      "reason": "",
+      "when": "2026-12-05T15:00:05.469304+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "cf15870d1467170e8e2af9812804b0b03459014b",
+      "commit_basis": "edit",
+      "finding": "reasoning-2",
+      "note": "\u00a721's Why now names the real closure, one host-layer key every project inherits, and the surviving risk, a rewritten host file",
+      "reason": "",
+      "when": "2026-12-05T15:00:10.554564+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "cf15870d1467170e8e2af9812804b0b03459014b",
+      "commit_basis": "edit",
+      "finding": "reasoning-3",
+      "note": "\u00a722's descope reason now states the accepted risk: a project that turns the fill on takes automatic filing of every implementable section, and none does",
+      "reason": "",
+      "when": "2026-12-05T15:00:15.372457+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "cf15870d1467170e8e2af9812804b0b03459014b",
+      "commit_basis": "edit",
+      "note": "\u00a719's fixture turns the fill on for its project, so the removal path is exercised whatever the default",
+      "reason": "",
+      "when": "2026-12-05T14:59:59.931745+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "cf15870d1467170e8e2af9812804b0b03459014b",
+      "commit_basis": "edit",
+      "note": "\u00a721 keeps \u00a78's exception: the release of a stranded wait still files the upstream a queued request waits on; the release arm is removed from \u00a721's deliverable and done-when",
+      "reason": "",
+      "when": "2026-12-05T15:00:05.469304+00:00"
+    },
+    "reasoning-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "cf15870d1467170e8e2af9812804b0b03459014b",
+      "commit_basis": "edit",
+      "note": "\u00a721's Why now names the real closure, one host-layer key every project inherits, and the surviving risk, a rewritten host file",
+      "reason": "",
+      "when": "2026-12-05T15:00:10.554564+00:00"
+    },
+    "reasoning-3": {
+      "action": "acted",
+      "by": "",
+      "commit": "cf15870d1467170e8e2af9812804b0b03459014b",
+      "commit_basis": "edit",
+      "note": "\u00a722's descope reason now states the accepted risk: a project that turns the fill on takes automatic filing of every implementable section, and none does",
+      "reason": "",
+      "when": "2026-12-05T15:00:15.372457+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-reviewed-plan-is-queued-at-full-width/r-20261205T144009877415-plan-review-of-a-reviewed-plan-is-queued-at-full-width.json",
+  "review_run_id": "r-20261205T144009877415-plan-review-of-a-reviewed-plan-is-queued-at-full-width",
+  "reviewed_blob_sha": "83f18ce2c7cb5044760ee09c73eef432e78f4fd5",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the changed units cite no file, section or commit anchor that could fail to resolve; the test filenames are deliverables a node creates, not citations, and the plan has no hrefs in these units.",
+    "done_when": "a finding \u2014 \u00a719's done-when and negative control assume the fill files sections on its own, which \u00a721 now turns off by default, and no arm in \u00a719 turns it on.",
+    "evidence_paths": "pass \u2014 both changed sections' gates write their logs \"under the run directory\", a durable path, and neither names a scratchpad or a node-local temporary directory.",
+    "naming": "pass \u2014 the new test names (`test_work_taken_out_of_the_queue_stays_out.py`, `test_the_automatic_fill_is_off_unless_turned_on.py`) and the rewritten prose carry no plan labels, stage names, ticket numbers or changelog prose.",
+    "reasoning": "a finding \u2014 \u00a721's release-pass clause contradicts \u00a78, which is done and whose landed test asserts the opposite; \u00a721's Why misstates how the fill is closed today; and \u00a722's descope reason rests on a premise \u00a721 contradicts.",
+    "single_goal": "pass \u2014 \u00a719 delivers \"work taken out of the queue stays out\" and \u00a721 delivers \"the fill is off unless a project turns it on\"; each is one verdict.",
+    "wiring": "pass \u2014 the changed `plan-section-depends-on` gains `s20` waits on `#s19` (plan.html:23), which is the edge the answered wiring finding asked for, and the two changed sections declare no other edge their measures rest on."
+  },
+  "section_digests": {
+    "_document": "ec00a7c6eeee87b155ee648ae470b6f0e1244c7f930b879c8181297633c66a29",
+    "s1": "8d7e07da1818924e8f492d4ad3484c4ee2846582d5e6b68fc06a0272351c0f54",
+    "s10": "19cac31f7625580415ae589ef5632a42fa084f147d415318997b99ce31d1e5a6",
+    "s11": "b40094ce1047166cdbfdf05ba800391d2ad75bd7eca54189bb6b4327530f63ec",
+    "s12": "6922aeef29c3e7a44eadeb906db8330aa905620239cf9b1a1141efe2c1924ff5",
+    "s13": "67d423df0c3f4528fca7f84389219d4046241e32d7dc3276ea8031cbb5bdf441",
+    "s14": "485f4fd128450aabd25bfe8536815d32f5535ba3a884a5587a08a6a8a867ffe3",
+    "s15": "c8b323048ada2508c67c6a6afe2efa8c453a851c91ba8e055664241acda0dd08",
+    "s16": "f5c99ea2ebaed6088d5b7f5ecd338dba2406d17af66aa722b5ee9071dbac7e09",
+    "s17": "bce744889559ff92babeee7ad95b17cea5b29a55f1333c57b41360ff9b2fa06f",
+    "s18": "a21ae9f4a1153274f1b7194705bf582852ae5da1e9cdc44cf0e3d599d33c7a62",
+    "s19": "f8971359c4e8537997852549f80a7b0cc591d847102b381e81e4a0bf255d443a",
+    "s2": "df18e789c59e43564db126f275183166e0cc1009402d3edc416070801de5a8c8",
+    "s20": "1792363ef65884d88e4363039817a8ef1e475edf9e60ebfe852b42b36beede56",
+    "s21": "7e283f3cc9220a75e7f97e04dd9f37010291945a313144bec615e12dd54cb8c5",
+    "s22": "6c4ef75251ac7a917d03d83b2ea7833483304f279b0925657fbadd5fb19f6329",
+    "s3": "7bf7f9b92e4bbc6a9d86f2d20aacc04cdaa9e3a0c27be56c9f1eccb8cea9efee",
+    "s4": "9728c2bdd6e0a20b020fe517e7b4b28259c17b6a31fb630c24213261ae299736",
+    "s5": "a0356c829de2dc9d9549641fb3dbdff1b2e2904914c61bc70b9f36213272e8ab",
+    "s6": "322422e335f3f8d278ca86100a57410fa7524921c9bda5e38840490a1fd1dd52",
+    "s7": "46ed5e587a3ccf200df8d9e3c23a84e8b5238c86449f9a30e4bcd07c28cc3b76",
+    "s8": "ab8adf6dcfeab65b717343054ca1c1fbd76bfa295179fc83776e83a5d2ae8606",
+    "s9": "6e84f853b79600df1fd05c11705c314262c11808dbcbb043660311f640c0474d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T14:56:35.270235+00:00",
+  "total": null
+}

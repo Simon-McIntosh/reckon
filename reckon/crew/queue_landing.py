@@ -2011,15 +2011,21 @@ def _after_suite_arm(after: Any) -> tuple[Mapping[str, Any] | None, str]:
     return observation, ""
 
 
-def _after_suite_exit_guard(after: Mapping[str, Any]) -> str:
-    """The refusal a head arm's own exit status raises, or "" when it passed."""
-    exit_status = _plain_int(after.get("exit_status"))
-    if exit_status in (None, 0):
-        return ""
-    return (
-        f"{RED_SUITE_GUARD}: the manifest's after_suite exit status is "
-        f"{exit_status}, so the run's own gate did not pass"
-    )
+def _baseline_suite_arm(baseline: Any) -> tuple[Mapping[str, Any] | None, str]:
+    """The run's base suite observation, and why it cannot be read when it cannot.
+
+    The pair is judged by the failures the head arm adds to the base arm's, so
+    an arm that is absent, or that does not declare its run complete, states no
+    baseline to compare the head against: without it there is no evidence the
+    head added nothing, and a red base would read as a clean run.
+    """
+    observation = reports.suite_observation(baseline)
+    if observation is None or observation.get("completed") is not True:
+        return None, (
+            f"{RED_SUITE_GUARD}: the manifest records no completed baseline "
+            "observation, so the run states no baseline to compare its head against"
+        )
+    return observation, ""
 
 
 def _after_suite_added_guard(
@@ -2066,9 +2072,12 @@ def _manifest_suite_guard(arms: Mapping[str, Any]) -> str:
     """The refusal a run's own recorded suite pair raises, or "" when it is clean.
 
     The delivered manifest states the gate the worker ran at its base and at its
-    head, and that record is the run's own account of whether its suite came
-    back clean. An arm that cannot be read, a nonzero exit, or a failure id the
-    baseline arm does not name each leave the run to its coordinator instead of
+    head, and that record is the run's own account of whether the suite came
+    back clean. A primary branch that is already red makes both arms exit
+    nonzero, so the pair is judged by what the head arm adds to the base arm's
+    failures rather than by either exit status. An arm that cannot be read, a
+    head that adds a failure the base does not name, and a pair with no
+    completed baseline each leave the run to its coordinator instead of
     promoting it.
     """
     if not arms:
@@ -2076,10 +2085,10 @@ def _manifest_suite_guard(arms: Mapping[str, Any]) -> str:
     after, unreadable = _after_suite_arm(arms.get("after_suite"))
     if unreadable:
         return unreadable
-    baseline = arms.get("baseline_suite")
-    return _after_suite_exit_guard(after or {}) or _after_suite_added_guard(
-        after or {}, baseline if isinstance(baseline, Mapping) else None
-    )
+    baseline, unreadable = _baseline_suite_arm(arms.get("baseline_suite"))
+    if unreadable:
+        return unreadable
+    return _after_suite_added_guard(after or {}, baseline)
 
 
 def _review_added_failure_guard(review: Mapping[str, Any] | None) -> str:

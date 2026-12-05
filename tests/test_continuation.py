@@ -286,7 +286,7 @@ def test_only_plans_owe_a_continuation() -> None:
     with pytest.raises(_store_module.OpError) as refusal:
         _store_module.apply_ops({"type": "plan", "followups": []}, close, False)
 
-    assert _store_module.CONTINUATION_REQUIRED in str(refusal.value)
+    assert _store_module.CLOSE_CONTINUATION_REQUIRED in str(refusal.value)
 
 
 def test_the_http_patch_path_enforces_the_same_rule() -> None:

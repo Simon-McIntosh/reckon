@@ -6655,6 +6655,45 @@ def code_review_paths_from_plan(plan: Mapping[str, Any] | str | Path) -> list[st
     return found
 
 
+def landed_run_paths(project: str, plan: str, repository: str | Path) -> list[str]:
+    """The paths a plan's landed runs changed, in promotion order.
+
+    A section that names no write paths leaves the composer nothing to resolve
+    from the plan text, but the plan still has a history: each landed run
+    recorded the commits it produced, and the paths those commits changed are
+    the production surface a review of that plan has to cover. The paths are
+    read from the committed ledger and the runs' own commit range, so the
+    neighbourhood is measured rather than inferred. An unreadable ledger or a
+    commit git can no longer show contributes nothing rather than failing the
+    composition: the caller still refuses a plan with no readable history.
+    """
+    from reckon import ledger
+    from reckon.clones import changed_paths
+
+    if not project or not plan:
+        return []
+    try:
+        records = ledger.runs(project, plan=plan) or []
+    except (ledger.LedgerError, OSError, ValueError):
+        return []
+    tree = Path(repository)
+    found: list[str] = []
+    for record in records:
+        if not isinstance(record, Mapping):
+            continue
+        base = str(record.get("base_sha") or "").strip()
+        commits = [
+            str(commit).strip()
+            for commit in record.get("commits") or ()
+            if str(commit).strip()
+        ]
+        tip = commits[-1] if commits else ""
+        for path in changed_paths(tree, base, tip):
+            if path not in found:
+                found.append(path)
+    return found
+
+
 def code_review_key(named: Iterable[str], modules: Iterable[str]) -> str:
     """A filesystem-safe key for a neighbourhood, so its report dir is stable.
 
@@ -6776,9 +6815,11 @@ def code_review_subject(
     """Resolve a code subject: the neighbourhood of a plan's or a named path's modules.
 
     The named paths come from ``--path`` when given, otherwise from the
-    implementable sections' write paths of the plan named by ``--around``. The
-    neighbourhood is those paths' modules plus every production module one
-    import away in either direction, read from the reachability instrument so
+    implementable sections' write paths of the plan named by ``--around``,
+    falling back to the paths that plan's landed runs changed when its sections
+    name none. The neighbourhood is those paths' modules plus every production
+    module one import away in either direction, read from the reachability
+    instrument so
     the composer adds no second import walker. The subject carries the resolved
     repository and head, so the brief and the record describe one revision.
     """
@@ -6795,11 +6836,14 @@ def code_review_subject(
         if not plan_path.is_file():
             raise CrewError(f"plan {around!r} does not exist at {plan_path}")
         named = code_review_paths_from_plan(plan_path)
-        if not named:
-            raise CrewError(
-                f"plan {around!r} names no implementable section write paths"
-            )
     repository = str(repo or _project_repository(project))
+    if around and not named:
+        named = landed_run_paths(project, around, repository)
+    if around and not named:
+        raise CrewError(
+            f"plan {around!r} names no implementable section write paths and its "
+            "landed runs changed no path a review can read"
+        )
     from reckon import fleet_index
 
     head = revision or str(fleet_index._git_head(Path(repository)) or "")

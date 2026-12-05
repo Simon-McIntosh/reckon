@@ -272,8 +272,8 @@ def _declared_version(model_id: str, stem: str) -> tuple[int, ...] | None:
 
     A model id carries a version when what follows ``stem`` is a separator and
     then nothing but numbers, such as ``-5-5`` or ``-4-5-20251001``. An id that
-    puts its version in the middle (``gpt-6.1-sol``) or ends in a name
-    (``deepseek-v4.1-flash``) declares no trailing version, so it never answers
+    puts its version in the middle (``acme-6.1-sol``) or ends in a name
+    (``acme-v4.1-flash``) declares no trailing version, so it never answers
     a versionless name: the numbers there identify the model, not a release of
     it.
     """
@@ -291,8 +291,8 @@ def _latest_version_matches(
 ) -> set[tuple[str, str]]:
     """Resolve a versionless model name to the newest declared version.
 
-    ``claude-opus`` names the same model family as ``claude-opus-5-5``, and
-    ``claude-opus-5`` names a major version of it; both resolve to the highest
+    ``acme-large`` names the same model family as ``acme-large-5-5``, and
+    ``acme-large-5`` names a major version of it; both resolve to the highest
     version the catalogue implements, so promoting a model to a new release
     needs no alias edit. Only entries at the newest version stay candidates, so
     a versionless name never resolves to a superseded release. Exact keys, ids

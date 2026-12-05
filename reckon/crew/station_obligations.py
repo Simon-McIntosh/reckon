@@ -417,21 +417,17 @@ def _file_identity(path: Any) -> list[int] | None:
 def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
     """A cheap identity of the inputs one fleet-state derivation reads.
 
-    The derivation is built from three things: the live pointers, each run's
-    manifest, and the project's plans. Each is read here by a cheaper reading of
-    the same input — the pointer's stored signature, one stat per manifest, one
-    stat per plan — so a tick can tell whether the derivation has anything new
-    to read without paying for the derivation itself.
+    The derivation reads live pointers, manifests, plans and review answers.
+    File identities and the review store's writer-maintained index tell whether
+    that derivation has anything new to read without deriving it again. Actual
+    pointer files are probed independently of the tick's ingestion, so a phase
+    change is visible while that tick is busy elsewhere.
 
-    A pointer's signature is the one the station's own ingest recorded when the
-    pointer last moved, so an unchanged pointer costs no read and no decode. A
-    manifest and a plan move when a worker delivers and when a plan is edited,
-    and neither is re-derived by rules of its own before that write, so each is
-    stamped here. A reading that cannot be taken is ``None`` and compares
+    A reading that cannot be taken is ``None`` and compares
     unreadable against a reading that was, so an unreadable tree makes the
     derivation due rather than keeping it away.
     """
-    from reckon.crew import plan_review
+    from reckon.crew import plan_review, review, runs
 
     pointers: list[Any] | None = []
     manifests: list[Any] | None = []
@@ -447,7 +443,10 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
         if str(row.get("project") or "") != project:
             continue
         run_id = str(row.get("run_id") or row.get("path") or "")
-        pointers.append([run_id, str(row.get("signature") or "")])
+        # The tick's ingested signature can stand while that tick is busy in
+        # another project. Probe the actual pointer so a phase or acknowledgement
+        # write reaches the independent duty worker without waiting for ingestion.
+        pointers.append([run_id, _file_identity(row.get("path"))])
         record = fields.get(str(row.get("path") or "")) or {}
         manifest = record.get("manifest_path")
         if manifest:
@@ -459,10 +458,42 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
         )
     except Exception:  # noqa: BLE001 - an unreadable tree is not "unchanged"
         plan_stamps = None
+    # Writers advance the review index for answers and disposals. The inputs
+    # must not depend on the stored duty rows: publishing a newly derived row
+    # is an output, and cannot itself make another derivation due.
+    run_ids = {str(row[0]) for row in pointers or ()}
+    with review_records.review_store_tick():
+        review_stamps = [
+            [run_id, review_records.review_entries_signature(project, run_id)]
+            for run_id in sorted(run_ids - {""})
+        ]
+        directory = review.review_store_root() / project
+        review_version = review_records.store_index_version(directory)
+    # Committed plan answers are atomically replaced inside each plan's own
+    # directory, outside the staging index. A directory stamp observes that
+    # replacement without listing every archived review file inside it.
+    committed = review.committed_review_root(project)
+    plan_reviews = (
+        [
+            [str(path), _file_identity(path)]
+            for path in sorted((committed / review.COMMITTED_PLAN_DIRNAME).glob("*"))
+        ]
+        if committed is not None
+        else []
+    )
+    acknowledgements = [
+        [str(path), _file_identity(path)]
+        for path in sorted(runs.acknowledgements_dir().glob("*.json"))
+    ]
     return {
         "pointers": None if pointers is None else sorted(pointers),
+        "live_directory": _file_identity(runs.live_dir()),
         "manifests": None if manifests is None else sorted(manifests),
         "plans": plan_stamps,
+        "reviews": review_stamps,
+        "review_store": [_file_identity(directory), review_version],
+        "plan_reviews": plan_reviews,
+        "acknowledgements": acknowledgements,
     }
 
 
@@ -534,14 +565,22 @@ def refresh(
         state = obligation_snapshot.fleet_state(project, now=instant)
         producer = _station_producer(store)
         written: list[str] = []
-        for session in sessions:
+        from reckon.crew.obligations import (
+            schedule_obligation_nudge,
+            sessions_for_nudges,
+        )
+
+        nudge_sessions = sessions_for_nudges(
+            project, getattr(state, "pointers", {}).values()
+        )
+        for session in sorted(set(sessions) | nudge_sessions):
             payload = _with_sweep_failures(
                 obligation_snapshot.payload_for(state, session),
                 owned.get(session, ()),
             )
-            from reckon.crew.obligations import schedule_obligation_nudge
-
             schedule_obligation_nudge(payload, now=instant)
+            if session not in sessions:
+                continue
             identity = payload_identity(payload)
             stored = store.read_obligation(session)
             document = stored_document(stored) or {}
@@ -702,8 +741,11 @@ def export_snapshot(
         if str(document.get("project") or "") != project:
             continue
         documents[str(row.get("session") or "")] = dict(document)
+    from .lost_session_work import stalled_work
+
+    unanswered = stalled_work(project)
     identity = hashlib.sha256(
-        json.dumps(documents, sort_keys=True, default=str).encode("utf-8")
+        json.dumps([documents, unanswered], sort_keys=True, default=str).encode("utf-8")
     ).hexdigest()
     heartbeat = store.station_value("heartbeat")
     carried = "" if heartbeat is None else str(heartbeat)
@@ -734,6 +776,7 @@ def export_snapshot(
             "heartbeat": heartbeat,
         },
         "sessions": documents,
+        "unanswered_obligations": unanswered,
     }
     path = obligation_snapshot.station_snapshot_path(project, home=home)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -773,9 +816,7 @@ def publish(
     # derivation. On a worker of its own this pass starts its own block, so a
     # derivation never takes the tick's reading.
     with run_store.one_store_stamp(), promotion_requests.one_request_reading():
-        return _publish_now(
-            store, project=project, home=home, changed=changed, now=now
-        )
+        return _publish_now(store, project=project, home=home, changed=changed, now=now)
 
 
 def _publish_now(

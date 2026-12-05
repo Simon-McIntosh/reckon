@@ -1,0 +1,127 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": {
+    "concurrency": {
+      "failure_condition": "Restoring os.environ.pop/set in real_store_home makes the spawned writer resolve the operator pointer path instead of its pre-read temporary path; join assertion also fails if the observer remains live. Expected is measured before the intervention, not injected into the resolver.",
+      "lines": "35-54"
+    },
+    "concurrent_dispatch": {
+      "failure_condition": "The existing held-winner assertions fail if dispatch never reaches worktree creation or the competing dispatcher does not refuse before release; try/finally protects cleanup on those failures, with existing post-join assertions detecting live threads.",
+      "lines": "228-252"
+    },
+    "leak_control": {
+      "failure_condition": "A scanner missing the injected file fails membership, a no-op guard fails pytest.raises in the normal arm, and deleting the leaked file while reporting it fails the path.exists assertion. The armed control log shows the guard raises with the file still present.",
+      "lines": "111-133"
+    },
+    "listing": {
+      "failure_condition": "Dropping any of the four fixture projects or including operator-project fails exact membership; returning decoded/re-encoded bytes or a wrong mtime fails independent on-disk read/stat comparisons.",
+      "lines": "57-66"
+    },
+    "mutation_controls": {
+      "failure_condition": "Ignoring additions, content, mtime or a changed project makes the corresponding pytest.raises fail. Content arm restores mtime to independently isolate byte comparison; include_names keeps project-changed residents visible.",
+      "lines": "136-152"
+    },
+    "producer_guard": {
+      "failure_condition": "A producer adding a fixture pointer or modifying a resident pointer changes before/after membership or content/mtime; invocation errors outside 0/1 or no passing controls fail the subprocess sanity assertions. Existing producer assertion failures are deliberately accepted, with separate importer evidence, rather than asserted absent.",
+      "lines": "67-99"
+    },
+    "self_comparisons": "No added assertion injects an expected value into the code under test and reads the same value back without an independent observation; the before/after path observations are deliberately separated by the suspected environment mutation.",
+    "unchanged_resident": {
+      "failure_condition": "An empty scanner fails assert before, while a blanket prohibition on residents raises instead of allowing an unchanged snapshot.",
+      "lines": "155-162"
+    }
+  },
+  "call_site_count": 0,
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T15:20:10Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "reporting gap only: the guard's comparison already includes contents and modification time, and the gate fails on any change; a resident listing by name is enough for a coordinator to find and quarantine the file",
+      "recorded_at": "2026-12-05T15:54:00.244940+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "tests/test_no_test_writes_the_real_crew_home.py",
+      "line": "70",
+      "severity": "non-blocking",
+      "text": "non-blocking: before/after output prints sorted filenames only, so a nonempty resident population has no durable contents or modification-time listing as the done_when requests; the comparisons themselves include both fields, making this an evidence-reporting gap rather than an isolation failure."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "no production call sites found",
+    "diff": "reviewed 34fe1c86b104c56ceba379c100d9f43914ed4cf7 and da311757a7f873facf26bd58b9de9023d62527ee against be33a0940865ece34aa9024785827aeb10a15c1f; only tests/conftest.py, tests/test_concurrent_dispatch_of_one_node.py and tests/test_no_test_writes_the_real_crew_home.py change, with no production edits.",
+    "done_when": "the live plan section 4 requires before/after names, contents and modification times plus a temporary leaking control; tests/conftest.py:1181 compares those fields and negative-control.log records the refusal, but tests/test_no_test_writes_the_real_crew_home.py:70 prints only names.",
+    "goal": "dispatch-detail.json names preventing fixture-project pointers in the real crew home; tests/conftest.py:1163 preserves writer isolation and tests/test_no_test_writes_the_real_crew_home.py:67 checks all five identified producer files.",
+    "manifest": "manifest.md names both commits, all three paths, eight quarantined-pointer source bindings, completed baseline/after receipts and the temporary control log; the opened canonical logs confirm 58 baseline passes, 67 head passes and zero added failures.",
+    "write_paths": "dispatch-detail.json and the live plan permit identified leaking tests with a scope_note; manifest.md names tests/test_concurrent_dispatch_of_one_node.py and explains its environment-changing guard, so all three delivered paths satisfy the effective scope."
+  },
+  "justifications": {
+    "durability": "tests/test_no_test_writes_the_real_crew_home.py:35 fails if real_store_home again removes the process override, lines 57 and 137 detect filtering/content/mtime regressions, and line 111 requires the guard to reject a real temporary leak, although the thread-cleanup failure branch in tests/test_concurrent_dispatch_of_one_node.py:247 has no dedicated regression assertion.",
+    "evidence": "baseline_suite-1796482181638067406.log and after_suite-1796482256296820892.log record complete zero-failure arms at the exact reviewed revisions and negative-control.log records the expected guard failure, while tests/test_no_test_writes_the_real_crew_home.py:70 omits resident contents and modification times from durable output.",
+    "fit": "tests/conftest.py:1153 extends the existing real-home fixture owner using pathlib, pytest assertions and the repository resolver without adding forbidden source names or plan labels.",
+    "goal_fidelity": "tests/conftest.py:1163 resolves a copied environment through the existing resolver, tests/test_concurrent_dispatch_of_one_node.py:119 no longer redirects writers, and tests/test_no_test_writes_the_real_crew_home.py:67 exercises the identified producers against before/after snapshots.",
+    "reuse": "tests/conftest.py:1165 delegates configuration precedence to reckon/_store.py:185; capability searches found only run-ID existence checks in tests/test_run_scope_measure_nets_churn.py:58, mtime-only snapshots in tests/test_crew_obligations.py:84 and parsed runtime listings in reckon/crew/runs.py:2078, none owning fixture-filtered exact-byte/mtime snapshots or their mutation guard.",
+    "scope_discipline": "the only path beyond the dispatch list, tests/test_concurrent_dispatch_of_one_node.py, is the leaking guard expressly admitted by the live plan section 4 and named with a scope_note in manifest.md."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json names preventing fixture-project pointers in the real crew home; tests/conftest.py:1163 preserves writer isolation and tests/test_no_test_writes_the_real_crew_home.py:67 checks all five identified producer files.\nVERDICT done_when: the live plan section 4 requires before/after names, contents and modification times plus a temporary leaking control; tests/conftest.py:1181 compares those fields and negative-control.log records the refusal, but tests/test_no_test_writes_the_real_crew_home.py:70 prints only names.\nVERDICT write_paths: dispatch-detail.json and the live plan permit identified leaking tests with a scope_note; manifest.md names tests/test_concurrent_dispatch_of_one_node.py and explains its environment-changing guard, so all three delivered paths satisfy the effective scope.\nVERDICT manifest: manifest.md names both commits, all three paths, eight quarantined-pointer source bindings, completed baseline/after receipts and the temporary control log; the opened canonical logs confirm 58 baseline passes, 67 head passes and zero added failures.\nVERDICT diff: reviewed 34fe1c86b104c56ceba379c100d9f43914ed4cf7 and da311757a7f873facf26bd58b9de9023d62527ee against be33a0940865ece34aa9024785827aeb10a15c1f; only tests/conftest.py, tests/test_concurrent_dispatch_of_one_node.py and tests/test_no_test_writes_the_real_crew_home.py change, with no production edits.\nCALL_SITES: none\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: tests/conftest.py:1163 resolves a copied environment through the existing resolver, tests/test_concurrent_dispatch_of_one_node.py:119 no longer redirects writers, and tests/test_no_test_writes_the_real_crew_home.py:67 exercises the identified producers against before/after snapshots.\nSCORE evidence: 18\nJUSTIFICATION evidence: baseline_suite-1796482181638067406.log and after_suite-1796482256296820892.log record complete zero-failure arms at the exact reviewed revisions and negative-control.log records the expected guard failure, while tests/test_no_test_writes_the_real_crew_home.py:70 omits resident contents and modification times from durable output.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the only path beyond the dispatch list, tests/test_concurrent_dispatch_of_one_node.py, is the leaking guard expressly admitted by the live plan section 4 and named with a scope_note in manifest.md.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_no_test_writes_the_real_crew_home.py:35 fails if real_store_home again removes the process override, lines 57 and 137 detect filtering/content/mtime regressions, and line 111 requires the guard to reject a real temporary leak, although the thread-cleanup failure branch in tests/test_concurrent_dispatch_of_one_node.py:247 has no dedicated regression assertion.\nSCORE fit: 20\nJUSTIFICATION fit: tests/conftest.py:1153 extends the existing real-home fixture owner using pathlib, pytest assertions and the repository resolver without adding forbidden source names or plan labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: tests/conftest.py:1165 delegates configuration precedence to reckon/_store.py:185; capability searches found only run-ID existence checks in tests/test_run_scope_measure_nets_churn.py:58, mtime-only snapshots in tests/test_crew_obligations.py:84 and parsed runtime listings in reckon/crew/runs.py:2078, none owning fixture-filtered exact-byte/mtime snapshots or their mutation guard.\nFINDING tests/test_no_test_writes_the_real_crew_home.py:70 non-blocking: before/after output prints sorted filenames only, so a nonempty resident population has no durable contents or modification-time listing as the done_when requests; the comparisons themselves include both fields, making this an evidence-reporting gap rather than an isolation failure.\n",
+  "review_run_id": "r-20261205T151605973924-review-of-esw-s4-no-test-writes-the-real-crew-home-da311757a7f8",
+  "reviewed_base_sha": "be33a0940865ece34aa9024785827aeb10a15c1f",
+  "reviewed_head_sha": "da311757a7f873facf26bd58b9de9023d62527ee",
+  "reviewed_run_id": "r-20261205T135750052909-esw-s4-no-test-writes-the-real-crew-home",
+  "runtime_owners_examined": [
+    "reckon/_store.py:_config_home",
+    "reckon/crew/runs.py:pointer_path",
+    "reckon/crew/runs.py:list_live"
+  ],
+  "scope_note": "The live plan permits identified leaking test files; source manifest identifies concurrent_dispatch and records its scope_note.",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_no_test_writes_the_real_crew_home.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T135750052909-esw-s4-no-test-writes-the-real-crew-home/after_suite-1796482256296820892.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "da311757a7f873facf26bd58b9de9023d62527ee"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T135750052909-esw-s4-no-test-writes-the-real-crew-home/baseline_suite-1796482181638067406.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "be33a0940865ece34aa9024785827aeb10a15c1f"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T15:30:25.706912+00:00",
+  "total": 117
+}

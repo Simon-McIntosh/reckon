@@ -63,6 +63,27 @@ from reckon.node_exclusive_lock import LockHeld, exclusive_lock
 REVIEW_DISPATCH_FIELD = "review_dispatch"
 FIGURE_REVIEW_DISPATCH_FIELD = "figure_review_dispatch"
 
+# The classifications a figure review is composed for: a delivered run waiting
+# on its text review, and one whose text review is stored but whose changed
+# figures have none yet.
+FIGURE_REVIEW_CLASSIFICATIONS = frozenset({"scoring", "promotable"})
+
+
+def figure_review_retry_owed(record: Mapping[str, Any]) -> bool:
+    """Whether a figure review was attempted for this run and never launched.
+
+    A composition held on a congested or paused lane records its status with
+    no review run, and nothing attempts it again once the text review has
+    moved the run past scoring. A refusal is final for its inputs and is not
+    retried here; every other unlaunched attempt is.
+    """
+    attempt = record.get(FIGURE_REVIEW_DISPATCH_FIELD)
+    if not isinstance(attempt, Mapping):
+        return False
+    if attempt.get("run_id"):
+        return False
+    return str(attempt.get("status") or "") not in {"", "refused", "dispatched"}
+
 # The pointer field recording the revision a run's own resume left behind. A
 # resume carries a stopped run forward from the head it delivered, so the review
 # and the promotion that read that revision speak for work the run has moved
@@ -3612,8 +3633,13 @@ def _dispatch_figure_review_for_run(
     row = classify_pointer(record)
     from reckon.crew.pending_landing import pending_repair_head
 
+    # A stored text review moves a run from scoring to promotable while its
+    # figure review can still be owed, and the lander refuses the run until one
+    # is stored at its head, so promotable is a run this review still serves.
+    # A delivered run whose manifest reads blocked is served too: it committed
+    # its work and its delivery receipt was recorded, which the predicate checks.
     if (
-        row["classification"] != "scoring"
+        row["classification"] not in FIGURE_REVIEW_CLASSIFICATIONS
         and not pending_repair_head(record)
         and not delivered_under_blocked_reading(row)
     ):
