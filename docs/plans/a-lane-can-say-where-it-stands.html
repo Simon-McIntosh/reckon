@@ -19,12 +19,11 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-north-star" content="state-that-tells-the-truth">
-<meta name="plan-modified" content="2026-10-02">
-<meta name="plan-version" content="49">
+<meta name="plan-version" content="50">
+<meta name="plan-modified" content="2026-12-05">
 <meta name="plan-section-declarations" content="{&quot;what-is-wrong&quot;:&quot;done&quot;,&quot;the-surface&quot;:&quot;done&quot;,&quot;where-the-probe-lives&quot;:&quot;done&quot;,&quot;parse-strictly&quot;:&quot;done&quot;,&quot;coordinator-share&quot;:&quot;done&quot;,&quot;pin-the-denominator&quot;:&quot;done&quot;,&quot;what-prose-was-hiding&quot;:&quot;done&quot;,&quot;read-before-you-dispatch&quot;:&quot;done&quot;,&quot;out-of-scope&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;}">
 <meta name="plan-commits" content="5e3e041c895353a003e15954382a78b49151a2ac,fab092dafb269286fb2f6bc1dbfb1f060dd95247,50c436f3c1865e2e11a662829f87283660a13da5,fff2ca7,a9a9d027b0ce92363356e120209e11b4c4f0c3bd,b316011,47a3180">
 <meta name="plan-artifacts" content="reckon/schema/flight.yaml,reckon/schema/flight-defaults.yaml,reckon/_flight_schema.py,docs/_shared/flight.schema.json,reckon/budget.py,reckon/_backends.py,tests/test_coordinator_reserve.py,tests/test_flight.py,tests/test_claude_account_surface.py,tests/fixtures/backends/claude-account-limits.json,docs/evidence/archive/a-lane-can-say-where-it-stands-landed.html">
-<meta name="plan-impl" content="1.0">
 <meta name="plan-informs" content="a-window-paces-the-lane,advise-the-lane-never-force-it">
 </head>
 <body>
@@ -655,6 +654,9 @@
 </div>
 <div class="r-comment" data-section="§5d" data-id="c-run-r-20260915T162515158690-the-reconstruction-keeps-its-settings" data-who="crew-drain-fence" data-when="2026-09-15T17:21:50.264Z">
     <div class="r-comment-body"><p>_backend_settings now merges rather than discarding: recorded argv supplies the command, the configured lane supplies window, model and effort, and a value the row recorded itself wins, because the row is the authority for what it was measured against. All five callers lost a setting before, none after; resume_plan stamps context_fit unchecked rather than staying silent. Both directions measured: 12.8 percent against a configured 1016576 on the dispatch path, 75.1 percent against a row's own 172800 on the promotion path, the latter correct against the real V4.1 window precisely because it read the row rather than a lookup. Gate is the coordinator's merged-head verification, the worker's own cohort run having been killed mid-baseline by a lane checkpoint swap: 164 passed 1 failed at base 748a7a5d, 170 passed 1 failed at head, same failing id both sides, 6 added 0 added failures. The worker committed its code and tests before the swap and had authored its records but not committed them; they were landed unchanged apart from two slots it never reached, with the substitution stated.</p></div>
+</div>
+<div class="r-comment" data-section="s7" data-id="c-run-r-20261205T171007673208-review-of-a-lane-can-say-where-it-stands-s7-6b8009454025" data-who="reckon-build" data-when="2026-12-05T17:32:48.547Z">
+    <div class="r-comment-body"><p>the review of run r-20261201T050534425604-a-lane-can-say-where-it-stands-s7 at head 6b80094540258cba9dfaff78e3de9e37db172f07 is stored parsed with scores goal_fidelity 18, evidence 15, scope_discipline 16, durability 19, fit 18, reuse 5 (total 91), two non-blocking findings, and added_failure_count 3 derived from the reviewed run&#x27;s own gate logs</p></div>
 </div>
 </section>
 </main>
