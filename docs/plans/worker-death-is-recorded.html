@@ -22,7 +22,7 @@
   <title>A Worker's Death Is Recorded | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="53">
+<meta name="plan-version" content="54">
 <meta name="plan-modified" content="2026-12-05">
 <meta name="plan-sprint" content="S22">
 <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;done&quot;}">
@@ -558,7 +558,10 @@
     <div class="r-comment-body"><p>Independent review of r-20261201T055507167341-worker-death-is-recorded-s5 at revision 226ca41523..1cabe30d33: scores goal_fidelity 16, evidence 17, scope_discipline 14, durability 16, fit 18, reuse 20 (101/120), no added failures against the run's baseline/after suite pair (114 passed at both), four non-blocking findings (partition provenance unevidenced, unnamed promotion-refusal log, one self-redundant delegation assertion, a figure naming the removed interrupted_by_plan); the record is stored under review-records/ for the reviewed run.</p></div>
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20261205T022008743638-review-of-worker-death-is-recorded-s5-326bfff0e0c1" data-who="reckon-build" data-when="2026-12-05T02:43:48.065Z">
-    <div class="r-comment-body"><p>Independent review of r-20261201T055507167341-worker-death-is-recorded-s5 at head 326bfff0e0 covering the commits gained since the prior review at 1cabe30d: scores goal_fidelity 14, evidence 15, scope_discipline 16, durability 13, fit 18, reuse 14; three non-blocking findings (calling_session hardcodes the session env names owned at reckon/nested_launch.py:77; the process_alive propagation at reckon/mcp_views.py:2078 is unguarded; calling_session&#x27;s default path is never exercised by tests/test_a_hold_is_charged_to_its_holder.py); suite delta waived per the dispatch because the reviewed run&#x27;s baseline and after logs carry no diffable summary pair.</p></div>
+    <div class="r-comment-body"><p>Independent review of r-20261201T055507167341-worker-death-is-recorded-s5 at head 326bfff0e0 covering the commits gained since the prior review at 1cabe30d: scores goal_fidelity 14, evidence 15, scope_discipline 16, durability 13, fit 18, reuse 14; three non-blocking findings (calling_session hardcodes the session env names owned at reckon/nested_launch.py:77; the process_alive propagation at reckon/mcp_views.py:2078 is unguarded; calling_session's default path is never exercised by tests/test_a_hold_is_charged_to_its_holder.py); suite delta waived per the dispatch because the reviewed run's baseline and after logs carry no diffable summary pair.</p></div>
+</div>
+<div class="r-comment" data-section="s5" data-id="c-run-r-20261201T055507167341-worker-death-is-recorded-s5" data-who="reckon-build" data-when="2026-12-05T02:18:11Z">
+    <div class="r-comment-body"><p>The fenced-launch fence-program lookup is resolved before the worker PATH is read and every test that names the fence&#x27;s argv head now agrees with that resolution; the killed-and-resumed sequence runs end to end and crosses the review gate its promotion requires; the stream, liveness and run-partition readers each have one owner; origin/main is merged with its wider row type kept on the surviving accessor and the duplicate interrupted_by_plan still removed, since nothing in either tree calls it; evidence fragment docs/evidence/fragments/worker-death-is-recorded/worker-death-is-recorded-s5.html; no figure.</p></div>
 </div>
 </section>
 </main>
