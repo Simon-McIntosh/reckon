@@ -68,12 +68,16 @@
         excluded because it fails at base by design) as an
         <code>all_debug</code> job submitted with
         <code>env -u SLURM_JOB_ID -u SLURM_JOBID sbatch</code>. The base arm at
-        <code>8449ea45d5</code> gave <code>30 failed, 1304 passed in 345.29s</code>,
-        <code>EXIT=1</code>. The after arm at the node's final head
-        <code>9d44f8bf6f</code> gave <code>30 failed, 1304 passed in 355.17s</code>,
-        <code>EXIT=1</code>. The two failure-id lists are identical: no failure
-        was added and none was fixed, so the node's diff changes nothing the
-        population sees. The failures are shared-state and timing cases that
+        <code>8449ea45d5</code> gave <code>30 failed, 1304 passed in 345.29s
+        (0:05:45)</code>, <code>EXIT=1</code>. The after arm at the node's final
+        head <code>9d44f8bf6f</code> gave <code>30 failed, 1304 passed in
+        355.17s (0:05:55)</code>, <code>EXIT=1</code>. The two failure-id lists
+        are identical: no failure was added and none was fixed, so the node's
+        diff changes nothing the population sees. The node's own gate at
+        <code>a1c1d2789a72</code> reported <code>5 passed in 3.56s</code>, and
+        the negative control failed at the base revision in a tree extracted
+        from <code>8449ea45d5cdcd60aab4cf69f13643de6ec55236</code>. The failures
+        are shared-state and timing cases that
         also fail at the base revision under the same eight-worker run.
       </p>
       <p id="delivered-work-lands-without-a-coordinator-s104-tool">
