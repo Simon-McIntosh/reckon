@@ -1,0 +1,237 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "assertion": "minimum age after refreshing output",
+      "fails_if": "Replacing the ended-owner creation clock with worker stream/pointer age returns near zero; merge_age_mutation log records that failure.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:176"
+    },
+    {
+      "assertion": "age grows one hour despite renewal",
+      "fails_if": "Dating from the newly renewed lease resets age; the preceding absolute bound independently prevents two equally wrong readings passing.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:177"
+    },
+    {
+      "assertion": "live owner has zero age",
+      "fails_if": "Ignoring live harness reachability leaves its old file-follower fixture dated unattended.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:179"
+    },
+    {
+      "assertion": "live owner not lost",
+      "fails_if": "Treating a live file follower as an ended owner makes its old requests lost.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:181"
+    },
+    {
+      "assertion": "visited is exactly ended owner",
+      "fails_if": "Restoring unconditional live-follower exclusion produces no visited session; merge_watch_mutation log records it.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:203"
+    },
+    {
+      "assertion": "swept report exactly ended owner",
+      "fails_if": "Omitting or mislabelling the sweep receipt differs from the independently expected owner.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:204"
+    },
+    {
+      "assertion": "skipped report exactly live owner",
+      "fails_if": "Sweeping the live owner or failing to classify its skip changes the list.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:205"
+    },
+    {
+      "assertion": "ended owner is lost",
+      "fails_if": "Letting a proxy lease count as harness attendance keeps lost false.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:426"
+    },
+    {
+      "assertion": "last heard older than threshold",
+      "fails_if": "Dating from a fresh follower renewal makes last heard recent.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:431"
+    },
+    {
+      "assertion": "review is retired",
+      "fails_if": "Skipping lost-owner retirement leaves the retirement receipt empty.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:442"
+    },
+    {
+      "assertion": "review pointer gone",
+      "fails_if": "Claiming retirement without deleting the pointer leaves the actual store populated.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:443"
+    },
+    {
+      "assertion": "one decision",
+      "fails_if": "Failing escalation or raising duplicate decisions changes cardinality.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:450"
+    },
+    {
+      "assertion": "implement request in decision",
+      "fails_if": "Dropping implement work from escalation removes the expected independent run identity.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:452"
+    },
+    {
+      "assertion": "decision belongs to ended owner",
+      "fails_if": "Raising work under another session changes the persisted owner.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:453"
+    },
+    {
+      "assertion": "finished run found",
+      "fails_if": "Letting proxy liveness suppress forgotten work omits the independently created finished run.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:456"
+    },
+    {
+      "assertion": "live harness not lost",
+      "fails_if": "Ignoring the live harness and treating its file delivery as absence produces lost true.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:479"
+    },
+    {
+      "assertion": "live review not retired",
+      "fails_if": "Retiring a live owner adds the review id to the receipt.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:484"
+    },
+    {
+      "assertion": "live review remains stored",
+      "fails_if": "Dropping a live review without a retirement receipt still removes its pointer.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:490"
+    }
+  ],
+  "assertion_independence": "No added assertion compares an echoed input to itself; expected ids are compared to independently persisted admission/sweep results, and the relative age assertion has an independent absolute-age bound.",
+  "call_sites": [
+    "reckon/crew/admission/selection.py:180",
+    "reckon/crew/directory.py:859",
+    "reckon/crew/forgotten_runs.py:119",
+    "reckon/crew/forgotten_runs.py:122",
+    "reckon/crew/lost_sessions.py:388",
+    "reckon/crew/obligations.py:597",
+    "reckon/crew/recovery_watch.py:4215",
+    "reckon/crew/runs.py:6482",
+    "reckon/crew/runs.py:6577",
+    "reckon/crew/runs.py:6656"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:15:12Z",
+  "findings": [
+    {
+      "file": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py",
+      "line": 370,
+      "owner": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:52",
+      "relationship": "duplicates",
+      "severity": "non-blocking",
+      "suggested_treatment": "Narrow to one shared session/run fixture builder, retaining the distinct proxy-process variant and every assertion.",
+      "text": "The added proxy_follower fixture and its _record_session/_queued/_finished helpers duplicate the session-and-run construction already owned by proxy_fleet at line 52 in this file and _age_pointer in tests/test_a_lost_sessions_reviews_retire.py:43; distinct live subprocesses justify the follower variant but not a second run-population implementation, which makes the two regression families drift independently."
+    }
+  ],
+  "gate_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_proxy_follower_does_not_keep_a_session_alive.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/after_suite-1796443915967421147.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "observed_failure_ids": [],
+      "observed_summary": "65 passed in 73.02s (0:01:13)",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/baseline_suite-1796443841034296940.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "observed_failure_ids": [],
+      "observed_summary": "58 passed in 44.52s",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6"
+    }
+  },
+  "justifications": {
+    "durability": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:167 refreshes pointer and stream activity before :176 asserts an independent 80-hour age, and :203 rejects a watcher that skips the ended owner.",
+    "evidence": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:176 and :203 fail under recorded worker-clock and watcher mutations, while manifest.md preserves broader importer caveats beyond the zero-delta canonical gate.",
+    "fit": "reckon/crew/lost_sessions.py:148 accepts an observed harness-exit snapshot through the existing descriptive attendance interface and runs.py:6480 reuses the established creation-clock owner.",
+    "goal_fidelity": "reckon/crew/runs.py:6571 respects a recorded harness exit while routing age through the shared attendance owner at lost_sessions.py:131.",
+    "reuse": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:246,299,326,370 duplicate harness, queued-run and finished-run construction already owned by proxy_fleet at :52 rather than extending that fixture, although production readers reuse harness_sessions.py:74.",
+    "scope_discipline": "The incremental changes in forgotten_runs.py, lost_sessions.py, runs.py and tests/test_a_proxy_follower_does_not_keep_a_session_alive.py all match prompt.txt declared paths; inherited primary files are not new worker edits."
+  },
+  "negative_controls": {
+    "age": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/merge_age_mutation-1796443841010151858.log",
+    "reproduction_quotes": [
+      "assert 0 >= (288000 - 60)",
+      "assert [] == ['ended-coordinator']"
+    ],
+    "watcher": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/merge_watch_mutation-1796444026853126175.log"
+  },
+  "outside_scope": {
+    "added_importer_failure_ids": [
+      "tests/test_a_refused_review_is_not_recomposed_unchanged.py::test_a_refusal_naming_another_runs_claim_is_composed_again",
+      "tests/test_a_waiting_host_announces_owed_work.py::test_a_landed_plan_review_is_not_announced",
+      "tests/test_a_waiting_host_announces_owed_work.py::test_a_promoted_run_and_a_refused_landing_are_announced",
+      "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_by_a_stored_figure_review_is_announced",
+      "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_the_run_has_moved_past_is_not_announced",
+      "tests/test_a_waiting_host_announces_owed_work.py::test_a_superseded_review_is_not_announced",
+      "tests/test_a_waiting_host_announces_owed_work.py::test_a_waiting_host_announces_a_stored_reviews_unanswered_findings",
+      "tests/test_a_waiting_host_announces_owed_work.py::test_an_event_is_announced_once",
+      "tests/test_a_waiting_host_announces_owed_work.py::test_landed_runs_are_read_through_the_ledgers_own_listing",
+      "tests/test_an_uncounted_suite_arm_is_recorded_not_raised.py::test_a_counted_pair_is_recorded_exactly_as_before",
+      "tests/test_an_uncounted_suite_arm_is_recorded_not_raised.py::test_a_waived_uncounted_pair_lands_recorded_as_unmeasured",
+      "tests/test_an_uncounted_suite_arm_is_recorded_not_raised.py::test_the_same_pair_without_a_waiver_is_refused_naming_the_arm",
+      "tests/test_producer_loop_survives_a_config_change.py::test_the_producer_defers_a_broken_config_and_recovers",
+      "tests/test_resume_reaps_its_child.py::test_a_shortlived_launcher_leaves_a_worker_that_survives_and_completes"
+    ],
+    "note": "14 added ids and 6 resolved ids in the broad d51ebcb6..merge comparison include inherited primary changes; no causal attribution or repair is made by this four-file incremental review.",
+    "source": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/merge-importer-comparison.json"
+  },
+  "prior_finding_resolution": {
+    "evidence": "Lines 167-170 refresh pointer and stream before the absolute age assertion; worker-clock mutation produces 1 failed, EXIT=1.",
+    "file": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py",
+    "previous_line": 164,
+    "state": "addressed"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read reviewed-run prompt.txt GOAL and live plan s1; lost_sessions.py:148 and runs.py:6482 preserve harness precedence when merging proxy-follower handling.\nVERDICT done_when: Read node.json done_when and baseline_suite/after_suite logs; the new test file measures retirement, lead escalation, unattended age and forgotten work, and both added mutation controls fail at the reviewed head.\nVERDICT write_paths: Read prompt.txt declared paths and manifest.md merge_resolution_paths; all four paths in the requested incremental review are declared, while unrelated primary changes are inherited by the merge.\nVERDICT manifest: Read manifest.md and its named receipts; canonical logs record 58 and 65 passes with EXIT=0, and broader importer failures remain explicitly recorded outside_scope.\nVERDICT diff: Read 111be91e16a5d44bb9f0a616684066e9c15ec0f8 and merge 5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4, including its combined diff, with the four-path incremental diff from 1585516e272c9351880ca303d9c7ef749c34a032; both parents' regression assertions survive and worker-output dating gains a falsifying test.\nCALL_SITES: reckon/crew/admission/selection.py:180, reckon/crew/directory.py:859, reckon/crew/forgotten_runs.py:119, reckon/crew/forgotten_runs.py:122, reckon/crew/lost_sessions.py:388, reckon/crew/obligations.py:597, reckon/crew/recovery_watch.py:4215, reckon/crew/runs.py:6482, reckon/crew/runs.py:6577, reckon/crew/runs.py:6656\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/runs.py:6571 respects a recorded harness exit while routing age through the shared attendance owner at lost_sessions.py:131.\nSCORE evidence: 18\nJUSTIFICATION evidence: tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:176 and :203 fail under recorded worker-clock and watcher mutations, while manifest.md preserves broader importer caveats beyond the zero-delta canonical gate.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental changes in forgotten_runs.py, lost_sessions.py, runs.py and tests/test_a_proxy_follower_does_not_keep_a_session_alive.py all match prompt.txt declared paths; inherited primary files are not new worker edits.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:167 refreshes pointer and stream activity before :176 asserts an independent 80-hour age, and :203 rejects a watcher that skips the ended owner.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/lost_sessions.py:148 accepts an observed harness-exit snapshot through the existing descriptive attendance interface and runs.py:6480 reuses the established creation-clock owner.\nSCORE reuse: 5\nJUSTIFICATION reuse: tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:246,299,326,370 duplicate harness, queued-run and finished-run construction already owned by proxy_fleet at :52 rather than extending that fixture, although production readers reuse harness_sessions.py:74.\nFINDING tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:370 non-blocking: The added proxy_follower fixture and its _record_session/_queued/_finished helpers duplicate the session-and-run construction already owned by proxy_fleet at line 52 in this file and _age_pointer in tests/test_a_lost_sessions_reviews_retire.py:43; distinct live subprocesses justify the follower variant but not a second run-population implementation, which makes the two regression families drift independently.\n",
+  "record_notes": "The review base is the prior reviewed head; the canonical suite baseline is separately pinned to d51ebcb6 as recorded by the worker. Assigned worktree HEAD is newer, so substantive source and caller reads were repeated via git show at the exact reviewed head. CLI used because no Reckon MCP tool is available in this session.",
+  "reuse_search": {
+    "production": "Attendance and harness-reachability search found lost_sessions.session_attended and harness_sessions.addresses/ended; the merge extends or wraps those owners.",
+    "test_definitions": "Opened proxy_fleet and _age_pointer/_queued_review/_queue owners: _record_session, _queued, _finished, _age and proxy_follower duplicate fixture population; _proxy_follower adds the distinct live-process variant; _spawn_sleeper is a simple process resource for that variant; test functions assert different independent receipts and outputs.",
+    "treatment": "Narrow to one shared session/run fixture builder, retaining the distinct proxy-process variant and every assertion."
+  },
+  "review_run_id": "r-20261205T051141232037-review-of-esw-s1-an-ended-session-is-judged-by-its-harness-5be1bcce8c9a",
+  "review_scope": [
+    "reckon/crew/forgotten_runs.py",
+    "reckon/crew/lost_sessions.py",
+    "reckon/crew/runs.py",
+    "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py"
+  ],
+  "reviewed_base_sha": "1585516e272c9351880ca303d9c7ef749c34a032",
+  "reviewed_commits": [
+    "111be91e16a5d44bb9f0a616684066e9c15ec0f8",
+    "5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4"
+  ],
+  "reviewed_head_sha": "5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4",
+  "reviewed_run_id": "r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness",
+  "scores": {
+    "durability": 20,
+    "evidence": 18,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 5,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:23:14.934618+00:00",
+  "total": 103,
+  "verdicts": {
+    "diff": "Read 111be91e16a5d44bb9f0a616684066e9c15ec0f8 and merge 5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4, including its combined diff, with the four-path incremental diff from 1585516e272c9351880ca303d9c7ef749c34a032; both parents' regression assertions survive and worker-output dating gains a falsifying test.",
+    "done_when": "Read node.json done_when and baseline_suite/after_suite logs; the new test file measures retirement, lead escalation, unattended age and forgotten work, and both added mutation controls fail at the reviewed head.",
+    "goal": "Read reviewed-run prompt.txt GOAL and live plan s1; lost_sessions.py:148 and runs.py:6482 preserve harness precedence when merging proxy-follower handling.",
+    "manifest": "Read manifest.md and its named receipts; canonical logs record 58 and 65 passes with EXIT=0, and broader importer failures remain explicitly recorded outside_scope.",
+    "write_paths": "Read prompt.txt declared paths and manifest.md merge_resolution_paths; all four paths in the requested incremental review are declared, while unrelated primary changes are inherited by the merge."
+  }
+}
