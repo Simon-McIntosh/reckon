@@ -465,12 +465,16 @@ class _PlanRead:
         naming a command — is refused here, naming the section, because a
         dispatch that carried it would store a gate nothing can re-run.
 
-        The prose is read first so that a section the plan does not declare
-        refuses with the plan's own words rather than reporting no declaration.
+        A section the plan does not declare yields nothing, exactly as one that
+        declares no command does: the dispatch paths already name a section
+        absent from the plan with the refusal the caller can correct, and
+        answering it here would report the absence in the wrong vocabulary.
+        The lookup resolves every authored spelling of the reference, so an
+        entry written with the dotted form reads the declaration authored under
+        the hyphenated one.
         """
         from reckon import _plan_html
 
-        self.prose_for(section)
         declared = _plan_html.section_gate_command(self.document, section)
         if not declared:
             return ""
