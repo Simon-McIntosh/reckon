@@ -1,0 +1,58 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T00:02:19Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:43",
+      "id": "reasoning-1",
+      "reason": "a node implementing the early raise with this record silently holds the session's landings under a false reason, and the done-when (obligations and decision store only) cannot see it.",
+      "text": "\u00a72 requires the lead decision to be \"raised as soon as the refusal is recorded, without waiting for the session to be judged lost\", but an open decision carrying the lost-session field is what `sessions_with_open_decision()` (reckon/crew/lost_session_work.py:118) hands `queue_landing.py:2780`, whose `skip_lost_session_landings` (lost_session_work.py:595) then skips every landing group of that session with a reason saying the session \"is lost\" \u2014 so raising the decision early freezes landing of an ended-but-not-lost session's promotable runs until the lead answers, a consequence the plan neither states nor lets its test observe",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:44",
+      "id": "done_when-1",
+      "reason": "at head that test is red in a file the plan does not name, so the node either lands a failing tree or edits an undeclared path, and the plan's own negative control is the same assertion left unamended.",
+      "text": "\u00a72's endpoint retires the lane fallback (\"a session that only follows the project is never told\"), but `tests/test_an_orphaned_refusal_reaches_a_live_session.py:144 \u2014 test_a_project_with_no_live_session_tells_the_lane` asserts exactly the retired behaviour, and \u00a72's write paths name only the new test file",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:43",
+      "id": "reasoning-2",
+      "reason": "the clause needs to say \"no live session\" (or \"no other session\") so a node does not remove the ended session's own row and break a deliberate existing assertion.",
+      "text": "the endpoint says the refusal is \"listed in a lead decision ... and no session's obligations carry it\", which read plainly includes the ended dispatcher's own view, where `tests/test_an_orphaned_refusal_reaches_a_live_session.py:136` deliberately keeps the refusal as that session's own queued duty",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "b56c46ae465f020af8f3079a2ce263d3f4e7b231",
+  "plan_fingerprint": "bde2d98b4955d37366d3746c00a7a21077aa810e57839237b01ec27db674e6b7",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 3,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261204T234701023636-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "cc33a89ef8f7f5b157baea670cf47746ab3a1b28",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 reckon/crew/obligations.py, reckon/crew/directory.py and reckon/crew/lost_session_work.py all resolve; the new test path is the deliverable and is expected to be created.",
+    "done_when": "a finding \u2014 \u00a72 retires the lane fallback that `tests/test_an_orphaned_refusal_reaches_a_live_session.py::test_a_project_with_no_live_session_tells_the_lane` asserts, and that file is not named in \u00a72's write paths.",
+    "evidence_paths": "pass \u2014 the done-when names a durable test path under tests/, and nothing is staked on a scratch path.",
+    "naming": "pass \u2014 the section, its write paths and the new test filename carry no plan labels, stage names, ticket numbers or version tags.",
+    "reasoning": "findings \u2014 the early-raised lead decision is the lost-session hold record, so it silently stops a not-yet-lost session's landings; and \"no session's obligations carry it\" contradicts an existing assertion about the ended session's own view.",
+    "single_goal": "pass \u2014 \u00a72 delivers one endpoint (route an ended dispatcher's refusal to a dispatching session, or to the lead, and never to an onlooker).",
+    "wiring": "pass \u2014 s2's relationships are consistent: it depends on no other section (the ended-but-not-lost state is constructed from the session's own record, not from s1's change), and its three named modules all exist."
+  },
+  "section_digests": {
+    "_document": "565737473f3b730dc93ea06ece4fa6be002107ac54989b2583bfeadf4a92cdbd",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "e643f55afb4e88c00e0f4570dd10bae2963e3e03264a1cba0c9a2a0941a7af5f"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T00:16:33.820035+00:00",
+  "total": null
+}
