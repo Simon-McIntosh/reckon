@@ -409,8 +409,11 @@ def test_a_command_before_the_first_nudge_does_not_answer_that_nudge(world):
 
 
 @pytest.mark.parametrize("delivered", [True, False])
-def test_an_unobserved_session_can_confirm_its_first_delivery(world, delivered):
+def test_a_live_host_can_confirm_its_first_delivery(world, monkeypatch, delivered):
+    from reckon.crew import station_obligations
+
     world.reachable["silent"] = None
+    monkeypatch.setattr(station_obligations, "live_host_sessions", lambda _: {"silent"})
     for seconds, change in ((0, 0), (1, 0), (600, 1), (1800, 2), (1801, 2), (4200, 3)):
         world.tick(
             "silent", seconds, deliver=delivered, items=changed_set("silent", change)
@@ -423,10 +426,8 @@ def test_an_unobserved_session_can_confirm_its_first_delivery(world, delivered):
     assert len(lost_session_work.stalled_work(PROJECT)) == 1
 
 
-def test_a_released_follower_does_not_get_an_unobserved_first_delivery(
-    world, monkeypatch
-):
-    world.reachable["silent"] = None
+def test_a_released_follower_does_not_revive_its_recorded_session(world, monkeypatch):
+    world.reachable["silent"] = False
     monkeypatch.setattr(
         runs,
         "follower_state",
@@ -500,3 +501,30 @@ def test_acknowledging_an_owed_run_resets_the_unanswered_count(world, monkeypatc
     state = world.tick("silent", 1200, items=changed_set("silent", 2))
     assert state["classification"] == "active" and state["unanswered_nudges"] == 1
     assert obligations.read_nudge_state(PROJECT, "active") == other
+
+
+def test_a_recorded_session_keeps_its_clock_after_harness_evidence_disappears(world):
+    world.tick("silent", 0)
+    assert obligations.read_nudge_state(PROJECT, "silent")["known_session"]
+    world.reachable["silent"] = None
+    world.tick("silent", 60)
+    world.tick("silent", 1859)
+    assert lost_session_work.stalled_work(PROJECT) == []
+    state = world.tick("silent", 1860)
+    assert state["stalled"] and state["classification"] == "unreachable"
+    assert len(world.emitted["silent"]) == 1
+    assert len(lost_session_work.stalled_work(PROJECT)) == 1
+
+
+@pytest.mark.parametrize("owner", ["admission-service", "unknown-owner", ""])
+def test_a_non_session_owner_never_enters_the_unreachable_clock(world, owner):
+    if owner == "admission-service":
+        world.reachable[owner] = True
+    own = {"kind": "landing-refused", "run_id": "unowned-run", "age_seconds": 0}
+    for seconds in (0, 1800, 7200):
+        state = world.tick(owner, seconds, items=[own])
+        assert state == {}
+    claimed = obligations.claim_obligation_nudge(PROJECT, owner, 1)
+    assert claimed is False
+    assert lost_session_work.stalled_work(PROJECT) == []
+    print(f"NON_SESSION owner={owner!r} state={state} claimed={claimed} records=0")

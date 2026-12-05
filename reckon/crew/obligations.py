@@ -887,25 +887,24 @@ def nudge_owner_is_live(project: str, session: str) -> bool:
 def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> None:
     """Schedule and escalate from the producer's already derived duty slice."""
     project, session = str(payload["project"]), str(payload["session"])
-    if not nudge_owner_is_live(project, session):
+    from .admission.queueing import SERVICE_SESSION
+
+    if not session or session == SERVICE_SESSION:
         return
+    live_owner = nudge_owner_is_live(project, session)
     path = _nudge_path(project, session)
-    harness = _session_reachability([session]).get(session)
-    follower = runs.follower_state(project, session)
-    # No observation of a harness and no registration is not an observed end.
-    # Let that consumer claim its first row; an unclaimed row then supplies
-    # the missing delivery receipt that makes the session unreachable.
-    unobserved = (
-        harness is None
-        and not follower.get("registered")
-        and not follower.get("released")
-    )
-    reachable = harness is not False and (
-        harness is True or follower.get("live") is True or unobserved
-    )
     with exclusive_lock(path.with_suffix(".lock")):
         previous = read_nudge_state(project, session)
-        state = _advance_nudge_state(previous, payload, now=now, reachable=reachable)
+        # A known session keeps its recording clock after its harness disappears.
+        # Unknown owners never enter that clock or become eligible for a row.
+        if (
+            not live_owner
+            and not previous.get("known_session")
+            and _session_reachability([session]).get(session) is None
+        ):
+            return
+        state = _advance_nudge_state(previous, payload, now=now, reachable=live_owner)
+        state["known_session"] = True
         if state.pop("escalation_pending", False):
             from .lost_session_work import record_stalled_session_work
 
