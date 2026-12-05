@@ -4052,6 +4052,40 @@ def delivery_summary(
     }
 
 
+def refused_landing_remedy(record: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The repair or lead decision owed by a current refused landing.
+
+    A refusal belongs to the head it judged. A changed head is judged afresh;
+    an unreadable head cannot justify retiring the refusal by completion.
+    """
+    from .recovery_review_dispatch import _review_head_and_tree
+
+    landing = record.get("admission_landing")
+    if not isinstance(landing, Mapping) or landing.get("status") != "refused":
+        return None
+    head, _tree = _review_head_and_tree(record)
+    refused_head = str(landing.get("head") or "")
+    if head and refused_head and not same_revision(head, refused_head):
+        return None
+    run_id = shlex.quote(str(record.get("run_id") or ""))
+    if not head:
+        return {"next_command": f"reckon crew observe --run {run_id}"}
+    guard = str(landing.get("guard") or "").strip()
+    remedy = str(landing.get("remedy") or "").strip()
+    if guard.startswith("red-suite:") or remedy:
+        return {
+            "next_command": (
+                f"reckon crew resume --run {run_id} --advice "
+                + shlex.quote("Repair the refused landing and remeasure its gate.")
+            )
+        }
+    return {
+        "next_command": "",
+        "decision_for": "lead",
+        "choices": ["Revise the acceptance requirements", "Retire the run"],
+    }
+
+
 def _promotion_command(
     run_id: str,
     record: Mapping[str, Any],
@@ -4071,6 +4105,9 @@ def _promotion_command(
     A delivered report needs no passing executable gate. Commitless outcomes
     come from the manifest, and --wait makes the offered call finish promotion
     rather than merely enqueue it.
+
+    A current refused landing offers its repair or a lead decision before any
+    completion, so a weaker gate verdict cannot retire the refusal.
 
     Citations come from the run's history beyond its base, with the manifest
     as the fallback when that range is unreadable or empty. They are
@@ -4111,6 +4148,9 @@ def _promotion_command(
 
     if not completion_offer(record, repair=True):
         return f"reckon crew observe --run {shlex.quote(run_id)}"
+    refusal = refused_landing_remedy(record)
+    if refusal is not None:
+        return str(refusal["next_command"])
     manifest = _fresh_manifest(record) or {}
     if _is_review_run(record):
         # The verb derives a review run's outcome from its own record, which is
