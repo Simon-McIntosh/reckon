@@ -19,11 +19,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="Two defects in how admission and the follow pane report held work; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
   <title>A Held Request Says So To Someone Who Can Act | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="4">
+<meta name="plan-version" content="5">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -31,7 +31,7 @@
     <p>Reported by imas-ambix-dc on 4 and 5 December 2026. Both defects hold queued work for hours, and nothing tells a session that could release it.</p>
 
     <h2 id="s1">§1 — A refusal no retry can clear stops retrying and is raised once</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p><strong>Why.</strong> The request <code>r-20261204T043337302954-the-portfolio-reads-true-s6</code>, queued by the admission service, failed at every launch from 04:33Z to past 23:05Z on 4 December. Each attempt read <q>worktree creation failed: an earlier attempt left commit 050260451934 on the worktree … beyond its base HEAD; kept</q>, and the verdict store recorded 93 refusals and 181 <code>held-on-retry-backoff</code> verdicts for it, retrying about every 15 minutes. The leftover worktree was from 23 November and nothing would change it, so no retry could succeed. No session's obligations named it. Reckon already holds a request until its cause changes, and raises one duty for it, when a launch refusal is one no retry can cure; this refusal was not classed as one.</p>
     <p><strong>Endpoint.</strong> A launch refused because the request's worktree path holds a kept worktree with a commit beyond the request's base is treated as a refusal no retry can cure: the request is held until that worktree changes, with no retry time, and the existing single duty for such a refusal reaches the sessions that coordinate the request's plan, naming the run, its project, the kept worktree, the commit it holds and the remedy. The hold's release condition includes that kept worktree, so the request launches at the next admission pass after the worktree is removed. A refusal that a retry can clear keeps its backoff.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_a_permanent_refusal_is_raised_once.py</code>, queues a request whose worktree path already holds a registered worktree with a commit beyond the request's base. After the first failed launch, the next admission pass holds the request until changed, with no retry time, and the plan's coordinator's obligations carry one item naming the run, project, worktree path and commit; a further pass records no further launch attempt and no second item. After that worktree is removed, the next pass launches the request and the item clears. A request refused for a cause a retry clears is still held on backoff. Negative control: at the base revision, the pass after the first failed launch holds the request on retry backoff, with no obligation naming the worktree.</p>
@@ -58,6 +58,9 @@
 </div>
 <div class="r-comment" data-section="s1" data-id="c-run-r-20261205T012009629358-hrss-s1-kept-worktree-refusal-held-until-changed" data-who="reckon-build" data-when="2026-12-05T01:38:56Z">
     <div class="r-comment-body"><p>Kept-worktree commit refusals now hold until the worktree changes and reuse one coordinator duty naming project, run, path, commit and remedy; the regression proves 1 refused attempt, 1 duty, 0 repeat launches and 1 launch after removal, with 61 scoped tests passing and transient refusal backoff preserved.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-05T01:54:01.102679+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T012009629358-hrss-s1-kept-worktree-refusal-held-until-changed on the measured suite pair; <a href="/reckon/evidence/archive/a-held-request-says-so-to-someone-who-can-act-landed.html#hrss-s1-kept-worktree-refusal-held-until-changed">evidence</a></p></div>
 </div>
 </section>
 </main>
