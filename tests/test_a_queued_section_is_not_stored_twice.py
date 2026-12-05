@@ -63,6 +63,7 @@ def test_a_single_then_batch_dispatch_returns_one_section_request(
                 "plan": batch_tests.PLAN_A,
                 "section": "s1",
                 "node": "batch-build",
+                "goal": "Build the section",
                 "spec_level": "exact",
                 "time_budget": "20m",
                 "allow_unreviewed_plan": True,
