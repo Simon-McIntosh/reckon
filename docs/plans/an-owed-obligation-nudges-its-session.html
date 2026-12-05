@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="90">
+<meta name="plan-version" content="91">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -154,6 +154,13 @@
 <p><strong>Endpoint.</strong> A session's pane draws only its own owed digest. The digest of a session that is unreachable or has ended is drawn on no other session's pane. What becomes of that session's work is section 5 of <a href="/reckon/plans/an-ended-sessions-work-reaches-someone-who-can-act">an-ended-sessions-work-reaches-someone-who-can-act</a>, not this section.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_an_absent_sessions_digest_reaches_no_peer.py</code>, gives one live session its own owed set and a second session, unreachable and then ended, an owed set of its own. The live session's pane draws its own digest and never a row naming the second session or its items, in either state. Negative control: at the base revision the live session's pane draws the absent session's digest.</p>
 <p>Write paths: <code>reckon/crew/ticker.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>reckon/crew/lost_session_work.py</code>, <code>tests/test_an_absent_sessions_digest_reaches_no_peer.py</code>.</p>
+
+    <h2 id="s18">§18 — An unchanged unanswered record does not rewrite the station snapshot</h2>
+<section data-reckon="section" data-id="s18" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<p><strong>Why.</strong> The independent review of section 14's landing found that the station enrichment stamps each retained unanswered record with an age computed from the current time before the snapshot export hashes its documents. Any retained record therefore changes the export's identity on every eligible tick, so an otherwise unchanged snapshot is rewritten every 10 seconds instead of on its 90-second heartbeat, on shared storage that every session reads.</p>
+<p><strong>Endpoint.</strong> A station snapshot whose sessions, duties and unanswered records have not changed keeps the same export identity from one tick to the next, and is rewritten only on its heartbeat. A reader still sees each unanswered record's age.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>, exports a station snapshot holding one retained unanswered record, advances simulated time by one tick with no other change, and exports again: the two exports have the same identity, and over ten simulated minutes the snapshot file is written no more often than its heartbeat allows. The station view read at the second tick shows the record's age one tick older. Negative control: at the base revision the two exports differ in identity and the file is rewritten on every tick.</p>
+<p>Write paths: <code>reckon/crew/station_obligations.py</code>, <code>reckon/crew/obligation_snapshot.py</code>, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
