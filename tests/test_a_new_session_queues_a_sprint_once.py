@@ -6,7 +6,9 @@ import json
 from pathlib import Path
 
 import pytest
-from test_a_plan_is_taken_on_within_a_shared_sprint import (
+
+from reckon.crew import dispatch_batch, plan_coordinator, runs
+from tests.test_a_plan_is_taken_on_within_a_shared_sprint import (
     OTHER_SESSION,
     PROJECT,
     SESSION,
@@ -15,8 +17,6 @@ from test_a_plan_is_taken_on_within_a_shared_sprint import (
     _seed_checkout,
     _seed_run,
 )
-
-from reckon.crew import dispatch_batch, plan_coordinator, runs
 
 UNOWNED = ("alpha", "beta", "gamma")
 OWNED = "peer-plan"
@@ -54,6 +54,7 @@ def _batch(plans: tuple[str, ...]) -> list[dict]:
             "section": section,
             "node": f"{plan}-{section}",
             "goal": f"Build {plan} {section}",
+            "spec_level": "guided",
             "time_budget": "20m",
         }
         for plan in plans

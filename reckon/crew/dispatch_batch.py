@@ -1241,10 +1241,12 @@ class _QueueReads:
         allow_unreviewed: bool = False,
         live: Sequence[Mapping[str, Any]] | None = None,
         plans: _Plans | None = None,
+        explicit_selection: bool = False,
     ) -> None:
         self.session = session
         self.config_for = config_for
         self.allow_unreviewed = allow_unreviewed
+        self.explicit_selection = explicit_selection
         self._plans = plans or _Plans(Path(repo_root).expanduser().resolve())
         self._live = list(live) if live is not None else None
         self._ownership: dict[str, Mapping[str, Any]] = {}
@@ -1365,7 +1367,13 @@ class _QueueReads:
                     may=False, reason=_coordinated_answer(owner), session=owner
                 )
             return answers
-        if not owner and self.session != ADMISSION_SERVICE_SESSION:
+        # A caller naming its chosen sections can start work in a new sprint.
+        # An inventory read still limits discovery to the session's sprints.
+        if (
+            not owner
+            and self.session != ADMISSION_SERVICE_SESSION
+            and not self.explicit_selection
+        ):
             sprint = str((read.state or {}).get("sprint") or "").strip()
             if sprint and not self._works_in_sprint(read.repo_root, project, sprint):
                 for row in answers.values():
@@ -1976,6 +1984,7 @@ def _queue_batch(
         config_for=config_for,
         live=live_pointers,
         plans=plans,
+        explicit_selection=True,
     )
 
     def _answer(project: str, node: TaskNode, entry: Mapping[str, Any]) -> Any:
@@ -2042,6 +2051,15 @@ def _queue_batch(
             # before `queue_one` writes a pointer, so the row that comes back
             # names the estimate and the window the entry could not meet.
             work_repository = plans.read(project, node.plan).repo_root
+            answer = _answer(project, node, entry)
+            if answer is not None and not answer["may"] and answer.get("session"):
+                # Ownership is checked before any request is stored. Other
+                # holds can queue work for admission to release later.
+                refuse(index, entry, answer["reason"])
+                results[-1].update(
+                    queue_answer=answer["reason"], session=answer["session"]
+                )
+                continue
             # A node a run has already delivered is not new work: queueing it
             # again is the duplicate a deep queue exists to avoid. The hold is
             # per node, so the section's other nodes are unaffected, and the
@@ -2143,7 +2161,6 @@ def _queue_batch(
                 status = (
                     "awaiting-upstream" if phase in WAITING_UPSTREAM_PHASES else phase
                 )
-            answer = _answer(project, node, entry)
             reported = {
                 key: row[key]
                 for key in ("reason", "detail", "plan_reviews")
