@@ -350,3 +350,35 @@ def test_a_conflict_refusal_is_judged_again_when_the_primary_moves(
     after = _judged(RUN)["judged_inputs"]
     assert after["primary"] == _git(delivery["repo"], "rev-parse", "HEAD")
     assert after["primary"] != recorded["primary"]
+
+
+def test_a_refusal_of_another_kind_ignores_movement_of_the_primary(
+    delivery: dict[str, Path],
+) -> None:
+    """Only a conflict verdict is about the branch it met.
+
+    A gate refusal is about the run's own head, and the primary publishing is
+    ordinary traffic. Recording the primary for every refusal would take the
+    same verdict again on every publish even though the run had moved nowhere.
+    The inputs a non-conflict refusal records therefore carry no primary at all,
+    and the primary advancing changes nothing it compares.
+    """
+    _queue(delivery)
+    calls: list[str] = []
+    service = requests.PromotionService(
+        width=1, execute=_stub({RUN: {"ok": False, "reason": GATE_REFUSAL}}, calls)
+    )
+    _drain(service)
+    assert calls.count(RUN) == 1, calls
+    recorded = _assert_inputs_recorded(RUN, worktree=delivery["worktree"])
+    primary = _git(delivery["repo"], "rev-parse", "HEAD")
+    _advance(delivery["repo"], "landed elsewhere")
+    assert _git(delivery["repo"], "rev-parse", "HEAD") != primary
+    assert _git(delivery["worktree"], "rev-parse", "HEAD") == recorded["head"]
+    _drain(service)
+
+    assert calls.count(RUN) == 1, calls
+    after = _assert_inputs_recorded(RUN, worktree=delivery["worktree"])
+    assert "primary" not in recorded
+    assert "primary" not in after
+    assert _judged(RUN)["phase"] == requests.REFUSED
