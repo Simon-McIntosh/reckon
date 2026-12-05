@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="artifact-kind" content="evidence">
+  <meta name="plan-evidence-for" content="reckon:the-restarted-server-meets-its-shipped-measures">
+  <meta name="plan-verifies" content="reckon:the-restarted-server-meets-its-shipped-measures#s4">
+  <meta name="evidence-verdict" content="pass">
+  <meta name="evidence-date" content="2026-12-05">
+  <title>A sprint file renders on its route in a browser | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<main class="plan-done">
+<section id="the-restarted-server-meets-its-shipped-measures-s4">
+  <h2>A sprint file renders on its route in a browser</h2>
+
+  <p><strong>Verdict: pass.</strong> At the base revision a served fixture project
+  whose <code>docs/sprints</code> sprint file exists renders that sprint on its sprint
+  route in a real headless browser. The server discovers the row from the file, the
+  page's state loader puts it in <code>window.STATE</code>, and the authored sprint
+  view paints the sprint surface carrying the fixture's theme instead of the view's
+  "No sprint." placeholder.</p>
+
+  <h3 id="the-restarted-server-meets-its-shipped-measures-s4-what">What was measured</h3>
+
+  <p><code>tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py</code> builds
+  a distributed fixture project whose only sprint source is
+  <code>docs/sprints/delivery.html</code>. It serves the project through the real
+  <code>reckon</code> server, opens <code>#sprint/delivery</code> in the headless
+  browser the harness resolves (Playwright's chromium shell on this node), waits for
+  the derived block to settle, and reads back
+  <code>window.STATE.sprints</code> and the rendered surface. The head arm asserts
+  the state carries <code>delivery</code>, the surface carries
+  <code>r-sprint-surface</code>, the placeholder is absent, and the fixture's theme
+  is painted. Removing the fixture's sprint-file write and leaving the route
+  unchanged is the second arm: it asserts no surface and the "No sprint."
+  placeholder, so the first arm's green is the file's presence rather than a
+  vacuous probe.</p>
+
+  <p>This closes the gap the previous pin named: that pin executed the authored view
+  against a discovery payload in node, leaving the client boot chain — the state
+  loader that assembles <code>window.STATE</code> — unexercised. A regression in the
+  loader's derived merge, or a discovery payload that no longer carries the sprint,
+  now reddens this gate.</p>
+
+  <h3 id="the-restarted-server-meets-its-shipped-measures-s4-negative">Negative control</h3>
+
+  <p>A deliberate mutation was applied to the reader,
+  <code>docs/ui/state-loader.js</code>, replacing the derived merge's sprint
+  assignment with an empty list. With that mutation the positive arm fails at the
+  surface assertion with <code>{'hasSurface': False, 'stateSprints': [], 'hasTheme':
+  False, 'placeholder': True}</code>, while the absent-file arm still passes; the
+  reader was restored afterwards and both arms pass. The guarded thing was made to
+  happen and the refusal shown. The mutation is not committed.</p>
+
+  <h3 id="the-restarted-server-meets-its-shipped-measures-s4-arms">Arms</h3>
+
+  <p>Head (base revision <code>272f929b37</code>, this node's test present):
+  <strong>2 passed</strong>, exit 0 (<code>logs/head-arm.log</code>). Baseline arm
+  resolved over the base revision's own tree, where this node's test file does not
+  yet exist: <strong>no tests ran</strong>, exit 4 (<code>logs/base-arm.log</code>) —
+  the difference is the file this node adds, not a change in behaviour. No
+  production source changed.</p>
+
+  <h3 id="the-restarted-server-meets-its-shipped-measures-s4-landing">Landing</h3>
+
+  <p>One new test file; no production source changed. The live "No sprint." that
+  opened this section was a served process running code behind the checkout, not a
+  reader defect: at main the reader renders the sprint once the derived block
+  lands. The gate now pins that end to end through the browser.</p>
+</section>
+</main>
+</body>
+</html>
