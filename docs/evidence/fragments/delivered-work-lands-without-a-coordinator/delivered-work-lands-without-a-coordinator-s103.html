@@ -48,4 +48,25 @@
   acceptance sweep refuses it, <code>remote_cause: unresolvable-commit</code>.
   At head the same delivery is accepted, the pointer is retired and the ledger
   row carries the pointer's head as its commit.</p>
+
+  <h3>The release path reads the same citation</h3>
+
+  <p><strong>The second reader.</strong> The release pass that frees a merged
+  run's workspace asked the store about each raw manifest <code>commits</code>
+  entry, so a citation written as its id followed by its subject failed to
+  resolve there and the run was refused as <code>manifest commit … does not
+  resolve</code>. The entry now goes through the citation grammar's one home
+  before the store is asked, and an entry naming no commit is still refused by
+  value. The check reads the release refuser directly with a real repository, a
+  clean integrated worktree and a citation-shaped entry: at
+  <code>8f195ce752b118f68dde9f6009675aea070ffa71</code> it refuses,
+  <em>manifest commit 'af90736d feat: base' does not resolve</em>, and at
+  <code>c4f3213a22d7d2940d4a4d534dc4d94cb51c14c0</code> it returns no
+  refusal.</p>
+
+  <p><strong>The repair arms.</strong> The node's test file run over the base
+  source at <code>8f195ce752b118f68dde9f6009675aea070ffa71</code> reads
+  <em>1 failed, 1 passed in 0.84s</em>; the same file run at
+  <code>c4f3213a22d7d2940d4a4d534dc4d94cb51c14c0</code> reads <em>2 passed in
+  1.73s</em>.</p>
 </section>
