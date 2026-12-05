@@ -2714,6 +2714,11 @@ exit: 0</pre>
     <p>Head <code>21c1bc4da</code> (run <code>r-20261026T204928893851-one-resolver-answers-every-commit-citation</code>). One <code>_commit_resolves_in</code> definition remains, in <code>reckon/crew/promotion_evidence.py</code>. <code>reckon/crew/reports.py</code> reaches it through a module <code>__getattr__</code> that imports it on first use, which avoids the import cycle with <code>promotion_evidence</code> and keeps <code>reports._commit_resolves_in</code> addressable as the same function object. Gate: 1,094 passed at head. The new test asserts both readers are one function and drives the citation check, accepting a real commit and refusing an all-zero hash and a hash naming no object. Review 113/120, 0 added failures. Non-blocking: the negative control's red log is a conftest import failure, not a failure of the guarded assertions.</p>
   </section>
 
+  <section id="review-of-a-worker-cannot-write-your-home-s6-0aaf063e3ea0" data-evidence-origin="append">
+    <h2>s6 landed</h2>
+    <p>Run <code>r-20261205T142844747208-review-of-a-worker-cannot-write-your-home-s6-0aaf063e3ea0</code> landed after the landing pass measured its suite at base and head.</p>
+  </section>
+
 </main>
 </body>
 </html>
