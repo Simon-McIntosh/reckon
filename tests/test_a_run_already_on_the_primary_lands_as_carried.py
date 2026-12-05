@@ -201,7 +201,7 @@ def test_a_completion_named_regenerated_path_lands_as_carried(
     measure_asked = _measure_calls(monkeypatch)
     main_before = _git(fixture.repository, "rev-parse", "main")
 
-    result = _complete_land(run, "--regenerated-path", GENERATED)
+    result = _complete_land(run, "--regenerate-path", GENERATED)
 
     assert result.exit_code == 0, result.output
     report = _record(result.output)
@@ -241,7 +241,7 @@ def test_an_ordinary_change_the_branch_no_longer_carries_is_refused(
     measure_asked = _measure_calls(monkeypatch)
     main_before = _git(fixture.repository, "rev-parse", "main")
 
-    result = _complete_land(run, "--regenerated-path", GENERATED)
+    result = _complete_land(run, "--regenerate-path", GENERATED)
 
     assert result.exit_code != 0, result.output
     assert "carries this run's head but not its change" in result.output

@@ -4298,8 +4298,8 @@ def _record_suite_delta_waiver(
     ),
 )
 @click.option(
-    "--regenerated-path",
-    "regenerated_paths",
+    "--regenerate-path",
+    "regenerate_paths",
     multiple=True,
     metavar="PATH",
     help=(
@@ -4424,7 +4424,6 @@ def crew_complete(
     waive_unreviewed_promotion,
     waive_negative_control,
     accepted_paths,
-    regenerated_paths,
     no_impl_change,
     waive_live_run,
     waive_domain_check,
@@ -4436,6 +4435,7 @@ def crew_complete(
     project=None,
     candidate="",
     wait=True,
+    regenerate_paths=(),
 ):
     """Request promotion and return the run's durable promotion-requested receipt.
 
@@ -4649,7 +4649,7 @@ def crew_complete(
             run_id,
             pointer,
             commits=commits,
-            regenerated_paths=regenerated_paths,
+            regenerate_paths=regenerate_paths,
             candidate=candidate,
         )
         if carried is not None:
@@ -5648,7 +5648,7 @@ def _settle_a_carried_landing(
     pointer: Mapping[str, Any] | None,
     *,
     commits: Sequence[str] = (),
-    regenerated_paths: Sequence[str] = (),
+    regenerate_paths: Sequence[str] = (),
     candidate: str = "",
 ) -> dict[str, Any] | None:
     """Settle a ``--land`` whose delivery the primary branch already carries.
@@ -5683,7 +5683,7 @@ def _settle_a_carried_landing(
         pointer,
         head,
         primary,
-        regenerated_paths=tuple(str(path) for path in regenerated_paths or ()),
+        regenerate_paths=tuple(str(path) for path in regenerate_paths or ()),
     )
     if carried == "removed":
         raise click.ClickException(

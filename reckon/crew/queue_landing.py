@@ -79,18 +79,15 @@ def _regenerated_delivery_paths(
 ) -> set[str]:
     """Repository paths whose content the delivery does not claim to preserve.
 
-    A path a node declared as regenerated, or one a coordinator named when the
-    run was completed, is written wholesale by whatever produces it, so a
+    A path a node declared as regenerated, or one a coordinator names when the
+    run is completed, is written wholesale by whatever produces it, so a
     landing judges every other changed path but leaves these out of the
-    line-survival comparison. They are still read from both the project's node
-    definition and the completion's own record: the declaration made at
-    dispatch and the one made at completion are the same claim, and a landing
-    that honoured only one would refuse the delivery it was asked to settle.
+    line-survival comparison. Both declarations are read here: the dispatch
+    one from the node definition, the completion one passed in by the caller,
+    because a landing that honoured only one would refuse the delivery it was
+    asked to settle.
     """
     declared: list[str] = []
-    values = pointer.get("completion_regenerated_paths")
-    if isinstance(values, Sequence) and not isinstance(values, (str, bytes)):
-        declared.extend(str(value) for value in values)
     try:
         node = runs.node_definition(pointer)
     except CrewError:
@@ -109,7 +106,7 @@ def _primary_carries_the_delivery(
     head: str,
     primary: str,
     *,
-    regenerated_paths: Sequence[str] = (),
+    regenerate_paths: Sequence[str] = (),
 ) -> tuple[str, str]:
     """Whether the primary branch already carries what this run delivered.
 
@@ -164,7 +161,7 @@ def _primary_carries_the_delivery(
         # base — is an ancestor of the primary for a reason other than a landed
         # delivery, so it keeps the ordinary path.
         return "not-carried", "the run delivered no change of its own"
-    regenerated = _regenerated_delivery_paths(pointer, regenerated_paths)
+    regenerated = _regenerated_delivery_paths(pointer, regenerate_paths)
     for path in list(markers):
         if posixpath.normpath(path) in regenerated:
             markers.pop(path)

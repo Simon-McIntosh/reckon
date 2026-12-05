@@ -973,14 +973,14 @@ def _carried_delivery_settlement(
     if not head:
         return {}
     options = request.get("options") or {}
-    named = options.get("regenerated_paths") or ()
+    named = options.get("regenerate_paths") or ()
     if isinstance(named, str):
         named = (named,)
     carried, _detail = queue_landing._primary_carries_the_delivery(
         pointer,
         head,
         queue_landing._primary_revision(pointer),
-        regenerated_paths=tuple(str(path) for path in named),
+        regenerate_paths=tuple(str(path) for path in named),
     )
     if carried != "carried":
         return {}
