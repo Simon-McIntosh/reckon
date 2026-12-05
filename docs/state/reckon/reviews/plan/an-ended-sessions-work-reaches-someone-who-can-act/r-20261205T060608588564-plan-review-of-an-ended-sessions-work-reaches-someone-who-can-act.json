@@ -1,0 +1,52 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T06:09:19Z",
+  "findings": [
+    {
+      "anchor": "plan.html:44",
+      "id": "done_when-1",
+      "reason": "a test written from this measure cannot tell the required withdrawal from a phantom open decision, so the node's gate would pass on the state the endpoint forbids.",
+      "text": "the third case asserts only that the refusal is \"no longer listed in the lead decision\", but the endpoint at plan.html:43 requires the decision to be \"withdrawn if it then holds nothing else\"; in that scenario the decision holds only the refusal, so an implementation that empties the record but leaves it open passes the measure while the decision is still an unanswered record the lead is asked to answer",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:44",
+      "id": "done_when-2",
+      "reason": "the ledger criterion the endpoint names is strictly broader than the live-pointer state the measure can set up, so the node would narrow who hears the refusal without any check showing it.",
+      "text": "the endpoint at plan.html:43 routes the refusal to live sessions that have dispatched in the project \"as recorded by the run ledger\", but the third case only says \"a second live session that has dispatched in the project is added\"; the existing test's fixture pattern records a queued request that creates a live pointer, and obligations' current project_sessions derives from the live-pointer directory, while directory._last_dispatch_by_session reads the ledger and keeps sessions \"whose runs have all ended\", so a pointer-based implementation passes the measure and a live session whose project runs have all ended still receives nothing",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "f03516b0dab1333436665735c75840533a6b5e55",
+  "plan_fingerprint": "1639df95bc94daf5afc25236ab8efa1475e35d8356c5e1836145c50bca6b45d2",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 13,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T060608588564-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "23bb4e7eac958ad04ce603415d1e059736793816",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 reckon/crew/obligations.py, reckon/crew/directory.py and reckon/crew/lost_session_work.py exist; tests/test_an_orphaned_refusal_reaches_a_live_session.py exists and its lane-fallback case is test_a_project_with_no_live_session_tells_the_lane at line 144, which the endpoint retires.",
+    "done_when": "a finding \u2014 plan.html:44's third case asserts only that the refusal is \"no longer listed in the lead decision\", while the endpoint at plan.html:43 requires that the decision be \"withdrawn if it then holds nothing else\", so an emptied-but-open decision satisfies the measure.",
+    "evidence_paths": "pass \u2014 s2's measure is a committed test file, not a session scratchpad or node-local temporary path.",
+    "naming": "pass \u2014 the new test is named by what it tests, with no plan label, stage name or ticket number.",
+    "reasoning": "pass \u2014 the stated root cause (a project with no live dispatching session falls back to the lane) matches the cited evidence at plan.html:31-32, and the endpoint is reachable: directory._last_dispatch_by_session already reads dispatch history from the ledger, and the decision store can be closed.",
+    "single_goal": "pass \u2014 s2 delivers one thing: where an ended dispatcher's refused request is routed.",
+    "wiring": "pass \u2014 s2's scenario is built from the live-pointer directory and the decision store, both already present, and its test stands alone; no depends-on is required for it to be built."
+  },
+  "section_digests": {
+    "_document": "d4f3fc2cc5d55db7d1e809cf53defa4747e2894328f82048c6b0e54c8cb8f120",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "97e66c56d39944a20302f09e799a2b3f7cd9cca23ba7963dad613dcbff6798bb",
+    "s3": "78b5588be957099d121f6703c1be095e0cbbe38d09db25c50dd7fe2dbea5d4cc",
+    "s4": "05fc4aca86d00bfc65d3edfa075feb26e359030a31a60ab95a0909229cbc9ef5"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T06:23:33.961059+00:00",
+  "total": null
+}
