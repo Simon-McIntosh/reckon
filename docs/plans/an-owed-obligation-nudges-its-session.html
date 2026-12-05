@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="92">
+<meta name="plan-version" content="94">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -149,7 +149,7 @@
 <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/recovery_classification.py</code>, <code>reckon/crew/queue_view.py</code>, <code>tests/test_no_obligation_falls_back_to_the_lead.py</code>, <code>tests/test_an_admission_run_is_owed_to_its_plan.py</code>, <code>tests/test_an_obligation_offers_no_guard_waiver.py</code>.</p>
 
     <h2 id="s17">§17 — An absent session&#x27;s digest reaches no other session&#x27;s pane</h2>
-<section data-reckon="section" data-id="s17" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s17" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> On 5 December 2026 nova-14 received the owed digest of another session, c042a637, about 15 times. A digest is only useful to the session that owes it; drawn on a peer's pane it is noise the peer cannot act on.</p>
 <p><strong>Endpoint.</strong> A session's pane draws only its own owed digest. The digest of a session that is unreachable or has ended is drawn on no other session's pane. What becomes of that session's work is section 5 of <a href="/reckon/plans/an-ended-sessions-work-reaches-someone-who-can-act">an-ended-sessions-work-reaches-someone-who-can-act</a>, not this section.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_an_absent_sessions_digest_reaches_no_peer.py</code>, gives one live session its own owed set and a second session, unreachable and then ended, an owed set of its own. The live session's pane draws its own digest and never a row naming the second session or its items, in either state. Negative control: at the base revision the live session's pane draws the absent session's digest.</p>
@@ -254,6 +254,9 @@
 </div>
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer" data-who="reckon-build" data-when="2026-12-05T16:29:26Z">
     <div class="r-comment-body"><p>Added digest-ownership regression coverage and repaired its incidental scheduler-freshness assumption: an ended session may retain run-0, while the live pane still draws only its own digest. The refused composition bf11ad477b45 reproduces 4 failed/12 passed before repair and passes 74 tests with repair 1bca5ceac7d3; the repaired worker and pinned-main composition each pass 63. Removing the owner filter still fails all four routing cases (4 failed, 1 passed). No product source changed.</p></div>
+</div>
+<div class="r-comment" data-section="s17" data-id="c-close-s17" data-who="reckon-build" data-when="2026-12-05T17:09:16.409090+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#oons-s17-absent-digest-reaches-no-peer">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261205T100107386160-review-of-oons-s2-silent-session-escalated-once-61dc4698620b" data-who="reckon-build" data-when="2026-12-05T10:08:20Z">
     <div class="r-comment-body"><p>Independent review of 44391b79cc7ed78454433853677bdc0b1445304d..61dc4698620be385a2e93e2aec62a5c0da9f8dd4: all six dimensions scored; one blocking finding for pointerless adopt/retire decisions; 0 added failures in the named suite pair; coordinator repairs the handoff before landing.</p></div>
@@ -377,6 +380,9 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-12-05T08:52:43.054866+00:00">
     <div class="r-comment-body"><p>Landed r-20261205T010747228108-an-owed-obligation-nudges-its-session-s9 on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#an-owed-obligation-nudges-its-session-s9">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s16" data-id="c-run-r-20261205T170224557042-review-of-oons-s16-no-obligation-falls-back-to-lead-b59179c73ca5" data-who="reckon-build" data-when="2026-12-05T17:09:49Z">
+    <div class="r-comment-body"><p>Parsed review of 54801fbfdcef9510416c7931a12fe4ee3510233c..b59179c73ca565d3f560729ee9d9413de7c8fbe4 stored; six dimensions 20/20, no findings, zero added failures.</p></div>
 </div>
 </section>
 </main>
