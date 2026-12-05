@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;implementable&quot;,&quot;s11&quot;:&quot;implementable&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;implementable&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="70">
+<meta name="plan-version" content="72">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -108,11 +108,10 @@
 <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/ticker.py</code>, <code>tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py</code>.</p>
 
     <h2 id="s11">§11 — Only a session&#x27;s own command resets its count of unanswered nudges</h2>
-<section data-reckon="section" data-id="s11" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
-<p><strong>Why.</strong> Section 2 counts a session as having acted when its owed set shrinks. A set that empties because a duty was rebuilt, or a sweep failure cleared on its own, then resets the backoff although the session did nothing, and the next appearance draws at the first step again.</p>
-<p><strong>Endpoint.</strong> A session's count of unanswered nudges toward section 2's limit of 3 returns to zero only when the session issues a crew command carrying its session, or acknowledges an owed item. An owed set that shrinks or empties without such a command does not reset the count, and a set that reappears unchanged is not drawn again.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_only_a_sessions_command_resets_its_nudge.py</code>, gives a session 2 unanswered nudges, empties its owed set without any command from it, and then gives it a changed set: that row is its third unanswered nudge, and the next change draws no row and records the duty once on the station view. A second session with 2 unanswered nudges issues a crew command carrying its session before its set changes: its count returns to zero, and three further changes draw three rows before its duty is recorded. A set restored unchanged draws no row. Negative control: at the base revision the emptied set resets the first session's count, so its duty is not recorded after the third row.</p>
-<p>Write paths: <code>reckon/crew/obligations.py</code>, <code>tests/test_only_a_sessions_command_resets_its_nudge.py</code>.</p>
+<section data-reckon="section" data-id="s11" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="deferred" data-links=""></section>
+<p><strong>Why.</strong> This section was written when section 1 counted a shrinking owed set as the session acting. Section 2's endpoint now settles that rule: an action is only a crew command carrying the session or an acknowledgement, and a set that shrinks on its own is not one. This section is folded into section 2, carries no measure of its own, and closes when section 2 lands.</p>
+<p><strong>Endpoint.</strong> As section 2 states: a session's count of unanswered nudges returns to zero only when the session issues a crew command carrying its session, or acknowledges an owed item.</p>
+<p><strong>Done when.</strong> Section 2 lands; it is that section's measure. Nothing is dispatched for this section.</p>
 
     <h2 id="s12">§12 — No nudge row is drawn for an owner that is not a session</h2>
 <section data-reckon="section" data-id="s12" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
