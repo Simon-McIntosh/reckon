@@ -348,7 +348,10 @@ def _review_for_tier(
     a record promotion never consults.
     """
     from reckon.crew import promotion_checks
-    from reckon.crew.recovery_review_subject import select_review_for_head
+    from reckon.crew.recovery_review_subject import (
+        review_described_head,
+        select_review_for_head,
+    )
 
     if tier != FIGURE_REVIEW_TIER:
         return select_review_for_head(project, run_id, head, tree=tree)
@@ -363,6 +366,13 @@ def _review_for_tier(
     # fail-open.
     record = promotion_checks._newest_figure_review(project, run_id)
     if record is not None:
+        # The figure tier is judged at the delivered head like the code tier.
+        # The newest figure record is the one a run's later re-review replaced,
+        # so a record left over from an earlier head is reported as the head it
+        # covers rather than read as this head's evidence.
+        described = review_described_head(record, tree=tree)
+        if described and not recovery.same_revision(described, head):
+            return None, described
         return record, ""
     unreadable = promotion_checks._unreadable_figure_review_records(project, run_id)
     if unreadable:
@@ -417,12 +427,102 @@ def _review_tier_is_complete(tier: str, review: Mapping[str, Any] | None) -> boo
     """
     from reckon.crew import repair as repair_module
     from reckon.crew import review as review_module
+    from reckon.crew.recovery_review_subject import _review_missing_measures
 
     if tier != FIGURE_REVIEW_TIER:
         return _review_accepts_promotion(review)
     record = review or {}
-    return not review_module.review_record_refusals(record) and not (
-        repair_module.blocking_findings(record)
+    # A figure record is measured by its own rubric: a record that names the
+    # delivered head but carries no verdict for one of its items left that
+    # measure unchecked, so it is incomplete however clean the fields the
+    # store's own write-time contract checks. The missing measure is the field
+    # a refusal names.
+    return (
+        not review_module.review_record_refusals(record)
+        and not _review_missing_measures(record)
+        and not repair_module.blocking_findings(record)
+    )
+
+
+def figure_review_refusal(
+    project: str, run_id: str, head: str, *, tree: Path | None = None
+) -> str:
+    """Why a run's figure review does not accept the delivered head, in detail.
+
+    The figure guard used to answer every one of its refusals with one sentence
+    that named neither the record it read nor the revision that record covered:
+    a run whose figure review was never stored, one whose review judged an
+    earlier head, and one whose review missed a rubric measure were
+    indistinguishable to a coordinator reading the refusal. This says which of
+    the three it met — the record path or that none is stored, the head the
+    record covers beside the delivered head, and the rubric field or blocking
+    finding that failed — so the repair is the one the refusal asks for.
+
+    The absence and the unreadable record are told apart through the owner that
+    promotion's own guard uses, never by catching a read error: a record nobody
+    could parse may hold an undisposed blocking finding, and reporting it as no
+    record at all would invite a landing on evidence nobody read.
+    """
+    from reckon.crew import promotion_checks
+    from reckon.crew import repair as repair_module
+    from reckon.crew import review as review_module
+    from reckon.crew.recovery_review_subject import (
+        _review_missing_measures,
+        review_described_head,
+    )
+
+    path, record = review_module.stored_record(
+        project, run_id, rubric=review_module.FIGURE_REVIEW_RUBRIC
+    )
+    if record is None:
+        unreadable = promotion_checks._unreadable_figure_review_records(project, run_id)
+        if unreadable:
+            return (
+                f"run {run_id!r} cannot be promoted: it carries a figure review "
+                "that cannot be read — "
+                f"{promotion_checks._describe_read_failures(unreadable)} — so no "
+                "figure verdict can be shown to cover the delivered head "
+                f"{head}"
+            )
+        return (
+            f"run {run_id!r} cannot be promoted: the delivered head {head} "
+            "carries no figure review — none is stored — so the figure review "
+            "must be dispatched and stored at this head before the run lands"
+        )
+    covered = review_described_head(record, tree=tree)
+    if covered and not recovery.same_revision(covered, head):
+        return (
+            f"run {run_id!r} cannot be promoted: the figure review stored at "
+            f"{path} covers head {covered} while the delivered head is {head}, "
+            "so the stored verdict does not answer the work being landed: "
+            "re-dispatch the figure review against the delivered head"
+        )
+    reasons: list[str] = []
+    reasons.extend(
+        f"the rubric field {item!r} carries no verdict"
+        for item in _review_missing_measures(record)
+        if item != "status"
+    )
+    if str(record.get("status") or "") != "parsed":
+        reasons.append(
+            f"its status is {str(record.get('status') or '(none)')!r} rather "
+            "than 'parsed'"
+        )
+    reasons.extend(
+        f"the record is incomplete: {reason}"
+        for reason in review_module.review_record_refusals(record)
+    )
+    blocking = repair_module.blocking_findings(record)
+    if blocking:
+        reasons.append(
+            "it carries a blocking finding with no disposition: "
+            + promotion_checks._describe_blocking_findings(blocking)
+        )
+    covered_label = covered or "(no revision recorded)"
+    return (
+        f"run {run_id!r} cannot be promoted: the figure review stored at {path} "
+        f"covers head {covered_label} beside the delivered head {head}, but it "
+        "does not accept the head: " + "; ".join(reasons)
     )
 
 
@@ -3038,7 +3138,8 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
             guard = (
                 "review acceptance: a blocking finding or an incomplete record"
                 if incomplete == CODE_REVIEW_TIER
-                else f"review acceptance: the stored {incomplete} review is incomplete"
+                else "review acceptance: "
+                + figure_review_refusal(project, run_id, head, tree=tree)
             )
             _record_attempt(
                 run_id,
