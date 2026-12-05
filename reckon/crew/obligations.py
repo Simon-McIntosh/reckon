@@ -253,6 +253,10 @@ DUTY_ROW_FIELDS = (
     # A queued duty's place in the lane's order, present only while it waits.
     "position",
     "rank",
+    # Whether the row is a debt the session owes rather than a wait no action
+    # of the session shortens. Carried on every row so the figures a session
+    # reads, and the stop that ends its turn, count the same population.
+    "owed",
     # A review duty's reading and the revisions it disagrees about; a refused
     # attempt's reason and record; the tier a run owes no review at all.
     "reason",
@@ -555,21 +559,14 @@ INDEX_LAG_GIT_ENV = {"GIT_OPTIONAL_LOCKS": "0"}
 _INDEX_LAG_READINGS: dict[str, tuple[tuple[Any, ...], dict[str, Any] | None]] = {}
 _SOURCE_CLEAN_READINGS: dict[str, tuple[Any, tuple[str, ...], tuple[Any, ...]]] = {}
 
-# The duty kinds that are listed but never hold a stop open: the work behind
-# them is already owned by a reflex that retries, so blocking would ask the
-# coordinator to act on a wait it cannot shorten.
-NON_BLOCKING_DUTY_KINDS = frozenset(
-    {
-        REVIEW_QUEUED_DUTY_KIND,
-        REVIEW_IN_FLIGHT_DUTY_KIND,
-        QUEUED_RUN_DUTY_KIND,
-        STALLED_RUN_DUTY_KIND,
-        INDEX_LAG_DUTY_KIND,
-        SCOPE_HELD_DUTY_KIND,
-        REPAIR_ROUND_DUTY_KIND,
-        ROUTE_DEFAULTED_DUTY_KIND,
-    }
-)
+# The wait vocabulary and its classification live in the snapshot module, which
+# the prompt hook loads by path because it must not import this derivation. One
+# implementation serves both readers; these names are re-exported here because
+# the kinds are this derivation's own vocabulary and its callers read them from
+# this module.
+NON_BLOCKING_DUTY_KINDS = obligation_snapshot.NON_BLOCKING_DUTY_KINDS
+duty_is_owed = obligation_snapshot.duty_is_owed
+owed_count = obligation_snapshot.owed_count
 
 
 def _utc_now() -> datetime:
@@ -1065,6 +1062,11 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
             view="obligations",
             sections={str(row["run_id"]): str(item["_delivery_decision"])},
         )[0]
+        # The reply's 400-byte bound is met by the row's own fields, and its
+        # reason is the part that yields; the classification is not carried
+        # here, because a whole population classifies a row by its kind when
+        # no stamp is present. The bounded row is the one shape whose field
+        # set cannot grow, so it is the one that leaves the stamp off.
         available = max(0, 400 - len(json.dumps({**row, "reason": ""})))
         reason = str(row.get("reason") or "")
         if len(reason) > available and available < 25 and "gate" in reason.lower():
@@ -1079,6 +1081,7 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
         return row
     row = dict(item)
     row.pop("_delivery_decision", None)
+    row["owed"] = duty_is_owed(item)
     rendered = action_form(str(item.get("next_command") or ""))
     if rendered is not None:
         row["next_action_form"] = rendered
@@ -6848,10 +6851,13 @@ def _obligations_view(
     sections = run_section_index([pointers.values()])
     # The summary is the three figures the published slice composes from the
     # same rows — the count, the oldest age and the unreconciled runs — because
-    # the two surfaces are compared field for field. What a counted duty names
-    # travels on the row's own ``run_ids``, which both surfaces project.
+    # the two surfaces are compared field for field. The count is the duties a
+    # session owes: a wait no action of the session shortens is listed on its
+    # own line and never added to the figure a reader takes as work to do. What
+    # a counted duty names travels on the row's own ``run_ids``, which both
+    # surfaces project.
     summary = {
-        "count": len(items),
+        "count": owed_count(items),
         "oldest_age_seconds": max(
             (int(item["age_seconds"]) for item in items), default=0
         ),
