@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="oons-s17-absent-digest-reaches-no-peer">
+  <meta name="plan-title" content="Absent session digest: base already guards delivery">
+  <meta name="plan-summary" content="The declared leak does not reproduce at base; regression coverage detects an inverted owner guard">
+  <meta name="plan-evidence-for" content="an-owed-obligation-nudges-its-session">
+  <meta name="plan-verifies" content="an-owed-obligation-nudges-its-session#s17">
+  <meta name="plan-commits" content="bd8168b6b9b97cebd0b0597df9b1af4ea447cb78">
+  <meta name="plan-recorded-at" content="2026-12-05">
+  <meta name="plan-verdict" content="passed">
+  <meta name="plan-environment" content="all_debug; shared root project virtual environment">
+  <title>Absent session digest: base already guards delivery | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<main class="plan-doc">
+  <header>
+    <h1>Absent session digest: base already guards delivery</h1>
+    <p class="lead">The reported leak does not reproduce at the assigned base,
+      <code>54801fbfdcef9510416c7931a12fe4ee3510233c</code>.
+      The delivery guard is preserved; the deliverable adds five regression cases.</p>
+  </header>
+  <section id="oons-s17-absent-digest-reaches-no-peer-result">
+    <h2>Measured negative result</h2>
+    <p>The cases schedule real owed digests for a live coordinator and a second
+      coordinator with no live follower. The second coordinator then ends,
+      represented by its harness record naming a nonexistent process.
+      Each delivery case receives the foreign digest twice beside its own digest.
+      Stream delivery uses the follower's actual row path; station delivery uses
+      separate SQLite reader and writer connections, with broadcast audience.
+      Both are checked with and without explicit observation of the absent session.</p>
+    <table>
+      <thead><tr><th>Measurement</th><th>Source</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Base behavior</td><td>Unchanged base source plus the new tests</td><td>5 passed in 0.73s; EXIT=0</td></tr>
+        <tr><td>Guard inversion</td><td>Base extraction with the digest owner comparison removed</td><td>4 failed, 1 passed in 0.56s; EXIT=1</td></tr>
+        <tr><td>Committed scoped gate</td><td>Regression test and the two project census test files</td><td>63 passed in 41.32s; EXIT=0</td></tr>
+      </tbody>
+    </table>
+    <p>Each of the four routing cases draws one own digest and zero foreign
+      digests in each state. The fifth case reads the delivery receipts and proves
+      the live follower claims its own scheduled digest while leaving the absent
+      session's digest unclaimed. The guard inversion makes all four routing
+      cases draw three rows instead of one; the independent receipt case stays green.</p>
+    <p>The retained logs are <code>base-behavior-writer.log</code>,
+      <code>negative-control.log</code>, and
+      <code>scoped-gate-1796482954798109698.log</code> under run
+      <code>r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer</code>.
+      The manifest retains their absolute paths, exact commands and revision receipts.</p>
+    <p>The requested base-negative claim is therefore unconfirmed: the red control
+      is an explicit inversion of an existing guard, not a reproduction of the
+      reported incident. No product source, work-adoption policy, plan state or
+      lead-decision behavior changes in this delivery. The behavioral matrix is
+      naturally a table and needs no figure.</p>
+  </section>
+</main>
+</body>
+</html>
