@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="417">
+<meta name="plan-version" content="418">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -859,6 +859,9 @@
 </div>
 <div class="r-comment" data-section="s100" data-id="c-run-r-20261205T022418661610-review-of-delivered-work-lands-without-a-coordinator-s100-857667020c52" data-who="reckon-build" data-when="2026-12-05T02:52:57.095Z">
     <div class="r-comment-body"><p>Review of r-20261205T004041516360-delivered-work-lands-without-a-coordinator-s100 delivered as a parsed record at reviewed base ab765e72e7b86131a05e82c4754ed5bcb27399ce and head 857667020c52470dacb85c9222b9c9f3bd0bda0e: the section gate command feature is faithfully implemented and its four tests fail at base, adding no failure to the matched population (base 2 failed/133 passed, head 2 failed/137 passed, same ids); two non-blocking findings name a false refusal of a single command carrying a `2&gt;&amp;1` redirection and a validation gap for an entry-supplied `gate_command`.</p></div>
+</div>
+<div class="r-comment" data-section="s100" data-id="c-run-r-20261205T160405536070-review-of-delivered-work-lands-without-a-coordinator-s100-2e40a7fdda7f" data-who="reckon-build" data-when="2026-12-05T16:31:06.396Z">
+    <div class="r-comment-body"><p>A second review attached to r-20261205T004041516360-delivered-work-lands-without-a-coordinator-s100 covering only 2e40a7fdda (857667020c..2e40a7fdda, one file, reckon/crew/dispatch_batch.py): the prose pre-screen removed from _PlanRead.gate_command is correct and leaves an absent section to the caller-correctable refusal, but the repair is unguarded by any test and the queue-answer lookup still normalises dotted and hyphenated ids differently.</p></div>
 </div>
 <div class="r-comment" data-section="s11" data-id="c-close-s11" data-who="reckon-build" data-when="2026-11-17T00:02:00Z">
     <div class="r-comment-body"><p>§11 landed by direct merge at <code>8e4d75cb23</code> (head <code>a923f2f79d</code>), on the lead's instruction. Twelve code changes five minutes apart now cause two reloads of a service, or three with the immediate command, where the base reloaded twelve times with no tick exported between them. <code>reckon crew reload &lt;service&gt; --reason</code> reloads one named service at once and <code>--status</code> reads its schedule. Review 118 of 120, no blocking finding. A merged candidate passed 49 of 51 focused tests on all_debug (job 1321135); the two failures are base failures in <code>test_code_reload_never_cuts_off_a_promotion.py</code>. The worker stopped three times for write paths the section had not named: the admission service's own reload loop, the flight schema, the CLI and supervisor, and two importer tests. The live measure, no more than five station re-executions in two hours, is still to be read.</p></div>
@@ -1755,7 +1758,7 @@
     <div class="r-comment-body"><p>the figure reviewer finished without writing its review record; retired so the review reflex dispatches a new figure review of head 5dea73b827</p></div>
 </div>
 <div class="r-comment" data-section="s96" data-id="c-run-r-20261205T153911906401-review-of-delivered-work-lands-without-a-coordinator-s96-5dea73b82783-figure" data-who="reckon-build" data-when="2026-12-05T15:52:19.566Z">
-    <div class="r-comment-body"><p>The figure review for r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96 is stored as a parsed, read-only figure-rubric record at both declared paths — the one attached PNG (slots-by-width) passes all six rubric items with no blocking finding, and one non-blocking finding is recorded: the figure is written with a bare figure.savefig at slots_by_width.py:80, so the repository&#x27;s clipping and label-overlap save gate never ran on it, though the render itself shows nothing clipped or overlapping.</p></div>
+    <div class="r-comment-body"><p>The figure review for r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96 is stored as a parsed, read-only figure-rubric record at both declared paths — the one attached PNG (slots-by-width) passes all six rubric items with no blocking finding, and one non-blocking finding is recorded: the figure is written with a bare figure.savefig at slots_by_width.py:80, so the repository's clipping and label-overlap save gate never ran on it, though the render itself shows nothing clipped or overlapping.</p></div>
 </div>
 <div class="r-comment" data-section="s97" data-id="c-run-r-20261205T145048910929-review-of-delivered-work-lands-without-a-coordinator-s97-0542b6f9b45d" data-who="reckon-build" data-when="2026-12-05T15:18:32.389Z">
     <div class="r-comment-body"><p>Review of run r-20261205T004027213430-delivered-work-lands-without-a-coordinator-s97 at head 0542b6f9 scores goal_fidelity 18, evidence 13, scope_discipline 17, durability 14, fit 16, reuse 16 (total 94) with one blocking finding — the done_when's non-conflict primary-only clause has no test — and three non-blocking findings.</p></div>
