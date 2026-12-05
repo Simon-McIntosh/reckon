@@ -132,6 +132,23 @@ def test_without_a_live_plan_coordinator_the_lead_gets_the_refusal_once(
     assert path.stat().st_mtime_ns == before
 
 
+def test_an_unobserved_coordinator_is_not_a_live_reader(refused):
+    """A plan's recorded coordinator the harness keeps no record for is not live.
+
+    The harness not observing a session is not the same fact as observing it
+    ended, but neither one is a live coordinator, so the duty falls to the
+    lead's decision list rather than waiting on a session nothing carries.
+    """
+    _coordinator(SESSION)
+    (harness_sessions.sessions_dir() / f"{SESSION}.json").unlink()
+
+    assert _run_items(SESSION) == []
+    assert _run_items(SERVICE_SESSION) == []
+    decisions = _decisions()
+    assert len(decisions) == 1, decisions
+    assert RUN in decisions[0]["question"]
+
+
 def test_a_human_dispatchers_refusal_keeps_its_recorded_owner(refused):
     _coordinator(OTHER)
     pointer = runs.read_pointer(RUN)
