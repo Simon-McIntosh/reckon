@@ -310,3 +310,159 @@ def test_a_dimension_disposal_rewrites_the_stored_duty(retained, monkeypatch, ca
     assert rows() == []
     _advance_without_sweep(retained, 20)
     _assert_cleared(retained, capsys)
+
+
+def _review_input(retained, monkeypatch, change):
+    if change == "plan-answer":
+        path = plan_review.store_plan_review(
+            {
+                "project": PROJECT,
+                "plan_slug": PLAN,
+                "plan_version": 1,
+                "session": SESSION,
+                "timestamp": ORIGIN.isoformat(),
+                "findings": [{"id": "wiring-input", "severity": "would-change"}],
+                "responses": {},
+            }
+        )
+        from reckon.crew import review_lifecycle
+
+        monkeypatch.setattr(
+            review_lifecycle,
+            "review_lifecycles",
+            lambda project: {str(path): review_lifecycle.OPEN},
+        )
+        monkeypatch.setattr(
+            obligations, "_plan_coordinator_sessions", lambda project: {PLAN: SESSION}
+        )
+
+        def rows():
+            return obligations.plan_review_unanswered_items_by_session(
+                PROJECT, now=retained.moment[0]
+            ).get(SESSION, [])
+
+        def answer():
+            record = json.loads(path.read_text())
+            record["responses"] = {"wiring-input": {"action": "acted"}}
+            plan_review.store_plan_review(record)
+
+        return rows, answer
+
+    review.store_review(
+        {
+            **review.parse_review(
+                "\n".join(
+                    [
+                        f"SCORE {name}: {5 if name == 'durability' else 20}"
+                        for name in review.REVIEW_DIMENSIONS
+                    ]
+                    + ["FINDING pkg/input.py:1 blocking: the input is unverified"]
+                )
+            ),
+            "project": PROJECT,
+            "reviewed_run_id": RUN,
+            "review_run_id": "review-held-input",
+            "reviewed_base_sha": HEAD,
+            "reviewed_head_sha": HEAD,
+        }
+    )
+    if change == "finding-disposal":
+
+        def rows():
+            if obligations._open_review_finding(PROJECT, RUN) is None:
+                return []
+            return [{"kind": "review-refused", "run_id": RUN, "age_seconds": 0}]
+
+        def answer():
+            review_dispositions.record_finding_disposition(
+                PROJECT,
+                RUN,
+                0,
+                kind="folded",
+                node="input-validation",
+                reviewed_head_sha=HEAD,
+            )
+
+        return rows, answer
+
+    monkeypatch.setattr(
+        obligations.recovery, "_review_head_and_tree", lambda pointer: (HEAD, None)
+    )
+    monkeypatch.setattr(obligations, "_review_is_hot", lambda *a, **k: True)
+
+    def rows():
+        return obligations._sub_floor_items_by_session(
+            PROJECT, {"durability": 10}, now=retained.moment[0]
+        ).get(SESSION, [])
+
+    def answer():
+        review_dispositions.record_dimension_disposition(
+            PROJECT,
+            RUN,
+            "durability",
+            kind="folded",
+            node="input-validation",
+            reviewed_head_sha=HEAD,
+        )
+
+    return rows, answer
+
+
+@pytest.mark.parametrize(
+    "change", ["plan-answer", "finding-disposal", "dimension-disposal"]
+)
+@pytest.mark.parametrize("already_waiting", [False, True])
+def test_a_review_change_refreshes_while_the_tick_is_committing(
+    retained, monkeypatch, capsys, change, already_waiting
+):
+    import threading
+
+    rows, answer = _review_input(retained, monkeypatch, change)
+    _derive_only(monkeypatch, rows)
+    _publish(retained)
+    published = threading.Event()
+    entered = threading.Event()
+    original_publish = station_obligations.publish
+    original_wait = retained.node.duties._await_committed
+
+    def publish(*args, **kwargs):
+        result = original_publish(*args, **kwargs)
+        published.set()
+        return result
+
+    def await_committed(*args, **kwargs):
+        entered.set()
+        return original_wait(*args, **kwargs)
+
+    monkeypatch.setattr(station_obligations, "publish", publish)
+    monkeypatch.setattr(retained.node.duties, "_await_committed", await_committed)
+    try:
+        with retained.node.duties.committing():
+            if already_waiting:
+                retained.node.duties.request(
+                    PROJECT, home=retained.home, changed=False, moment=ORIGIN
+                )
+                assert entered.wait(3), "the tick-origin duty never reached its barrier"
+                assert not published.is_set(), (
+                    "tick-origin work must wait for its commit"
+                )
+            retained.moment[0] = ORIGIN + timedelta(seconds=60)
+            answer()
+            assert rows() == []
+            retained.moment[0] = ORIGIN + timedelta(seconds=120)
+            retained.store.heartbeat(now=retained.moment[0])
+            retained.node.reflex.arm_once()
+            assert published.wait(3), (
+                "independent refresh waited for the held tick barrier"
+            )
+            assert retained.node.duties._committing > 0
+            _assert_cleared(retained, capsys)
+            assert (
+                datetime.fromisoformat(_stored(retained)["computed_at"])
+                == retained.moment[0]
+            )
+            assert not retained.store.events(), (
+                "input refresh must not publish phase transitions"
+            )
+    finally:
+        retained.node.duties.drain(timeout=10)
