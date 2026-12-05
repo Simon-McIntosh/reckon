@@ -28,6 +28,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from reckon.node_exclusive_lock import exclusive_lock
+
 from . import runs
 from .run_paths import crew_home
 from .runs import parse_utc
@@ -135,7 +137,8 @@ def refresh_orphaned_refusals(
 
     A view refresh replaces this project's rows. A refusal writer replaces only
     the request it just recorded. Rows from other projects and implement work
-    already raised for the session are preserved in either case.
+    already raised for the session are preserved in either case. Discovery can
+    be concurrent; each session's merge reads its record again under its lock.
     """
     from .lead_decisions import close_decision_at, record_decision_at
 
@@ -153,64 +156,68 @@ def refresh_orphaned_refusals(
         )
     }
     for session in sorted(affected):
-        previous = existing.get(session)
-        kept = [
-            row
-            for row in (previous or {}).get("orphaned_refusals") or ()
-            if row.get("project") != project
-            or (run_ids is not None and row.get("run_id") not in run_ids)
-        ]
-        refusals = sorted(
-            kept + grouped.get(session, []), key=lambda row: row["run_id"]
-        )
-        if previous is None:
-            if not refusals:
-                continue
-            first = refusals[0]
-            record = {
-                "project": project,
-                "session": session,
-                "plan": first["plan"],
-                "section": first["section"],
-                "question": f"Session {session!r} has ended and left refused requests with no live project dispatcher. Adopt or retire them.",
-                "context": "Each refusal carries its recorded reason and remedy. Other landings remain eligible until the session is judged lost.",
-                "options": list(OPTIONS),
-                "recommended": RETIRE,
-                SESSION_FIELD: session,
-                "records": [],
-                "answers": {},
-                "choice": "",
-                "held_requests": [],
-                "held_runs": [],
-                "held_sections": [],
-            }
-        else:
-            record = dict(previous)
-
-        def stable(rows):
-            return [
-                {key: value for key, value in row.items() if key != "age_seconds"}
-                for row in rows
+        path = decision_path(session)
+        with exclusive_lock(path.with_suffix(".lock")):
+            previous = _read(path)
+            if previous is not None and not _is_open(previous):
+                previous = None
+            kept = [
+                row
+                for row in (previous or {}).get("orphaned_refusals") or ()
+                if row.get("project") != project
+                or (run_ids is not None and row.get("run_id") not in run_ids)
             ]
+            refusals = sorted(
+                kept + grouped.get(session, []), key=lambda row: row["run_id"]
+            )
+            if previous is None:
+                if not refusals:
+                    continue
+                first = refusals[0]
+                record = {
+                    "project": project,
+                    "session": session,
+                    "plan": first["plan"],
+                    "section": first["section"],
+                    "question": f"Session {session!r} has ended and left refused requests with no live project dispatcher. Adopt or retire them.",
+                    "context": "Each refusal carries its recorded reason and remedy. Other landings remain eligible until the session is judged lost.",
+                    "options": list(OPTIONS),
+                    "recommended": RETIRE,
+                    SESSION_FIELD: session,
+                    "records": [],
+                    "answers": {},
+                    "choice": "",
+                    "held_requests": [],
+                    "held_runs": [],
+                    "held_sections": [],
+                }
+            else:
+                record = dict(previous)
 
-        if previous is not None and stable(
-            previous.get("orphaned_refusals") or []
-        ) == stable(refusals):
-            continue
-        record.update(orphaned_refusals=refusals, modified=moment.isoformat())
-        if not refusals and not record.get("records"):
-            record.update(
-                choice="withdrawn",
-                answered_at=moment.isoformat(),
-                outcome="Live project dispatchers now own the refusals, or the requests no longer stand.",
-            )
-            close_decision_at(record, decision_id=decision_id(session))
-        else:
-            record_decision_at(
-                record,
-                decision_id=decision_id(session),
-                recorded_at=(previous or {}).get("recorded_at"),
-            )
+            def stable(rows):
+                return [
+                    {key: value for key, value in row.items() if key != "age_seconds"}
+                    for row in rows
+                ]
+
+            if previous is not None and stable(
+                previous.get("orphaned_refusals") or []
+            ) == stable(refusals):
+                continue
+            record.update(orphaned_refusals=refusals, modified=moment.isoformat())
+            if not refusals and not record.get("records"):
+                record.update(
+                    choice="withdrawn",
+                    answered_at=moment.isoformat(),
+                    outcome="Live project dispatchers now own the refusals, or the requests no longer stand.",
+                )
+                close_decision_at(record, decision_id=decision_id(session))
+            else:
+                record_decision_at(
+                    record,
+                    decision_id=decision_id(session),
+                    recorded_at=(previous or {}).get("recorded_at"),
+                )
 
 
 def record_orphaned_refusal(pointer: Mapping[str, Any], *, moment: datetime) -> None:
