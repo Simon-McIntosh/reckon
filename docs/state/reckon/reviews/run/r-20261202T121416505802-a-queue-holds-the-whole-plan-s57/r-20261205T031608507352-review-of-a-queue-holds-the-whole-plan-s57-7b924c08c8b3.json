@@ -1,0 +1,37 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T04:46:43Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/answer_compose.py",
+      "line": 622,
+      "severity": "non-blocking",
+      "text": "When every open finding of the newest review sits on the whole-document unit, _first_unit returns \"\" and _raise_decision passes an empty section to lead_decisions.record_decision_at, whose validate_decision requires a non-empty section and raises; the exception is caught and logged, so the stage records no decision and (because the ruling path continues) dispatches no run either. From the third round onward a plan whose reviews raise only document-level findings therefore gets neither an answering run nor the lead decision, leaving its requests held indefinitely, which is the failure the section exists to end. The same empty section is passed to _compose_node on the dispatch path."
+    },
+    {
+      "file": "reckon/crew/admission/answer_compose.py",
+      "line": 100,
+      "severity": "non-blocking",
+      "text": "_in_flight matches a run by the id prefix f\"answers-of-{plan}-\", so a live answering run for a plan whose slug extends another slug in the same project (for example 'fix-two' beside 'fix') also matches the shorter plan and suppresses its answering run, leaving that plan's held requests unanswered while only the longer plan's review is in flight."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T031608507352-review-of-a-queue-holds-the-whole-plan-s57-7b924c08c8b3",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "7b924c08c8b3e61d3c01731037fe6dfc0d375315",
+  "reviewed_run_id": "r-20261202T121416505802-a-queue-holds-the-whole-plan-s57",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T04:58:20.467706+00:00",
+  "total": 102
+}
