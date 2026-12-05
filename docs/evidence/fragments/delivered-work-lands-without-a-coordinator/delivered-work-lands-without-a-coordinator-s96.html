@@ -35,7 +35,13 @@
     instance's next pass it holds five. A fresh service with no width
     configured holds all six. Lowered to 1 while five run, the next pass starts
     none and leaves the five running. The figure shows the slots each pass
-    held.
+    held. The files importing the changed modules were then run as matched
+    arms on the compute partition: 184 files, 37 failing and 1738 passing at
+    the base revision, 35 failing and 1740 passing at this one, with no
+    failure the change introduced. The single failure present only in the
+    second arm reproduces three runs of three at the base revision when the
+    case is run alone, so it belongs to that case's timing rather than to the
+    width.
   </p>
   <figure id="delivered-work-lands-without-a-coordinator-s96-figure">
     <img src="/reckon/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96/slots-by-width.svg"
