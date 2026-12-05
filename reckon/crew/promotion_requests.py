@@ -1903,6 +1903,7 @@ class PromotionService:
         rejudge: list[str] = []
         retry: list[Path] = []
         moved: list[Path] = []
+        retire: list[Path] = []
         with file_memo.read_only_region():
             for path in _requests_dir().glob("*.json"):
                 request = _request_record(path)
@@ -1913,12 +1914,15 @@ class PromotionService:
                     # with a bare request carrying neither the member's kind
                     # nor its options, which no promotion path can execute.
                     continue
-                if _refusal_uses_replaced_code(request):
+                if _settled_past_retention(request, path):
+                    retire.append(path)
+                elif _refusal_uses_replaced_code(request):
                     rejudge.append(str(request["run_id"]))
                 elif _retry_owed_by_service(request):
                     retry.append(path)
                 elif request.get("judged_inputs"):
                     moved.append(path)
+        retire_settled_requests(retire[:SETTLED_RETIREMENTS_PER_TICK])
         for run_id in rejudge:
             try:
                 request_promotion(run_id)
@@ -2306,6 +2310,74 @@ def _settled_state(request: Mapping[str, Any]) -> str:
     if not runs.pointer_path(run_id).exists():
         return "gone"
     return _run_moved_past_work(run_id, str(request.get("project") or ""))
+
+
+# How long a settled request stays among the live requests before the service
+# retires it. Settling keeps a refusal readable in place, and every reader of
+# the queue scans the live directory, so without retirement that directory grows
+# by every refusal the fleet has ever settled. Measured on 5 December: 2,108
+# settled requests against 30 open ones, and the station's queue report spent
+# about a third of its time stating them.
+SETTLED_RETENTION_SECONDS = 24 * 3600
+
+# Retirements one tick performs, so a large backlog drains over several ticks
+# rather than lengthening one.
+SETTLED_RETIREMENTS_PER_TICK = 500
+
+
+def _settled_archive_dir() -> Path:
+    """Where retired settled requests are kept, outside the live scan."""
+    return _requests_dir() / "settled"
+
+
+def _settled_past_retention(
+    request: Mapping[str, Any], path: Path, *, now: float | None = None
+) -> bool:
+    """Whether a settled request has stood long enough to be retired.
+
+    The age is read from the request's own settlement time, or from the file
+    when an older settlement recorded none. Every other phase is live.
+    """
+    if request.get("phase") != SETTLED:
+        return False
+    moment = time.time() if now is None else now
+    settled_at = parse_utc(str(request.get("settled_at") or ""))
+    if settled_at is not None:
+        age = moment - settled_at.timestamp()
+    else:
+        try:
+            age = moment - path.stat().st_mtime
+        except OSError:
+            return False
+    return age >= SETTLED_RETENTION_SECONDS
+
+
+def retire_settled_requests(paths: Iterable[Path]) -> list[str]:
+    """Move settled requests out of the live directory into the archive.
+
+    Each move happens under the run's request lock and only while the file
+    still reads as settled, so a request a coordinator filed again for the same
+    run in the meantime stays live. The archived file keeps its name, so a
+    settled refusal stays readable where an operator would look for it.
+    """
+    retired: list[str] = []
+    archive = _settled_archive_dir()
+    for path in paths:
+        run_id = path.stem
+        try:
+            with runs._pointer_lock(f"promotion-request-{run_id}"):
+                current = _read(path)
+                if current.get("phase") != SETTLED:
+                    continue
+                archive.mkdir(parents=True, exist_ok=True)
+                os.replace(path, archive / path.name)
+        except (OSError, ValueError, CrewError) as exc:
+            _LOGGER.warning("could not retire settled request %s: %s", path, exc)
+            continue
+        retired.append(run_id)
+    if retired:
+        _forget_request_scans()
+    return retired
 
 
 def _settle(request: Mapping[str, Any], reason: str) -> dict[str, Any]:
