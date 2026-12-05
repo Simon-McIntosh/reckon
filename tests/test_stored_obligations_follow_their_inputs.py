@@ -156,8 +156,9 @@ def _assert_cleared(retained, capsys):
     assert not output or json.loads(output).get("decision") != "block", output
 
 
+@pytest.mark.parametrize("seconds", [20, 60])
 def test_an_answer_rewrites_the_stored_duty_before_the_sweep(
-    retained, monkeypatch, capsys
+    retained, monkeypatch, capsys, seconds
 ):
     path = plan_review.store_plan_review(
         {
@@ -195,8 +196,28 @@ def test_an_answer_rewrites_the_stored_duty_before_the_sweep(
     record["responses"] = {"wiring-input": {"action": "acted"}}
     path.write_text(json.dumps(record))
     assert rows() == []
-    _advance_without_sweep(retained, 60)
+    _advance_without_sweep(retained, seconds)
     _assert_cleared(retained, capsys)
+
+
+def test_unchanged_inputs_keep_the_stored_document(retained, monkeypatch):
+    calls = []
+
+    def rows():
+        return [{"kind": "review-refused", "run_id": RUN, "age_seconds": 0}]
+
+    _derive_only(monkeypatch, rows)
+
+    def derive(*args, **kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(findings=[])
+
+    monkeypatch.setattr(obligation_snapshot, "fleet_state", derive)
+    _publish(retained)
+    before = retained.store.read_obligation(SESSION)
+    _advance_without_sweep(retained, 30)
+    assert retained.store.read_obligation(SESSION) == before
+    assert len(calls) == 1, "quiet beats must not repeat the fleet derivation"
 
 
 @pytest.mark.parametrize("seconds", [20, 60])
@@ -241,4 +262,50 @@ def test_a_disposal_rewrites_the_stored_duty_before_the_sweep(
     )
     assert rows() == []
     _advance_without_sweep(retained, seconds)
+    _assert_cleared(retained, capsys)
+
+
+def test_a_dimension_disposal_rewrites_the_stored_duty(retained, monkeypatch, capsys):
+    review.store_review(
+        {
+            **review.parse_review(
+                "\n".join(
+                    f"SCORE {name}: {5 if name == 'durability' else 20}"
+                    for name in review.REVIEW_DIMENSIONS
+                )
+            ),
+            "project": PROJECT,
+            "reviewed_run_id": RUN,
+            "review_run_id": "review-dimension",
+            "reviewed_base_sha": HEAD,
+            "reviewed_head_sha": HEAD,
+        }
+    )
+    monkeypatch.setattr(
+        obligations.recovery, "_review_head_and_tree", lambda pointer: (HEAD, None)
+    )
+    monkeypatch.setattr(obligations, "_review_is_hot", lambda *args, **kwargs: True)
+
+    def rows():
+        return obligations._sub_floor_items_by_session(
+            PROJECT,
+            {"durability": 10},
+            now=retained.moment[0],
+        ).get(SESSION, [])
+
+    _derive_only(monkeypatch, rows)
+    _publish(retained)
+    assert _stored(retained)["obligations"][0]["dimension"] == "durability"
+    hook._stop({})
+    assert json.loads(capsys.readouterr().out)["decision"] == "block"
+    review_dispositions.record_dimension_disposition(
+        PROJECT,
+        RUN,
+        "durability",
+        kind="folded",
+        node="input-validation",
+        reviewed_head_sha=HEAD,
+    )
+    assert rows() == []
+    _advance_without_sweep(retained, 20)
     _assert_cleared(retained, capsys)

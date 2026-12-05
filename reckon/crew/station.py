@@ -2006,10 +2006,11 @@ def run_station(
             if census_beat is not None:
                 census_beat.stop()
             if station is not None:
+                # Stop the requester before draining the workers it can start.
+                station.reflex.stop()
                 # A derivation in flight writes the duties a reader sees next,
                 # so a stopping station gives it a bounded moment to land.
                 station.duties.drain(timeout=DUTY_DRAIN_SECONDS)
-                station.reflex.stop()
             if renewal is not None:
                 renewal.stop()
             if beat is not None:

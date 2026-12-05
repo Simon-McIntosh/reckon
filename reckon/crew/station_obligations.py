@@ -417,21 +417,17 @@ def _file_identity(path: Any) -> list[int] | None:
 def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
     """A cheap identity of the inputs one fleet-state derivation reads.
 
-    The derivation is built from three things: the live pointers, each run's
-    manifest, and the project's plans. Each is read here by a cheaper reading of
-    the same input — the pointer's stored signature, one stat per manifest, one
-    stat per plan — so a tick can tell whether the derivation has anything new
-    to read without paying for the derivation itself.
+    The derivation reads live pointers, manifests, plans and review answers.
+    File identities and the review store's writer-maintained index tell whether
+    that derivation has anything new to read without deriving it again. Actual
+    pointer files are probed independently of the tick's ingestion, so a phase
+    change is visible while that tick is busy elsewhere.
 
-    A pointer's signature is the one the station's own ingest recorded when the
-    pointer last moved, so an unchanged pointer costs no read and no decode. A
-    manifest and a plan move when a worker delivers and when a plan is edited,
-    and neither is re-derived by rules of its own before that write, so each is
-    stamped here. A reading that cannot be taken is ``None`` and compares
+    A reading that cannot be taken is ``None`` and compares
     unreadable against a reading that was, so an unreadable tree makes the
     derivation due rather than keeping it away.
     """
-    from reckon.crew import plan_review, runs
+    from reckon.crew import plan_review, review, runs
 
     pointers: list[Any] | None = []
     manifests: list[Any] | None = []
@@ -466,6 +462,7 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
     # identity unchanged. Read record identities, including reviews of duties
     # whose run has already left the live population.
     run_ids = {str(row[0]) for row in pointers or ()}
+    review_paths: set[str] = set()
     for row in store.obligation_rows():
         document = stored_document(row) or {}
         if document.get("project") == project:
@@ -473,14 +470,21 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
                 str(item.get("run_id") or "")
                 for item in document.get("obligations") or ()
             )
+            for item in document.get("obligations") or ():
+                review_paths.update(
+                    item.get(obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_RECORD) or {}
+                )
     with review_records.review_store_tick():
         review_stamps = [
             [run_id, review_records.review_entries_signature(project, run_id)]
             for run_id in sorted(run_ids - {""})
         ]
-    plan_reviews = [
-        [str(path), _file_identity(path)] for path in plan_review._record_files(project)
-    ]
+        directory = review.review_store_root() / project
+        review_version = review_records.store_index_version(directory)
+    # Existing rows name the exact plan-review records they depend on. Probe
+    # those files rather than enumerate every archived review on each beat.
+    # The writer-maintained index and directory identity cover new records.
+    plan_reviews = [[path, _file_identity(path)] for path in sorted(review_paths)]
     acknowledgements = [
         [str(path), _file_identity(path)]
         for path in sorted(runs.acknowledgements_dir().glob("*.json"))
@@ -491,6 +495,7 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
         "manifests": None if manifests is None else sorted(manifests),
         "plans": plan_stamps,
         "reviews": review_stamps,
+        "review_store": [_file_identity(directory), review_version],
         "plan_reviews": plan_reviews,
         "acknowledgements": acknowledgements,
     }
