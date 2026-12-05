@@ -1,0 +1,76 @@
+<section id="an-owed-obligation-nudges-its-session-s9-landing">
+  <h2>A wait no action shortens is listed, never counted as owed</h2>
+
+  <p><strong>What changed.</strong> The obligations derivation now classifies
+  every duty row as owed or as a wait:
+  <code>reckon/crew/obligations.py</code> gains <code>duty_is_owed</code> and
+  <code>owed_count</code>, the duty kinds that name a wait (queued and in-flight
+  reviews, queued and stalled runs, index lag, scope hold, repair round, a
+  defaulted route, and the fleet notices) are listed but counted as nothing, and
+  a review an armed reflex owns counts only once its promised window has passed.
+  Every row is stamped with that answer as <code>owed</code>, so the derived
+  view, the published snapshot, the checklist header and the stop verdict all
+  read one population. <code>format_checklist</code> now counts the actionable
+  rows and takes the oldest age from them; the trailer appears only when at
+  least one such row is present. Snapshot settling recounts through the same
+  classification, which keeps the published summary equal to the derived one
+  field for field.</p>
+
+  <p><strong>The reproduction, at the base revision.</strong> One request
+  awaiting its upstream section, and nothing else, rendered by the hook:</p>
+
+  <pre id="an-owed-obligation-nudges-its-session-s9-before"><code>reckon obligations for session s (project p): 1 outstanding, oldest 10m0s
+- [1 waiting, no action shortens them] run-queued 1 (oldest 10m0s)
+mirror these into your task list; reckon's list is the authority</code></pre>
+
+  <p>The line beneath the header says the row is a wait no action shortens; the
+  figure above it counted the row as one outstanding duty. After the change the
+  same payload renders <code>0 outstanding</code> and still lists the wait.</p>
+
+  <p><strong>The defect was a disagreement, not a blocking stop.</strong> At the
+  base revision the stop path already excluded every wait already classified as
+  a wait, so <code>_blocking_items</code> returns empty for the lone request
+  above both before and after this change. What the base did wrong was publish a
+  count that disagreed with both the collapsed line and the stop: the figures a
+  coordinator reads told it a duty stood which its own stop refused to hold the
+  turn for. This node makes the count read the population the stop reads. The
+  negative control is therefore the header figure, and it is exact: the new test
+  file fails three of three at the base revision (<code>3 failed</code>,
+  <code>EXIT=1</code>) and passes three of three at the head.</p>
+
+  <table id="an-owed-obligation-nudges-its-session-s9-measures">
+    <thead>
+      <tr><th>arm</th><th>revision</th><th>gate</th><th>result</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>base</td><td><code>f04851d7b76</code></td>
+        <td>declared suite, two files</td>
+        <td>0 failed, <code>EXIT=0</code></td></tr>
+      <tr><td>head</td><td><code>8371ef9481</code></td>
+        <td>scoped gate and declared suite, three files</td>
+        <td>0 failed, <code>EXIT=0</code></td></tr>
+        <tr><td>negative control</td><td><code>f04851d7b76</code> with the
+        head test file</td><td><code>tests/test_a_wait_is_not_counted_as_owed.py</code></td>
+        <td>3 failed, <code>EXIT=1</code></td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>What the counts mean now.</strong> The header and the trailer count
+  the duties the session can discharge; a wait stays on the collapsed line with
+  its kind and age. The published summary's <code>count</code> is the same
+  number.</p>
+
+  <p><strong>Two expectation cases changed with the semantics.</strong>
+  <code>tests/test_the_hook_counts_only_what_is_owed.py</code> and
+  <code>tests/test_a_snapshot_duty_whose_run_has_gone_is_not_shown.py</code>
+  pinned the old row count for a list holding one duty and one wait; they now
+  expect the owed figure. Those files are outside the declared write paths but
+  are mergeable and were edited to match. Two failures in the wider obligations
+  tests are pre-existing at the base revision and untouched here:
+  <code>test_a_refusal_from_before_the_delivery_leaves_the_reflex_the_owner</code>
+  and <code>test_obligations_reads_scoring_without_observing_or_dispatching</code>.
+  A third, <code>test_delivered_counts_and_owed_rows_share_the_classified_population</code>,
+  also fails identically at the base revision on a snapshot/derive difference in
+  <code>delivered</code> and <code>promotion_queued</code> counts unrelated to
+  this change.</p>
+</section>
