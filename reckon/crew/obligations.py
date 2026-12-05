@@ -529,6 +529,13 @@ WAIT_UNBUILT_DUTY_KIND = stranded_wait.WAIT_UNBUILT_DUTY_KIND
 # without reading the discard store.
 UPSTREAM_RETIRED_DUTY_KIND = "wait-retired-upstream"
 
+# A request whose hold names no actor that will lift it: not the admission
+# service, a live session, a run in flight, or a lead decision. The queue view
+# counts such a request as unreleased rather than as an ordinary hold, and this
+# row carries the same reading as a project duty so a live session sees it even
+# when the request's own dispatcher has ended and cannot be shown it.
+UNRELEASED_HOLD_DUTY_KIND = "hold-unreleased"
+
 # A run the dispatcher placed on a default lane because its pick failed rather
 # than answered. The route is not the router's reading of the run, so the row
 # names the step the pick gave up in and the lane the run therefore takes. It is
@@ -758,7 +765,6 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
         state = _advance_nudge_state(previous, payload, now=now)
         if state != previous:
             _store.write_json_atomically(path, state)
-
 
 
 def claim_stored_review_notice(project: str, session: str, review_key: str) -> bool:
@@ -6235,6 +6241,73 @@ def plan_review_owed_items(
     return items
 
 
+def unreleased_hold_items(
+    live_pointers: Iterable[Mapping[str, Any]],
+    *,
+    project: str,
+    now: datetime,
+) -> list[dict[str, Any]]:
+    """One row per plan whose held requests name no actor that will release them.
+
+    The queue view reports such a request as unreleased rather than counting it
+    as an ordinary hold. That reading is owed to the project as well: the hold's
+    dispatcher may have ended, so a view built for one session would never show
+    it, while any live session working the project can still dispatch the work
+    or release the request.
+    """
+    from reckon.crew import queue_view
+    from reckon.crew.admission import releaser as releaser_module
+
+    pointers = [
+        pointer
+        for pointer in live_pointers
+        if str(pointer.get("project") or project) == project
+    ]
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
+    for pointer in pointers:
+        hold = queue_view._hold(pointer)
+        if hold is None:
+            # A parked request whose record composes no hold names no actor
+            # either; the queue view reads it as unreleased, so this row does.
+            if str(pointer.get("phase") or "") != queue_admission.HELD_PHASE:
+                continue
+        else:
+            if str(hold.get("verdict") or "") in queue_view.TURN_WAITING_HOLDS:
+                continue
+            if releaser_module.releaser_of(pointer, hold, live=pointers) is not None:
+                continue
+        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
+        grouped.setdefault(plan, []).append(pointer)
+
+    items: list[dict[str, Any]] = []
+    for plan, held in grouped.items():
+        started = [
+            parse_utc((pointer.get("queue_hold") or {}).get("started_at"))
+            or parse_utc(pointer.get("queued_at"))
+            for pointer in held
+        ]
+        ages = [int((now - moment).total_seconds()) for moment in started if moment]
+        first = held[0]
+        run_id = str(first.get("run_id") or "")
+        items.append(
+            {
+                "kind": UNRELEASED_HOLD_DUTY_KIND,
+                "run_id": run_id,
+                "node": str((first.get("node") or {}).get("id") or ""),
+                "plan": plan,
+                "held_count": len(held),
+                "age_seconds": max(0, min(ages)) if ages else 0,
+                "reason": releaser_module.unreleased_reason(first),
+                "next_command": (
+                    f"dispatch a coordinator for plan {plan!r}, or release the "
+                    f"request: reckon crew queue release --run {run_id} "
+                    f"--reason '<why>'"
+                ),
+            }
+        )
+    return items
+
+
 @operational_read
 def obligations(
     project: str, session: str, *, fields: Iterable[str] | None = None
@@ -6914,6 +6987,10 @@ def _obligations_view(
     # project reads the stale branch, so each is shown the same row until a
     # pass publishes them.
     items.extend(unpublished_obligations(project, now=now))
+    # A held request no actor will release is the project's duty rather than its
+    # dispatcher's: the dispatcher may have ended, and any live session working
+    # the project can still dispatch the work or release the request.
+    items.extend(unreleased_hold_items(live_pointers, project=project, now=now))
     items.extend(session_scratch_items(project, session, now=now))
     # A main checkout's index can stage a path as deleted while HEAD and the
     # working tree both hold the file, and the next plain commit there records

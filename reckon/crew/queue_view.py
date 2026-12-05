@@ -7,13 +7,16 @@ it has waited and the hold that stops it, beside each session's priority budget
 and the points in use and free. Places come from the reader the admission pass
 itself orders by, so this document and the next pass cannot disagree.
 
-The waiting count is given in four parts: waiting for a lane slot, waiting on an
+The waiting count is given in five parts: waiting for a lane slot, waiting on an
 upstream that is advancing, waiting on an upstream nothing is building toward,
-and waiting on an upstream that can never land. The last three are the class the
-admission pass already stamped on each request; this read never recomputes it.
-A request parked behind a hold is reported in a fifth part of its own, because
-it waits for that hold to lift rather than for a lane slot. The document also
-carries the pane's one-line row, rendered from this same read.
+waiting on an upstream that can never land, and waiting on a hold nothing will
+release. The middle three are the class the admission pass already stamped on
+each request; this read never recomputes it. A request parked behind a hold is
+reported in a part of its own, because it waits for that hold to lift rather
+than for a lane slot; when the hold names the actor that lifts it, that actor
+travels on the row, and when it names none the request is reported unreleased
+beside the strand. The document also carries the pane's one-line row, rendered
+from this same read.
 """
 
 from __future__ import annotations
@@ -64,10 +67,14 @@ STRANDED_PART = "stranded"
 # lane is refusing work it was never offered. It is reported beside the four
 # admission causes, and only when one is waiting.
 HELD = "held"
+# A held request whose hold names no actor that lifts it. It is not an ordinary
+# hold: nothing in the fleet, no session and no lead will release it, so it is
+# reported beside the strand rather than counted among the holds that will lift.
+UNRELEASED = "unreleased"
 
 QUEUE_WAIT_PARTS: tuple[str, ...] = (SLOT, ADVANCING, IDLE, STRANDED_PART)
 
-WAIT_PARTS_IN_ORDER: tuple[str, ...] = (*QUEUE_WAIT_PARTS, HELD)
+WAIT_PARTS_IN_ORDER: tuple[str, ...] = (*QUEUE_WAIT_PARTS, HELD, UNRELEASED)
 
 # The letter that names each part's cell in the pane row.
 PART_LETTERS: dict[str, str] = {
@@ -76,6 +83,7 @@ PART_LETTERS: dict[str, str] = {
     IDLE: "i",
     STRANDED_PART: "x",
     HELD: "h",
+    UNRELEASED: "u",
 }
 
 # The class the pass stamps to the part this view counts it under.
@@ -188,7 +196,7 @@ def _wait_summary(
     summary: list[dict[str, Any]] = []
     for part in WAIT_PARTS_IN_ORDER:
         members = [row for row in rows if row.get("wait_part") == part]
-        if not members and part == HELD:
+        if not members and part in (HELD, UNRELEASED):
             continue
         ages = [
             row["waited_seconds"]
@@ -255,7 +263,12 @@ def _wait_reason(phase: str, waits: Sequence[str]) -> str:
 
 
 def _hold(pointer: Mapping[str, Any]) -> dict[str, Any] | None:
-    """The hold that stops the request, composed by the admission package."""
+    """The hold that stops the request, composed by the admission package.
+
+    A hold that names a run — a scope refusal's holder, or the unreconciled runs
+    a launch could not settle — keeps that name here, because it is the actor a
+    reader is looking for when the row says what will release the request.
+    """
     from reckon.crew.admission import verdicts as verdicts_module
 
     record = verdicts_module.queued_hold(pointer)
@@ -269,6 +282,12 @@ def _hold(pointer: Mapping[str, Any]) -> dict[str, Any] | None:
     remedy = str(record.get("remedy") or "")
     if remedy:
         hold["remedy"] = remedy
+    holder = record.get("holder")
+    if isinstance(holder, Mapping) and holder.get("run_id"):
+        hold["holder"] = dict(holder)
+    runs = [str(run_id) for run_id in record.get("runs") or () if str(run_id)]
+    if runs:
+        hold["runs"] = runs
     return hold
 
 
@@ -386,9 +405,31 @@ def _row(
         # A hold of its own is the request's next step, and the fair-share
         # ordering that placed it says nothing about it. The row states the
         # hold instead, and counts the request in the held part rather than as
-        # a lane slot it is not waiting for.
-        row["wait_part"] = HELD
-        row["reason"] = _hold_sentence(hold)
+        # a lane slot it is not waiting for. The actor that lifts the hold is
+        # named beside it; a hold naming none is counted as unreleased, because
+        # a hold nothing will lift is not an ordinary hold.
+        from reckon.crew.admission import releaser as releaser_module
+
+        releaser = releaser_module.releaser_of(pointer, hold, live=live)
+        if releaser is None:
+            row["wait_part"] = UNRELEASED
+            row["unreleased"] = True
+            row["reason"] = (
+                f"{_hold_sentence(hold)}; {releaser_module.unreleased_reason(pointer)}"
+            )
+        else:
+            row["wait_part"] = HELD
+            row["releaser"] = releaser
+            row["reason"] = _hold_sentence(hold)
+    elif phase == HELD_PHASE:
+        # A parked request whose record composes no hold names no actor
+        # either, so it reads as unreleased rather than as a hold that will
+        # lift: the hold a reader is owed is the actor, and there is none.
+        from reckon.crew.admission import releaser as releaser_module
+
+        row["wait_part"] = UNRELEASED
+        row["unreleased"] = True
+        row["reason"] = releaser_module.unreleased_reason(pointer)
     else:
         row["wait_part"] = wait_part_of(pointer)
         row["reason"] = str(placement.get("reason") or "") or _wait_reason(phase, waits)
