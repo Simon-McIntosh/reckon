@@ -3,8 +3,9 @@
 
   <p><strong>What changed.</strong> The obligations derivation now classifies
   every duty row as owed or as a wait:
-  <code>reckon/crew/obligations.py</code> gains <code>duty_is_owed</code> and
-  <code>owed_count</code>, the duty kinds that name a wait (queued and in-flight
+  <code>reckon/crew/obligation_snapshot.py</code> carries <code>duty_is_owed</code>,
+  <code>owed_count</code> and their vocabulary, and
+  <code>reckon/crew/obligations.py</code> re-exports those same objects, the duty kinds that name a wait (queued and in-flight
   reviews, queued and stalled runs, index lag, scope hold, repair round, a
   defaulted route, and the fleet notices) are listed but counted as nothing, and
   a review an armed reflex owns counts only once its promised window has passed.
@@ -52,6 +53,40 @@ mirror these into your task list; reckon's list is the authority</code></pre>
       <tr><td>negative control</td><td><code>f04851d7b76</code> with the
         head test file</td><td><code>tests/test_a_wait_is_not_counted_as_owed.py</code></td>
         <td>3 failed, <code>EXIT=1</code></td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>The repair round: one predicate, and the station reads it.</strong>
+  A review found two holes in that landing. The station's sweep-failure merge
+  recomputed the summary as the row count, so a stored snapshot served as a
+  summary still told a coordinator one wait was a duty owed. And the predicate
+  existed twice: the derivation owned it while the prompt hook restated it,
+  because the hook may not import the derivation. The repair moves the
+  vocabulary and the predicate into the snapshot module, which the hook already
+  loads by path and the derivation imports. The derivation re-exports the same
+  objects, the hook's actionable count delegates to them, and the station
+  recounts with <code>owed_count</code> rather than <code>len(rows)</code>.
+  Three tests pin it: the two modules hold one implementation, a row's own
+  stamp answers before its kind does, and a list holding one wait and one raised
+  failure counts one.</p>
+
+  <table id="an-owed-obligation-nudges-its-session-s9-repair-measures">
+    <thead>
+      <tr><th>arm</th><th>revision</th><th>gate</th><th>result</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>repair base</td><td><code>f04851d7b76934fe936c870ccb634b2cd76f993b</code></td>
+        <td>declared suite, two files</td>
+        <td><code>58 passed in 46.51s</code>, <code>EXIT=0</code></td></tr>
+      <tr><td>repair head</td><td><code>dadfa1dc3601bad6b312c6978e309b79e31e72b4</code></td>
+        <td>scoped gate and suite arm, three files</td>
+        <td><code>64 passed in 48.30s</code> scoped gate and <code>64 passed in 40.21s</code> suite arm, <code>EXIT=0</code></td></tr>
+      <tr><td>station control</td><td>repair head with <code>station_obligations.py</code> at the repair base</td>
+        <td><code>test_the_station_recounts_only_the_duties_owed</code></td>
+        <td>1 failed, <code>EXIT=1</code></td></tr>
+      <tr><td>single-owner control</td><td>repair head with <code>obligations.py</code> and the hook at the repair base</td>
+        <td><code>test_the_wait_vocabulary_has_one_implementation</code></td>
+        <td>5 failed, <code>EXIT=1</code></td></tr>
     </tbody>
   </table>
 
