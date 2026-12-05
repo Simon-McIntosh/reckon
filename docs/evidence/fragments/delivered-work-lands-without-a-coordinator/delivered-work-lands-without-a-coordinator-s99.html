@@ -47,4 +47,25 @@
     the control that a complete record at the delivered head satisfies the
     guard, passes at both revisions.
   </p>
+  <p>
+    <strong>Importing tests.</strong> The done-when also asks that the test
+    files importing the changed modules add no failure against base. That pair
+    runs the forty-four importing files, each arm resolving the command over
+    its own tree: the base arm carries the base revision's source with the
+    delivered tests, the head arm the delivered tree.
+  </p>
+  <table id="delivered-work-lands-without-a-coordinator-s99-importing-logs">
+    <thead><tr><th>arm</th><th>revision</th><th>summary</th><th>added failures against base</th></tr></thead>
+    <tbody>
+      <tr><td>base (importing files)</td><td><code>d51ebcb6f085</code></td>
+        <td><code>11 failed, 282 passed in 35.94s</code></td><td>—</td></tr>
+      <tr><td>head (importing files)</td><td><code>8c507dd3e9b2</code></td>
+        <td><code>6 failed, 287 passed in 29.99s</code></td><td><code>0</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    The six failures common to both arms are present at the base revision and
+    are not caused by this change: no failure the base arm passes fails at the
+    head, so the importing files add no failure against base.
+  </p>
 </section>
