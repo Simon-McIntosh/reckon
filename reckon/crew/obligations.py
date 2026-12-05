@@ -6330,14 +6330,11 @@ def report_unread_stopped_runs(store: Any, project: str, *, now: datetime) -> bo
                 readers.add(str(item.get("run_id") or ""))
                 readers.update(item.get("run_ids") or ())
     if stopped - readers:
-        for path in sorted((crew_home() / "decisions").glob("*.json")):
-            decision = lead_decisions._read_record(path)
-            if decision.get("project") != project or decision.get("withdrawn_by"):
-                continue
-            if decision.get("choice") and not decision.get("reversible"):
-                continue
-            readers.update(decision.get("held_runs") or ())
-            readers.update(decision.get("held_requests") or ())
+        decisions = lead_decisions.read_decisions(project)
+        for bucket in ("decisions", "pending", "taken_and_reversible", "plan_block"):
+            for decision in decisions[bucket]:
+                readers.update(decision.get("held_runs") or ())
+                readers.update(decision.get("held_requests") or ())
         pointers = [
             row
             for row in store.pointer_fields().values()
