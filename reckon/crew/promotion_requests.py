@@ -235,6 +235,33 @@ def _verdict_pointer(request: Mapping[str, Any]) -> Mapping[str, Any]:
         return {}
 
 
+def _tree_head(tree: Any) -> str:
+    """The revision a checkout names, from git's own files where they hold it.
+
+    The refill tick reads this for every standing verdict, so the ordinary case
+    is answered by two small file reads — git's ``HEAD`` and the ref it names —
+    rather than a subprocess per request per tick. A ref held only in
+    ``packed-refs`` resolves no file and is asked of git instead.
+    """
+    from reckon.crew import recovery_memo
+
+    if not tree:
+        return ""
+    path = Path(str(tree)).expanduser()
+    try:
+        head = recovery_memo._worktree_head_revision(path)
+    except (OSError, ValueError):
+        head = ""
+    if head:
+        return head
+    from reckon.crew import merge
+
+    try:
+        return str(merge._rev_parse(path, "HEAD") or "")
+    except (OSError, ValueError, merge.MergeError):
+        return ""
+
+
 def _verdict_head(request: Mapping[str, Any]) -> str:
     """The committed head of the tree the run worked in, or "" when unreadable.
 
@@ -244,12 +271,7 @@ def _verdict_head(request: Mapping[str, Any]) -> str:
     only reading left.
     """
     pointer = _verdict_pointer(request)
-    from reckon.crew.promotion_checks import _record_worktree_head
-
-    try:
-        head = _record_worktree_head(pointer)
-    except (OSError, ValueError):
-        head = None
+    head = _tree_head(pointer.get("worktree"))
     if head:
         return head
     return str(pointer.get("head") or "").strip()
@@ -310,17 +332,9 @@ def _verdict_review(request: Mapping[str, Any]) -> str:
 
 def _verdict_primary(request: Mapping[str, Any]) -> str:
     """The primary branch's revision, as a conflict refusal read it."""
-    from reckon.crew import merge
-
     pointer = _verdict_pointer(request)
     for key in ("repo", "worktree"):
-        tree = str(pointer.get(key) or "").strip()
-        if not tree:
-            continue
-        try:
-            revision = merge._rev_parse(Path(tree).expanduser(), "HEAD")
-        except (OSError, merge.MergeError):
-            continue
+        revision = _tree_head(pointer.get(key))
         if revision:
             return revision
     return ""
@@ -1566,9 +1580,11 @@ def _defer_to_a_queued_review(
 
     The refusal is true when it is written and wrong a minute later: the review
     the run needs is in this same queue, so the promotion is waiting on the
-    queue rather than on the coordinator. Writing the request back as waiting
-    keeps it in the drain, where the pass after the review promotes it without
-    anyone re-requesting it. A run refused for anything else, or one
+    queue rather than on the coordinator. Writing the request back as requested
+    — with the review it waits on recorded, and the inputs the verdict was taken
+    on — keeps it in the drain, where the pass after the review promotes it
+    without anyone re-requesting it, and never takes the verdict a second time
+    while that review is still queued. A run refused for anything else, or one
     whose review is neither queued nor stored, is refused exactly as before.
 
     The refusal itself is passed rather than its text: an aggregated refusal
@@ -1604,7 +1620,10 @@ def _defer_to_a_queued_review(
             return True
         parked = {
             **current,
-            "phase": WAITING,
+            # The verdict was not terminal, so the request stays in the drain as
+            # requested; the readiness rule parks it on the next pass without
+            # launching it, because the review it waits on is still queued.
+            "phase": REQUESTED,
             "waiting_reason": f"the review of this run is still queued as {review_phase}",
             "deferred_to_review": {
                 "run_id": review_run,
@@ -1620,7 +1639,7 @@ def _defer_to_a_queued_review(
         stage_receipts.note_promotion_outcome(
             request, DEFERRED, {"reason": str(refusal)}
         )
-        _mark_pointer(parked, WAITING)
+        _mark_pointer(parked, REQUESTED)
     return True
 
 
