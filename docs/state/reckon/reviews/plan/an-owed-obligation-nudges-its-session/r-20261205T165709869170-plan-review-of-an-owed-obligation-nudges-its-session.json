@@ -1,0 +1,74 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T16:57:48Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/an-owed-obligation-nudges-its-session/r-20261205T165709869170-plan-review-of-an-owed-obligation-nudges-its-session/plan.html:22",
+      "id": "wiring-1",
+      "reason": "without an s18\u2192s14 wait the node builds and measures against a tree where the code \u00a718 repairs does not exist, so its gate cannot exercise the defect at all.",
+      "text": "\u00a718 consumes \u00a714's output (the retained unanswered record added by `_with_unanswered_records` in `reckon/crew/station_obligations.py`), but `plan-section-depends-on` declares only s2\u2192s1, s11\u2192s2 and s15\u2192s2; \u00a714 is still declared `implementable`, so the queue may dispatch \u00a718 against a base that lacks the record entirely",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/an-owed-obligation-nudges-its-session/r-20261205T165709869170-plan-review-of-an-owed-obligation-nudges-its-session/plan.html:162",
+      "id": "done_when-1",
+      "reason": "a node implementing \"one tick\" writes a test that passes on the unfixed code and shows no negative control; the plan must name one export interval (ten seconds) or a longer span for the second export.",
+      "text": "the measure says \"advances simulated time by one tick \u2026 and exports again\", but `export_snapshot` returns `None` before computing any identity whenever `(instant - memory.at).total_seconds() < EXPORT_MIN_INTERVAL_SECONDS` (`reckon/crew/station_obligations.py:724`, the interval is 10.0 at line 67) and the station tick is one second (`reckon/crew/station.py:1916`), so at one tick there is no second export to compare; the assertion \"the two exports have the same identity\" therefore holds identically at base and head, and the negative control \"the file is rewritten on every tick\" is false at base (it is rewritten at most every ten seconds)",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/an-owed-obligation-nudges-its-session/r-20261205T165709869170-plan-review-of-an-owed-obligation-nudges-its-session/plan.html:160",
+      "id": "reasoning-1",
+      "reason": "a root cause drawn from an unlanded, unreachable commit sends the node to repair a mechanism the base does not contain, and its negative control cannot produce the base behaviour the section claims.",
+      "text": "\u00a718's Why states that \"the station enrichment stamps each retained unanswered record with an age computed from the current time before the snapshot export hashes its documents\", attributing it to \"section 14's landing\", but that enrichment (`_with_unanswered_records`, which sets `age_seconds` from `now` and is applied before the export hash) exists only in commit `3e994455b6`, which is contained in no ref, is not an ancestor of the \u00a714 promote `cb18c7f8d2` (`git merge-base --is-ancestor` returns non-zero), and whose symbol is absent from `/home/ITER/mcintos/Code/reckon/reckon/crew/station_obligations.py`; \u00a714 is declared `implementable`, not done. The primary tree's `export_snapshot` hashes `stored_document(row)` with no unanswered-record enrichment, so the described ten-second rewrite does not occur in the tree \u00a718 will be built against",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "",
+  "plan_fingerprint": "e2e280a9a10d28b22b1845aa60dfec130d6196f7b0fa3b5e6726dfaa578de63c",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 91,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T165709869170-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "3c7c141fdf3ccaa9e120a8a595992ae96a673aad",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 both cited modules resolve in the primary tree (`reckon/crew/station_obligations.py`, `reckon/crew/obligation_snapshot.py`), the snapshot's `#s18` anchor exists at :158, and the extensionless plan links in the unchanged sections resolve under the house convention.",
+    "done_when": "a finding \u2014 \u00a718's \"advances simulated time by one tick \u2026 exports again\" cannot produce a second export at a station tick, so the assertion holds identically at base and head and its negative control cannot reproduce.",
+    "evidence_paths": "pass \u2014 the section names `reckon/crew/station_obligations.py`, `reckon/crew/obligation_snapshot.py` and a test under `tests/`; nothing is sited in a scratchpad or node-local temporary path.",
+    "naming": "pass \u2014 \u00a718 carries no plan labels, stage names, ticket numbers or version tags into code, and no changelog prose; the Why states the mechanism rather than a tracker reference.",
+    "reasoning": "a finding \u2014 \u00a718's Why attributes the defect to \"section 14's landing\", but \u00a714's reviewed head `3e994455b6` is contained in no ref and is not an ancestor of the \u00a714 promote `cb18c7f8d2`, and the enrichment function `_with_unanswered_records` is absent from the primary tree, so the stated root cause is not the mechanism the served tree contains.",
+    "single_goal": "pass \u2014 \u00a718 names one deliverable: a stable export identity for an unchanged station snapshot, while the reader still sees each unanswered record's age. The reader-visibility clause is a constraint on the same behaviour, not a second deliverable.",
+    "wiring": "a finding \u2014 \u00a718 repairs the export identity of a record \u00a714 introduces, but `plan-section-depends-on` (:22) declares no wait from s18 on s14, and \u00a714's code head is not on the primary branch."
+  },
+  "section_digests": {
+    "_document": "7d8a800d27fe6580a2534b2a7bba79fc61abd49a358fc412bcf0c092b6e47c54",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s10": "a22889a9ff690a067fa81d88300e6a67dce6e6194e6b00c8c7e634282d074f30",
+    "s11": "9debe53342ad41928db71b956955b889d14a8c066f30b4da07318211f47f3b18",
+    "s12": "7570dbe58807844febb25b5fab6481656721e1311db0bb3a3d5f0af136901269",
+    "s13": "5d5055942929fd1457a495fc7b87e66ae289a3f4120bf3b7dca7728657cc1fe6",
+    "s14": "df21bbf5ed9dec340de249564b1dafb33006810e7009170e6e6df1e895c7da93",
+    "s15": "b6acbc3a92886db7df178bc634e6b815f5004620dd80b8d02ca292094e5c60cf",
+    "s16": "6666cf131e714a5586c06f293edd1736b4ae809a2316fb3870864ecb4468d439",
+    "s17": "b0a5f41c0d143e5a6b94325a9c34b5d4c0531d12010b12673b6dfc377e86f9d4",
+    "s18": "9b34e016c66d0972f7506362c3c6e57fa9505988cdd5eaf742025f20229b3cf1",
+    "s2": "cb01cd7f2668023c9ab373ed85aa9872c7632c536fef6ae93f265dd5a0a64d0d",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "864e78714419c5dbcc456964f28317f25517072e95d76daf09dd6f31eaac8b00",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T17:19:54.252784+00:00",
+  "total": null
+}
