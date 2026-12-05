@@ -702,8 +702,11 @@ def export_snapshot(
         if str(document.get("project") or "") != project:
             continue
         documents[str(row.get("session") or "")] = dict(document)
+    from .lost_session_work import stalled_work
+
+    unanswered = stalled_work(project)
     identity = hashlib.sha256(
-        json.dumps(documents, sort_keys=True, default=str).encode("utf-8")
+        json.dumps([documents, unanswered], sort_keys=True, default=str).encode("utf-8")
     ).hexdigest()
     heartbeat = store.station_value("heartbeat")
     carried = "" if heartbeat is None else str(heartbeat)
@@ -734,6 +737,7 @@ def export_snapshot(
             "heartbeat": heartbeat,
         },
         "sessions": documents,
+        "unanswered_obligations": unanswered,
     }
     path = obligation_snapshot.station_snapshot_path(project, home=home)
     path.parent.mkdir(parents=True, exist_ok=True)

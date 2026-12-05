@@ -166,13 +166,13 @@ def test_each_kind_waits_for_its_grace(producer, kind, grace):
     assert len(producer.tick(30, [duty(kind, age=grace)])) == 1
 
 
-def test_every_backoff_step_uses_simulated_time(producer):
+def test_elapsed_intervals_do_not_redraw_unchanged_content(producer):
     assert len(producer.tick(0, [duty()])) == 1
     at = 0
     for interval in (600, 1200, 2400, 4800, 7200, 7200):
         assert producer.tick(at + interval - 1) == []
         at += interval
-        assert len(producer.tick(at)) == 1
+        assert producer.tick(at) == []
 
 
 def test_changes_coalesce_and_do_not_reset_backoff(producer):
@@ -182,7 +182,7 @@ def test_changes_coalesce_and_do_not_reset_backoff(producer):
     rows = producer.tick(60)
     assert len(rows) == 1 and rows[0]["counts"] == {"landing-refused": 3}
     assert producer.tick(60 + 1199) == []
-    assert len(producer.tick(60 + 1200)) == 1
+    assert producer.tick(60 + 1200) == []
 
 
 def test_an_hour_of_changes_is_capped_and_the_cap_expires(producer):
@@ -198,22 +198,22 @@ def test_an_hour_of_changes_is_capped_and_the_cap_expires(producer):
     assert len(producer.tick(3600)) == 1
 
 
-def test_a_shrinking_set_resets_the_next_backoff(producer):
+def test_a_shrinking_set_draws_its_changed_content_once(producer):
     assert len(producer.tick(0, [duty(), duty(run="answered")])) == 1
-    assert len(producer.tick(600)) == 1
+    assert producer.tick(600) == []
     assert len(producer.tick(4000, [duty()])) == 1
     assert producer.tick(4599) == []
-    assert len(producer.tick(4600)) == 1
+    assert producer.tick(4600) == []
 
 
-def test_a_recorded_action_resets_the_backoff_without_changing_the_set(producer):
+def test_a_recorded_action_does_not_repeat_unchanged_content(producer):
     assert len(producer.tick(0, [duty()])) == 1
-    assert len(producer.tick(600)) == 1
+    assert producer.tick(600) == []
     obligations.note_nudge_action(
         PROJECT, SESSION, now=ORIGIN + timedelta(seconds=1000)
     )
     assert producer.tick(1199) == []
-    assert len(producer.tick(1200)) == 1
+    assert producer.tick(1200) == []
     assert obligations.read_nudge_state(PROJECT, SESSION)["backoff_step"] == 0
 
 
@@ -274,7 +274,7 @@ def test_observation_clocks_do_not_change_the_owed_set(producer):
     assert len(producer.tick(0, [first])) == 1
     later = duty(age=123, observed_at=(ORIGIN + timedelta(seconds=123)).isoformat())
     assert producer.tick(123, [later]) == []
-    assert len(producer.tick(600, [later])) == 1
+    assert producer.tick(600, [later]) == []
 
 
 def test_replacing_an_item_does_not_count_as_session_action(producer):

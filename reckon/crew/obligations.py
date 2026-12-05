@@ -577,9 +577,9 @@ def _utc_now() -> datetime:
     return datetime.now(tz=UTC)
 
 
-# The interval after each nudge, capped after the fourth increase. Set changes
-# may bring a row forward, but only session action resets the interval.
+# Retained step labels describe successive content changes in the ledger.
 NUDGE_BACKOFF_SECONDS = (600, 1200, 2400, 4800, 7200)
+NUDGE_UNCHANGED_SECONDS = 7200
 NUDGE_COALESCE_SECONDS = 60
 NUDGE_HOURLY_CAP = 3
 NUDGE_GRACE_SECONDS = {
@@ -610,9 +610,8 @@ def _nudge_path(project: str, session: str) -> Path:
 def read_nudge_state(project: str, session: str) -> dict[str, Any]:
     """The producer's durable schedule and the follower's delivery receipt.
 
-    Classification and escalation read this same owner. Rows in the hour are
-    epoch instants in a rolling window; ``backoff_step`` selects the next
-    interval, and ``last_nudge`` is the last scheduled row's epoch instant.
+    Rows in the hour are epoch instants in a rolling window. ``last_nudge``
+    dates the current content's row; unchanged content never schedules another.
     """
     try:
         return json.loads(_nudge_path(project, session).read_text(encoding="utf-8"))
@@ -664,7 +663,7 @@ def _nudge_item_key(item: Mapping[str, Any]) -> str:
 def _advance_nudge_state(
     state: Mapping[str, Any], payload: Mapping[str, Any], *, now: datetime
 ) -> dict[str, Any]:
-    """Advance one owed set under its grace, coalescing, backoff and cap."""
+    """Advance one owed set under its grace, content changes and delivery cap."""
     result = dict(state)
     moment = now.timestamp()
     items = _nudge_items(payload)
@@ -707,7 +706,7 @@ def _advance_nudge_state(
     if (
         elapsed < NUDGE_COALESCE_SECONDS
         or len(result["rows_this_hour"]) >= NUDGE_HOURLY_CAP
-        or (not changed and elapsed < NUDGE_BACKOFF_SECONDS[step])
+        or not changed
     ):
         return result
     if last is not None and not result.pop("action_pending", False):
@@ -769,9 +768,27 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
     with exclusive_lock(path.with_suffix(".lock")):
         previous = read_nudge_state(project, session)
         state = _advance_nudge_state(previous, payload, now=now)
+        items = _nudge_items(payload)
+        last = state.get("last_nudge")
+        if (
+            items
+            and state.get("set_digest") == state.get("nudged_digest")
+            and last is not None
+            and now.timestamp() - last >= NUDGE_UNCHANGED_SECONDS
+            and float(state.get("acted_at") or 0) <= last
+            and state.get("unchanged_recorded_digest") != state["set_digest"]
+        ):
+            from .lost_session_work import record_stalled_session_work
+
+            record_id = record_stalled_session_work(
+                {**payload, "obligations": items},
+                state={**state, "classification": "silent"},
+                moment=now,
+            )
+            state["unchanged_recorded_digest"] = state["set_digest"]
+            state["station_record_id"] = record_id
         if state != previous:
             _store.write_json_atomically(path, state)
-
 
 
 def claim_stored_review_notice(project: str, session: str, review_key: str) -> bool:
