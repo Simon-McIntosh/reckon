@@ -1,0 +1,57 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:18:16Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:93",
+      "id": "done_when-1",
+      "reason": "the section's central clearing rule is otherwise untested against its own multi-run fixture, and the node would write a case that either ratifies the wrong behaviour or fails for a reason the plan does not explain.",
+      "text": "the fixture leaves four stopped runs unvisited by a reader (the unread refused, blocked, failed and session-stopped runs) yet asserts that \"the unread run gains a reader\" clears the item, while the endpoint says the item clears when every such run has a reader; an implementation that clears on the first run to gain a reader passes every asserted case and silently drops the other three from every pane",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:92",
+      "id": "reasoning-1",
+      "reason": "the endpoint is the implementable statement, so it must name every reader arm the gate asserts; one word (\"repair\") in the endpoint removes the ambiguity and keeps the fixture satisfiable.",
+      "text": "the endpoint defines a reader as a carrying live session, a lead decision, or \"a review or landing of it is in flight\", but the done-when (line 93) requires a stopped run whose \"review or repair is in flight\" to be left unnamed; a node implementing the endpoint as written would count only review/landing and name a run whose repair is queued or running, which the gate then refuses",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "598038e226d83415d8d42bfaa135729cf42c94e8",
+  "plan_fingerprint": "44e5bad31113311df2e3317a0a4d4c2049e2c7b83ba09d953b3ee3fc6daacdf1",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 34,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T071739275193-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "addad1717b5483040090703ca3e8ecaea90d03b3",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited modules tests/, reckon/crew/obligations.py and reckon/crew/station.py exist, and the section cites no href that could dangle; the test file it names is declared as new.",
+    "done_when": "a finding \u2014 \u00a78's fixture (line 93) holds four unread stopped runs but its clearing case says \"When the unread run gains a reader, the next tick clears the item\", which contradicts the endpoint's \"clears when every such run has a reader\" and lets a premature-clearing implementation pass.",
+    "evidence_paths": "pass \u2014 the section names a new test under tests/ and its gate logs are the node's own manifest/test_logs; no session scratchpad or node-local path is named.",
+    "naming": "pass \u2014 \u00a78's text and its named write paths carry no plan labels, stage names, ticket numbers or changelog prose.",
+    "reasoning": "a finding \u2014 the endpoint's reader definition (line 92) names \"a review or landing of it is in flight\" while the done-when (line 93) requires a stopped run \"whose review or repair is in flight\" never to be named, so a node implementing the endpoint's stated rule would name that run and the fixture would refuse it; the two vocabularies must agree.",
+    "single_goal": "pass \u2014 \u00a78 delivers one thing, the informational item naming stopped runs that no reader holds.",
+    "wiring": "pass \u2014 the plan declares s2\u2192s1 in plan-section-depends-on; \u00a78's report is a station duty shown to every live session and is deliberately outside \u00a71's nudge-row set (\u00a71 line 46 names \u00a78's report as separate), so no dependency on \u00a71 is missing and no declared relationship points at the wrong node."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "614b385c6425fd18fb7a598437b12e46c9e628c9cf4186288b1c5bcaca868c46",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:23:15.369285+00:00",
+  "total": null
+}
