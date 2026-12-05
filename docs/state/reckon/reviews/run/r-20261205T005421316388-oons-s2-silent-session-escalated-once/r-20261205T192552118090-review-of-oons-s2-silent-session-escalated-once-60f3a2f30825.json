@@ -1,0 +1,102 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T192552118090-review-of-oons-s2-silent-session-escalated-once-60f3a2f30825/assertion-audit.txt",
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:sweep:2827",
+    "reckon/crew/station_obligations.py:refresh:581",
+    "reckon/crew_follow_commands.py:_ObligationNudges.poll:1371",
+    "reckon/crew/ticker.py:PaneRowPath.feed:3239",
+    "reckon/crew/queue_view.py:545",
+    "reckon/crew/obligations.py:report_unread_stopped_runs:6512"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T19:26:46Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": 900,
+      "severity": "blocking",
+      "summary": "Previously attended sessions persisted by the reviewed base have no known_session field; after their harness/host evidence disappears, this early return skips their existing owed schedule forever, so they never reach the required 30-minute station record. Preserve or migrate independently confirmed old state and test that upgrade transition while retaining unknown/service-owner refusal."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read f805128bc314f6c53a86b5ba02e1db94c14d8a6c and 60f3a2f30825120120396817be8bbad52335b9ca commit by commit against previous reviewed head 75376143856f158fb1c3cdb0ae17a575ffb6420a; the requested three-file delta adds guarded session scheduling and misses old-format persisted-state compatibility.",
+    "done_when": "node.json names the live section test, original-base negative control and suite/importer arms on all_debug; owner-merge-focused-1796497491148104712.log records 205 passed and all four stalled-view controls, but the persisted pre-change state transition is untested.",
+    "goal": "live docs/plans/an-owed-obligation-nudges-its-session.html#s2 supersedes the older lead-decision wording in node.json; obligations.py:906-930 preserves station-only recording but :900-905 freezes eligible old-format states after their harness evidence disappears.",
+    "manifest": "source manifest.md identifies head 60f3a2f30825120120396817be8bbad52335b9ca; opened baseline_suite-1796463163924820201.log and owner-merge-after-suite-1796497491147991288.log confirm 1 failed/66 passed at baseline and 94 passed at head, yielding zero added failure IDs.",
+    "write_paths": "read the declared obligations/directory/lost-session-work/test grants and the requested three-path incremental scope; f805128 imports primary routing and owner guards, while 60f3a2 repairs only obligations.py and its silent-session tests."
+  },
+  "justifications": {
+    "durability": "tests/test_a_silent_session_is_escalated_once.py:506-516 independently checks the 1799/1800-second transition after new-format state creation, but cannot detect the old-format-state freeze at obligations.py:900.",
+    "evidence": "baseline_suite-1796463163924820201.log and owner-merge-after-suite-1796497491147991288.log contain completed summaries and EXIT records, while owner-merge-clock-reproduction-1796497214335103921.log shows the actual boundary refusal before repair.",
+    "fit": "reckon/crew/obligations.py:873-907 follows existing reachability, locked-state and atomic-write idioms, and the fixture at tests/test_an_owed_obligation_nudges_its_session.py:36-40 creates isolated harness evidence with descriptive names.",
+    "goal_fidelity": "reckon/crew/obligations.py:900-905 silently skips legitimate pre-change persisted schedules when harness and host evidence disappear, leaving their unanswered duty unrecorded past 1800 seconds.",
+    "reuse": "reckon/crew/obligations.py:873-884 composes _session_reachability and station_obligations.live_host_sessions, while :3986-4104 extends existing duty/refusal/station owners rather than duplicating their capabilities.",
+    "scope_discipline": "the requested obligations.py and two test-file delta integrates incoming primary owner/routing rules at f805128 and adds only the corresponding clock repair at 60f3a2."
+  },
+  "limitations": "No product tests or mutations rerun, as required by the read-only review brief. The new old-format-state finding is established by code and prior writer comparison, not experimental reproduction. The baseline suite revision remains the source run original base; the reviewed_base_sha is the prior reviewed head.",
+  "project": "reckon",
+  "raw_text": "reviewed_base_sha: 75376143856f158fb1c3cdb0ae17a575ffb6420a\nreviewed_head_sha: 60f3a2f30825120120396817be8bbad52335b9ca\nVERDICT goal: live docs/plans/an-owed-obligation-nudges-its-session.html#s2 supersedes the older lead-decision wording in node.json; obligations.py:906-930 preserves station-only recording but :900-905 freezes eligible old-format states after their harness evidence disappears.\nVERDICT done_when: node.json names the live section test, original-base negative control and suite/importer arms on all_debug; owner-merge-focused-1796497491148104712.log records 205 passed and all four stalled-view controls, but the persisted pre-change state transition is untested.\nVERDICT write_paths: read the declared obligations/directory/lost-session-work/test grants and the requested three-path incremental scope; f805128 imports primary routing and owner guards, while 60f3a2 repairs only obligations.py and its silent-session tests.\nVERDICT manifest: source manifest.md identifies head 60f3a2f30825120120396817be8bbad52335b9ca; opened baseline_suite-1796463163924820201.log and owner-merge-after-suite-1796497491147991288.log confirm 1 failed/66 passed at baseline and 94 passed at head, yielding zero added failure IDs.\nVERDICT diff: read f805128bc314f6c53a86b5ba02e1db94c14d8a6c and 60f3a2f30825120120396817be8bbad52335b9ca commit by commit against previous reviewed head 75376143856f158fb1c3cdb0ae17a575ffb6420a; the requested three-file delta adds guarded session scheduling and misses old-format persisted-state compatibility.\nCALL_SITES: reckon/crew/obligation_snapshot.py:sweep:2827, reckon/crew/station_obligations.py:refresh:581, reckon/crew_follow_commands.py:_ObligationNudges.poll:1371, reckon/crew/ticker.py:PaneRowPath.feed:3239, reckon/crew/queue_view.py:545, reckon/crew/obligations.py:report_unread_stopped_runs:6512\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:900-905 silently skips legitimate pre-change persisted schedules when harness and host evidence disappear, leaving their unanswered duty unrecorded past 1800 seconds.\nSCORE evidence: 20\nJUSTIFICATION evidence: baseline_suite-1796463163924820201.log and owner-merge-after-suite-1796497491147991288.log contain completed summaries and EXIT records, while owner-merge-clock-reproduction-1796497214335103921.log shows the actual boundary refusal before repair.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the requested obligations.py and two test-file delta integrates incoming primary owner/routing rules at f805128 and adds only the corresponding clock repair at 60f3a2.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_silent_session_is_escalated_once.py:506-516 independently checks the 1799/1800-second transition after new-format state creation, but cannot detect the old-format-state freeze at obligations.py:900.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/obligations.py:873-907 follows existing reachability, locked-state and atomic-write idioms, and the fixture at tests/test_an_owed_obligation_nudges_its_session.py:36-40 creates isolated harness evidence with descriptive names.\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/obligations.py:873-884 composes _session_reachability and station_obligations.live_host_sessions, while :3986-4104 extends existing duty/refusal/station owners rather than duplicating their capabilities.\nFINDING reckon/crew/obligations.py:900 blocking: Previously attended sessions persisted by the reviewed base have no known_session field; after their harness/host evidence disappears, this early return skips their existing owed schedule forever, so they never reach the required 30-minute station record. Preserve or migrate independently confirmed old state and test that upgrade transition while retaining unknown/service-owner refusal.\n",
+  "reproduction_quote": "Merged-parent boundary: assert len(shown) == 1 and shown[0][\"session\"] == \"unreachable\"; E assert (0 == 1); 1 failed, 1 passed in 0.79s. Head: 94 passed in 52.21s; focused: 205 passed in 36.33s.",
+  "review_run_id": "r-20261205T192552118090-review-of-oons-s2-silent-session-escalated-once-60f3a2f30825",
+  "review_scope": "Incremental review of the three requested paths only; orientation HEAD differs, so all source reads use explicit reviewed git objects. Incoming primary changes are distinguished from worker-authored repair.",
+  "reviewed_base_sha": "75376143856f158fb1c3cdb0ae17a575ffb6420a",
+  "reviewed_commits": [
+    "f805128bc314f6c53a86b5ba02e1db94c14d8a6c",
+    "60f3a2f30825120120396817be8bbad52335b9ca"
+  ],
+  "reviewed_head_sha": "60f3a2f30825120120396817be8bbad52335b9ca",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "scores": {
+    "durability": 17,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "capture_exit_from_log": "EXIT=0",
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/owner-merge-after-suite-1796497491147991288.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "60f3a2f30825120120396817be8bbad52335b9ca",
+      "summary_from_log": "94 passed in 52.21s"
+    },
+    "baseline_suite": {
+      "capture_exit_from_log": "EXIT=1",
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "failure_ids_from_log": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/baseline_suite-1796463163924820201.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "44391b79cc7ed78454433853677bdc0b1445304d",
+      "summary_from_log": "1 failed, 66 passed in 78.30s (0:01:18)"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T19:34:16.273235+00:00",
+  "total": 115,
+  "treatment": "Narrow the unknown-owner guard or migrate independently confirmed pre-change schedule state, with a regression case for harness disappearance across the upgrade; no repair dispatched by this read-only node."
+}

@@ -48,8 +48,10 @@ the later ones cannot.
    observed in roughly a third of one backend's manifests in a single week.
 3. **`git -C <worktree> status --porcelain`.** Dirty means the commit list is
    incomplete, whatever the manifest says.
-4. **`git show --stat <sha>` against the declared write paths.** Scope drift,
-   instantly.
+4. **`git show --stat <sha>` against the exclusive paths the dispatch
+   declared.** A changed path outside an exclusive kind is not scope drift; a
+   changed plan document, figure topic directory or generated state that was not
+   declared is.
 5. **Gate log: does the file exist at the claimed path, does its header name the
    same tests as the `tests:` line, does its last line agree with the claim.**
 6. **Manifest status word against process liveness.** `in_progress` with a dead

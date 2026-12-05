@@ -881,14 +881,15 @@ def _health_review_age_days(
     return (now - stamp).total_seconds() / 86400.0
 
 
-def _health_review_plan_write_paths(project: str, plan: str) -> list[str]:
-    """The production paths a plan's implementable sections declare, else ``[]``.
+def _health_review_plan_paths(project: str, plan: str) -> list[str]:
+    """The paths a review around a plan would cover, else ``[]``.
 
-    The subject composer resolves ``--around <plan>`` to exactly these paths and
-    refuses the command when the plan names none, so a remedy composed around a
-    plan that declares no write paths is a refusal moved one step later. A plan
-    that cannot be read is treated the same way: the command must run, so the
-    caller falls back to the paths the dispatch itself declared.
+    A plan whose implementable sections declare write paths yields exactly
+    those. One that names none is not left with an empty neighbourhood: the
+    composer falls back to the paths the plan's landed runs changed, read from
+    the committed ledger, so a plan that names no paths is still reviewable. A
+    plan that cannot be read, or whose history yields nothing, returns ``[]``
+    so the caller falls back to the paths the dispatch itself declared.
     """
     if not plan:
         return []
@@ -901,7 +902,13 @@ def _health_review_plan_write_paths(project: str, plan: str) -> list[str]:
             return []
         from reckon.crew import plan_review as _plan_review
 
-        return list(_plan_review.code_review_paths_from_plan(plan_path))
+        named = list(_plan_review.code_review_paths_from_plan(plan_path))
+        if named:
+            return named
+        from reckon.crew.dispatch import resolve_project_repository
+
+        repository = str(resolve_project_repository(project, None))
+        return list(_plan_review.landed_run_paths(project, plan, repository))
     except (CrewError, OSError, ValueError, KeyError):
         return []
 
@@ -1000,12 +1007,12 @@ def _dispatch_health_review(
     def _remedy_paths() -> list[str]:
         """The paths the remedy names: the dispatch's own, unless the plan has some.
 
-        A plan that declares its sections' write paths is a better subject than
-        the node's own: it covers the whole of what the plan is about to build.
-        One that declares none gives the composer nothing to resolve, so the
-        remedy falls back to the paths this dispatch declared.
+        A plan is a better subject than the node's own: it covers either the
+        whole of what the plan is about to build, or the paths its landed runs
+        changed. A plan with neither gives the composer nothing to resolve, so
+        the remedy falls back to the paths this dispatch declared.
         """
-        if _health_review_plan_write_paths(project, plan):
+        if _health_review_plan_paths(project, plan):
             return []
         return sorted(product_paths)
 

@@ -2501,8 +2501,7 @@ def classify_pointer(
             "it reads delivered whatever its own manifest says"
         )
         action = (
-            f"promote the completed {REVIEW_ROLE} run; its filed review is in "
-            "the store"
+            f"promote the completed {REVIEW_ROLE} run; its filed review is in the store"
         )
     elif _attempt_awaits_its_worker(record) and (
         not manifest_status or manifest_status in NON_TERMINAL_MANIFEST_STATUSES
@@ -4053,7 +4052,7 @@ def delivery_summary(
 
 
 def refused_landing_remedy(record: Mapping[str, Any]) -> dict[str, Any] | None:
-    """The repair or lead decision owed by a current refused landing.
+    """The repair or set-aside disposition owed by a current refused landing.
 
     A refusal belongs to the head it judged. A changed head is judged afresh;
     an unreadable head cannot justify retiring the refusal by completion.
@@ -4085,8 +4084,8 @@ def refused_landing_remedy(record: Mapping[str, Any]) -> dict[str, Any] | None:
         }
     return {
         "next_command": "",
-        "decision_for": "lead",
-        "choices": ["Revise the acceptance requirements", "Retire the run"],
+        "set_aside": True,
+        "choices": ["Repair the run", "Adopt the run", "Retire the run"],
     }
 
 

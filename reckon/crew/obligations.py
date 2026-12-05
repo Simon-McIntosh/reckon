@@ -3,8 +3,8 @@
 The recovery classifier owns each live run's state and remedy.  This module
 only projects those rows into coordinator duties, adds the duties whose
 evidence lives outside live pointers, and reports the closure figure from the
-drain view. An admission-owned duty with no reachable coordinator raises a
-question in the existing lead-decision store.
+drain view. An admission-owned duty with no reachable coordinator is set aside
+with its reason until the plan has a live coordinator.
 
 One of those duties is derived rather than projected: a stored review whose
 dimension sits below the floor flight configuration declares for it is a
@@ -715,6 +715,17 @@ def _advance_nudge_state(
         "backoff_step": step,
         "counts": dict(sorted(counts.items())),
         "oldest_age_seconds": max(int(item.get("age_seconds") or 0) for item in items),
+        "ack_command": (
+            "reckon crew ack --run "
+            + shlex.quote(
+                str(
+                    next(
+                        (item["run_id"] for item in items if item.get("run_id")), "RUN"
+                    )
+                )
+            )
+            + " --reason REASON --until ISO-8601"
+        ),
         "list_command": (
             f"reckon crew view obligations --project {shlex.quote(str(payload['project']))} "
             f"--session {shlex.quote(str(payload['session']))}"
@@ -749,16 +760,31 @@ def _advance_nudge_state(
     return result
 
 
+def nudge_owner_is_live(project: str, session: str) -> bool:
+    """Require a session's own harness or live host, never its proxy follower."""
+    from reckon.crew.admission.queueing import SERVICE_SESSION
+
+    if not session or session == SERVICE_SESSION:
+        return False
+    reachable = _session_reachability([session]).get(session)
+    if reachable is not None:
+        return reachable is True
+    from reckon.crew.station_obligations import live_host_sessions
+
+    return session in live_host_sessions(project)
+
+
 def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> None:
     """Schedule from the producer's already derived duty slice."""
     project, session = str(payload["project"]), str(payload["session"])
+    if not nudge_owner_is_live(project, session):
+        return
     path = _nudge_path(project, session)
     with exclusive_lock(path.with_suffix(".lock")):
         previous = read_nudge_state(project, session)
         state = _advance_nudge_state(previous, payload, now=now)
         if state != previous:
             _store.write_json_atomically(path, state)
-
 
 
 def claim_stored_review_notice(project: str, session: str, review_key: str) -> bool:
@@ -776,6 +802,8 @@ def claim_stored_review_notice(project: str, session: str, review_key: str) -> b
 
 def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:
     """Deliver a scheduled row once across follower reloads and competing panes."""
+    if not nudge_owner_is_live(project, session):
+        return False
     path = _nudge_path(project, session)
     with exclusive_lock(path.with_suffix(".lock")):
         state = read_nudge_state(project, session)
@@ -1036,7 +1064,7 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
                 "review_tier",
                 "reason",
                 "next_command",
-                "decision_for",
+                "set_aside",
                 "choices",
             )
             if key in item
@@ -2501,6 +2529,7 @@ def measured_remedy_items(
         ) is not None:
             item.pop("decision_for", None)
             item.pop("choices", None)
+            item.pop("set_aside", None)
             item.update(refusal)
         elif not repairing:
             offered = recovery_classification._promotion_command(
@@ -3771,7 +3800,7 @@ def duty_charge_session(
     dispatcher at a command it could not run. A hold recorded before holds
     carried a session id names none, and its duty stays with the dispatcher as
     it always did. Admission-owned duties go to the plan's reachable
-    coordinator; ``None`` means the lead must answer and no session is charged.
+    coordinator; ``None`` means the duty is set aside and no session is charged.
     """
     owner = str(row.get("session") or "")
     from reckon.crew.dispatch_batch import ADMISSION_SERVICE_SESSION
@@ -3779,12 +3808,18 @@ def duty_charge_session(
 
     if pointer is not None:
         owner = hold_session(pointer) or owner
-    if owner != ADMISSION_SERVICE_SESSION:
+    refusal = recovery_classification.refused_landing_remedy(pointer or {})
+    if owner != ADMISSION_SERVICE_SESSION and not (
+        refusal and refusal.get("set_aside")
+    ):
         return owner
     project = str(row.get("project") or (pointer or {}).get("project") or "")
     plan = str(row.get("plan") or (pointer or {}).get("plan") or "")
     if not plan:
         plan = str(((pointer or {}).get("node") or {}).get("plan") or "")
+    # Keep the dispatcher responsible when no plan can supply a replacement.
+    if not plan and owner != ADMISSION_SERVICE_SESSION:
+        return owner
     cache = _VIEW_ADMISSION_COORDINATORS.get()
     if cache is None:
         cache = {}
@@ -3793,25 +3828,22 @@ def duty_charge_session(
     coordinator = cache[project].get(plan.split("#", 1)[0])
     if coordinator:
         return coordinator
-    _raise_unaddressed_admission_duty(project, plan, row, pointer)
     return None
 
 
-def _raise_unaddressed_admission_duty(
+def _unaddressed_admission_duty(
     project: str,
-    plan: str,
     row: Mapping[str, Any],
     pointer: Mapping[str, Any] | None,
-) -> None:
-    """Keep a service-filed run's actionable duty on the lead's decision list.
+    *,
+    now: datetime,
+) -> dict[str, Any] | None:
+    """The same actionable duty a live coordinator would receive.
 
     The ordinary duty builder decides whether there is anything to answer. A
-    queued request or an automatic review in flight therefore creates no lead
-    decision merely because its plan currently has no live coordinator.
+    queued request or an automatic review in flight has nothing to set aside
+    merely because its plan currently has no live coordinator.
     """
-    from reckon.crew import lead_decisions
-
-    now = _utc_now()
     classification = str(row.get("classification") or "")
     if classification in REVIEW_CLASSIFICATION_KINDS:
         config = flight.resolve(project).config
@@ -3825,41 +3857,97 @@ def _raise_unaddressed_admission_duty(
         ) or CLASSIFICATION_DUTY_KINDS.get(classification)
         item = _live_item(row, kind=kind, now=now) if kind else None
     if item is None or item["kind"] in NON_BLOCKING_DUTY_KINDS:
-        return
-    run_id = str(row.get("run_id") or "")
-    reason = str(item.get("reason") or "")
-    digest = hashlib.sha256(
-        f"{project}|{run_id}|{item['kind']}|{reason}".encode()
-    ).hexdigest()
-    decision_id = f"unaddressed-admission-{digest[:24]}"
-    with runs._pointer_lock(decision_id):
-        if lead_decisions.decision_path(decision_id).exists():
-            return
-        lead_decisions.record_decision_at(
-            {
-                "project": project,
-                "session": "lead",
-                "plan": plan or "unplanned",
-                "section": str((pointer or {}).get("section") or "plan"),
-                "question": f"Who will answer the obligation of run {run_id}?",
-                "context": (
-                    f"The admission service filed this run for {plan or 'no plan'}, "
-                    f"and no live coordinator of that plan can answer it: {reason}"
+        return None
+    return item
+
+
+def set_aside_obligations(
+    project: str,
+    *,
+    pointers: Sequence[Mapping[str, Any]] | None = None,
+    now: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Unaddressed duties, distinct from dispatch requests parked on a hold.
+
+    These rows are derived from current refusals, not a second store of work.
+    Repair or retirement removes the refusal; a live plan coordinator takes
+    the duty through the ordinary ownership resolver without changing its guard.
+    """
+    from reckon.crew.admission.queueing import SERVICE_SESSION
+    from reckon.crew.promotion import discard_recorded
+
+    moment = now or _utc_now()
+    live = list(pointers) if pointers is not None else _live_pointers(project)
+    coordinators = _plan_coordinator_sessions(project, live_only=True)
+    classified = None
+    aside = []
+    for pointer in live:
+        if str(pointer.get("project") or "") != project:
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
+        if (
+            not run_id
+            or coordinators.get(plan.split("#", 1)[0])
+            or discard_recorded(run_id)
+        ):
+            continue
+        refusal = recovery_classification.refused_landing_remedy(pointer)
+        item = None
+        if refusal and refusal.get("set_aside"):
+            item = {
+                "kind": "landing-refused",
+                "reason": str(
+                    (pointer.get("admission_landing") or {}).get("guard") or ""
                 ),
-                "options": [
-                    {"value": "assign", "label": "Assign a live plan coordinator"},
-                    {
-                        "value": "retire",
-                        "label": "Retire the run with a recorded disposition",
-                    },
-                ],
-                "recommended": "assign",
-                "held_runs": [run_id],
-                "held_requests": [],
-                "held_sections": [],
-            },
-            decision_id=decision_id,
+            }
+        elif pointer.get("session") == SERVICE_SESSION:
+            if classified is None:
+                classified = {
+                    str(row.get("run_id") or ""): row
+                    for row in _classified_rows(project)
+                }
+            row = classified.get(run_id)
+            if row is not None:
+                item = _unaddressed_admission_duty(project, row, pointer, now=moment)
+        if item is not None:
+            aside.append(
+                {
+                    "run_id": run_id,
+                    "project": project,
+                    "session": str(pointer.get("session") or ""),
+                    "plan": plan,
+                    "status": "set-aside",
+                    "kind": item["kind"],
+                    "reason": str(item.get("reason") or ""),
+                    "head": str(
+                        (pointer.get("admission_landing") or {}).get("head") or ""
+                    ),
+                }
+            )
+    return sorted(aside, key=lambda row: row["run_id"])
+
+
+def _record_set_aside_obligations(store: Any, project: str, *, now: datetime) -> None:
+    """Record each unaddressed refusal once on the station, without pane rows."""
+    key = f"set-aside-obligations:{project}"
+    recorded = set(json.loads(store.station_value(key) or "[]"))
+    for item in set_aside_obligations(project, now=now):
+        digest = hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
+        if digest in recorded:
+            continue
+        store.write_event(
+            audience="station",
+            at=now,
+            project=project,
+            run=item["run_id"],
+            kind="obligation-set-aside",
+            to_state="set-aside",
+            detail=item["reason"],
+            payload=item,
         )
+        recorded.add(digest)
+        store.set_station_value(key, json.dumps(sorted(recorded)))
 
 
 def _review_duty_item(
@@ -6269,6 +6357,7 @@ def report_unread_stopped_runs(store: Any, project: str, *, now: datetime) -> bo
     """
     from reckon.crew import lead_decisions, promotion, station_obligations
 
+    _record_set_aside_obligations(store, project, now=now)
     stopped_classifications = {
         "blocked",
         "blocked-upstream",

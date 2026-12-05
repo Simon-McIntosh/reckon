@@ -14,8 +14,11 @@ is named by the slug in parentheses because you must emit a verdict for each:
    dispatched to produce.
 2. The source node's **done_when** (`done_when`) — its quantitative measure.
    Judge whether the gate the worker ran asserts that measure.
-3. The source node's **declared write paths** (`write_paths`) — the exclusive
-   file scope it was fenced to.
+3. The source node's **declared exclusive paths** (`write_paths`) — only the
+   kinds a merge cannot reconcile (a plan document, a cumulative evidence
+   record, generated state, a figure topic directory, a dependency lock, a
+   generated or binary receipt, or a directory claim). A source or test file is
+   never declared, and a change to one is in scope.
 4. The source node's **manifest** (`manifest`) — its own report of what it
    shipped, with its stated test results.
 5. The **diff of its commits against its base** (`diff`) — what the landed
@@ -79,7 +82,7 @@ one another; never rank, weigh or compare them.
 - **goal_fidelity** — the landed change does what the node goal states.
 - **evidence** — the gate measures what the done_when asserts, and its result
   is recorded, not merely claimed.
-- **scope_discipline** — the diff stays inside the declared write paths and
+- **scope_discipline** — the diff changes no undeclared exclusive path and
   carries nothing the goal does not imply.
 - **durability** — a test exists that fails if this change regresses. A present
   and green assertion is not that test on its own; judge it by the rule under

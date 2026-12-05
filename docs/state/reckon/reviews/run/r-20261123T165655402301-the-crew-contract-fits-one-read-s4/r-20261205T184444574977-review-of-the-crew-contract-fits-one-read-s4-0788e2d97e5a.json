@@ -1,0 +1,46 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/paid_lanes.py:1146",
+    "reckon/crew/picker/outcomes.py:198",
+    "reckon/crew/queue_edit.py:297",
+    "reckon/crew/recovery_review_dispatch.py:2397",
+    "reckon/crew_dispatch_commands.py:787"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T18:47:02Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4.html",
+      "line": 149,
+      "severity": "non-blocking",
+      "summary": "The gate section's prose still says 'The logs are gate-baseline.log, gate-head.log and negative-control.log', but the table above it now cites five arms whose two added rows come from gate-after.log (420562dded) and gate-merged-head.log (fdcc9e82ef78), so the record's own inventory of its logs is stale after fdcc9e82ef added the fence-after and merged-head rows."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T184444574977-review-of-the-crew-contract-fits-one-read-s4-0788e2d97e5a",
+  "reviewed_base_sha": "420562dded8f05487ac113de2af867ffe0e295d0",
+  "reviewed_head_sha": "0788e2d97e5ae98f5eaf203a099ecc9931d519b9",
+  "reviewed_run_id": "r-20261123T165655402301-the-crew-contract-fits-one-read-s4",
+  "scores": {
+    "durability": 14,
+    "evidence": 15,
+    "fit": 17,
+    "goal_fidelity": 16,
+    "reuse": 20,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T19:15:31.652198+00:00",
+  "total": 96,
+  "verdicts": {
+    "call_sites": "resolve_name's versionless fallback reaches production through ledger.resolve_name at reckon/crew/paid_lanes.py, the picker, queue edit, recovery review dispatch and the dispatch CLI; the reworded docstrings and flight-defaults comment carry no runtime path of their own.",
+    "diff": "Read 420562dded..0788e2d9 commit by commit: ee0e9bccc4 adopts the primary branch's ledger.py and flight-defaults.yaml with the concrete model ids reworded; d2ab7405d2 merges the primary branch; fdcc9e82ef adds the fence-after and merged-head gate rows; 0788e2d9 pins the merged-head row to the logged revision fdcc9e82ef78.",
+    "done_when": "The node's done_when is the sequencing condition (section 2 landed, both gates closed, the lead's confirmation recorded) and the skill-contract suite green; the gate command in the manifest runs the eleven test files, and the recorded logs reconcile: gate-merged-head.log names revision fdcc9e82ef78 with '136 passed in 15.29s' and the merge commit fdcc9e82ef78 added exactly that row.",
+    "goal": "The node goal is a gate-green, landable head for section 4; the gained commits merge the primary branch, reword the routing identifiers the merged tree carried (git show ee0e9bccc4 -- reckon/ledger.py), and record the fence-after and merged-head gate arms, which is what the goal implies.",
+    "manifest": "Read the reviewed run's manifest.md; it names the four gained commits ee0e9bccc4 d2ab7405d2 fdcc9e82ef 0788e2d9 in its commits line, records baseline_suite and after_suite both exit_status 0 with 0 failures, and cites the three logs listed in test_logs.",
+    "write_paths": "The node declared docs/evidence/fragments/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4.html and docs/figures/...; the gained commits authored edits to that fragment plus reckon/ledger.py, reckon/schema/flight-defaults.yaml and skills/reckon-build/SKILL.md, which the merge and the routing-identifier guard required but which sit outside the declared scope."
+  }
+}

@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s18&quot;:[&quot;an-owed-obligation-nudges-its-session#s14&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="96">
+<meta name="plan-version" content="106">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -114,7 +114,7 @@
 <p><strong>Done when.</strong> Section 2 lands; it is that section's measure. Nothing is dispatched for this section.</p>
 
     <h2 id="s12">§12 — No nudge row is drawn for an owner that is not a session</h2>
-<section data-reckon="section" data-id="s12" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s12" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> Rows naming <code>--session admission-service</code> reached session 6b201041's pane on 5 December 2026. The admission service queues work but is not a session, so nobody can act on a nudge addressed to it, and drawing it on another session's pane is the misaddressing section 6 exists to stop.</p>
 <p><strong>Endpoint.</strong> A nudge row is drawn only for a set whose owner is a live session, and only on that session's pane. An owed set whose recorded owner is the admission service, or any owner that is not a session, draws no nudge row on any pane; its items reach the plan's live coordinators through section 6, or are set aside with their reason in the queue view, as section 16 states. Each nudge row names the command that acknowledges an item, so the session can stop the nudge for an item it is deliberately deferring.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_no_nudge_for_a_non_session_owner.py</code>, gives the admission service an owed set and a live session its own set. Only the live session's pane draws a nudge row, the row names the acknowledging command, and no pane draws a row naming the admission service. Negative control: at the base revision a pane draws a nudge row naming the admission service.</p>
@@ -142,7 +142,7 @@
 <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/ticker.py</code>, <code>tests/test_a_paused_session_keeps_working.py</code>.</p>
 
     <h2 id="s16">§16 — No obligation falls back to the lead</h2>
-<section data-reckon="section" data-id="s16" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s16" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> The lead ruled on 5 December 2026, relayed by reckon-69: <q>why do I need escalations - this is a poor design, I do not need to be in the loop - you sort it out</q>. Two landed sections still put work to the lead: section 6 raises a lead decision for an admission-service run's refusal when its plan has no live coordinator, and section 7 marks a refusal no command can clear as a decision for the lead with its choices.</p>
 <p><strong>Endpoint.</strong> No obligation raises a decision for the lead. This supersedes the lead-decision fallbacks of landed sections 6 and 7. A refusal of an admission-service run whose plan has no live coordinator, and a refusal no command can clear, is set aside with its reason in the queue view, distinct from a parked dispatch request, and recorded once on the station view; when a live coordinator of the plan appears, the item moves to that coordinator's obligations. A coordinator can resolve a set-aside item by repairing, adopting or retiring the run.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_no_obligation_falls_back_to_the_lead.py</code>, records a refused landing of an admission-service run in a plan with no live coordinator, and a red-suite refusal no command can clear. Neither raises a lead decision; each is listed as set aside with its reason in the queue view, apart from parked dispatch requests, and recorded once on the station view. When a live coordinator of the first plan appears, that refusal moves to its obligations. Negative control: at the base revision each raises a lead decision.</p>
@@ -159,7 +159,7 @@
 <section data-reckon="section" data-id="s18" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
 <p><strong>Why.</strong> The independent review of section 14's delivered head found that its station enrichment stamps each retained unanswered record with an age computed from the current time before the snapshot export hashes its documents. Once section 14 lands, any retained record therefore changes the export's identity at every export, so an otherwise unchanged snapshot is rewritten at the 10-second minimum export interval instead of on its 90-second heartbeat, on shared storage that every session reads. Section 14 has not yet landed; this section runs after it, against that landing.</p>
 <p><strong>Endpoint.</strong> A station snapshot whose sessions, duties and unanswered records have not changed keeps the same export identity from one tick to the next, and is rewritten only on its heartbeat. A reader still sees each unanswered record's age.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>, exports a station snapshot holding one retained unanswered record, advances simulated time past the minimum export interval with no other change, and exports again: the two exports have the same identity. Over ten simulated minutes of station ticks with no change, the snapshot file is rewritten at least once in every 90-second heartbeat interval and no more often than the heartbeat allows, so its modification time keeps advancing for readers on other nodes. The station view read after the second export shows the record's age advanced by the elapsed time. Negative control: at the base revision, with section 14 landed, the two exports differ in identity and the file is rewritten at about every minimum export interval.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>, exports a station snapshot holding one retained unanswered record, advances simulated time past the minimum export interval with no other change, and exports again: the two exports have the same identity. Over ten simulated minutes of station ticks with no change, the snapshot file is rewritten exactly once in each 90-second interval of the snapshot export heartbeat (at least once and at most once), so its modification time keeps advancing for readers on other nodes while neither the 5-second station beat nor the 10-second minimum export interval causes a rewrite. The station view read after the second export shows the record's age advanced by the elapsed time. Negative control: at the base revision, with section 14 landed, the two exports differ in identity and the file is rewritten at about every minimum export interval.</p>
 <p>Write paths: <code>reckon/crew/station_obligations.py</code>, <code>reckon/crew/obligation_snapshot.py</code>, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
@@ -219,6 +219,15 @@
 <div class="r-comment" data-section="s12" data-id="c-run-r-20261205T152744839316-review-of-oons-s12-no-nudge-for-non-session-owner-4e959f53f0de" data-who="reckon-build" data-when="2026-12-05T15:33:00Z">
     <div class="r-comment-body"><p>Independent review of 54801fbfdcef9510416c7931a12fe4ee3510233c..4e959f53f0de97aa54b4947ccbd428dbe0b6156a is parsed, all six dimensions scored (20/20/18/20/20/20), zero findings and zero added failures; both stored records pass crew check --review.</p></div>
 </div>
+<div class="r-comment" data-section="s12" data-id="c-run-r-20261205T182322100844-review-of-oons-s12-no-nudge-for-non-session-owner-2b82b851504e" data-who="reckon-build" data-when="2026-12-05T18:30:39Z">
+    <div class="r-comment-body"><p>Incremental review of 4e959f53f0de97aa54b4947ccbd428dbe0b6156a..2b82b851504ec63796a8065a6482454b098a5c3d is parsed; scores 20/20/18/20/20/20, no findings, zero added contracted-suite and importer failures.</p></div>
+</div>
+<div class="r-comment" data-section="s12" data-id="c-run-r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner" data-who="reckon-build" data-when="2026-12-05T18:21:41Z">
+    <div class="r-comment-body"><p>Merged current main into the reviewed head, preserving live-owner validation and stable run-and-cause digests; rebuilt-duty tests now register real live harness records, and a combined case verifies one digest and one acknowledgement-bearing row for an hour while the admission service reaches no pane. The merged pre-repair control fails all 6 digest tests; repaired head passes the 127-test scoped gate and fresh contracted base/head suites (58/70 passed), with the same 40 failing importer IDs at base and head (2306/2343 passed; 0 added failures), all on all_debug.</p></div>
+</div>
+<div class="r-comment" data-section="s12" data-id="c-close-s12" data-who="reckon-build" data-when="2026-12-05T18:49:51.164574+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#oons-s12-no-nudge-for-non-session-owner">evidence</a></p></div>
+</div>
 <div class="r-comment" data-section="s13" data-id="c-run-r-20261205T153125765304-review-of-oons-s13-stored-obligations-follow-inputs-dd66902c3c22" data-who="reckon-build" data-when="2026-12-05T15:42:43Z">
     <div class="r-comment-body"><p>Independent review of 54801fbfdcef9510416c7931a12fe4ee3510233c..dd66902c3c222825aa5c450524e542cd5541f422 is parsed with six scores 14/17/20/16/20/20, zero added suite failures, and one blocking finding at station.py:1309 because duty workers still wait on the tick's all-project commit barrier.</p></div>
 </div>
@@ -245,6 +254,15 @@
 </div>
 <div class="r-comment" data-section="s14" data-id="c-run-r-20261205T154214900913-review-of-oons-s14-nudge-repeats-only-on-change-29480b960ee6-figure" data-who="reckon-build" data-when="2026-12-05T16:16:39.944Z">
     <div class="r-comment-body"><p>figure review of r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change at head 3e994455b6fac5f0acaabbdcdca819401a272347: all six rubric items pass, two non-blocking findings (lower-panel base trace overdrawn by the content trace over 0.0-2.0 h; no caption or evidence-fragment page binds the figure), status parsed</p></div>
+</div>
+<div class="r-comment" data-section="s16" data-id="c-run-r-20261205T170224557042-review-of-oons-s16-no-obligation-falls-back-to-lead-b59179c73ca5" data-who="reckon-build" data-when="2026-12-05T17:09:49Z">
+    <div class="r-comment-body"><p>Parsed review of 54801fbfdcef9510416c7931a12fe4ee3510233c..b59179c73ca565d3f560729ee9d9413de7c8fbe4 stored; six dimensions 20/20, no findings, zero added failures.</p></div>
+</div>
+<div class="r-comment" data-section="s16" data-id="c-run-r-20261205T145218932082-oons-s16-no-obligation-falls-back-to-lead" data-who="reckon-build" data-when="2026-12-05T18:01:16Z">
+    <div class="r-comment-body"><p>Admission-owned and command-free refusals now stay inside the system as set-aside queue/station records and move to a live plan coordinator; unplanned human-owned refusals retain their owner with guards and no-retry protections intact. Expanded scoped base/head: 83/89 passed with the same one inherited failure; 239/240-file importer pair: 1761/1767 passed with the same 88 failures and 10 errors (98 unchanged IDs, zero added); exact-base negative control fails both lead-fallback cases. Separate hand-landing gate at the same head: 89 passed, 1 authorized pre-existing test deselected, EXIT=0; original suite arms unchanged.</p></div>
+</div>
+<div class="r-comment" data-section="s16" data-id="c-close-s16" data-who="reckon-build" data-when="2026-12-05T18:47:42.667578+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T145218932082-oons-s16-no-obligation-falls-back-to-lead on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#oons-s16-no-obligation-falls-back-to-lead">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261205T152249832612-review-of-oons-s17-absent-digest-reaches-no-peer-6cc620b0a859" data-who="reckon-build" data-when="2026-12-05T15:34:19Z">
     <div class="r-comment-body"><p>Independent review of 54801fbfdcef9510416c7931a12fe4ee3510233c..6cc620b0a859ed79466697ad139aff539e19ab04 stores a parsed six-dimension record (20,19,20,20,20,20), no findings and zero added failures; historical base leak unconfirmed, existing guard mutation fails four cases.</p></div>
@@ -281,6 +299,18 @@
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261205T152736729832-review-of-oons-s2-silent-session-escalated-once-28095b08402b-figure" data-who="reckon-build" data-when="2026-12-05T16:00:00.206Z">
     <div class="r-comment-body"><p>figure review of run r-20261205T005421316388-oons-s2-silent-session-escalated-once stored as parsed with all six rubric items and three non-blocking findings; no blocking defect.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261205T183526280597-review-of-oons-s2-silent-session-escalated-once-75376143856f" data-who="reckon-build" data-when="2026-12-05T18:42:13Z">
+    <div class="r-comment-body"><p>Independent incremental review 28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f..75376143856f158fb1c3cdb0ae17a575ffb6420a is parsed, six scores 20/20, no findings, zero added failure IDs from the opened source baseline/head logs.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261205T183701293497-review-of-oons-s2-silent-session-escalated-once-75376143856f-figure" data-who="reckon-build" data-when="2026-12-05T19:03:42.970Z">
+    <div class="r-comment-body"><p>figure review of r-20261205T005421316388-oons-s2-silent-session-escalated-once at head 7537614385 is parsed with all six rubric items answered and four non-blocking findings; the rendered PNG has no clipped or overlapping label, no unreadable text and no hidden data, so there is no blocking defect.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261205T192552118090-review-of-oons-s2-silent-session-escalated-once-60f3a2f30825" data-who="reckon-build" data-when="2026-12-05T19:32:46Z">
+    <div class="r-comment-body"><p>Independent incremental review of 75376143856f158fb1c3cdb0ae17a575ffb6420a..60f3a2f30825120120396817be8bbad52335b9ca is parsed with all six dimensions scored, zero added suite failures, and one blocking persisted-state compatibility finding at obligations.py:900; repair and regression coverage remain for the coordinator.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261205T192722532694-review-of-oons-s2-silent-session-escalated-once-60f3a2f30825-figure" data-who="reckon-build" data-when="2026-12-05T19:43:30.442Z">
+    <div class="r-comment-body"><p>read-only figure review of r-20261205T005421316388-oons-s2-silent-session-escalated-once at head 60f3a2f3 — rubric parsed, 6/6 items answered, 2 non-blocking findings</p></div>
 </div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261205T025345982696-review-of-an-owed-obligation-nudges-its-session-s3-38c56c896ba6" data-who="reckon-build" data-when="2026-12-05T03:46:02.649Z">
     <div class="r-comment-body"><p>Independent review of ec3525ced2be48e3228d40c9a5eaed8cda178af9..38c56c896ba684baa676633aad012483febd4003 scores 111/120 (goal 19, evidence 19, scope 16, durability 19, fit 18, reuse 20), with two non-blocking findings and zero added failures from the reviewed run's 0-failure baseline and after arms.</p></div>
@@ -380,9 +410,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-12-05T08:52:43.054866+00:00">
     <div class="r-comment-body"><p>Landed r-20261205T010747228108-an-owed-obligation-nudges-its-session-s9 on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#an-owed-obligation-nudges-its-session-s9">evidence</a></p></div>
-</div>
-<div class="r-comment" data-section="s16" data-id="c-run-r-20261205T170224557042-review-of-oons-s16-no-obligation-falls-back-to-lead-b59179c73ca5" data-who="reckon-build" data-when="2026-12-05T17:09:49Z">
-    <div class="r-comment-body"><p>Parsed review of 54801fbfdcef9510416c7931a12fe4ee3510233c..b59179c73ca565d3f560729ee9d9413de7c8fbe4 stored; six dimensions 20/20, no findings, zero added failures.</p></div>
 </div>
 </section>
 </main>

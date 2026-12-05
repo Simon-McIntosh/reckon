@@ -1,0 +1,39 @@
+{
+  "added_failure_count": 1,
+  "added_failure_ids": [
+    "tests/test_one_delivered_head_gets_one_review.py::test_a_code_review_and_a_figure_review_each_get_one"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T18:30:37Z",
+  "findings": [
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": 1600,
+      "severity": "non-blocking",
+      "summary": "The delivery-receipt clause that the docstring and evidence fragment name as the discriminator against a run that stopped mid-work to ask for help has no assertion guarding it. The new fixture tests/test_a_delivery_no_session_follows_is_reviewed.py:_delivered_blocked_under_no_follower always calls _note_delivery_long_ago so review_stage_instants(run_id).get('delivered_at') is always truthy, and the pre-existing refusal test tests/test_a_resumed_run_reads_its_newest_attempt.py has no commits beyond base so it stops at the manifest/commits conditions first. Deleting line 1600 leaves all four new cases and the nine discrimination cases green, so a regression that admits a mid-work-help run with commits would not be caught. The code is correct today; the gap is coverage of the claimed discriminator."
+    },
+    {
+      "file": "tests/test_a_delivery_no_session_follows_is_reviewed.py",
+      "line": 83,
+      "severity": "non-blocking",
+      "summary": "The added-failure delta read from the reviewed run's own baseline_suite (54801fbfd, 32 failed + 2 errors) and after_suite (608102aa12, 31 failed) logs is one id, tests/test_one_delivered_head_gets_one_review.py::test_a_code_review_and_a_figure_review_each_get_one; it is absent from the stability rerun suite-arm-after-rerun.log (32 failed, 1623 passed), where that id passes, and the rerun's only head-only id passes in the first sample. So the one id is a parallel-run flake, not a reproducible regression; the manifest's failure_attribution records zero reproducible added ids consistently with the two samples."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T182829408836-review-of-delivered-work-lands-without-a-coordinator-s105-8eb6390290aa",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "8eb6390290aaf194c0b882a8627ed19e3872361d",
+  "reviewed_run_id": "r-20261205T144500104575-delivered-work-lands-without-a-coordinator-s105",
+  "scores": {
+    "durability": 14,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T19:15:43.757355+00:00",
+  "total": 105
+}

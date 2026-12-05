@@ -1957,7 +1957,7 @@ def test_ship_documents_dispatch_prerequisites_and_refusal_remedies() -> None:
     assert "`--no-watch`" in ship
     assert "promoted ledger record" in ship
     assert "a goal containing `;` is not one deliverable" in ship
-    assert "every node needs at least one `--write-path`" in ship
+    assert "a node needs no `--write-path` for source or test files" in ship
     assert '" then ", ";"' in crew_source
     assert "the node's done-when names a test file" in crew_source
     assert "commit the plan before dispatching" in crew_source
