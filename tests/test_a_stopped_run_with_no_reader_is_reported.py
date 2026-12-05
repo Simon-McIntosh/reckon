@@ -136,6 +136,11 @@ def fleet(tmp_path, monkeypatch, isolated_reckon_home):
                 if classification == "failed"
                 else "status: blocked\n"
             )
+            if classification == "blocked":
+                pointer["admission_landing"] = {
+                    "status": "refused",
+                    "guard": "the delivered head's suite has failures",
+                }
             if classification == "needs-help":
                 manifest += (
                     "NEEDS-HELP: choose storage\ntried: both stores\n"
@@ -329,6 +334,7 @@ def test_each_stopped_classification_is_named_until_another_reader_carries_it(
     for session in SESSIONS:
         (report,) = _reports(store, session)
         assert report["run_ids"] == ["r-typed", "r-unread"]
+        assert report["run_id"] in report["run_ids"]
         assert all(run in report["detail"] for run in report["run_ids"])
         assert report["informational"] is True
         assert report["owed"] is False
