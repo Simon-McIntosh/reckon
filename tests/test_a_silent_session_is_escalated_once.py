@@ -78,6 +78,27 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
     )
 
 
+@pytest.fixture(params=["direct", "published"])
+def duty_payload(request, monkeypatch, world):
+    if request.param == "direct":
+        return lambda session: obligations.obligations(PROJECT, session)
+
+    from reckon.crew import obligation_snapshot
+
+    def refuse_direct_view(*args, **kwargs):
+        raise AssertionError("a published duty must use its fleet state as its source")
+
+    monkeypatch.setattr(obligations, "_obligations_view", refuse_direct_view)
+
+    def published(session):
+        state = obligation_snapshot.fleet_state(
+            PROJECT, now=ORIGIN + timedelta(seconds=1800)
+        )
+        return obligation_snapshot.payload_for(state, session)
+
+    return published
+
+
 def test_three_sessions_escalate_only_the_unanswered_owners(world):
     for at in (0, 600, 1800, 1801, 4200, 9000, 20000):
         if at:
@@ -236,7 +257,7 @@ def test_an_escalated_decision_uses_the_existing_adopt_and_retire_answers(
 
 @pytest.mark.parametrize("action", ["adopt", "retire"])
 def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(
-    world, monkeypatch, action
+    world, monkeypatch, action, duty_payload
 ):
     from reckon.crew import lost_sessions, promotion_requests
 
@@ -263,7 +284,7 @@ def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(
             list(current) if session == "unreachable" else []
         ),
     )
-    before = obligations.obligations(PROJECT, "unreachable")["obligations"]
+    before = duty_payload("unreachable")["obligations"]
     assert [
         item["kind"] for item in before if item.get("run_id") == "promoted-run"
     ] == ["landing-refused"]
@@ -282,7 +303,7 @@ def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(
     def owed(session):
         return [
             item
-            for item in obligations.obligations(PROJECT, session)["obligations"]
+            for item in duty_payload(session)["obligations"]
             if item.get("run_id") == "promoted-run"
             and item.get("kind") in {"landing-refused", "promotion-failed"}
         ]
@@ -349,7 +370,7 @@ def test_pointerless_answers_refuse_dead_adopters_and_uncaptured_runs(
 
 @pytest.mark.parametrize("action", ["adopt", "retire"])
 def test_pointerless_work_keeps_its_owner_through_a_second_handoff(
-    world, monkeypatch, action
+    world, monkeypatch, action, duty_payload
 ):
     from reckon.crew import lost_sessions, promotion_requests
 
@@ -372,7 +393,7 @@ def test_pointerless_work_keeps_its_owner_through_a_second_handoff(
     def owed(session):
         return [
             item
-            for item in obligations.obligations(PROJECT, session)["obligations"]
+            for item in duty_payload(session)["obligations"]
             if item.get("run_id") == "promoted-run"
             and item.get("kind") == "landing-refused"
         ]

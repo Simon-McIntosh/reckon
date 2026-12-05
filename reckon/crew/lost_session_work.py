@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -730,12 +730,15 @@ def resolved_obligation_items(
     items: Iterable[Mapping[str, Any]],
     *,
     ignored: frozenset[str] = frozenset(),
+    source_items: Callable[[str, frozenset[str]], Iterable[Mapping[str, Any]]]
+    | None = None,
 ) -> list[dict[str, Any]]:
     """Apply explicit answers to current pointerless duties, never snapshots.
 
     Reading the source view with this answer excluded lets an adopted duty end
     when its source ends. Excluding each traversed answer also bounds chained
     adoptions, including a chain that returns to a previous owner.
+    Published payloads supply their source reader from the same fleet state.
     """
     from . import obligations
 
@@ -761,15 +764,18 @@ def resolved_obligation_items(
                     transferred.update(identities)
                 if answer.get("action") != ADOPT or answer.get("session") != session:
                     continue
-                source = obligations._obligations_view(
-                    project,
-                    source_session,
-                    _ignored_lost_decisions=ignored | {str(disposition["id"])},
+                excluded = ignored | {str(disposition["id"])}
+                source = (
+                    source_items(source_session, excluded)
+                    if source_items is not None
+                    else obligations._obligations_view(
+                        project,
+                        source_session,
+                        _ignored_lost_decisions=excluded,
+                    )["obligations"]
                 )
                 result.extend(
-                    dict(item)
-                    for item in source["obligations"]
-                    if _duty_identity(item) in identities
+                    dict(item) for item in source if _duty_identity(item) in identities
                 )
     return [item for item in result if _duty_identity(item) not in transferred]
 
