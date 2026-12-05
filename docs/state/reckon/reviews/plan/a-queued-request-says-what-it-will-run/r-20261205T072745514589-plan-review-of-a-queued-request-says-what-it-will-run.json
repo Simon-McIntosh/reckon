@@ -1,0 +1,34 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:28:22Z",
+  "findings": [],
+  "plan_commit": "e2a50338c10955ea145d6d6cd3430f20b095c7a1",
+  "plan_fingerprint": "d7607b7f383fd672359ee9c1d610066147201dd7b5364c222990565dcb9d238c",
+  "plan_slug": "a-queued-request-says-what-it-will-run",
+  "plan_version": 14,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T072745514589-plan-review-of-a-queued-request-says-what-it-will-run",
+  "reviewed_blob_sha": "caf603de069bb5b56e9d7b5c52af1f9e48dbc6c3",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited section `design-budgets-and-loads` \u00a71 resolves to temporary-divertor/docs/plans/design-budgets-and-loads.html:36, and \u00a73's write paths `reckon/crew/runs.py`, `reckon/crew/dispatching/requests.py` and `reckon/crew/dispatch_batch.py` all exist.",
+    "done_when": "pass \u2014 \u00a73 gives one new test with a declared negative control, \"at the base revision the second dispatch stores a second request for the section\", and each arm now runs from its own fixture: the different-node-id/same-write-paths case fails at base, while the disjoint-write-paths, same-node-id-update and two-review cases are preservation arms that a keyed-too-before or keyed-too-broad implementation would each break.",
+    "evidence_paths": "pass \u2014 \u00a73 names no scratchpad or node-local path; its done-when is a repository test and the gate log is left to the dispatch, consistent with the plan's format.",
+    "naming": "pass \u2014 `tests/test_a_queued_section_is_not_stored_twice.py` and the section prose carry no plan label, ticket number or version tag, and no changelog prose.",
+    "reasoning": "pass \u2014 the stated root cause checks out: `_node_identity` in reckon/crew/runs.py:922-937 is `(plan, section, node id)`, so a second node id for the same section is a single request today, and the cited section declares deterministic write paths (`design-budgets-and-loads.html:47)`, so a single dispatch and a whole-sprint batch of it derive the same list and the endpoint's plan+section+write-paths key does repair the reported duplicate. The endpoint names no code path in its records or conditions, and every arm is obtainable from the queue's stored pointers.",
+    "single_goal": "pass \u2014 \u00a73 holds one deliverable, a section already queued is not stored twice; the review-request arm is a guard on the same dedup rule, not a second deliverable.",
+    "wiring": "pass \u2014 the plan declares no depends-on/informs/gates and its standalone meta records that no other open plan consumes or feeds it; \u00a73's write-path overlap with the landed \u00a72 is realised code, not an outstanding dependency."
+  },
+  "section_digests": {
+    "_document": "e819556381d1e4bae55dbe28967811418574f52640fb7f08727200a826d20c56",
+    "s1": "886ba35111d63646ba3dffa8a4ac89ad66a3a6ab075a2a6e6ba797cca4d646b9",
+    "s2": "85a44409e5652282588378dd8b285c85cf092a92588c8ed02e8fd1fcd6e9c3fa",
+    "s3": "b0580a4a9dc927a6226d59042372acb246a9a438f72dbbeb41e60c0da8afc6cd"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:38:38.967692+00:00",
+  "total": null
+}
