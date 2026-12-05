@@ -834,6 +834,11 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
             view="obligations",
             sections={str(row["run_id"]): str(item["_delivery_decision"])},
         )[0]
+        # The reply's 400-byte bound is met by the row's own fields, and its
+        # reason is the part that yields; the classification is not carried
+        # here, because a whole population classifies a row by its kind when
+        # no stamp is present. The bounded row is the one shape whose field
+        # set cannot grow, so it is the one that leaves the stamp off.
         available = max(0, 400 - len(json.dumps({**row, "reason": ""})))
         reason = str(row.get("reason") or "")
         if len(reason) > available and available < 25 and "gate" in reason.lower():
@@ -845,7 +850,6 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
                 reason = reason[:-1]
             reason += suffix
         row["reason"] = reason
-        row["owed"] = duty_is_owed(item)
         return row
     row = dict(item)
     row.pop("_delivery_decision", None)

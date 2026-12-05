@@ -265,3 +265,32 @@ def test_the_station_recounts_only_the_duties_owed(
     kinds = [row["kind"] for row in settled["obligations"]]
     assert kinds == ["run-queued", "sweep-failed"], kinds
     assert settled["summary"]["count"] == 1, settled["summary"]
+
+
+def test_a_bounded_row_carries_no_stamp_and_still_counts() -> None:
+    """The reply's 400-byte row leaves the stamp off; its kind still answers.
+
+    A delivery-decision row is the one shape whose field set is bounded, so
+    the classification cannot ride on it without breaking that bound. Every
+    counter reads a row by its kind when no stamp is present, so the row is
+    still counted as the duty it is.
+    """
+    import json
+
+    from reckon.crew import obligations
+    from reckon.hooks.coordinator_obligations import _row_is_actionable
+
+    row = obligations._with_action_form(
+        {
+            "kind": "landing-refused",
+            "run_id": "r-bounded",
+            "age_seconds": 0,
+            "reason": "review acceptance: a blocking finding",
+            "next_command": "reckon crew complete --run r-bounded --gate passed --land",
+            "_delivery_decision": "the-section",
+        }
+    )
+
+    assert "owed" not in row, row
+    assert len(json.dumps(row)) <= 400, row
+    assert _row_is_actionable(row) is True

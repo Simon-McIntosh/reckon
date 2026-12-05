@@ -1370,22 +1370,25 @@ def _unreadable_record_items(findings: Any) -> list[dict[str, Any]]:
         path = str(finding.get("path") or "")
         if not path:
             continue
-        rows.append(
-            {
-                "kind": _UNREADABLE_RECORD_KIND,
-                "run_id": path,
-                # The view projects every duty row through its own action form,
-                # which names the ids the row concerns; this duty's identity is
-                # the path it could not read, so the row states it here. A
-                # snapshot reader rebuilds the row from the stored finding with
-                # no derivation to project it with, so the builder both sides
-                # share is what makes the two rows equal.
-                "run_ids": [path],
-                "node": Path(path).name,
-                "age_seconds": 0,
-                "next_command": _unreadable_record_remedy(finding),
-            }
-        )
+        row = {
+            "kind": _UNREADABLE_RECORD_KIND,
+            "run_id": path,
+            # The view projects every duty row through its own action form,
+            # which names the ids the row concerns; this duty's identity is
+            # the path it could not read, so the row states it here. A
+            # snapshot reader rebuilds the row from the stored finding with
+            # no derivation to project it with, so the builder both sides
+            # share is what makes the two rows equal.
+            "run_ids": [path],
+            "node": Path(path).name,
+            "age_seconds": 0,
+            "next_command": _unreadable_record_remedy(finding),
+        }
+        # The writer projects this row through the action form, which stamps
+        # the classification; the reader has no projection to run, so the
+        # stamp is stated here or the read-back differs from what was written.
+        row["owed"] = duty_is_owed(row)
+        rows.append(row)
     return rows
 
 
