@@ -1,0 +1,268 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "assertion": "all spawned processes are alive",
+      "fails_if": "A fixture child exits before registration; this is a fixture sanity assertion, not credited as production regression coverage.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:143"
+    },
+    {
+      "assertion": "follower pid differs from armer pid, which differs from pytest pid",
+      "fails_if": "The fixture reuses either adjacent process identity; OS assigns unique pids to simultaneously live children.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:144"
+    },
+    {
+      "assertion": "registration.acquire()",
+      "fails_if": "The registration cannot acquire its own lock; fixture setup refuses to continue.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:151"
+    },
+    {
+      "assertion": "stream follower reads live",
+      "fails_if": "The stream registration ceases to provide the intended positive liveness control.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:154"
+    },
+    {
+      "assertion": "file follower reads non-delivering",
+      "fails_if": "The file variant accidentally registers a delivering follower and no longer exercises live-harness protection independently of delivery.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:155"
+    },
+    {
+      "assertion": "ended harness is unreachable",
+      "fails_if": "The dead pid fixture resolves to a live harness, invalidating the ended-owner case.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:157"
+    },
+    {
+      "assertion": "active harness is reachable",
+      "fails_if": "The paired positive-control harness is unreachable, invalidating the active-owner case.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:158"
+    },
+    {
+      "assertion": "review retirement, pointer removal and exact decision owner/work set",
+      "fails_if": "Restoring follower/lease precedence suppresses the ended-session retirement and decision, or wrongly retires the live owner.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:201"
+    },
+    {
+      "assertion": "absolute old age followed by one-hour growth and zero age for active owner",
+      "fails_if": "Dating unattended age from worker output, pointer writes or renewed lease instead of ended-owner creation yields near-zero age; the absolute bound prevents two equally wrong readings passing the relative comparison.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:219"
+    },
+    {
+      "assertion": "forgotten sweep returns only ended owner with old age",
+      "fails_if": "Follower-first exclusion hides ended work or live-harness exclusion is removed and active work appears.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:230"
+    },
+    {
+      "assertion": "watcher visits and reports ended owner, skips active owner",
+      "fails_if": "Restoring unconditional live-follower skipping yields no ended visit, or sweeping live harnesses includes active owner.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:248"
+    },
+    {
+      "assertion": "another session in process results does not attend this owner",
+      "fails_if": "Replacing session membership with truthiness of the process-session set attends ENDED merely because ACTIVE exists.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:262"
+    },
+    {
+      "assertion": "separate-process owner lost, heard over 72 hours ago, review retired, one decision with implement work, finished run found",
+      "fails_if": "Restoring proxy-renewal attendance returns lost false or suppresses retirement/forgotten work; the live proxy remains present in this fixture.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:325"
+    },
+    {
+      "assertion": "live harness not lost and its review remains present",
+      "fails_if": "Treating file delivery as lost irrespective of live harness retires its review or misclassifies its session.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:364"
+    }
+  ],
+  "assertion_independence": "No added assertion compares an echoed input with itself. Fixture pids, fixed run identities and AGE_SECONDS are independent expectations; the relative age check is backed by an absolute old-age bound. All 29 behavioral test assertions are unchanged.",
+  "assertion_preservation": {
+    "all_test_assertions_ast_identical": true,
+    "independently_compared_git_objects": true,
+    "test_assertions": 29,
+    "test_functions": 7
+  },
+  "call_site_count": 0,
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T14:26:54Z",
+  "findings": [],
+  "gate_evidence": {
+    "canonical": {
+      "after_suite": {
+        "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_proxy_follower_does_not_keep_a_session_alive.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+        "completed": true,
+        "exit_status": 0,
+        "failure_count": 0,
+        "failure_ids": [],
+        "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/reuse_after_suite-1796449013720342899.log",
+        "measured_by": "worker",
+        "node": "98dci4-clu-3144.iter.org",
+        "observed_failure_ids": [],
+        "partition": "all_debug",
+        "reason": "",
+        "requested_revision": "2336d18360",
+        "revision": "2336d18360fd006ef7b49bfd5a88c239f1777bc0",
+        "sha256": "991d84f33abc6ed90daba12c33ae60bf5fac6677db48ddffd6eb87639226b8c7",
+        "summary": "65 passed in 75.89s (0:01:15)"
+      },
+      "baseline_suite": {
+        "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+        "completed": true,
+        "exit_status": 0,
+        "failure_count": 0,
+        "failure_ids": [],
+        "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/baseline_suite-1796443841034296940.log",
+        "measured_by": "worker",
+        "node": "98dci4-clu-3143.iter.org",
+        "observed_failure_ids": [],
+        "partition": "all_debug",
+        "reason": "",
+        "revision": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+        "sha256": "158561e76fdd59d0c2792d302b40e4c13c7c5a43729656e3f350de0a8fd7449a",
+        "summary": "58 passed in 44.52s"
+      }
+    },
+    "derivation": "Read completed baseline_suite and after_suite logs; added ids = head failure ids minus baseline failure ids. Repair-specific pair independently has zero failures at both reviewed revisions.",
+    "repair_specific": {
+      "after_suite": {
+        "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_proxy_follower_does_not_keep_a_session_alive.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+        "completed": true,
+        "exit_status": 0,
+        "failure_count": 0,
+        "failure_ids": [],
+        "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/reuse_after_suite-1796449013720342899.log",
+        "measured_by": "worker",
+        "node": "98dci4-clu-3144.iter.org",
+        "observed_failure_ids": [],
+        "partition": "all_debug",
+        "reason": "",
+        "requested_revision": "2336d18360",
+        "revision": "2336d18360fd006ef7b49bfd5a88c239f1777bc0",
+        "sha256": "991d84f33abc6ed90daba12c33ae60bf5fac6677db48ddffd6eb87639226b8c7",
+        "summary": "65 passed in 75.89s (0:01:15)"
+      },
+      "baseline_suite": {
+        "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_proxy_follower_does_not_keep_a_session_alive.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+        "completed": true,
+        "exit_status": 0,
+        "failure_count": 0,
+        "failure_ids": [],
+        "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/reuse_baseline_suite-1796448866016276125.log",
+        "measured_by": "worker",
+        "node": "98dci4-clu-3144.iter.org",
+        "observed_failure_ids": [],
+        "partition": "all_debug",
+        "reason": "",
+        "revision": "5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4",
+        "sha256": "5196208dd3197f939374e1fa86990ac849ab13ca397b4c50734f6391b9c1d699",
+        "summary": "65 passed in 75.87s (0:01:15)"
+      }
+    }
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "no production call sites found",
+    "diff": "Read commit 2336d18360fd006ef7b49bfd5a88c239f1777bc0 against parent 5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4; tests/test_a_proxy_follower_does_not_keep_a_session_alive.py removes five parallel setup helpers and extends proxy_fleet with a separate-process variant without changing production code.",
+    "done_when": "Read source node.json done_when and manifest.md repair_suite_pair; reuse_baseline_suite-1796448866016276125.log and reuse_after_suite-1796449013720342899.log each record 65 passes and EXIT=0, while the reuse audit fails with the answering patch reversed.",
+    "goal": "Read the source prompt.txt:38 and live plan s1; tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:53 now owns both follower variants while preserving the harness-first retirement and unattended-work expectations.",
+    "manifest": "Read source manifest.md and its named gate receipts; its seven-case, 29-assertion preservation claim is independently confirmed against the two git objects, and canonical baseline_suite/after_suite logs add zero failure ids.",
+    "write_paths": "Read source prompt.txt:246; the only path changed from the previous reviewed head is the declared tests/test_a_proxy_follower_does_not_keep_a_session_alive.py."
+  },
+  "justifications": {
+    "durability": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:219 retains the independent absolute age bound before its growth comparison, and all 29 test assertions remain identical, so restoring follower-first attendance still fails retirement, age and forgotten-work checks.",
+    "evidence": "The source manifest.md repair_suite_pair points to 65-pass baseline/head logs and its reuse_negative_control log records the duplicate owners and EXIT=1 when commit 2336d18360fd006ef7b49bfd5a88c239f1777bc0 is reversed.",
+    "fit": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:318 and :356 use pytest indirect parametrization to extend the existing fixture, preserve descriptive mechanism names and close owned registrations and processes in finally.",
+    "goal_fidelity": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:53 retains the ended/live populations and its cases at lines 320 and 358 continue to assert retirement, lead escalation, forgotten work and live-harness protection.",
+    "reuse": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:53 extends the existing population owner and calls tests/test_a_lost_sessions_reviews_retire.py:43 and :63 for aging and queued reviews, removing the duplicate _record_session, _queued, _finished, _age and proxy_follower definitions.",
+    "scope_discipline": "Commit 2336d18360fd006ef7b49bfd5a88c239f1777bc0 changes only declared tests/test_a_proxy_follower_does_not_keep_a_session_alive.py, and the earlier 71-path merge aggregate is outside this incremental diff."
+  },
+  "negative_controls": {
+    "reuse_negative_control": {
+      "command": "PYTHONPATH=. REUSE_REVERSE_PATCH=/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/reuse-answer.patch .venv/bin/python -m pytest -p no:cacheprovider -s -q /home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/test_proxy_fixture_reuse.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "../../../home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/test_proxy_fixture_reuse.py::test_follower_variants_share_the_session_and_run_population"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/reuse_negative_control-1796449013720104771.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "requested_revision": "2336d18360",
+      "revision": "2336d18360fd006ef7b49bfd5a88c239f1777bc0"
+    },
+    "reuse_positive_control": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -s -q /home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/test_proxy_fixture_reuse.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/reuse_positive_control-1796449013720321825.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "requested_revision": "2336d18360",
+      "revision": "2336d18360fd006ef7b49bfd5a88c239f1777bc0"
+    }
+  },
+  "prior_finding_resolution": {
+    "finding_index": 0,
+    "introduced_marker": "proxy_fleet(request) with separate_processes branch and two indirect parametrization consumers; single session/run population owner",
+    "negative_control_quote": "run population owners: ['_finished', '_queued', 'proxy_fleet']; harness population owners: ['_record_session', 'proxy_fleet']; AssertionError: session/run setup has independent owners; 1 failed in 0.14s; EXIT=1",
+    "positive_control_quote": "run population owners: ['proxy_fleet']; harness population owners: ['proxy_fleet']; shared aging consumers: ['proxy_fleet']; 1 passed in 0.08s; EXIT=0",
+    "previous_record": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/review-records/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness.at-5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4.json",
+    "result": "answered"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read the source prompt.txt:38 and live plan s1; tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:53 now owns both follower variants while preserving the harness-first retirement and unattended-work expectations.\nVERDICT done_when: Read source node.json done_when and manifest.md repair_suite_pair; reuse_baseline_suite-1796448866016276125.log and reuse_after_suite-1796449013720342899.log each record 65 passes and EXIT=0, while the reuse audit fails with the answering patch reversed.\nVERDICT write_paths: Read source prompt.txt:246; the only path changed from the previous reviewed head is the declared tests/test_a_proxy_follower_does_not_keep_a_session_alive.py.\nVERDICT manifest: Read source manifest.md and its named gate receipts; its seven-case, 29-assertion preservation claim is independently confirmed against the two git objects, and canonical baseline_suite/after_suite logs add zero failure ids.\nVERDICT diff: Read commit 2336d18360fd006ef7b49bfd5a88c239f1777bc0 against parent 5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4; tests/test_a_proxy_follower_does_not_keep_a_session_alive.py removes five parallel setup helpers and extends proxy_fleet with a separate-process variant without changing production code.\nCALL_SITES: none\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:53 retains the ended/live populations and its cases at lines 320 and 358 continue to assert retirement, lead escalation, forgotten work and live-harness protection.\nSCORE evidence: 20\nJUSTIFICATION evidence: The source manifest.md repair_suite_pair points to 65-pass baseline/head logs and its reuse_negative_control log records the duplicate owners and EXIT=1 when commit 2336d18360fd006ef7b49bfd5a88c239f1777bc0 is reversed.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: Commit 2336d18360fd006ef7b49bfd5a88c239f1777bc0 changes only declared tests/test_a_proxy_follower_does_not_keep_a_session_alive.py, and the earlier 71-path merge aggregate is outside this incremental diff.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:219 retains the independent absolute age bound before its growth comparison, and all 29 test assertions remain identical, so restoring follower-first attendance still fails retirement, age and forgotten-work checks.\nSCORE fit: 20\nJUSTIFICATION fit: tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:318 and :356 use pytest indirect parametrization to extend the existing fixture, preserve descriptive mechanism names and close owned registrations and processes in finally.\nSCORE reuse: 20\nJUSTIFICATION reuse: tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:53 extends the existing population owner and calls tests/test_a_lost_sessions_reviews_retire.py:43 and :63 for aging and queued reviews, removing the duplicate _record_session, _queued, _finished, _age and proxy_follower definitions.\n",
+  "record_notes": [
+    "Assigned review worktree HEAD is 8d5f8c5d7baaab61c60e986031588d5f2038a17f; all code assessments and assertion comparisons use git show at the explicit reviewed base/head, not that working-tree revision.",
+    "No production code can call this pytest fixture, so CALL_SITES is none; guarded production owners read at the requested head were lost_sessions.session_attended, forgotten_runs.forgotten_runs, runs._unattended_seconds and runs.sweep_unfollowed_sessions.",
+    "No suite rerun: existing recorded evidence suffices for this read-only incremental review.",
+    "Earlier review evidence caveats are retained in the source manifest outside_scope; this review makes no new causality or merged-result claims.",
+    "TREATMENT: none \u2014 the requested delta already removes the previously reported duplicate capability."
+  ],
+  "reuse_search": {
+    "capabilities": [
+      "harness session record construction",
+      "queued review/implement and completed-run population",
+      "request creation aging",
+      "separate-process proxy follower setup"
+    ],
+    "owners_opened": [
+      "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:53",
+      "tests/test_a_lost_sessions_reviews_retire.py:43",
+      "tests/test_a_lost_sessions_reviews_retire.py:63"
+    ],
+    "relationship": "extends proxy_fleet, reuses aging/review owners; no added function/class/module definitions"
+  },
+  "review_run_id": "r-20261205T142253122440-review-of-esw-s1-an-ended-session-is-judged-by-its-harness-2336d18360fd",
+  "review_scope": {
+    "boundary": "Previous reviewed head to requested head; not original delivery base to head.",
+    "paths": [
+      "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py"
+    ]
+  },
+  "reviewed_base_sha": "5be1bcce8c9ae3130f059b7f7935bdc6c7db5da4",
+  "reviewed_commits": [
+    "2336d18360fd006ef7b49bfd5a88c239f1777bc0"
+  ],
+  "reviewed_head_sha": "2336d18360fd006ef7b49bfd5a88c239f1777bc0",
+  "reviewed_run_id": "r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T14:34:40.434170+00:00",
+  "total": 120
+}

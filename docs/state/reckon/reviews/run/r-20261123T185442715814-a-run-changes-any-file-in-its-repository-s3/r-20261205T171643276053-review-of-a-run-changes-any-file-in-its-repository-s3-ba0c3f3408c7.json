@@ -1,0 +1,62 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:3421",
+    "reckon/crew/dispatch_admission.py:1015"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T17:30:11Z",
+  "findings": [
+    {
+      "file": "reckon/crew/dispatch_admission.py",
+      "line": "911",
+      "severity": "non-blocking",
+      "text": "non-blocking: the new landed-run fallback in _health_review_plan_paths has no test, so a regression to the named-paths-only branch reddens nothing while it changes which subject a health-review remedy composes."
+    },
+    {
+      "file": "reckon/crew/plan_review.py",
+      "line": "6691",
+      "severity": "non-blocking",
+      "text": "non-blocking: landed_run_paths diffs base_sha to the run's last commit, so a run that merged upstream work contributes paths it did not author; reckon/clones.py:650 own_changed_paths exists for a run's own delta, and the review neighbourhood can widen past the plan's work in that corner."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 2 production call site(s)",
+    "diff": "Read commit by commit (46ca6c6, cf60929, 77be1e3, ba0c3f); the 17 files are the guidance text, the plan_review landed-run fallback, the dispatch_admission rename and fallback, the new test and the moved skill-contract assertion.",
+    "done_when": "The done_when names tests/test_guidance_asks_for_no_write_paths.py, the existing skill contract tests and the base/head population arms; logs/focused-gate.log records 100 passed EXIT=0, logs/negative-control.log records 4 failed at base, and logs/base-arm.log and logs/head-arm-final2.log record 19 failed vs 18 failed with the head ids a strict subset.",
+    "goal": "The node's goal is that plans, skills and guidance stop asking for write paths; the diff rewrites skills/reckon-build/SKILL.md, skills/reckon-create/SKILL.md, skills/reckon-edit/SKILL.md, skills/reckon-build/references/coordinator-reference.md and sprint-orchestration.md, AGENTS.md and reckon/crew/AGENTS.md to say a run may change any file and to name the exclusive kinds.",
+    "manifest": "Read; it records status complete, four commits, the gate command with EXIT=0, test logs naming their revision and tree, the negative control as a path, and the population delta by failure id.",
+    "write_paths": "The declared write paths are the section evidence fragment and the figure topic directory; ba0c3f creates the fragment, no figure is committed, and the source and test edits are in scope under the rule the change establishes."
+  },
+  "justifications": {
+    "durability": "tests/test_guidance_asks_for_no_write_paths.py:127 reddens if a retired phrase returns and :207 reddens if the composer stops reading a plan's landed paths, but the dispatch_admission fallback at reckon/crew/dispatch_admission.py:911 has no test.",
+    "evidence": "the gate tests/test_guidance_asks_for_no_write_paths.py is recorded in logs/focused-gate.log as 100 passed EXIT=0 with 4 failed at base in logs/negative-control.log, and both population arms name revision, tree, command and a closing EXIT line.",
+    "fit": "the renamed helper and the added landed_run_paths follow the docstring and module idiom of reckon/crew/plan_review.py:6624 and introduce no name the naming rules forbid.",
+    "goal_fidelity": "every surface the goal names is rewritten, from skills/reckon-build/SKILL.md:111 to the composed contract at reckon/crew/prompts.py:126, and the review fallback lands at reckon/crew/plan_review.py:6658.",
+    "reuse": "landed_run_paths composes the existing ledger reader with reckon/clones.py:629 changed_paths and adds no second git-diff walker, and no owner of a plan's landed-run path union existed before it.",
+    "scope_discipline": "no undeclared exclusive path is changed (the evidence fragment is declared at docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html), and the source and test edits the diff carries are in scope under the rule the section establishes."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal is that plans, skills and guidance stop asking for write paths; the diff rewrites skills/reckon-build/SKILL.md, skills/reckon-create/SKILL.md, skills/reckon-edit/SKILL.md, skills/reckon-build/references/coordinator-reference.md and sprint-orchestration.md, AGENTS.md and reckon/crew/AGENTS.md to say a run may change any file and to name the exclusive kinds.\nVERDICT done_when: The done_when names tests/test_guidance_asks_for_no_write_paths.py, the existing skill contract tests and the base/head population arms; logs/focused-gate.log records 100 passed EXIT=0, logs/negative-control.log records 4 failed at base, and logs/base-arm.log and logs/head-arm-final2.log record 19 failed vs 18 failed with the head ids a strict subset.\nVERDICT write_paths: The declared write paths are the section evidence fragment and the figure topic directory; ba0c3f creates the fragment, no figure is committed, and the source and test edits are in scope under the rule the change establishes.\nVERDICT manifest: Read; it records status complete, four commits, the gate command with EXIT=0, test logs naming their revision and tree, the negative control as a path, and the population delta by failure id.\nVERDICT diff: Read commit by commit (46ca6c6, cf60929, 77be1e3, ba0c3f); the 17 files are the guidance text, the plan_review landed-run fallback, the dispatch_admission rename and fallback, the new test and the moved skill-contract assertion.\nCALL_SITES: reckon/crew_dispatch_commands.py:3421, reckon/crew/dispatch_admission.py:1015\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: every surface the goal names is rewritten, from skills/reckon-build/SKILL.md:111 to the composed contract at reckon/crew/prompts.py:126, and the review fallback lands at reckon/crew/plan_review.py:6658.\nSCORE evidence: 19\nJUSTIFICATION evidence: the gate tests/test_guidance_asks_for_no_write_paths.py is recorded in logs/focused-gate.log as 100 passed EXIT=0 with 4 failed at base in logs/negative-control.log, and both population arms name revision, tree, command and a closing EXIT line.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: no undeclared exclusive path is changed (the evidence fragment is declared at docs/evidence/fragments/a-run-changes-any-file-in-its-repository/a-run-changes-any-file-in-its-repository-s3.html), and the source and test edits the diff carries are in scope under the rule the section establishes.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_guidance_asks_for_no_write_paths.py:127 reddens if a retired phrase returns and :207 reddens if the composer stops reading a plan's landed paths, but the dispatch_admission fallback at reckon/crew/dispatch_admission.py:911 has no test.\nSCORE fit: 19\nJUSTIFICATION fit: the renamed helper and the added landed_run_paths follow the docstring and module idiom of reckon/crew/plan_review.py:6624 and introduce no name the naming rules forbid.\nSCORE reuse: 19\nJUSTIFICATION reuse: landed_run_paths composes the existing ledger reader with reckon/clones.py:629 changed_paths and adds no second git-diff walker, and no owner of a plan's landed-run path union existed before it.\nFINDING reckon/crew/dispatch_admission.py:911 non-blocking: the new landed-run fallback in _health_review_plan_paths has no test, so a regression to the named-paths-only branch reddens nothing while it changes which subject a health-review remedy composes.\nFINDING reckon/crew/plan_review.py:6691 non-blocking: landed_run_paths diffs base_sha to the run's last commit, so a run that merged upstream work contributes paths it did not author; reckon/clones.py:650 own_changed_paths exists for a run's own delta, and the review neighbourhood can widen past the plan's work in that corner.",
+  "review_run_id": "r-20261205T171643276053-review-of-a-run-changes-any-file-in-its-repository-s3-ba0c3f3408c7",
+  "reviewed_base_sha": "a4e1d73487d9ebb1a1a2dd9cfb22fa06d22d3a62",
+  "reviewed_head_sha": "ba0c3f3408c743a9956ae497a956ba4c324d6110",
+  "reviewed_run_id": "r-20261123T185442715814-a-run-changes-any-file-in-its-repository-s3",
+  "scores": {
+    "durability": 17,
+    "evidence": 19,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T17:42:14.289180+00:00",
+  "total": 111
+}

@@ -1,0 +1,38 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T16:20:14Z",
+  "findings": [
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s14-nudge-repeats-only-on-change/unchanged-set.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "No document in the reviewed tree embeds this figure: a grep for 'oons-s14-nudge-repeats-only-on-change' across docs outside docs/state returns nothing, and the evidence fragment the node declared (docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s14-nudge-repeats-only-on-change.html) was not delivered. The rendered picture is sound, but no reader meets it on the served page and no caption renders for it, so the figure's only description is the legend and the two axis labels, which do not state what was simulated (one row for an unchanged set against the 0/10/30/70/150-minute redraw of the base schedule, and one station record at two hours). The evidence fragment and a caption are owed when the figure is embedded."
+    },
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s14-nudge-repeats-only-on-change/unchanged-set.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "Where the base schedule coincides with the content-changes line, the grey series is fully hidden beneath the blue, which is drawn on top: in the top panel the base schedule's opening segment at 1 row (0 to 10 minutes) is invisible under the blue flat line at 1, and in the bottom panel the base schedule's 0-record line from 0 to 2 hours is invisible under the blue 0 segment (pixel rows 609-611 show blue from x=126 to x=935 and grey only from x=936 to x=1338, where the two series diverge). A reader sees that both series agree at that value but cannot see the grey line is present there; a small vertical offset or a dash pattern on the comparison series would preserve it. The overlap is defensible for coinciding step values and does not make the figure unusable."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T160917243250-review-of-oons-s14-nudge-repeats-only-on-change-3e994455b6fa-figure",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "3e994455b6fac5f0acaabbdcdca819401a272347",
+  "reviewed_run_id": "r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Pass. All text renders near-black (11,11,11) on pure white, far above the 4.5:1 threshold. The blue trace (46,111,158) and the grey series (146,146,146) both clear 3:1 against white; the grey axis spines (168,168,166) are non-text structural ink.",
+    "data_ink": "Pass. Four step traces carry the visual weight in two panels; the plot interior samples as pure white at every empty probe point, and no grid, marker cloud or second series competes with them.",
+    "decoration": "Pass. Judged from the rendered 1400x720 PNG: there is no gridline, gradient, background fill, band or drop shadow. Only the left and bottom spines are drawn on each panel (a vertical run exists at x=125-126 but none at the right edge x=1339; horizontal runs exist only at rows 327-329 and 625-627, the two bottom spines), so the top and right spines are removed as required.",
+    "label_collision": "Pass. The content bounding box is 72 px from the left edge, 28 px from the top, 41 px from the right and 33 px from the bottom of the canvas, so no text is clipped. The legend sits in clear space above the top panel, the two y labels and the shared x label do not overlap any tick label, and no direct label sits over the traces.",
+    "legibility": "Pass. Judged from the rendered 1400x720 PNG: two stacked panels share the x axis 'time with unchanged content [h]' (0.0 to 3.0 h, 0.5 h ticks), with y axes 'pane rows' (0 to 5, top) and 'station records' (0 to 1, bottom). A frameless figure-level legend names 'base schedule' (grey) and 'content changes' (blue), and its swatch colours match the traces exactly (grey 146,146,146; blue 46,111,158). The staircase steps at 10, 30, 70 and 150 minutes and the single unchanged-set row over the whole span read at a glance, as does the blue station record rising at 2.0 h.",
+    "table_form": "Pass. The image is a pair of cumulative step traces over three hours; the information it carries is the shape of a schedule and the instant of a station record, which a table would not convey as directly."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:26:00+00:00",
+  "total": null
+}

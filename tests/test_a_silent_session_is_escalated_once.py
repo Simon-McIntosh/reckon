@@ -17,13 +17,14 @@ def changed_set(session, change):
     return [
         {
             "kind": "landing-refused",
-            "run_id": f"run-{session}",
+            "run_id": f"run-{session}" if index == 0 else f"run-{session}-{index}",
             "plan": "work",
             "section": "delivery",
             "age_seconds": 0,
-            "reason": f"suite refused: cause {change}",
+            "reason": "suite refused",
             "next_command": "repair the run",
         }
+        for index in range(change + 1)
     ]
 
 

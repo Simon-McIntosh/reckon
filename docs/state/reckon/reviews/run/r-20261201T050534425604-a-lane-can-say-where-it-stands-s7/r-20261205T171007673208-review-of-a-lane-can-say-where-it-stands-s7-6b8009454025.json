@@ -1,0 +1,65 @@
+{
+  "absent": [],
+  "added_failure_count": 3,
+  "added_failure_ids": [
+    "tests/test_a_failed_promotion_restores_its_plan.py::test_an_editor_waiting_on_the_commit_keeps_its_plan_and_staging",
+    "tests/test_a_failed_promotion_restores_its_plan.py::test_the_plan_lock_covers_the_snapshot_through_restoration[commit]",
+    "tests/test_a_successful_launch_is_recorded.py::test_a_refused_dispatch_cannot_restore_over_another_launch[direct]"
+  ],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/dispatch_admission.py:2170",
+    "reckon/crew/dispatching/fences.py:96",
+    "reckon/crew/picker/snapshot.py:796",
+    "reckon/crew/routing.py:4555"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T17:14:25Z",
+  "findings": [
+    {
+      "file": "reckon/crew/routing.py",
+      "line": 4090,
+      "severity": "non-blocking",
+      "text": "non-blocking: _endpoint_served_window duplicates the endpoints-document reader owned by reckon/flight.py:2975 _probe_serving (document read, JSON parse, endpoints-list check, and dialect_for/serving_model join), and diverges from it by catching KeyError/TypeError and by joining both the configured model and its dialect alias, so a later change to what an unreadable or model-less document means must be made in two readers that can drift; the addition neither extends nor wraps that owner."
+    },
+    {
+      "file": "docs/evidence/fragments/a-lane-can-say-where-it-stands/a-lane-can-say-where-it-stands-s7.html",
+      "line": 11,
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment states the three added suite failures pass when re-run against the after tree, but no re-run log is stored in gate/ and manifest.md:27 states the arms show no added failure, so the attribution to arm load is a claim rather than a recorded result; the added ids derived from gate/base-arm.log and gate/after-arm.log are three."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "Verified reckon/crew/dispatch_admission.py:2170, reckon/crew/dispatching/fences.py:96, reckon/crew/picker/snapshot.py:796 and reckon/crew/routing.py:4555; each reads the verdict's gating window, whose meaning is preserved.",
+    "diff": "The four commits 823277acea, f2834a185c, ee9f8dbbf0 and 6b80094540 change five paths against 72962b0790: routing.py gains _endpoint_served_window and min-of-three gating, the test file adds eleven cases, plus the SVG figure and the evidence fragment.",
+    "done_when": "The done_when in the reviewed run's node.json requires the guard to fire on the disagreement, and tests/test_the_declared_window_is_read_from_the_endpoint.py:107 asserts refused status against the 262,144-token serve with window_agreement declared-above-endpoint, recorded in gate/after-arm.log and gate/negative-control.log.",
+    "goal": "The node goal derived from section 7, whose body is docs/plans/a-lane-can-say-where-it-stands.html:469 and whose done_when is recorded in the reviewed run's node.json, is to make reckon weigh a declared input window against what the lane's endpoint serves and fire the guard on the disagreement; reckon/crew/routing.py:4274 does that.",
+    "manifest": "manifest.md names the four commits, five changed paths, both suite arms and the negative control, but its rubric line at line 27 states the arms show no added failure while the two arm logs differ by three failure ids.",
+    "write_paths": "The node declared docs/evidence/fragments/a-lane-can-say-where-it-stands/a-lane-can-say-where-it-stands-s7.html and docs/figures/a-lane-can-say-where-it-stands/a-lane-can-say-where-it-stands-s7; both docs artefacts are present in the diff, while reckon/crew/routing.py and its test lie outside that literal grant yet are exactly the code section 7 implies and the run's manifest records."
+  },
+  "justifications": {
+    "durability": "Reverting _endpoint_served_window or its use in the gating candidates reddens tests/test_the_declared_window_is_read_from_the_endpoint.py:107 and six sibling cases that assert window_source and window_agreement, exactly the KeyError the base-revision negative control records.",
+    "evidence": "tests/test_the_declared_window_is_read_from_the_endpoint.py:107 asserts the refusal against the served figure and gate/demonstration.log records the reader against the live document at 262, but manifest.md:27 claims the suite arms show no added failure while gate/base-arm.log and gate/after-arm.log differ by three failure ids.",
+    "fit": "The new code at reckon/crew/routing.py:4090 follows the surrounding module's docstring-and-unknown-state idiom and names nothing by plan or ticket identifier.",
+    "goal_fidelity": "The landed gating at reckon/crew/routing.py:4274 takes the minimum of the declared window, the effective boundary and the endpoint's served max_context, so a 286,715-token estimate is refused against the 262,144 tokens the lane publishes, which is the operative half of the section-7 done_when.",
+    "reuse": "reckon/crew/routing.py:4090 re-implements the endpoints-document read, JSON parse and configured-model join that reckon/flight.py:2975 _probe_serving already owns and reckon/crew/picker/snapshot.py:703 reuses, rather than extending it.",
+    "scope_discipline": "The diff from 72962b0790 to 6b80094540 changes only reckon/crew/routing.py, its new test file, the figure directory and the evidence fragment; routing.py and the test lie outside the literal declared docs paths but are the code the section goal requires."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261205T171007673208-review-of-a-lane-can-say-where-it-stands-s7-6b8009454025",
+  "reviewed_base_sha": "72962b0790c5abc8e451adec33915cc0703da74b",
+  "reviewed_head_sha": "6b80094540258cba9dfaff78e3de9e37db172f07",
+  "reviewed_run_id": "r-20261201T050534425604-a-lane-can-say-where-it-stands-s7",
+  "scores": {
+    "durability": 19,
+    "evidence": 15,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T18:35:00+00:00",
+  "total": 91
+}

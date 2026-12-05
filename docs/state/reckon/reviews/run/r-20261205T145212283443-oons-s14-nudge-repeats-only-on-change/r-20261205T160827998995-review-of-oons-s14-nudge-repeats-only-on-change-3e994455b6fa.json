@@ -1,0 +1,151 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T160827998995-review-of-oons-s14-nudge-repeats-only-on-change-3e994455b6fa/assertion-audit.md",
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/station.py:716 station_obligations.publish",
+    "reckon/crew/station.py:1762 station_obligations.publish",
+    "reckon/crew/station_obligations.py:588 refresh -> _with_unanswered_records",
+    "reckon/crew/station_obligations.py:751 export_snapshot -> _with_unanswered_records",
+    "reckon/crew/obligation_snapshot.py:781 read_station_answer",
+    "reckon/crew/obligation_snapshot.py:750 _read_station_export",
+    "reckon/mcp_views.py:4689 serve_crew_view obligations"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T16:09:15Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "oons-s18-unchanged-record-keeps-its-snapshot",
+      "recorded_at": "2026-12-05T16:57:01.108883+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "test-strength only: the count assertion preserves the summary path the section changed; count correctness is asserted directly by tests/test_a_nudge_repeats_only_on_change.py's explicit cases",
+      "recorded_at": "2026-12-05T16:57:04.619883+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/station_obligations.py",
+      "line": 751,
+      "severity": "non-blocking",
+      "text": "The enrichment computes age_seconds from now at line 412 before export_snapshot hashes the complete documents at line 755, so any retained unanswered record changes the export identity on every eligible tick and rewrites an unchanged snapshot every 10 seconds instead of its 90-second heartbeat cadence; keep the age out of the export identity and let the existing reader age it."
+    },
+    {
+      "file": "tests/test_a_nudge_repeats_only_on_change.py",
+      "line": 117,
+      "severity": "non-blocking",
+      "text": "The expected count repeats obligations.owed_count(current[\"duties\"]), the same expression supplied as the mocked payload summary at line 53; a regression in that count predicate moves both sides together, so this assertion verifies preservation but cannot independently establish count correctness; use explicit expected counts for the fixture cases."
+    }
+  ],
+  "gate_evidence": {
+    "after": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/station-view-repair-after_suite-1796486515056953710.log",
+      "revision": "3e994455b6fac5f0acaabbdcdca819401a272347",
+      "summary": "68 passed in 45.68s"
+    },
+    "baseline": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/baseline_suite-1796483012688886772.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+      "summary": "58 passed in 40.32s"
+    },
+    "importer_base": {
+      "completed": true,
+      "exit_status": 1,
+      "failure_ids": [
+        "tests/test_a_refresh_lists_each_review_store_once.py::test_a_refresh_lists_the_review_store_once",
+        "tests/test_a_slow_station_still_reads_as_alive.py::test_a_blocked_tick_keeps_a_fresh_beat_and_reads_slow",
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/station-view-repair-importer_base-1796486525959382755.log",
+      "revision": "29480b960ee6eb842efbe933c8abb47b6e9863c3",
+      "summary": "3 failed, 263 passed in 47.75s"
+    },
+    "importer_head": {
+      "completed": true,
+      "exit_status": 1,
+      "failure_ids": [
+        "tests/test_a_refresh_lists_each_review_store_once.py::test_a_refresh_lists_the_review_store_once",
+        "tests/test_a_slow_station_still_reads_as_alive.py::test_a_blocked_tick_keeps_a_fresh_beat_and_reads_slow",
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/station-view-repair-importer_head-1796486589953345636.log",
+      "revision": "3e994455b6fac5f0acaabbdcdca819401a272347",
+      "summary": "3 failed, 268 passed in 53.11s"
+    },
+    "negative": {
+      "completed": true,
+      "exit_status": 1,
+      "failure_ids": [
+        "tests/test_a_nudge_repeats_only_on_change.py::test_changed_content_starts_its_own_two_hour_clock[snapshot]",
+        "tests/test_a_nudge_repeats_only_on_change.py::test_changed_content_starts_its_own_two_hour_clock[station]",
+        "tests/test_a_nudge_repeats_only_on_change.py::test_station_record_has_exact_boundary_and_is_not_rewritten[snapshot]",
+        "tests/test_a_nudge_repeats_only_on_change.py::test_station_record_has_exact_boundary_and_is_not_rewritten[station]",
+        "tests/test_a_nudge_repeats_only_on_change.py::test_unchanged_set_draws_once_in_three_hours_then_new_content_draws[snapshot]",
+        "tests/test_a_nudge_repeats_only_on_change.py::test_unchanged_set_draws_once_in_three_hours_then_new_content_draws[station]"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/station-view-repair-negative-1796486515056844259.log",
+      "revision": "3e994455b6fac5f0acaabbdcdca819401a272347",
+      "summary": "6 failed, 4 passed in 0.87s"
+    },
+    "repair_baseline": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/station-view-repair_baseline_suite-1796486176807555370.log",
+      "revision": "29480b960ee6eb842efbe933c8abb47b6e9863c3",
+      "summary": "63 passed in 42.52s"
+    }
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "Verified 7 production call sites.",
+    "diff": "Read the sole new commit 3e994455b6fac5f0acaabbdcdca819401a272347 against 29480b960ee6eb842efbe933c8abb47b6e9863c3; its two-file diff adds session-scoped informational rows and parametrizes the production reader/view checks, with no new figure or unrelated edits.",
+    "done_when": "Read source node.json done_when and live plan section 14; the exact repair gate records 63 then 68 passes, and the source-inversion log fails six real-view cases at tests/test_a_nudge_repeats_only_on_change.py:136, :151 and :169 while four controls pass.",
+    "goal": "Read source dispatch-detail.json admit_request.node.goal and live plan section 14; the repair in reckon/crew/station_obligations.py:588 and :751 makes the required unanswered record visible through both production station readers.",
+    "manifest": "Read source manifest.md and its baseline_suite, after_suite, repair_baseline_suite and importer_suites receipts; all six opened logs end with readable completion summaries and EXIT records, with zero added failure identities.",
+    "write_paths": "Read the dispatch's declared paths and source manifest.md scope_note; the incremental diff changes only the expressly included reckon/crew/station_obligations.py and tests/test_a_nudge_repeats_only_on_change.py."
+  },
+  "justifications": {
+    "durability": "tests/test_a_nudge_repeats_only_on_change.py:136/:151/:169 fail when the station-document enrichment is removed in either reader mode, but :117 shares its count oracle with the fixture at :53 and cannot independently guard count correctness.",
+    "evidence": "The source repair baseline/head logs record 63/68 passes, the negative log records 6 failed/4 passed with missing-view assertions, and the importer logs retain the same three failures with zero added identities.",
+    "fit": "reckon/crew/station_obligations.py:384 follows the existing _with_sweep_failures projection idiom and uses mechanism names, but its age_seconds at :412 enters the untrimmed export identity at :755 and forces writes for aging alone.",
+    "goal_fidelity": "reckon/crew/station_obligations.py:394 restricts each record to its session and project, :403 marks it informational, and :588/:751 carry it into the database and exported session documents consumed by the production view.",
+    "reuse": "Capability searches for unanswered/stalled informational projection found storage owned by lost_session_work.py:408 and projection owned by station_obligations.py:264; the addition extends that projection owner, reuses stalled_work and parse_utc, and shares one helper across refresh and export.",
+    "scope_discipline": "The sole incremental commit changes only reckon/crew/station_obligations.py and tests/test_a_nudge_repeats_only_on_change.py, both inside this re-review target and serving the earlier station-visibility finding."
+  },
+  "prior_finding_resolution": {
+    "evidence": "Production view receives session document rows through both station and exported-snapshot paths; source inversion restores assert 0 == 1 at test lines 136 and 151.",
+    "finding": "fbd02689c59",
+    "state": "answered"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read source dispatch-detail.json admit_request.node.goal and live plan section 14; the repair in reckon/crew/station_obligations.py:588 and :751 makes the required unanswered record visible through both production station readers.\nVERDICT done_when: Read source node.json done_when and live plan section 14; the exact repair gate records 63 then 68 passes, and the source-inversion log fails six real-view cases at tests/test_a_nudge_repeats_only_on_change.py:136, :151 and :169 while four controls pass.\nVERDICT write_paths: Read the dispatch's declared paths and source manifest.md scope_note; the incremental diff changes only the expressly included reckon/crew/station_obligations.py and tests/test_a_nudge_repeats_only_on_change.py.\nVERDICT manifest: Read source manifest.md and its baseline_suite, after_suite, repair_baseline_suite and importer_suites receipts; all six opened logs end with readable completion summaries and EXIT records, with zero added failure identities.\nVERDICT diff: Read the sole new commit 3e994455b6fac5f0acaabbdcdca819401a272347 against 29480b960ee6eb842efbe933c8abb47b6e9863c3; its two-file diff adds session-scoped informational rows and parametrizes the production reader/view checks, with no new figure or unrelated edits.\nCALL_SITES: reckon/crew/station.py:716 station_obligations.publish, reckon/crew/station.py:1762 station_obligations.publish, reckon/crew/station_obligations.py:588 refresh -> _with_unanswered_records, reckon/crew/station_obligations.py:751 export_snapshot -> _with_unanswered_records, reckon/crew/obligation_snapshot.py:781 read_station_answer, reckon/crew/obligation_snapshot.py:750 _read_station_export, reckon/mcp_views.py:4689 serve_crew_view obligations\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/station_obligations.py:394 restricts each record to its session and project, :403 marks it informational, and :588/:751 carry it into the database and exported session documents consumed by the production view.\nSCORE evidence: 20\nJUSTIFICATION evidence: The source repair baseline/head logs record 63/68 passes, the negative log records 6 failed/4 passed with missing-view assertions, and the importer logs retain the same three failures with zero added identities.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The sole incremental commit changes only reckon/crew/station_obligations.py and tests/test_a_nudge_repeats_only_on_change.py, both inside this re-review target and serving the earlier station-visibility finding.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_nudge_repeats_only_on_change.py:136/:151/:169 fail when the station-document enrichment is removed in either reader mode, but :117 shares its count oracle with the fixture at :53 and cannot independently guard count correctness.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/station_obligations.py:384 follows the existing _with_sweep_failures projection idiom and uses mechanism names, but its age_seconds at :412 enters the untrimmed export identity at :755 and forces writes for aging alone.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for unanswered/stalled informational projection found storage owned by lost_session_work.py:408 and projection owned by station_obligations.py:264; the addition extends that projection owner, reuses stalled_work and parse_utc, and shares one helper across refresh and export.\nFINDING reckon/crew/station_obligations.py:751 non-blocking: The enrichment computes age_seconds from now at line 412 before export_snapshot hashes the complete documents at line 755, so any retained unanswered record changes the export identity on every eligible tick and rewrites an unchanged snapshot every 10 seconds instead of its 90-second heartbeat cadence; keep the age out of the export identity and let the existing reader age it.\nFINDING tests/test_a_nudge_repeats_only_on_change.py:117 non-blocking: The expected count repeats obligations.owed_count(current[\"duties\"]), the same expression supplied as the mocked payload summary at line 53; a regression in that count predicate moves both sides together, so this assertion verifies preservation but cannot independently establish count correctness; use explicit expected counts for the fixture cases.\n",
+  "review_run_id": "r-20261205T160827998995-review-of-oons-s14-nudge-repeats-only-on-change-3e994455b6fa",
+  "review_scope": "Only commits gained since the prior review: one answering commit and two files. The unchanged figure and earlier commits were not re-reviewed.",
+  "reviewed_base_sha": "29480b960ee6eb842efbe933c8abb47b6e9863c3",
+  "reviewed_head_sha": "3e994455b6fac5f0acaabbdcdca819401a272347",
+  "reviewed_run_id": "r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change",
+  "scores": {
+    "durability": 18,
+    "evidence": 20,
+    "fit": 18,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:14:32.620833+00:00",
+  "total": 116
+}

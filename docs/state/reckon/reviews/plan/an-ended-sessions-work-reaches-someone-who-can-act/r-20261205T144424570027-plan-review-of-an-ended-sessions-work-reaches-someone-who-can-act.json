@@ -1,0 +1,68 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T14:44:53Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:66",
+      "id": "done_when-1",
+      "reason": "the measure's own request count is self-contradictory, so the test that implements it can be built to a different population than the one the adopt/retire clause needs.",
+      "text": "the done-when gives \"implement requests in a plan with one live coordinator and in two plans with none\", i.e. two ownerless requests set aside, but then says \"the other is set aside with its reason\" in the singular, and only the later clause (\"one of the two set-aside implement requests\") restores the count; a node building the fixture from the earlier sentence can create one ownerless plan and then have no second set-aside request to \"adopt one ... and retire the other\".",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "4e6ffdfcd0846e92d9b21e25de8afc6cfcbaf2ab",
+  "plan_fingerprint": "1b7f7495611624d128ae59e42bd08bc6253c6a42019e00b884543e16bcd598c4",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 33,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "4e6ffdfcd0846e92d9b21e25de8afc6cfcbaf2ab",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "The earlier clause now reads that the two requests in plans with no coordinator are each set aside with their reason, matching the adopt-one, retire-the-other clause.",
+      "reason": "",
+      "when": "2026-12-05T14:59:40.665854+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "4e6ffdfcd0846e92d9b21e25de8afc6cfcbaf2ab",
+      "commit_basis": "edit",
+      "note": "The earlier clause now reads that the two requests in plans with no coordinator are each set aside with their reason, matching the adopt-one, retire-the-other clause.",
+      "reason": "",
+      "when": "2026-12-05T14:59:40.665854+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-ended-sessions-work-reaches-someone-who-can-act/r-20261205T144424570027-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act.json",
+  "review_run_id": "r-20261205T144424570027-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "2a9ba65c4d2c63ec2fb0b8fadbc7d424692e7513",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `864837422d` resolves (merge of the s2 landing), `tests/test_an_unmounted_lost_run_does_not_stop_admission.py`, `tests/test_an_orphaned_refusal_skips_onlookers.py`, `tests/test_a_lost_sessions_work_is_raised.py` and `tests/test_a_proxy_follower_does_not_keep_a_session_alive.py` all exist, and the proxy-follower test carries the lead-decision assertion \u00a75 says it replaces (`raised.open_decisions()` at line 279).",
+    "done_when": "a finding \u2014 the done-when gives the lost session implement requests in two ownerless plans yet says \"the other is set aside with its reason\" in the singular, contradicting its own later \"one of the two set-aside implement requests\".",
+    "evidence_paths": "pass \u2014 the measure is a repository test whose gate logs sit under the run's durable report/log directory per the node contract; the section names no session-scratch path.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or version tags enter a symbol, and the Why's dates, session ids and commit sha are prose about landed evidence rather than a changelog in code.",
+    "reasoning": "pass \u2014 the stated cause matches the evidence (commit `864837422d` landed \u00a72's lead-decision refusal, and `raise_lost_session_work` records one decision per lost session as the Why states), the endpoint is checkable on the queue view / station view / obligations surfaces the plan names, and the section names no code path, step sequence or function to extend.",
+    "single_goal": "pass \u2014 \u00a75 carries one goal (ended or lost session work is adopted or set aside, never put to the lead) across the refusal, implement and review clauses: one verdict closes it.",
+    "wiring": "pass \u2014 \u00a75's `plan-section-depends-on` entry points at `s1`, the section it replaces (\u00a71 raises the lost session's implement work in a lead decision, and \u00a75's write path includes the proxy-follower test that \u00a71 created), and no dependency it needs is missing."
+  },
+  "section_digests": {
+    "_document": "23aaf5fc938c96d3b989ca5395b664e1545ddb6e50f76c859077bac8f86ddb87",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "e47e9d161fb8d091de9536fcf0e2f62d379e9b36acdccaaf0b45d68de9b83a1e",
+    "s3": "78b5588be957099d121f6703c1be095e0cbbe38d09db25c50dd7fe2dbea5d4cc",
+    "s4": "8f6b0e6b66a8ad45f20a9c43786194cd4c11d239ba34ccb3ea9d7dbab6da141b",
+    "s5": "4152d7dd13bd036e12c47fc7b59d442a2cc37959b41a99b41de34c62d3d7a592"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T14:58:30.195709+00:00",
+  "total": null
+}

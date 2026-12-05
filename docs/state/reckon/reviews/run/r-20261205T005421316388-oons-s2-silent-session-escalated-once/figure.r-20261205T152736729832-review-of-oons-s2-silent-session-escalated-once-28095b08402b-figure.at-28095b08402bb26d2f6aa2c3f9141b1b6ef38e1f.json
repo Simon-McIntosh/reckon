@@ -1,0 +1,59 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "2026-12-05T15:52:00Z",
+  "dispatched_at": "2026-12-05T15:43:58Z",
+  "figure_basis": {
+    "canvas_px": "1400x721",
+    "figure_identity": "escalation.svg blob 374b05ba95346151f684bb5e31c503fa94b05681 at the reviewed head 28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f",
+    "judged_from": "the attached rendered PNG only; no SVG markup and no other image was opened",
+    "measurements": "grey row label rgb(146,146,146) on white = 3.11:1; blue label rgb(46,111,158) = 5.41:1; tick label rgb(82,81,78) = 7.94:1; axis title rgb(11,11,11) = 19.68:1; nudge dot centres x 396, 513, 751, 1217 at the 0/10/30/70 minute ticks; diamonds at x 1217 (silent stall) and x 751 (unreachable stall); 70 min text spans x 996-1060; 30 min text spans x 832-896; ink bbox x 29-1358, y 96-664",
+    "rendered_image": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T152736729832-review-of-oons-s2-silent-session-escalated-once-28095b08402b-figure/image-0.png",
+    "schedule_check": "marks match plan section 2: active session nudges at 0, 10, 30 and 70 min with no recorded stall; silent session nudges at 0, 10 and 30 min then one recorded stall at 70 min (escalated after three unanswered nudges, at the fourth change); unreachable session has no nudge marks and one recorded stall at 30 min"
+  },
+  "findings": [
+    {
+      "disposition": "folded",
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once/escalation.svg",
+      "folded_into": "a figure label-placement pass that draws each elapsed-minute annotation beside its own mark",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two elapsed-minute annotations are placed far from the marks they describe. The silent row's 70 min label occupies x 996-1060 while its diamond sits at x 1217, a 147 px gap that lands the text on the 50-minute tick (centred near x 984); the unreachable row's 30 min label occupies x 832-896 while its diamond sits at the 30-minute tick (centred x 751), a 74 px gap. The numbers are correct and readable, but a reader scanning the axis can attribute the first to roughly the 50-minute position and the second to roughly the 37-minute position before locating the diamonds."
+    },
+    {
+      "disposition": "folded",
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once/escalation.svg",
+      "folded_into": "a figure-accessibility pass that darkens row-label text while keeping the #929292 grey for the grey data marks",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The grey row labels (active nudges, active station none, unreachable nudges none) are drawn in the series grey rgb(146,146,146), measuring 3.11:1 against the white background, below the WCAG AA 4.5:1 floor for normal-size text. The blue labels measure 5.41:1, the tick labels 7.94:1 and the axis title 19.7:1, so these are the only text in the figure below the threshold; they stay readable but are noticeably faint."
+    },
+    {
+      "disposition": "folded",
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once/escalation.svg",
+      "folded_into": "the s2 evidence-fragment deliverable, which should embed the figure with a caption naming the three session states and the two decision times",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figure is committed but no page shows it and no caption explains it: the reviewed head contains no HTML reference to escalation.svg (only review-record JSON mentions it), and the node's declared evidence fragment docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once.html is absent from the reviewed head, so a reader of the plan never reaches the picture and never sees what the two stalled rows mean."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T152736729832-review-of-oons-s2-silent-session-escalated-once-28095b08402b-figure",
+  "reviewed_base_sha": "44391b79cc7ed78454433853677bdc0b1445304d",
+  "reviewed_head_sha": "28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "fails in one place and passes elsewhere: the grey row labels measure 3.11:1 on white, below the WCAG AA 4.5:1 normal-text floor; the blue row labels measure 5.41:1, the tick labels 7.94:1 and the axis title 19.7:1 all pass. The grey is correct for data marks but not for label text.",
+    "data_ink": "passes: the picture carries filled dots for nudges, filled diamonds for the recorded stalls, two short minute labels and the axis, with no gridlines, bands, fills or other ornament competing for attention.",
+    "decoration": "passes: white background, a single bottom axis line with outward ticks, no top, left or right spine, no gradient and no shading.",
+    "label_collision": "passes: measured from the PNG, the ink bounding box is x 29-1358 by y 96-664 inside a 1400x721 canvas, so nothing is clipped (margins left 29, right 41, top 96, bottom 56); the six row-label bands are separated by roughly 70 px each, row labels end at x 329 and the leftmost marks start at x 389, and no label overlaps another label or any mark.",
+    "legibility": "mostly passes: six rows name the three session states split into nudges and recorded stalls, every mark sits on one elapsed time [min] axis with proportional ticks at 0, 10, 30, 50 and 70, and the schedule reads at a glance; the caveat is that the two elapsed-minute annotations sit far from their diamonds (147 px and 74 px), so their association with the mark requires inference rather than proximity.",
+    "table_form": "passes: the content is a set of discrete events positioned on a continuous time axis, so the comparison of three schedules is native to a plot and would lose its point in a table."
+  },
+  "scores_note": "A figure review records no scores; the six text dimensions are carried in rubric_items and no suite delta is claimed.",
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:01:08.842487+00:00",
+  "total": null
+}
