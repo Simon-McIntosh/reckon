@@ -23,7 +23,7 @@
   <title>A Queued Request Says What It Will Run | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="3">
+<meta name="plan-version" content="4">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -34,13 +34,13 @@
 <section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
     <p><strong>Why.</strong> At 23:05Z on 4 December a whole-sprint batch of 18 entries from a session new to S8 was refused for every entry with <q>the plan's sprint is not one the session works in</q>. A session works in a sprint only once it coordinates a plan there, which it does only by dispatching, so the first dispatch had to be a single section.</p>
     <p><strong>Endpoint.</strong> A batch whose entries are all sections of plans no other session coordinates is accepted from a session that coordinates nothing in their sprint yet, and the session then works in that sprint. A section of a plan another session coordinates is still refused, naming that session.</p>
-    <p><strong>Done when.</strong> A new test, <code>tests/test_a_new_session_queues_a_sprint_once.py</code>, gives a sprint three plans no session coordinates and one that another session coordinates. A batch from a session with no plan in the sprint queues every section of the three unowned plans, and refuses the fourth plan's sections naming its coordinator. A further single dispatch of another section in that sprint from the same session is then accepted. Negative control: at the base revision every entry of the first batch is refused with the sprint answer.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_new_session_queues_a_sprint_once.py</code>, gives a sprint three plans no session coordinates and one that another session coordinates. A batch from a session with no plan in the sprint queues every section of the three unowned plans, and refuses the fourth plan's sections naming its coordinator. A second whole-sprint batch from the same session, naming a section of a fifth unowned plan in that sprint, is then accepted without the sprint answer. Negative control: at the base revision every entry of the first batch is refused with the sprint answer.</p>
     <p>Write paths: <code>reckon/crew/dispatch_batch.py</code>, <code>tests/test_a_new_session_queues_a_sprint_once.py</code>.</p>
 
     <h2 id="s2">§2 — The queue view shows which plan text each request will run</h2>
 <section data-reckon="section" data-id="s2" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
     <p><strong>Why.</strong> After editing sections that were already queued and held, the session could not tell whether the stored requests carried the old write paths and done-when or would read the section again at launch, because the queue view showed neither. It dropped and queued all 19 again to be sure.</p>
-    <p><strong>Endpoint.</strong> For each waiting request, the queue view shows the plan revision it was stored against, whether its section has changed since, and which text the request will run when it launches: the section as it then reads, or the fields stored with the request.</p>
+    <p><strong>Endpoint.</strong> For each waiting request, the queue view shows the plan revision it was stored against, whether its section has changed since, and which text the request will run when it launches: the section as it then reads, or the fields stored with the request. A review request, which has no section, shows its stored revision and marks the section fields as not applicable.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_the_queue_shows_what_a_request_will_run.py</code>, queues a request for a section, then edits that section's done-when and commits the plan. The queue view's row for the request names the revision it was stored against, reports the section as changed, and names the text it will run. A request whose section is unchanged reports it unchanged. A request whose done-when the coordinator edited in the queue reports that it will run its stored fields. Negative control: at the base revision the queue view's row carries none of the three.</p>
     <p>Write paths: <code>reckon/crew/queue_view.py</code>, <code>reckon/crew/dispatching/requests.py</code>, <code>reckon/crew/dispatch_plan.py</code>, <code>reckon/crew/dispatch_sections.py</code>, <code>tests/test_the_queue_shows_what_a_request_will_run.py</code>.</p>
 
