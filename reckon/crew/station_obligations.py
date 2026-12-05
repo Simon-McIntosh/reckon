@@ -532,14 +532,22 @@ def refresh(
         state = obligation_snapshot.fleet_state(project, now=instant)
         producer = _station_producer(store)
         written: list[str] = []
-        for session in sessions:
+        from reckon.crew.obligations import (
+            schedule_obligation_nudge,
+            sessions_for_nudges,
+        )
+
+        nudge_sessions = sessions_for_nudges(
+            project, getattr(state, "pointers", {}).values()
+        )
+        for session in sorted(set(sessions) | nudge_sessions):
             payload = _with_sweep_failures(
                 obligation_snapshot.payload_for(state, session),
                 owned.get(session, ()),
             )
-            from reckon.crew.obligations import schedule_obligation_nudge
-
             schedule_obligation_nudge(payload, now=instant)
+            if session not in sessions:
+                continue
             identity = payload_identity(payload)
             stored = store.read_obligation(session)
             document = stored_document(stored) or {}

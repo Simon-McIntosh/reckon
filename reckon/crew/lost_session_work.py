@@ -280,14 +280,21 @@ def raise_stalled_session_work(
     path = decision_path(session)
     with exclusive_lock(path.with_suffix(".lock")):
         existing = _read(path)
-        if existing is not None and _is_open(existing):
+        if existing is not None and existing.get("set_digest") == state["set_digest"]:
             return str(existing["id"])
         items = [dict(item) for item in payload.get("obligations") or ()]
         records = []
         for run_id in sorted({str(item.get("run_id") or "") for item in items} - {""}):
-            pointer = runs.read_pointer(run_id)
-            if pointer is not None:
-                records.append(_row(pointer, moment))
+            try:
+                pointer = runs.read_pointer(run_id)
+            except runs.CrewError:
+                item = next(item for item in items if item.get("run_id") == run_id)
+                pointer = {
+                    **item,
+                    "project": payload["project"],
+                    "phase": item["kind"],
+                }
+            records.append(_row(pointer, moment))
         first = records[0] if records else (items[0] if items else {})
         record = {
             "project": str(payload["project"]),
@@ -314,7 +321,23 @@ def raise_stalled_session_work(
             "answers": {},
             "modified": moment.isoformat(),
         }
-        stored = record_decision_at(record, decision_id=decision_id(session))
+        if existing is not None and _is_open(existing):
+            by_run = {row["run_id"]: row for row in existing.get("records") or ()}
+            by_run.update({row["run_id"]: row for row in records})
+            record = {
+                **existing,
+                "records": sorted(by_run.values(), key=lambda row: row["run_id"]),
+                "obligations": items,
+                "set_digest": state["set_digest"],
+                "classification": state["classification"],
+                "modified": moment.isoformat(),
+                "held_requests": sorted(by_run),
+            }
+        stored = record_decision_at(
+            record,
+            decision_id=decision_id(session),
+            recorded_at=existing.get("recorded_at") if existing is not None else None,
+        )
         return str(stored["id"])
 
 

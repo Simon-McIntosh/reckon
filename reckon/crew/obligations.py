@@ -839,6 +839,20 @@ def note_nudge_command(arguments: Sequence[str]) -> None:
             note_nudge_action(str(state["project"]), session)
 
 
+def sessions_for_nudges(
+    project: str, pointers: Iterable[Mapping[str, Any]] = ()
+) -> set[str]:
+    """Keep an owed schedule ticking when its follower or harness disappears."""
+    from .admission.queueing import SERVICE_SESSION
+
+    sessions = {str(pointer.get("session") or "") for pointer in pointers}
+    for path in (crew_home() / "obligation-nudges").glob("*.json"):
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if state.get("project") == project and state.get("item_keys"):
+            sessions.add(str(state["session"]))
+    return sessions - {"", SERVICE_SESSION}
+
+
 def stalled_obligation_sessions(project: str) -> list[str]:
     """Sessions awaiting a lead decision, read from the schedule's own state."""
     sessions = []
@@ -863,7 +877,11 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
         if state.pop("escalation_pending", False):
             from .lost_session_work import raise_stalled_session_work
 
-            decision = raise_stalled_session_work(payload, state=state, moment=now)
+            decision = raise_stalled_session_work(
+                {**payload, "obligations": _nudge_items(payload)},
+                state=state,
+                moment=now,
+            )
             row = {
                 "event": "obligation-escalation",
                 "project": project,

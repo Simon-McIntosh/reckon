@@ -232,3 +232,125 @@ def test_an_escalated_decision_uses_the_existing_adopt_and_retire_answers(
     )
     assert retired["retired"] == ["run-unreachable"]
     assert not runs.pointer_path("run-unreachable").exists()
+
+
+def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(world):
+    own = {
+        "kind": "landing-refused",
+        "run_id": "promoted-run",
+        "plan": "work",
+        "age_seconds": 0,
+    }
+    ignored = {"kind": "run-queued", "run_id": "waiting-run", "age_seconds": 9999}
+    world.tick("unreachable", 0, items=[own, ignored])
+    world.tick("unreachable", 1800, items=[own, ignored])
+    record = lost_session_work.open_decisions()[0]
+    assert record["records"][0]["run_id"] == "promoted-run"
+    assert [item["run_id"] for item in record["obligations"]] == ["promoted-run"]
+
+
+def test_an_existing_lost_session_decision_keeps_its_work_when_nudging_escalates(world):
+    lead_decisions.record_decision_at(
+        {
+            "project": PROJECT,
+            "session": "unreachable",
+            "plan": "work",
+            "section": "delivery",
+            "question": "Adopt or retire the work?",
+            "context": "The session is lost.",
+            "options": lost_session_work.OPTIONS,
+            "recommended": "adopt",
+            "lost_session": "unreachable",
+            "records": [
+                {
+                    "run_id": "earlier-run",
+                    "project": PROJECT,
+                    "plan": "work",
+                    "section": "delivery",
+                }
+            ],
+        },
+        decision_id=lost_session_work.decision_id("unreachable"),
+    )
+    world.tick("unreachable", 0)
+    world.tick("unreachable", 1800)
+    decisions = lost_session_work.open_decisions()
+    assert len(decisions) == 1
+    assert {row["run_id"] for row in decisions[0]["records"]} == {
+        "earlier-run",
+        "run-unreachable",
+    }
+    assert decisions[0]["obligations"][0]["run_id"] == "run-unreachable"
+
+
+@pytest.mark.parametrize("producer", ["snapshot", "station"])
+def test_an_unreachable_schedule_keeps_ticking_without_registered_followers(
+    world, monkeypatch, producer
+):
+    from reckon.crew import obligation_snapshot, station_obligations
+
+    world.tick("unreachable", 0)
+    state = SimpleNamespace(findings=[], pointers={})
+    monkeypatch.setattr(obligation_snapshot, "fleet_state", lambda *a, **k: state)
+    monkeypatch.setattr(
+        obligation_snapshot,
+        "payload_for",
+        lambda state, session: {
+            "project": PROJECT,
+            "session": session,
+            "summary": {},
+            "obligations": [
+                {
+                    "kind": "landing-refused",
+                    "run_id": "run-unreachable",
+                    "plan": "work",
+                    "section": "delivery",
+                    "age_seconds": 1800,
+                    "reason": "suite refused",
+                    "next_command": "repair the run",
+                }
+            ],
+        },
+    )
+    if producer == "snapshot":
+        obligation_snapshot.sweep(
+            PROJECT,
+            sessions=[],
+            producer={},
+            stream_offset=0,
+            transition_fired=True,
+            now=ORIGIN + timedelta(seconds=1800),
+        )
+    else:
+        monkeypatch.setattr(station_obligations, "follower_rows", lambda project: [])
+        monkeypatch.setattr(
+            station_obligations, "live_host_sessions", lambda project: set()
+        )
+        monkeypatch.setattr(station_obligations, "_station_producer", lambda store: {})
+        monkeypatch.setattr(station_obligations, "_drop_absent", lambda *a: [])
+        store = SimpleNamespace(
+            root=str(world.root), read_obligation=lambda session: None
+        )
+        station_obligations.refresh(
+            store, project=PROJECT, inputs={}, now=ORIGIN + timedelta(seconds=1800)
+        )
+    decisions = lost_session_work.open_decisions()
+    assert len(decisions) == 1, "losing the follower must not lose the escalation clock"
+    assert decisions[0]["lost_session"] == "unreachable"
+
+
+def test_adoption_into_a_session_without_a_live_process_is_refused(world, monkeypatch):
+    from reckon.crew import lost_sessions
+
+    world.tick("unreachable", 0)
+    world.tick("unreachable", 1800)
+    monkeypatch.setattr(lost_sessions, "live_process_sessions", lambda sessions: set())
+    with pytest.raises(ValueError, match="live"):
+        lost_session_work.answer_decision(
+            lost_session_work.decision_id("unreachable"),
+            {
+                "run-unreachable": {"action": "adopt", "session": "gone"},
+            },
+        )
+    assert runs.read_pointer("run-unreachable")["session"] == "unreachable"
+    assert lost_session_work.open_decisions()[0]["choice"] == ""
