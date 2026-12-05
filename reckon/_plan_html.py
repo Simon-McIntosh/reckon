@@ -673,15 +673,22 @@ def section_gate_command(document: str, section_id: str) -> str | None:
     heading record and span the prose reader uses, so a declaration is found in
     the section it was authored in and never in a neighbour's.
     """
-    record = None
     wanted = section_id_candidates(section_id)
-    for identity, heading in authored_section_headings(document):
-        if wanted & section_id_candidates(identity):
-            record = heading
-            break
-    if record is None:
+    identity = next(
+        (
+            identity
+            for identity, _heading in authored_section_headings(document)
+            if wanted & section_id_candidates(identity)
+        ),
+        None,
+    )
+    if identity is None:
         return None
-    soup = BeautifulSoup(document[record.span[0] : record.span[1]], "html.parser")
+    spans = section_field_spans(document, identity)
+    if spans is None:
+        return None
+    body = document[spans[1][0] : spans[1][1]]
+    soup = BeautifulSoup(body, "html.parser")
     for paragraph in soup.find_all("p"):
         text = " ".join(paragraph.get_text(" ", strip=True).split())
         match = _GATE_COMMAND_PARAGRAPH.match(text)
