@@ -1925,6 +1925,21 @@ def _validate_landing(data: Mapping[str, Any], source: str | Path) -> None:
                 raise FlightConfigError(
                     source, f"landing.{key}", "must be positive and finite"
                 )
+        elif key == "population_job_files":
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise FlightConfigError(
+                    source, f"landing.{key}", "must be a positive integer"
+                )
+        elif key == "population_job_seconds":
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                or value <= 0
+            ):
+                raise FlightConfigError(
+                    source, f"landing.{key}", "must be positive and finite"
+                )
         elif key == "arm_excluded_paths":
             _validate_arm_excluded_paths(value, source)
         elif key == "gate_profiles":
