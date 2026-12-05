@@ -1159,7 +1159,10 @@ def _record_queued_failure(
         return original_run_id, None
     from ..lost_session_work import record_orphaned_refusal
 
-    record_orphaned_refusal(runs.read_pointer(original_run_id), moment=failed_at)
+    try:
+        record_orphaned_refusal(runs.read_pointer(original_run_id), moment=failed_at)
+    except Exception as exc:  # noqa: BLE001 - report the decision failure to admission.
+        return original_run_id, f"orphaned-refusal decision {type(exc).__name__}: {exc}"
     return original_run_id, None
 
 

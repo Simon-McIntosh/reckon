@@ -186,7 +186,16 @@ def refresh_orphaned_refusals(
             }
         else:
             record = dict(previous)
-        if previous is not None and previous.get("orphaned_refusals") == refusals:
+
+        def stable(rows):
+            return [
+                {key: value for key, value in row.items() if key != "age_seconds"}
+                for row in rows
+            ]
+
+        if previous is not None and stable(
+            previous.get("orphaned_refusals") or []
+        ) == stable(refusals):
             continue
         record.update(orphaned_refusals=refusals, modified=moment.isoformat())
         if not refusals and not record.get("records"):

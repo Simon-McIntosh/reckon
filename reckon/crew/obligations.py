@@ -2493,7 +2493,13 @@ def orphaned_refusal_readings(
     lists the refusal immediately, independently of the lost-session threshold.
     """
     from reckon.crew import directory, lost_session_work
+    from reckon.crew.lead_decisions import request_identity
 
+    pointers = list(pointers)
+    identities = {
+        str(pointer.get("run_id") or ""): request_identity(pointer)
+        for pointer in pointers
+    }
     candidates = [
         row
         for row in classified
@@ -2504,7 +2510,13 @@ def orphaned_refusal_readings(
         str(row.get("session") or "") for row in candidates
     )
     items = [
-        _orphaned_refusal_item(row, now=now)
+        _orphaned_refusal_item(
+            {
+                **row,
+                "section": identities.get(str(row.get("run_id") or ""), ("", ""))[1],
+            },
+            now=now,
+        )
         for row in candidates
         if reachability.get(str(row.get("session") or "")) is False
     ]

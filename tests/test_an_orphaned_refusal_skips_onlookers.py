@@ -94,6 +94,9 @@ def test_a_ledger_only_dispatcher_takes_the_refusals_and_withdraws_the_decision(
     _refuse(fleet, "r-ended-review", fixture.ENDED_SESSION)
     assert len(_decisions()) == 1, _decisions()
     fixture._record_session(fixture.PROJECT_SESSION, pid=os.getpid())
+    ledger.run_path(fixture.PROJECT, "r-finished").parent.mkdir(
+        parents=True, exist_ok=True
+    )
     ledger.write_run_file(
         fixture.PROJECT,
         {
