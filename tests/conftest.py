@@ -1173,22 +1173,45 @@ FIXTURE_PROJECTS = {
 }
 
 
-def fixture_pointers(directory: Path) -> dict[str, str]:
-    """List fixture pointers by their recorded project, without redirecting writers."""
+def real_crew_live_directory() -> Path:
+    """The operator pointer directory, resolved without redirecting test writers."""
+    return real_store_home() / "crew" / "live"
+
+
+def fixture_pointers(
+    directory: Path | None = None, *, include_names=()
+) -> dict[str, dict]:
+    """Snapshot fixture names, exact contents and modification times, read-only."""
+    directory = real_crew_live_directory() if directory is None else directory
     found = {}
     for path in sorted(directory.glob("*.json")):
         try:
-            record = json.loads(path.read_text(encoding="utf-8"))
+            with path.open("rb") as stream:
+                content = stream.read()
+                modified = os.fstat(stream.fileno()).st_mtime_ns
         except FileNotFoundError:
             continue
-        if isinstance(record, dict) and record.get("project") in FIXTURE_PROJECTS:
-            found[path.name] = record["project"]
+        record = json.loads(content)
+        if path.name in include_names or (
+            isinstance(record, dict) and record.get("project") in FIXTURE_PROJECTS
+        ):
+            found[path.name] = {
+                "project": record.get("project") if isinstance(record, dict) else None,
+                "content": content,
+                "mtime_ns": modified,
+            }
     return found
 
 
-def assert_no_fixture_pointers(directory: Path) -> None:
-    found = fixture_pointers(directory)
-    assert not found, f"fixture pointers leaked into {directory}: {found}"
+def assert_fixture_pointers_unchanged(before: dict, after: dict) -> None:
+    """Refuse any added fixture pointer or changed content or modification time."""
+    added = sorted(after.keys() - before.keys())
+    changed = sorted(
+        name for name in after.keys() & before.keys() if after[name] != before[name]
+    )
+    assert not added and not changed, (
+        f"fixture pointers leaked: added={added}, changed={changed}"
+    )
 
 
 def real_store_is_not_a_fixture_target(store: Path) -> None:

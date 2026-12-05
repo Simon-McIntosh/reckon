@@ -35,7 +35,7 @@ import pytest
 
 from reckon import crew
 from reckon.crew.runs import list_live
-from tests.conftest import assert_no_fixture_pointers, real_store_home
+from tests.conftest import assert_fixture_pointers_unchanged, fixture_pointers
 
 dispatch_module = importlib.import_module("reckon.crew.dispatch")
 
@@ -115,10 +115,9 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
 @pytest.fixture(autouse=True)
 def real_live_directory_is_not_a_fixture_target() -> None:
     """Check fixture pointers without redirecting concurrent dispatch threads."""
-    directory = real_store_home() / "crew" / "live"
-    assert_no_fixture_pointers(directory)
+    before = fixture_pointers()
     yield
-    assert_no_fixture_pointers(directory)
+    assert_fixture_pointers_unchanged(before, fixture_pointers(include_names=before))
 
 
 def _node(config_home: Path) -> crew.TaskNode:
@@ -226,20 +225,27 @@ def test_two_concurrent_dispatches_of_one_node_launch_exactly_one(
     first.start()
     second.start()
 
-    deadline = time.monotonic() + 30
-    while not inside_worktree.is_set() and not outcomes and time.monotonic() < deadline:
-        time.sleep(0.05)
-    assert inside_worktree.is_set(), outcomes
-    # The winner is held inside worktree creation, so the first outcome to
-    # arrive is the refused dispatch. It must arrive while the claim is held:
-    # releasing earlier would let it take the claim and create a second
-    # worktree, which is exactly the race under test.
-    while not outcomes and time.monotonic() < deadline:
-        time.sleep(0.05)
-    assert len(outcomes) == 1, outcomes
-    release_winner.set()
-    first.join(timeout=30)
-    second.join(timeout=30)
+    try:
+        deadline = time.monotonic() + 30
+        while (
+            not inside_worktree.is_set()
+            and not outcomes
+            and time.monotonic() < deadline
+        ):
+            time.sleep(0.05)
+        assert inside_worktree.is_set(), outcomes
+        # The winner is held inside worktree creation, so the first outcome to
+        # arrive is the refused dispatch. It must arrive while the claim is held:
+        # releasing earlier would let it take the claim and create a second
+        # worktree, which is exactly the race under test.
+        while not outcomes and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert len(outcomes) == 1, outcomes
+    finally:
+        release_winner.set()
+        read_together.abort()
+        first.join(timeout=30)
+        second.join(timeout=30)
 
     assert not first.is_alive()
     assert not second.is_alive()

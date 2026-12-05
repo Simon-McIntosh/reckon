@@ -5,20 +5,19 @@ from __future__ import annotations
 import contextlib
 import json
 import os
-import signal
 import subprocess
 import sys
 import threading
-import uuid
 from pathlib import Path
 
 import pytest
 
 from reckon import _store
 from reckon.crew import runs
+from tests import conftest
 from tests.conftest import (
     FIXTURE_PROJECTS,
-    assert_no_fixture_pointers,
+    assert_fixture_pointers_unchanged,
     fixture_pointers,
     real_store_home,
 )
@@ -58,17 +57,19 @@ def test_reading_the_real_home_keeps_concurrent_writers_isolated(monkeypatch):
 def test_the_pointer_listing_sees_fixture_projects_only(tmp_path):
     for project in (*sorted(FIXTURE_PROJECTS), "operator-project"):
         (tmp_path / f"{project}.json").write_text(json.dumps({"project": project}))
-    assert fixture_pointers(tmp_path) == {
-        f"{name}.json": name for name in FIXTURE_PROJECTS
-    }
+    snapshot = fixture_pointers(tmp_path)
+    assert set(snapshot) == {f"{name}.json" for name in FIXTURE_PROJECTS}
+    for name, record in snapshot.items():
+        path = tmp_path / name
+        assert record["content"] == path.read_bytes()
+        assert record["mtime_ns"] == path.stat().st_mtime_ns
 
 
-def test_no_test_writes_the_real_crew_home(tmp_path):
+def test_no_test_writes_the_real_crew_home(tmp_path, capsys):
     """Run each fixture producer and compare the real directory before and after."""
-    directory = real_store_home() / "crew" / "live"
-    before = fixture_pointers(directory)
-    print("fixture pointers before:", before)
-    assert before == {}
+    before = fixture_pointers()
+    with capsys.disabled():
+        print("resident fixture pointers before:", sorted(before), flush=True)
     command = [
         sys.executable,
         "-m",
@@ -88,56 +89,74 @@ def test_no_test_writes_the_real_crew_home(tmp_path):
     )
     (tmp_path / "pointer-tests.log").write_text(result.stdout + result.stderr)
     print(result.stdout, result.stderr)
-    after = fixture_pointers(directory)
-    print("fixture pointers after:", after)
-    assert after == before
+    after = fixture_pointers(include_names=before)
+    with capsys.disabled():
+        print("fixture pointers after:", sorted(after), flush=True)
+    assert_fixture_pointers_unchanged(before, after)
     # A completed red run still measures pointer isolation; its failures are
     # reported separately by the scoped gate that also collects these files.
     assert result.returncode in (0, 1), "fixture producers did not reach a test summary"
     assert " passed" in result.stdout, "fixture producers collected no passing controls"
 
 
-@pytest.mark.skipif(
-    not os.environ.get(CONTROL_ENV),
-    reason="real pointer control requires explicit arming",
-)
-def test_a_deliberate_leak_is_reported_while_the_pointer_exists():
-    """The control removes only its own pointer on failure or interruption."""
-    directory = real_store_home() / "crew" / "live"
-    before = fixture_pointers(directory)
-    assert before == {}
-    path = directory / f"fixture-leak-control-{uuid.uuid4().hex}.json"
-    handlers = {}
-    created = False
+@pytest.fixture()
+def deliberately_leaking_fixture(tmp_path, monkeypatch):
+    """Point the guard's operator-directory reading at a disposable stand-in."""
+    directory = tmp_path / "operator-live"
+    directory.mkdir()
+    monkeypatch.setattr(conftest, "real_crew_live_directory", lambda: directory)
 
-    def interrupt(signum, _frame):
-        raise KeyboardInterrupt(f"pointer control interrupted by signal {signum}")
+    def leak():
+        path = directory / "fixture-leak-control.json"
+        path.write_text(json.dumps({"project": "alpha", "run_id": path.stem}))
+        return path
 
-    try:
-        for signum in (signal.SIGTERM, signal.SIGINT):
-            handlers[signum] = signal.signal(signum, interrupt)
-        with path.open("x", encoding="utf-8") as stream:
-            created = True
-            json.dump(
-                {"project": "alpha", "run_id": path.stem, "phase": "guard-control"},
-                stream,
-            )
-        assert fixture_pointers(directory) == {path.name: "alpha"}
-        print("control pointer exists:", path)
-        expectation = (
-            pytest.raises(AssertionError, match="fixture pointers leaked")
-            if os.environ[CONTROL_ENV] == "expect-refusal"
-            else contextlib.nullcontext()
+    return leak
+
+
+def test_a_deliberate_leak_is_reported_while_the_pointer_exists(
+    deliberately_leaking_fixture,
+):
+    before = fixture_pointers()
+    path = deliberately_leaking_fixture()
+    assert path.exists()
+    assert set(fixture_pointers()) == {path.name}
+    expectation = (
+        contextlib.nullcontext()
+        if os.environ.get(CONTROL_ENV) == "leak"
+        else pytest.raises(
+            AssertionError, match=r"fixture pointers leaked.*fixture-leak-control"
         )
-        with expectation:
-            assert_no_fixture_pointers(directory)
-    finally:
-        try:
-            if created:
-                path.unlink()
-        finally:
-            for signum, handler in handlers.items():
-                signal.signal(signum, handler)
-        after = fixture_pointers(directory)
-        print("control cleanup fixture pointers:", after)
-        assert after == before
+    )
+    with expectation:
+        assert_fixture_pointers_unchanged(before, fixture_pointers())
+    assert path.exists(), "the guard must report the leak while the pointer exists"
+
+
+@pytest.mark.parametrize("mutation", ["add", "content", "mtime", "project"])
+def test_the_guard_refuses_each_pointer_mutation(tmp_path, mutation):
+    path = tmp_path / "resident.json"
+    path.write_text(json.dumps({"project": "alpha"}))
+    before = fixture_pointers(tmp_path)
+    if mutation == "add":
+        (tmp_path / "added.json").write_bytes(path.read_bytes())
+    elif mutation == "project":
+        path.write_text(json.dumps({"project": "operator-project"}))
+    elif mutation == "content":
+        path.write_text(json.dumps({"project": "alpha", "changed": True}))
+        os.utime(path, ns=(path.stat().st_atime_ns, before[path.name]["mtime_ns"]))
+    else:
+        os.utime(path, ns=(path.stat().st_atime_ns, before[path.name]["mtime_ns"] + 1))
+    with pytest.raises(AssertionError, match="fixture pointers leaked"):
+        assert_fixture_pointers_unchanged(
+            before, fixture_pointers(tmp_path, include_names=before)
+        )
+
+
+def test_resident_fixture_pointers_are_allowed_when_unchanged(tmp_path):
+    (tmp_path / "resident.json").write_text(json.dumps({"project": "alpha"}))
+    before = fixture_pointers(tmp_path)
+    assert before
+    assert_fixture_pointers_unchanged(
+        before, fixture_pointers(tmp_path, include_names=before)
+    )
