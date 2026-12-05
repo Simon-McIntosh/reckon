@@ -1,0 +1,30 @@
+<section id="delivered-work-lands-without-a-coordinator-s102-landing">
+  <h2>A large importer population is measured in parallel jobs</h2>
+
+  <p><strong>What changed.</strong> One population arm was one scheduler job,
+  so a change imported by most of the suite projected past the job's bound and
+  timed out: the work was sound, but the measure never finished. The population
+  arm is now divided into contiguous shares when it exceeds one job's file
+  count (<code>landing.population_job_files</code>, default 400) or its
+  measured rate projects past one job's wall clock
+  (<code>landing.population_job_seconds</code>, default 1800 s). Each share is
+  submitted as its own bounded job, and the arm's failure ids are the union of
+  the shares'. The base and head arms partition the same file list the same
+  way, so the added-failure comparison is over the same population. A
+  population inside both limits still runs as one job.</p>
+
+  <p><strong>What did not change.</strong> A share that times out makes the arm
+  unreadable rather than clean: no id is taken from a partial log. An in-place
+  measure keeps one command, because it has no scheduler to run shares in
+  parallel.</p>
+
+  <h3 id="delivered-work-lands-without-a-coordinator-s102-measured">Measured</h3>
+
+  <p>The gate is
+  <code>tests/test_a_large_population_is_measured_in_parallel_jobs.py</code>,
+  five cases with a stub scheduler: a population past the file count is split
+  into jobs whose file sets partition it and whose failure ids union; a small
+  population whose projected duration exceeds the job bound is split too; a
+  timed-out share makes the arm unreadable; a population inside both limits is
+  one job; and the base and head arms are split over identical file sets.</p>
+</section>
