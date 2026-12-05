@@ -102,6 +102,7 @@ def test_twelve_deliveries_leave_three_bounded_decisions(repository, tmp_path):
     view = obligations.obligations(delivery.PROJECT, delivery.SESSION)
     rows = view["obligations"]
     print("delivered=12 automatic=9 decision_rows=", len(rows))
+    assert len(rows) == 3, rows
     assert {row["run_id"] for row in rows} == {
         pointer["run_id"] for pointer in pointers[-3:]
     }, rows
@@ -109,10 +110,10 @@ def test_twelve_deliveries_leave_three_bounded_decisions(repository, tmp_path):
         assert len(json.dumps(row)) <= 400, row
         assert "gate" in row["reason"]
         assert row["record_action"] == "observe"
-        assert not row.get("next_command"), row
-        assert row["decision_for"] == "lead", row
-        assert len(row["choices"]) >= 2, row
-        assert all(isinstance(choice, str) and choice for choice in row["choices"])
+        assert f"crew resume --run {row['run_id']}" in row["next_command"], row
+        assert "--advice" in row["next_command"], row
+        assert "crew complete" not in row["next_command"], row
+        assert "decision_for" not in row, row
         assert (
             runs.read_pointer(row["run_id"])["admission_landing"]["status"] == "refused"
         )

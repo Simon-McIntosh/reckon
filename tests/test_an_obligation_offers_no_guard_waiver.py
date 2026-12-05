@@ -7,6 +7,8 @@ import json
 import shlex
 from pathlib import Path
 
+import pytest
+
 from reckon.crew import queue_landing, recovery_classification, runs
 from tests.test_a_landing_refusal_names_its_remedy import (
     PROJECT,
@@ -89,6 +91,38 @@ def test_the_live_refusal_offers_the_runs_repair(landing_delivery, monkeypatch):
     print(f"LIVE_OFFER={command}")
     assert "crew complete" not in command, command
     assert f"crew resume --run {RUN}" in command, command
+
+
+@pytest.mark.parametrize(
+    "guard",
+    [
+        "the merged-head gate adds tests/test_marker.py::test_marker",
+        "merged-head gate failed: tests/test_marker.py::test_marker",
+        "the merged-head gate did not pass",
+    ],
+)
+def test_a_merged_head_gate_failure_offers_repair(landing_delivery, monkeypatch, guard):
+    pointer, _guard = _refuse(landing_delivery, monkeypatch)
+    pointer["admission_landing"].update(guard=guard, remedy="")
+    runs._write_json(runs.pointer_path(RUN), pointer)
+    offer = recovery_classification._promotion_command(
+        RUN, pointer, [str(landing_delivery["head"])]
+    )
+    print(f"REFUSAL={guard}\nOFFER={offer}")
+    assert shlex.split(offer)[:5] == ["reckon", "crew", "resume", "--run", RUN]
+    assert "--advice" in shlex.split(offer)
+    assert "crew complete" not in offer
+    cached = obligations.measured_remedy_items(
+        [{"kind": "landing-refused", "run_id": RUN, "reason": guard}]
+    )
+    assert cached[0]["next_command"] == offer, cached
+    assert "decision_for" not in cached[0], cached
+    rows = obligations.obligations(PROJECT, SESSION)["obligations"]
+    refused = [row for row in rows if row["kind"] == "landing-refused"]
+    assert len(refused) == 1, rows
+    assert refused[0]["next_command"] == offer, refused
+    assert "decision_for" not in refused[0], refused
+    assert guard in refused[0]["reason"], refused
 
 
 def test_a_refusal_without_a_known_repair_is_a_command_free_lead_decision(
