@@ -3607,6 +3607,50 @@ def _link_holds(
     return [*gates, *decisions, *waits]
 
 
+def path_coverage(
+    path_plans: Iterable[str],
+    length_hours: float,
+    live_rows: Iterable[Mapping[str, Any]],
+) -> tuple[dict[str, Any], float]:
+    """Count the live runs standing on a critical path, and the hours left bare.
+
+    A path plan is covered when at least one run whose process is alive targets
+    it. The uncovered fraction of the path's elapsed length is the hours no
+    worker currently stands on, which is what ranks one project above another.
+    Liveness comes from each row's own ``process_alive`` — never from transition
+    events: a working run rewrites its manifest only when it finishes, so an
+    event-based reading calls a whole live fleet absent.
+
+    This is the roadmap's single coverage derivation. The follower's counter,
+    the portfolio row and any other reader consume this figure rather than
+    recomputing it, so a pane and a report cannot disagree about the same path.
+    """
+    live_by_plan: dict[str, list[str]] = {}
+    for row in live_rows:
+        if not isinstance(row, Mapping) or row.get("process_alive") is not True:
+            continue
+        plan = str(row.get("plan") or "")
+        if plan:
+            live_by_plan.setdefault(plan, []).append(str(row.get("run_id") or ""))
+    plans = list(path_plans)
+    total = len(plans)
+    covered_plans = [plan for plan in plans if live_by_plan.get(plan, [])]
+    runs = [
+        {"run_id": run_id, "plan": plan}
+        for plan in plans
+        for run_id in live_by_plan.get(plan, [])
+    ]
+    covered_fraction = len(covered_plans) / total if total else 1.0
+    coverage = {
+        "plans": total,
+        "covered_plans": len(covered_plans),
+        "covered_fraction": round(covered_fraction, 4),
+        "live_runs": len(runs),
+        "runs": runs,
+    }
+    return coverage, round(length_hours * (1.0 - covered_fraction), 3)
+
+
 def _critical_path_links(
     critical: dict[str, Any],
     *,
@@ -4843,6 +4887,28 @@ def _build_roadmap(
         terminal_statuses=TERMINAL_STATUSES,
         status_of=_status,
     )
+    # The path's coverage: how many of its plans have a live worker standing on
+    # them. This is the roadmap's own derivation, read from the live pointers
+    # whose process is alive rather than from transition events, because a
+    # working run rewrites its manifest only when it finishes. A renderer
+    # consumes this figure and never recomputes it, so the pane and every
+    # non-browser reader answer about the same path the same way.
+    coverage_rows = [
+        {
+            "run_id": str(row.get("run_id") or ""),
+            "plan": plan,
+            "process_alive": row.get("process_alive"),
+        }
+        for grouped in (live_runs, interrupted_runs)
+        for plan, rows in grouped.items()
+        for row in rows
+    ]
+    for entry in (critical, *open_paths):
+        entry["coverage"], entry["uncovered_hours"] = path_coverage(
+            entry.get("plans") or [],
+            float(entry.get("length_hours") or 0.0),
+            coverage_rows,
+        )
     # The sections the critical path runs through, so a ranked section row
     # reports the same membership a plan row does.
     critical_sections = set(critical.get("sections") or [])

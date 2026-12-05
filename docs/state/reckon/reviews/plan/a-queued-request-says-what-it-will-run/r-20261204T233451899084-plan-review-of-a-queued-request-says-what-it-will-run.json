@@ -1,0 +1,138 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T23:38:23Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/dispatch_batch.py:734",
+      "id": "reuse_search-1",
+      "reason": "the plan's \u00a72 endpoint must be scoped to the queue paths that record the mark, or \u00a72 must include stamping at every queue path (dispatch_plan.py, dispatch_sections.py) or the feature is only true for batch-queued requests.",
+      "text": "`rederived_section_fields` already answers \"have this section's supplied fields changed since the request was stored\" by comparing the `node.section_derived` digests (written by `_stamp_section_derived`, dispatch_batch.py:969) against a fresh `section_derivation`, but the marks are written from exactly one queue path: the batch loop at dispatch_batch.py:2000. The single-section and whole-plan queue paths (`reckon/crew/dispatch_plan.py`, `reckon/crew/dispatch_sections.py`) stamp no `section_derived`, and `queue_edit.py:666` only maintains marks that already exist. \u00a72's done-when queues a request and expects the row to report it changed-or-unchanged, so on a request queued through any path other than `--batch` there is no baseline and the comparison silently reads \"unchanged\"; the same gap means \"which text it will run\" cannot be answered for those requests either, since the answer is precisely the derived fields plus the stored ones.",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/queue_view.py:290",
+      "id": "duplicate_owner-1",
+      "reason": "the node must extend `_row` in queue_view.py, and a brief built on the current write paths would fork the row's rendering.",
+      "text": "the queue view's row is built by `_row` in queue_view.py and published by the single caller `reckon/mcp_views.py:4935`; the plan's \u00a72 write paths name `reckon/crew/queue_edit.py` (which edits waiting requests: steering, fields, priority, drop) and `reckon/crew_run_commands.py` (the CLI verb layer), neither of which owns the row shape. A field added in either of those is a parallel read of the same pointer and will drift from `_row` the first time the row changes.",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/runs.py:1048",
+      "id": "duplicate_owner-2",
+      "reason": "\u00a71's write path names only `reckon/crew/dispatch_batch.py`, so a worker following it would add a second duplicate-check beside a shared one that must change instead; the brief must name runs.py:1048 and the (plan, section) key.",
+      "text": "the \"returns the existing request rather than storing a second\" clause of \u00a71 is exactly what `existing_node_run` does, but its key is `(plan, section, node_id)` (runs.py:1067) so the two observed duplicates share a section and differ only in node id \u2014 the mismatch the defect is about. A dedupe written inside `dispatch_batch.py` would walk the live pointers a second time; the change belongs in `existing_node_run` (or a key widened there under a named argument), which every queue path already calls through `reckon/crew/dispatching/preparation.py:1087`.",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/queue_edit.py:666",
+      "id": "thin_wrapper-1",
+      "reason": "naming crew_run_commands.py invites a CLI-side re-derivation; the brief should call queue_view._row and reuse the digests rather than restate them.",
+      "text": "the plan's \u00a72 write paths would put new reading next to `queue_edit.py`'s existing mark maintenance and in the CLI verb module, while the facts to show are (a) the stored revision, (b) the old-vs-new digests from `rederived_section_fields`, and (c) the release-time merge of `section_derivation` with the stored node \u2014 each of which already has one implementation; a third reader that recomposes them is a thin layer over machinery that should be called, not wrapped.",
+      "type": "thin_wrapper",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+  "plan_fingerprint": "0cbc70f54eba56bcc27e5068f16ad56b20cc5357f6865dc4fc3c979f13d64ed0",
+  "plan_slug": "a-queued-request-says-what-it-will-run",
+  "plan_version": 0,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "finding": "reuse_search-1",
+      "note": "\u00a72's write paths include the single-section and whole-plan queue paths, which must record the same section marks the batch path does",
+      "reason": "",
+      "when": "2026-12-05T00:48:20.502755+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "finding": "duplicate_owner-1",
+      "note": "\u00a73's write paths include reckon/crew/runs.py, where existing_node_run decides the request identity",
+      "reason": "",
+      "when": "2026-12-05T00:48:24.816050+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "finding": "duplicate_owner-2",
+      "note": "\u00a72's write paths now name reckon/crew/queue_view.py instead of queue_edit.py and the CLI module",
+      "reason": "",
+      "when": "2026-12-05T00:48:29.296005+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "thin_wrapper-1",
+      "reason": "the worker settles the method; the brief names rederived_section_fields and section_derivation as the readers to call",
+      "when": "2026-12-05T00:48:33.943599+00:00"
+    }
+  ],
+  "responses": {
+    "duplicate_owner-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "note": "\u00a73's write paths include reckon/crew/runs.py, where existing_node_run decides the request identity",
+      "reason": "",
+      "when": "2026-12-05T00:48:24.816050+00:00"
+    },
+    "duplicate_owner-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "note": "\u00a72's write paths now name reckon/crew/queue_view.py instead of queue_edit.py and the CLI module",
+      "reason": "",
+      "when": "2026-12-05T00:48:29.296005+00:00"
+    },
+    "reuse_search-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "note": "\u00a72's write paths include the single-section and whole-plan queue paths, which must record the same section marks the batch path does",
+      "reason": "",
+      "when": "2026-12-05T00:48:20.502755+00:00"
+    },
+    "thin_wrapper-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "the worker settles the method; the brief names rederived_section_fields and section_derivation as the readers to call",
+      "when": "2026-12-05T00:48:33.943599+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-queued-request-says-what-it-will-run/r-20261204T233451899084-plan-review-of-a-queued-request-says-what-it-will-run.json",
+  "review_run_id": "r-20261204T233451899084-plan-review-of-a-queued-request-says-what-it-will-run",
+  "reviewed_blob_sha": "27a65c883d6d12432aa0e8b33804bd54a5c841a3",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 the design is one question (\"what will this request run\") answered by extending `_row` (reckon/crew/queue_view.py:290) through the existing digest deriver; it hides nothing behind many wrappers provided the node extends those two.",
+    "duplicate_owner": "a finding \u2014 both defects duplicate an owner: the queue row is `reckon/crew/queue_view.py:290` (`_row`) and the already-queued check is `reckon/crew/runs.py:1048` (`existing_node_run`), while the plan names the dispatchers instead.",
+    "interface_budget": "pass \u2014 public_definitions 3377, cli_options 562, mcp_views 15, refusal_families 25: \u00a71 narrows an existing refusal answer (`QUEUE_ANSWER_SPRINT`, dispatch_batch.py:1113) and \u00a72 adds three keys to an existing view payload (`queue_view.py:_row`); neither adds a public definition, CLI option, MCP view or refusal family.",
+    "reuse_search": "a finding \u2014 the \"has the section changed since it was queued\" comparison already exists as `rederived_section_fields` (reckon/crew/dispatch_batch.py:734) over the `node.section_derived` marks (dispatch_batch.py:969), and the marks are written from only one of the queue paths.",
+    "thin_wrapper": "a finding \u2014 \u00a72 names `reckon/crew/queue_edit.py` and `reckon/crew_run_commands.py` as its write paths, and a reader added in crew_run_commands.py over the same stored pointer would be a second, thinner read of what queue_view.py already renders."
+  },
+  "section_digests": {
+    "_document": "f4c8a7c7f0de9de09b4f14de2f919dd75f0dba2bcd8cd780af7a386ce3ecb8c2",
+    "s1": "c3fe2265d448df10e1ccf24573fca5e869e5320aacc4bbcb672ce2e851a8c590",
+    "s2": "bf544b9699c68b8580b8653d449c189077914a06ee259c1d5d0481186bba5029"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T23:50:38.195515+00:00",
+  "total": null
+}

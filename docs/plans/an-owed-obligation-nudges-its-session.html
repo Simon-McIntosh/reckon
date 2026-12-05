@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project"   content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="an-owed-obligation-nudges-its-session">
+  <meta name="plan-title" content="An Owed Obligation Nudges Its Session">
+  <meta name="plan-summary" content="A session owing an action gets one backed-off nudge, a silent session is escalated to the lead once, and no stale answer stands in.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="high">
+  <meta name="plan-effort-hours" content="7.0">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="deep">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
+  <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;]}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
+  <title>An Owed Obligation Nudges Its Session | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="8">
+<meta name="plan-modified" content="2026-12-05">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>Reported by temporary-divertor-f6 (session <code>21673b6a</code>) and temporary-divertor-35 (session <code>50a7fdb0</code>) on 5 December 2026, with the lead's requirements: high signal to noise, backoff, and knowing when a session is not answering so that nothing hot-loops. Measured cases from 4 December, all in project temporary-divertor:</p>
+    <table>
+      <thead><tr><th>Obligation</th><th>Arose (UTC)</th><th>Learned (UTC)</th><th>What the pane drew</th></tr></thead>
+      <tbody>
+        <tr><td>landing refused on the deep-box prototype frame run, as reported</td><td>about 18:20</td><td>about 21:20, from the prompt hook</td><td>only working and delivered rows</td></tr>
+        <tr><td>review blocked on a null baseline, <code>r-20261204T191500903770-review-of-deep-box-prototype-tile-fixing-…</code></td><td>about 18:27</td><td>about 21:20, from the prompt hook</td><td>no row; the source run drew help at 22:22</td></tr>
+        <tr><td>a disposal already recorded at 17:33:31</td><td>—</td><td>stop hook still blocked on it until 17:35</td><td>the answer was labelled stale and used anyway</td></tr>
+        <tr><td>first dispatch of a new session</td><td>14:29</td><td>refused <q>no registered follower</q> although the session host plugin is linked</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p>Meanwhile the session re-read its obligations from a 30-minute cron prompt, which costs a full turn whether or not anything changed.</p>
+
+    <h2 id="s1">§1 — A session owing an action gets one backed-off nudge row</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+    <p><strong>Endpoint.</strong> A session's follow pane draws one nudge row for the whole set of obligations the session can act on, never one row per item. It counts the set by kind, gives the oldest item's age, and names the command that lists them; when the set holds a refused landing or a blocked review, the row also names each such run, its cause and its remedy, whatever other items the set holds. No other row is drawn for that refusal, and no other session's pane draws it. An obligation is in the set when the session can act on it, nobody has acknowledged it, and it is older than its kind's grace: no grace for a refused landing or promotion, 5 minutes for a blocked or help run, 10 minutes for a delivered unlanded run, a review ready to promote, or unanswered findings. A waiting item that no action shortens is never in the set. A row is drawn only when the set changes, or when an unchanged set's backoff has elapsed. The backoff runs 10, 20, 40 and 80 minutes and then every 2 hours, and it returns to its start only when the session acts. Changes inside 60 seconds give one row, a session receives at most 3 nudge rows an hour, and a session with nothing in the set receives none.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_an_owed_obligation_nudges_its_session.py</code>, drives one session's obligations through simulated time. A refused landing gives one row at once, naming the count, kind and oldest age, and the run, cause and remedy; another session's pane draws nothing for it. A set holding that refused landing beside a newer delivered run still names the refused run, its cause and remedy. An unchanged set gives no further row inside its backoff step and one row as each step elapses. An action by the session returns the next row to the first step. A set that changes every 10 seconds for an hour gives at most 3 rows, an acknowledged item and a no-action wait never give a row, and an idle session gives none. Negative control: at the base revision, no nudge row is drawn for a refused landing.</p>
+    <p>Write paths: <code>reckon/crew/ticker.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>reckon/crew/obligations.py</code>, <code>tests/test_an_owed_obligation_nudges_its_session.py</code>.</p>
+
+    <h2 id="s2">§2 — A session that stops answering is escalated to the lead once</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+    <p><strong>Endpoint.</strong> Each nudge classifies its session as one of three states. <em>Active</em> means it acted since the last nudge, by any crew command carrying its session or by its owed set shrinking; a session in a long turn that issued any command is active. <em>Silent</em> means delivery is confirmed but it has not acted. <em>Unreachable</em> means it has no live follower or harness, or no delivery receipt. An unreachable session receives no nudge rows. After 3 nudges of an unchanged set go unanswered, or after 30 minutes unreachable with obligations owed, nudging stops for that set. The session is then shown as stalled in the directory and fleet views, and the lead decision reckon already keeps for a lost session is raised for it at that point, naming it, its owed items and the choice to adopt the work into a named live session or retire it. Nothing is waived or landed automatically. Every nudge and every escalation is a ledger row carrying the set's digest, the classification and the backoff step.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_silent_session_is_escalated_once.py</code>, drives three sessions with owed sets. The one that acts after its first nudge keeps the normal schedule and is never escalated. The silent one receives exactly 3 nudges and then one lead decision, with no fourth nudge. The unreachable one receives no rows and one lead decision after 30 minutes. The ledger holds one row per nudge and per escalation with digest, classification and step. Negative control: at the base revision no lead decision is recorded for the silent or unreachable session.</p>
+    <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/directory.py</code>, <code>reckon/crew/lost_session_work.py</code>, <code>tests/test_a_silent_session_is_escalated_once.py</code>.</p>
+
+    <h2 id="s3">§3 — One fact gives one obligation item</h2>
+<section data-reckon="section" data-id="s3" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Why.</strong> Reported by temporary-divertor-35: one red-suite landing refusal of <code>r-20261203T190237458057-pulse-design-on-stored-iter-data-s1</code> was listed three times, as landing-refused, promotion-failed and sweep-failed.</p>
+    <p><strong>Endpoint.</strong> A session's obligations list one item per run and cause, whatever number of readings report it: the landing and promotion readings of one refused landing give one item. A failure of the station's own sweep is a separate cause and keeps its own item.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_an_obligation_is_one_item_per_fact.py</code>, records one refused landing that both the landing and the promotion readings report. The session's obligations hold one item for it. A station sweep failure recorded beside it gives a second, separate item. Negative control: at the base revision the refused landing is listed more than once.</p>
+    <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>tests/test_an_obligation_is_one_item_per_fact.py</code>.</p>
+
+    <h2 id="s4">§4 — The stop hook answers from current state, not a stale retained answer</h2>
+<section data-reckon="section" data-id="s4" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
+    <p><strong>Endpoint.</strong> When the retained obligations answer is older than its freshness bound, the stop hook answers from current state, so an item disposed of since that answer was retained does not block the turn. A fresh retained answer is still used as it is.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_the_stop_hook_does_not_trust_a_stale_answer.py</code>, retains an answer listing one owed item, disposes of that item, and ages the retained answer past its bound. The stop hook lets the turn end. With the retained answer still fresh, the hook answers from it. Negative control: at the base revision the stop hook blocks on the disposed item.</p>
+    <p>Write paths: <code>reckon/hooks/coordinator_obligations.py</code>, <code>tests/test_the_stop_hook_does_not_trust_a_stale_answer.py</code>.</p>
+
+    <h2 id="s5">§5 — A new session's first dispatch registers it</h2>
+<section data-reckon="section" data-id="s5" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Endpoint.</strong> A session whose harness has the session-host plugin linked is not refused for want of a registered follower on its first dispatch. The dispatch has the host start the session's follower, and proceeds once that follower is registered.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_first_dispatch_registers_its_session.py</code>, dispatches from a session with a live session host and no follower yet. The dispatch is accepted, and afterwards the session's registration names a live follower. A session with no session host is still refused, with the existing remedy. Negative control: at the base revision the first dispatch is refused for want of a registered follower. The node reproduces that refusal at base before changing code; if base already registers the follower, it records that negative result with its evidence instead.</p>
+    <p>Write paths: <code>reckon/crew/dispatching/requests.py</code>, <code>reckon/crew/session_host.py</code>, <code>reckon/crew/dispatch_watch.py</code>, <code>tests/test_a_first_dispatch_registers_its_session.py</code>.</p>
+
+    <h2 id="s6">§6 — An admission-service run&#x27;s obligation reaches a session that can act</h2>
+<section data-reckon="section" data-id="s6" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<p><strong>Why.</strong> Reported by temporary-divertor-35. A disruption-floor-loads run was queued on 3 December by the admission service, so its session read <code>admission-service</code>. Its landing was refused at about 20:00Z and no session's pane or obligations named it until the lead asked at 22:08Z why the monitor was empty.</p>
+<p><strong>Endpoint.</strong> An obligation of a run whose recorded session is the admission service is addressed, when it arises, to the live sessions that coordinate the run's plan, and to the lead's decision list when none is live. The admission service is never the addressee of an obligation.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_an_admission_run_is_owed_to_its_plan.py</code>, records a refused landing for a run whose session is the admission service, in a plan with one live coordinating session. That session's obligations carry the refusal, naming the run. With no live coordinator, a lead decision names the run and no session's obligations carry it. Negative control: at the base revision no live session's obligations carry the refusal.</p>
+<p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/plan_coordinator.py</code>, <code>tests/test_an_admission_run_is_owed_to_its_plan.py</code>.</p>
+
+    <h2 id="s7">§7 — No obligation offers a command that waives its own guard</h2>
+<section data-reckon="section" data-id="s7" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<p><strong>Why.</strong> Reported by temporary-divertor-35: the item for a red-suite landing refusal of <code>r-20261203T190237458057-pulse-design-on-stored-iter-data-s1</code> offered <code>crew complete … --gate not-run</code>, which would land past the failing gate.</p>
+<p><strong>Endpoint.</strong> No obligation item's command lands, promotes or completes a run past the guard that raised the item. A refusal the run's own session can repair offers that repair. Only when no command can clear it is the item marked as a decision for the lead with its choices.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_an_obligation_offers_no_guard_waiver.py</code>, records a landing refused because the delivered head's own suite fails. The item names no command that completes the run with a gate verdict other than the refusal's, and offers the run's repair. Negative control: at the base revision the item's command completes the run past the gate. If the base already withholds that command, the node records that negative result with its evidence instead of changing the code.</p>
+<p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/recovery_classification.py</code>, <code>tests/test_an_obligation_offers_no_guard_waiver.py</code>.</p>
+
+    <h2 id="s8">§8 — A stopped run with no reader is itself reported</h2>
+<section data-reckon="section" data-id="s8" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<p><strong>Why.</strong> Each of temporary-divertor-35's silent cases was a run in a stopped state, refused or blocked, that no live session's obligations carried. Nothing compared the two.</p>
+<p><strong>Endpoint.</strong> Each station tick counts, per project, the runs in a state that needs someone to act against the runs carried by a live session's obligations or by a lead decision. When any run is in the first set but not the second, every live session of the project is shown one item naming those runs, and that item clears when every such run has a reader.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_stopped_run_with_no_reader_is_reported.py</code>, gives a project two refused runs, one carried by a live session's obligations and one carried by none. One tick shows every live session of the project one item naming only the second run. When that run gains a reader, the next tick clears the item. Negative control: at the base revision no item names the unread run.</p>
+<p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/station.py</code>, <code>tests/test_a_stopped_run_with_no_reader_is_reported.py</code>.</p>
+
+    <h2 id="s9">§9 — A wait no action shortens is not counted as owed</h2>
+<section data-reckon="section" data-id="s9" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+<p><strong>Why.</strong> Reported by temporary-divertor-35: an item marked <q>1 waiting, no action shortens them</q> was counted toward the list a session must work to empty before ending its turn.</p>
+<p><strong>Endpoint.</strong> Obligation items that no action of the session shortens are listed apart from the outstanding count, and the stop hook does not block a turn on them.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_wait_is_not_counted_as_owed.py</code>, gives a session one no-action wait and nothing else. The wait is listed, the outstanding count reads zero, and the stop hook lets the turn end. With one actionable item added, the count reads one and the hook blocks. Negative control: at the base revision the wait is counted and the stop hook blocks.</p>
+<p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/hooks/coordinator_obligations.py</code>, <code>tests/test_a_wait_is_not_counted_as_owed.py</code>.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-oons-001" data-status="resolved" data-written-by="reckon-create" data-written-at="2026-12-05" data-recommends-skill="/reckon-build an-owed-obligation-nudges-its-session" data-resolved-at="2026-12-04T23:26:28+00:00" data-resolved-by="reckon-edit">
+    <h4 class="r-fu-title">Review, then build all five sections</h4>
+    <div class="r-fu-body"><p>Compose the content and design reviews, answer them, then queue the five sections. §2 waits on §1.</p></div>
+    <pre class="r-fu-prompt">/reckon-build an-owed-obligation-nudges-its-session §1 §2 §3 §4 §5</pre>
+    <p class="r-fu-outcome"><p>Replaced by f-oons-002, which names all eight sections after temporary-divertor-35's findings added §6 to §8.</p></p>
+    </article>
+<article class="r-fu" data-id="f-oons-002" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-12-04" data-recommends-skill="" data-resolved-at="2026-12-05T00:52:04+00:00" data-resolved-by="reckon-edit">
+    <h4 class="r-fu-title">Review, then build all eight sections</h4>
+    <div class="r-fu-body"><p>Compose the content and design reviews, answer them, then queue the eight sections. §2 waits on §1.</p></div>
+    <pre class="r-fu-prompt">/reckon-build an-owed-obligation-nudges-its-session §1 §2 §3 §4 §5 §6 §7 §8</pre>
+    <p class="r-fu-outcome"><p>Replaced by f-oons-003 after the review split the old §7 and added §9.</p></p>
+    </article>
+<article class="r-fu" data-id="f-oons-003" data-status="open" data-written-by="reckon-edit" data-written-at="2026-12-05" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Review the rewritten sections, then build all nine</h4>
+    <div class="r-fu-body"><p>§2, §4, §6 and §8 are reviewed and can be queued now. Compose the read-back review of §1, §3, §5, §7 and §9, answer it, then queue those. §2 waits on §1.</p></div>
+    <pre class="r-fu-prompt">/reckon-build an-owed-obligation-nudges-its-session §1 §2 §3 §4 §5 §6 §7 §8 §9</pre>
+    </article>
+</section>
+  <section data-reckon="comments" id="comments" class="r-comments">
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261205T011653837936-review-of-oons-s4-stop-hook-rereads-stale-answer-666343bddcf4" data-who="reckon-build" data-when="2026-12-05T01:27:14Z">
+    <div class="r-comment-body"><p>Independent review of d51ebcb6f0850e9e9256ab7e527997db8333a1d6..666343bddcf4c738d038e1f20d59d3d39bfa94df is parsed, scores all six dimensions 20/20, records zero added failures from completed source gate logs, and reports no findings.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261205T005241449137-oons-s4-stop-hook-rereads-stale-answer" data-who="reckon-build" data-when="2026-12-05T01:16:22Z">
+    <div class="r-comment-body"><p>The stop hook rederives current duties when a station or exported retained answer exceeds its 120-second freshness window, preserves fresh answers, and permits budget exhaustion with a reason; all five new cases pass (base negative control: 3 failed, 2 passed), the scoped gate passes 63 tests, and the broader comparison adds zero failures (five identical failures at base and head).</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-close-s4" data-who="reckon-build" data-when="2026-12-05T01:33:36.619789+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T005241449137-oons-s4-stop-hook-rereads-stale-answer on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#oons-s4-stop-hook-rereads-stale-answer">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261205T013926042867-review-of-oons-s6-admission-run-owed-to-its-plan-4ee9f7041359" data-who="reckon-build" data-when="2026-12-05T01:49:41Z">
+    <div class="r-comment-body"><p>Independent read-only review of d51ebcb6f0850e9e9256ab7e527997db8333a1d6..4ee9f70413590770c9259747dc92eda6051c75b4 stored under the source run review-records; all six scores 20/20, no findings, and zero added failure IDs.</p></div>
+</div>
+</section>
+</main>
+</body>
+</html>

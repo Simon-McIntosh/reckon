@@ -231,3 +231,46 @@ def test_every_finished_verdict_names_the_loaded_code(monkeypatch, outcome, phas
         for line in requests._drained_log_path().read_text().splitlines()
     ]
     assert drained[-1]["code_revision"] == CURRENT_CODE
+
+
+def test_a_dissolved_group_is_not_rejudged_as_a_bare_request(monkeypatch):
+    """A stale dissolved group refusal is left for the lander, never re-filed.
+
+    Re-filing it discarded the group record and wrote a request of the default
+    kind with no options, which the executor then called without a gate.
+    """
+    _running(monkeypatch)
+    run_id = "r-dissolved-leader"
+    requests.runs._write_json(
+        requests.runs.pointer_path(run_id),
+        {
+            "run_id": run_id,
+            "phase": "complete",
+            "project": "revision-fixture",
+            "session": "revision-session",
+        },
+    )
+    group = {
+        "ok": False,
+        "run_id": run_id,
+        "request_id": "group",
+        "kind": "landing-group",
+        "phase": requests.REFUSED,
+        "options": {"members": []},
+        "result": {"dissolved": True},
+        "error": "the landing group dissolved",
+        "code_revision": EARLIER_CODE,
+        "finished_at": "2026-11-17T16:24:00+00:00",
+    }
+    requests.runs._write_json(requests._request_path(run_id), group)
+    seen = []
+
+    def execute(request):
+        seen.append(request)
+        return {"ok": True}
+
+    service = requests.PromotionService(width=1, execute=execute)
+    assert service.tick() == []
+    service.settle(timeout=10)
+    assert seen == []
+    assert requests.read_promotion(run_id)["kind"] == "landing-group"

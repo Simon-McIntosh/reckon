@@ -324,8 +324,10 @@ def _require_commit_for_changed_manifest(
     when its own worktree shows no repository change against the run's recorded
     base sha, measured by ``_worktree_repository_changes``; a worktree holding
     work and a manifest that cites no commit is refused, and the refusal names
-    the paths git found. The declared fields still say whether the run *claims*
-    no change, and that claim is what the second question reads.
+    the paths git found. An unchanged worktree is therefore enough on its own:
+    the manifest's ``changed_paths`` never requires a commit from a commitless
+    role, because the plan a review names there was read rather than changed.
+    Only a committing role reaches the second question below.
 
     A reason passed as ``no_commit_reason`` is the one thing that overrides the
     measurement: it is a coordinator's deliberate, auditable declaration that
@@ -334,7 +336,7 @@ def _require_commit_for_changed_manifest(
     reason. No text a worker writes can do this — the manifest is never the
     authority — so a worktree read without that reason is refused.
 
-    The second question is the older one and is unchanged: the manifest names a
+    The second question belongs to the committing role: the manifest names a
     changed path that resolves under the run's own repository, so it needs the
     commit that contains it, and the field is empty or declares an absence. A run
     whose changed_paths lie entirely outside the repository — a report delivered
@@ -372,6 +374,7 @@ def _require_commit_for_changed_manifest(
                 "paths, or pass --no-commit '<why>' to record deliberately that "
                 "they are not being registered"
             )
+        return ()
     if (
         _changed_paths_declare_no_paths(manifest, record, manifest_text)
         or cites_commit
@@ -2953,14 +2956,6 @@ def _commit_subject(checkout: Path, revision: str) -> str:
     return result.stdout.strip()
 
 
-def _revision_blob(checkout: Path, revision: str, relative: str) -> str | None:
-    """The blob id ``revision`` holds for ``relative``, or None when absent."""
-    result = _git(checkout, "rev-parse", f"{revision}:{relative}", check=False)
-    if result.returncode != 0:
-        return None
-    return result.stdout.strip() or None
-
-
 def _index_blob(checkout: Path, relative: str) -> str | None:
     """The staged blob id for ``relative``, or None when the index lacks it."""
     result = _git(checkout, "ls-files", "-s", "--", relative, check=False)
@@ -3010,7 +3005,7 @@ def _staged_reversals(checkout: Path) -> list[dict[str, str]]:
         if not subject.startswith(_LANDING_SUBJECT_PREFIXES):
             continue
         staged = _index_blob(checkout, relative)
-        parent = _revision_blob(checkout, f"{landing}^", relative)
+        parent = _blob_id(checkout, f"{landing}^", relative)
         if staged is None:
             if parent is None:
                 reversals.append(
@@ -3038,7 +3033,7 @@ def _landing_path_mismatches(
             relative = Path(path).resolve().relative_to(checkout.resolve()).as_posix()
         except (OSError, ValueError):
             continue
-        head = _revision_blob(checkout, "HEAD", relative)
+        head = _blob_id(checkout, "HEAD", relative)
         index = _index_blob(checkout, relative)
         worktree = _worktree_blob(checkout, path)
         if head == index == worktree:
@@ -3845,6 +3840,7 @@ def _revision_is_ancestor(checkout: Path, revision: str, target: str) -> bool:
 
 
 from reckon.crew.merge import (
+    _blob_id,
     _git_dir,
     _index_lock_age_seconds,
     _index_lock_held,

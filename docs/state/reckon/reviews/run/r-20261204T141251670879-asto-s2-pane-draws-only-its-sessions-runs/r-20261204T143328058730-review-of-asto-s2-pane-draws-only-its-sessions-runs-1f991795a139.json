@@ -1,0 +1,106 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "fails_if": "Either owned run is suppressed or loses its project/run identity; expected project/run pairs are explicit literals.",
+      "lines": "tests/test_a_pane_draws_only_its_sessions_runs.py:68-71"
+    },
+    {
+      "fails_if": "A peer or ownerless run escapes the filter; SESSION also configures the pane, but the replay separately supplies PEER and is not an assertion whose two sides move together.",
+      "lines": "tests/test_a_pane_draws_only_its_sessions_runs.py:72"
+    },
+    {
+      "fails_if": "Any extra run appears or either owned run is omitted; the expected ID set is independent of returned rows.",
+      "lines": "tests/test_a_pane_draws_only_its_sessions_runs.py:73"
+    },
+    {
+      "fails_if": "Either owned run loses its working or completed_unpromoted transition or gains an unexpected state.",
+      "lines": "tests/test_a_pane_draws_only_its_sessions_runs.py:75-78"
+    },
+    {
+      "fails_if": "The no-run global reset is filtered out or ceases to carry its defined reset state.",
+      "lines": "tests/test_a_pane_draws_only_its_sessions_runs.py:79"
+    },
+    {
+      "fails_if": "Rendering drops either owned ID or exposes the injected foreign-beta ID.",
+      "lines": "tests/test_a_pane_draws_only_its_sessions_runs.py:81-83"
+    },
+    {
+      "fails_if": "An ownerless completed run is returned immediately or after flushing; restoring base guards produced both recorded policy/follower failures.",
+      "lines": "tests/test_a_pane_draws_only_its_sessions_runs.py:94"
+    },
+    {
+      "fails_if": "Explicitly observed peer output is suppressed or duplicated; the expected literal run ID is not a call to the filter under test.",
+      "lines": "tests/test_a_pane_draws_only_its_sessions_runs.py:104"
+    }
+  ],
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/ticker.py:PaneRowPath.feed",
+    "reckon/crew/ticker.py:RowPolicy._is_own_start",
+    "reckon/crew/ticker.py:RowPolicy._is_own_launch",
+    "reckon/crew/ticker.py:InFlightLine.working",
+    "reckon/crew_follow_commands.py:follower_row_path",
+    "reckon/crew_follow_commands.py:_follow_watch_lines",
+    "reckon/crew/station_subscriber.py:StationSubscriber.__init__"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T14:33:52Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 7 production call site(s)",
+    "diff": "Read the single commit 1f991795a139a8ea22d004d59b7601c467c8d9a4 against 52bec8a8bb22941da2a0fe285a8c3e3bb966af6d; it consolidates existing ownership predicates, guards both selection paths, and adds five parametrized regression cases across three files.",
+    "done_when": "The reviewed node.json done_when requires two owned runs across two projects, exclusion of a third foreign run, a broadcast, and a red base control; tests/test_a_pane_draws_only_its_sessions_runs.py:27 exercises these through both production row paths and the recorded scoped gate and negative-control.log demonstrate the expected head/base results.",
+    "goal": "The goal in the reviewed run's prompt.txt:40 requires session-owned rows across projects; reckon/crew/ticker.py:2545 now rejects foreign run rows before policy buffering while retaining the existing explicit-observation interface.",
+    "manifest": "The reviewed manifest.md names the committed head, three changed paths, and readable logs recording 41 focused passes, 58 baseline passes, 63 head passes, and a negative control with 3 failures and 2 passes; the suite logs independently confirm zero added failure IDs.",
+    "write_paths": "The reviewed prompt.txt:94 declares ticker.py, crew_follow_commands.py, the new test, and optional evidence paths; all three paths changed in 52bec8a8bb22941da2a0fe285a8c3e3bb966af6d..1f991795a139a8ea22d004d59b7601c467c8d9a4 are within that scope."
+  },
+  "justifications": {
+    "durability": "tests/test_a_pane_draws_only_its_sessions_runs.py:72 rejects the independently injected peer population, :94 rejects ownerless deliveries, and :104 protects explicit observation; restoring the base ownership omissions makes the recorded three negative-control cases fail.",
+    "evidence": "tests/test_a_pane_draws_only_its_sessions_runs.py:27 measures the live plan's replay, negative-control.log records the base emitting foreign-beta, and scoped-gate-1796394691177707919.log records 41 passes at the delivered head with imported-module provenance.",
+    "fit": "reckon/crew/ticker.py:1833 extracts a plainly named predicate beside RowPolicy and reuses it at the existing start, launch and in-flight owners, while the new test uses the repository's existing synthetic-row and replay idiom without forbidden identifiers.",
+    "goal_fidelity": "reckon/crew/ticker.py:2545 enforces ownership in the shared policy used by stream and station delivery, while reckon/crew_follow_commands.py:132 closes ownerless run selection and leaves notices without run IDs eligible.",
+    "reuse": "Capability searches over reckon/crew and crew_follow_commands.py located the existing ownership checks in RowPolicy._is_own_start, RowPolicy._is_own_launch and InFlightLine.working, and reckon/crew/ticker.py:1833 consolidates those owners rather than creating a parallel selector; the test-local _row fixture matches tests/test_the_pane_shows_a_run_starting.py:24 without duplicating a production mechanism.",
+    "scope_discipline": "Commit 1f991795a139a8ea22d004d59b7601c467c8d9a4 changes only the two declared runtime modules and tests/test_a_pane_draws_only_its_sessions_runs.py, with only incidental formatter changes beside the ownership fix."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal in the reviewed run's prompt.txt:40 requires session-owned rows across projects; reckon/crew/ticker.py:2545 now rejects foreign run rows before policy buffering while retaining the existing explicit-observation interface.\nVERDICT done_when: The reviewed node.json done_when requires two owned runs across two projects, exclusion of a third foreign run, a broadcast, and a red base control; tests/test_a_pane_draws_only_its_sessions_runs.py:27 exercises these through both production row paths and the recorded scoped gate and negative-control.log demonstrate the expected head/base results.\nVERDICT write_paths: The reviewed prompt.txt:94 declares ticker.py, crew_follow_commands.py, the new test, and optional evidence paths; all three paths changed in 52bec8a8bb22941da2a0fe285a8c3e3bb966af6d..1f991795a139a8ea22d004d59b7601c467c8d9a4 are within that scope.\nVERDICT manifest: The reviewed manifest.md names the committed head, three changed paths, and readable logs recording 41 focused passes, 58 baseline passes, 63 head passes, and a negative control with 3 failures and 2 passes; the suite logs independently confirm zero added failure IDs.\nVERDICT diff: Read the single commit 1f991795a139a8ea22d004d59b7601c467c8d9a4 against 52bec8a8bb22941da2a0fe285a8c3e3bb966af6d; it consolidates existing ownership predicates, guards both selection paths, and adds five parametrized regression cases across three files.\nCALL_SITES: reckon/crew/ticker.py:PaneRowPath.feed, reckon/crew/ticker.py:RowPolicy._is_own_start, reckon/crew/ticker.py:RowPolicy._is_own_launch, reckon/crew/ticker.py:InFlightLine.working, reckon/crew_follow_commands.py:follower_row_path, reckon/crew_follow_commands.py:_follow_watch_lines, reckon/crew/station_subscriber.py:StationSubscriber.__init__\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/ticker.py:2545 enforces ownership in the shared policy used by stream and station delivery, while reckon/crew_follow_commands.py:132 closes ownerless run selection and leaves notices without run IDs eligible.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_a_pane_draws_only_its_sessions_runs.py:27 measures the live plan's replay, negative-control.log records the base emitting foreign-beta, and scoped-gate-1796394691177707919.log records 41 passes at the delivered head with imported-module provenance.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: Commit 1f991795a139a8ea22d004d59b7601c467c8d9a4 changes only the two declared runtime modules and tests/test_a_pane_draws_only_its_sessions_runs.py, with only incidental formatter changes beside the ownership fix.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_pane_draws_only_its_sessions_runs.py:72 rejects the independently injected peer population, :94 rejects ownerless deliveries, and :104 protects explicit observation; restoring the base ownership omissions makes the recorded three negative-control cases fail.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/ticker.py:1833 extracts a plainly named predicate beside RowPolicy and reuses it at the existing start, launch and in-flight owners, while the new test uses the repository's existing synthetic-row and replay idiom without forbidden identifiers.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches over reckon/crew and crew_follow_commands.py located the existing ownership checks in RowPolicy._is_own_start, RowPolicy._is_own_launch and InFlightLine.working, and reckon/crew/ticker.py:1833 consolidates those owners rather than creating a parallel selector; the test-local _row fixture matches tests/test_the_pane_shows_a_run_starting.py:24 without duplicating a production mechanism.\n",
+  "review_run_id": "r-20261204T143328058730-review-of-asto-s2-pane-draws-only-its-sessions-runs-1f991795a139",
+  "reviewed_base_sha": "52bec8a8bb22941da2a0fe285a8c3e3bb966af6d",
+  "reviewed_head_sha": "1f991795a139a8ea22d004d59b7601c467c8d9a4",
+  "reviewed_run_id": "r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs/after_suite-1796394593674467141.log",
+      "revision": "1f991795a139a8ea22d004d59b7601c467c8d9a4",
+      "summary": "63 passed in 40.60s"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs/baseline_suite-1796394518869329836.log",
+      "revision": "52bec8a8bb22941da2a0fe285a8c3e3bb966af6d",
+      "summary": "58 passed in 39.43s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T14:42:17.910924+00:00",
+  "total": 120
+}

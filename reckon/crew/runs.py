@@ -3358,6 +3358,59 @@ def run_acknowledgement(pointer: Mapping[str, Any]) -> dict[str, Any] | None:
     return dict(recorded) if isinstance(recorded, Mapping) else None
 
 
+def acknowledgement_reason(record: Mapping[str, Any]) -> str:
+    """The line a landing pass prints when it leaves an acknowledged run alone."""
+    reason = str(record.get("reason") or "").strip()
+    until = str(record.get("until") or "").strip()
+    return (
+        f"acknowledged until {until}: {reason}" if until else f"acknowledged: {reason}"
+    )
+
+
+def _read_promoted_acknowledgement(run_id: str) -> dict[str, Any] | None:
+    """A promoted run's recorded deferral from its own file, or None when absent."""
+    try:
+        payload = json.loads(acknowledgement_path(run_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def landing_acknowledgement(
+    run_id: str,
+    pointer: Mapping[str, Any] | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any] | None:
+    """The acknowledgement withholding this run's landing, or ``None``.
+
+    A coordinator's acknowledgement defers a run's landing exactly as it
+    withholds the run's duties, so an automatic landing pass must not merge the
+    delivery it excuses. The deferral is read from the pointer the landing
+    holds while the run has one, and from the run's own file under the crew
+    home once a promotion left no pointer. It stops excusing the run at its
+    ``until`` instant, or when its named condition ends — the same expiry the
+    obligations reader applies, read against the same clock, so a deferral one
+    surface honours is never ignored by the other.
+    """
+    record = run_acknowledgement(pointer) if pointer is not None else None
+    if record is None:
+        record = _read_promoted_acknowledgement(run_id)
+    if record is None:
+        return None
+    if str(record.get("run_id") or "") not in ("", run_id):
+        return None
+    moment = now if now is not None else _deferral_clock()
+    until = parse_utc(record.get("until"))
+    if until is None or until <= moment:
+        return None
+    from reckon.crew import obligations
+
+    if obligations._acknowledgement_condition_ended(record):
+        return None
+    return record
+
+
 def release_run_acknowledgement(
     run_id: str, expected: Mapping[str, Any], *, promoted: bool = False
 ) -> None:
@@ -6401,6 +6454,7 @@ def _unattended_seconds(
     *,
     now_seconds: float,
     pointers: Iterable[Mapping[str, Any]] = (),
+    follower_counts: bool = True,
 ) -> float | None:
     """Seconds since this session was last attended, or None if nothing dates it.
 
@@ -6414,14 +6468,22 @@ def _unattended_seconds(
     so the answer is the smallest age across both, and a fresh dispatch on a
     session whose follower registered long ago or was released is not swept
     within seconds. ``None`` means nothing dates the session at all.
+
+    ``follower_counts`` False drops the follower's lease and registration from
+    the readings, leaving only the session's own work. A session whose own
+    harness has ended needs that: a follower another session armed in its name
+    renews the lease forever, and reading the renewal as attendance is exactly
+    what keeps the ended session's work away from the sweep that would surface
+    it.
     """
     ages: list[float] = []
-    lock_path = follower_lock_path(project, session)
-    lease = _follower_lease_renewed_at(lock_path)
-    if lease is not None:
-        ages.append(now_seconds - lease)
-    with suppress(OSError):
-        ages.append(now_seconds - lock_path.stat().st_mtime)
+    if follower_counts:
+        lock_path = follower_lock_path(project, session)
+        lease = _follower_lease_renewed_at(lock_path)
+        if lease is not None:
+            ages.append(now_seconds - lease)
+        with suppress(OSError):
+            ages.append(now_seconds - lock_path.stat().st_mtime)
     ages.extend(
         float(_stream_quiet_seconds(pointer, now_seconds=now_seconds))
         for pointer in pointers
@@ -6460,6 +6522,7 @@ def sweep_unfollowed_sessions(
     reviews every session's runs. It records itself as the writer so the sweep
     status names the watcher rather than an anonymous other caller.
     """
+    from .harness_sessions import ended as _harness_ended_sessions
     from .recovery_liveness import _record_is_known_foreign
     from .resumption import sweep
 
@@ -6477,6 +6540,7 @@ def sweep_unfollowed_sessions(
 
     swept: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
+    ended = _harness_ended_sessions(set(grouped))
     for session in sorted(grouped):
         session_pointers = grouped[session]
         if any(_record_is_known_foreign(pointer) for pointer in session_pointers):
@@ -6488,11 +6552,22 @@ def sweep_unfollowed_sessions(
         # mode a reader consumes -- and none of those is a timestamp, so a
         # follower that is attached right now is not swept for holding a lease
         # it has not needed to renew.
-        if _follower_liveness(follower_lock_path(project, session)).get("live"):
+        # A follower excludes a session only while the session itself is still
+        # there. Once its own harness has ended, a follower another session
+        # armed in its name renews the registration forever, so the live
+        # reading describes the proxy rather than the session it names.
+        harness_ended = session in ended
+        if not harness_ended and _follower_liveness(
+            follower_lock_path(project, session)
+        ).get("live"):
             skipped.append({"session": session, "reason": "follower-live"})
             continue
         unattended = _unattended_seconds(
-            project, session, now_seconds=now_seconds, pointers=session_pointers
+            project,
+            session,
+            now_seconds=now_seconds,
+            pointers=session_pointers,
+            follower_counts=not harness_ended,
         )
         if unattended is not None and unattended < WATCHER_SWEEP_GRACE_SECONDS:
             skipped.append(

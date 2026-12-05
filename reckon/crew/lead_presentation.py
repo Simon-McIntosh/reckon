@@ -159,16 +159,19 @@ def _read(project: str | None) -> tuple[dict[str, Any], list[dict[str, str]]]:
     return merged, unread
 
 
-def choices(project: str | None = None) -> dict[str, Any]:
+def choices(project: str | None = None, *, ready_only: bool = False) -> dict[str, Any]:
     """The choices one presenting session shows the lead, held work first.
 
     Ready decisions come in the read's own order, which is largest held work
     first, and the plan-block decisions follow them. Pending and
     taken-and-reversible decisions are read but not offered: neither is a
-    question the lead is asked to answer now.
+    question the lead is asked to answer now. ``ready_only`` offers the ready
+    decisions alone: a plan-block decision holds no work, and a presenter that
+    shows only held work would otherwise claim each one only to release it.
     """
     view, unread = _read(project)
-    offered = [row for key, _state in PRESENTED_LISTS for row in view.get(key) or ()]
+    lists = PRESENTED_LISTS[:1] if ready_only else PRESENTED_LISTS
+    offered = [row for key, _state in lists for row in view.get(key) or ()]
     return {
         "ok": True,
         "view": "lead-choices",
@@ -179,6 +182,7 @@ def choices(project: str | None = None) -> dict[str, Any]:
         "not_offered": {
             "pending": len(view.get("pending") or ()),
             "taken_and_reversible": len(view.get("taken_and_reversible") or ()),
+            **({"plan_block": len(view.get("plan_block") or ())} if ready_only else {}),
         },
         "unread_projects": unread,
     }
@@ -192,7 +196,9 @@ def _holder(decision_id: str) -> str:
     return str((record or {}).get("session") or "")
 
 
-def present(*, session: str, project: str | None = None) -> dict[str, Any]:
+def present(
+    *, session: str, project: str | None = None, ready_only: bool = False
+) -> dict[str, Any]:
     """Hold every offerable decision for one session and return its choices.
 
     The claim is taken per decision before the choice is returned, so a second
@@ -213,7 +219,7 @@ def present(*, session: str, project: str | None = None) -> dict[str, Any]:
             "detail": "presenting the lead's decisions needs the presenting session",
         }
     survey = _survey_before_presenting(session)
-    view = choices(project)
+    view = choices(project, ready_only=ready_only)
     held: list[dict[str, Any]] = []
     elsewhere: list[dict[str, Any]] = []
     for item in view["choices"]:

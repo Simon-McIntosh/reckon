@@ -3452,36 +3452,14 @@ def _path_coverage(
 ) -> tuple[dict[str, Any], float]:
     """Count the live runs standing on a critical path, and the hours left bare.
 
-    A path plan is covered when at least one run whose process is alive targets
-    it. The uncovered fraction of the path's elapsed length is the hours no
-    worker currently stands on, which is what ranks one project above another.
-    Liveness comes from the pointer's own classification, never from transition
-    events: a working run rewrites its manifest only when it finishes, so an
-    event-based reading calls a whole live fleet absent.
+    The derivation belongs to the roadmap, which owns the critical path it is
+    about, so the portfolio reads that one function rather than keeping a
+    second copy here: a local copy is two implementations of one figure, and
+    nothing fails when they drift apart.
     """
-    live_by_plan: dict[str, list[str]] = {}
-    for row in rows:
-        if row.get("process_alive") is not True:
-            continue
-        plan = str(row.get("plan") or "")
-        if plan:
-            live_by_plan.setdefault(plan, []).append(str(row.get("run_id") or ""))
-    total = len(path_plans)
-    covered_plans = [plan for plan in path_plans if live_by_plan.get(plan, [])]
-    runs = [
-        {"run_id": run_id, "plan": plan}
-        for plan in path_plans
-        for run_id in live_by_plan.get(plan, [])
-    ]
-    covered_fraction = len(covered_plans) / total if total else 1.0
-    coverage = {
-        "plans": total,
-        "covered_plans": len(covered_plans),
-        "covered_fraction": round(covered_fraction, 4),
-        "live_runs": len(runs),
-        "runs": runs,
-    }
-    return coverage, round(length_hours * (1.0 - covered_fraction), 3)
+    from reckon.roadmap import path_coverage
+
+    return path_coverage(path_plans, length_hours, rows)
 
 
 def _portfolio_live_rows(

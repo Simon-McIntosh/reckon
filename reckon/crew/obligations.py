@@ -409,6 +409,15 @@ QUEUED_AWAITING_SESSION_DUTY_KIND = "queued-awaiting-session"
 # how one project's sections sat dead for the better part of an hour.
 QUEUED_CONTRACT_REFUSED_DUTY_KIND = "queued-contract-refused"
 
+# A queued request a plan fact refuses: its section is declared done, its plan
+# is terminal, or its section is gone. None of those moves when time passes or a
+# lane frees — only editing the plan (or dropping the request) clears it — so
+# the request stops being retried and this duty names the refusal and the change
+# that would clear it. It carries its own kind so the waiting reading, which
+# sends a coordinator to wait for a request that would never launch, is not the
+# one it gets.
+QUEUED_PLAN_REFUSED_DUTY_KIND = "queued-plan-refused"
+
 # A queued request whose refused launch named a live run's write claim. The
 # holder's landing releases it, so the row names the holder and the path and
 # carries no command: nothing this session runs shortens the wait, and the
@@ -2244,6 +2253,17 @@ def measured_remedy_items(
                     )
                 else:
                     item["next_command"] = command + " --gate passed"
+            elif _completes_without_landing(offered) and (
+                item.get("kind") == "landing-refused"
+                or (item.get("kind") == "promotion-failed" and "--land" in tokens)
+            ):
+                # The offer narrows to a not-run promotion when no suite arm
+                # measured the head, and that promotion merges nothing. A
+                # refused landing, and a failed request that asked to land, are
+                # owed a landing; answered with that promotion the run ends with
+                # its code off the primary branch, so the landing stays the
+                # command the duty prints.
+                pass
             else:
                 item["next_command"] = offered
         if pointer:
@@ -2988,6 +3008,33 @@ def _plan_review_this_request_awaits(
     )
 
 
+def _queued_plan_refusal(pointer: Mapping[str, Any] | None) -> dict[str, str] | None:
+    """The refusal a plan fact stamped on a queued request, and its remedy.
+
+    The admission pass records ``PermanentLaunchRefusal`` for a section declared
+    done, a terminal plan, or a section the plan no longer carries. Retrying
+    cannot clear any of them, so the request is held until its plan changes and
+    the duty names both the refusal and that change. The failure text carries
+    the reason and the remedy the refusal composed, so the two are read from it
+    rather than spelled again here.
+    """
+    pointer = pointer or {}
+    failure = pointer.get("failure")
+    if not failure:
+        return None
+    from reckon.crew.admission import holds as admission_holds
+
+    if not admission_holds._is_permanent_launch_refusal(failure):
+        return None
+    text = admission_holds._failure_text(failure)
+    detail, _, remedy = text.partition("; ")
+    return {
+        "detail": detail,
+        "next_command": remedy.strip(),
+        "recorded_at": str(pointer.get("failure_at") or ""),
+    }
+
+
 def _queued_row_item(
     row: Mapping[str, Any],
     *,
@@ -3014,6 +3061,20 @@ def _queued_row_item(
     that holds the ordering for a whole pass can hand it over and one that has
     to read it per row can resolve it only for a row that needs it.
     """
+    plan_refusal = _queued_plan_refusal(pointer)
+    if plan_refusal is not None:
+        # A plan fact outranks every other reading: no review and no session
+        # condition changes it, and it is the cause every request waiting on
+        # this one inherits.
+        item = _live_item(row, kind=QUEUED_PLAN_REFUSED_DUTY_KIND, now=now)
+        item["reason"] = plan_refusal["detail"]
+        item["next_command"] = plan_refusal["next_command"] or item.get(
+            "next_command", ""
+        )
+        stamped = plan_refusal["recorded_at"]
+        if stamped:
+            item["age_seconds"] = _seconds_since(stamped, now=now)
+        return item
     awaited = _plan_review_this_request_awaits(pointer, live_pointers, session)
     if awaited:
         ordered = placements() if callable(placements) else placements
@@ -3443,6 +3504,27 @@ def _coordinator_resume_in_flight(
     return _attempt_kind(pointer, attempt) == "resume"
 
 
+def duty_charge_session(
+    row: Mapping[str, Any], pointer: Mapping[str, Any] | None
+) -> str:
+    """The session a classified row's duty is charged to.
+
+    A delivered run another coordinator holds is charged to the session that
+    placed the hold: the landing decision is that session's, and the session
+    that dispatched the run may not release another coordinator's hold, so
+    charging it there showed the holder nothing to act on and sent the
+    dispatcher at a command it could not run. A hold recorded before holds
+    carried a session id names none, and its duty stays with the dispatcher as
+    it always did.
+    """
+    owner = str(row.get("session") or "")
+    if pointer is None:
+        return owner
+    from reckon.crew.resume import hold_session
+
+    return hold_session(pointer) or owner
+
+
 def _review_duty_item(
     project: str,
     row: Mapping[str, Any],
@@ -3533,13 +3615,7 @@ def _review_duty_item(
                     return None
         if reason:
             item["reason"] = reason
-    elif item["kind"] == "landing-refused":
-        item["reason"] = str(
-            (pointer.get("admission_landing") or {}).get("guard")
-            or item.get("reason")
-            or ""
-        )
-    else:
+    elif item["kind"] != "landing-refused":
         return item
     if (
         not held
@@ -3578,6 +3654,19 @@ def landing_refusal_awaits_a_record(pointer: Mapping[str, Any], guard: str) -> b
         return promotion_checks._newest_figure_review(project, run_id) is None
     except (OSError, ValueError):
         return False
+
+
+def _completes_without_landing(command: str) -> bool:
+    """Whether a printed command promotes a run while merging none of it.
+
+    ``crew complete`` without ``--land`` records the promotion and retires the
+    run's pointer, and its commits stay off the primary branch.
+    """
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    return "complete" in tokens and "--land" not in tokens
 
 
 def _refused_head_is_landed(
@@ -3681,7 +3770,11 @@ def _review_duty_detail(
     may leave them out, and the queued reading reads the pointers and the
     ordering for itself when it needs them.
     """
-    if (row.get("delivery") or {}).get("status") == "promotion-queued":
+    promotion_queued = (row.get("delivery") or {}).get("status") == "promotion-queued"
+    landing = pointer.get("admission_landing") if pointer is not None else None
+    if promotion_queued and not (
+        isinstance(landing, Mapping) and landing.get("status") == "refused"
+    ):
         return None
     age = _row_age(row, now=now)
     classification = str(row.get("classification") or "")
@@ -3732,7 +3825,6 @@ def _review_duty_detail(
         resolution.update(head=resumed_head, tree=_tree)
     if supersedes_head(pointer, resumed_head):
         return None
-    landing = pointer.get("admission_landing")
     if (
         isinstance(landing, Mapping)
         and landing.get("status") == "refused"
@@ -3747,7 +3839,7 @@ def _review_duty_detail(
             return None
         item = _live_item(row, kind="landing-refused", now=now)
         item["head"] = resumed_head
-        item["reason"] = f"automatic landing refused: {landing['guard']}"
+        item["reason"] = str(landing["guard"])
         # The guard names the rule that refused; the remedy names the one edit
         # that satisfies it. A coordinator reading only the guard goes looking
         # at the command it ran, when the defect is usually a missing record in
@@ -3757,6 +3849,9 @@ def _review_duty_detail(
         if remedy:
             item["reason"] += f"; remedy: {remedy}"
         return item
+
+    if promotion_queued:
+        return None
 
     head, tree = resumed_head, _tree
     try:
@@ -6135,7 +6230,7 @@ def _obligations_view(
             item["held_path"] = held_path
         items.append(item)
     for row in classified:
-        owner = str(row.get("session") or "")
+        owner = duty_charge_session(row, pointers.get(str(row.get("run_id") or "")))
         # A pointer with no recorded owner is counted toward every session by
         # the closure, because an absent owner cannot prove the run belongs to
         # a peer. Listing it only for an exact owner match is what let a

@@ -1,0 +1,65 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T00:58:33Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:44",
+      "id": "done_when-1",
+      "reason": "a worker can honour \"holds no implement work\" by omitting the promotable run, which removes the only assertion that a decision raised for the refusal does not suppress the session's landings, leaving the new \"holds back none of the ended session's other landings\" requirement untested.",
+      "text": "\u00a72's done-when says the ended session \"holds no implement work\" yet also requires \"a promotable run of the ended session still lands\", and the two clauses cannot both hold because a promotable pointer is implement work the lost-session decision raises (reckon/crew/lost_session_work.py:53-67 lists \"promotable\" in RAISED_PHASES, and :166 describes it as \"a promotion nobody will request\")",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "13f0a270798decc83c63bfe49825ded9dd846772",
+  "plan_fingerprint": "33bb6507c196c21f187fc74cfd5ae59b82458e18bbf1c25f1d04f3ca89321834",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 4,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "98b70f9c97f3819c73ad1e3800d141ded0c97419",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a72's done-when now measures the two cases separately: a review-only ended session's refusal is listed in the lead decision, and a second ended session holding a refused review and a promotable run still lands that run",
+      "reason": "",
+      "when": "2026-12-05T01:24:44.896230+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "98b70f9c97f3819c73ad1e3800d141ded0c97419",
+      "commit_basis": "edit",
+      "note": "\u00a72's done-when now measures the two cases separately: a review-only ended session's refusal is listed in the lead decision, and a second ended session holding a refused review and a promotable run still lands that run",
+      "reason": "",
+      "when": "2026-12-05T01:24:44.896230+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-ended-sessions-work-reaches-someone-who-can-act/r-20261205T005745049795-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act.json",
+  "review_run_id": "r-20261205T005745049795-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "48b7c68128ace9acfe85232caff9b60fa7fab623",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 tests/test_an_orphaned_refusal_reaches_a_live_session.py resolves and its lane-fallback case is test_a_project_with_no_live_session_tells_the_lane at line 144; reckon/crew/obligations.py, reckon/crew/directory.py and reckon/crew/lost_session_work.py all exist.",
+    "done_when": "a finding \u2014 \u00a72's fixture says the ended session \"holds no implement work\" while also requiring a promotable run of that session to land, and a promotable pointer is implement work the lost-session decision raises.",
+    "evidence_paths": "pass \u2014 the section's measure is a test file under tests/, a durable repository path, and it names no scratchpad, node-local log or temporary directory.",
+    "naming": "pass \u2014 the section names no symbol carrying a plan label, ticket number or version tag, and its new assertions are stated as outcomes rather than changelog prose.",
+    "reasoning": "pass \u2014 the stated root cause matches the code (orphaned_refusal_readings derives the project's live sessions from live run pointers and excludes ended ones at reckon/crew/obligations.py:2492-2497, leaving the lane fallback to tell any live reader in _orphaned_refusals_for_session), the endpoint is reachable and its no-suppression clause is checkable, and the section prescribes no code path, step sequence or formula.",
+    "single_goal": "pass \u2014 routing an ended dispatcher's refusal to a live session that dispatched in the project, or to the lead, is one deliverable; the landing clause constrains that route rather than adding a second goal.",
+    "wiring": "pass \u2014 s2 declares no depends-on/informs/gates and the plan is standalone as it states; the endpoint resolves to state held by the modules it names, and the added write path tests/test_an_orphaned_refusal_reaches_a_live_session.py exists."
+  },
+  "section_digests": {
+    "_document": "565737473f3b730dc93ea06ece4fa6be002107ac54989b2583bfeadf4a92cdbd",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "9cf98d2e6f912c0825a405497bbdef38985a65ae72968be20078169bb0b61c08"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:18:20.998095+00:00",
+  "total": null
+}

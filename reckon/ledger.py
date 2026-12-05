@@ -264,6 +264,59 @@ class SuiteDeltaError(LedgerError):
         super().__init__(detail)
 
 
+_TRAILING_VERSION = re.compile(r"^[-._]v?\d+(?:[._-]\d+)*$")
+
+
+def _declared_version(model_id: str, stem: str) -> tuple[int, ...] | None:
+    """The version a declared model id appends to ``stem``, or ``None``.
+
+    A model id carries a version when what follows ``stem`` is a separator and
+    then nothing but numbers, such as ``-5-5`` or ``-4-5-20251001``. An id that
+    puts its version in the middle (``gpt-6.1-sol``) or ends in a name
+    (``deepseek-v4.1-flash``) declares no trailing version, so it never answers
+    a versionless name: the numbers there identify the model, not a release of
+    it.
+    """
+    if model_id == stem or not model_id.startswith(stem):
+        return None
+    rest = model_id[len(stem) :]
+    if not _TRAILING_VERSION.match(rest):
+        return None
+    parts = rest.lstrip("-_.").lstrip("v").replace(".", "-").replace("_", "-")
+    return tuple(int(part) for part in parts.split("-"))
+
+
+def _latest_version_matches(
+    name: str, lanes: Mapping[str, Any]
+) -> set[tuple[str, str]]:
+    """Resolve a versionless model name to the newest declared version.
+
+    ``claude-opus`` names the same model family as ``claude-opus-5-5``, and
+    ``claude-opus-5`` names a major version of it; both resolve to the highest
+    version the catalogue implements, so promoting a model to a new release
+    needs no alias edit. Only entries at the newest version stay candidates, so
+    a versionless name never resolves to a superseded release. Exact keys, ids
+    and aliases are matched before this runs and never reach it.
+    """
+    best: dict[tuple[str, str], tuple[int, ...]] = {}
+    for lane_name, declaration in lanes.items():
+        if not isinstance(declaration, Mapping):
+            continue
+        for key, settings in (declaration.get("models") or {}).items():
+            if not isinstance(settings, Mapping):
+                continue
+            version = _declared_version(str(settings.get("model") or ""), name)
+            if version is None:
+                continue
+            pair = (str(lane_name), str(key))
+            if pair not in best or version > best[pair]:
+                best[pair] = version
+    if not best:
+        return set()
+    newest = max(best.values())
+    return {pair for pair, version in best.items() if version == newest}
+
+
 def resolve_name(
     name: str, *, lane: str | None = None
 ) -> tuple[str | None, str | None]:
@@ -272,6 +325,9 @@ def resolve_name(
     Undeclared names stay unknown. A bare model shared by lanes is refused;
     callers reading a record that already names a lane can constrain the match.
     Historical aliases remain valid even when their model is no longer offered.
+    A model named without its version resolves to the newest version the lane
+    declares, which is what keeps a caller on the current release while the
+    catalogue moves it forward.
     """
     from reckon import flight
 
@@ -296,6 +352,8 @@ def resolve_name(
         for entry in aliases.values():
             if name == entry["model_key"]:
                 matches.add((entry["lane"], entry["model_key"]))
+        if not matches:
+            matches = _latest_version_matches(name, lanes)
     if lane:
         matches = {pair for pair in matches if pair[0] == lane}
     if len(matches) > 1:

@@ -1622,7 +1622,12 @@ def load_composed_review(
     )
 
 
-def _run_row(pointer: Mapping[str, Any], *, classification: str = "") -> dict[str, Any]:
+def _run_row(
+    pointer: Mapping[str, Any],
+    *,
+    classification: str = "",
+    process_alive: bool | None = None,
+) -> dict[str, Any]:
     """Project one live pointer's identity, target and classification onto a row.
 
     The classification travels with the row rather than being left to the
@@ -1641,6 +1646,7 @@ def _run_row(pointer: Mapping[str, Any], *, classification: str = "") -> dict[st
         "member": str(pointer.get("member") or ""),
         "section": str(node.get("section") or ""),
         "classification": classification,
+        "process_alive": process_alive,
         "started_at": str(pointer.get("created_at") or ""),
     }
 
@@ -2025,7 +2031,7 @@ def with_section_attempts(
 def partition_live_runs(
     project: str,
     pointers: list[dict[str, Any]] | None = None,
-) -> tuple[dict[str, list[dict[str, str]]], dict[str, list[dict[str, str]]]]:
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
     """Split one project's live runs into those in flight and those interrupted.
 
     The two want opposite actions, so they are never folded into one count. A
@@ -2052,8 +2058,8 @@ def partition_live_runs(
         for pointer in pointers
         if isinstance(pointer, dict) and pointer.get("project") == project
     ]
-    in_flight: dict[str, list[dict[str, str]]] = {}
-    interrupted: dict[str, list[dict[str, str]]] = {}
+    in_flight: dict[str, list[dict[str, Any]]] = {}
+    interrupted: dict[str, list[dict[str, Any]]] = {}
     recorded = _recorded_live_run_classifications(project)
     classifier = classify_pointer
     if accepts_keyword(classify_pointer, "pointers"):
@@ -2066,7 +2072,11 @@ def partition_live_runs(
             pointer, classify=classifier, recorded=recorded
         )
         classification = run_classification(classified)
-        row = _run_row(pointer, classification=classification)
+        row = _run_row(
+            pointer,
+            classification=classification,
+            process_alive=classified.get("process_alive"),
+        )
         if classification == INTERRUPTED_RUN_PHASE:
             row["reason"] = str(classified.get("detail") or "")
             row["next_action"] = str(classified.get("next_action") or "")
@@ -2088,7 +2098,7 @@ def partition_live_runs(
 def in_flight_by_plan(
     project: str,
     pointers: list[dict[str, Any]] | None = None,
-) -> dict[str, list[dict[str, str]]]:
+) -> dict[str, list[dict[str, Any]]]:
     """Group the runs still in flight for one project by their target plan.
 
     This is the in-flight half of :func:`partition_live_runs`; the interrupted

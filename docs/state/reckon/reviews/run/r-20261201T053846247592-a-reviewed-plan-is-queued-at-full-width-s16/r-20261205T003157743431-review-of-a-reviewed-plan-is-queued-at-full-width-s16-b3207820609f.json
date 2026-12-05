@@ -1,0 +1,100 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:1264 (crew dispatch --plan)",
+    "reckon/crew/admission/queueing.py:236 (the admission service's queueing pass)",
+    "reckon/crew/admission/release.py:635 (release of a wait by re-queueing the plan)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T00:34:24Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-05T01:07:57.254460+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16",
+      "section": "\u00a716"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-05T01:07:57.254460+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16",
+      "section": "\u00a716"
+    },
+    "2": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-05T01:07:57.254460+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16",
+      "section": "\u00a716"
+    },
+    "3": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-05T01:07:57.254460+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16",
+      "section": "\u00a716"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16.html",
+      "line": "82",
+      "text": "non-blocking: the fragment says the merged head e29bcbb275 reads the same three sections 'with the same reasons', but gates/forward-solve-api-dry-run-merged.log names r-20260902T130141772929-fsa-traced-current for s5 while gates/forward-solve-api-dry-run.log names r-20261103T064248678456-fsa-traced-coil-edit for the same section, so a reader checking the claim against both logs finds one row that changed. The section still queues naming a landed run, so the behaviour holds; the sentence is what an evidence fragment should not claim about two readings of a store that drifts."
+    },
+    {
+      "file": "docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16.html",
+      "line": "94",
+      "text": "non-blocking: the fragment says 'Every test that names the queue entry points ran at both revisions', but the base arm ran 36 files and the head arm 38: tests/test_a_partly_landed_section_queues_again.py and tests/test_a_successor_queues_an_ended_coordinators_plan.py exist only at head, so the 5 failed/181 passed against 6 failed/172 passed comparison is over different test sets. The 0-added conclusion still holds because every head failure id also fails at base, but the raw counts are not like for like and the sentence says they are."
+    },
+    {
+      "file": "reckon/crew/dispatch_batch.py",
+      "line": "127",
+      "text": "non-blocking: carried forward from the prior review at 436494f928 and still true at this head, the Done-when hyphen normalisation at :127 is applied in _PlanRead.done_when only; write_paths() at :429 and the shared gate reckon/_store.py:_states_a_done_when still match the strict two-word marker, and reckon/crew/plan_review.py:_done_when_paragraph owns the locator, so a section spelling `Done-when:` that names its test by description still yields no derived write path."
+    },
+    {
+      "file": "reckon/crew/dispatch_batch.py",
+      "line": "1142",
+      "text": "non-blocking: carried forward from the prior review at 436494f928 and still true at this head, _run_delivered returns True for phases that delivered nothing yet (queued, working, held) because it tests `phase not in _UNDELIVERED_PHASES`; the name and the docstring invite the reading 'has delivered work', which is the very reading this node removed from the queue decision. A name stating what the predicate answers for the queue (does this run cover its section) would prevent a future reader reintroducing the skip."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read commit by commit at 436494f928..b3207820609f; 0e444753c7 resolves the merge by replacing the raw coordinator read with plan_coordinator.coordinator_in_force and adding prior_coordinator, and e29bcbb275, c96d02b18d and b320782060 rewrite the evidence fragment's gate, arm and dry-run quotes at the revision each log ran at.",
+    "done_when": "the done_when names tests/test_a_partly_landed_section_queues_again.py, nova's forward-solve-api dry run and a base arm over the importing tests run on all_debug; gates/after-arm.log records 61 passed at EXIT=0 and gates/base-arm.log 62 passed at EXIT=0, gates/forward-solve-api-dry-run-merged.log lists s2, s3 and s5 as would-queue, and sacct shows jobs 1360683 and 1360686 ran on the all_debug partition.",
+    "goal": "the node goal is that a section still declared implementable queues again after a partial landing; at b3207820609f reckon/crew/dispatch_batch.py:1673-1720 reads the declaration as the authority, skips only an in-flight covering run, and remembers a landed history run to name on the queued row, while the gained merge resolution at :1338-1349 and :1635-1656 adds coordinator-in-force ownership without displacing it.",
+    "manifest": "read; it records the gate and both arm logs by absolute path, the 0-added wide-arm delta, the negative control with its EXIT=1 reproduction, four scaffolding retry failures recorded before code under test, and the merged-head dry run with its log.",
+    "write_paths": "the declared paths are reckon/crew/dispatch_batch.py, the new test tests/test_a_partly_landed_section_queues_again.py, the replaced test, the evidence fragment and the figure directory; the commits gained since the prior review touch only the fragment and the merge resolution at dispatch_batch.py:1338-1656, and the 183 other paths in the dispatch range are origin/main's files brought in by 0e444753c7."
+  },
+  "justifications": {
+    "durability": "the gained delta adds no assertion; its merge resolution is guarded by tests/test_a_successor_queues_an_ended_coordinators_plan.py:224,243,266,280 asserting prior_coordinator and by tests/test_a_partly_landed_section_queues_again.py:230-232, which redden if the ownership or declaration rule is dropped.",
+    "evidence": "gates/after-arm.log, gates/base-arm.log, gates/wide-head-arm.log and gates/wide-base-arm.log each carry revision, cwd, module and EXIT= lines matching the fragment, but the two wide arms run different file lists (38 at head, 36 at base).",
+    "fit": "the added prior_coordinator row key at reckon/crew/dispatch_batch.py:1655-1656 mirrors prior_run_id at :1762-1766 and names no plan, section or ticket label.",
+    "goal_fidelity": "reckon/crew/dispatch_batch.py:1673-1720 keeps the declaration the authority while :1635-1656 lets an ended coordinator's plan be taken on, and gates/forward-solve-api-dry-run-merged.log shows s2, s3 and s5 would-queue.",
+    "reuse": "the gained delta defines nothing new; it adopts reckon/crew/plan_coordinator.py:278 coordinator_in_force rather than re-deriving liveness, and the pre-existing hyphen helper at reckon/crew/dispatch_batch.py:127 is carried below as an unresolved finding.",
+    "scope_discipline": "the gained commits touch the evidence fragment and the merge resolution at reckon/crew/dispatch_batch.py:1338-1656, all inside the declared paths, while the 183 other merge paths are origin/main's files brought in by 0e444753c7."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a section still declared implementable queues again after a partial landing; at b3207820609f reckon/crew/dispatch_batch.py:1673-1720 reads the declaration as the authority, skips only an in-flight covering run, and remembers a landed history run to name on the queued row, while the gained merge resolution at :1338-1349 and :1635-1656 adds coordinator-in-force ownership without displacing it.\nVERDICT done_when: the done_when names tests/test_a_partly_landed_section_queues_again.py, nova's forward-solve-api dry run and a base arm over the importing tests run on all_debug; gates/after-arm.log records 61 passed at EXIT=0 and gates/base-arm.log 62 passed at EXIT=0, gates/forward-solve-api-dry-run-merged.log lists s2, s3 and s5 as would-queue, and sacct shows jobs 1360683 and 1360686 ran on the all_debug partition.\nVERDICT write_paths: the declared paths are reckon/crew/dispatch_batch.py, the new test tests/test_a_partly_landed_section_queues_again.py, the replaced test, the evidence fragment and the figure directory; the commits gained since the prior review touch only the fragment and the merge resolution at dispatch_batch.py:1338-1656, and the 183 other paths in the dispatch range are origin/main's files brought in by 0e444753c7.\nVERDICT manifest: read; it records the gate and both arm logs by absolute path, the 0-added wide-arm delta, the negative control with its EXIT=1 reproduction, four scaffolding retry failures recorded before code under test, and the merged-head dry run with its log.\nVERDICT diff: read commit by commit at 436494f928..b3207820609f; 0e444753c7 resolves the merge by replacing the raw coordinator read with plan_coordinator.coordinator_in_force and adding prior_coordinator, and e29bcbb275, c96d02b18d and b320782060 rewrite the evidence fragment's gate, arm and dry-run quotes at the revision each log ran at.\nCALL_SITES: reckon/crew_dispatch_commands.py:1264 (crew dispatch --plan), reckon/crew/admission/queueing.py:236 (the admission service's queueing pass), reckon/crew/admission/release.py:635 (release of a wait by re-queueing the plan)\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_batch.py:1673-1720 keeps the declaration the authority while :1635-1656 lets an ended coordinator's plan be taken on, and gates/forward-solve-api-dry-run-merged.log shows s2, s3 and s5 would-queue.\nSCORE evidence: 17\nJUSTIFICATION evidence: gates/after-arm.log, gates/base-arm.log, gates/wide-head-arm.log and gates/wide-base-arm.log each carry revision, cwd, module and EXIT= lines matching the fragment, but the two wide arms run different file lists (38 at head, 36 at base).\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: the gained commits touch the evidence fragment and the merge resolution at reckon/crew/dispatch_batch.py:1338-1656, all inside the declared paths, while the 183 other merge paths are origin/main's files brought in by 0e444753c7.\nSCORE durability: 17\nJUSTIFICATION durability: the gained delta adds no assertion; its merge resolution is guarded by tests/test_a_successor_queues_an_ended_coordinators_plan.py:224,243,266,280 asserting prior_coordinator and by tests/test_a_partly_landed_section_queues_again.py:230-232, which redden if the ownership or declaration rule is dropped.\nSCORE fit: 17\nJUSTIFICATION fit: the added prior_coordinator row key at reckon/crew/dispatch_batch.py:1655-1656 mirrors prior_run_id at :1762-1766 and names no plan, section or ticket label.\nSCORE reuse: 20\nJUSTIFICATION reuse: the gained delta defines nothing new; it adopts reckon/crew/plan_coordinator.py:278 coordinator_in_force rather than re-deriving liveness, and the pre-existing hyphen helper at reckon/crew/dispatch_batch.py:127 is carried below as an unresolved finding.\nFINDING docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16.html:82 non-blocking: the fragment says the merged head e29bcbb275 reads the same three sections 'with the same reasons', but gates/forward-solve-api-dry-run-merged.log names r-20260902T130141772929-fsa-traced-current for s5 while gates/forward-solve-api-dry-run.log names r-20261103T064248678456-fsa-traced-coil-edit for the same section, so a reader checking the claim against both logs finds one row that changed. The section still queues naming a landed run, so the behaviour holds; the sentence is what an evidence fragment should not claim about two readings of a store that drifts.\nFINDING docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16.html:94 non-blocking: the fragment says 'Every test that names the queue entry points ran at both revisions', but the base arm ran 36 files and the head arm 38: tests/test_a_partly_landed_section_queues_again.py and tests/test_a_successor_queues_an_ended_coordinators_plan.py exist only at head, so the 5 failed/181 passed against 6 failed/172 passed comparison is over different test sets. The 0-added conclusion still holds because every head failure id also fails at base, but the raw counts are not like for like and the sentence says they are.\nFINDING reckon/crew/dispatch_batch.py:127 non-blocking: carried forward from the prior review at 436494f928 and still true at this head, the Done-when hyphen normalisation at :127 is applied in _PlanRead.done_when only; write_paths() at :429 and the shared gate reckon/_store.py:_states_a_done_when still match the strict two-word marker, and reckon/crew/plan_review.py:_done_when_paragraph owns the locator, so a section spelling `Done-when:` that names its test by description still yields no derived write path.\nFINDING reckon/crew/dispatch_batch.py:1142 non-blocking: carried forward from the prior review at 436494f928 and still true at this head, _run_delivered returns True for phases that delivered nothing yet (queued, working, held) because it tests `phase not in _UNDELIVERED_PHASES`; the name and the docstring invite the reading 'has delivered work', which is the very reading this node removed from the queue decision. A name stating what the predicate answers for the queue (does this run cover its section) would prevent a future reader reintroducing the skip.\n",
+  "review_run_id": "r-20261205T003157743431-review-of-a-reviewed-plan-is-queued-at-full-width-s16-b3207820609f",
+  "reviewed_base_sha": "436494f92886dab4215189defb381f21fc2d3c65",
+  "reviewed_head_sha": "b3207820609f0c25d07a7e0ea76071bc6265e93e",
+  "reviewed_run_id": "r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16",
+  "reviewer": {
+    "backend": "clive",
+    "model": "deepseek-v4.1-flash"
+  },
+  "scores": {
+    "durability": 17,
+    "evidence": 17,
+    "fit": 17,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T00:58:39.329631+00:00",
+  "total": 106
+}

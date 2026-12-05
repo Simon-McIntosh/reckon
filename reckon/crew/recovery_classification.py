@@ -401,6 +401,7 @@ def _queued_failure_remedy(record: Mapping[str, Any]) -> dict[str, str] | None:
         _failure_text,
         _is_lane_hold,
         _is_node_contract_refusal,
+        _is_permanent_launch_refusal,
     )
     from reckon.crew.watch_unit import _watch_attach_line
 
@@ -419,6 +420,18 @@ def _queued_failure_remedy(record: Mapping[str, Any]) -> dict[str, str] | None:
     text = _failure_text(failure)
     refusal_class = _stamped_refusal_class(text)
     recorded_at = str(record.get("failure_at") or "")
+    if _is_permanent_launch_refusal(failure):
+        # The request names a fact only an edit to the plan (or its removal)
+        # clears: its section is declared done, its plan is terminal, or its
+        # section is gone. No pass and no lane moves any of these, so this is
+        # published as one duty carrying the refusal and the change that clears
+        # it rather than left on a retry that can only repeat it.
+        detail, _, remedy = text.partition("; ")
+        return {
+            "detail": f"{QUEUED_REFUSAL_PREFIX}{detail}",
+            "next_command": remedy.strip(),
+            "recorded_at": recorded_at,
+        }
     if refusal_class in _scope_claim_classes():
         # A claim names the run whose landing releases the request, and no
         # command this session runs shortens that wait.

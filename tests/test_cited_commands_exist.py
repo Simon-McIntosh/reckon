@@ -56,13 +56,19 @@ def corpus(root: Path) -> list[Path]:
 
     Recursive by design: a reference nested under ``references/`` is as binding
     as the skill body that links it, so the walk reaches both and a citation is
-    checked wherever it is filed.
+    checked wherever it is filed. A dot-directory is never part of the corpus:
+    ``.venv`` holds installed packages, and an untracked scratch tree such as
+    ``.cache/`` holds copies of other revisions whose citations were true then.
     """
     found: list[Path] = []
     for pattern in _CORPUS_GLOBS:
         found += root.glob(pattern)
     found.append(root / "PLAN-FORMAT.md")
-    found += [p for p in root.rglob("AGENTS.md") if ".venv" not in p.parts]
+    found += [
+        path
+        for path in root.rglob("AGENTS.md")
+        if not any(part.startswith(".") for part in path.relative_to(root).parts)
+    ]
     seen: set[Path] = set()
     unique: list[Path] = []
     for path in sorted(found):
@@ -432,3 +438,22 @@ def test_a_second_command_on_a_fenced_line_is_still_read(tmp_path: Path):
             "dead ('processes')"
         )
     ]
+
+
+def test_a_dot_directory_copy_is_not_part_of_the_corpus(tmp_path: Path):
+    """An untracked scratch copy under a dot-directory is never checked.
+
+    A checkout that holds an old tree under ``.cache/`` carries that revision's
+    AGENTS.md, whose citations named verbs since retired; reading it made the
+    check fail on a file the repository does not contain.
+    """
+    (tmp_path / "AGENTS.md").write_text("kept\n", encoding="utf-8")
+    nested = tmp_path / "pkg" / "AGENTS.md"
+    nested.parent.mkdir()
+    nested.write_text("kept\n", encoding="utf-8")
+    for hidden in (".cache/scratch", ".venv/lib"):
+        stray = tmp_path / hidden / "AGENTS.md"
+        stray.parent.mkdir(parents=True)
+        stray.write_text("stray\n", encoding="utf-8")
+    found = {path.relative_to(tmp_path).as_posix() for path in corpus(tmp_path)}
+    assert found == {"AGENTS.md", "pkg/AGENTS.md"}

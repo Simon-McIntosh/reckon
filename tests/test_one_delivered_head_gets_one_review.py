@@ -37,7 +37,8 @@ from reckon.crew import runs
 PROJECT = "one-review-fixture"
 SESSION = "session-one-review"
 RUN = "r-20261123T210000000000-delivered-run"
-LOCAL_BACKEND = "alpha"
+# The image-capable lane must be unmetered for a figure review to draw on it.
+LOCAL_BACKEND = "clive"
 
 BACKEND = {
     "launch": "cli",

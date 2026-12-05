@@ -1,0 +1,121 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "fails_if": "Remove the missing-session condition on ticker.py:3222 so the selected foreign PEER owner is overwritten with SESSION; the foreign completed row then escapes and the empty expectation fails.",
+      "file": "tests/test_a_pane_draws_only_its_sessions_runs.py",
+      "line": 113
+    },
+    {
+      "fails_if": "Remove run-id selection and relax the ownerless refusal so an unselected unknown run escapes; this assertion alone cannot distinguish which of these independent filters refused it.",
+      "file": "tests/test_a_pane_draws_only_its_sessions_runs.py",
+      "line": 115
+    },
+    {
+      "fails_if": "Revert PaneRowPath ownership restoration or stop supplying run_owners; the selected compact row has no session and is rejected, so the literal selected-run list differs.",
+      "file": "tests/test_a_pane_draws_only_its_sessions_runs.py",
+      "line": 117
+    },
+    {
+      "fails_if": "An emitted compact row loses its restored session; SESSION also configures the pane but the event independently starts ownerless, so this is not a comparison of two values that move together.",
+      "file": "tests/test_a_pane_draws_only_its_sessions_runs.py",
+      "line": 118
+    },
+    {
+      "fails_if": "Replace the copied mapping at ticker.py:3223 with in-place assignment; the original event session becomes nonempty and the literal empty-string assertion fails.",
+      "file": "tests/test_a_pane_draws_only_its_sessions_runs.py",
+      "line": 119
+    }
+  ],
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew_follow_commands.py:_follow_watch_lines:1732",
+    "reckon/crew_follow_commands.py:follower_row_path:1210",
+    "reckon/crew/ticker.py:PaneRowPath.feed:3221",
+    "reckon/crew_follow_commands.py:_follow_resume_burst:3152",
+    "reckon/crew_follow_commands.py:_follow_gap_rows:1614"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T15:44:20Z",
+  "findings": [],
+  "incremental_base_sha": "1f991795a139a8ea22d004d59b7601c467c8d9a4",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read both commits in the supplied 52bec8a8bb22941da2a0fe285a8c3e3bb966af6d..121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e envelope for context, scoring only the new 1f991795a139a8ea22d004d59b7601c467c8d9a4..121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e repair: 28 insertions and one deletion preserve replay ownership and add one regression test.",
+    "done_when": "Source node.json requires owned alpha/beta rows, refusal of the peer run, a broadcast and a red base control; tests/test_a_pane_draws_only_its_sessions_runs.py:27 covers those cases, and the repair logs show the previously reviewed head's replay failures disappearing at the repaired head.",
+    "goal": "The live plan section 2 and source prompt require session-owned rows across projects; the new repair in reckon/crew_follow_commands.py:3074 retains ownership on resume snapshots while reckon/crew/ticker.py:3221 restores missing ownership only for explicitly selected runs.",
+    "manifest": "Source manifest.md names both commits and readable gate logs; repair-baseline-1796398630187197820.log records 1 failed and 100 passed, repair-head-1796398753445567028.log records the same failure and 106 passed, and scoped-gate-1796398846756841506.log records 42 passed.",
+    "write_paths": "Source manifest.md declares the two runtime modules and tests/test_a_pane_draws_only_its_sessions_runs.py among its allowed paths; the incremental commit 121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e changes only those three files."
+  },
+  "justifications": {
+    "durability": "tests/test_a_pane_draws_only_its_sessions_runs.py:113 fails if explicit foreign ownership is overwritten, :117 fails if selected missing ownership is no longer restored, and :119 fails if restoration mutates its input; the recorded unchanged re-arm tests also fail when snapshot ownership is omitted.",
+    "evidence": "Source repair-baseline-1796398630187197820.log and repair-head-1796398753445567028.log carry the actual base/head revisions, completed summaries and the identical cadence failure ID, while scoped-gate-1796398846756841506.log confirms 42 passes with imported-module provenance.",
+    "fit": "reckon/crew/ticker.py:3221 extends the existing PaneRowPath boundary with copy-on-write enrichment, and reckon/crew_follow_commands.py:3066 reuses the established ownership predicate without introducing forbidden names.",
+    "goal_fidelity": "reckon/crew_follow_commands.py:3074 preserves the filtered snapshot's session/project, and reckon/crew/ticker.py:3222 leaves explicit foreign ownership intact before the existing refusal guard.",
+    "reuse": "Capability searches for owner/session enrichment and replay selection in ticker.py, crew_follow_commands.py, query.py, station_subscriber.py and follow_checkpoint.py located the existing PaneRowPath and _follow_live_state_rows owners; this repair extends those owners and reuses session_owns_run rather than adding a parallel selector.",
+    "scope_discipline": "Commit 121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e changes only reckon/crew/ticker.py, reckon/crew_follow_commands.py and tests/test_a_pane_draws_only_its_sessions_runs.py, all declared and directly necessary for replay ownership."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The live plan section 2 and source prompt require session-owned rows across projects; the new repair in reckon/crew_follow_commands.py:3074 retains ownership on resume snapshots while reckon/crew/ticker.py:3221 restores missing ownership only for explicitly selected runs.\nVERDICT done_when: Source node.json requires owned alpha/beta rows, refusal of the peer run, a broadcast and a red base control; tests/test_a_pane_draws_only_its_sessions_runs.py:27 covers those cases, and the repair logs show the previously reviewed head's replay failures disappearing at the repaired head.\nVERDICT write_paths: Source manifest.md declares the two runtime modules and tests/test_a_pane_draws_only_its_sessions_runs.py among its allowed paths; the incremental commit 121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e changes only those three files.\nVERDICT manifest: Source manifest.md names both commits and readable gate logs; repair-baseline-1796398630187197820.log records 1 failed and 100 passed, repair-head-1796398753445567028.log records the same failure and 106 passed, and scoped-gate-1796398846756841506.log records 42 passed.\nVERDICT diff: Read both commits in the supplied 52bec8a8bb22941da2a0fe285a8c3e3bb966af6d..121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e envelope for context, scoring only the new 1f991795a139a8ea22d004d59b7601c467c8d9a4..121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e repair: 28 insertions and one deletion preserve replay ownership and add one regression test.\nCALL_SITES: reckon/crew_follow_commands.py:_follow_watch_lines:1732, reckon/crew_follow_commands.py:follower_row_path:1210, reckon/crew/ticker.py:PaneRowPath.feed:3221, reckon/crew_follow_commands.py:_follow_resume_burst:3152, reckon/crew_follow_commands.py:_follow_gap_rows:1614\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew_follow_commands.py:3074 preserves the filtered snapshot's session/project, and reckon/crew/ticker.py:3222 leaves explicit foreign ownership intact before the existing refusal guard.\nSCORE evidence: 20\nJUSTIFICATION evidence: Source repair-baseline-1796398630187197820.log and repair-head-1796398753445567028.log carry the actual base/head revisions, completed summaries and the identical cadence failure ID, while scoped-gate-1796398846756841506.log confirms 42 passes with imported-module provenance.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: Commit 121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e changes only reckon/crew/ticker.py, reckon/crew_follow_commands.py and tests/test_a_pane_draws_only_its_sessions_runs.py, all declared and directly necessary for replay ownership.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_pane_draws_only_its_sessions_runs.py:113 fails if explicit foreign ownership is overwritten, :117 fails if selected missing ownership is no longer restored, and :119 fails if restoration mutates its input; the recorded unchanged re-arm tests also fail when snapshot ownership is omitted.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/ticker.py:3221 extends the existing PaneRowPath boundary with copy-on-write enrichment, and reckon/crew_follow_commands.py:3066 reuses the established ownership predicate without introducing forbidden names.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for owner/session enrichment and replay selection in ticker.py, crew_follow_commands.py, query.py, station_subscriber.py and follow_checkpoint.py located the existing PaneRowPath and _follow_live_state_rows owners; this repair extends those owners and reuses session_owns_run rather than adding a parallel selector.\n",
+  "repair_reproduction": {
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs/scoped-gate-1796398548973290487.log",
+    "ownership_failures": 8,
+    "shared_baseline_failure": "tests/test_follow_sweep_cadence.py::test_pane_output_is_unchanged_by_the_sweep",
+    "summary": "9 failed, 34 passed in 10.17s"
+  },
+  "review_run_id": "r-20261204T154336379540-review-of-asto-s2-pane-draws-only-its-sessions-runs-121fd5c1b7b9",
+  "review_scope": "Scores apply only to the new repair since the preceding review; canonical pair identifies the supplied cumulative source-node diff, which was also read for context.",
+  "reviewed_base_sha": "52bec8a8bb22941da2a0fe285a8c3e3bb966af6d",
+  "reviewed_head_sha": "121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e",
+  "reviewed_run_id": "r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_pane_draws_only_its_sessions_runs.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py tests/test_a_pipe_rearm_draws_each_run_once.py tests/test_a_rearmed_pipe_follower_shows_its_live_work.py tests/test_a_row_replayed_on_attach_reads_as_replay.py tests/test_follower_prints_only_policy_rows.py tests/test_follow_sweep_cadence.py tests/test_a_reload_keeps_the_panes_words.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_follow_sweep_cadence.py::test_pane_output_is_unchanged_by_the_sweep"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs/repair-head-1796398753445567028.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "121fd5c1b7b9f91a6d9ecfd2addebeabdf5e593e",
+      "summary": "1 failed, 106 passed in 51.20s"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py tests/test_a_pipe_rearm_draws_each_run_once.py tests/test_a_rearmed_pipe_follower_shows_its_live_work.py tests/test_a_row_replayed_on_attach_reads_as_replay.py tests/test_follower_prints_only_policy_rows.py tests/test_follow_sweep_cadence.py tests/test_a_reload_keeps_the_panes_words.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_follow_sweep_cadence.py::test_pane_output_is_unchanged_by_the_sweep"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T141251670879-asto-s2-pane-draws-only-its-sessions-runs/repair-baseline-1796398630187197820.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "52bec8a8bb22941da2a0fe285a8c3e3bb966af6d",
+      "summary": "1 failed, 100 passed in 52.36s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T15:55:53.732579+00:00",
+  "total": 120
+}

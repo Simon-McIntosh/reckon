@@ -1,0 +1,39 @@
+{
+  "added_failure_attribution": "The raw after-minus-baseline set difference between gate/repair-base-arm.log and gate/repair-head-arm.log is ten ids. Each of those ten passes when re-run serially at the head (gate/head-only-at-head.log, 10 passed, EXIT=0) and again at the base tree (gate/head-only-at-base.log, 10 passed, EXIT=0), so they are load-sensitive tests under -n 8 rather than failures the change introduces. The plan's own gate population (274 files importing the promotion modules) adds zero ids: gate/base-fails.txt has 51 ids and gate/head-fails.txt has 10 fewer one, with zero head-only ids (verified by set difference).",
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/promotion_scope.py:_require_repository_tree_boundary",
+    "reckon/crew/promotion_release.py:_release_run_workspace"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T13:06:26Z",
+  "findings": [
+    "non-blocking: reckon/crew/promotion_records.py:2594 repeats the 'wide claim minus this run's own id' filter that reckon/crew/promotion_release.py:453 already spells and reckon/crew/promotion_scope.py:1108 spells again without the own-run drop; the three-line shape now has three copies and no single owner, so a fourth reader will copy it a third time."
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261203T130457886975-review-of-crew-runtime-positive-controls-s66-f8f613802e14",
+  "reviewed_base_sha": "f8aa594bbc438ddc7b87b5f07598cb71d21469f6",
+  "reviewed_head_sha": "f8f613802e14f838bca73c24c2005fda6c2570f8",
+  "reviewed_run_id": "r-20261203T023427288565-crew-runtime-positive-controls-s66",
+  "rubric": "run",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 17,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T13:19:42.044385+00:00",
+  "total": 104,
+  "verdicts": {
+    "diff": "Read all eight commits from f8aa594b to f8f613802e: three production edits (promotion_scope.py, promotion_records.py, runs.py), one unused import removal (promotion.py), one new test helper, one new test module, two existing test updates, and the evidence fragment. The three commits gained since the prior review (fca10b93, f1e50de5fc, f8f613802e) consolidate the parked-run constructor, add the narrow-claim docstring, and record the repair logs and suite arms; they repair all three findings the prior review raised.",
+    "done_when": "The done-when names the test files importing the promotion modules, base against head on all_debug. The gate log pair exists: gate/base-arm.log at f8aa594b (45 failed, 1968 passed, 6 errors), gate/head-arm.log at 14e674709e (44 failed, 1969 passed, 6 errors), both ending in a bare EXIT= line. Set-difference of the two failure-id files adds zero head-only ids and removes one. The delivered test fails all three assertions at the base (gate/base-newtest.log, 3 failed in 1.48s) and is in the 555-file repair population at fca10b93 (gate/head-repair.log, 91 failed, 3743 passed, 14 errors) without appearing in its failure or error list.",
+    "goal": "The node record carries no goal field; the authority is plan section 66 at docs/plans/crew-runtime-positive-controls.html:1352. The goal is that the transfer boundary check and the worktree audit read the same wide live-tree claim as the rest of promotion; reckon/crew/promotion_scope.py:49,1108 and reckon/crew/promotion_records.py:33,2594 now read _live_pointer_worktrees, reckon/crew/promotion.py:143 drops the unused phase-gated import, and reckon/crew/runs.py:6598 documents why the narrow reader exists. All three clauses of the plan's measured goal are met.",
+    "manifest": "Read. It records both gate arm revisions and summary lines, the repair log, the negative-control log, measurement_module and measurement_cwd for the base scratch tree, and the baseline_suite/after_suite records whose counts (235 and 234 including errors) reconcile with gate/repair-base-arm.log and gate/repair-head-arm.log. Its outside_scope names reckon/crew/landing_measure.py::base_checkout, which tests/test_every_removal_path_reads_the_wide_claim.py already reports red at the base.",
+    "write_paths": "The dispatch declared the evidence fragment and the figures directory only. Every code and test path in the diff is outside that literal list, but those paths are section 66's own subject (the section's write paths are unstated in the plan), the coordinator's dispatch asks for the section's expected scope, and no fence was recorded on the node. The change introduces no path unrelated to the section."
+  }
+}

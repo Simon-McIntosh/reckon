@@ -66,6 +66,52 @@ def test_declared_model_ids_aliases_and_lane_defaults(catalogue):
                 assert ledger.resolve_name(name) == (lane, key)
 
 
+def test_a_versionless_name_reaches_the_newest_declared_version(catalogue):
+    """A model named without its version resolves to the latest implemented.
+
+    The catalogue declares two releases of one family and a name for neither;
+    the versionless family name and a partly versioned one both reach the
+    newest, so a release promoted in the catalogue needs no alias edit.
+    """
+    data = yaml.safe_load(catalogue.read_text())
+    data["lanes"]["family"] = {
+        "default_model": "current",
+        "models": {
+            "previous": {"model": "claude-model-4-5"},
+            "current": {"model": "claude-model-5-5"},
+        },
+    }
+    catalogue.write_text(yaml.safe_dump(data))
+
+    assert ledger.resolve_name("claude-model") == ("family", "current")
+    assert ledger.resolve_name("claude-model-5") == ("family", "current")
+    # A version named in full still resolves to that exact release.
+    assert ledger.resolve_name("claude-model-4-5") == ("family", "previous")
+
+
+def test_a_name_whose_version_sits_mid_id_is_not_versionless(catalogue):
+    """The version rule answers only ids that end in a version.
+
+    ``gpt-6.1-sol`` carries its version before the model word and
+    ``deepseek-v4.1-flash`` after it; dropping those words names no model, so
+    neither becomes a versionless alias that would silently route a family.
+    """
+    data = yaml.safe_load(catalogue.read_text())
+    data["lanes"]["mixed"] = {
+        "default_model": "sol",
+        "models": {
+            "sol": {"model": "vendor-6.1-sol"},
+            "flash": {"model": "vendor-v4.1-flash"},
+        },
+    }
+    catalogue.write_text(yaml.safe_dump(data))
+
+    assert ledger.resolve_name("vendor-6.1-sol") == ("mixed", "sol")
+    assert ledger.resolve_name("vendor-v4.1-flash") == ("mixed", "flash")
+    for name in ("vendor-6", "vendor-v6", "vendor-v4", "vendor"):
+        assert ledger.resolve_name(name) == (None, None)
+
+
 def test_unknown_name_is_not_guessed():
     assert ledger.resolve_name("claude-not-declared") == (None, None)
     row = {"backend": "custom", "model": "unlisted"}
@@ -89,13 +135,25 @@ def test_bare_model_ambiguity_names_both_lanes(catalogue):
 
 
 def test_alias_removal_is_seen_without_restarting(catalogue):
-    assert ledger.resolve_name("claude-opus") == ("claude", "opus")
+    assert ledger.resolve_name("codex-terra") == ("codex", "terra")
+    data = yaml.safe_load(catalogue.read_text())
+    del data["aliases"]["codex-terra"]
+    catalogue.write_text(yaml.safe_dump(data))
+    assert ledger.resolve_name("codex-terra") == (None, None)
+    assert pair(ledger.normalize_identity({"backend": "codex-terra"})) == (None, None)
+    assert ledger.resolve_name("codex") == ("codex", "sol")
+
+
+def test_a_versionless_family_name_needs_no_alias(catalogue):
+    """Retiring the ``claude-opus`` alias changes no resolution.
+
+    The name is derived from the declared model ids rather than stored, so the
+    family keeps resolving to its newest release after the history entry goes.
+    """
     data = yaml.safe_load(catalogue.read_text())
     del data["aliases"]["claude-opus"]
     catalogue.write_text(yaml.safe_dump(data))
-    assert ledger.resolve_name("claude-opus") == (None, None)
-    assert pair(ledger.normalize_identity({"backend": "claude-opus"})) == (None, None)
-    assert ledger.resolve_name("claude") == ("claude", "sonnet")
+    assert ledger.resolve_name("claude-opus") == ("claude", "opus")
 
 
 def test_recorded_pair_and_nested_agent_are_read_without_mutation():
@@ -375,13 +433,13 @@ def test_split_run_file_stays_byte_identical_and_index_reads_current_aliases(
     directory = tmp_path / "docs/state/sample/runs"
     directory.mkdir(parents=True)
     path = directory / "fixture.json"
-    row = {"run_id": "fixture", "backend": "claude-opus"}
+    row = {"run_id": "fixture", "backend": "codex-terra"}
     path.write_text(json.dumps(row))
     before = path.read_bytes()
-    assert pair(ledger.runs("sample", tmp_path)[0]) == ("claude", "opus")
+    assert pair(ledger.runs("sample", tmp_path)[0]) == ("codex", "terra")
     assert ledger.load("sample", tmp_path)[0]["runs"] == [row]
     data = yaml.safe_load(catalogue.read_text())
-    del data["aliases"]["claude-opus"]
+    del data["aliases"]["codex-terra"]
     catalogue.write_text(yaml.safe_dump(data))
     assert pair(ledger.runs("sample", tmp_path)[0]) == (None, None)
     assert path.read_bytes() == before

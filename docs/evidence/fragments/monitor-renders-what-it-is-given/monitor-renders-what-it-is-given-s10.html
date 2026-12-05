@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="monitor-renders-what-it-is-given">
+  <meta name="plan-title" content="The monitor renders what it is given">
+  <meta name="plan-evidence-for" content="monitor-renders-what-it-is-given">
+  <meta name="plan-verifies" content="monitor-renders-what-it-is-given#s10">
+  <meta name="plan-recorded-at" content="2026-11-23">
+  <meta name="plan-verdict" content="delivered">
+  <meta name="plan-environment" content="implementation at 681e1cd695127f1d5135ece6e8984848d5d97ed5 and gate log recorded at a221eccec80dc73481fe90c214d0f0cb7f904e03">
+  <title>Critical-path coverage cell &mdash; section 10</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+  <style>
+    main.plan-doc table{width:100%;border-collapse:collapse;font-size:0.88rem}
+    main.plan-doc th,main.plan-doc td{text-align:left;vertical-align:top;padding:.32rem .45rem;border-bottom:1px solid #2a2a2a}
+    main.plan-doc td.n{white-space:nowrap;font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace}
+    main.plan-doc code{word-break:break-word}
+  </style>
+</head>
+<body>
+  <main class="plan-doc">
+    <h2 id="coverage-cell">The critical-path coverage cell, and why it waits</h2>
+
+    <p>This section owns <strong>the cell, not the figure</strong>. The row now carries a trailing
+      <code>cp</code> column, and its figure is the roadmap's own coverage derivation
+      (<code>reckon/roadmap.py:path_coverage</code>) rather than any count taken from the bucket
+      counters printed beside it. The renderer reads <code>critical_path_coverage</code> off the
+      transition event and formats it; it computes nothing.</p>
+
+    <p><strong>The figure did not exist when this node started.</strong> Gate
+      <code>g-coverage-figure-exists</code> measured exactly that: no roadmap derivation of per-path
+      coverage from live pointers whose process is alive. The section says the figure belongs to
+      <code>work-scheduling-surface</code> gate 3, but this section cannot render a figure nobody
+      derives, so the derivation landed in the module that owns it &mdash; <em>outside</em> the HTTP
+      handler, as the gate requires &mdash; with the same arithmetic consumed by the follower's
+      counter. The gate remains the coordinator's to measure.</p>
+
+    <h3 id="owned-vs-rendered">What moved where</h3>
+    <table>
+      <thead><tr><th>Concern</th><th>Owning symbol</th></tr></thead>
+      <tbody>
+        <tr><td>The derivation</td><td class="n">reckon/roadmap.py:path_coverage</td></tr>
+        <tr><td>The composition attaching it to every path</td><td class="n">reckon/roadmap.py:build_roadmap</td></tr>
+        <tr><td>Liveness on the rows it reads</td><td class="n">reckon/mcp_views.py:partition_live_runs</td></tr>
+        <tr><td>Publishing the figure on the event</td><td class="n">reckon/crew/recovery_watch.py:_watch_transition</td></tr>
+        <tr><td>Reading the published snapshot</td><td class="n">reckon/roadmap_snapshot.py:roadmap_snapshot_coverage</td></tr>
+        <tr><td>Rendering the cell</td><td class="n">reckon/crew/ticker.py:_coverage_cell</td></tr>
+      </tbody>
+    </table>
+
+    <p>Flight's counter now delegates to <code>path_coverage</code> rather than keeping a second
+      copy of the arithmetic, so the pane and the roadmap cannot answer differently about one
+      path. A plan counts as covered only where a row's <code>process_alive</code> is true;
+      an event-based reading would call a live fleet absent, because a working run rewrites its
+      manifest only when it finishes. <code>partition_live_runs</code> therefore carries
+      <code>process_alive</code> on the rows it returns, and an unrecorded run reports
+      <code>None</code> rather than a liveness nobody observed.</p>
+
+    <p>The follower does not compose the plan graph on every transition pass. It reads the figure
+      from the roadmap's published snapshot, and <code>roadmap_snapshot_coverage</code> answers from
+      the newest stored composition that actually derived it across every request shape &mdash; a
+      later summary projection carries no critical path and must not shadow the record that does. No
+      derived composition reads as <code>None</code>, which the pane paints with the block's absence
+      marker: a dash, never a zero nobody measured. A measured zero is painted in the alarm hue.</p>
+
+    <h3 id="disagreement">The fixture where the two figures disagree</h3>
+    <p>The gate's conditions cannot both be met by a fixture in which coverage and the working count
+      agree: there, a cell reading the wrong one prints the right number. Every rendering test in
+      <code>tests/test_the_pane_shows_the_paths_coverage.py</code> therefore holds them apart.</p>
+    <table>
+      <thead><tr><th>Fixture</th><th>working</th><th>coverage</th><th>Cell asserts</th></tr></thead>
+      <tbody>
+        <tr><td class="n">busy fleet, bare path</td><td class="n">7</td><td class="n">0</td><td class="n">0cp</td></tr>
+        <tr><td class="n">partial</td><td class="n">7</td><td class="n">3</td><td class="n">3cp</td></tr>
+        <tr><td class="n">idle fleet, covered path</td><td class="n">0</td><td class="n">2</td><td class="n">2cp</td></tr>
+        <tr><td class="n">unmeasured</td><td class="n">&mdash;</td><td class="n">None</td><td class="n">&ndash;cp</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="gate-evidence">Gate evidence</h3>
+    <p>The focused set, run against the shared environment of a worktree:</p>
+    <pre><code>PYTHONPATH="$PWD" ~/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q \
+  tests/test_the_pane_shows_the_paths_coverage.py \
+  tests/test_crew_ticker.py tests/test_ticker_row_drops_unread_cells.py \
+  tests/test_roadmap.py tests/test_mcp_views.py \
+  tests/test_the_pane_counts_reviews_under_r.py  \
+  tests/test_partition_live_runs_recorded.py</code></pre>
+    <p>At head <code>a221eccec80dc73481fe90c214d0f0cb7f904e03</code> that command reports <code>150 passed in 10.01s</code>.</p>
+
+    <p>The same command, with the cell's figure sourced from the working count instead of from the
+      roadmap's field, fails six tests: the busy-fleet fixture, all three parametrised
+      coverage-versus-working cases, the unmeasured case and the derivation case. The six
+      derivation and snapshot tests continue to pass, because they never render a row. The
+      substitution is applied to <code>Ticker._coverage_cell</code> at import, so no file is
+      changed by the control.</p>
+
+    <h3 id="suite-arms">The suite arms and the merged tree</h3>
+    <p>The landing measure refused the earlier head on five tests its merged tree failed. Four of
+      them pin the counter block's literal, its width, its labels or its words, which the appended
+      cell rightly changes; the fifth is a limit row whose free text shares the pane with the block,
+      so the wide fixture gains the five columns the cell costs. The fix is in the test
+      expectations alone &mdash; no production figure moved.</p>
+    <table>
+      <thead><tr><th>Arm</th><th>Revision</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Baseline, thirteen files</td><td class="n">78972b6f6072f501ae11f82baf0cbc8a5ed91337</td><td class="n">228 passed in 43.32s</td></tr>
+        <tr><td>Head, fourteen files</td><td class="n">1b998823f2fdd946f358c4b08ebdd315683b3dd3</td><td class="n">240 passed in 49.52s</td></tr>
+        <tr><td>Merged tree (head with main 8472858c1cf907f14618721a67b28b15084371e5)</td><td class="n">0758ff55be90e3878520a226ef4f4214a16e7190</td><td class="n">240 passed in 49.02s</td></tr>
+        <tr><td>Wrong-source control at head</td><td class="n">1b998823f2fdd946f358c4b08ebdd315683b3dd3</td><td class="n">6 failed, 6 passed in 1.04s</td></tr>
+      </tbody>
+    </table>
+    <p>At base <code>78972b6f6072f501ae11f82baf0cbc8a5ed91337</code> the thirteen-file command reports
+      <code>228 passed in 43.32s</code>. At head <code>1b998823f2fdd946f358c4b08ebdd315683b3dd3</code>
+      the fourteen-file command reports <code>240 passed in 49.52s</code>. The merged tree
+      <code>0758ff55be90e3878520a226ef4f4214a16e7190</code> reports <code>240 passed in 49.02s</code>.</p>
+
+    <h3 id="caveats">Caveats carried forward</h3>
+    <ul>
+      <li>The coverage figure is as fresh as the last roadmap composition on this node; a pane
+        read before any composition has been made shows the dash rather than a guess. That is the
+        intended reading and not a defect.</li>
+      <li>The derivation is the gate's subject and this section renders it. Which module owns it
+        long term is the coordinator's call at promotion.</li>
+      <li>The expected write scope named a figures directory. No figure is drawn: the evidence is
+        two integers that must differ, which a table states more exactly than a chart.</li>
+    </ul>
+  </main>
+</body>
+</html>

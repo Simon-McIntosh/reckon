@@ -1,0 +1,54 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T11:51:53Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/worker-death-is-recorded/worker-death-is-recorded-s5.html",
+      "line": "50",
+      "severity": "non-blocking",
+      "summary": "the fragment asserts every measured arm ran on the all_debug partition, but no cited log records a partition: suite-base.log and suite-head.log carry only a revision and command header, and logs/suite-pair-sbatch.log is empty, so the provenance claim cannot be checked from the evidence behind the table.",
+      "text": "the fragment asserts every measured arm ran on the all_debug partition, but no cited log records a partition: suite-base.log and suite-head.log carry only a revision and command header, and logs/suite-pair-sbatch.log is empty, so the provenance claim cannot be checked from the evidence behind the table."
+    },
+    {
+      "file": "docs/evidence/fragments/worker-death-is-recorded/worker-death-is-recorded-s5.html",
+      "line": "83",
+      "severity": "non-blocking",
+      "summary": "the 'Why the head moved' paragraph narrates a serial run refused at promotion but names no log and evidence_inputs does not list the red state; the reproducer is own-gate-at-head.log at d26152fb (refused 'classified scoring; no complete independent review is stored'), so the failure that justifies the change cannot be reopened from the delivered record.",
+      "text": "the 'Why the head moved' paragraph narrates a serial run refused at promotion but names no log and evidence_inputs does not list the red state; the reproducer is own-gate-at-head.log at d26152fb (refused 'classified scoring; no complete independent review is stored'), so the failure that justifies the change cannot be reopened from the delivered record."
+    },
+    {
+      "file": "tests/test_stream_enumeration_reuses_metering.py",
+      "line": "167",
+      "severity": "non-blocking",
+      "summary": "test_the_newest_stream_reader_delegates compares sorted(stream_paths_newest_first(...)) against sorted(metering.run_streams(...)), so both sides derive from the same enumerator; an independent re-implementation returning the same file set would pass it, and the assertion cannot name a regression it alone catches. The companion test at line 172 (monkeypatching metering.run_streams and asserting the recorded path) is the assertion that does catch lost delegation.",
+      "text": "test_the_newest_stream_reader_delegates compares sorted(stream_paths_newest_first(...)) against sorted(metering.run_streams(...)), so both sides derive from the same enumerator; an independent re-implementation returning the same file set would pass it, and the assertion cannot name a regression it alone catches. The companion test at line 172 (monkeypatching metering.run_streams and asserting the recorded path) is the assertion that does catch lost delegation."
+    },
+    {
+      "file": "docs/figures/worker-death-is-recorded/interrupted_run_readers.py",
+      "line": "121",
+      "severity": "non-blocking",
+      "summary": "the figure script labels the interrupted box 'interrupted_by_plan groups it', but this change deletes interrupted_by_plan from reckon/mcp_views.py:2098; the rendered figure beside it now names an accessor that no longer exists, so a reader following the figure looks for a removed API.",
+      "text": "the figure script labels the interrupted box 'interrupted_by_plan groups it', but this change deletes interrupted_by_plan from reckon/mcp_views.py:2098; the rendered figure beside it now names an accessor that no longer exists, so a reader following the figure looks for a removed API."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is \u00a75 implementation (docs/plans/worker-death-is-recorded.html:122); the landed change makes the section's end-to-end killed-and-resumed measure run by resolving the fence program in reckon/_worker_fence.py:2520 and removes duplicate owners.\nVERDICT done_when: the \u00a75 done_when names the killed-and-resumed sequence passing as a test; the manifest records tests/test_a_killed_worker_resumes_to_completion.py at 9bceef8007 (1 passed, EXIT=0 in own-gate-killed-worker-serial.log) and the fence-program-head.log includes it in 117 passed at e294b2724d. VERDICT write_paths: the manifest declares only the evidence fragment and figures directory; the diff reaches 24 paths including six reckon/ modules, recorded in the manifest's scope_note as a coordinator widening for the test files whose assertions name the fence head. VERDICT manifest: read; it names nine commits to 1cabe30d33 with the gate command, six logs, baseline/after suite pairs (114 passed both) and a negative-control log. VERDICT diff: read commit by commit from 226ca41523; the fence head resolves the program, stream enumeration delegates to metering.run_streams, liveness and the run partition each lose a duplicate accessor, and nine test files compare the fence head to the resolver. CALL_SITES: reckon/_backends.py:3404 (fence_argv), reckon/nested_launch.py:883 (task reentry prefix[0]), reckon/crew/recovery_wait.py:1675, reckon/crew/resumption.py:1107, reckon/crew/roadmap.py:3852, reckon/crew/node.py:2199, reckon/crew/resume.py:475 SCORE goal_fidelity: 16 JUSTIFICATION goal_fidelity: reckon/_worker_fence.py:2520 makes the fence head the resolved program and the sequence test passes, though the goal's \u00a75 substance is mostly repair of the measure's blockage rather than new behaviour. SCORE evidence: 17 JUSTIFICATION evidence: own-gate-killed-worker-serial.log records 1 passed EXIT=0 at 9bceef8007 and suite-base.log/suite-head.log both record 114 passed, matching the manifest's baseline_suite and after_suite. SCORE scope_discipline: 14 JUSTIFICATION scope_discipline: six reckon/ modules and eighteen test files lie outside the fragment-only declared paths, but the manifest's scope_note records the coordinator widening and every change serves the measure rather than unrelated work. SCORE durability: 16 JUSTIFICATION durability: the fence-head assertions at tests/test_a_worker_can_write_only_what_it_was_granted.py:214 and tests/test_the_fence_fails_closed.py:305 redden if fence_argv returns the bare name, and the negative-control log shows FileNotFoundError, but tests/test_stream_enumeration_reuses_metering.py:167 compares one output against another call to the same enumerator. SCORE fit: 18 JUSTIFICATION fit: the change follows the surrounding idioms (fence_program at reckon/_worker_fence.py:157, metering.run_streams at metering.py:554) and introduces no banned label or version name. SCORE reuse: 20 JUSTIFICATION reuse: each change extends the owner of its capability \u2014 fence_program, metering.run_streams, record_process_alive and partition_live_runs \u2014 and removes rather than adds duplicate accessors (interrupted_by_plan and _claim_process_alive).",
+  "review_run_id": "r-20261204T115055676329-review-of-worker-death-is-recorded-s5-1cabe30d3339",
+  "reviewed_base_sha": "226ca41523285a49e690d8bd246e42454e6a0e07",
+  "reviewed_head_sha": "1cabe30d3339f5cf8ccbb835bed6e92b2cf97f1c",
+  "reviewed_run_id": "r-20261201T055507167341-worker-death-is-recorded-s5",
+  "scores": {
+    "durability": 16,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 16,
+    "reuse": 20,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T12:14:18.059801+00:00",
+  "total": 101
+}

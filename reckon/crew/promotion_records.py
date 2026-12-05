@@ -1577,7 +1577,9 @@ def _measured_arm_tree(
     return repo, tree, base_sha, str(worktree)
 
 
-def _delivery_changes_no_measured_input(record: Mapping[str, Any], head: str) -> bool:
+def _delivery_changes_no_measured_input(
+    record: Mapping[str, Any], head: str, primary: str = ""
+) -> bool:
     """Whether the delivered change is confined to documentation.
 
     The armed command's suite pair measures the product's source, its tests and
@@ -1587,6 +1589,14 @@ def _delivery_changes_no_measured_input(record: Mapping[str, Any], head: str) ->
     states no change at all, is not this case: an unreadable diff is measured
     as before, and a run that changed nothing is the unchanged-run rule's to
     decide.
+
+    ``primary`` is the revision the run merges into. A delivery that merged the
+    primary branch carries the commits it took in, and a diff from the dispatch
+    revision charges them to the run; given the primary revision the diff
+    starts at the head's common ancestor with it, so only the run's own change
+    is classified. Every caller that judges this classification passes the
+    primary it already resolved, so a delivery reads the same at the landing
+    and at promotion.
     """
     from reckon.crew import landing_measure
 
@@ -1595,7 +1605,7 @@ def _delivery_changes_no_measured_input(record: Mapping[str, Any], head: str) ->
         return False
     repo, _tree, base_sha, _worktree = trees
     try:
-        changed = landing_measure.delivered_paths(repo, base_sha, head)
+        changed = landing_measure.delivered_paths(repo, base_sha, head, primary=primary)
     except landing_measure.BaseCheckoutError:
         return False
     if not changed:
@@ -1654,6 +1664,7 @@ def _measure_missing_arms(
                 long_partition=long_partition,
                 declared_duration=declared_gate_seconds(record),
                 done_when=_done_when_text(record),
+                repo=repo,
             )
     except (OSError, ValueError, landing_measure.BaseCheckoutError):
         return None
@@ -2099,9 +2110,11 @@ def _evaluate_suite_delta(
     if not suite_command:
         return None
     head = _run_head(record)
-    from reckon.crew import landing_measure
+    from reckon.crew import landing_measure, queue_landing
 
-    if _delivery_changes_no_measured_input(record, head):
+    if _delivery_changes_no_measured_input(
+        record, head, queue_landing._primary_revision(record)
+    ):
         # The delivery touches none of the inputs the armed command measures, so
         # a baseline and after pair would run one suite twice over an unchanged
         # evidence tree. It carries a delta that names the absence, and lands

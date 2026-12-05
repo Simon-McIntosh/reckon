@@ -2631,6 +2631,7 @@ def fleet_transitions(
     *,
     ledger_run_ids: Callable[[], Iterable[str] | Mapping[str, str]] | None = None,
     handovers: Iterable[str] = (),
+    critical_path_coverage: int | None = None,
 ) -> tuple[
     list[tuple[dict[str, Any], str | None, str, dict[str, Any]]],
     dict[str, dict[str, Any]],
@@ -2850,7 +2851,16 @@ def fleet_transitions(
             "status_repaired"
         ):
             running[run_id] = dict(snapshot)
-        events.append((dict(snapshot), previous, state, _transition_counts(running)))
+        events.append(
+            (
+                dict(snapshot),
+                previous,
+                state,
+                _transition_counts(
+                    running, critical_path_coverage=critical_path_coverage
+                ),
+            )
+        )
     return events, running
 
 
@@ -2908,6 +2918,35 @@ def handover_run_ids(project: str) -> set[str]:
     } - {""}
 
 
+def _critical_path_coverage(project: str) -> int | None:
+    """The roadmap's own coverage figure for the project's critical path.
+
+    The follower's pane renders this figure; it does not derive it. The
+    derivation lives in :func:`reckon.roadmap.path_coverage`, and composing a
+    roadmap on every transition pass would cost the whole plan graph each tick,
+    so the figure is read from the roadmap's published snapshot. No snapshot, or
+    a snapshot whose shape predates the coverage field, answers ``None`` — the
+    pane draws a dash for a figure nobody derived rather than a zero it would be
+    asserting.
+
+    A project with no critical path has nothing to cover, and that is a measured
+    absence rather than an unknown: the roadmap reports an empty path as
+    ``coverage`` with no plans, so the figure reads a true zero here.
+    """
+    from reckon._store import _docs_dir_for_project
+    from reckon.roadmap_snapshot import roadmap_snapshot_coverage
+
+    try:
+        docs_dir = _docs_dir_for_project(project)
+    except Exception:  # noqa: BLE001 — an unmounted project names no figure
+        return None
+    if docs_dir is None:
+        # The snapshot is filed under the project's docs root, so a project this
+        # host cannot locate has no composition to read.
+        return None
+    return roadmap_snapshot_coverage(project, docs_dir)
+
+
 def _session_fleet_counts(
     snapshots: Mapping[str, Mapping[str, Any]],
     *,
@@ -2935,13 +2974,25 @@ def _transition_counts(
     snapshots: Mapping[str, Mapping[str, Any]],
     *,
     pointers: Sequence[Mapping[str, Any]] | None = None,
+    critical_path_coverage: int | None = None,
 ) -> dict[str, Any]:
-    """The fleet's counts at one transition, with the per-session partition."""
-    return {
+    """The fleet's counts at one transition, with the per-session partition.
+
+    ``critical_path_coverage`` is the roadmap's own figure for the path this
+    pane reports, handed in by the caller rather than derived here: the
+    derivation reads the plan graph, which a transition pass must not compose.
+    It rides the counts only when it was measured, so an absent reading stays
+    the explicit unknown a renderer draws as a dash rather than a zero it would
+    be asserting nobody took.
+    """
+    counts = {
         **_fleet_counts(snapshots, pointers=pointers),
         "stuck": _stuck_count(snapshots.values()),
         "sessions": _session_fleet_counts(snapshots, pointers=pointers),
     }
+    if critical_path_coverage is not None:
+        counts["critical_path_coverage"] = int(critical_path_coverage)
+    return counts
 
 
 def _reviewed_run_facts(
@@ -3090,6 +3141,12 @@ def _watch_transition(
         # the pane's `s` cell renders a dimmed zero rather than vanishing and
         # leaving the block ragged.
         "stuck": int(counts.get("stuck") or 0),
+        # The critical path's coverage for this project, from the roadmap's own
+        # derivation. It rides as a fact and never as a zero: an unmeasured
+        # reading stays None so the renderer draws a dash rather than claiming
+        # nobody stands on the path. The cell exists because a fleet can read
+        # ``7w`` all day while the plans on the critical path carry no worker.
+        "critical_path_coverage": counts.get("critical_path_coverage"),
         # The same partition per owning session, taken by the fold at this
         # transition. A follower scoped to one session reads its own entry, so
         # the row's figures describe the fleet the transition left rather than
@@ -4260,7 +4317,12 @@ def watch_ticker(
                         )
                         continue
 
-                    counts = _transition_counts(current, pointers=pointers)
+                    path_coverage_figure = _critical_path_coverage(project)
+                    counts = _transition_counts(
+                        current,
+                        pointers=pointers,
+                        critical_path_coverage=path_coverage_figure,
+                    )
                     watch_record["last_stage"] = "publishing"
                     if not fleet_seen:
                         fleet_seen = True
@@ -4302,6 +4364,7 @@ def watch_ticker(
                         current,
                         ledger_run_ids=_ledger_run_id_reader(project),
                         handovers=handed | handover_run_ids(project),
+                        critical_path_coverage=path_coverage_figure,
                     )
                     events = [
                         _watch_transition(

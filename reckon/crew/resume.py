@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import functools
 import json
+import os
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
@@ -47,9 +48,27 @@ HOLD_RECORD_NAME = "hold.json"
 #: Who a hold is taken by when the caller names nobody.
 DEFAULT_HOLDER = "coordinator"
 
+#: The hold field naming the coordinator session that placed it.
+HOLD_SESSION_FIELD = "session"
+
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def calling_session() -> str:
+    """The coordinator session a command is run for, read from its environment.
+
+    A hold has to name the session that placed it so the duty it raises is
+    charged there rather than to whoever dispatched the run. The session is the
+    one the caller runs under, which the launch environment already records, so
+    a verb reads it the same way every other session-scoped verb does.
+    """
+    return str(
+        os.environ.get("RECKON_SESSION_ID")
+        or os.environ.get("RECKON_CREW_SESSION")
+        or ""
+    ).strip()
 
 
 def delivery_hold(pointer: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -65,6 +84,18 @@ def delivery_hold(pointer: Mapping[str, Any]) -> dict[str, Any] | None:
     if str(hold.get("released_at") or "").strip():
         return None
     return dict(hold)
+
+
+def hold_session(pointer: Mapping[str, Any]) -> str:
+    """The session a live hold is charged to, or "" when it names none.
+
+    A hold recorded before holds carried a session id names nobody, and its
+    duty stays with the session that dispatched the run as it always did.
+    """
+    hold = delivery_hold(pointer)
+    if hold is None:
+        return ""
+    return str(hold.get(HOLD_SESSION_FIELD) or "").strip()
 
 
 def covers_delivery(hold: Mapping[str, Any], revision: str) -> bool:
@@ -153,15 +184,23 @@ def record_hold_in_run_dir(run_id: str, hold: Mapping[str, Any]) -> None:
 
 
 def hold_delivery(
-    run_id: str, reason: str, *, by: str = DEFAULT_HOLDER, head: str = ""
+    run_id: str,
+    reason: str,
+    *,
+    by: str = DEFAULT_HOLDER,
+    session: str = "",
+    head: str = "",
 ) -> dict[str, Any]:
     """Record a coordinator's hold over a delivered run.
 
     A hold names its reason, because a deferral nobody can read is
-    indistinguishable from a lander that forgot the run. Holding an already
-    held run keeps the first hold: the reason it began is the fact a later
-    reader needs, and a second reason would replace it with the second
-    caller's wording.
+    indistinguishable from a lander that forgot the run. It also names the
+    session that placed it, because the duty the hold raises is charged there:
+    the session that dispatched the run may not release another coordinator's
+    hold, so telling that session to release it left the holder shown nothing.
+    Holding an already held run keeps the first hold: the reason it began is the
+    fact a later reader needs, and a second reason would replace it with the
+    second caller's wording.
     """
     reason = str(reason or "").strip()
     if not reason:
@@ -178,6 +217,11 @@ def hold_delivery(
             "reason": reason,
             "by": str(by or DEFAULT_HOLDER),
             "at": _now(),
+            **(
+                {HOLD_SESSION_FIELD: str(session).strip()}
+                if str(session or "").strip()
+                else {}
+            ),
             **({"head": str(head).strip()} if str(head).strip() else {}),
         }
         return record
@@ -288,6 +332,7 @@ def prepare_resume(
     record: Mapping[str, Any] | None = None,
     *,
     by: str = DEFAULT_HOLDER,
+    session: str = "",
 ) -> dict[str, Any]:
     """Take the hold a resume of a delivered run owes, or refuse the resume.
 
@@ -342,6 +387,7 @@ def prepare_resume(
         "a coordinator is resuming this delivered run to steer its result: "
         "the landing waits until that resume's attempt is judged",
         by=by,
+        session=session,
         head=head,
     )
     return {"run_id": run_id, "held": True, **held, "already_held": False}
@@ -502,7 +548,7 @@ def guard_resume_command(command: click.Command) -> click.Command:
             kwargs.get("ready") or kwargs.get("dry_run") or kwargs.get("print_only")
         ):
             try:
-                prepare_resume(run_id)
+                prepare_resume(run_id, session=calling_session())
             except CrewError as exc:
                 raise click.ClickException(str(exc)) from exc
         return original(*args, **kwargs)
@@ -541,20 +587,39 @@ def register_hold_commands(group: click.Group) -> None:
         "--reason", required=True, help="Why the landing is deferred; recorded."
     )
     @click.option("--by", default=DEFAULT_HOLDER, help="Who took the hold.")
+    @click.option(
+        "--session",
+        "session",
+        default=None,
+        help="Coordinator session the hold is charged to when it is taken "
+        "(default: this command's own session).",
+    )
     @click.option("--pretty", is_flag=True, help="Indent the JSON for reading.")
     def crew_hold(
-        run_id: str, project: str | None, reason: str, by: str, pretty: bool
+        run_id: str,
+        project: str | None,
+        reason: str,
+        by: str,
+        session: str | None,
+        pretty: bool,
     ) -> None:
         """Hold a delivered run from automatic promotion and landing.
 
         The landing pass and the review-acceptance sweep both read the hold, so
         a held run waits for its coordinator however clean its evidence reads.
+        The hold is charged to the session that placed it, so that session owes
+        the duty the hold raises.
         """
         from reckon.crew_dispatch_commands import _accept_a_matching_project
 
         _accept_a_matching_project(run_id, project)
         try:
-            result = hold_delivery(run_id, reason, by=by)
+            result = hold_delivery(
+                run_id,
+                reason,
+                by=by,
+                session=session if session is not None else calling_session(),
+            )
         except CrewError as exc:
             raise click.ClickException(str(exc)) from exc
         _emit(result, pretty)

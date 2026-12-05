@@ -3,19 +3,19 @@
 
 A coordinator's duties live in its own context, so a coordinator forgets: a
 turn can end over an unpromoted run, an unanswered blocker, or a review nobody
-dispatched. This hook binds the harness to the list the project's watch
-producer derives and publishes for each session, injected as a checklist at
+dispatched. This hook binds the harness to the lists every followed project's
+watch producer publishes for this session, injected as one checklist at
 the open of every turn, and re-raised when the session tries to stop with
 duties remaining.
 
 Two modes, selected by ``--hook``:
 
 - ``prompt`` — wired as SessionStart and UserPromptSubmit. Reads the session's
-  published snapshot and prints its checklist as ``additionalContext`` so the
+  published snapshots and prints their checklist as ``additionalContext`` so the
   duties open the turn and survive compaction. Nothing is derived here: the
   snapshot module is loaded by file path and the derivation modules are never
-  imported, so a turn's opening costs one stat, one small JSON read and a
-  formatting pass. A snapshot that is not fresh is answered by one line naming
+  imported, so a turn's opening reads only registrations, published answers
+  and the state needed to recheck their rows. A snapshot that is not fresh is answered by one line naming
   the reason and the remedy that matches the reading: the command that arms
   the seat when no producer lease is live, and this session's own follower
   when a live producer stands behind a snapshot gone stale because the session
@@ -31,7 +31,8 @@ Two modes, selected by ``--hook``:
   fleet has released is dropped, at a cost of one stat per row.
   It speaks when the duties *change* and stays quiet otherwise: a checklist
   repeated at the open of every turn is one a coordinator learns to skip. The
-  session's last-injected set of ``(kind, run_id)`` pairs is kept beside that
+  session's last-injected set of duty identities, including project in a
+  combined answer, is kept beside that
   session's follower registration, and an injection happens only when a duty
   has appeared or gone since the last one, or when the reload state under the
   list has changed -- entering a reload and coming back from one are each
@@ -50,7 +51,10 @@ Two modes, selected by ``--hook``:
   pointers as the hook refuses. When the snapshot is not fresh for any reason it
   derives inline under a bounded budget instead, and if that budget runs out it
   allows the stop with one line naming the not-fresh reason, so no producer
-  state can trap a coordinator. The block fires at most once per unchanged
+  state can trap a coordinator. A live station's retained answer has its own
+  freshness clock: past the snapshot window it also requires that derivation,
+  regardless of how recently the station's heartbeat was written.
+  The block fires at most once per unchanged
   list: the mode records the duty set it last refused a turn over and stays
   silent when that set is read again, so a growing age or overdue figure — the
   only thing that changes about a list nobody has added to — does not re-block.
@@ -101,7 +105,7 @@ import time
 from collections.abc import Mapping, Sequence
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 _bootstrap_path = Path(__file__).with_name("interpreter_bootstrap.py")
 _bootstrap_spec = importlib.util.spec_from_file_location(
@@ -475,9 +479,7 @@ def _live_session_host_pid() -> int | None:
     return None if found is None else found[1]
 
 
-def _host_follows(
-    record: Mapping[str, Any], *, project: str, session: str
-) -> bool:
+def _host_follows(record: Mapping[str, Any], *, project: str, session: str) -> bool:
     """Whether the host holds a live follower for this session's pair."""
     children = record.get("children")
     if not isinstance(children, list):
@@ -629,7 +631,7 @@ def duty_digest(
     limit_resets: Sequence[str] = (),
     reading: str = "",
 ) -> str:
-    """A digest over the ``(kind, run_id)`` pairs, tagged with what else spoke.
+    """A digest over duty identities and their projects, tagged with what else spoke.
 
     The pairs alone would silence a reloading producer's list, because it is
     the same list the session was already shown. The tag makes entering a
@@ -646,9 +648,17 @@ def duty_digest(
     speaks, and a reset arriving underneath it still speaks.
     """
     pairs = sorted(
-        (str(item.get("kind") or ""), str(item.get("run_id") or "")) for item in items
+        (
+            str(item.get("project") or ""),
+            str(item.get("kind") or ""),
+            str(item.get("run_id") or ""),
+        )
+        for item in items
     )
-    body = "\n".join(f"{kind}\t{run_id}" for kind, run_id in pairs)
+    body = "\n".join(
+        f"{project}\t{kind}\t{run_id}" if project else f"{kind}\t{run_id}"
+        for project, kind, run_id in pairs
+    )
     if reloading:
         body = f"reloading\n{body}"
     if model_notices:
@@ -1032,8 +1042,24 @@ def format_checklist(
     printed = [item for item in items if _row_is_printed(item)]
     waiting = [item for item in items if not _row_is_printed(item)]
     lines = [header]
-    lines.extend(_work_lines(printed))
-    if waiting:
+    projects = payload.get("projects")
+    if projects:
+        for named_project in projects:
+            local_printed = [
+                row for row in printed if row.get("project") == named_project
+            ]
+            local_waiting = [
+                row for row in waiting if row.get("project") == named_project
+            ]
+            work = _work_lines(local_printed)
+            if local_waiting:
+                work.append(_collapsed_line(local_waiting))
+            lines.extend(
+                line.replace("- ", f"- [project {named_project}] ", 1) for line in work
+            )
+    else:
+        lines.extend(_work_lines(printed))
+    if waiting and not projects:
         # The waits a coordinator cannot shorten are the bulk of a fleet's
         # list and the same rows turn after turn, so they are counted rather
         # than reprinted: what a reader needs from them is the kind and how
@@ -1042,8 +1068,9 @@ def format_checklist(
     for item in payload.get("acknowledged") or ():
         condition = item.get("until_condition") or {}
         ending = f" or {condition['condition']}" if condition else ""
+        project_label = f"[project {item.get('project')}] " if projects else ""
         lines.append(
-            f"- [acknowledged] {item.get('run_id')}: {item.get('reason')}; "
+            f"- {project_label}[acknowledged] {item.get('run_id')}: {item.get('reason')}; "
             f"until {item.get('until')}{ending}"
         )
     pending = pending_model_notices()
@@ -1071,11 +1098,10 @@ def format_checklist(
 
 
 def locate_session(payload: dict[str, Any]) -> tuple[str, str] | None:
-    """The project and crew session this hook answers for, or None.
+    """Resolve the crew identity, preferring an exact registration in any mount.
 
-    None means this session is not coordinating reckon work: its directory is
-    in no mount, or no follower registered it. Both modes resolve through here
-    so the stop path reads the same session's snapshot the prompt path wrote.
+    Process descent is a fallback only after checking the harness name across
+    the mounts: a host can also deliver a different session's follower.
     """
     cwd = Path(
         str(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
@@ -1083,14 +1109,38 @@ def locate_session(payload: dict[str, Any]) -> tuple[str, str] | None:
     project = resolve_project(cwd)
     if project is None:
         return None
+    harness_session = str(payload.get("session_id") or "")
+    if harness_session:
+        for name in (project, *sorted(set(_mounts()) - {project})):
+            if (
+                _session_from_followers(
+                    name, harness_session=harness_session, claude_pid=None
+                )
+                is not None
+            ):
+                return name, harness_session
     session = _session_from_followers(
-        project,
-        harness_session=str(payload.get("session_id") or ""),
-        claude_pid=_claude_pid(),
+        project, harness_session="", claude_pid=_claude_pid()
     )
-    if session is None:
-        return None
-    return project, session
+    return (project, session) if session is not None else None
+
+
+def locate_sessions(payload: dict[str, Any]) -> list[tuple[str, str]]:
+    """The session's registrations in every mounted project, in stable order.
+
+    Resolve the identity once, then add projects only by that same crew name.
+    Sorting makes the digest home independent of the current checkout.
+    """
+    located = locate_session(payload)
+    if located is None:
+        return []
+    project, session = located
+    module = snapshot_module()
+    projects = {project}
+    for name in set(_mounts()) - projects:
+        if any(row.get("session") == session for row in module.read_followers(name)):
+            projects.add(name)
+    return [(name, session) for name in sorted(projects)]
 
 
 def follow_each_local_lane(
@@ -1459,6 +1509,8 @@ def _inject_list(
     obligations: dict[str, Any],
     reloading: bool,
     note: str = "",
+    prepared: bool = False,
+    note_identity: str | None = None,
 ) -> None:
     """Inject a list once per change, staying silent when there is no news.
 
@@ -1467,19 +1519,18 @@ def _inject_list(
     only the header's note and the tag on the recorded digest differ. An empty
     list on an ordinary turn has nothing to say -- but an empty list under a
     reload is the news that the producer is reloading, so it is spoken once
-    like any other change. The fresh empty turn is the one change the digest
+    like any other change. An empty list carrying a freshness or delivery
+    note also speaks once: the note is news even when no duty can be named.
+    The fresh empty turn without a note is the one change the digest
     cannot record by comparison: there is nothing to compare it with, so the
     set that was last injected has to be cleared instead. Left in place, it
     makes the same duties *returning* read as a repeat of what the session was
     already shown, and the duty that emptied and came back is never spoken
     again.
     """
-    obligations = reapply_acknowledgements(obligations, project=project)
-    for item in obligations.get("obligations") or ():
-        if isinstance(item, dict):
-            item["next_command"] = follow_local_lane(
-                str(item.get("next_command") or ""), project=project
-            )
+    if not prepared:
+        obligations = reapply_acknowledgements(obligations, project=project)
+        follow_each_local_lane(obligations, project=project)
     items = obligations.get("obligations") or ()
     acknowledged = obligations.get("acknowledged") or ()
     retained = obligations.get("stale")
@@ -1494,6 +1545,7 @@ def _inject_list(
         and not notices
         and not resets
         and retained is None
+        and not note
     ):
         _clear_digest(digest_file)
         return
@@ -1531,12 +1583,14 @@ def _inject_list(
             },
             sort_keys=True,
         )
-    if note:
+    if note or note_identity:
         # A note naming a live host is news the duties alone cannot carry: the
         # same list under a host that has gained or lost its follower must be
         # spoken once more, or the session reads the list without the line
         # that tells it not to arm a second one.
-        reading += json.dumps({"note": note}, sort_keys=True)
+        reading += json.dumps(
+            {"note": note if note_identity is None else note_identity}, sort_keys=True
+        )
     digest = duty_digest(
         [*items, *acknowledged],
         reloading=reloading,
@@ -1601,153 +1655,233 @@ def _write_digest(path: Path, digest: str) -> None:
         pass
 
 
-def _prompt(payload: dict[str, Any]) -> int:
-    """Answer one prompt turn from the session's published snapshot.
+class _ProjectAnswer(NamedTuple):
+    """One project's published duties or the reason they cannot be served."""
 
-    The snapshot is read, never written: a fresh one is formatted and injected
-    exactly as a derivation would have been; a not-fresh one whose producer is
-    plausibly mid-reload is answered with the last snapshot's own list, headed
-    by the snapshot's age and the words ``producer reloading`` and carrying no
-    remedy, because the replacement is on its way and cycling the seat would
-    be the wrong thing to do; and any other not-fresh one is answered by one
-    line saying why and how to publish a snapshot again. Everything this
-    function imports is loaded before the read -- the snapshot module by file
-    path -- so no derivation module reaches a turn's opening.
-    """
-    located = locate_session(payload)
-    if located is None:
-        return 0
-    project, session = located
+    obligations: dict[str, Any] | None
+    note: str = ""
+    reading: str = ""
+    reloading: bool = False
+
+
+def _project_snapshot(project: str, session: str) -> tuple[Any, Any, str, str]:
+    """Read the station and snapshot with one shared freshness resolution."""
     module = snapshot_module()
     station = module.read_station_answer(project, session)
-    if (
-        station is not None
-        and station.get("stale")
-        and station.get("source") == "snapshot"
-    ):
-        # The rows came from the station's export, and it is stale, but the
-        # session's own producer snapshot may be current: then those rows are
-        # the ones to serve, and the export's beat says nothing about them. A
-        # snapshot the same stale station wrote is no newer than its export,
-        # so its own age must be inside the window too.
-        own = module.read_snapshot(project, session)
-        own_state, _host = module.freshness_reading(
-            own, project=project, session=session
+    document = None
+    state, foreign_host = "", ""
+    if station is None or station.get("stale"):
+        document = module.read_snapshot(project, session)
+        state, foreign_host = module.freshness_reading(
+            document, project=project, session=session
         )
-        own_age = module.snapshot_age_seconds(own) if own else None
+        if station is not None and station.get("source") == "snapshot":
+            own_age = module.snapshot_age_seconds(document) if document else None
+            if (
+                state == module.FRESH
+                and own_age is not None
+                and own_age <= module.STATION_STALE_SECONDS
+            ):
+                station = None
+    return station, document, state, foreign_host
+
+
+def _project_answer(
+    project: str, session: str, *, stop_budget: float | None = None
+) -> _ProjectAnswer:
+    """Serve a project's reading; only a stop may derive when it is not fresh."""
+    module = snapshot_module()
+    station, document, state, foreign_host = _project_snapshot(project, session)
+    if stop_budget is not None and station is not None:
+        retained = station["payload"].get("stale")
         if (
-            own_state == module.FRESH
-            and own_age is not None
-            and own_age <= module.STATION_STALE_SECONDS
+            isinstance(retained, Mapping)
+            and float(retained.get("age_seconds") or 0)
+            > module.FRESHNESS_WINDOW_SECONDS
         ):
-            station = None
-    if station is not None:
-        if station.get("stale"):
-            _inject_reading(
-                payload,
-                project=project,
-                session=session,
-                line=stale_station_line(
-                    project=project, session=session, answer=station
+            # A live heartbeat proves the station is running, while the duties
+            # can still predate a disposition recorded during its refresh.
+            derived = derive_within_budget(project, session, stop_budget)
+            return _ProjectAnswer(
+                derived,
+                ""
+                if derived is not None
+                else (
+                    f"reckon obligations for session {session} (project {project}) "
+                    f"are not current: retained answer is {retained['age_seconds']}s "
+                    "old; inline derivation exceeded the stop budget"
                 ),
-                reading="station-stale",
             )
-            return 0
-        if station.get("state") == module.STATION_SLOW:
-            # The station is alive and working through a long tick: the rows it
-            # serves are its own, so the list is shown as it is, headed by what
-            # it is doing. Only a stale beat is a station to restart.
-            _inject_list(
-                payload,
-                project=project,
-                session=session,
-                obligations=recheck_worktree_held_rows(
-                    station["payload"], project=project
-                ),
-                reloading=False,
-                note=slow_station_note(answer=station),
+    if station is not None and not station.get("stale"):
+        note = ""
+        if stop_budget is None:
+            note = (
+                slow_station_note(answer=station)
+                if station.get("state") == module.STATION_SLOW
+                else session_host_note(project=project, session=session)
             )
-            return 0
-        _inject_list(
-            payload,
-            project=project,
-            session=session,
-            obligations=recheck_worktree_held_rows(station["payload"], project=project),
-            reloading=False,
-            note=session_host_note(project=project, session=session),
+        return _ProjectAnswer(station["payload"], note)
+    if station is not None and stop_budget is None:
+        return _ProjectAnswer(
+            None,
+            stale_station_line(project=project, session=session, answer=station),
+            "station-stale",
         )
-        return 0
-    document = module.read_snapshot(project, session)
-    state, foreign_host = module.freshness_reading(
-        document, project=project, session=session
-    )
     if state == module.FRESH:
-        _inject_list(
-            payload,
-            project=project,
-            session=session,
-            obligations=recheck_worktree_held_rows(
-                module.live_payload(document), project=project
-            ),
-            reloading=False,
-            note=session_host_note(project=project, session=session),
+        note = (
+            session_host_note(project=project, session=session)
+            if stop_budget is None
+            else ""
         )
-        return 0
+        return _ProjectAnswer(module.live_payload(document), note)
+    if stop_budget is not None:
+        derived = derive_within_budget(project, session, stop_budget)
+        if derived is not None:
+            return _ProjectAnswer(derived)
     reload_started_at, deferral = module.watch_reload_state(project)
     if deferral is not None:
-        _inject_reading(
-            payload,
-            project=project,
-            session=session,
-            line=deferred_reload_line(
-                project=project, session=session, deferral=deferral
-            ),
-            reading="deferred-reload",
+        return _ProjectAnswer(
+            None,
+            deferred_reload_line(project=project, session=session, deferral=deferral),
+            "deferred-reload",
         )
-        return 0
     if document is not None and module.reload_in_progress(
-        document,
-        state=state,
-        reload_started_at=reload_started_at,
+        document, state=state, reload_started_at=reload_started_at
     ):
+        if stop_budget is not None:
+            return _ProjectAnswer(
+                None,
+                reloading_line(project=project, session=session, document=document),
+            )
         age = module.snapshot_age_seconds(document) or 0
-        _inject_list(
-            payload,
-            project=project,
-            session=session,
-            obligations=recheck_worktree_held_rows(
-                module.live_payload(document), project=project
-            ),
+        return _ProjectAnswer(
+            module.live_payload(document),
+            f"producer reloading, last snapshot {_format_age(age)} old",
             reloading=True,
-            note=f"producer reloading, last snapshot {_format_age(age)} old",
         )
-        return 0
     if (
-        state == module.NO_PRODUCER
+        stop_budget is None
+        and state == module.NO_PRODUCER
         and not session_holds_live_work(project, session)
         and not limit_reset_events(session)
     ):
-        # An absent producer publishes nothing for a session that holds no
-        # live work, so the line would ask a coordinator that dispatched
-        # nothing to arm a seat nothing is owed to -- the reading a session
-        # with no runs read on every prompt for days. A limit reset is still
-        # news for such a session, so the reading is kept when one is due. The
-        # record is cleared so work that arrives later is spoken for the first
-        # time rather than read as a repeat of a reading already given.
-        _clear_digest(digest_path(project, session))
-        return 0
-    _inject_reading(
-        payload,
-        project=project,
-        session=session,
-        line=not_fresh_line(
+        return _ProjectAnswer(None)
+    return _ProjectAnswer(
+        None,
+        not_fresh_line(
             state,
             project=project,
             session=session,
             document=document,
             foreign_host=foreign_host,
         ),
-        reading=f"not-fresh:{state}",
+        f"not-fresh:{state}",
+    )
+
+
+def _combined_obligations(
+    answers: Sequence[tuple[str, str, _ProjectAnswer]],
+) -> dict[str, Any]:
+    """Recheck each project's rows before projecting them into one answer.
+
+    Deferrals and held-work checks are project-scoped, so they run before the
+    union. Project identity is carried on every combined row, including those
+    deferred, and forms part of its digest even when two projects name the
+    same duty. A single-project answer retains its public format and digest.
+    """
+    projects = [project for project, _, _ in answers]
+    combined: dict[str, Any] = {
+        "project": ", ".join(projects),
+        "session": answers[0][1],
+        "obligations": [],
+        "acknowledged": [],
+    }
+    for project, _, answer in answers:
+        if answer.obligations is None:
+            continue
+        resolved = recheck_worktree_held_rows(answer.obligations, project=project)
+        resolved = reapply_acknowledgements(resolved, project=project)
+        follow_each_local_lane(resolved, project=project)
+        if len(answers) == 1:
+            return resolved
+        for field in ("obligations", "acknowledged"):
+            combined[field].extend(
+                {**row, "project": project} for row in resolved.get(field) or ()
+            )
+    if len(answers) > 1:
+        combined["projects"] = projects
+    return _counted_payload(combined, combined["obligations"])
+
+
+def _answer_note(answers: Sequence[tuple[str, str, _ProjectAnswer]]) -> str:
+    """Keep the provenance of each stale, retained or reloading reading visible."""
+    notes = []
+    for project, _, answer in answers:
+        note = answer.note
+        retained = (answer.obligations or {}).get("stale")
+        if len(answers) > 1 and isinstance(retained, Mapping):
+            age = retained.get("age_seconds")
+            measured = (
+                f"{_format_age(int(age))} old" if age is not None else "age unavailable"
+            )
+            note = f"{note + '; ' if note else ''}retained answer, stale {measured}"
+        if note:
+            notes.append(f"project {project}: {note}" if len(answers) > 1 else note)
+    return "; ".join(notes)
+
+
+def _answer_note_identity(answers: Sequence[tuple[str, str, _ProjectAnswer]]) -> str:
+    """Identify combined reading changes without counting growing ages as news."""
+    states = []
+    for project, _, answer in answers:
+        retained = (answer.obligations or {}).get("stale")
+        states.append(
+            {
+                "project": project,
+                "reading": answer.reading
+                or ("reloading" if answer.reloading else answer.note),
+                "retained": (
+                    {key: retained.get(key) for key in ("key", "stored_at", "reason")}
+                    if isinstance(retained, Mapping)
+                    else None
+                ),
+            }
+        )
+    return json.dumps(states, sort_keys=True)
+
+
+def _prompt(payload: dict[str, Any]) -> int:
+    """Inject the session's combined followed-project reading once per change."""
+    sessions = locate_sessions(payload)
+    if not sessions:
+        return 0
+    answers = [
+        (project, session, _project_answer(project, session))
+        for project, session in sessions
+    ]
+    project, session = sessions[0]
+    note = _answer_note(answers)
+    if not any(answer.obligations is not None for _, _, answer in answers):
+        if note:
+            _inject_reading(
+                payload,
+                project=project,
+                session=session,
+                line=note,
+                reading=json.dumps([(p, a.reading) for p, _, a in answers]),
+            )
+        else:
+            _clear_digest(digest_path(project, session))
+        return 0
+    _inject_list(
+        payload,
+        project=project,
+        session=session,
+        obligations=_combined_obligations(answers),
+        reloading=any(answer.reloading for _, _, answer in answers),
+        note=note,
+        prepared=True,
+        note_identity=_answer_note_identity(answers) if len(answers) > 1 else None,
     )
     return 0
 
@@ -2181,115 +2315,48 @@ def _blocking_items(items: Sequence[Any]) -> list[Any]:
 
 
 def _stop(payload: dict[str, Any]) -> int:
-    """Answer one stop turn from the session's snapshot, or a bounded derivation.
+    """Block once per combined duty change across the session's followed projects.
 
-    The snapshot decides when it is fresh, exactly as it does for the prompt
-    path, and the verdict is read from what it lists minus the kinds a reflex
-    already owns and minus the deferrals in force, so an acknowledgement
-    written after the snapshot was computed is honoured before a refusal. A
-    snapshot that is not fresh -- for any of its four reasons
-    -- sends the hook to the derivation, imported lazily and run under the
-    bounded budget, because a stop is a verdict on the turn and a list no
-    producer stands behind must not decide it. If the budget runs out, the stop
-    is allowed with one line naming the not-fresh reason: no producer state may
-    trap a coordinator.
+    Every stale project shares one wall-clock derivation budget. A project
+    whose budget expires contributes its not-current reason, while duties
+    known in another project still hold the turn open.
     """
-    located = locate_session(payload)
-    if located is None:
+    sessions = locate_sessions(payload)
+    if not sessions:
         return 0
-    project, session = located
-    module = snapshot_module()
-    station = module.read_station_answer(project, session)
-    if station is not None and not station.get("stale"):
-        resolved = recheck_worktree_held_rows(station["payload"], project=project)
-    else:
-        document = module.read_snapshot(project, session)
-        state, foreign_host = module.freshness_reading(
-            document, project=project, session=session
+    deadline = time.monotonic() + stop_derivation_budget()
+    answers = [
+        (
+            project,
+            session,
+            _project_answer(
+                project, session, stop_budget=max(0.0, deadline - time.monotonic())
+            ),
         )
-        if state == module.FRESH:
-            resolved = recheck_worktree_held_rows(
-                module.live_payload(document), project=project
-            )
-        else:
-            resolved = derive_within_budget(project, session, stop_derivation_budget())
-        if resolved is None:
-            if not payload.get("stop_hook_active"):
-                reload_started_at, deferral = module.watch_reload_state(project)
-                if deferral is not None:
-                    line = deferred_reload_line(
-                        project=project, session=session, deferral=deferral
-                    )
-                elif document is not None and module.reload_in_progress(
-                    document, state=state, reload_started_at=reload_started_at
-                ):
-                    line = reloading_line(
-                        project=project, session=session, document=document
-                    )
-                else:
-                    line = not_fresh_line(
-                        state,
-                        project=project,
-                        session=session,
-                        document=document,
-                        foreign_host=foreign_host,
-                    )
-                sys.stdout.write(json.dumps({"systemMessage": line}))
-            return 0
-    follow_each_local_lane(resolved, project=project)
-    resolved_project = str(resolved.get("project") or project)
-    resolved_session = str(resolved.get("session") or session)
-    resolved = reapply_acknowledgements(resolved, project=resolved_project)
+        for project, session in sessions
+    ]
+    project, session = sessions[0]
+    resolved = _combined_obligations(answers)
     items = resolved.get("obligations") or ()
-    digest_file = digest_path(resolved_project, resolved_session)
-    stop_digest_file = stop_digest_path(resolved_project, resolved_session)
+    digest_file = digest_path(project, session)
+    stop_digest_file = stop_digest_path(project, session)
     if not items:
-        # An empty list is the one change the digest cannot record by
-        # comparison: there is no checklist to inject and nothing to compare
-        # it with, so the set that was last injected has to be cleared
-        # instead. Left in place, it makes the same duties *returning*
-        # read as a repeat of what the session was already shown, and the duty
-        # that emptied and came back is never spoken again. Either mode clears
-        # it, because whichever event first sees the list empty is the last one
-        # that can notice it went away: a duty drained over a list and returned
-        # before the next prompt is exactly the case a prompt-only clear would
-        # swallow. The stop's own refused-set record clears with it, so the
-        # duty that returns is refused once more rather than read as the list
-        # this mode already blocked over.
         _clear_digest(digest_file)
         _clear_digest(stop_digest_file)
+        note = _answer_note(answers)
+        if note and not payload.get("stop_hook_active"):
+            sys.stdout.write(json.dumps({"systemMessage": note}))
         return 0
-    if not _blocking_items(items):
-        # Only duties some reflex already owns: they are listed, and they do
-        # not hold the turn open.
-        return 0
-    # The snapshot's list is what the sweep computed, not what the fleet owes
-    # now. An acknowledgement written since it was published is honoured here
-    # rather than at the next republish, so a deferral does not hold the turn
-    # open for a duty the coordinator has already excused.
-    blocking = _blocking_items(resolved.get("obligations") or ())
+    blocking = _blocking_items(items)
     if not blocking:
-        # Nothing is held open: either the snapshot listed no actionable duty
-        # or an acknowledgement in force defers the ones it named. The record
-        # of what this mode last refused is cleared with the emptiness, because
-        # an acknowledgement bounds only itself. A deferral that lapses puts
-        # the same duty identity back in the list, and a record left standing
-        # across the deferral would read it as the set already refused and
-        # never block for it again -- one acknowledgement silencing a duty for
-        # good.
         _clear_digest(stop_digest_file)
         return 0
-    # The block fires at most once per unchanged list. A list whose duties are
-    # the same ones this mode last refused a turn over has nothing new to say:
-    # only its ages and overdue figures moved, and repeating the refusal for
-    # those is what made a coordinator's hook block four times in a row on one
-    # duty. The digest is over identities, so an added or removed duty is a
-    # different set and blocks again. ``stop_hook_active`` still guards a turn
-    # that already continued, so the two together cannot loop.
     blocking_digest = duty_digest(blocking)
     if _read_digest(stop_digest_file) == blocking_digest:
         return 0
-    emit("stop", payload, resolved)
+    if not payload.get("stop_hook_active"):
+        checklist = format_checklist(resolved, note=_answer_note(answers))
+        sys.stdout.write(json.dumps({"decision": "block", "reason": checklist}))
     _write_digest(stop_digest_file, blocking_digest)
     return 0
 

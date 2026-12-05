@@ -1,0 +1,40 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:03:44Z",
+  "finding_dispositions": {},
+  "findings": [
+    {
+      "file": "tests/test_the_drain_measures_its_own_week.py",
+      "line": 273,
+      "severity": "non-blocking",
+      "text": "The repair makes the test agree with the measure by fabricating edited_at on the fixture pointer, but nothing drives reckon/crew/queue_edit.py:688, the only writer of that field; if queue_edit stopped stamping edited_at the measure would silently count zero and this test would stay green. A case that runs a queue edit and then measures the pointer it wrote would guard the producer-consumer coupling the commit message rests on."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261204T050259673332-review-of-a-queue-holds-the-whole-plan-s46-177b6a5b6fd4",
+  "reviewed_base_sha": "981e6ade422dc3968ff5b856cb4317ad0f60a8a1",
+  "reviewed_head_sha": "177b6a5b6fd4d53aff0bbdf330a922ffff98f074",
+  "reviewed_run_id": "r-20261123T164118043208-a-queue-holds-the-whole-plan-s46",
+  "rubric": "landed-node",
+  "scores": {
+    "durability": 16,
+    "evidence": 17,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T05:15:53.814741+00:00",
+  "total": 106,
+  "verdicts": {
+    "diff": "Read 981e6ade..177b6a5b commit by commit: one commit changing the measure's docstring (drain_measure.py:658-669) and the drain test's fixture (test_the_drain_measures_its_own_week.py:273, steering_sha256 -> edited_at); the production re-key from steering_sha256 to edited_at was already in 981e6ade at drain_measure.py:680, so the repair aligns the test with code that was already correct.",
+    "done_when": "The done_when names tests/test_a_launched_run_keeps_its_steering.py; the manifest's negative_control.log records 4 failed at base ea1223eb, scoped-gate-1795461618739132300.log records 62 passed at 981e6ade, and after_suite-1796359504877052246.log records 79 passed at 177b6a5b (which includes the repaired tests/test_the_drain_measures_its_own_week.py), each with EXIT=0 as a bare last line.",
+    "goal": "This review covers only the commit gained since the prior review (981e6ade..177b6a5b); 'fix(crew): count a live edit by the stamp the edit verb writes' repairs the prior review's blocking finding, and reckon/crew/drain_measure.py:680 now reads row.get('edited_at') while reckon/crew/queue_edit.py:688 is the verb that stamps it.",
+    "manifest": "Read; status complete, commits 981e6ade and 177b6a5b, baseline_suite 0 failures at ea1223eb (75 passed) and after_suite 0 failures at 177b6a5b (79 passed), and negative_control_note records assert 0 == 1 at the pre-repair head 981e6ade.",
+    "write_paths": "The dispatch's declared paths include reckon/crew/drain_measure.py and, ratified for this round, tests/test_the_drain_measures_its_own_week.py; the gained commit touches exactly those two files and nothing else (git show --stat 177b6a5b: 2 files, +4/-4)."
+  }
+}

@@ -1668,6 +1668,13 @@ class PromotionService:
         with file_memo.read_only_region():
             for path in _requests_dir().glob("*.json"):
                 request = _request_record(path)
+                if _dissolved_group(request):
+                    # A dissolved group already released every member to be
+                    # judged alone, and the lander files each member's own
+                    # request. Re-judging the group's record would replace it
+                    # with a bare request carrying neither the member's kind
+                    # nor its options, which no promotion path can execute.
+                    continue
                 if _refusal_uses_replaced_code(request):
                     rejudge.append(str(request["run_id"]))
                 elif _retry_owed_by_service(request):
@@ -2343,10 +2350,15 @@ def _replay_command(
     from .recovery_classification import _completion_command
 
     options = request.get("options") or {}
-    return _completion_command(
+    command = _completion_command(
         str(request["run_id"]),
         gate=str(options.get("gate") or default_gate),
         outcome=str(outcome).strip() or "promotion refused",
         failure_classification=str(options.get("failure_classification") or ""),
         wait=False,
     )
+    # A request that asked to land is replayed as a landing: without --land the
+    # same completion promotes the run and merges none of it.
+    if options.get("land") is True:
+        command += " --land"
+    return command

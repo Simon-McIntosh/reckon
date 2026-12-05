@@ -1,0 +1,37 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T13:40:37Z",
+  "findings": [
+    {
+      "severity": "blocking",
+      "text": "blocking: docs/evidence/fragments/reckon-reads-answer-in-seconds/reckon-reads-answer-in-seconds-s4.html:58 records the warm audit at a 5.845 s median with the under-5-s column reading no, so the done_when criterion 'each is under 5 s' is unmet while the manifest reads status complete; the node cannot claim the measure met, and the coordinator must either hold it above the bound or revise the section's acceptance measure."
+    },
+    {
+      "severity": "non-blocking",
+      "text": "non-blocking: docs/evidence/fragments/reckon-reads-answer-in-seconds/reckon-reads-answer-in-seconds-s4.html:57 presents the 0.004 s roadmap warm median as evidence the roadmap read is under the bound, but that latency is a persisted roadmap-snapshot short-circuit (reckon/mcp.py:2504 returns roadmap_snapshot_load's stored composition) rather than a composition through the stat-identity memo, so the arm does not exercise the mechanism the section concerns."
+    },
+    {
+      "severity": "non-blocking",
+      "text": "non-blocking: docs/evidence/fragments/reckon-reads-answer-in-seconds/reckon-reads-answer-in-seconds-s4.html:85 discloses that the base arm could not be re-run, so the done_when's 'timed three times before and after on this host' is only half measured here; the before figures are cited from the plan's landing records on a four-times smaller corpus, and the fragment states this qualification rather than presenting a like-for-like comparison."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261203T133926308957-review-of-reckon-reads-answer-in-seconds-s4-687e4d91a608",
+  "reviewed_base_sha": "226ca41523285a49e690d8bd246e42454e6a0e07",
+  "reviewed_head_sha": "687e4d91a608b5ebc1b37bc251eb3dc2a962016e",
+  "reviewed_run_id": "r-20261201T054713456615-reckon-reads-answer-in-seconds-s4",
+  "scores": {
+    "durability": 16,
+    "evidence": 12,
+    "fit": 17,
+    "goal_fidelity": 14,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T13:48:44.297399+00:00",
+  "total": 99
+}
