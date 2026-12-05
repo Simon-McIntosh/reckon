@@ -62,7 +62,7 @@ class Holder:
 def _write_width(yaml_path: Path, width: int | None) -> None:
     """Rewrite the host layer, leaving the width unset when it is ``None``."""
     if width is None:
-        yaml_path.write_text("default_backend: local\n")
+        yaml_path.write_text("# no promotion block\n")
     else:
         yaml_path.write_text(f"promotion:\n  width: {width}\n")
 
