@@ -85,6 +85,7 @@ def test_a_single_then_batch_dispatch_returns_one_section_request(
 
     pointers = runs.list_live(project=batch_tests.PROJECT)
     assert len(pointers) == 1, [(p["run_id"], p["node"]["id"]) for p in pointers]
+    assert pointers[0]["node"]["id"] == "single-build"
     assert result["refused"] == 0, json.dumps(result)
     assert result["results"][0]["status"] == "already-queued", result
     assert result["results"][0]["run_id"] == first, result
