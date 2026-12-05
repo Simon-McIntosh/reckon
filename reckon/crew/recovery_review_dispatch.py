@@ -1580,14 +1580,24 @@ def delivered_under_blocked_reading(row: Mapping[str, Any]) -> bool:
     background work write no blocking manifest and name no commits of their
     own, so nothing is delivered for a review to read. A run with no commit in
     its manifest or past its base has delivered no head, and is left out too.
+
+    A recorded delivery is required as well, because a manifest that stops on
+    help after committing part of its work reads the same way. A run whose
+    turn ended at a delivered state left the delivery receipt the census and
+    the pane already key on, and a run that stopped mid-work to ask a question
+    left none: that run is waiting on its coordinator's answer, and a review
+    composed over it would read a head the resume is about to move.
     """
     if str(row.get("classification") or "") != "blocked":
         return False
     if str(row.get("manifest_status") or "") != "blocked":
         return False
-    if row.get("manifest_commits"):
-        return True
-    return int(row.get("commits_beyond_base") or 0) > 0
+    if not (
+        row.get("manifest_commits") or int(row.get("commits_beyond_base") or 0) > 0
+    ):
+        return False
+    run_id = str(row.get("run_id") or "")
+    return bool(run_id) and bool(review_stage_instants(run_id).get("delivered_at"))
 
 
 # The remote a clone records the integration branch under, and the branch names

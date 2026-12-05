@@ -80,6 +80,7 @@ def _delivered_blocked_under_no_follower(config_home: Path, repo: Path) -> dict:
         encoding="utf-8",
     )
     runs._write_json(runs.pointer_path(RUN_ID), record)
+    _note_delivery_long_ago(RUN_ID)
     return record
 
 
@@ -150,7 +151,6 @@ def test_a_followerless_delivery_raises_no_sweep_failed_duty(
 ) -> None:
     config_home, repo = project
     _delivered_blocked_under_no_follower(config_home, repo)
-    _note_delivery_long_ago(RUN_ID)
 
     report = resumption.sweep(
         PROJECT,
@@ -172,7 +172,6 @@ def test_a_composed_review_raises_no_sweep_failed_duty_either(
     """The command's request answers the census the same way a sweep's does."""
     config_home, repo = project
     _delivered_blocked_under_no_follower(config_home, repo)
-    _note_delivery_long_ago(RUN_ID)
     review_module.compose_run_review(RUN_ID, config=CONFIG, launcher=_stub_launcher)
 
     report = resumption.sweep(
