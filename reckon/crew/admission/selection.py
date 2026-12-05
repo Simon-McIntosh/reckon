@@ -245,6 +245,15 @@ def admit_once(
                 moment=moment,
             )
             result["lost_session_decision"] = raised
+            result["verdicts"].extend(
+                {
+                    **error,
+                    "allowance": None,
+                    "allowance_source": "lost-session",
+                    "verdict": "lost-session-decision-failed",
+                }
+                for error in raised.get("errors") or ()
+            )
             if raised.get("retired"):
                 live = runs.list_live()
                 queued = [

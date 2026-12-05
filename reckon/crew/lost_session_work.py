@@ -285,7 +285,9 @@ def raise_lost_session_work(
 
     Returns the decision ids written this pass, those already open and
     unchanged, the sessions whose decision is open (so the pass can suppress
-    their launches), and the promoted pointers it retired.
+    their launches), the promoted pointers it retired, and decision failures
+    per affected run. A failed write keeps that session's requests suppressed
+    while the pass continues raising other sessions' decisions.
     """
     now = datetime.now(tz=UTC) if moment is None else moment
     voided = close_void_service_decision(now)
@@ -298,6 +300,7 @@ def raise_lost_session_work(
     unchanged: list[str] = []
     retired: list[str] = []
     raised_sessions: list[str] = []
+    errors: list[dict[str, Any]] = []
     for session, answer in sorted(lost.items()):
         rows: list[dict[str, Any]] = []
         rows_discarded: list[str] = []
@@ -385,9 +388,23 @@ def raise_lost_session_work(
             recorded_at = None
         from .lead_decisions import record_decision_at
 
-        stored = record_decision_at(
-            record, decision_id=decision_id(session), recorded_at=recorded_at
-        )
+        try:
+            stored = record_decision_at(
+                record, decision_id=decision_id(session), recorded_at=recorded_at
+            )
+        except Exception as exc:  # noqa: BLE001 - return each session's failure to admission.
+            # Decision storage validates projects and can fail independently
+            # of admission. Preserve the cause for the pass's verdict log.
+            errors.extend(
+                {
+                    "run_id": row["run_id"],
+                    "project": row["project"],
+                    "session": session,
+                    "detail": f"{type(exc).__name__}: {exc}",
+                }
+                for row in rows
+            )
+            continue
         written.append(str(stored["id"]))
     return {
         "written": written,
@@ -395,6 +412,7 @@ def raise_lost_session_work(
         "sessions": raised_sessions,
         "retired": retired,
         "voided": [voided] if voided else [],
+        "errors": errors,
     }
 
 
