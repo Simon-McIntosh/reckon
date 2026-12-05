@@ -224,6 +224,7 @@ def _launch_dispatch(
     shadow_lineage,
     stacked_admissions,
     suite_command,
+    section_gate_command,
     urgency,
     backlog,
     watcher_waiver,
@@ -442,6 +443,23 @@ def _launch_dispatch(
         # wallet records that no group paced it rather than a wallet nothing
         # read. The row is composed once, above the refusals, so the reading
         # this record carries is the same one the bookend reserve judged.
+        # A command the plan section declared becomes this run's gate
+        # declaration, so the acceptance pass and the lander read the command
+        # the worker was told rather than a project default that section was
+        # written to override. It rides this record, so a later reader sees
+        # where the declaration came from.
+        declared_section_gate = str(section_gate_command or "").strip()
+        section_gate_declaration = (
+            {
+                "command": declared_section_gate,
+                "partition": "",
+                "long_partition": "",
+                "duration": "",
+                "reason": f"declared by plan section {node.plan}#{node.section}",
+            }
+            if declared_section_gate
+            else None
+        )
         record: dict[str, Any] = {
             "run_id": run_id,
             "project": project,
@@ -569,6 +587,16 @@ def _launch_dispatch(
             "suite_command_resolved": suite_command_resolved or None,
             "census_tests": list(census_tests),
             "suite_gate": suite_gate or "unarmed",
+            # The command a plan section declared rides the record as the run's
+            # gate declaration, so the acceptance pass and the lander read the
+            # same command the worker was told and a later reader sees where the
+            # declaration came from. Absent when the section declares none, so a
+            # merge over a queued pointer never clears a hand declaration.
+            **(
+                {"gate_declaration": section_gate_declaration}
+                if section_gate_declaration is not None
+                else {}
+            ),
             "prompt_path": str(prompt_path),
             "log_path": str(log_path),
             "stderr_path": str(stderr_path),

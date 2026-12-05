@@ -903,6 +903,11 @@ class TaskNode:
     over_fence_note: str = ""
     manifest_path: str = ""
     negative_control: str = ""
+    # The command the plan section declares its nodes are measured with. Empty
+    # leaves the project's armed command in place. Carried on the node because
+    # the dispatch writes it into the run's gate declaration before a worker
+    # exists, so both the worker's brief and the lander's arms read one command.
+    gate_command: str = ""
     # The MCP set this node's worker connects to, named by the plan section or
     # the brief that dispatched it and resolved against the flight's declared
     # sets. Empty names no set, so the worker gets the flight's default list or

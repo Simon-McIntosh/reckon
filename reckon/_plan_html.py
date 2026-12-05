@@ -658,6 +658,41 @@ def section_prose(
         yield identity, _strip_tags(raw)
 
 
+_GATE_COMMAND_PARAGRAPH = re.compile(r"^\s*gate[\s-]+command\s*[:.—–-]", re.IGNORECASE)
+
+
+def section_gate_command(document: str, section_id: str) -> str | None:
+    """The gate command a section declares, or ``None``.
+
+    A section declares the command its nodes are measured with in a paragraph
+    read with the section's authored prose: ``Gate command:`` and then the
+    command itself, which is normally written in a ``code`` span. The whole
+    paragraph is the declaration, so the command is read to the paragraph's end
+    and a command ending in a full stop (``pytest -q .``) is kept whole rather
+    than truncated at a sentence bound. The paragraph is located by the same
+    heading record and span the prose reader uses, so a declaration is found in
+    the section it was authored in and never in a neighbour's.
+    """
+    record = None
+    wanted = section_id_candidates(section_id)
+    for identity, heading in authored_section_headings(document):
+        if wanted & section_id_candidates(identity):
+            record = heading
+            break
+    if record is None:
+        return None
+    soup = BeautifulSoup(document[record.span[0] : record.span[1]], "html.parser")
+    for paragraph in soup.find_all("p"):
+        text = " ".join(paragraph.get_text(" ", strip=True).split())
+        match = _GATE_COMMAND_PARAGRAPH.match(text)
+        if match is None:
+            continue
+        declared = text[match.end() :].strip().strip("`").strip()
+        if declared:
+            return declared
+    return None
+
+
 def insert_section_prose(document: str, section_id: str, prose: str) -> str:
     """Append authored prose to one section's body, read from the same raw read.
 
