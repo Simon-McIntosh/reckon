@@ -1,0 +1,71 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "8449ea45d5cdcd60aab4cf69f13643de6ec55236",
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1658 landing_measure.measure_run",
+    "reckon/crew/landing_measure.py:3681 measure_run retry inside the same module"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T17:10:39Z",
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "2458",
+      "severity": "non-blocking",
+      "text": "the shares are submitted one at a time through sbatch --wait (landing_measure.py:2687), so a large population completes inside a per-share bound but takes the sum of the shares' wall clock; the section's 'parallel jobs' is not what runs."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T153502429226-delivered-work-lands-without-a-coordinator-s102/manifest.md",
+      "line": "19",
+      "severity": "non-blocking",
+      "text": "the record claims 'unit gate 5 passed' for the test file its own done_when names, but manifest.md:15 test_logs name only the two all_debug arms whose tests.txt was generated at the base revision and so cannot contain that file, leaving the primary clause to be verified by a reader."
+    }
+  ],
+  "head_log_revision": "097af012508b7d0dd6276423feba777a28b8c915",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "reckon/crew/queue_landing.py:1658 landing_measure.measure_run, reckon/crew/landing_measure.py:3681 measure_run retry inside the same module",
+    "diff": "read the three commits against base 8449ea45 - 097af012 adds population_job_files, population_job_seconds, population_shares, _population_arm and _combine_share_arms to landing_measure.py and the two flight keys with their validation to flight.py; bee1feb3 and b7f34f4b are docs-only edits to the evidence fragment naming revisions and arm summaries.",
+    "done_when": "the done_when names tests/test_a_large_population_is_measured_in_parallel_jobs.py and matched base/head arms on all_debug; I re-ran that file at the reviewed head (5 passed in 1.83s), and the arms are recorded at gate/base.log (8449ea45d5cd, 41 failed, 1757 passed) and gate/head.log (097af012508b, 40 failed, 1758 passed), whose failure-id sets differ by nothing (comm -13 empty), so the gate asserts the done_when's measure, though the new test file itself has no recorded gate log.",
+    "goal": "the node's goal is that a large importer population is measured in parallel jobs; reckon/crew/landing_measure.py:2414 _population_arm partitions a population past one job's file count (landing.population_job_files, default 400) or projected wall clock `landing.population_job_seconds`, default 1800 s) into contiguous shares and runs each as its own job, but the shares are submitted through sbatch --wait at reckon/crew/landing_measure.py:2687 one after another, so the measured wall clock is their sum rather than parallel work.",
+    "manifest": "read; status complete, commits 097af012508b bee1feb3ba51 b7f34f4b, changed_paths naming the four landed files, tests the -n 8 pytest command over gate/tests.txt, test_logs naming the two arm logs, artifacts quoting both arm summaries and added failure ids none.",
+    "write_paths": "node.json and the dispatch record declare only the evidence fragment and a figures directory; git diff --stat 8449ea45..b7f34f4b shows the fragment plus reckon/crew/landing_measure.py, reckon/flight.py and tests/test_a_large_population_is_measured_in_parallel_jobs.py, so three of four paths lie outside the declared fence (the dispatch brief states a merge reconciles them)."
+  },
+  "justifications": {
+    "durability": "tests/test_a_large_population_is_measured_in_parallel_jobs.py:139 fails if the shares did not partition the population and :164 fails if a timed-out share were read as clean, so the declared mutation (one job) reddens four of the five cases, while the new flight keys at reckon/flight.py:1928 and :1933 carry no test.",
+    "evidence": "gate/head.log and gate/base.log record their revisions, literal commands and EXIT lines and the id difference is empty, but the done_when's own test file has no log and the dispatch record's 'unit gate 5 passed' at manifest.md:19 is a claim I had to re-run to confirm.",
+    "fit": "the additions follow landing_measure.py's module-docstring and accessor idiom with no plan, sprint or ticket identifier and no attribution in the new comments at reckon/crew/landing_measure.py:75 and :2015.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:2687 submits each share with sbatch --wait, so the several jobs run sequentially and the goal's 'parallel jobs' is only partly delivered.",
+    "reuse": "no owner of partitioning a file population into job-sized shares exists - a search of reckon/ for chunk, batched, batches and range(0, len( found only the unrelated reckon/crew/landing_measure.py:2591 partition_for_bound (choosing a partition for a bound) and reckon/run_store.py:867 (fixed 500-row batching) - so population_shares is a first implementation.",
+    "scope_discipline": "reckon/crew/landing_measure.py, reckon/flight.py and tests/test_a_large_population_is_measured_in_parallel_jobs.py are all outside the two declared paths, though every one is implied by the goal."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a large importer population is measured in parallel jobs; reckon/crew/landing_measure.py:2414 _population_arm partitions a population past one job's file count (landing.population_job_files, default 400) or projected wall clock `landing.population_job_seconds`, default 1800 s) into contiguous shares and runs each as its own job, but the shares are submitted through sbatch --wait at reckon/crew/landing_measure.py:2687 one after another, so the measured wall clock is their sum rather than parallel work.\nVERDICT done_when: the done_when names tests/test_a_large_population_is_measured_in_parallel_jobs.py and matched base/head arms on all_debug; I re-ran that file at the reviewed head (5 passed in 1.83s), and the arms are recorded at gate/base.log (8449ea45d5cd, 41 failed, 1757 passed) and gate/head.log (097af012508b, 40 failed, 1758 passed), whose failure-id sets differ by nothing (comm -13 empty), so the gate asserts the done_when's measure, though the new test file itself has no recorded gate log.\nVERDICT write_paths: node.json and the dispatch record declare only the evidence fragment and a figures directory; git diff --stat 8449ea45..b7f34f4b shows the fragment plus reckon/crew/landing_measure.py, reckon/flight.py and tests/test_a_large_population_is_measured_in_parallel_jobs.py, so three of four paths lie outside the declared fence (the dispatch brief states a merge reconciles them).\nVERDICT manifest: read; status complete, commits 097af012508b bee1feb3ba51 b7f34f4b, changed_paths naming the four landed files, tests the -n 8 pytest command over gate/tests.txt, test_logs naming the two arm logs, artifacts quoting both arm summaries and added failure ids none.\nVERDICT diff: read the three commits against base 8449ea45 - 097af012 adds population_job_files, population_job_seconds, population_shares, _population_arm and _combine_share_arms to landing_measure.py and the two flight keys with their validation to flight.py; bee1feb3 and b7f34f4b are docs-only edits to the evidence fragment naming revisions and arm summaries.\nCALL_SITES: reckon/crew/queue_landing.py:1658 landing_measure.measure_run, reckon/crew/landing_measure.py:3681 measure_run retry inside the same module\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:2687 submits each share with sbatch --wait, so the several jobs run sequentially and the goal's 'parallel jobs' is only partly delivered.\nSCORE evidence: 13\nJUSTIFICATION evidence: gate/head.log and gate/base.log record their revisions, literal commands and EXIT lines and the id difference is empty, but the done_when's own test file has no log and the dispatch record's 'unit gate 5 passed' at manifest.md:19 is a claim I had to re-run to confirm.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: reckon/crew/landing_measure.py, reckon/flight.py and tests/test_a_large_population_is_measured_in_parallel_jobs.py are all outside the two declared paths, though every one is implied by the goal.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_large_population_is_measured_in_parallel_jobs.py:139 fails if the shares did not partition the population and :164 fails if a timed-out share were read as clean, so the declared mutation (one job) reddens four of the five cases, while the new flight keys at reckon/flight.py:1928 and :1933 carry no test.\nSCORE fit: 18\nJUSTIFICATION fit: the additions follow landing_measure.py's module-docstring and accessor idiom with no plan, sprint or ticket identifier and no attribution in the new comments at reckon/crew/landing_measure.py:75 and :2015.\nSCORE reuse: 20\nJUSTIFICATION reuse: no owner of partitioning a file population into job-sized shares exists - a search of reckon/ for chunk, batched, batches and range(0, len( found only the unrelated reckon/crew/landing_measure.py:2591 partition_for_bound (choosing a partition for a bound) and reckon/run_store.py:867 (fixed 500-row batching) - so population_shares is a first implementation.\nFINDING reckon/crew/landing_measure.py:2458 non-blocking: the shares are submitted one at a time through sbatch --wait (landing_measure.py:2687), so a large population completes inside a per-share bound but takes the sum of the shares' wall clock; the section's 'parallel jobs' is not what runs.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T153502429226-delivered-work-lands-without-a-coordinator-s102/manifest.md:19 non-blocking: the record claims 'unit gate 5 passed' for the test file its own done_when names, but manifest.md:15 test_logs name only the two all_debug arms whose tests.txt was generated at the base revision and so cannot contain that file, leaving the primary clause to be verified by a reader.\n",
+  "review_run_id": "r-20261205T170337047387-review-of-delivered-work-lands-without-a-coordinator-s102-b7f34f4bd475",
+  "reviewed_base_sha": "8449ea45d5cdcd60aab4cf69f13643de6ec55236",
+  "reviewed_head_sha": "b7f34f4bd475feca2374eca3ecc7618126f84dae",
+  "reviewed_run_id": "r-20261205T153502429226-delivered-work-lands-without-a-coordinator-s102",
+  "reviewer": {
+    "backend": "clive",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261205T170337047387-review-of-delivered-work-lands-without-a-coordinator-s102-b7f34f4bd475"
+  },
+  "reviewer_run_id": "r-20261205T170337047387-review-of-delivered-work-lands-without-a-coordinator-s102-b7f34f4bd475",
+  "scores": {
+    "durability": 17,
+    "evidence": 13,
+    "fit": 18,
+    "goal_fidelity": 16,
+    "reuse": 20,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T17:30:27.567550+00:00",
+  "total": 99
+}
