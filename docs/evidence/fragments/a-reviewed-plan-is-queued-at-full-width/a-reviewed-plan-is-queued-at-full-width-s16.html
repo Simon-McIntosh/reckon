@@ -87,20 +87,22 @@
     <code>done</code> and sections 6 and 7 stay held by a coordinator's hold in
     both arms.</li>
     <li id="a-reviewed-plan-is-queued-at-full-width-s16-gate"><strong>The gate and
-    its arms.</strong> At the merged head <code>e29bcbb275</code> the section's
-    tests pass: <code>61 passed</code> and <code>23 passed</code> over the
-    declared gate files and the import-wide set, each with <code>EXIT=0</code>,
-    and the section-and-successor set reports <code>21 passed</code> plus the
-    two whole-plan cases that already fail at the base revision. Every test that
-    names the queue entry points ran at both revisions: <code>5 failed, 181
-    passed in 32.44s</code> at the merged head against <code>6 failed, 172 passed
-    in 28.20s</code> at
-    <code>db9108558b</code>. Every head failure is a base failure, and the base's
+    its arms.</strong> At the merged head <code>c96d02b18d8f</code> the declared
+    gate over the three gate files reports <code>61 passed in 44.86s</code> with
+    <code>EXIT=0</code>, and the base arm over the base revision
+    <code>db9108558ba5</code> reports <code>62 passed in 43.60s</code> with
+    <code>EXIT=0</code>. Every test that names the queue entry points ran at both
+    revisions: <code>5 failed, 181 passed in 39.78s</code> at the merged head
+    against <code>6 failed, 172 passed in 30.74s</code> at
+    <code>db9108558ba5</code>. Every head failure is a base failure, and the base's
     extra failure is its own revision case, so the head adds <strong>0
-    failures</strong>. Each arm imports <code>reckon/crew/dispatch_batch.py</code>
-    from its own resolved tree — the worktree at the head revision and an archive
-    of the base revision — and both ran on the <code>all_debug</code> partition
-    (<code>SLURM_JOB_ID 1360672</code>), not the login or fleet node.</li>
+    failures</strong>. The section-and-successor gate at the merged head reports
+    <code>2 failed, 21 passed in 8.43s</code>, the two failures being whole-plan
+    cases that fail identically at base. Each arm imports
+    <code>reckon/crew/dispatch_batch.py</code> from its own resolved tree — the
+    worktree at the head revision and an archive of the base revision — and the
+    arms ran on the <code>all_debug</code> partition, not the login or fleet
+    node.</li>
   </ul>
 </article>
 </body>
