@@ -1,0 +1,90 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_review_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T052030272421-review-of-a-queued-request-says-what-it-will-run-s1-f80f204c611f/assertion-review.txt",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:1299-1317 dispatch batch command",
+    "reckon/crew/dispatch_batch.py:1773 queue_plan",
+    "reckon/crew/dispatch_batch.py:1882 queue_batch",
+    "reckon/crew/dispatch_batch.py:1552 plan_queue_answers",
+    "reckon/crew/dispatch_batch.py:1580 project_queue_answers"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:21:11Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "reviewed 02913b0e19c015416542661097cf13704770de41 and f80f204c611f69660bbfd14cbfdea9650064d33e against 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe; the first adds three regression cases and the second extends the existing queue-read owner and moves ownership refusal before storage.",
+    "done_when": "node.json:done_when delegates to live plan section s1; tests/test_a_new_session_queues_a_sprint_once.py:80 and :105 cover six unowned sections and two peer-owned sections in both orders, with recorded base/head and negative-control logs.",
+    "goal": "dispatch-detail.json:admit_request.node.goal asks that a session new to a sprint queue it in one batch; reckon/crew/dispatch_batch.py:1988 enables explicit selection and :2055 refuses another coordinator before storage.",
+    "manifest": "the reviewed run's manifest.md records two commits and gate receipts; baseline_suite-1796447675454826486.log reports 58 passed and after_suite-1796447750494024590.log reports 61 passed, while its separate importer logs retain the disclosed live-state caveat.",
+    "write_paths": "manifest.md:orientation_write_paths declares the dispatch module, named test and optional evidence paths; the complete base/head diff changes only reckon/crew/dispatch_batch.py and tests/test_a_new_session_queues_a_sprint_once.py."
+  },
+  "justifications": {
+    "durability": "tests/test_a_new_session_queues_a_sprint_once.py:76 fails if sprint filtering is restored and :115-120 fail if peer refusal or pre-write enforcement is removed; negative-control-admission.log records all three cases failing at the actual base.",
+    "evidence": "tests/test_a_new_session_queues_a_sprint_once.py:80 and :105 satisfy the endpoint with a 61-pass head receipt and three failing base controls, though head-importers.log separately records a live-state-sensitive failure absent from its base arm.",
+    "fit": "reckon/crew/dispatch_batch.py:1244 adds a default-false keyword to the existing cached reader, retains its coordinator answer vocabulary, and introduces no forbidden source names or transient labels.",
+    "goal_fidelity": "reckon/crew/dispatch_batch.py:1372 exempts explicit batch selection from sprint discovery limits while :2055 refuses coordinator-owned sections before queue_one writes them.",
+    "reuse": "reckon/crew/dispatch_batch.py:1274 and :1363 continue using plan_coordinator.py:308 resolve_plan_coordinators and :278 coordinator_in_force, while the new test imports the existing checkout and ownership seed helpers rather than duplicating their mechanisms.",
+    "scope_discipline": "the diff changes only reckon/crew/dispatch_batch.py and tests/test_a_new_session_queues_a_sprint_once.py, both explicitly declared by the source manifest and live plan."
+  },
+  "negative_control_evidence": {
+    "exit_status": 1,
+    "failure_count": 3,
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1/negative-control-admission.log",
+    "note": "The recorded historical refusal was a contradictory answer after storage at this base, not an actual all-refused queue outcome.",
+    "reproduction_quote": "Base FIRST_BATCH: queued=6, refused=0, queue_answer=the plan's sprint is not one the session works in; MIXED_BATCH: queued=8, refused=0, peer rows say plan coordinated by session coordinator-b."
+  },
+  "outside_scope": {
+    "head_only_failure_ids": [
+      "tests/test_a_released_request_takes_the_sections_current_contract.py::test_the_real_crew_home_is_untouched"
+    ],
+    "importer_base_summary": "6 failed, 181 passed in 58.43s",
+    "importer_head_summary": "7 failed, 183 passed in 61.78s (0:01:01)",
+    "logs": [
+      "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1/baseline-importers.log",
+      "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1/head-importers.log"
+    ],
+    "note": "Worker attributes the extra failure to concurrent changes in the real fleet directory; this review does not certify that attribution or repair the outside-scope test."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json:admit_request.node.goal asks that a session new to a sprint queue it in one batch; reckon/crew/dispatch_batch.py:1988 enables explicit selection and :2055 refuses another coordinator before storage.\nVERDICT done_when: node.json:done_when delegates to live plan section s1; tests/test_a_new_session_queues_a_sprint_once.py:80 and :105 cover six unowned sections and two peer-owned sections in both orders, with recorded base/head and negative-control logs.\nVERDICT write_paths: manifest.md:orientation_write_paths declares the dispatch module, named test and optional evidence paths; the complete base/head diff changes only reckon/crew/dispatch_batch.py and tests/test_a_new_session_queues_a_sprint_once.py.\nVERDICT manifest: the reviewed run's manifest.md records two commits and gate receipts; baseline_suite-1796447675454826486.log reports 58 passed and after_suite-1796447750494024590.log reports 61 passed, while its separate importer logs retain the disclosed live-state caveat.\nVERDICT diff: reviewed 02913b0e19c015416542661097cf13704770de41 and f80f204c611f69660bbfd14cbfdea9650064d33e against 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe; the first adds three regression cases and the second extends the existing queue-read owner and moves ownership refusal before storage.\nCALL_SITES: reckon/crew_dispatch_commands.py:1299-1317 dispatch batch command, reckon/crew/dispatch_batch.py:1773 queue_plan, reckon/crew/dispatch_batch.py:1882 queue_batch, reckon/crew/dispatch_batch.py:1552 plan_queue_answers, reckon/crew/dispatch_batch.py:1580 project_queue_answers\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_batch.py:1372 exempts explicit batch selection from sprint discovery limits while :2055 refuses coordinator-owned sections before queue_one writes them.\nSCORE evidence: 18\nJUSTIFICATION evidence: tests/test_a_new_session_queues_a_sprint_once.py:80 and :105 satisfy the endpoint with a 61-pass head receipt and three failing base controls, though head-importers.log separately records a live-state-sensitive failure absent from its base arm.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the diff changes only reckon/crew/dispatch_batch.py and tests/test_a_new_session_queues_a_sprint_once.py, both explicitly declared by the source manifest and live plan.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_new_session_queues_a_sprint_once.py:76 fails if sprint filtering is restored and :115-120 fail if peer refusal or pre-write enforcement is removed; negative-control-admission.log records all three cases failing at the actual base.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/dispatch_batch.py:1244 adds a default-false keyword to the existing cached reader, retains its coordinator answer vocabulary, and introduces no forbidden source names or transient labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/dispatch_batch.py:1274 and :1363 continue using plan_coordinator.py:308 resolve_plan_coordinators and :278 coordinator_in_force, while the new test imports the existing checkout and ownership seed helpers rather than duplicating their mechanisms.\n",
+  "review_run_id": "r-20261205T052030272421-review-of-a-queued-request-says-what-it-will-run-s1-f80f204c611f",
+  "reviewed_base_sha": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe",
+  "reviewed_head_sha": "f80f204c611f69660bbfd14cbfdea9650064d33e",
+  "reviewed_run_id": "r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1/after_suite-1796447750494024590.log",
+      "revision": "f80f204c611f69660bbfd14cbfdea9650064d33e",
+      "summary": "61 passed in 44.22s"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1/baseline_suite-1796447675454826486.log",
+      "revision": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe",
+      "summary": "58 passed in 39.81s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:27:02.580631+00:00",
+  "total": 117
+}
