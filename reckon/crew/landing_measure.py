@@ -2001,6 +2001,22 @@ def population_job_files(config: Mapping[str, Any] | None) -> int:
     return int(raw)
 
 
+def population_concurrent_shares(config: Mapping[str, Any] | None) -> int:
+    """How many population shares are submitted to the scheduler at once.
+
+    One at a time by default. Submitted together, four eight-worker shares were
+    placed on one node and each ran about ten times slower than alone, so every
+    share overran its job bound; one at a time each finished inside it. A
+    project whose partition spreads jobs across nodes can raise it with
+    ``landing.population_concurrent_shares``.
+    """
+    landing = (config or {}).get("landing") or {}
+    raw = landing.get("population_concurrent_shares", 1)
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw <= 0:
+        return 1
+    return int(raw)
+
+
 def population_job_seconds(config: Mapping[str, Any] | None) -> float:
     """The longest wall clock one population job is estimated to carry."""
     landing = (config or {}).get("landing") or {}
@@ -2469,13 +2485,14 @@ def _population_arm(
         )
 
     # Each share is its own scheduler job and the submit blocks until that job
-    # ends, so the shares are submitted together: run one after another, a
-    # three-share base arm and its head arm took about seventy minutes, longer
-    # than the admission service stays up between reloads.
+    # ends. How many run at once is a flight setting: together on one node they
+    # slowed each other past their job bound, so the default is one at a time,
+    # which an attempt owned across a service reload can now wait out.
     from concurrent.futures import ThreadPoolExecutor
     from contextvars import copy_context
 
-    with ThreadPoolExecutor(max_workers=len(shares)) as pool:
+    workers = min(len(shares), population_concurrent_shares(config))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = [
             pool.submit(copy_context().run, run_share, index, share)
             for index, share in enumerate(shares)
