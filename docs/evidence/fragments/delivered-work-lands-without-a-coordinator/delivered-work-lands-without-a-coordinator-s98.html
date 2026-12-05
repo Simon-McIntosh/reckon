@@ -1,0 +1,46 @@
+<section id="delivered-work-lands-without-a-coordinator-s98-landing">
+  <h2>An unarmed project's reviewed run lands on its own gate</h2>
+
+  <p>A project whose configuration arms no suite command has no baseline and
+  after pair to measure. Its reviewed run was nonetheless judged as an armed
+  run: a run-level gate declaration made the suite evaluation read a command,
+  the manifest carried no arms, and the completion was refused with
+  <code>suite-delta-refused</code>, naming <code>baseline_suite</code> and
+  <code>after_suite</code> as missing. The only one-step form that landed such a
+  run asked for <code>--waive-suite-delta</code>, which states a waiver for a
+  suite the project does not have. The node reproduces this at the base
+  revision <code>d51ebcb6f0850e9e9256ab7e527997db8333a1d6</code>: the
+  completion answers <code>{"error": "suite-delta-refused"}</code> with
+  <code>missing_fields: ["baseline_suite", "after_suite"]</code>.</p>
+
+  <p><strong>What changed.</strong> A promotion now reads whether the project
+  arms a suite before it evaluates a pair. When the run's <code>suite_command</code>
+  is empty the evaluation is skipped, the row carries a null
+  <code>suite_delta</code>, and it says <code>project_arms_no_suite: true</code>
+  beside it. The completion's gate command, gate log and exit status are the
+  run's whole evidence, and one <code>crew complete --land --gate passed</code>
+  lands it with no waiver and no manifest suite fields. A run in a project that
+  arms a suite reaches the same evaluation as before, so its pair is still
+  required and still judged.</p>
+
+  <p><strong>The acceptance refusal.</strong> The automatic landing pass
+  measures an armed pair before it lands and cannot measure one for an unarmed
+  project. It still refuses the run, and its obligation now keeps the
+  measurement-unreadable wording and names the one completion, with the run id,
+  that lands it: <code>reckon crew complete --run &lt;id&gt; --gate passed
+  --land</code>. The refusal is held like any other measurement refusal, so an
+  unchanged head is not measured again on every pass.</p>
+
+  <p><strong>Measure.</strong> The 86 test files under <code>tests/</code> that
+  import the changed modules were run on <code>all_debug</code> in matched
+  arms, each arm extracted from the same worktree with <code>git archive</code>.
+  At the base <code>d51ebcb6f0</code> the run reports
+  <code>14 failed, 671 passed in 973.99s</code>. At the head
+  <code>c46e3a2d59</code> the same set reports
+  <code>14 failed, 671 passed in 961.14s</code>: the same 14 ids that fail at
+  the base, so the head adds none. The base failures are the landing-measure
+  simulations that the partitioned arm cannot run in place, and they fail
+  identically at both revisions. The node's own three cases pass at the head
+  (<code>3 passed</code>), and the base negative control refuses the one
+  command as declared.</p>
+</section>
