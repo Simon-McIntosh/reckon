@@ -1,0 +1,259 @@
+"""Usage-paused coordinators keep their work and receive only current duties on return."""
+
+import json
+import os
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
+
+from reckon import _store
+from reckon import crew_follow_commands as follow
+from reckon.crew import (
+    directory,
+    harness_sessions,
+    lead_decisions,
+    lost_session_work,
+    obligations,
+    runs,
+    station_obligations,
+)
+
+PROJECT = "pause-fixture"
+SESSION = "paused-coordinator"
+ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def duty(run="owed-run"):
+    return {
+        "kind": "landing-refused",
+        "run_id": run,
+        "age_seconds": 900,
+        "reason": "suite refused",
+        "next_command": f"repair {run}",
+    }
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch, isolated_reckon_home):
+    home = harness_sessions.sessions_dir()
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "owner.json").write_text(
+        json.dumps({"sessionId": SESSION, "pid": os.getpid()})
+    )
+    root = tmp_path / "transcripts"
+    leaf = root / "project"
+    leaf.mkdir(parents=True)
+    transcript = leaf / f"{SESSION}.jsonl"
+    transcript.touch()
+    monkeypatch.setattr(directory, "_TRANSCRIPT_ROOT", root)
+    monkeypatch.setattr(
+        lead_decisions, "mounted_project_docs", lambda: {PROJECT: tmp_path}
+    )
+    clock = [0]
+    notices = follow._ObligationNudges(PROJECT, SESSION, clock=lambda: clock[0])
+
+    def append(event):
+        with transcript.open("a") as stream:
+            stream.write(json.dumps(event) + "\n")
+
+    def pause():
+        append({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected"}})
+
+    def resume():
+        append({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed"}})
+
+    def tick(seconds, items=None):
+        clock[0] = seconds
+        obligations.schedule_obligation_nudge(
+            {
+                "project": PROJECT,
+                "session": SESSION,
+                "obligations": [duty()] if items is None else items,
+            },
+            now=ORIGIN + timedelta(seconds=seconds),
+        )
+        return notices.poll()
+
+    return SimpleNamespace(
+        tick=tick,
+        pause=pause,
+        resume=resume,
+        append=append,
+        root=tmp_path,
+        pane=follow.follower_row_path(session=SESSION),
+        clock=clock,
+    )
+
+
+def test_an_hour_paused_draws_no_nudge_and_records_no_unanswered_duty(world):
+    world.pause()
+    rows = []
+    for seconds in range(0, 3601, 60):
+        rows.extend(world.tick(seconds, [duty(f"owed-{seconds}")]))
+    state = obligations.read_nudge_state(PROJECT, SESSION)
+    assert rows == [], rows
+    assert state["classification"] == "paused"
+    assert not state.get("stalled")
+    assert not state.get("ledger")
+    assert lost_session_work.stalled_work(PROJECT) == []
+    assert lead_decisions.read_decisions(project=PROJECT)["total_count"] == 0
+    store = SimpleNamespace(
+        obligation_rows=list, station_value=lambda key: ORIGIN.isoformat()
+    )
+    snapshot = station_obligations.export_snapshot(
+        store,
+        project=PROJECT,
+        home=world.root,
+        now=ORIGIN + timedelta(hours=1),
+        force=True,
+    )
+    assert json.loads(snapshot.read_text())["unanswered_obligations"] == []
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_return_draws_one_current_digest_even_when_the_set_did_not_change(
+    world, changed
+):
+    first = world.tick(0)
+    assert len(first) == 1
+    world.pause()
+    assert world.tick(1) == []
+    current = [duty("current-run")] if changed else [duty()]
+    for seconds in range(60, 3601, 60):
+        assert world.tick(seconds, current) == []
+    world.resume()
+    rows = world.tick(3602, current)
+    assert len(rows) == 1, rows
+    assert rows[0]["counts"] == {"landing-refused": 1}
+    assert [item["run_id"] for item in rows[0]["urgent"]] == [current[0]["run_id"]]
+    assert world.pane.feed(rows[0], now=3602) == rows
+    assert world.tick(3603, current) == []
+    assert world.tick(4203, current) == []
+
+
+def test_a_row_queued_before_the_pause_is_refused_at_claim_and_at_the_pane(world):
+    obligations.schedule_obligation_nudge(
+        {"project": PROJECT, "session": SESSION, "obligations": [duty()]},
+        now=ORIGIN,
+    )
+    row = obligations.read_nudge_state(PROJECT, SESSION)["nudge"]
+    assert row
+    world.pause()
+    assert (
+        obligations.claim_obligation_nudge(PROJECT, SESSION, row["nudge_id"]) is False
+    )
+    assert world.pane.feed(row, now=1) == []
+    assert world.pane.feed({**row, "event": "plan-review-unanswered"}, now=1) == []
+
+
+def test_work_completed_during_the_pause_does_not_return_as_a_stale_digest(world):
+    world.pause()
+    assert world.tick(0) == []
+    assert world.tick(3600, []) == []
+    world.resume()
+    assert world.tick(3601, []) == []
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        {"type": "user", "message": {"content": "rate_limit_event rejected"}},
+        {
+            "type": "assistant",
+            "message": {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "The usage limit is reached in this example.",
+                    }
+                ]
+            },
+        },
+        {
+            "type": "rate_limit_event",
+            "rate_limit_info": {
+                "status": "allowed_warning",
+                "overageStatus": "rejected",
+            },
+        },
+    ],
+)
+def test_prose_and_an_account_warning_are_not_a_session_pause(world, event):
+    world.append(event)
+    assert len(world.tick(0)) == 1
+
+
+def test_a_served_assistant_turn_ends_the_pause_but_a_user_prompt_does_not(world):
+    world.append(
+        {
+            "type": "assistant",
+            "isApiErrorMessage": True,
+            "error": "rate_limit",
+            "message": {"content": []},
+        }
+    )
+    world.append({"type": "user", "message": {"content": "continue"}})
+    assert world.tick(0) == []
+    world.append(
+        {
+            "type": "assistant",
+            "message": {"content": [{"type": "text", "text": "Continuing."}]},
+        }
+    )
+    assert len(world.tick(3600)) == 1
+
+
+def test_worker_observation_advances_identically_while_its_coordinator_is_paused(
+    world, monkeypatch
+):
+    from reckon.crew.dispatch_sessions import observe
+
+    config = {"backends": {"worker": {"launch": "cli", "command": "codex"}}}
+    streams = {}
+    for owner in (SESSION, "attended-coordinator"):
+        stream = world.root / f"{owner}.jsonl"
+        stream.write_text(
+            json.dumps({"type": "thread.started", "thread_id": f"worker-{owner}"})
+            + "\n"
+        )
+        streams[owner] = stream
+        _store.write_json_atomically(
+            runs.pointer_path(owner),
+            {
+                "run_id": owner,
+                "project": PROJECT,
+                "session": owner,
+                "backend": "worker",
+                "launch": "cli",
+                "argv": ["codex"],
+                "log_path": str(stream),
+                "manifest_path": str(world.root / f"{owner}.md"),
+                "phase": "starting",
+                "pid": os.getpid(),
+                "node": {"id": "worker", "plan": "work"},
+            },
+        )
+    world.pause()
+    phases = []
+    for seconds in (0, 1800, 3600):
+        world.tick(seconds)
+        if seconds == 3600:
+            for stream in streams.values():
+                with stream.open("a") as output:
+                    output.write(
+                        json.dumps(
+                            {
+                                "type": "turn.completed",
+                                "usage": {"input_tokens": 10, "output_tokens": 2},
+                            }
+                        )
+                        + "\n"
+                    )
+        readings = [observe(owner, config=config) for owner in streams]
+        assert readings[0]["phase"] == readings[1]["phase"]
+        assert readings[0]["session"] == SESSION
+        assert not readings[0].get("discarded")
+        phases.append(readings[0]["phase"])
+    assert phases[-1] != phases[0], phases
+    assert lost_session_work.stalled_work(PROJECT) == []
