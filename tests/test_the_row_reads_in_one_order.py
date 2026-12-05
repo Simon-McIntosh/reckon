@@ -177,7 +177,7 @@ def test_the_stage_and_job_cells_hold_the_row_s_own_columns(grid):
 
 
 def test_the_counters_are_labelled_w_r_h_d_q(grid):
-    """The seven counters carry one distinct lower-case letter each.
+    """The seven bucket counters carry one distinct lower-case letter each.
 
     The waiting bucket counts the runs the scheduler has admitted and not
     started, so it reads q, its own name's initial, and no two counters share a
@@ -194,12 +194,13 @@ def test_the_counters_are_labelled_w_r_h_d_q(grid):
         "waiting": "q",
         "promotion queue": "p",
         "stuck": "s",
+        "critical path": "cp",
     }
     line = plain(grid.render(_event(working=3, blocked=1, unpromoted=7, waiting=2)))
     # The promotion cell carries the oldest request's position after its own
     # count; with none recorded it shows the pane's own no-figure marker.
     marker = ticker_module.DIM_MARKER
-    assert f"3w  0r  1h  7d  2q  0p@ {marker}  0s" in line
+    assert f"3w  0r  1h  7d  2q  0p@ {marker}  0s  {marker}cp" in line
 
 
 def test_a_review_shows_the_job_under_review_beside_its_stage(grid):

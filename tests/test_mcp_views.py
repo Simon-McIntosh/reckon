@@ -364,6 +364,9 @@ def test_live_runs_are_grouped_by_target_plan_and_project():
         "member": "worker-one",
         "section": "verification",
         "classification": "running",
+        # This fixture's pointer names no process this host can check, so
+        # liveness is the explicit unknown rather than a dead run.
+        "process_alive": None,
         "started_at": "2026-08-12T18:00:00Z",
     }
 
@@ -384,6 +387,7 @@ def test_typed_plan_summary_reports_matching_live_run(setup, monkeypatch):
             "member": "worker-one",
             "section": "delivery",
             "classification": "running",
+            "process_alive": None,
             "started_at": "2026-08-12T18:00:00Z",
         }
     ]
