@@ -19,6 +19,11 @@ from reckon import _worker_fence as fence
 from reckon import nested_launch
 from reckon.crew import dispatch_launch, fleet_supervisor
 
+# The fence's head is the program this host resolved, because a worker's PATH
+# drops the directories carrying scheduler binaries and the fence program
+# commonly lives in one of them.
+FENCE_PROGRAM = fence.fence_program() or fence.FENCE_BINARY
+
 
 @pytest.fixture
 def decoys(tmp_path, monkeypatch):
@@ -525,7 +530,7 @@ def test_scheduler_replay_discards_enclosing_slurm_environment(
     run = subprocess.run
 
     def capture(_argv, *args, **kwargs):
-        if not _argv or _argv[0] != fence.FENCE_BINARY:
+        if not _argv or _argv[0] != FENCE_PROGRAM:
             return run(_argv, *args, **kwargs)
         env = kwargs["env"]
         remaining = {

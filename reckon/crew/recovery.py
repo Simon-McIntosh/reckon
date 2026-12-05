@@ -318,7 +318,6 @@ from .recovery_stream import (
     manifest_status_is_terminal as manifest_status_is_terminal,
 )
 from .recovery_wait import (
-    RUN_STREAM_GLOBS as RUN_STREAM_GLOBS,
     STREAM_ASSISTANT_RECORD_TYPE as STREAM_ASSISTANT_RECORD_TYPE,
     STREAM_RESULT_RECORD_TYPE as STREAM_RESULT_RECORD_TYPE,
     _BOUNDED_WAIT_TOOL_NAMES as _BOUNDED_WAIT_TOOL_NAMES,

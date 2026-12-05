@@ -299,7 +299,10 @@ def test_case_5_an_ordinary_fenced_dispatch_is_unchanged(
 
     assert record["fenced"] is True
     assert "fence_waiver" not in record
-    assert record["argv"][0] == _backends.FENCE_BINARY
+    # The head is the program this host actually resolved, because a worker's
+    # PATH drops the directories that carry scheduler binaries and the fence
+    # program commonly lives in one of them.
+    assert record["argv"][0] == (_worker_fence.fence_program() or _backends.FENCE_BINARY)
 
 
 @requires_bwrap
