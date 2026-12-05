@@ -47,6 +47,7 @@ today, so none is claimed here.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -238,6 +239,15 @@ def _plans_and_owners(docs_dir: Path | None) -> dict[str, str]:
     return owners
 
 
+# The session states one resolution read, keyed by project. A resolution asks
+# for the live sessions and then the active ones over the same pointers, and
+# each answer builds the session directory; holding the first reading for the
+# rest of the resolution builds it once.
+_RESOLUTION_STATES: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
+    "reckon_plan_coordinator_resolution_states", default=None
+)
+
+
 def _session_states(
     project: str, pointers: Iterable[Mapping[str, Any]]
 ) -> dict[str, str]:
@@ -248,6 +258,19 @@ def _session_states(
     gone away. Only a session with no pointer left has ended, which is the
     state a plan whose work landed and whose dispatcher left is in.
     """
+    held = _RESOLUTION_STATES.get()
+    if held is not None and project in held:
+        return dict(held[project])
+    states = _read_session_states(project, pointers)
+    if held is not None:
+        held[project] = dict(states)
+    return states
+
+
+def _read_session_states(
+    project: str, pointers: Iterable[Mapping[str, Any]]
+) -> dict[str, str]:
+    """The session states the directory reports over these pointers."""
     view = directory.directory(
         project=project, pointers=list(pointers), queue_places=False
     )
@@ -341,8 +364,12 @@ def resolve_plan_coordinators(
         live_pointers,
         modified_since=(horizon - DOCUMENT_AGE_MARGIN).timestamp(),
     )
-    live_sessions = _live_sessions(project, live_pointers)
-    active_sessions = _active_sessions(project, live_pointers)
+    token = _RESOLUTION_STATES.set({})
+    try:
+        live_sessions = _live_sessions(project, live_pointers)
+        active_sessions = _active_sessions(project, live_pointers)
+    finally:
+        _RESOLUTION_STATES.reset(token)
     # The review-subject rule is applied once over the whole set rather than
     # once per row: a listing holds many reviews, and resolving each one by
     # scanning the rows makes one read quadratic in the rows.
