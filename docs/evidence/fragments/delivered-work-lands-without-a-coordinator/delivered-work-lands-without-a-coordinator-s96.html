@@ -43,6 +43,21 @@
     case is run alone, so it belongs to that case's timing rather than to the
     width.
   </p>
+  <p>
+    Reading the configuration on every pass first rebuilt every flight layer
+    each tick, for a value that had almost never moved. The resolved width is
+    now kept beside the stat identity of the layers the value came from, so an
+    unchanged configuration costs a stat per layer and a rewritten layer is
+    resolved again on the promotion service's next pass. Measured against the
+    case that bounds the service's memory over fifty passes of two thousand
+    live records, on the compute partition: three isolated runs passed in
+    263.1 s, 259.7 s and 261.2 s, and a probe repeating the same loop read
+    120.7 MB after the fiftieth pass against 124.6 MB at the base revision,
+    flat across every checkpoint. Fifty width reads cost 0.019 s in total. A
+    pass with the width fixed at two and one reading it took 4.76 s and 5.09 s
+    in one phase, and 6.84 s and 6.75 s in the next, which is the node's own
+    drift rather than the read.
+  </p>
   <figure id="delivered-work-lands-without-a-coordinator-s96-figure">
     <img src="/reckon/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96/slots-by-width.svg"
          alt="Promotions held after one pass for widths 2, 5, unset and 1, against six ready requests.
