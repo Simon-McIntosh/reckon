@@ -1,0 +1,33 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T18:35:21Z",
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/blocked_reading_review_gate.svg",
+      "id": "f518ccfc54b",
+      "line": null,
+      "severity": "blocking",
+      "summary": "The attached PNG contains no text, so the figure a reader is given is six unlabelled boxes, four connector arrows and one green-outlined box, and no condition or refusal can be read. Pixel analysis of the alpha channel finds exactly seven connected components, six rounded-rectangle outlines (the last one green) with their arrows merged into them, and zero glyph-sized components; the interior regions where a label would sit hold zero non-transparent pixels in five of the six boxes and only the outline of the adjacent box in the sixth. The run adds no drawing script, so there is no script line to anchor this to. The figure's own alt text names three conditions in sequence and three refusals, and none of that is present in the render. Whether the source figure carries the labels and the export dropped them cannot be established from the PNG alone, which this review is limited to; either way the attached artifact shows a diagram with no readable content."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T182959394471-review-of-delivered-work-lands-without-a-coordinator-s105-8eb6390290aa-figure",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "8eb6390290aaf194c0b882a8627ed19e3872361d",
+  "reviewed_run_id": "r-20261205T144500104575-delivered-work-lands-without-a-coordinator-s105",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Not judgeable on text because no text exists in the render; the strokes that are present clear a white page comfortably, the dark outlines at roughly 15:1 and the grey #929292 outlines at roughly 3:1.",
+    "data_ink": "Passes: ink is confined to six box outlines, four connector arrows and the single green outline of the green box; there are no gradients or decorative fills, so nothing competes with the shapes. With every label absent the ink carries no information, which is recorded under legibility.",
+    "decoration": "Passes: no gradient, no background fill, no shading and no styled frame; the background is fully transparent and the only non-outline mark is the green stroke on the last box.",
+    "label_collision": "Passes only in the trivial sense: no label is clipped, overlapping another label, or over data, because no label is rendered at all. The defect is the absence of every label, recorded under legibility, not collision.",
+    "legibility": "Fails: no text is rendered anywhere in the PNG. All six boxes are empty and every arrow is unlabelled, so a reader cannot tell which condition each step holds or which of the three refusals each branch marks; the figure communicates nothing beyond box outlines, connectors and one green outline.",
+    "table_form": "Passes: the artifact depicts a sequential decision flow with one branch per refusal, not information that is naturally a table."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T19:15:16.214912+00:00",
+  "total": null
+}
