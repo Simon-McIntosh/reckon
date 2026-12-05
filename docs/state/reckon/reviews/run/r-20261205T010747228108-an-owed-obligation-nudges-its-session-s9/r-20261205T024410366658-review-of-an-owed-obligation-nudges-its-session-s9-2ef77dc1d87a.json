@@ -1,0 +1,52 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T02:54:41Z",
+  "findings": [
+    {
+      "file": "reckon/crew/station_obligations.py",
+      "line": "300",
+      "severity": "blocking",
+      "text": "blocking: the station's recount sets summary[\"count\"] to len(rows), which includes waits, overriding the owed count that reckon/crew/obligation_snapshot.py:_payload_for_state now sets; the stored snapshot is served as the summary by reckon/mcp_views.py:4717, so a coordinator reading obligations still sees a wait counted as outstanding."
+    },
+    {
+      "file": "reckon/hooks/coordinator_obligations.py",
+      "line": "1096",
+      "severity": "non-blocking",
+      "text": "non-blocking: the trailer prints the owed-duty count under the label unreconciled runs, so the figure a session reads names a different population than it counts."
+    },
+    {
+      "file": "reckon/hooks/coordinator_obligations.py",
+      "line": "898",
+      "severity": "non-blocking",
+      "text": "non-blocking: _row_is_actionable keeps a second implementation of the owed predicate that duty_is_owed at reckon/crew/obligations.py:586 now owns; the two kind sets and the reflex-window rule must be kept in step by hand, and the added stamp branch is exercised by no test."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_a_wait_is_not_counted_as_owed.py:149 fails if the header returns to len(items), but no assertion covers reckon/crew/station_obligations.py:300, so the blocking regression ships green.",
+    "evidence": "the scoped gate log records 61 passed at 18080e1c and the negative-control log records 3 failed at f04851d, but the gate never exercises the station publication, which is where the count still includes waits.",
+    "fit": "the new helpers follow the surrounding idiom in reckon/crew/obligations.py:586, but the trailer at reckon/hooks/coordinator_obligations.py:1096 still labels the owed figure unreconciled runs.",
+    "goal_fidelity": "reckon/crew/obligations.py:586 and reckon/hooks/coordinator_obligations.py:898 exclude waits from the figures a session reads, but reckon/crew/station_obligations.py:300 restores the row count in the published snapshot.",
+    "reuse": "duty_is_owed at reckon/crew/obligations.py:586 copies the predicate _row_is_actionable at reckon/hooks/coordinator_obligations.py:898 rather than importing it, and owed_count restates the hook's actionable count.",
+    "scope_discipline": "the diff changes seven paths, three declared and four consequent snapshot/test edits, and adds no unrelated capability."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: fail \u2014 the derivation and hook exclude waits from the count (reckon/crew/obligations.py:586, reckon/hooks/coordinator_obligations.py:898), but the station publication overrides the owed count back to the row count at reckon/crew/station_obligations.py:300, so the published summary still counts waits.\nVERDICT done_when: fail \u2014 tests/test_a_wait_is_not_counted_as_owed.py asserts the wait is listed, the count reads zero and the hook lets the turn end, and the actionable case counts one and blocks; but at the base revision the hook already lets a run-queued wait through (reckon/hooks/coordinator_obligations.py:905 at f04851d), so the done_when's \"the stop hook blocks\" negative control is not reproduced, and the gate does not reach the station publication where the count still includes waits.\nVERDICT write_paths: pass \u2014 three of the seven changed paths are the declared ones and the remaining four (reckon/crew/obligation_snapshot.py and two test files) are the consequent edits the brief already accounts for; the snapshot recount is required by the global count change.\nVERDICT manifest: pass \u2014 the manifest records status complete, a scoped gate of 61 passed at 18080e1c, a baseline of 58 passed at f04851d and a negative control of 3 failed at base, and each log ends with an EXIT= line matching that result.\nVERDICT diff: fail \u2014 four commits from f04851d to 2ef77dc change seven paths; they consolidate the derived and hook counts but leave the station-side recount at reckon/crew/station_obligations.py:300 overriding them, so the published summary a reader gets from reckon/mcp_views.py:4717 still counts waits.\nCALL_SITES: reckon/hooks/coordinator_obligations.py:_row_is_actionable, reckon/hooks/coordinator_obligations.py:format_checklist, reckon/crew/obligation_snapshot.py:_payload_for_state, reckon/crew/obligation_snapshot.py:without_departed_run_duties, reckon/crew/station_obligations.py:_with_sweep_failures, reckon/mcp_views.py:obligations view\nSCORE goal_fidelity: 11\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:586 and reckon/hooks/coordinator_obligations.py:898 exclude waits from the figures a session reads, but reckon/crew/station_obligations.py:300 restores the row count in the published snapshot.\nSCORE evidence: 14\nJUSTIFICATION evidence: the scoped gate log records 61 passed at 18080e1c and the negative-control log records 3 failed at f04851d, but the gate never exercises the station publication, which is where the count still includes waits.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: the diff changes seven paths, three declared and four consequent snapshot/test edits, and adds no unrelated capability.\nSCORE durability: 11\nJUSTIFICATION durability: tests/test_a_wait_is_not_counted_as_owed.py:149 fails if the header returns to len(items), but no assertion covers reckon/crew/station_obligations.py:300, so the blocking regression ships green.\nSCORE fit: 15\nJUSTIFICATION fit: the new helpers follow the surrounding idiom in reckon/crew/obligations.py:586, but the trailer at reckon/hooks/coordinator_obligations.py:1096 still labels the owed figure \"unreconciled runs\".\nSCORE reuse: 5\nJUSTIFICATION reuse: duty_is_owed at reckon/crew/obligations.py:586 copies the predicate _row_is_actionable at reckon/hooks/coordinator_obligations.py:898 rather than importing it, and owed_count restates the hook's actionable count.\nFINDING reckon/crew/station_obligations.py:300 blocking: the station's recount sets summary[\"count\"] to len(rows), which includes waits, overriding the owed count that reckon/crew/obligation_snapshot.py:_payload_for_state now sets; the stored snapshot is served as the summary by reckon/mcp_views.py:4717, so a coordinator reading obligations still sees a wait counted as outstanding, which is the defect this section exists to remove.\nFINDING reckon/hooks/coordinator_obligations.py:1096 non-blocking: the trailer prints the owed-duty count under the label \"unreconciled runs\", so the figure a session reads names a different population than it counts.\nFINDING reckon/hooks/coordinator_obligations.py:898 non-blocking: _row_is_actionable keeps a second implementation of the owed predicate that duty_is_owed at reckon/crew/obligations.py:586 now owns; the two kind sets and the reflex-window rule must be kept in step by hand, and the added stamp branch is exercised by no test.\n",
+  "review_run_id": "r-20261205T024410366658-review-of-an-owed-obligation-nudges-its-session-s9-2ef77dc1d87a",
+  "reviewed_base_sha": "f04851d7b76934fe936c870ccb634b2cd76f993b",
+  "reviewed_head_sha": "2ef77dc1d87afee19a76c8fce33f2ded0e659893",
+  "reviewed_run_id": "r-20261205T010747228108-an-owed-obligation-nudges-its-session-s9",
+  "scores": {
+    "durability": 14,
+    "evidence": 14,
+    "fit": 15,
+    "goal_fidelity": 11,
+    "reuse": 5,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T03:18:13.646452+00:00",
+  "total": 74
+}

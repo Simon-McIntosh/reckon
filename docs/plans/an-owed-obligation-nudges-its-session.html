@@ -24,7 +24,7 @@
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="19">
+<meta name="plan-version" content="20">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -146,7 +146,7 @@
     <div class="r-comment-body"><p>Reviewed r-20261205T020027724008-an-owed-obligation-nudges-its-session-s6 at 395847776c..df0762f2ab: the added test is a genuine third-branch guard (unobserved coordinator falls to the lead decision), inside scope, 65 passed at head, 64 at base, negative control 6 failed/1 passed; scores goal_fidelity 18, evidence 17, scope_discipline 19, durability 18, fit 19, reuse 20; no blocking finding.</p></div>
 </div>
 <div class="r-comment" data-section="s6" data-id="c-run-r-20261205T020027724008-an-owed-obligation-nudges-its-session-s6" data-who="reckon-build" data-when="2026-12-05T02:36:39.080Z">
-    <div class="r-comment-body"><p>§6&#x27;s admission-owned refusal already reaches the plan&#x27;s live coordinator (or the lead) at base via the landed predecessor; added the unobserved-coordinator case (a recorded coordinator its harness keeps no record for is not a live reader, so the duty falls to the lead&#x27;s decision), gate 7/7 and suite arms 0 failures both.</p></div>
+    <div class="r-comment-body"><p>§6's admission-owned refusal already reaches the plan's live coordinator (or the lead) at base via the landed predecessor; added the unobserved-coordinator case (a recorded coordinator its harness keeps no record for is not a live reader, so the duty falls to the lead's decision), gate 7/7 and suite arms 0 failures both.</p></div>
 </div>
 <div class="r-comment" data-section="s8" data-id="c-run-r-20261205T020513508592-review-of-oons-s8-stopped-run-without-reader-reported-464db146a87b" data-who="reckon-build" data-when="2026-12-05T02:11:23Z">
     <div class="r-comment-body"><p>Independent review of d51ebcb6f0850e9e9256ab7e527997db8333a1d6..464db146a87b5de9a025240f388c4ab64772393d stored as parsed; all six dimensions scored, zero added failures derived from recorded suite logs, no blocking findings and one non-blocking refresh-identity finding.</p></div>
@@ -159,6 +159,9 @@
 </div>
 <div class="r-comment" data-section="s8" data-id="c-reopen-s8" data-who="reckon-build" data-when="">
     <div class="r-comment-body"><p>Reopened. The landing at 395847776c was reverted at 1c94464813. It counted every unpromoted run as stopped, including runs delivered and awaiting review and runs promoted and awaiting their landing, and counted only obligation items as readers, so a run with its review in flight read as unread. It published an item with no run id that counted as owed and blocked every live imas-ambix session's stop hook (reported by reckon-69 on 5 December 2026). The endpoint now names the stopped states, counts reviews and landings in flight as readers, and makes the item informational.</p></div>
+</div>
+<div class="r-comment" data-section="s9" data-id="c-run-r-20261205T024410366658-review-of-an-owed-obligation-nudges-its-session-s9-2ef77dc1d87a" data-who="reckon-build" data-when="2026-12-05T03:17:44.400Z">
+    <div class="r-comment-body"><p>Independent review of f04851d7b76934c..2ef77dc1d87af stores a parsed record scoring 61/120 (goal 11, evidence 14, scope 15, durability 14, fit 15, reuse 5) with one blocking finding at reckon/crew/station_obligations.py:300 and two non-blocking findings, and zero added failures from the reviewed run&#x27;s 0-failure baseline and after arms.</p></div>
 </div>
 </section>
 </main>
