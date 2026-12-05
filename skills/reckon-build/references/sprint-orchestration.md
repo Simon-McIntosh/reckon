@@ -789,13 +789,14 @@ stopping the rest. The picker routes each request. Use
 such as a node split or a time budget. The set may include sections whose
 upstream has not landed. A section the coordinator knows to be wrong is queued
 and held with `crew queue hold` and a reason, never left out; the coordinator
-steers the queue as earlier results come back. Consult the plan's declared `plan-section-depends-on` waits. A node declares no write
-paths for source or test files, because it may change any file in its
-repository; two nodes may name one source file, are dispatched together and
-their edits meet at the merge. Only an exclusive path — a plan document, a
-cumulative evidence record, generated state, a figure topic directory, a
-dependency lock, a generated or binary receipt, or a directory claim — is
-declared, and given to one node at a time. A node waiting on an unlanded section
+steers the queue as earlier results come back. Consult the plan's declared
+`plan-section-depends-on` waits. A node declares no write paths for source or
+test files, because it may change any file in its repository; two nodes may
+name one source file, are dispatched together and their edits meet at the
+merge. Only an exclusive path — a plan document, a cumulative evidence record,
+generated state, a figure topic directory, a dependency lock, a generated or
+binary receipt, or a directory claim — is declared, and given to one node at a
+time. A node waiting on an unlanded section
 parks `awaiting-upstream`; admission releases it when that section lands, with
 no new coordinator dispatch. The queue orders only declared waits.
 

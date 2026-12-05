@@ -251,7 +251,8 @@ refusal answers with a JSON document on stdout carrying `error` and `detail`.
 `--input <path>` names a file the node reads to do its work, resolved against
 the dispatched repository, and dispatch is refused with the path when the
 repository does not hold it — a fit is not started on constants nobody has.
-A node whose declared write paths match a `model_paths` glob the project declares is
+A node whose declared write paths match a `model_paths` glob the project
+declares is
 building a model, and states in `--compares-with` the measurement or reference
 its result is checked against, or `none-exists: <the search that established
 it>`. Stating neither is reported with the admission findings beside the
