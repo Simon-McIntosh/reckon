@@ -46,6 +46,9 @@ def _complete_record() -> dict:
         "scores": scores,
         "absent": [],
         "total": sum(scores.values()),
+        "rederived_number": "1 passed, re-derived from the gate log",
+        "gate_rerun": "passed",
+        "control_check": "reddened 1 test, as declared",
     }
 
 
@@ -65,6 +68,9 @@ def _unsummed_record() -> dict:
         "reviewed_head_sha": HEAD,
         "scores": scores,
         "absent": [],
+        "rederived_number": "1 passed, re-derived from the gate log",
+        "gate_rerun": "passed",
+        "control_check": "reddened 1 test, as declared",
     }
 
 

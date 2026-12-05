@@ -35,6 +35,7 @@ from reckon.crew import promotion_requests, runs
 from reckon.crew import review as review_module
 from tests.conftest import EXECUTABLE_GATE_COMMAND
 from tests.helpers.git import git
+from tests.helpers.review import with_positive_control
 
 obligations = importlib.import_module("reckon.crew.obligations")
 
@@ -108,7 +109,9 @@ def repository(isolated_reckon_home: Path, tmp_path: Path) -> Path:
 
 def _review(run_id: str, base: str, head: str) -> None:
     record = review_module.parse_review(
-        "\n".join(f"SCORE {name}: 20" for name in review_module.REVIEW_DIMENSIONS)
+        with_positive_control(
+            "\n".join(f"SCORE {name}: 20" for name in review_module.REVIEW_DIMENSIONS)
+        )
     )
     record.update(
         project=PROJECT,

@@ -32,6 +32,7 @@ from tests.helpers.landing_repository import (
     PROJECT,
     _write_origin_and_checkout,
 )
+from tests.helpers.review import with_positive_control
 
 RUN_ID = "r-20261130T110000000000-excused-gate"
 EXCUSED_GATE = "sh tests/gpu_only/run.sh"
@@ -134,8 +135,10 @@ def test_the_landing_measure_refuses_a_held_gate_that_fails(
 
 
 def _store_review(*, base: str, head: str) -> None:
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(
