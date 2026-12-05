@@ -796,18 +796,23 @@ class ReflexBeat:
         clock: Callable[[], datetime] | None = None,
         pointers: Callable[[], list[dict[str, Any]]] | None = None,
         start: Callable[[Callable[[], None]], None] | None = None,
+        on_beat: Callable[[datetime], None] | None = None,
     ) -> None:
         self.sweeps = sweeps
         self.beat_seconds = beat_seconds
         self._clock = clock or (lambda: datetime.now(tz=UTC))
         self._list = pointers if pointers is not None else runs.list_live
         self._start = _start_thread if start is None else start
+        self._on_beat = on_beat
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._signature: tuple[Any, ...] | None = None
 
     def arm_once(self) -> None:
         """Ask for each session's sweep when what the fleet presents has moved."""
+        moment = self._clock()
+        if self._on_beat is not None:
+            self._on_beat(moment)
         try:
             pointers = self._list()
         except (OSError, ValueError):
@@ -815,7 +820,6 @@ class ReflexBeat:
         signature = _fleet_signature(pointers)
         pending = signature != self._signature
         self._signature = signature
-        moment = self._clock()
         grouped: dict[str, list[Mapping[str, Any]]] = {}
         for pointer in pointers:
             project = str(pointer.get("project") or "")
@@ -1279,12 +1283,30 @@ class Station:
         # The arm that decides a sweep is due beats on a thread of its own, so a
         # tick held in a slow stage cannot hold a delivered run's review.
         self.reflex = ReflexBeat(
-            self.sweeps, beat_seconds=reflex_beat_seconds, clock=self.clock
+            self.sweeps,
+            beat_seconds=reflex_beat_seconds,
+            clock=self.clock,
+            on_beat=self._refresh_duties,
         )
         # The home this station's rows describe. A follower reads this store
         # only when its own home is the same one, because a store built from
         # another home holds another fleet's rows.
         self.store.set_station_value(station_store.CREW_HOME_KEY, str(self.home))
+
+    def _refresh_duties(self, moment: datetime) -> None:
+        """Probe duty inputs on the independent beat, even while a tick is slow.
+
+        Each project's existing worker owns its input reading and publication;
+        the beat only requests it, so one slow project cannot hold the others.
+        A project with stored rows remains covered after its mount disappears.
+        """
+        store = station_store.StationStore(self.store.root, guard=self.store.guard)
+        try:
+            projects = set(self.projects()) | store.recorded_projects()
+        finally:
+            store.close()
+        for project in sorted(projects - {""}):
+            self.duties.request(project, home=self.home, changed=False, moment=moment)
 
     def _record_sweep_report(
         self,

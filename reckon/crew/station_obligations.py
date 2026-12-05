@@ -431,7 +431,7 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
     unreadable against a reading that was, so an unreadable tree makes the
     derivation due rather than keeping it away.
     """
-    from reckon.crew import plan_review
+    from reckon.crew import plan_review, runs
 
     pointers: list[Any] | None = []
     manifests: list[Any] | None = []
@@ -447,7 +447,10 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
         if str(row.get("project") or "") != project:
             continue
         run_id = str(row.get("run_id") or row.get("path") or "")
-        pointers.append([run_id, str(row.get("signature") or "")])
+        # The tick's ingested signature can stand while that tick is busy in
+        # another project. Probe the actual pointer so a phase or acknowledgement
+        # write reaches the independent duty worker without waiting for ingestion.
+        pointers.append([run_id, _file_identity(row.get("path"))])
         record = fields.get(str(row.get("path") or "")) or {}
         manifest = record.get("manifest_path")
         if manifest:
@@ -459,10 +462,37 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
         )
     except Exception:  # noqa: BLE001 - an unreadable tree is not "unchanged"
         plan_stamps = None
+    # Answers and disposals rewrite existing files, leaving their directory's
+    # identity unchanged. Read record identities, including reviews of duties
+    # whose run has already left the live population.
+    run_ids = {str(row[0]) for row in pointers or ()}
+    for row in store.obligation_rows():
+        document = stored_document(row) or {}
+        if document.get("project") == project:
+            run_ids.update(
+                str(item.get("run_id") or "")
+                for item in document.get("obligations") or ()
+            )
+    with review_records.review_store_tick():
+        review_stamps = [
+            [run_id, review_records.review_entries_signature(project, run_id)]
+            for run_id in sorted(run_ids - {""})
+        ]
+    plan_reviews = [
+        [str(path), _file_identity(path)] for path in plan_review._record_files(project)
+    ]
+    acknowledgements = [
+        [str(path), _file_identity(path)]
+        for path in sorted(runs.acknowledgements_dir().glob("*.json"))
+    ]
     return {
         "pointers": None if pointers is None else sorted(pointers),
+        "live_directory": _file_identity(runs.live_dir()),
         "manifests": None if manifests is None else sorted(manifests),
         "plans": plan_stamps,
+        "reviews": review_stamps,
+        "plan_reviews": plan_reviews,
+        "acknowledgements": acknowledgements,
     }
 
 
@@ -773,9 +803,7 @@ def publish(
     # derivation. On a worker of its own this pass starts its own block, so a
     # derivation never takes the tick's reading.
     with run_store.one_store_stamp(), promotion_requests.one_request_reading():
-        return _publish_now(
-            store, project=project, home=home, changed=changed, now=now
-        )
+        return _publish_now(store, project=project, home=home, changed=changed, now=now)
 
 
 def _publish_now(

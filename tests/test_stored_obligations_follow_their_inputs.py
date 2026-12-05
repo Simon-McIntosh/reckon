@@ -182,10 +182,12 @@ def test_an_answer_rewrites_the_stored_duty_before_the_sweep(
     monkeypatch.setattr(
         obligations, "_plan_coordinator_sessions", lambda project: {PLAN: SESSION}
     )
+
     def rows():
         return obligations.plan_review_unanswered_items_by_session(
             PROJECT, now=retained.moment[0]
         ).get(SESSION, [])
+
     _derive_only(monkeypatch, rows)
     _publish(retained)
     assert _stored(retained)["obligations"][0]["kind"] == "plan-review-unanswered"
