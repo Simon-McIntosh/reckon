@@ -444,6 +444,27 @@ def stalled_work(project: str, *, parked: bool = False) -> list[dict[str, Any]]:
     return records
 
 
+def _apply_stalled_adoptions(record: Mapping[str, Any]) -> None:
+    """Complete pointer transfers after their durable routing record exists."""
+    session = str(record["session"])
+    for route in record.get("routes", ()):
+        if route["status"] != "adopted":
+            continue
+        for item in route["obligations"]:
+            run_id = str(item.get("run_id") or "")
+            if run_id and runs.pointer_path(run_id).is_file():
+
+                def adopt(
+                    current: dict[str, Any], _to: str = route["session"]
+                ) -> dict[str, Any]:
+                    if current.get("session") == session:
+                        current["session"] = _to
+                        current["adopted_from"] = session
+                    return current
+
+                runs._mutate_pointer(run_id, adopt)
+
+
 def record_stalled_session_work(
     payload: Mapping[str, Any], *, state: Mapping[str, Any], moment: datetime
 ) -> str:
@@ -460,7 +481,12 @@ def record_stalled_session_work(
     ).hexdigest()
     path = _stalled_work_dir() / f"{identity}.json"
     with exclusive_lock(path.with_suffix(".lock")):
-        if path.is_file():
+        existing = _read(path)
+        if existing and not (
+            existing["classification"] == "silent"
+            and state["classification"] == "unreachable"
+        ):
+            _apply_stalled_adoptions(existing)
             return identity
         items = [dict(item) for item in payload.get("obligations") or ()]
         routes = []
@@ -502,27 +528,12 @@ def record_stalled_session_work(
             "session": session,
             "classification": state["classification"],
             "set_digest": state["set_digest"],
-            "recorded_at": moment.isoformat(),
+            "recorded_at": existing["recorded_at"] if existing else moment.isoformat(),
             "obligations": items,
             "routes": routes,
         }
         _store.write_json_atomically(path, record)
-        for route in routes:
-            if route["status"] != "adopted":
-                continue
-            for item in route["obligations"]:
-                run_id = str(item.get("run_id") or "")
-                if run_id and runs.pointer_path(run_id).is_file():
-
-                    def adopt(
-                        current: dict[str, Any], _to: str = route["session"]
-                    ) -> dict[str, Any]:
-                        if current.get("session") == session:
-                            current["session"] = _to
-                            current["adopted_from"] = session
-                        return current
-
-                    runs._mutate_pointer(run_id, adopt)
+        _apply_stalled_adoptions(record)
     return identity
 
 
@@ -567,6 +578,14 @@ def raise_lost_session_work(
             if phase == "retired":
                 continue
             run_id = str(pointer.get("run_id") or "")
+            recorded = {
+                str(item.get("run_id") or "")
+                for record in stalled_work(str(pointer.get("project") or ""))
+                if record["session"] == session
+                for item in record["obligations"]
+            }
+            if run_id in recorded:
+                continue
             if not run_id or not runs.pointer_path(run_id).is_file():
                 continue
             if _role(pointer) == REVIEW_ROLE:

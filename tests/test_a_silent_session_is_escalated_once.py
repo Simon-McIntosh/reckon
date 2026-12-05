@@ -40,13 +40,16 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
             },
         )
     coordinators = {}
+    from reckon.crew import plan_coordinator
+
     monkeypatch.setattr(
-        obligations,
-        "_plan_coordinator_sessions",
+        plan_coordinator,
+        "resolve_plan_coordinators",
         lambda project, **kwargs: {
-            plan: session
-            for plan, session in coordinators.items()
-            if reachable.get(session) is True
+            "plans": {
+                plan: {"coordinator": session, "live": reachable.get(session) is True}
+                for plan, session in coordinators.items()
+            }
         },
     )
     emitted = {session: [] for session in reachable}
@@ -207,6 +210,25 @@ def test_unreachable_timeout_has_an_exact_boundary_and_reuses_the_station_record
     assert lost_session_work.open_decisions() == []
 
 
+def test_a_silent_station_record_routes_when_its_owner_becomes_unreachable(world):
+    for seconds in (0, 600, 1800, 1801):
+        world.tick("silent", seconds)
+    record = lost_session_work.stalled_work(PROJECT)[0]
+    world.reachable["silent"] = False
+    world.coordinators["work"] = "active"
+    world.tick("silent", 2000)
+    world.tick("silent", 3799)
+    assert runs.read_pointer("run-silent")["session"] == "silent"
+    state = world.tick("silent", 3800)
+    assert runs.read_pointer("run-silent")["session"] == "active"
+    assert [row["id"] for row in lost_session_work.stalled_work(PROJECT)] == [
+        record["id"]
+    ]
+    assert sum(row["event"] == "obligation-escalation" for row in state["ledger"]) == 1
+    assert len(world.emitted["silent"]) == 3
+    assert lost_session_work.open_decisions() == []
+
+
 def test_a_missing_delivery_receipt_is_unreachable_even_with_a_live_harness(world):
     world.tick("silent", 0, deliver=False)
     world.tick("silent", 1, deliver=False)
@@ -294,12 +316,26 @@ def test_unreachable_work_uses_the_live_coordinator_or_queue(world, monkeypatch)
     )
     world.coordinators.clear()
     world.reachable["silent"] = False
-    world.tick("silent", 0)
-    world.tick("silent", 1800)
+    from reckon.crew import promotion_requests
+
+    parked = {
+        "kind": "landing-refused",
+        "run_id": "parked-run",
+        "plan": "work",
+        "reason": "suite refused",
+        "age_seconds": 0,
+    }
+    monkeypatch.setattr(
+        promotion_requests,
+        "failure_obligations",
+        lambda project, session, **kwargs: [parked] if session == "silent" else [],
+    )
+    world.tick("silent", 0, items=[parked])
+    world.tick("silent", 1800, items=[parked])
     view = queue_view(
         PROJECT, checkout_path=str(world.root), now=ORIGIN + timedelta(seconds=1800)
     )
-    assert [row["run_id"] for row in view["parked_obligations"]] == ["run-silent"]
+    assert [row["run_id"] for row in view["parked_obligations"]] == ["parked-run"]
     assert "no live coordinator" in view["parked_obligations"][0]["reason"]
     assert lost_session_work.open_decisions() == []
 
@@ -336,8 +372,7 @@ def test_a_stalled_set_without_a_live_pointer_is_adopted_or_parked(
         ]
 
     assert [item["kind"] for item in owed("unreachable")] == ["landing-refused"]
-    if route == "adopt":
-        world.coordinators["work"] = "active"
+    world.coordinators["work"] = "active" if route == "adopt" else "gone"
     world.tick("unreachable", 0, items=[own, ignored])
     world.tick("unreachable", 1800, items=[own, ignored])
     record = lost_session_work.stalled_work(PROJECT)[0]
@@ -482,6 +517,13 @@ def test_an_existing_lost_session_decision_keeps_its_work_when_nudging_escalates
         "earlier-run",
     }
     assert "obligations" not in decisions[0]
+    refresh = lost_session_work.raise_lost_session_work(
+        [runs.read_pointer("run-unreachable")],
+        answers=[{"session": "unreachable", "lost": True}],
+        moment=ORIGIN + timedelta(seconds=20000),
+    )
+    assert refresh["written"] == [] and refresh["errors"] == []
+    assert lost_session_work.open_decisions() == decisions
     assert (
         lost_session_work.stalled_work(PROJECT)[0]["obligations"][0]["run_id"]
         == "run-unreachable"

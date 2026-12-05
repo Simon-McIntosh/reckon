@@ -908,6 +908,17 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
                 station_record_id=record_id,
                 ledger=[*state.get("ledger", []), row],
             )
+        elif (
+            state.get("stalled")
+            and state.get("classification") == "unreachable"
+            and now.timestamp() - float(state.get("unreachable_since") or now.timestamp())
+            >= NUDGE_UNREACHABLE_SECONDS
+        ):
+            from .lost_session_work import record_stalled_session_work
+
+            record_stalled_session_work(
+                {**payload, "obligations": _nudge_items(payload)}, state=state, moment=now
+            )
         if state != previous:
             _store.write_json_atomically(path, state)
 
