@@ -77,6 +77,7 @@ def test_a_refused_landing_reaches_only_its_owing_pane(producer):
     assert path.feed(row, now=0) == [row]
     assert follow.follower_row_path(session="other-session").feed(row, now=0) == []
     line = ticker.Ticker(width=240, color=False).render(row)
+    assert len(line) <= 240
     for value in (
         "1 landing-refused",
         "123s",
@@ -113,8 +114,37 @@ def test_a_mixed_set_names_every_refusal_and_blocked_review(producer):
         "blocked-review",
     }
     line = ticker.Ticker(width=400, color=False).render(row)
+    assert len(line) <= 400
     for run in ("refused-run", "blocked-review"):
         assert run in line and f"cause for {run}" in line and f"repair {run}" in line
+
+
+@pytest.mark.parametrize("width", [120, 180, 240, 400])
+@pytest.mark.parametrize("urgent_count", [1, 4])
+@pytest.mark.parametrize("color", [False, True])
+def test_a_nudge_with_long_urgent_details_stays_on_one_pane_line(
+    producer, width, urgent_count, color
+):
+    items = [
+        duty(
+            "landing-refused" if index % 2 == 0 else "review-blocked",
+            run=f"urgent-{index}-" + "long-run-name-" * 20,
+            age=800,
+            reason="review finding " * 30 + "\ncontinued cause",
+            next_command="reckon crew repair " + "argument-" * 40 + "\t--check",
+        )
+        for index in range(urgent_count)
+    ]
+    row = producer.tick(0, items)[0]
+    row["list_command"] += "-long-session-name" * 20
+    grid = ticker.Ticker(width=width, color=color)
+    line = grid.render(row)
+    assert len(line) <= grid.width, (grid.width, len(line), line)
+    assert len(line.splitlines()) == 1 and "\t" not in line, repr(line)
+    assert line.endswith("…"), line
+    assert line.startswith("owed ") and "oldest 800s" in line, line
+    assert "crew view obligations" in line, line
+    assert len(row["urgent"]) == urgent_count
 
 
 @pytest.mark.parametrize(
