@@ -884,6 +884,28 @@ def nudge_owner_is_live(project: str, session: str) -> bool:
     return session in live_host_sessions(project)
 
 
+def _has_confirmed_nudge_receipt(
+    state: Mapping[str, Any], project: str, session: str
+) -> bool:
+    """A claimed delivery confirms a session even without current host evidence."""
+    sequence, delivered = state.get("sequence"), state.get("delivered_nudge_id")
+    if (
+        type(sequence) is not int
+        or type(delivered) is not int
+        or not 0 < delivered <= sequence
+    ):
+        return False
+    row = state.get("nudge")
+    # Cleared work retains its receipt; pending rows can follow a claimed row.
+    return row is None or (
+        isinstance(row, Mapping)
+        and row.get("event") == "obligation-nudge"
+        and row.get("project") == project
+        and row.get("session") == session
+        and row.get("nudge_id") == sequence
+    )
+
+
 def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> None:
     """Schedule and escalate from the producer's already derived duty slice."""
     project, session = str(payload["project"]), str(payload["session"])
@@ -900,6 +922,7 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
         if (
             not live_owner
             and not previous.get("known_session")
+            and not _has_confirmed_nudge_receipt(previous, project, session)
             and _session_reachability([session]).get(session) is None
         ):
             return
