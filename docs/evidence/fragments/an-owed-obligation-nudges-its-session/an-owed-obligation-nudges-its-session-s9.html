@@ -90,6 +90,38 @@ mirror these into your task list; reckon's list is the authority</code></pre>
     </tbody>
   </table>
 
+  <p><strong>The stamp had to fit, and the read-back had to keep it.</strong>
+  Stamping every row pushed a delivery-decision row past the 400-byte reply
+  bound: the stamp was added after the reason budget was measured, so the row
+  grew and its guard reason was clipped. The bounded row is the one shape whose
+  field set cannot grow, so it leaves the stamp off and every counter reads its
+  kind instead. Separately, the snapshot reader rebuilds an unreadable-record
+  row from the stored finding rather than projecting the writer's row, so that
+  builder now states the stamp too; without it the row a reader reconstructs no
+  longer equalled the row the writer wrote. The five bound and read-back tests
+  that caught both are unchanged and pass, and a new test pins the bounded row's
+  shape and its classification.</p>
+
+  <table id="an-owed-obligation-nudges-its-session-s9-bound-measures">
+    <thead>
+      <tr><th>arm</th><th>revision</th><th>gate</th><th>result</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>bound base</td><td><code>f04851d7b76934fe936c870ccb634b2cd76f993b</code></td>
+        <td>declared suite, two files</td>
+        <td><code>58 passed in 42.57s</code>, <code>EXIT=0</code></td></tr>
+      <tr><td>bound head</td><td><code>9632f7bd54ab9b7a1fc2ca143311a227bb598309</code></td>
+        <td>scoped gate including the bound and read-back files, seven files</td>
+        <td><code>100 passed in 60.22s</code> scoped gate and <code>65 passed in 43.37s</code> suite arm, <code>EXIT=0</code></td></tr>
+      <tr><td>control</td><td>the previous head, <code>d3b49bd9d5</code></td>
+        <td>the same five tests</td>
+        <td>five failed, <code>EXIT=1</code>; they pass at the bound base</td></tr>
+      <tr><td>control</td><td>bound head with the stamp restored to the bounded row</td>
+        <td><code>test_a_long_landing_line_leaves_the_row_its_reason</code></td>
+        <td>402 bytes against a 400-byte bound, <code>EXIT=1</code></td></tr>
+    </tbody>
+  </table>
+
   <p><strong>What the counts mean now.</strong> The header and the trailer count
   the duties the session can discharge; a wait stays on the collapsed line with
   its kind and age. The published summary's <code>count</code> is the same
