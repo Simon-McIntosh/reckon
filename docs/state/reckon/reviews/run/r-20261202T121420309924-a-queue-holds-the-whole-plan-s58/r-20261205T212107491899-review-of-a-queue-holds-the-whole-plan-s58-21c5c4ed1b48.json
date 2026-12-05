@@ -1,0 +1,25 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T21:25:33Z",
+  "findings": [],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is \u00a758 \u2014 a held request names what will release it; this delta (99be949188..21c5c4ed) is one commit to tests/test_a_held_request_names_its_releaser.py:263-290 that pins the releaser's vocabulary to its owners and changes no production path.\nVERDICT done_when: the done_when names tests/test_a_held_request_names_its_releaser.py; after_suite.log records 6 passed / EXIT=0 at 21c5c4ed against baseline_suite.log's 6 failed at 9ffc0ea including test_the_releaser_reads_the_gate_vocabulary_from_its_owner, while the 15-file matched arms at gate-head.log (4b3fd4fb) and gate-base.log (9ffc0ea) record identical 2 failing ids.\nVERDICT write_paths: the source node declared only the s58 evidence fragment and its figure directory; this delta touches tests/test_a_held_request_names_its_releaser.py, a mergeable test path that is not a declared exclusive path.\nVERDICT manifest: read; it reports status complete, lists all five commits including 21c5c4ed1b, and names baseline_suite.log, after_suite.log, the two matched arms and the negative-control log.\nVERDICT diff: read commit by commit from 99be949188 to 21c5c4ed; the delta is one commit adding 30 lines to tests/test_a_held_request_names_its_releaser.py, and the full delivered diff (9ffc0ea..21c5c4ed) spans the five paths the brief lists.\nCALL_SITES: reckon/crew/obligations.py:6259, reckon/crew/obligations.py:6280, reckon/crew/queue_view.py:413\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: the delta changes no behaviour of releaser_of at reckon/crew/admission/releaser.py:295 and only adds a guard in tests/test_a_held_request_names_its_releaser.py:263, so the \u00a758 reading is preserved.\nSCORE evidence: 18\nJUSTIFICATION evidence: after_suite.log records 6 passed / EXIT=0 at 21c5c4ed and baseline_suite.log records the same six ids failed at 9ffc0ea, so the added test's red-then-green is recorded rather than claimed; the 15-file matched arms in gate-head.log were run at 4b3fd4fb, before the final head's test-only commit.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the delta touches only tests/test_a_held_request_names_its_releaser.py, inside no declared exclusive path and carrying nothing the goal does not imply.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_held_request_names_its_releaser.py:279 fails if releaser re-inlines or imports any of the three vocabulary names, and lines 285-290 fail if it stops reading the owner's monkeypatched marker, resolving the prior round's durability finding.\nSCORE fit: 18\nJUSTIFICATION fit: the test follows the file's pytest idiom at tests/test_a_held_request_names_its_releaser.py:13-27 and introduces no name the naming rules forbid.\nSCORE reuse: 20\nJUSTIFICATION reuse: the delta adds only a test; git grep for _DESIGN_OWED_PHRASES, _UNCOVERED_MARKER and _UNANSWERED_MARKER returns tests/test_a_held_request_names_its_releaser.py alone, so no existing test or capability is duplicated.",
+  "review_run_id": "r-20261205T212107491899-review-of-a-queue-holds-the-whole-plan-s58-21c5c4ed1b48",
+  "reviewed_base_sha": "99be94918875966aeb934d1f3795d1b72d6ac893",
+  "reviewed_head_sha": "21c5c4ed1b489f1b1f6a96cb87d3de45d10da1ac",
+  "reviewed_run_id": "r-20261202T121420309924-a-queue-holds-the-whole-plan-s58",
+  "scores": {
+    "durability": 20,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T21:48:24.658357+00:00",
+  "total": 114
+}
