@@ -25,14 +25,6 @@ SESSION = "session"
 RUN = "run"
 LEAD = "lead"
 
-#: The phrases the dispatch gate uses for a plan whose design review is owed.
-_DESIGN_OWED_PHRASES = (
-    "under the design rubric",
-    "left out an item of its rubric",
-)
-_UNCOVERED_MARKER = "uncovered units: "
-_UNANSWERED_MARKER = "finding(s) unanswered"
-
 
 def _module(name: str) -> Any:
     return import_module(name)
@@ -65,18 +57,22 @@ def _composition(detail: str) -> str:
     """Which rubric the service would compose for a hold, or ``""``.
 
     ``design`` and ``content`` are the two rubrics the compose stage composes;
-    an empty answer means the hold names no work that stage does.
+    an empty answer means the hold names no work that stage does. The phrases
+    are read from the stage that composes the refusal, so a change to its
+    wording moves this reading with it.
     """
+    review_compose = _module("reckon.crew.admission.review_compose")
     text = str(detail or "")
-    if any(phrase in text for phrase in _DESIGN_OWED_PHRASES):
+    if any(phrase in text for phrase in review_compose._DESIGN_OWED_PHRASES):
         return "design"
-    if _UNCOVERED_MARKER in text:
+    if review_compose._UNCOVERED_MARKER in text:
         return "content"
     return ""
 
 
 def _hold_names_findings(detail: str) -> bool:
-    return _UNANSWERED_MARKER in str(detail or "")
+    answer_compose = _module("reckon.crew.admission.answer_compose")
+    return answer_compose._UNANSWERED_MARKER in str(detail or "")
 
 
 def _live_run(
