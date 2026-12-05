@@ -184,7 +184,9 @@ def _recording_spawn(
 ) -> _RecordingSpawn:
     """Stand in for ``Popen`` in dispatch's own namespace, and nowhere else."""
     recorder = _RecordingSpawn(commands)
-    monkeypatch.setattr(dispatch_launch_module, "subprocess", SimpleNamespace(Popen=recorder))
+    monkeypatch.setattr(
+        dispatch_launch_module, "subprocess", SimpleNamespace(Popen=recorder)
+    )
     return recorder
 
 
@@ -324,6 +326,42 @@ def test_the_retry_stops_at_the_named_attempt_bound(
         ), "the exhausted retry was not recorded as the launch failure"
         failures = runs.read_pointer(RUN_ID).get("launch_failures") or []
         assert len(failures) == 1
+    finally:
+        for process in spawn.processes:
+            _stop(process)
+        _forget(*(process.pid for process in spawn.processes))
+
+
+def test_an_exhausted_bind_retry_records_its_exit_without_the_reaper(
+    tmp_path: Path,
+    isolated_run: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The last startup refusal is recorded before an asynchronous reap."""
+    home, directory = isolated_run
+    protected = home / ".claude.json"
+    protected.write_text("{}", encoding="utf-8")
+    argv = _fenced_argv(home, directory, protected)
+    refused = _refusal_script(
+        tmp_path / "always-refused.sh",
+        REFUSALS[0],
+        _backends.resolved_destination(protected),
+    )
+    spawn = _recording_spawn(monkeypatch, [[str(refused)]])
+    monkeypatch.setattr(
+        dispatch_launch_module, "_ensure_launched_worker_reaper", lambda: None
+    )
+    try:
+        dispatch_module._spawn_detached_worker(
+            _plan(argv, directory),
+            log_path=directory / "stream.jsonl",
+            stderr_path=directory / "stderr.log",
+            prompt_path=directory / "prompt.txt",
+        )
+        assert len(spawn.processes) == _backends.PROTECTED_BIND_WAIT_ATTEMPTS
+        pointer = runs.read_pointer(RUN_ID)
+        assert pointer["phase"] == dispatch_module.LAUNCH_FAILED_PHASE
+        assert len(pointer["launch_failures"]) == 1
     finally:
         for process in spawn.processes:
             _stop(process)
