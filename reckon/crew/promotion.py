@@ -1044,6 +1044,7 @@ def complete(
     accepted_paths: Mapping[str, str] | None = None,
     no_impl_change: str = "",
     live_run_waiver: str = "",
+    unmerged_waiver: Mapping[str, Any] | None = None,
     plan_link: str = "",
     unplanned_reason: str = "",
     recorded_merge: str = "",
@@ -1565,6 +1566,7 @@ def complete(
                 commit_list_shortfall=commit_list_shortfall,
                 no_impl_change=no_impl_change,
                 live_run_waived=live_run_waived,
+                unmerged_waived=unmerged_waiver,
                 plan_link=plan_link,
                 unplanned_reason=unplanned_reason,
                 promoted_by=promoted_by,
@@ -1639,6 +1641,7 @@ _DRY_RUN_REASON_FLAGS = (
     "--waive-resume-path",
     "--waive-negative-control",
     "--waive-live-run",
+    "--waive-unmerged-promotion",
     "--no-commit",
 )
 _DRY_RUN_REASON_PLACEHOLDER = "recorded by the dry run"
@@ -2723,6 +2726,7 @@ def _complete_locked(
     commit_list_shortfall: Mapping[str, Any] | None = None,
     no_impl_change: str = "",
     live_run_waived: Mapping[str, str] | None = None,
+    unmerged_waived: Mapping[str, Any] | None = None,
     plan_link: str = "",
     unplanned_reason: str = "",
     landing: Mapping[str, Any] | None = None,
@@ -3315,6 +3319,12 @@ def _complete_locked(
         # live worker from the accidental orphan this refusal exists to prevent.
         if live_run_waived is not None:
             run["live_run_waiver"] = dict(live_run_waived)
+        # A run recorded as delivered while its commits sit on no branch carries
+        # the caller's own statement of why, so a later reader can tell a
+        # deliberate unmerged delivery from one promoted before the guard
+        # existed or through a path that never asked.
+        if unmerged_waived is not None:
+            run["unmerged_waiver"] = dict(unmerged_waived)
         if worktree_retention is not None:
             run["worktree_retention"] = dict(worktree_retention)
         watch_override = record.get("watch_override")
