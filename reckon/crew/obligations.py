@@ -1235,6 +1235,13 @@ _VIEW_ADMISSION_COORDINATORS: ContextVar[dict[str, dict[str, str]] | None] = Con
 _SWEEP_ADMISSION_COORDINATORS: ContextVar[dict[str, dict[str, str]] | None] = (
     ContextVar("reckon_obligations_sweep_admission_coordinators", default=None)
 )
+# Every resolution of a project's plan coordinators inside one block, keyed by
+# project and whether only reachable sessions count. The admission duty charge,
+# the unanswered plan-review reader, the set-aside report and the stopped-run
+# report each resolve them, and the station's per-project pass calls all four.
+_SWEEP_COORDINATOR_RESOLUTIONS: ContextVar[
+    dict[tuple[str, bool], dict[str, str]] | None
+] = ContextVar("reckon_obligations_sweep_coordinator_resolutions", default=None)
 
 
 @contextmanager
@@ -1242,15 +1249,18 @@ def admission_coordinators_shared() -> Iterator[None]:
     """Resolve each project's plan coordinators once for the whole block.
 
     Opened around the per-session slices of one sweep, which all derive from
-    one fleet state. A nested block joins the one already open.
+    one fleet state, and around the station's per-project pass. A nested block
+    joins the one already open.
     """
     if _SWEEP_ADMISSION_COORDINATORS.get() is not None:
         yield None
         return
     token = _SWEEP_ADMISSION_COORDINATORS.set({})
+    resolutions_token = _SWEEP_COORDINATOR_RESOLUTIONS.set({})
     try:
         yield None
     finally:
+        _SWEEP_COORDINATOR_RESOLUTIONS.reset(resolutions_token)
         _SWEEP_ADMISSION_COORDINATORS.reset(token)
 
 
@@ -6144,6 +6154,26 @@ PLAN_REVIEW_FINDINGS_BY_RECORD = obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_REC
 
 
 def _plan_coordinator_sessions(
+    project: str, *, live_only: bool = False
+) -> dict[str, str]:
+    """The coordinating session of each plan, answered once per shared block.
+
+    Inside :func:`admission_coordinators_shared` every caller asking the same
+    question of the same project reads the first answer; outside it each call
+    resolves afresh. A copy is returned so no caller can change another's.
+    """
+    resolutions = _SWEEP_COORDINATOR_RESOLUTIONS.get()
+    if resolutions is None:
+        return _resolve_plan_coordinator_sessions(project, live_only=live_only)
+    key = (project, live_only)
+    if key not in resolutions:
+        resolutions[key] = _resolve_plan_coordinator_sessions(
+            project, live_only=live_only
+        )
+    return dict(resolutions[key])
+
+
+def _resolve_plan_coordinator_sessions(
     project: str, *, live_only: bool = False
 ) -> dict[str, str]:
     """The coordinating session of each plan, by slug, where one is recorded.
