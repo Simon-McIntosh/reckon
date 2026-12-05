@@ -10,7 +10,7 @@
   <meta name="plan-summary" content="A whole-plan dispatch reads the section declaration as the authority on whether a section is finished, so a landed run no longer covers a section still declared implementable; the section queues again and the row names the landed run.">
   <meta name="plan-evidence-for" content="reckon:a-reviewed-plan-is-queued-at-full-width">
   <meta name="plan-verifies" content="reckon:a-reviewed-plan-is-queued-at-full-width#s16">
-  <meta name="plan-commits" content="2084566e64 3c39721ba0">
+  <meta name="plan-commits" content="2084566e64 3c39721ba0 0e444753c7">
   <meta name="plan-recorded-at" content="2026-12-04">
   <meta name="plan-verdict" content="passed">
   <meta name="plan-tags" content="crew,dispatch,queue,declaration">
@@ -41,6 +41,10 @@
   is skipped whatever runs it carries. A section that spells its measure
   <code>Done-when:</code> is read as stating one rather than refused for the
   spelling, which the three nova sections do.
+  The plan's coordinating session still holds it out of the queue while that
+  session is dispatching, and a session that has ended holds nothing, so a
+  successor can take the plan on; every row names the session that coordinated
+  before the call.
   <code>reckon/crew/dispatch_batch.py</code>: <code>queue_plan</code> reads live
   pointers through <code>_run_builds_section</code> and <code>_run_delivered</code>
   before it reads the run store, and remembers a landed run for the row rather
@@ -81,19 +85,19 @@
     <code>done</code> and sections 6 and 7 stay held by a coordinator's hold in
     both arms.</li>
     <li id="a-reviewed-plan-is-queued-at-full-width-s16-gate"><strong>The gate and
-    its arms.</strong> The node's own gate at <code>a37420bf5</code> reports
-    <code>8 passed in 4.20s</code> with <code>EXIT=0</code>. Every test file that imports
-    <code>reckon.crew.dispatch_batch</code> ran at both revisions: <code>5 failed,
-    177 passed in 31.98s</code> at <code>3c39721ba0</code> against <code>6 failed,
-    172 passed in 27.66s</code> at <code>db9108558b</code>. Every head failure is a
-    base failure, and the base's extra failure is its own revision case, so the head
-    adds <strong>0 failures</strong>. The head arm imports
-    <code>…/a-reviewed-plan-is-queued-at-full-width-s16/reckon/crew/dispatch_batch.py</code>
-    and the base arm imports
-    <code>/tmp/reckon-crew-scratch/r-negctl-bm0f/reckon/crew/dispatch_batch.py</code>,
-    each from its own resolved working directory. Both ran on a compute partition
-    (<code>all</code>, <code>SLURM_JOB_ID 1355657</code>), not the login or fleet
-    node.</li>
+    its arms.</strong> At the merged head <code>0e444753c7</code> the section's
+    tests pass: <code>61 passed</code> over the declared gate files with
+    <code>EXIT=0</code>, and the section-and-successor set reports
+    <code>21 passed</code> plus the two whole-plan cases that already fail at the
+    base revision. Every test that names the queue entry points ran at both
+    revisions: <code>5 failed, 181 passed in 44.77s</code> at the merged head
+    against <code>6 failed, 172 passed in 37.37s</code> at
+    <code>db9108558b</code>. Every head failure is a base failure, and the base's
+    extra failure is its own revision case, so the head adds <strong>0
+    failures</strong>. Each arm imports <code>reckon/crew/dispatch_batch.py</code>
+    from its own resolved tree — the worktree at the head revision and an archive
+    of the base revision — and both ran on the <code>all_debug</code> partition
+    (<code>SLURM_JOB_ID 1360672</code>), not the login or fleet node.</li>
   </ul>
 </article>
 </body>
