@@ -124,6 +124,8 @@ def test_without_a_live_plan_coordinator_the_lead_gets_the_refusal_once(
     assert decision["plan"] == PLAN
     assert decision["session"] != SERVICE_SESSION
     assert lead_decisions.recorded_decision(decision["id"])["held_runs"] == [RUN]
+    visible = lead_decisions.read_decisions(PROJECT)["decisions"]
+    assert any(row["id"] == decision["id"] for row in visible), visible
     path = lead_decisions.decision_path(decision["id"])
     before = path.stat().st_mtime_ns
     _run_items(OTHER)
@@ -137,4 +139,14 @@ def test_a_human_dispatchers_refusal_keeps_its_recorded_owner(refused):
     runs._write_json(runs.pointer_path(RUN), pointer)
     assert any(item["kind"] == "landing-refused" for item in _run_items(SESSION))
     assert _run_items(OTHER) == []
+    assert _decisions() == []
+
+
+def test_a_service_request_waiting_for_admission_raises_no_lead_decision(refused):
+    pointer = runs.read_pointer(RUN)
+    pointer["phase"] = "queued"
+    pointer.pop("admission_landing")
+    runs._write_json(runs.pointer_path(RUN), pointer)
+    assert _run_items(SESSION) == []
+    assert _run_items(SERVICE_SESSION) == []
     assert _decisions() == []
