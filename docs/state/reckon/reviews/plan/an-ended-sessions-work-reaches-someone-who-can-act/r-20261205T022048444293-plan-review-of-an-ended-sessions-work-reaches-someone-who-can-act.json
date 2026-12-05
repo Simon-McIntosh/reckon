@@ -1,0 +1,53 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:08:44Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:44",
+      "id": "done_when-1",
+      "reason": "without that assertion the plan's own one-carrier property is unmeasured and the lead can be left holding a refusal the project can already answer.",
+      "text": "the third case asserts only that the refusal appears in the live dispatching session's obligations; it never asserts that the lead decision raised in the preceding case is then absent or withdrawn, so an implementation that both raises the decision and lists the refusal in the dispatching session passes every assertion while \u00a72's routing rule (\"when no live session has dispatched \u2026 the refusal is listed in a lead decision\") is never shown to hold",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:43",
+      "id": "reasoning-1",
+      "reason": "the durable and the derived halves of \u00a72's routing can disagree, and either guess leaves either a phantom question for the lead or a refusal reported twice.",
+      "text": "the endpoint makes the lead decision durable state written \"as soon as the refusal is recorded\", while its triggering condition (no live session has dispatched in the project, which the obligations side recomputes on every read from the ledger) changes over time; \u00a72 never says what happens to that decision when a live session that has dispatched in the project is recorded later, so an implementer must guess whether to retire the decision, leave it, or list the refusal in both views",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "8cad1805975418ed19c2e758919a3f2e572c5de0",
+  "plan_fingerprint": "1ebbad23b6698bca0a4e72dd7c5af7c9a67b72e820828b8b1b1b78687106e9d6",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 8,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T022048444293-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "43fdde3c7e2b6eabf67f49699c82e353fce2ae94",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 reckon/crew/obligations.py, reckon/crew/directory.py, reckon/crew/lost_session_work.py and tests/test_an_orphaned_refusal_reaches_a_live_session.py all exist in the tree, and tests/test_an_orphaned_refusal_skips_onlookers.py is declared new.",
+    "done_when": "a finding \u2014 \u00a72's done-when (plan.html:44) measures the refusal's placement but not the lead decision's absence once a live dispatching session exists.",
+    "evidence_paths": "pass \u2014 the only evidence \u00a72 names is a test under tests/, a durable repository path; no gate log or artifact is placed in a scratch or node-local directory.",
+    "naming": "pass \u2014 the new test names describe the behaviour (an orphaned refusal skipping onlookers), and no plan label, ticket number or version tag appears in \u00a72.",
+    "reasoning": "a finding \u2014 \u00a72 raises a durable lead decision for a time-varying condition but never states what retires it when the condition no longer holds.",
+    "single_goal": "pass \u2014 \u00a72 names one deliverable, the routing of an ended dispatcher's refused request, and its done-when measures only that.",
+    "wiring": "pass \u2014 \u00a72 declares no depends-on, informs or gates; the plan's `plan-standalone` meta states why, and \u00a72's endpoint rests on existing lost-session behaviour rather than on \u00a71's change, so no relationship is missing or misdirected."
+  },
+  "section_digests": {
+    "_document": "565737473f3b730dc93ea06ece4fa6be002107ac54989b2583bfeadf4a92cdbd",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "79be82c46b4854e2f31f6cb7026f84c2e1cf47b88e8c84bed0b6fce78afce7c0"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:18:25.677708+00:00",
+  "total": null,
+  "traced_units": [
+    "s2"
+  ]
+}
