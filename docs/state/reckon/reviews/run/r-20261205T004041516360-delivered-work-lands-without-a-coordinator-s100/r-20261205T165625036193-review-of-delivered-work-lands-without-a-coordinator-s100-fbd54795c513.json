@@ -1,0 +1,40 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T16:57:43Z",
+  "findings": [
+    {
+      "file": "tests/test_a_section_gate_command_reaches_the_lander.py",
+      "line": 308,
+      "severity": "non-blocking",
+      "text": "The new test's docstring claims a request may spell a numbered section either way the plan was authored, but only the gate read (reckon/crew/dispatch_batch.py:457, via _plan_html.section_gate_command) and the queue-answer read (reckon/crew/dispatch_batch.py:1355) resolve through section_id_candidates; _PlanRead.prose_for (reckon/crew/dispatch_batch.py:425) still compares normalize_section, so a dotted-spelled batch entry that omits done_when, write_paths or negative_control still derives none of them and is refused for the missing field. The claim is broader than the resolution."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "Read reckon/crew/dispatch_batch.py:1983 (queue_batch's _answer calls _QueueReads.answer, reached from reckon/crew_dispatch_commands.py:1299) and reckon/crew/dispatch_batch.py:1355 (the changed matcher); the batch CLI path supplies no prefetched queue_answers, so reads.answer is the production route for a batch entry.",
+    "diff": "Read 2e40a7fdda..fbd54795c5 commit by commit: one commit, two files, +76/-4; it replaces the normalize_section comparison in _QueueReads.answer with _plan_html.section_id_candidates and adds three tests (dotted-spelling gate read, absent-section silence, dotted-spelling queue answer).",
+    "done_when": "The done_when names tests/test_a_section_gate_command_reaches_the_lander.py; the run's round-arm-head.log at fbd54795c5 records '7 passed ... EXIT=0', and the importer-population arms (arm-base.log/arm-head.log) were run at 2e40a7fdda with identical two pre-existing failures, not rerun at the delta head; the coordinator waived the suite delta and the lander measures the merged head.",
+    "goal": "The section s100 goal is that a declared gate command reaches the run, the arm and the lander; the reviewed delta commit fbd54795c5 completes the section-id resolution at reckon/crew/dispatch_batch.py:1349-1360 and guards it at tests/test_a_section_gate_command_reaches_the_lander.py:305-365, and nothing in it contradicts that goal.",
+    "manifest": "Read the source run's manifest.md: status complete, commits through fbd54795c5, test_logs naming round-arm-base.log and round-arm-head.log (4 and 7 passed, EXIT=0), and rubric lines for all six dimensions.",
+    "write_paths": "The source node declared only the evidence fragment and the figure directory; the delta's two files, reckon/crew/dispatch_batch.py and tests/test_a_section_gate_command_reaches_the_lander.py, are outside that declared set but are the section's deliverable code (the gate read and its test), which the dispatch names as expected scope that a merge reconciles."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261205T165625036193-review-of-delivered-work-lands-without-a-coordinator-s100-fbd54795c513",
+  "reviewed_base_sha": "2e40a7fdda7f97f470354f9c541a2d20ccbd6655",
+  "reviewed_head_sha": "fbd54795c513c318d0f527c64fcf317a9aece38a",
+  "reviewed_run_id": "r-20261205T004041516360-delivered-work-lands-without-a-coordinator-s100",
+  "rubric": "code-review",
+  "scores": {
+    "durability": 17,
+    "evidence": 14,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T17:23:35.963098+00:00",
+  "total": 105
+}

@@ -77,6 +77,9 @@ class _CrewGroup(click.Group):
         of a refusal, and an :class:`click.exceptions.Exit` a command raised
         after its own emission is passed through untouched.
         """
+        from reckon.crew.obligations import note_nudge_command
+
+        note_nudge_command([*ctx._protected_args, *ctx.args])
         try:
             return super().invoke(ctx)
         except click.exceptions.Exit:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import threading
 from datetime import UTC, datetime, timedelta
@@ -10,7 +11,14 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from reckon import crew_follow_commands as follow
-from reckon.crew import obligation_snapshot, obligations, plan_review, runs, ticker
+from reckon.crew import (
+    harness_sessions,
+    obligation_snapshot,
+    obligations,
+    plan_review,
+    runs,
+    ticker,
+)
 from reckon.crew.station_store import StationStore
 from reckon.crew.station_subscriber import StationSubscriber
 
@@ -23,6 +31,11 @@ FINDINGS = ("reuse-owner", "measure-refusal", "answer-routing")
 
 @pytest.fixture()
 def fleet(isolated_reckon_home, tmp_path, monkeypatch):
+    directory = harness_sessions.sessions_dir()
+    directory.mkdir(parents=True)
+    (directory / "coordinator.json").write_text(
+        json.dumps({"sessionId": SESSION, "pid": os.getpid()})
+    )
     repo = tmp_path / "repo"
     plans = repo / "docs" / "plans"
     plans.mkdir(parents=True)

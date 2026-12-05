@@ -602,16 +602,23 @@ def refresh(
         state = obligation_snapshot.fleet_state(project, now=instant)
         producer = _station_producer(store)
         written: list[str] = []
+        from reckon.crew.obligations import (
+            schedule_obligation_nudge,
+            sessions_for_nudges,
+        )
+
+        nudge_sessions = sessions_for_nudges(
+            project, getattr(state, "pointers", {}).values()
+        )
         payloads = {}
-        for session in sessions:
+        for session in sorted(set(sessions) | nudge_sessions):
             payload = _with_sweep_failures(
                 obligation_snapshot.payload_for(state, session),
                 owned.get(session, ()),
             )
-            from reckon.crew.obligations import schedule_obligation_nudge
-
             schedule_obligation_nudge(payload, now=instant)
-            payloads[session] = payload
+            if session in sessions:
+                payloads[session] = payload
         from .lost_session_work import stalled_work
 
         unanswered = stalled_work(project)
@@ -782,6 +789,7 @@ def export_snapshot(
         documents[str(row.get("session") or "")] = _with_unanswered_records(
             document, unanswered, now=instant
         )
+
     identity = hashlib.sha256(
         json.dumps([documents, unanswered], sort_keys=True, default=str).encode("utf-8")
     ).hexdigest()

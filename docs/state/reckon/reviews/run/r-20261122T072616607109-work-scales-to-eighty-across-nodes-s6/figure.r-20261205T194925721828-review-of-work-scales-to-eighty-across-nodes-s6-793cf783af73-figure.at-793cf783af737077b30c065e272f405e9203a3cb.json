@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T19:50:06Z",
+  "figure": "docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6/lane-at-eighty.svg",
+  "findings": [
+    {
+      "disposition": "exempted",
+      "disposition_reason": "The neutral grey is the repository style sheet's prescribed colour for limits, the labels are secondary to the axis and series text (which is near-black), and every bound is restated in the fragment's caption; the shortfall does not stop a reader reading the figure.",
+      "file": "docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6/lane_at_eighty.py",
+      "line": 65,
+      "severity": "non-blocking",
+      "summary": "The four bound annotations ('width 80', 'floor 72', 'floor 175', 'bound 30 s', drawn at lines 65, 66, 72 and 84 in LIMIT=#929292) render 14 pt regular at 3.1:1 contrast on white, below the 4.5:1 asked of normal-size text. They are legible in the rendered PNG, and they are the figure's only on-image statement of what each reference line means, so the shortfall costs a reader scanning the picture without the caption."
+    },
+    {
+      "disposition": "exempted",
+      "disposition_reason": "The figure renders its arm's samples faithfully; the duplicate-instant close sample is a property of the capture rather than of the drawing, and the fragment's caption already states that the window carries fourteen readings.",
+      "file": "docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6/lane_at_eighty.py",
+      "line": 46,
+      "severity": "non-blocking",
+      "summary": "The window filter keeps both 'window-12' (19:00:53.559) and 'window-close' (19:00:53.575), two samples 16 ms apart, so the right edge of the top panel carries two markers stacked on one x pixel (76 then 77). A one-unit rise inside a single instant reads as a data glitch rather than as the two readings it is, and the marker pair is the last thing a reader sees on the trace."
+    }
+  ],
+  "plan_slug": "work-scales-to-eighty-across-nodes",
+  "project": "reckon",
+  "rendered_png": "image-0.png (1400x720) attached to this review run; the figure was judged from the rendered PNG only",
+  "review_run_id": "r-20261205T194925721828-review-of-work-scales-to-eighty-across-nodes-s6-793cf783af73-figure",
+  "reviewed_base_sha": "c4b904663a29d78b1901faa899972038e37a42aa",
+  "reviewed_head_sha": "793cf783af737077b30c065e272f405e9203a3cb",
+  "reviewed_png_sha256": "983f6d1a8a2e5a0249e8bc14e11f17eb9866e82a400365787b31914eabb57e11",
+  "reviewed_run_id": "r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass: axis labels, tick labels, direct text and legend text render near-black (#0b0b0b, about 19:1 on white). The four grey bound annotations render at #929292, 3.1:1, legible at 14 pt but recorded below as a non-blocking finding.",
+    "data_ink": "pass: the ink is the data - a step trace plus one marker per reading in each panel. No fills, shading or gridlines; the only non-data ink is a frameless legend and the dashed width line and dotted bound lines the script labels directly.",
+    "decoration": "pass: white background, no gradient, no decorative fill, no frame. The dashed line at 80 and the dotted lines at 72, 175 and 30 s are measured bounds rather than decoration, and each is labelled at its own height.",
+    "label_collision": "pass: no glyph is clipped at the canvas edge - the closest ink sits 4 px inside the left edge and 4 px inside the right edge - and no direct label overlaps another label, the legend or the plotted data. The 'width 80' and 'floor 72' labels sit in clear space above their lines at x about 0.5 min.",
+    "legibility": "pass: three stacked panels share one time axis, one figure-level legend names all three series, every bound carries a direct label, and axis labels read 'in flight', 'live workers' and 'pass [s]' at 14-16 pt. All fourteen readings of the window are visible, including the two final points at the right edge.",
+    "table_form": "pass: the artifact is a three-panel time series of one measured hour, which is what the reader must see; the per-reading numbers live in the fragment's table, not in the image."
+  },
+  "section_id": "s6",
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T20:19:45.022974+00:00",
+  "total": null
+}

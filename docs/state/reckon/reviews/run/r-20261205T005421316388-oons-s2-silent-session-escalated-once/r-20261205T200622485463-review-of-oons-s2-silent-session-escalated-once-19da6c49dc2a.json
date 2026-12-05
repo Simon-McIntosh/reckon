@@ -1,0 +1,237 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": [
+    {
+      "failure_condition": "Fixture check only: fails if the saved fixture incorrectly retains known_session; no durability credit is assigned to this projection invariant.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 556
+    },
+    {
+      "failure_condition": "Fails if the initial delivery does not persist receipt 1; independently checks the delivery owner against a literal expected sequence.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 573
+    },
+    {
+      "failure_condition": "Fails if the setup has delivered zero or multiple rows rather than one.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 574
+    },
+    {
+      "failure_condition": "Fails if recording occurs before the independently fixed 1800-second boundary after time 120; line 586 is its positive control.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 579
+    },
+    {
+      "failure_condition": "Fails for all three variants if the new receipt admission is removed, because records stays zero; both reproduction and inversion logs show this exact failure.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 586
+    },
+    {
+      "failure_condition": "Fails if recording uses a time other than the independently calculated simulated boundary at 1920 seconds.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 587
+    },
+    {
+      "failure_condition": "Fails if recognition does not persist known_session or the recording path does not mark stalled.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 588
+    },
+    {
+      "failure_condition": "Fails if a pending nudge remains after unreachable recording.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 589
+    },
+    {
+      "failure_condition": "Fails if the persisted stalled session is absent from the existing stalled-session projection.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 590
+    },
+    {
+      "failure_condition": "Fails if an unreachable/stalled schedule can claim a row; the sequence supplied is the attempted claim, while False is the independent expected refusal.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 591
+    },
+    {
+      "failure_condition": "Fails if processing after owner disappearance delivers another row; expected total stays the independent literal 1.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 595
+    },
+    {
+      "failure_condition": "Fails if a later tick adds or changes the earlier station record; compares two independently observed snapshots to assert idempotence, not an echoed input.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 597
+    },
+    {
+      "failure_condition": "Fails if the station-only recording path creates a lead decision.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 598
+    },
+    {
+      "failure_condition": "Setup control: fails if the intentionally undelivered row is absent or unexpectedly has a receipt.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 606
+    },
+    {
+      "failure_condition": "Fails if an unconfirmed unknown owner is promoted to a known session at any tested tick.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 612
+    },
+    {
+      "failure_condition": "Fails if refusing an unconfirmed schedule mutates its saved bytes; before is an independent disk snapshot and the assertion guards immutability.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 613
+    },
+    {
+      "failure_condition": "Fails if an unconfirmed unknown owner gets a station record.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 614
+    },
+    {
+      "failure_condition": "Fails if an unknown owner can claim the pending row.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 616
+    },
+    {
+      "failure_condition": "Fails if the service-owner exclusion allows recognition despite a retained receipt.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 630
+    },
+    {
+      "failure_condition": "Fails if a service-owner schedule creates a station record.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 631
+    },
+    {
+      "failure_condition": "Fails if the service owner can claim a nudge despite the required owner refusal.",
+      "file": "tests/test_a_silent_session_is_escalated_once.py",
+      "line": 633
+    }
+  ],
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:sweep:2827",
+    "reckon/crew/station_obligations.py:refresh:581",
+    "reckon/crew/obligations.py:schedule_obligation_nudge:925"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T20:12:07Z",
+  "finding_dispositions": [],
+  "findings": [],
+  "item_verdicts": {
+    "diff": "Read commits 409beb13f956efba58596509e49f331846f6fddf and 19da6c49dc2abcc62122821f8e15a0e0c19fd24e individually against reviewed base 60f3a2f30825120120396817be8bbad52335b9ca: 104 test lines and 23 production lines added in exactly the two requested files.",
+    "done_when": "Read node.json:done_when and live plan section s2; saved-state-focused-1796500089488960698.log records 210 passed, the exact repair-base/head arms record 94/99 passed, and the negative control records the three upgrade cases failing with two refusal controls passing.",
+    "goal": "Read prompt.txt's original lead-escalation goal and live docs/plans/an-owed-obligation-nudges-its-session.html#s2's superseding station-only endpoint; obligations.py:925 closes the previously reviewed saved-schedule compatibility defect without adding lead decisions.",
+    "manifest": "Read source manifest.md and its named gate receipts; its head is 19da6c49dc2abcc62122821f8e15a0e0c19fd24e, completed baseline_suite/after_suite logs show one inherited failure then zero, and separate repair-base/head logs show zero failures in both arms.",
+    "write_paths": "Read prompt.txt and manifest.md declared paths; the incremental commits change only reckon/crew/obligations.py and tests/test_a_silent_session_is_escalated_once.py, and touch no exclusive evidence, figure, plan or generated path."
+  },
+  "justifications": {
+    "durability": "tests/test_a_silent_session_is_escalated_once.py:586 fails in each delivered/pending/cleared case if the receipt exception at obligations.py:925 is removed, as the recorded literal source-reversal control demonstrates.",
+    "evidence": "saved-state-reproduction-1796499994409562886.log records three upgrade failures before the repair, saved-state-focused-1796500089488960698.log records 210 passed at the reviewed head, and the completed named suite logs yield zero added failure IDs.",
+    "fit": "reckon/crew/obligations.py:887 adds a narrowly named private predicate beside the existing schedule owner and tests/test_a_silent_session_is_escalated_once.py:561 uses the existing simulated-time fixture and parametrization without forbidden source labels.",
+    "goal_fidelity": "reckon/crew/obligations.py:925 recognizes a confirmed saved receipt while the existing station recording path at lines 931-954 remains the escalation owner and live-owner delivery at line 974 stays required.",
+    "reuse": "A capability search for delivery receipts and saved schedules across reckon found delivered_nudge_id owned by obligations.py:988; the new predicate at line 887 extends that owner, and the test helper at tests/test_a_silent_session_is_escalated_once.py:533 reuses read_nudge_state and _store.write_json_atomically.",
+    "scope_discipline": "The complete delta 60f3a2f30825..19da6c49dc2a contains only reckon/crew/obligations.py and tests/test_a_silent_session_is_escalated_once.py, with no exclusive-path mutation or unrelated merged work."
+  },
+  "limitations": [
+    "Read-only incremental review; no suite rerun, source mutation, figure review or merged-head verification performed.",
+    "The assigned clean worktree HEAD is 1d9e315ab7a1939fca186eb279ca89df68178a93; reviewed production/test contents were read through git show at the explicit reviewed head.",
+    "added_failure_count uses the source manifest baseline_suite/after_suite logs as contracted; the separate repair-base 60f3a2f3 arm also has zero failures."
+  ],
+  "negative_control": {
+    "exit_status": 1,
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/saved-state-negative-control-1796500089489201148.log",
+    "mutation": "Literal reversal of source commit 19da6c49dc2abcc62122821f8e15a0e0c19fd24e; three upgrade cases fail, both refusal controls pass.",
+    "summary": "3 failed, 2 passed in 1.18s"
+  },
+  "prior_finding_resolution": {
+    "answering_commit": "19da6c49dc2abcc62122821f8e15a0e0c19fd24e",
+    "evidence": "The three saved-schedule cases fail without receipt admission and pass with it; unknown and service-owner controls remain refused.",
+    "file": "reckon/crew/obligations.py",
+    "line": 900,
+    "prior_reviewed_head_sha": "60f3a2f30825120120396817be8bbad52335b9ca",
+    "status": "answered"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read prompt.txt's original lead-escalation goal and live docs/plans/an-owed-obligation-nudges-its-session.html#s2's superseding station-only endpoint; obligations.py:925 closes the previously reviewed saved-schedule compatibility defect without adding lead decisions.\nVERDICT done_when: Read node.json:done_when and live plan section s2; saved-state-focused-1796500089488960698.log records 210 passed, the exact repair-base/head arms record 94/99 passed, and the negative control records the three upgrade cases failing with two refusal controls passing.\nVERDICT write_paths: Read prompt.txt and manifest.md declared paths; the incremental commits change only reckon/crew/obligations.py and tests/test_a_silent_session_is_escalated_once.py, and touch no exclusive evidence, figure, plan or generated path.\nVERDICT manifest: Read source manifest.md and its named gate receipts; its head is 19da6c49dc2abcc62122821f8e15a0e0c19fd24e, completed baseline_suite/after_suite logs show one inherited failure then zero, and separate repair-base/head logs show zero failures in both arms.\nVERDICT diff: Read commits 409beb13f956efba58596509e49f331846f6fddf and 19da6c49dc2abcc62122821f8e15a0e0c19fd24e individually against reviewed base 60f3a2f30825120120396817be8bbad52335b9ca: 104 test lines and 23 production lines added in exactly the two requested files.\nCALL_SITES: reckon/crew/obligation_snapshot.py:sweep:2827, reckon/crew/station_obligations.py:refresh:581, reckon/crew/obligations.py:schedule_obligation_nudge:925\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:925 recognizes a confirmed saved receipt while the existing station recording path at lines 931-954 remains the escalation owner and live-owner delivery at line 974 stays required.\nSCORE evidence: 20\nJUSTIFICATION evidence: saved-state-reproduction-1796499994409562886.log records three upgrade failures before the repair, saved-state-focused-1796500089488960698.log records 210 passed at the reviewed head, and the completed named suite logs yield zero added failure IDs.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The complete delta 60f3a2f30825..19da6c49dc2a contains only reckon/crew/obligations.py and tests/test_a_silent_session_is_escalated_once.py, with no exclusive-path mutation or unrelated merged work.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_silent_session_is_escalated_once.py:586 fails in each delivered/pending/cleared case if the receipt exception at obligations.py:925 is removed, as the recorded literal source-reversal control demonstrates.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/obligations.py:887 adds a narrowly named private predicate beside the existing schedule owner and tests/test_a_silent_session_is_escalated_once.py:561 uses the existing simulated-time fixture and parametrization without forbidden source labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: A capability search for delivery receipts and saved schedules across reckon found delivered_nudge_id owned by obligations.py:988; the new predicate at line 887 extends that owner, and the test helper at tests/test_a_silent_session_is_escalated_once.py:533 reuses read_nudge_state and _store.write_json_atomically.",
+  "reproduction_quote": "UPGRADE saved=delivered receipt=1 sequence=1 records=0; 3 failed, 2 passed in 0.95s; EXIT=1",
+  "review_run_id": "r-20261205T200622485463-review-of-oons-s2-silent-session-escalated-once-19da6c49dc2a",
+  "review_scope": [
+    "reckon/crew/obligations.py",
+    "tests/test_a_silent_session_is_escalated_once.py"
+  ],
+  "reviewed_base_sha": "60f3a2f30825120120396817be8bbad52335b9ca",
+  "reviewed_commits": [
+    "409beb13f956efba58596509e49f331846f6fddf",
+    "19da6c49dc2abcc62122821f8e15a0e0c19fd24e"
+  ],
+  "reviewed_head_sha": "19da6c49dc2abcc62122821f8e15a0e0c19fd24e",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "self_referential_assertions": "No regression assertion merely echoes a supplied value; line 556 is explicitly a fixture projection check with no durability credit, and lines 597/613 compare independently observed snapshots for idempotence/immutability.",
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "capture_exit_from_log": "EXIT=0",
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/saved-state-after-suite-1796500089489266501.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "19da6c49dc2abcc62122821f8e15a0e0c19fd24e",
+      "summary_from_log": "99 passed in 51.43s"
+    },
+    "baseline_suite": {
+      "capture_exit_from_log": "EXIT=1",
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "failure_ids_from_log": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/baseline_suite-1796463163924820201.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "44391b79cc7ed78454433853677bdc0b1445304d",
+      "summary_from_log": "1 failed, 66 passed in 78.30s (0:01:18)"
+    },
+    "incremental_baseline_suite": {
+      "capture_exit_from_log": "EXIT=0",
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/saved-state-baseline-suite-1796500089489129049.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "60f3a2f30825120120396817be8bbad52335b9ca",
+      "summary_from_log": "94 passed in 51.98s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T20:20:42.271518+00:00",
+  "total": 120,
+  "treatment": "none \u2014 the only previously blocking finding is answered by this increment, and no new defect was found."
+}

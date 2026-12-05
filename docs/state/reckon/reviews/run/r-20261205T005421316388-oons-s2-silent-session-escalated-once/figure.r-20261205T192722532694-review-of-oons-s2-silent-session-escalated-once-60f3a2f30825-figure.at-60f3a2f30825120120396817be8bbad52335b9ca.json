@@ -1,0 +1,51 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T19:27:48Z",
+  "figure_basis": {
+    "canvas_px": "1400x721",
+    "judged_from": "the attached rendered PNG only; no SVG markup and no other image was opened",
+    "measurements": "grey row label #929292 on white = 3.11:1; blue label rgb(46,111,158) on white = 5.41:1; tick label rgb(82,81,78) = 7.7:1; axis title about 19:1; grey row-label glyph height 19 px; ink bbox x29-1358, y96-664 measured from the PNG; canvas 1400x721",
+    "rendered_image": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T192722532694-review-of-oons-s2-silent-session-escalated-once-60f3a2f30825-figure/image-0.png",
+    "schedule_check": "marks match the reviewed test's change times of 0, 600, 1800 and 4200 seconds (0, 10, 30, 70 min): active nudges at 0, 10, 30 and 70 min and no station record; silent nudges at 0, 10 and 30 min then one station record at 70 min (the fourth change draws no fourth nudge); unreachable no nudge marks and one station record at 30 min (the 1800 s boundary asserted in test_unreachable_timeout_has_an_exact_boundary_and_reuses_the_station_record)"
+  },
+  "findings": [
+    {
+      "disposition": "folded",
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once/escalation.svg",
+      "folded_into": "a figure-accessibility pass that darkens the grey row labels to the axis-label colour while keeping #929292 for the dots",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The three grey row labels ('active \u00b7 nudges', 'active \u00b7 station (none)', 'unreachable \u00b7 nudges (none)') are drawn in the series grey #929292 at 3.11:1 against white, below WCAG AA's 4.5:1 for normal-size text (measured glyph height 19 px regular). They remain readable, but a reader with reduced contrast sensitivity loses the row names for the active baseline and the unreachable control, which are the two comparison rows. The grey is right for the dots it also colours, but not for label text; the blue labels (5.41:1), tick labels (7.7:1) and axis title (~19:1) all pass."
+    },
+    {
+      "disposition": "folded",
+      "file": "docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once.html",
+      "folded_into": "the s2 evidence-fragment deliverable, which should embed escalation.svg with a caption stating that the silent session escalates once after its third unanswered nudge at 70 min and the unreachable session escalates at 30 min",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figure is committed but no page shows it and no caption explains it: at the reviewed head no file under docs/ references escalation.svg except the review records themselves, and the node's declared evidence fragment docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once.html is absent (the directory holds only the s3, s9 and s17 fragments). A reader of the plan never reaches the picture and gets no caption naming the three states or the two escalation times, so the figure communicates nothing to the plan page it was built for."
+    }
+  ],
+  "outside_scope": "The declared evidence fragment for this node (docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once.html) is absent at the reviewed head, so the figure has no page to be read on and no caption; recorded as the second finding and not fixed here, as this review is read-only.",
+  "project": "reckon",
+  "review_run_id": "r-20261205T192722532694-review-of-oons-s2-silent-session-escalated-once-60f3a2f30825-figure",
+  "reviewed_base_sha": "44391b79cc7ed78454433853677bdc0b1445304d",
+  "reviewed_head_sha": "60f3a2f30825120120396817be8bbad52335b9ca",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "passes for the blue subject text and fails for the grey row labels: the three grey labels ('active \u00b7 nudges', 'active \u00b7 station (none)', 'unreachable \u00b7 nudges (none)') are drawn #929292, which measures 3.11:1 against white and is below WCAG AA's 4.5:1 for text this size (measured glyph height 19 px, regular weight, i.e. normal rather than large text). The blue labels measure 5.41:1, the tick labels 7.7:1 and the axis title about 19:1, all passing.",
+    "data_ink": "passes: the picture carries only filled dots for nudges (four grey on 'active', three blue on 'silent'), filled diamonds for the two station records, two short direct labels, and the axis; no gridlines, bands, fills or ornament. The two '(none)' rows are empty by design and their labels carry the absence itself, which is the figure's finding.",
+    "decoration": "passes: plain white background, one bottom axis line with outward ticks, no top, left or right spine, no gradient, no shading and no background fill.",
+    "label_collision": "passes: the ink bounding box measures x 29-1358, y 96-664 inside a 1400x721 canvas, so nothing is clipped at any edge; the row labels end near x 333 while the axis starts at x 338, and each direct label ('70 min' at x roughly 990-1060 beside the x=1214 diamond, '30 min' at x roughly 825-890 beside the x=751 diamond) sits in clear space to the left of its mark and touches neither another label nor the data.",
+    "legibility": "passes: six category rows are named at the left ('active', 'silent', 'unreachable', each split into nudges and a station record), every mark sits on one shared 'elapsed time [min]' axis ticked 0, 10, 30, 50 and 70, and the two station records carry direct minute labels ('70 min', '30 min'), so the three session states and their differing schedules read at a glance. The tick set skips 20, 40 and 60 while the scale stays linear and every drawn tick is correctly placed, so the spare ticks are an oddity rather than a misreading.",
+    "table_form": "passes: the content is a set of events positioned on a continuous time axis, so the plot carries the comparison between the three schedules; it is not a table of values rendered as an image."
+  },
+  "scores_note": "A figure review records no scores; the six text dimensions are omitted rather than written as null.",
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T19:44:08.284615+00:00",
+  "total": null
+}

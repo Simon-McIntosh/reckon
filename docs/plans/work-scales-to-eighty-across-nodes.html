@@ -20,12 +20,12 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-after" content="work-flows-to-the-lane">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;work-scales-to-eighty-across-nodes#s3&quot;],&quot;s3&quot;:[&quot;work-flows-to-the-lane#s71&quot;],&quot;s6&quot;:[&quot;work-scales-to-eighty-across-nodes#s1&quot;,&quot;work-scales-to-eighty-across-nodes#s2&quot;,&quot;work-scales-to-eighty-across-nodes#s3&quot;,&quot;work-scales-to-eighty-across-nodes#s4&quot;,&quot;work-scales-to-eighty-across-nodes#s5&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;}">
   <title>Work Scales To Eighty Across Nodes | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="28">
-<meta name="plan-modified" content="2026-12-03">
+<meta name="plan-version" content="34">
+<meta name="plan-modified" content="2026-12-05">
 <meta name="plan-sprint" content="S28">
 </head>
 <body>
@@ -70,7 +70,7 @@
     <p><strong>Done when.</strong> A measure against a crew home populated with 230 live runs, run on <code>all_debug</code>, records 20 consecutive tick durations and the station's resident memory after each, and every tick is under 30 seconds and every reading under 2 GB. Negative control: the same measure at the base revision records ticks over 30 seconds; both are logged to <code>docs/evidence/fragments/work-scales-to-eighty-across-nodes/s5.html</code>.</p>
 
     <h2 id="s6">§6 — The lane holds 80 concurrent requests for an hour</h2>
-    <section data-reckon="section" data-id="s6" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+    <section data-reckon="section" data-id="s6" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> With §1 to §5 landed, the local lane holds about 80 concurrent requests for an hour across at least two nodes, served by at least 175 live worker processes, with no OOM kill in any fleet job and every admission pass under 30 seconds.</p>
     <p><strong>Done when.</strong> A record of a one-hour window, against the B300 router or a stand-in router of width 80, reads the router's in-flight count every five minutes with a median of at least 72, a count of live worker processes across the nodes of at least 175 at every reading whether the router is the B300 or a stand-in, zero OOM kills in each node's memory events, every admission pass under 30 seconds, and every queued request still present or launched at the window's end. Negative control: the same window at a revision before §1 lands records OOM kills or a median below 72; the record is <code>docs/evidence/fragments/work-scales-to-eighty-across-nodes/s6.html</code>.</p>
 
@@ -147,6 +147,24 @@
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20261117T163320010872-review-of-wse-the-station-tick-stays-under-30-seconds-at-230-live-runs-b290e023ef9f" data-who="reckon-build" data-when="2026-11-17T16:36:10.411Z">
     <div class="r-comment-body"><p>Reviewed r-20261115T200323420839 over 0f519315992f429fae018708f84eba960b99fb15..b290e023ef9fb78d2d34d0e2f42bab5827d3f27f: the 230-run tick bound holds at both arms (base max 15.410 s, head 6.856 s, 83-94 MB, 2 GiB bound), but the section's base-revision time control did not reproduce and the record correctly declares itself qualified; the change's own quiet-tick guard no longer reddens at the merged head when its file_memo memo is removed, because main's _StreamScan answers the same fact, so three non-blocking findings are recorded and the reviewed change is sound but its durability evidence measures a pre-merge tree.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261205T194925721828-review-of-work-scales-to-eighty-across-nodes-s6-793cf783af73-figure" data-who="reckon-build" data-when="2026-12-05T20:16:45.417Z">
+    <div class="r-comment-body"><p>figure review filed for r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6 at head 793cf783af737077b30c065e272f405e9203a3cb: all six rubric items pass, two non-blocking findings (contrast of the grey bound labels; two samples 16 ms apart drawn on one x pixel), no blocking finding. No plan edit: promotion lands this as a comment on §6.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261205T194707713548-review-of-work-scales-to-eighty-across-nodes-s6-793cf783af73" data-who="reckon-build" data-when="2026-12-05T20:17:50.474Z">
+    <div class="r-comment-body"><p>Independent review of r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6 at c4b90466 (base) .. 793cf783af (head): goal_fidelity 17, evidence 13, scope_discipline 13, durability 8, fit 12, reuse 5, added_failure_count 0, eight non-blocking findings (harness all:false with six ramp passes over 30 s, the bound met only at a non-default 20 s pass budget, a table missing the sample its 76.5 median depends on, 27 new ruff findings, a duplicated stand-in router writer, three harness files outside the declared write paths, the plan's cited s6.html path unresolved, and a suite pair that passes identically at both ends); stored parsed at both declared review-record paths.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261205T204805926657-review-of-work-scales-to-eighty-across-nodes-s6-9e5f00c98cc2" data-who="reckon-build" data-when="2026-12-05T21:08:39.554Z">
+    <div class="r-comment-body"><p>Review stored parsed at both declared review-record paths for reviewed base c4b90466..head 9e5f00c9: scores goal_fidelity 18, evidence 16, scope_discipline 13, durability 8, fit 12, reuse 5 (total 72), added_failure_count 0, eight non-blocking findings, no blocking finding.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261205T204959740390-review-of-work-scales-to-eighty-across-nodes-s6-9e5f00c98cc2-figure" data-who="reckon-build" data-when="2026-12-05T21:12:34.844Z">
+    <div class="r-comment-body"><p>figure review of r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6 at 9e5f00c98cc2 (base c4b904663a29d78b1901faa899972038e37a42aa) stored parsed at both declared paths with all six rubric items and one non-blocking finding (the width-80 bound is covered by the in-flight line where the series sits on 80).</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6" data-who="reckon-build" data-when="2026-12-05T21:19:11Z">
+    <div class="r-comment-body"><p>A width-80 stand-in router held a median of 76.5 requests in flight across 14 five-minute readings (floor 72) for one hour on three nodes with 180 live workers at every reading (floor 175), zero OOM kills on any node, all 94 window admission passes under 30 s (slowest 21.959 s), and 500 queued requests still present at the close (420 queued, 80 launched); the pass bound is the configured budget rather than an emergent cost (arms at 5 s and 20 s read 5.492 s and 20.491 s medians at the same width), so the shipped 30 s default sits just over the bound and this arm ran at 20 s, and the negative control with no published allowance reached 248 live workers and took two kernel OOM kills.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-close-s6" data-who="reckon-build" data-when="2026-12-05T21:23:18.552138+00:00">
+    <div class="r-comment-body"><p>Landed r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6 on the measured suite pair; <a href="/reckon/evidence/archive/work-scales-to-eighty-across-nodes-landed.html#work-scales-to-eighty-across-nodes-s6">evidence</a></p></div>
 </div>
 </section>
 </main>

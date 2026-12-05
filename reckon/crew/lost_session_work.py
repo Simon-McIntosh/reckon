@@ -489,6 +489,14 @@ def raise_lost_session_work(
             if phase == "retired":
                 continue
             run_id = str(pointer.get("run_id") or "")
+            recorded = {
+                str(item.get("run_id") or "")
+                for record in stalled_work(str(pointer.get("project") or ""))
+                if record["session"] == session
+                for item in record["obligations"]
+            }
+            if run_id in recorded:
+                continue
             if not run_id or not runs.pointer_path(run_id).is_file():
                 continue
             if _role(pointer) == REVIEW_ROLE:

@@ -1,0 +1,32 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T20:23:17Z",
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96/slots_by_width.py",
+      "line": 21,
+      "severity": "non-blocking",
+      "summary": "The fourth bar's height (5) is drawn under the same 'promotions held' axis as the first three, but it is the count of promotions still running after the width was lowered to one, not the count newly held by that pass; the direct label 'none started, five left running' and the caption correct a vertical-axis quantity that changes meaning across the last bar. Exempted: the per-bar label and the caption disambiguate it precisely, so a reader is not left guessing, and the node's declared measure is about slot counts per pass."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T200301054806-review-of-delivered-work-lands-without-a-coordinator-s96-725ca52100cd-figure",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "725ca52100cd08ba7b3ff7a589a3b4aeb3dea922",
+  "reviewed_run_id": "r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "passes: the blue #2f6f9f direct labels and bars measure about 5.4:1 on white, the grey #52514e 'six ready requests' text about 7.9:1, and the dark tick and axis text is darker still; every text element clears its background.",
+    "data_ink": "passes: the four bars and two thin reference strokes carry all the ink on white; axis ticks and labels are the only other marks, and no ink is spent on fills or frames.",
+    "decoration": "passes: no gridlines, gradients, background fill or shading; the top and right spines are removed and the single dashed threshold stroke at six requests is a 1.2 pt data-ink reference, not decoration.",
+    "label_collision": "passes: no label is clipped or overlapping. Ink runs from column 20 to 1363 of a 1400-wide canvas and row 20 to 698 of 720, so nothing touches an edge; the 'six held, the whole queue' text bottom sits about 4 px above the dashed threshold line (rows 145 and 149), a tight but clear separation, and no label overlaps another.",
+    "legibility": "passes: four solid blue bars against a labelled 'promotions held' vertical axis and four x-tick case labels read at a glance; each bar carries a direct label stating what it held, and the 1400x720 render keeps the 14 pt label text clear.",
+    "table_form": "passes: four discrete cases are shown as bar heights against the six-request threshold line, which conveys the at-a-glance held-versus-ready comparison the caption claims; a table would state the same integers but lose the comparison to the threshold."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T20:34:22.728572+00:00",
+  "total": null
+}

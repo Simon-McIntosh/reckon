@@ -19,6 +19,7 @@ from tests.test_a_landing_refusal_names_its_remedy import (
 from tests.test_a_landing_refusal_names_its_remedy import (
     delivery as _delivery_fixture,
 )
+from tests.test_an_admission_run_is_owed_to_its_plan import PLAN, _coordinator
 
 obligations = importlib.import_module("reckon.crew.obligations")
 landing_delivery = _delivery_fixture
@@ -38,7 +39,7 @@ def _refuse(landing_delivery, monkeypatch):
     }
     manifest.write_text(manifest.read_text() + f"after_suite: {json.dumps(after)}\n")
     guard = queue_landing._red_suite_guard({"after_suite": after}, None)
-    assert "exit status is 1" in guard
+    assert guard.startswith("red-suite:"), guard
     _review(base=str(landing_delivery["base"]), head=str(landing_delivery["head"]))
     monkeypatch.setattr(queue_landing, "_land", lambda run_id: (False, guard))
     queue_landing.land_once()
@@ -134,20 +135,27 @@ def test_a_merged_head_gate_failure_offers_repair(landing_delivery, monkeypatch,
     assert guard in refused[0]["reason"], refused
 
 
-def test_a_refusal_without_a_known_repair_is_a_command_free_lead_decision(
+def test_a_refusal_without_a_known_repair_is_set_aside_without_a_command(
     landing_delivery, monkeypatch
 ):
     pointer, _guard = _refuse(landing_delivery, monkeypatch)
     pointer["admission_landing"].update(
         guard="acceptance policy requires a new decision", remedy=""
     )
+    pointer["plan"] = PLAN
     runs._write_json(runs.pointer_path(RUN), pointer)
+    _coordinator(SESSION)
     rows = obligations.obligations(PROJECT, SESSION)["obligations"]
     refused = [row for row in rows if row["kind"] == "landing-refused"]
     assert len(refused) == 1, rows
     assert not refused[0].get("next_command"), refused[0]
-    assert refused[0]["decision_for"] == "lead", refused[0]
-    assert len(refused[0]["choices"]) >= 2, refused[0]
+    assert "decision_for" not in refused[0], refused[0]
+    assert refused[0]["set_aside"] is True, refused[0]
+    assert refused[0]["choices"] == [
+        "Repair the run",
+        "Adopt the run",
+        "Retire the run",
+    ]
     assert (
         recovery_classification._promotion_command(
             RUN, pointer, [str(landing_delivery["head"])]

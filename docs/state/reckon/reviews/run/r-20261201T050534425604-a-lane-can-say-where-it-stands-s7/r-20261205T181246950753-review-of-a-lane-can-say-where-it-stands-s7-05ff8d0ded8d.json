@@ -1,0 +1,66 @@
+{
+  "absent": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 9,
+  "call_sites": [
+    "reckon/crew/dispatch_admission.py:2170",
+    "reckon/crew/dispatching/fences.py:96",
+    "reckon/crew/dispatching/fences.py:131",
+    "reckon/crew/dispatching/preparation.py:292",
+    "reckon/crew/picker/snapshot.py:700",
+    "reckon/crew/picker/snapshot.py:796",
+    "reckon/crew/routing.py:4632",
+    "reckon/flight.py:2911",
+    "reckon/flight.py:2934"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T18:13:38Z",
+  "findings": [
+    {
+      "file": "tests/test_the_declared_window_is_read_from_the_endpoint.py",
+      "line": 347,
+      "severity": "non-blocking",
+      "text": "non-blocking: the recorded parity negative control gains its failure from an AttributeError \u2014 flight.endpoints_document_reading does not exist at the pre-repair revision \u2014 rather than from the guard reading a re-implemented document reader, so gate/reuse-negative-control.log shows the test depends on the shared reader existing, not that the guard fires on duplication; the assertion at line 363 would redden on a reinstated inline reader, but that firing is not demonstrated by a recorded run."
+    },
+    {
+      "file": "reckon/flight.py",
+      "line": 3162,
+      "severity": "non-blocking",
+      "text": "non-blocking: the refactor widens _probe_serving to report serving when an endpoint's model_id equals the raw configured model as well as the dialect-served identifier, a deliberate change to the picker's lane column (reckon/crew/picker/snapshot.py:700) that no test pins; a later narrowing would revert it without a red case."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "Verified reckon/crew/dispatch_admission.py:2170, reckon/crew/dispatching/fences.py:96, reckon/crew/dispatching/fences.py:131, reckon/crew/dispatching/preparation.py:292, reckon/crew/picker/snapshot.py:700, reckon/crew/picker/snapshot.py:796, reckon/crew/routing.py:4632 and reckon/flight.py:2911/2934; each consumes the verdict or serving reading whose semantics the delta preserves or deliberately widens.",
+    "diff": "The four commits 6b80094540..05ff8d0ded8d change four paths: d37622c9f9 moves the endpoints read into reckon/flight.py and delegates routing to it plus adds one parity test, and 4a230d4d63/6e8a7e99b3/05ff8d0ded update the fragment's citations and arm figures.",
+    "done_when": "The node's done_when requires the lane's declared window to agree with what its endpoint serves and the guard to fire on disagreement; tests/test_the_declared_window_is_read_from_the_endpoint.py:107 asserts the declared-above-endpoint refusal and the file's 12 cases passed at 05ff8d0 in logs/reviewer-single-test.log.",
+    "goal": "The node goal is section 7, 'the declared window is re-derived from the endpoint' (docs/plans/a-lane-can-say-where-it-stands.html:466); the delta keeps the guard reading the endpoint's max_context at reckon/crew/routing.py:4109 while moving the read into reckon/flight.py:3063.",
+    "manifest": "manifest.md:23-24 records both suite arms with revision, command, completed true and failure ids, and manifest.md:12 lists all eight commits including the three docs commits added after the source repair.",
+    "write_paths": "The node declared the fragment and the figure directory; the delta's fragment edit is inside that scope, while reckon/flight.py, reckon/crew/routing.py and the test file lie outside the literal paths and are the reuse-centred repair the prior review asked for."
+  },
+  "justifications": {
+    "durability": "the parity case at tests/test_the_declared_window_is_read_from_the_endpoint.py:339 spies on flight.endpoints_document_reading and asserts it was reached, so reinstating an inline reader in routing.py leaves 'seen' empty and reddens the test.",
+    "evidence": "gate/base-arm.log records the 143-file base tree at 72962b0790 (17 failed, 1415 passed, EXIT=1) and gate/after-arm.log the after arm at d37622c9f9 (16 failed, 1428 passed, EXIT=1); their failure lists differ only by tests/test_crew_dispatch_arming.py::test_a_peer_sessions_follower_does_not_admit_this_dispatch, which failed only at base, so the change adds none.",
+    "fit": "reckon/flight.py:3000-3160 follows the module's unknown-by-default idiom and the four new names carry no plan, ticket, version or role identifier.",
+    "goal_fidelity": "reckon/crew/routing.py:4109 delegates _endpoint_served_window to flight.served_context_tokens, so the section-7 guard still gates on the endpoint's published max_context while the read moves to its owner.",
+    "reuse": "reckon/flight.py:2975-3160 is the existing owner of the endpoints read, already reused by reckon/crew/picker/snapshot.py:700, and d37622c9f9 makes both the probe and the guard consume it, so the addition extends the owner rather than duplicating it.",
+    "scope_discipline": "the delta changes only reckon/flight.py, reckon/crew/routing.py, tests/test_the_declared_window_is_read_from_the_endpoint.py and the declared fragment, with the source edits being exactly the reuse remedy the prior review's finding names."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261205T181246950753-review-of-a-lane-can-say-where-it-stands-s7-05ff8d0ded8d",
+  "reviewed_base_sha": "6b80094540258cba9dfaff78e3de9e37db172f07",
+  "reviewed_head_sha": "05ff8d0ded8d52e48aa7b54873e24e1777d4549b",
+  "reviewed_run_id": "r-20261201T050534425604-a-lane-can-say-where-it-stands-s7",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T18:22:00+00:00",
+  "total": 107
+}

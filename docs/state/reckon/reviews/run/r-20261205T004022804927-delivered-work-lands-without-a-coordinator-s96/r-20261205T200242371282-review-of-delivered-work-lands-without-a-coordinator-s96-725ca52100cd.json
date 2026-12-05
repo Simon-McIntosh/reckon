@@ -1,0 +1,34 @@
+{
+  "added_failure_count": 1,
+  "added_failure_ids": [
+    "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T20:23:17Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96.html",
+      "line": 40,
+      "severity": "non-blocking",
+      "summary": "the matched importer arms whose 35 failing and 1740 passing figure is quoted at line 40 were run at 07228395dc0323 (logs/importers_head.log), which predates the delta's production commits 05f1966c8833, 6e464fcca29a and 1c8b8a3099b0, so the sentence calls an earlier tree 'this one' and the shared-memo reader the delta lands is not covered by the matched arms."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the delta e3371b97d696..725ca52100cd keeps plan section 96's per-pass width read and replaces the reader's own cache with the process-shared memo; reckon/crew/promotion_requests.py:1523 service_width resolves the configuration under the layer stat identity, and reckon/crew/admission/service.py:546 still supplies it to the lander as the width source.\nVERDICT done_when: the done_when names tests/test_the_lander_runs_at_the_width_it_is_given.py; logs/arm_head_final.log records revision 725ca52100cd, the literal pytest command, '4 passed in 0.65s' and EXIT=0, and re-running that file in a scratch tree at 725ca52100cd gave 4 passed in 0.83s.\nVERDICT write_paths: the declared paths are the section 96 evidence fragment and its figure directory; the delta writes docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96.html (declared) plus the mergeable reckon/crew/promotion_requests.py and tests/test_the_lander_runs_at_the_width_it_is_given.py, and touches nothing under docs/figures/.\nVERDICT manifest: read; it records the four-case gate, the two negative-control logs, the matched importer arms, the memory and width-cost probes and the figure, while its baseline_suite and after_suite lines are prose rather than the armed JSON the record contract asks for.\nVERDICT diff: read commit by commit; the delta is 3c54765483d8 (the two new checks), 6e464fcca29a (the failure fallback), 1c8b8a3099b0 (the shared-memo refactor) and 725ca52100cd (the evidence paragraph), three files, +100 -31, and every source change is promotion_requests.py's width reader.\nCALL_SITES: reckon/crew/admission/service.py:546, reckon/crew/promotion_requests.py:1543, reckon/crew/promotion_requests.py:1783\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/promotion_requests.py:1523 still answers the configured width on every pass and now resolves a cold read through file_memo, which is what a changed promotion.width needs.\nSCORE evidence: 16\nJUSTIFICATION evidence: logs/arm_head_final.log records 4 passed at 6e464fcca29a's successor head and both negative-control logs show a failing tree, but logs/importers_head.log ran at 07228395dc08, eight commits before the head, so the matched arms do not measure the landed source.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the delta changes only the declared evidence fragment, reckon/crew/promotion_requests.py and tests/test_the_lander_runs_at_the_width_it_is_given.py, and touches no undeclared exclusive path.\nSCORE durability: 20\nJUSTIFICATION durability: the checks at tests/test_the_lander_runs_at_the_width_it_is_given.py:136 and :164 redden on the recorded reverts, with logs/negative_reuse.log:161 failing when a clear cannot reach the memo and logs/negative_durability.log:183 failing with the shipped 16 replacing the configured 8.\nSCORE fit: 19\nJUSTIFICATION fit: the reader follows the module's existing file_memo idiom (reckon/crew/promotion_requests.py:1520 uses file_memo.bounded_map, :1543 extends _promotion_settings with a keyword default, and the tests keep the file's Holder/_write_width idiom).\nSCORE reuse: 20\nJUSTIFICATION reuse: the delta deletes the forked _width_cache and keys the width through reckon/file_memo.py:385 file_signature, :574 memoized_key and :645 bounded_map, so it extends the owner the earlier revision duplicated.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96.html:40 non-blocking: the matched importer arms whose 35 failing and 1740 passing figure is quoted were run at 07228395dc0323 (logs/importers_head.log), which predates the delta's production commits 05f1966c8833, 6e464fcca29a and 1c8b8a3099b0, so the sentence calls an earlier tree 'this one', and the memoised reader the delta lands is not covered by the matched arms.",
+  "review_run_id": "r-20261205T200242371282-review-of-delivered-work-lands-without-a-coordinator-s96-725ca52100cd",
+  "reviewed_base_sha": "e3371b97d696eb9b068ee7e6387ee41cd8e4f516",
+  "reviewed_head_sha": "725ca52100cd08ba7b3ff7a589a3b4aeb3dea922",
+  "reviewed_run_id": "r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96",
+  "scores": {
+    "durability": 20,
+    "evidence": 16,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T20:50:36.929379+00:00",
+  "total": 114
+}

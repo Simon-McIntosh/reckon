@@ -538,6 +538,13 @@ def queue_view(
     config = flight_module.resolve(project, checkout_path=checkout_path).config
     budget = flight_module.queue_priority_budget(config)
     promotions = _promotions(project, session or "", moment=moment)
+    from reckon.crew.obligations import set_aside_obligations
+
+    set_aside = [
+        row
+        for row in set_aside_obligations(project, pointers=pointers, now=moment)
+        if not session or row["session"] == session
+    ]
     waiting_by_cause = _wait_summary(requests)
     running = _running(pointers, project)
     # The fault is a fact about this read, so it is decided here and published
@@ -564,12 +571,14 @@ def queue_view(
         "reviews": reviews,
         "sessions": _sessions(named, pointers=pointers, budget=budget),
         "promotions": promotions,
+        "set_aside": set_aside,
         "running": running,
         "fault": fault,
         "counts": {
             "requests": len(requests),
             "reviews": len(reviews),
             "promotions": promotions["waiting"],
+            "set_aside": len(set_aside),
             "waiting_by_cause": waiting_by_cause,
         },
     }

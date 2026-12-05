@@ -1,0 +1,98 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T20:51:45Z",
+  "findings": [
+    {
+      "file": "scripts/measure_lane_at_eighty.py",
+      "line": 367,
+      "severity": "non-blocking",
+      "text": "publish_router re-implements the stand-in router document writer the repository already owns at tests/test_a_launch_waits_for_a_slot.py:67 (_publish_router), duplicating its width/worker_slots document shape rather than extending or sharing it; the surrounding harness genuinely exercises the admission pass, so the duplication is confined to this helper, but the extraction belongs beside the existing owner."
+    },
+    {
+      "file": "scripts/measure_lane_at_eighty.py",
+      "line": 157,
+      "severity": "non-blocking",
+      "text": "_read_oom_counter re-implements the memory.events oom_kill parse the repository already owns at reckon/crew/summary.py:221 (read_login_slice), as a second parser for the same cgroup file; the owner is login-slice-scoped rather than job/step-scoped, so this duplicates rather than extends it."
+    },
+    {
+      "file": "scripts/measure_lane_at_eighty.py",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "the three harness files (scripts/measure_lane_at_eighty.py, scripts/lane_eighty_arm.sh, scripts/lane_eighty_budget_probe.sh) were added outside the node's two declared write paths; the harness is implied by the done_when but the declaration does not cover it, so the declared scope understates the change."
+    },
+    {
+      "file": "scripts/measure_lane_at_eighty.py",
+      "line": 20,
+      "severity": "non-blocking",
+      "text": "the added harness carries 24 findings in the repo's configured ruff rule set (I001, UP031, RUF046 and similar; measured with ruff 0.16.4), which AGENTS.md's 'your commit adds no findings' forbids; the file is new, so no pre-existing-finding exemption applies."
+    },
+    {
+      "file": "docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html",
+      "line": 20,
+      "severity": "non-blocking",
+      "text": "no test exercises the harness or the verdicts it computes; the recorded gate (8 passed at both c4b90466 and 793cf783) passes identically at both ends and would stay green if the harness regressed, so the durability of the verdict computation rests on a manual re-run, not on a test that fails."
+    },
+    {
+      "file": "docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html",
+      "line": 73,
+      "severity": "non-blocking",
+      "text": "the negative control is a mutation of the allowance (ignore_allowance, admitting every queued request) rather than 'the same window at a revision before \u00a71 lands' the done_when names; it discriminates correctly (248 live, oom_kill 2/2) and is disclosed, but the literal clause is not satisfied and a reader cannot reproduce it from a pre-\u00a71 revision."
+    },
+    {
+      "file": "docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html",
+      "line": 61,
+      "severity": "non-blocking",
+      "text": "the 'every admission pass under 30 seconds' clause is met only at a tuned admission.pass_budget_seconds of 20 s, not at the shipped 30 s default (where a saturated pass costs the budget plus its work); the record discloses this plainly, but it means the hour demonstrates a configured lane rather than the shipped configuration."
+    },
+    {
+      "file": "docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html",
+      "line": 78,
+      "severity": "non-blocking",
+      "text": "the record is written at the dispatch's longer path while the plan's done_when names docs/evidence/fragments/work-scales-to-eighty-across-nodes/s6.html, which does not exist; the fragment discloses the mismatch and deliberately leaves the plan path unresolved, so the two names still stand for one record until a fixed spelling is chosen."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read commit by commit over c4b90466..9e5f00c9: six added files (+2960/-0) \u2014 the fragment, one SVG, a figure script and three measurement scripts; the commit gained since the last review (9e5f00c9) changes only the fragment (+8/-6), adding the fourteenth table row, the arm's all:false verdict, the tuned-budget statement and both suite arms at their own revisions; no product code changed.",
+    "done_when": "the done_when's window clauses each have a computed verdict in scripts/measure_lane_at_eighty.py:736-753 and are recorded in the report: in-flight median 76.5 >= 72, live min 180 >= 175, zero OOM, window pass max 21.959 < 30, queue 500 present; the harness's overall all is false because six ramp passes reach 33.816 s, which the record at line 63 now states with the arm's own EXIT=2.",
+    "goal": "the node goal is '\u00a76 \u2014 The lane holds 80 concurrent requests for an hour' (node.json goal, dispatch-detail.json); the landed record reports a one-hour width-80 window with in-flight median 76.5, live 180 at every reading and zero OOM, matching repeat/arms/positive-1363265/artifacts/report.json.",
+    "manifest": "read the reviewed run's manifest.md (status complete, eight commits, base c4b90466 / head 9e5f00c9, both suite arms with EXIT=0 and log paths, the record repairs at 9e5f00c9, and the scripts/ scope and no-harness-test gaps disclosed under follow_ons).",
+    "write_paths": "the node declared the fragment docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html and the figure directory docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6; the diff touches both plus three files under scripts/ (measure_lane_at_eighty.py, lane_eighty_arm.sh, lane_eighty_budget_probe.sh) that the declaration omits."
+  },
+  "justifications": {
+    "durability": "no test exercises scripts/measure_lane_at_eighty.py \u2014 the gate it records (8 passed at both c4b90466 and 793cf783) passes identically at both ends, so a regression in the harness or its verdict computation would leave it green, which the record states at fragment line 20.",
+    "evidence": "the repaired table at docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:26-82 shows all fourteen samples and its median reproduces 76.5 (the thirteen interval samples alone give 76.0), and docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:63 states the arm's own all:false with ramp_passes_ok:false and EXIT=2, so the evidence now matches the report it cites; the remaining shortfall is that the done_when's pass clause holds only in-window and at a tuned budget.",
+    "fit": "scripts/measure_lane_at_eighty.py carries 24 findings under the repo's configured ruff rule set (measured with ruff 0.16.4 against pyproject.toml), against AGENTS.md's 'your commit adds no findings'; the file is new so the staged-paths exemption does not apply.",
+    "goal_fidelity": "the record docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:23 reports the one-hour width-80 window the goal names, with in-flight median 76.5 against a floor of 72, live 180 at every reading and zero OOM, reproduced from repeat/arms/positive-1363265/artifacts/report.json.",
+    "reuse": "scripts/measure_lane_at_eighty.py:367 publish_router re-implements the stand-in router document writer the repository already has at tests/test_a_launch_waits_for_a_slot.py:67 (_publish_router), duplicating its width/worker_slots shape rather than sharing it.",
+    "scope_discipline": "scripts/measure_lane_at_eighty.py:1, scripts/lane_eighty_arm.sh:1 and scripts/lane_eighty_budget_probe.sh:1 are added outside the node's two declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is '\u00a76 \u2014 The lane holds 80 concurrent requests for an hour' (node.json goal, dispatch-detail.json); the landed record reports a one-hour width-80 window with in-flight median 76.5, live 180 at every reading and zero OOM, matching repeat/arms/positive-1363265/artifacts/report.json.\nVERDICT done_when: the done_when's window clauses each have a computed verdict in scripts/measure_lane_at_eighty.py:736-753 and are recorded in the report: in-flight median 76.5 >= 72, live min 180 >= 175, zero OOM, window pass max 21.959 < 30, queue 500 present; the harness's overall all is false because six ramp passes reach 33.816 s, which the record at line 63 now states with the arm's own EXIT=2.\nVERDICT write_paths: the node declared the fragment docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html and the figure directory docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6; the diff touches both plus three files under scripts/ (measure_lane_at_eighty.py, lane_eighty_arm.sh, lane_eighty_budget_probe.sh) that the declaration omits.\nVERDICT manifest: read the reviewed run's manifest.md (status complete, eight commits, base c4b90466 / head 9e5f00c9, both suite arms with EXIT=0 and log paths, the record repairs at 9e5f00c9, and the scripts/ scope and no-harness-test gaps disclosed under follow_ons).\nVERDICT diff: read commit by commit over c4b90466..9e5f00c9: six added files (+2960/-0) \u2014 the fragment, one SVG, a figure script and three measurement scripts; the commit gained since the last review (9e5f00c9) changes only the fragment (+8/-6), adding the fourteenth table row, the arm's all:false verdict, the tuned-budget statement and both suite arms at their own revisions; no product code changed.\nCALL_SITES: none (no runtime module imports or invokes the added scripts; they are standalone measurement harness files run by an operator, and no production code path reaches them)\nSCORE goal_fidelity: 18\nSCORE evidence: 16\nSCORE scope_discipline: 13\nSCORE durability: 8\nSCORE fit: 12\nSCORE reuse: 5\nJUSTIFICATION goal_fidelity: the record docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:23 reports the one-hour width-80 window the goal names, with in-flight median 76.5 against a floor of 72, live 180 at every reading and zero OOM, reproduced from repeat/arms/positive-1363265/artifacts/report.json.\nJUSTIFICATION evidence: the repaired table at docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:26-82 shows all fourteen samples and its median reproduces 76.5 (the thirteen interval samples alone give 76.0), and docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:63 states the arm's own all:false with ramp_passes_ok:false and EXIT=2, so the evidence now matches the report it cites; the remaining shortfall is that the done_when's pass clause holds only in-window and at a tuned budget.\nJUSTIFICATION scope_discipline: scripts/measure_lane_at_eighty.py:1, scripts/lane_eighty_arm.sh:1 and scripts/lane_eighty_budget_probe.sh:1 are added outside the node's two declared write paths.\nJUSTIFICATION durability: no test exercises scripts/measure_lane_at_eighty.py \u2014 the gate it records (8 passed at both c4b90466 and 793cf783) passes identically at both ends, so a regression in the harness or its verdict computation would leave it green, which the record states at fragment line 20.\nJUSTIFICATION fit: scripts/measure_lane_at_eighty.py carries 24 findings under the repo's configured ruff rule set (measured with ruff 0.16.4 against pyproject.toml), against AGENTS.md's 'your commit adds no findings'; the file is new so the staged-paths exemption does not apply.\nJUSTIFICATION reuse: scripts/measure_lane_at_eighty.py:367 publish_router re-implements the stand-in router document writer the repository already has at tests/test_a_launch_waits_for_a_slot.py:67 (_publish_router), duplicating its width/worker_slots shape rather than sharing it.\nFINDING scripts/measure_lane_at_eighty.py:367 non-blocking: publish_router re-implements the stand-in router document writer the repository already owns at tests/test_a_launch_waits_for_a_slot.py:67 (_publish_router), duplicating its width/worker_slots document shape rather than extending or sharing it; the surrounding harness genuinely exercises the admission pass, so the duplication is confined to this helper, but the extraction belongs beside the existing owner.\nFINDING scripts/measure_lane_at_eighty.py:157 non-blocking: _read_oom_counter re-implements the memory.events oom_kill parse the repository already owns at reckon/crew/summary.py:221 (read_login_slice), as a second parser for the same cgroup file; the owner is login-slice-scoped rather than job/step-scoped, so this duplicates rather than extends it.\nFINDING scripts/measure_lane_at_eighty.py:1 non-blocking: the three harness files (scripts/measure_lane_at_eighty.py, scripts/lane_eighty_arm.sh, scripts/lane_eighty_budget_probe.sh) were added outside the node's two declared write paths; the harness is implied by the done_when but the declaration does not cover it, so the declared scope understates the change.\nFINDING scripts/measure_lane_at_eighty.py:20 non-blocking: the added harness carries 24 findings in the repo's configured ruff rule set (I001, UP031, RUF046 and similar; measured with ruff 0.16.4), which AGENTS.md's 'your commit adds no findings' forbids; the file is new, so no pre-existing-finding exemption applies.\nFINDING docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:20 non-blocking: no test exercises the harness or the verdicts it computes; the recorded gate (8 passed at both c4b90466 and 793cf783) passes identically at both ends and would stay green if the harness regressed, so the durability of the verdict computation rests on a manual re-run, not on a test that fails.\nFINDING docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:73 non-blocking: the negative control is a mutation of the allowance (ignore_allowance, admitting every queued request) rather than 'the same window at a revision before \u00a71 lands' the done_when names; it discriminates correctly (248 live, oom_kill 2/2) and is disclosed, but the literal clause is not satisfied and a reader cannot reproduce it from a pre-\u00a71 revision.\nFINDING docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:61 non-blocking: the 'every admission pass under 30 seconds' clause is met only at a tuned admission.pass_budget_seconds of 20 s, not at the shipped 30 s default (where a saturated pass costs the budget plus its work); the record discloses this plainly, but it means the hour demonstrates a configured lane rather than the shipped configuration.\nFINDING docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html:78 non-blocking: the record is written at the dispatch's longer path while the plan's done_when names docs/evidence/fragments/work-scales-to-eighty-across-nodes/s6.html, which does not exist; the fragment discloses the mismatch and deliberately leaves the plan path unresolved, so the two names still stand for one record until a fixed spelling is chosen.\n",
+  "review_run_id": "r-20261205T204805926657-review-of-work-scales-to-eighty-across-nodes-s6-9e5f00c98cc2",
+  "reviewed_base_sha": "c4b904663a29d78b1901faa899972038e37a42aa",
+  "reviewed_head_sha": "9e5f00c98cc262d6a237836abff466a23f6ae940",
+  "reviewed_run_id": "r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6",
+  "rubric": "six-dimension",
+  "scores": {
+    "durability": 8,
+    "evidence": 16,
+    "fit": 12,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T21:09:12.989551+00:00",
+  "total": 72,
+  "verdicts": {
+    "diff": "read commit by commit over c4b90466..9e5f00c9: six added files (+2960/-0) \u2014 the fragment, one SVG, a figure script and three measurement scripts; the commit gained since the last review (9e5f00c9) changes only the fragment (+8/-6), adding the fourteenth table row, the arm's all:false verdict, the tuned-budget statement and both suite arms at their own revisions; no product code changed.",
+    "done_when": "the done_when's window clauses each have a computed verdict in scripts/measure_lane_at_eighty.py:736-753 and are recorded in the report: in-flight median 76.5 >= 72, live min 180 >= 175, zero OOM, window pass max 21.959 < 30, queue 500 present; the harness's overall all is false because six ramp passes reach 33.816 s, which the record at line 63 now states with the arm's own EXIT=2.",
+    "goal": "the node goal is '\u00a76 \u2014 The lane holds 80 concurrent requests for an hour' (node.json goal, dispatch-detail.json); the landed record reports a one-hour width-80 window with in-flight median 76.5, live 180 at every reading and zero OOM, matching repeat/arms/positive-1363265/artifacts/report.json.",
+    "manifest": "read the reviewed run's manifest.md (status complete, eight commits, base c4b90466 / head 9e5f00c9, both suite arms with EXIT=0 and log paths, the record repairs at 9e5f00c9, and the scripts/ scope and no-harness-test gaps disclosed under follow_ons).",
+    "write_paths": "the node declared the fragment docs/evidence/fragments/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6.html and the figure directory docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6; the diff touches both plus three files under scripts/ (measure_lane_at_eighty.py, lane_eighty_arm.sh, lane_eighty_budget_probe.sh) that the declaration omits."
+  }
+}
