@@ -176,7 +176,7 @@ def _queue(
         plan="plan-a",
         section="dispatch",
         done_when="pytest tests/test_overlapping_queued_requests_launch_in_turn.py passes",
-        write_paths=list(write_paths),
+        write_paths=[*write_paths, f"nodes/{node_id}.py"],
         time_budget="20m",
         spec_level="exact",
     )

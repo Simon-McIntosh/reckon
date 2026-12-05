@@ -33,7 +33,9 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _node(node_id: str, section: str) -> TaskNode:
-    return fixtures._node(node_id, section)
+    node = fixtures._node(node_id, section)
+    node.write_paths = [f"nodes/{node_id}.py"]
+    return node
 
 
 def _queue(home: Path, nodes: list[TaskNode], run_ids: dict[str, str]) -> None:

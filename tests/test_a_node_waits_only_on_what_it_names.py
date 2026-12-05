@@ -130,12 +130,14 @@ def _land(repository: Path, run_id: str) -> None:
 
 def _node_at(repository: Path, node_id: str, section: str, **extra) -> TaskNode:
     """A queueable node: the queue contract wants the manifest it delivers to."""
-    return _node(
+    node = _node(
         node_id,
         section,
         manifest_path=str(repository / "notes" / f"{node_id}-manifest.md"),
         **extra,
     )
+    node.write_paths = [f"nodes/{node_id}.py"]
+    return node
 
 
 def _queue(repository: Path, nodes: list[TaskNode], ids: dict[str, str]) -> dict:

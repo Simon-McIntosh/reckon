@@ -60,6 +60,8 @@ def _queue(repository, run_ids):
         )
         for run_id in run_ids
     ]
+    for node in nodes:
+        node.write_paths = [f"nodes/{node.id}.py"]
     stored = queue_admission.queue_requests(
         nodes,
         project=PROJECT,
