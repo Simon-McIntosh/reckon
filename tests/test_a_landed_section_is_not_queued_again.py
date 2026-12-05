@@ -1,12 +1,11 @@
-"""A plan-level dispatch does not queue a section whose run has landed.
+"""A plan-level dispatch queues a section whose runs delivered nothing.
 
-A section is declared implementable for the minute between its landing and the
-landing's closing write, and by then the run is settled: its live pointer is
-retired and its ledger row says it landed. A plan-level dispatch reads the
-declaration alone in that minute and queues the section again, so the second
-request duplicates work already on the primary branch. The pairs below hold
-each side: a landed section is skipped naming its run, and a section whose only
-run was discarded is queued, because a discarded run delivered nothing.
+The declaration is the authority on whether a section is finished, so a landed
+run no longer covers a section declared implementable and the section queues
+again; the cases that hold a landed run against its declaration live in
+``test_a_partly_landed_section_queues_again.py``. What remains here is the
+other side of the same reading: a run whose work the promotion rejected, and a
+run that was discarded, both delivered nothing, so their sections are work.
 """
 
 from __future__ import annotations
@@ -209,28 +208,11 @@ def _retire_documents(repository: Path) -> None:
         aggregate.unlink()
 
 
-def test_a_landed_section_is_not_queued_again(repository: Path) -> None:
-    """A landed, retired section is skipped by a plan-level dispatch, by name."""
-    landed_run = _queue_section(repository, "s1")
-    _complete(repository, landed_run, "the section landed")
-    _retire_documents(repository)
-
-    # The pointer is retired by the landing, so the live set cannot answer.
-    assert landed_run not in {row.get("run_id") for row in runs.list_live()}
-    # The run is recorded as landed and the store is what answers for it, so
-    # the section is a delivered one and not work to queue again.
-    stored = {str(row.get("run_id")) for row in ledger.picker_runs(PROJECT)}
-    assert landed_run in stored, "the landed run is not in the run store"
-    # The section is still declared implementable, which is the window.
-    assert _declaration(repository, "s1") == "implementable"
-
-    second = _whole_plan(repository)
-    rows = {row["section"]: row for row in second["results"]}
-    assert rows["s1"]["status"] == "skipped", second
-    assert landed_run in str(rows["s1"].get("reason") or ""), second
-    # The section beside it is still work, so the skip is the landed section's
-    # and not the whole plan's.
-    assert rows["s2"]["status"] == "queued", second
+# A landed run under an implementable declaration no longer skips the section;
+# that behaviour is covered in test_a_partly_landed_section_queues_again.py,
+# where the declaration and the run are the two facts each case varies: the
+# declaration says whether the section is finished, and a run that landed does
+# not finish a section still declared implementable.
 
 
 def test_a_section_whose_run_was_discarded_is_queued(repository: Path) -> None:
@@ -266,10 +248,14 @@ def test_a_section_whose_run_failed_its_check_is_queued(repository: Path) -> Non
     assert rows["s2"]["status"] == "queued", second
 
 
-def test_a_section_whose_run_landed_under_a_failed_check_is_skipped(
+def test_a_section_whose_run_landed_under_a_failed_check_queues_again(
     repository: Path,
 ) -> None:
-    """A failure the node's work did not cause leaves the section delivered."""
+    """A failure the node's work did not cause still landed the section.
+
+    The declaration is what says the section is finished, so the landed run is
+    named on the queued row rather than read as covering an implementable one.
+    """
     landed_run = _queue_section(repository, "s1")
     _complete(
         repository,
@@ -282,17 +268,7 @@ def test_a_section_whose_run_landed_under_a_failed_check_is_skipped(
 
     second = _whole_plan(repository)
     rows = {row["section"]: row for row in second["results"]}
-    assert rows["s1"]["status"] == "skipped", second
+    assert rows["s1"]["status"] == "queued", second
     assert landed_run in str(rows["s1"].get("reason") or ""), second
+    assert rows["s1"].get("prior_run_id") == landed_run, second
     assert rows["s2"]["status"] == "queued", second
-
-
-def _declaration(repository: Path, section: str) -> str:
-    from reckon import _plan_html
-    from reckon.crew.dispatch_batch import _Plans
-
-    read = _Plans(repository).read(PROJECT, PLAN)
-    for item in _plan_html.derive_section_todos(read.document, read.state):
-        if item["id"] == section:
-            return str(item.get("declaration") or "")
-    raise AssertionError(f"no section {section}")

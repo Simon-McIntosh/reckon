@@ -121,6 +121,14 @@ _SOURCE_EXTENSIONS = frozenset(
 #: space precedes it, while the stops inside a path (``one.py``) never end it.
 _SENTENCE_END = re.compile(r"\.(?=\s|$)")
 
+#: A section's measure spelled with a hyphen, a spelling the shared locator's
+#: two-word marker does not match. Read as the same marker so a section that
+#: states its measure this way is not refused for the spelling.
+_DONE_WHEN_HYPHEN = re.compile(
+    r"\bdone(?:-|\u2010|\u2011|\u2012|\u2013|\u2014|\u2015)when\b",
+    re.IGNORECASE,
+)
+
 #: A file the write-paths sentence names only by description, such as "the new
 #: test" or "its regression test". A description carries no path token, so the
 #: sentence alone cannot say where the file goes; the phrase is matched whole,
@@ -394,7 +402,14 @@ class _PlanRead:
     def done_when(self, section: str) -> str:
         from reckon.crew.plan_review import _done_when_paragraph
 
-        paragraph = _done_when_paragraph(self.prose_for(section))
+        prose = self.prose_for(section)
+        paragraph = _done_when_paragraph(prose)
+        if not paragraph:
+            # A section may spell its measure "Done-when:" with a hyphen, which
+            # the shared locator's two-word marker does not match; read the same
+            # paragraph with the hyphenated spelling normalised, so a section
+            # that states a measure is not refused for how it is spelled.
+            paragraph = _done_when_paragraph(_DONE_WHEN_HYPHEN.sub("done when", prose))
         if not paragraph:
             raise BatchEntryRefusedError(
                 f"{self.project}:{self.plan}#{section}: the section states no "
@@ -1102,6 +1117,47 @@ def _plan_history(project: str, plan: str, root: str | Path) -> list[dict[str, A
     ]
 
 
+def _run_builds_section(candidate: Mapping[str, Any], plan: str, section: str) -> bool:
+    """Whether one recorded run built this plan section as an implement run.
+
+    A section dispatched on its own carries the node id that dispatch chose,
+    not the plan-level one a whole-plan call derives, so the match is on the
+    plan and section a row names rather than on the node id.
+    """
+    from reckon import ledger
+    from reckon.crew.node import normalize_section
+
+    node = candidate.get("node")
+    node = node if isinstance(node, Mapping) else {}
+    candidate_plan = ledger.row_plan(candidate) or str(node.get("plan") or "")
+    candidate_section = node.get("section") or candidate.get("section")
+    role = node.get("role") or candidate.get("role") or "implement"
+    return (
+        candidate_plan == plan
+        and normalize_section(candidate_section) == normalize_section(section)
+        and role == "implement"
+    )
+
+
+def _run_delivered(candidate: Mapping[str, Any]) -> bool:
+    """Whether one recorded run delivered work the section is read against.
+
+    A live pointer's phase says whether it is still in flight, so any phase
+    but a run that delivered nothing counts; phase ``complete`` and the
+    promotion phases are a delivered run waiting on its promotion. A stored
+    row carries no phase, because a promotion is a landing, so the gate the
+    row carries says whether the run's own work was rejected: a failure
+    recorded as pre-existing or as a negative result landed with the check
+    reading red for a reason outside the node.
+    """
+    phase = str(candidate.get("phase") or candidate.get("status") or "")
+    gate = str(candidate.get("gate") or "")
+    classification = str(candidate.get("failure_classification") or "")
+    return phase not in _UNDELIVERED_PHASES and (
+        gate != "failed" or classification in _LANDED_DESPITE_FAILED_GATE
+    )
+
+
 #: The fixed answers a plan's queue read gives, one per implementable section.
 #: Every caller that answers "may this be queued" — the whole-plan dispatch,
 #: the single-section dispatch and the admission service — reports one of
@@ -1562,9 +1618,8 @@ def queue_plan(
     already read. Both answer for the whole project, so reading them again for
     every plan repeats the same work once per plan.
     """
-    from reckon import _plan_html, ledger
+    from reckon import _plan_html
     from reckon.crew import runs
-    from reckon.crew.node import normalize_section
     from reckon.crew.plan_coordinator import coordinator_in_force
     from reckon.crew.routing import resolved_time_ceiling
 
@@ -1594,6 +1649,9 @@ def queue_plan(
     history = _plan_history(project, plan, read.repo_root)
     entries: list[dict[str, Any]] = []
     rows: dict[str, dict[str, Any]] = {}
+    # Sections whose only covering run has landed, mapped to that run, so the
+    # queued row names the node the section already carries.
+    landed_named: dict[str, str] = {}
     config = None
     for section in sections:
         identity = section["id"]
@@ -1628,27 +1686,29 @@ def queue_plan(
         if declaration != "implementable":
             row["reason"] = declaration or "undeclared"
             continue
+        # The declaration, not a past landing, is the authority on whether a
+        # section is finished: a section still declared implementable is open
+        # work, so a run that has landed does not cover it and the section
+        # queues again. A run still in flight does cover it -- queued, waiting
+        # upstream, working, delivered or held -- because a second request
+        # would duplicate work already under way. A landed run is remembered
+        # rather than treated as a cover, so the queued row can name the node
+        # the section already carries.
         existing = None
-        for candidate in [*live, *history]:
-            node = candidate.get("node")
-            node = node if isinstance(node, Mapping) else {}
-            candidate_plan = ledger.row_plan(candidate) or str(node.get("plan") or "")
-            candidate_section = node.get("section") or candidate.get("section")
-            phase = str(candidate.get("phase") or candidate.get("status") or "")
-            gate = str(candidate.get("gate") or "")
-            classification = str(candidate.get("failure_classification") or "")
-            delivered = phase not in _UNDELIVERED_PHASES and (
-                gate != "failed" or classification in _LANDED_DESPITE_FAILED_GATE
-            )
-            role = node.get("role") or candidate.get("role") or "implement"
-            if (
-                candidate_plan == plan
-                and normalize_section(candidate_section) == normalize_section(identity)
-                and role == "implement"
-                and delivered
+        landed_run = ""
+        for candidate in live:
+            if _run_builds_section(candidate, plan, identity) and _run_delivered(
+                candidate
             ):
                 existing = candidate
                 break
+        if existing is None:
+            for candidate in history:
+                if _run_builds_section(candidate, plan, identity) and _run_delivered(
+                    candidate
+                ):
+                    landed_run = str(candidate.get("run_id") or "")
+                    break
         if existing is not None:
             held_session = str(existing.get("session") or "")
             run_id = str(existing.get("run_id") or "")
@@ -1658,6 +1718,8 @@ def queue_plan(
                 session=held_session,
             )
             continue
+        if landed_run:
+            landed_named[identity] = landed_run
         if config is None:
             config = config_for(project)
         entries.append(
@@ -1704,6 +1766,17 @@ def queue_plan(
             )
         else:
             row.setdefault("reason", row["status"])
+        landed_run = landed_named.get(str(row.get("section")))
+        if landed_run and row["status"] in (
+            "queued",
+            "would-queue",
+            "awaiting-upstream",
+        ):
+            # The section was queued because the run that covered it has
+            # landed, so the row names that run: a reader sees the node the
+            # section already carried without mistaking it for still-live work.
+            row["prior_run_id"] = landed_run
+            row["reason"] = f"queued after landed run {landed_run}"
     results = list(rows.values())
     skipped = sum(row["status"] == "skipped" for row in results)
     queued = len(results) - skipped - result["refused"]
