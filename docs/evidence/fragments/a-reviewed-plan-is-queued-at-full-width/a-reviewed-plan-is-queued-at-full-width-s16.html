@@ -78,20 +78,23 @@
     <li id="a-reviewed-plan-is-queued-at-full-width-s16-dry-run"><strong>The dry
     run on nova's <code>forward-solve-api</code>.</strong> At
     <code>2084566e64</code> sections 2, 3 and 5 read <code>would-queue</code>,
-    each row reading <code>queued after landed run &lt;id&gt;</code>. The same
+    each row reading <code>queued after landed run &lt;id&gt;</code>; the merged
+    head <code>e29bcbb275</code> reads the same three sections with the same
+    reasons. The same
     call at base revision <code>db9108558b</code> reads all three
     <code>skipped</code> as existing runs, so the preview shows the decision this
     node changes and nothing else on the plan moves. Sections 1 and 4 stay
     <code>done</code> and sections 6 and 7 stay held by a coordinator's hold in
     both arms.</li>
     <li id="a-reviewed-plan-is-queued-at-full-width-s16-gate"><strong>The gate and
-    its arms.</strong> At the merged head <code>0e444753c7</code> the section's
-    tests pass: <code>61 passed</code> over the declared gate files with
-    <code>EXIT=0</code>, and the section-and-successor set reports
-    <code>21 passed</code> plus the two whole-plan cases that already fail at the
-    base revision. Every test that names the queue entry points ran at both
-    revisions: <code>5 failed, 181 passed in 44.77s</code> at the merged head
-    against <code>6 failed, 172 passed in 37.37s</code> at
+    its arms.</strong> At the merged head <code>e29bcbb275</code> the section's
+    tests pass: <code>61 passed</code> and <code>23 passed</code> over the
+    declared gate files and the import-wide set, each with <code>EXIT=0</code>,
+    and the section-and-successor set reports <code>21 passed</code> plus the
+    two whole-plan cases that already fail at the base revision. Every test that
+    names the queue entry points ran at both revisions: <code>5 failed, 181
+    passed in 32.44s</code> at the merged head against <code>6 failed, 172 passed
+    in 28.20s</code> at
     <code>db9108558b</code>. Every head failure is a base failure, and the base's
     extra failure is its own revision case, so the head adds <strong>0
     failures</strong>. Each arm imports <code>reckon/crew/dispatch_batch.py</code>
