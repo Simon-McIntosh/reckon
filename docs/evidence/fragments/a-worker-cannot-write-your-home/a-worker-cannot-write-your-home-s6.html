@@ -167,13 +167,15 @@ not commit; run it in your own worktree instead.</code></pre>
       <code>pytest -q tests/test_fragment_ids_are_checked.py
       tests/test_an_evidence_only_node_lands_on_its_declared_check.py</code>
       reported <strong>8 passed in 1.53s</strong> (EXIT=0).</li>
-      <li>At head revision <code>0f24a0c1b4af3809c017e52a43168adda98360ca</code>,
+      <li>At head revision <code>0ee53ae44c8ebad86947c3fe60ee816f5da9905f</code>,
       over the node's worktree, the same command reported
-      <strong>8 passed in 2.34s</strong> (EXIT=0).</li>
+      <strong>8 passed in 2.33s</strong> (EXIT=0).</li>
     </ul>
-    <p>The fragment's own parse check reported
-    <em>parse ok; 5 ids, all prefixed; no banned labels</em> (EXIT=0). The count
-    measurements above are the qualification, not a suite result.</p>
+    <p>The fragment's own parse check at that head reported
+    <em>parse ok; 6 ids, all prefixed; no banned labels</em> (EXIT=0). The count
+    measurements above are the qualification, not a suite result. Any later
+    commit in this record changes only prose, and the run made at the delivered
+    head is recorded in the manifest beside the log it wrote.</p>
   </section>
 
   <section id="a-worker-cannot-write-your-home-s6-remaining">
