@@ -2595,6 +2595,11 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
         items.append(index_lag)
     items.extend(state.unlanded_source)
     items.extend(_unreadable_record_items(state.findings))
+    # One refused landing reaches a session as the lander's refusal and as the
+    # promotion request's failure in the same read, and the derivation folds
+    # them to one duty; a published slice that kept both would tell the same
+    # session a different count.
+    items = list(module._one_item_per_run_and_cause(items))
     items, acknowledged = module._partition_acknowledged(items, state.acknowledged)
     items.sort(
         key=lambda item: (

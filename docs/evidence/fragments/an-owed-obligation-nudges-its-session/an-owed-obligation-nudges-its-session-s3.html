@@ -1,0 +1,55 @@
+<section id="an-owed-obligation-nudges-its-session-s3-landing">
+  <h2>One refused landing is one item, and a sweep failure is a second</h2>
+
+  <p><strong>What changed.</strong> A refused landing is recorded twice: the
+  lander writes <code>admission_landing</code> on the run's pointer, which
+  <code>_review_duty_detail</code> reads as <code>landing-refused</code>, and the
+  promotion request stores the same attempt as <code>failed</code>, which
+  <code>failure_obligations</code> reads as <code>promotion-failed</code>. Both
+  reached one session, so a coordinator answered a single fact twice. The
+  derivation now runs <code>_one_item_per_run_and_cause</code> over its assembled
+  rows: for one run, the two readings fold to the landing row, which carries the
+  guard and the remedy the lander recorded. A <code>sweep-failed</code> row names
+  the station's own failure and is a different cause, so it is never folded in.
+  The published slice in <code>obligation_snapshot._payload_for_state</code>
+  applies the same fold, which keeps it field for field equal to the derivation
+  for the same files.</p>
+
+  <h3 id="an-owed-obligation-nudges-its-session-s3-measured">Measured</h3>
+
+  <p>The new test records a refused landing at the run's delivered head, records
+  the promotion request for the same attempt as failed, and reads the session's
+  obligations: one row for the run, of kind <code>landing-refused</code>, whose
+  reason carries the guard <code>promote: missing exit_status</code> and the
+  lander's remedy. A second case proves the fold drops a duplicate rather than a
+  duty: with only the promotion reading recorded, the
+  <code>promotion-failed</code> row stands. A third records a station sweep
+  failure for the same run beside both readings and reads the published slice:
+  two rows for the run, <code>landing-refused</code> and
+  <code>sweep-failed</code>.</p>
+
+  <table id="an-owed-obligation-nudges-its-session-s3-arms">
+    <caption>Every arm is a log whose first line names its revision, tree and
+    command and whose last line reads <code>EXIT=&lt;code&gt;</code>.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>negative control (base tree, this node's test copied in)</td>
+        <td><code>ec3525ce</code></td>
+        <td>2 failed, 1 passed in 1.28s; the run is listed twice in the obligations
+        list and three times in the published slice, <code>EXIT=1</code></td></tr>
+      <tr><td>scoped gate (node's three files)</td>
+        <td><code>17e0749f</code></td>
+        <td><strong>61 passed in 41.99s</strong>, <code>EXIT=0</code></td></tr>
+      <tr><td>baseline suite (two files at base)</td>
+        <td><code>ec3525ce</code></td>
+        <td>58 passed in 38.61s, <code>EXIT=0</code></td></tr>
+      <tr><td>after suite (three files at head)</td>
+        <td><code>17e0749f</code></td>
+        <td><strong>61 passed in 42.11s</strong>, <code>EXIT=0</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The promotion-only case passes at the base revision as well, which is what
+  makes the base failures a statement about the fold and not about the fixture:
+  the two cases that fail there both assert that one run is one item.</p>
+</section>
