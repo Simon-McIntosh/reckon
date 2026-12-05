@@ -18,6 +18,19 @@ routing:
   # a single dispatch opts out with `--route deterministic`.
   picker: route
 
+# Routing names a provider (a ``lanes:`` entry) and, when a specific model is
+# wanted, one of its models; ``<lane>-<model>`` names exist only as history and
+# are derived, never declared. A host layer written before that split declares
+# one backend block per model (``<harness>-<tier>`` …); it keeps
+# resolving unchanged, because lane expansion derives an entry for every
+# ``<lane>-<model>`` name the layer still declares, and ``reckon flight
+# --pretty`` marks those entries with ``derived_from``. To migrate, move the
+# shared keys (launch, command, placement, sandbox, budget) onto one ``lanes:``
+# block per provider, put each model's own id, effort and overrides under its
+# ``models:`` key, delete the per-model backend blocks, and name a model at
+# dispatch with ``--model <key>``. A model named without its version resolves to
+# the newest version the catalogue declares, so a host needs no alias entry to
+# keep a family name current.
 backends:
   native:
     launch: in-harness
@@ -240,6 +253,14 @@ capability_raise:
 # must not be settled for a short quiet spell.
 settle:
   quiet_after_hours: 6.0
+
+# A delivered run's review leads the lane, because the run cannot land without
+# it and the sections waiting on that run cannot launch. A request whose
+# priority override reaches this level is critical work and takes a freed slot
+# ahead of those reviews; below it the review still leads. Declared here so the
+# level is visible in the bottom layer, and a project layer retunes it.
+queue:
+  critical_priority: 100
 
 worktree:
   cleanup: conservative
