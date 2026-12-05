@@ -19,11 +19,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="Two defects in batch dispatch and the queue view; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;}">
   <title>A Queued Request Says What It Will Run | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="7">
+<meta name="plan-version" content="8">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -31,7 +31,7 @@
     <p>Reported by temporary-divertor-f6 (session <code>21673b6a</code>) on 5 December 2026, while queueing sprint S8 of project temporary-divertor at the lead's request.</p>
 
     <h2 id="s1">§1 — A session new to a sprint can queue it in one batch</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Why.</strong> At 23:05Z on 4 December a whole-sprint batch of 18 entries from a session new to S8 was refused for every entry with <q>the plan's sprint is not one the session works in</q>. A session works in a sprint only once it coordinates a plan there, which it does only by dispatching, so the first dispatch had to be a single section.</p>
     <p><strong>Endpoint.</strong> A batch whose entries are all sections of plans no other session coordinates is accepted from a session that coordinates nothing in their sprint yet. A section of a plan another session coordinates is still refused, naming that session.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_a_new_session_queues_a_sprint_once.py</code>, gives a sprint three plans no session coordinates and one that another session coordinates. A batch from a session with no plan in the sprint queues every section of the three unowned plans, and refuses the fourth plan's sections naming its coordinator. Negative control: at the base revision every entry of the first batch is refused with the sprint answer.</p>
@@ -70,7 +70,10 @@
     <div class="r-comment-body"><p>Independent review parsed and stored for 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe..f80f204c611f69660bbfd14cbfdea9650064d33e; all six dimensions scored, no findings, official suite delta 0; both records pass crew check.</p></div>
 </div>
 <div class="r-comment" data-section="s1" data-id="c-run-r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1" data-who="reckon-build" data-when="2026-12-05T05:20:07Z">
-    <div class="r-comment-body"><p>Explicit batch selection queues six sections across three unowned plans on its first call, reuses all six stored requests on repeat, and refuses the other coordinator&#x27;s two sections before storage in either order; scoped gate 61 passed and armed suite base 58 passed / head 61 passed on all_debug.</p></div>
+    <div class="r-comment-body"><p>Explicit batch selection queues six sections across three unowned plans on its first call, reuses all six stored requests on repeat, and refuses the other coordinator's two sections before storage in either order; scoped gate 61 passed and armed suite base 58 passed / head 61 passed on all_debug.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-05T05:41:12.719947+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1 on the measured suite pair; <a href="/reckon/evidence/archive/a-queued-request-says-what-it-will-run-landed.html#a-queued-request-says-what-it-will-run-s1">evidence</a></p></div>
 </div>
 </section>
 </main>
