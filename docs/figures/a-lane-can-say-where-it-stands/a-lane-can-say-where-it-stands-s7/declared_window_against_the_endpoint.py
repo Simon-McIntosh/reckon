@@ -3,9 +3,10 @@
 The figures are the measured ones: the configuration declared 1,016,576 usable
 input tokens, the lane's own endpoints document publishes a max_context of
 262,144, and the launcher's 32,000-token output reservation leaves 230,144
-usable. A node estimated at 336,107 tokens sits inside the declared window and
-above what the endpoint can hold, which is the band the pre-dispatch guard
-previously admitted and the endpoint then refused.
+usable. An estimate of 286,715 tokens (a one-megabyte file at 3.5 bytes per
+token) sits inside the declared window and above what the endpoint can hold,
+which is the band the pre-dispatch guard previously admitted and the endpoint
+then refused.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ plt.style.use(str(STYLE))
 DECLARED_WINDOW = 1_016_576
 ENDPOINT_CONTEXT = 262_144
 USABLE_WINDOW = 230_144
-NODE_ESTIMATE = 336_107
+NODE_ESTIMATE = 286_715
 
 GREY = "#929292"
 SERVED = "#2f6fb0"
