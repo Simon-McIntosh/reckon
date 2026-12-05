@@ -363,3 +363,34 @@ def test_a_command_before_the_first_nudge_does_not_answer_that_nudge(world):
     assert len(world.emitted["silent"]) == 3
     assert len(lost_session_work.open_decisions()) == 1
     assert obligations.read_nudge_state(PROJECT, "silent")["nudge"] is None
+
+
+@pytest.mark.parametrize("delivered", [True, False])
+def test_an_unobserved_session_can_confirm_its_first_delivery(world, delivered):
+    world.reachable["silent"] = None
+    for seconds in (0, 1, 600, 1800, 1801, 4200):
+        world.tick("silent", seconds, deliver=delivered)
+    state = obligations.read_nudge_state(PROJECT, "silent")
+    assert len(world.emitted["silent"]) == (3 if delivered else 0)
+    assert state["classification"] == ("silent" if delivered else "unreachable")
+    assert state["stalled"] is True
+    assert len(lost_session_work.open_decisions()) == 1
+
+
+def test_a_released_follower_does_not_get_an_unobserved_first_delivery(
+    world, monkeypatch
+):
+    world.reachable["silent"] = None
+    monkeypatch.setattr(
+        runs,
+        "follower_state",
+        lambda *a: {
+            "live": False,
+            "registered": False,
+            "released": True,
+        },
+    )
+    world.tick("silent", 0)
+    world.tick("silent", 1800)
+    assert world.emitted["silent"] == []
+    assert len(lost_session_work.open_decisions()) == 1

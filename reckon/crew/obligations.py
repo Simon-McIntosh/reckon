@@ -869,8 +869,17 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
     project, session = str(payload["project"]), str(payload["session"])
     path = _nudge_path(project, session)
     harness = _session_reachability([session]).get(session)
+    follower = runs.follower_state(project, session)
+    # No observation of a harness and no registration is not an observed end.
+    # Let that consumer claim its first row; an unclaimed row then supplies
+    # the missing delivery receipt that makes the session unreachable.
+    unobserved = (
+        harness is None
+        and not follower.get("registered")
+        and not follower.get("released")
+    )
     reachable = harness is not False and (
-        harness is True or runs.follower_state(project, session).get("live") is True
+        harness is True or follower.get("live") is True or unobserved
     )
     with exclusive_lock(path.with_suffix(".lock")):
         previous = read_nudge_state(project, session)
