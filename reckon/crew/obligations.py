@@ -685,15 +685,12 @@ def _usage_pause_fold(paused: bool, events: Sequence[Mapping[str, Any]]) -> bool
 def session_usage_paused(session: str) -> bool:
     """Read the session's own usage refusal, never a worker lane's budget.
 
-    The harness record names the working directory that owns its transcript.
+    The directory owns newest-transcript selection across working directories.
     The named stream fold reads only appended bytes after its first observation;
     a user prompt or tool result cannot masquerade as a served request.
     """
-    from glob import escape
-
     from reckon import _backends
     from reckon.crew import directory, harness_sessions
-    from reckon.crew.dispatch_accounting import _latest_transcript
 
     if not session:
         return False
@@ -704,16 +701,7 @@ def session_usage_paused(session: str) -> bool:
     ]
     if not records:
         return False
-    transcript = _latest_transcript(
-        directory._TRANSCRIPT_ROOT
-        / str(record["cwd"]).replace("/", "-")
-        / f"{session}.jsonl"
-        for record in records
-    )
-    if transcript is None:
-        transcript = _latest_transcript(
-            directory._TRANSCRIPT_ROOT.glob(f"*/{escape(session)}.jsonl")
-        )
+    transcript = directory._session_transcripts([session]).get(session)
     if transcript is None:
         return False
     return _backends.cached_stream_fold(

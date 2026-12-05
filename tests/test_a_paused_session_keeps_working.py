@@ -264,15 +264,18 @@ def test_a_newer_served_transcript_returns_the_session_and_draws_one_digest(
     assert world.tick(3601, [duty("current-run")]) == []
 
     monkeypatch.setattr(lost_sessions, "_unattended_seconds", lambda *a, **k: 3600)
-    assert lost_sessions.session_lost(
-        PROJECT,
-        SESSION,
-        now=ORIGIN + timedelta(hours=1),
-        after_hours=0,
-        harness_ended=True,
-        live_sessions=set(),
-        census_pairs=set(),
-    )["lost"] is True
+    assert (
+        lost_sessions.session_lost(
+            PROJECT,
+            SESSION,
+            now=ORIGIN + timedelta(hours=1),
+            after_hours=0,
+            harness_ended=True,
+            live_sessions=set(),
+            census_pairs=set(),
+        )["lost"]
+        is True
+    )
 
 
 def test_a_pause_is_neither_a_lost_session_nor_a_set_aside_refusal(world, monkeypatch):
