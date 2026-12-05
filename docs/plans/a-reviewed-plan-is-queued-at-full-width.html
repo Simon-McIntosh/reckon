@@ -25,7 +25,7 @@
   <title>A Reviewed Plan Is Queued At Full Width | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="60">
+<meta name="plan-version" content="61">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -255,6 +255,9 @@
 </div>
 <div class="r-comment" data-section="s18" data-id="c-run-r-20261204T041714143617-review-of-a-reviewed-plan-is-queued-at-full-width-s18-7e835f5c23c1" data-who="reckon-build" data-when="2026-12-04T04:32:05.793Z">
     <div class="r-comment-body"><p>Review of r-20261123T164324238584-a-reviewed-plan-is-queued-at-full-width-s18 at 3a81cbdd00..7e835f5c23: scores goal_fidelity 19, evidence 16, scope_discipline 17, durability 17, fit 19, reuse 19; added_failure_count 0 over the source run's baseline (58 passed) and after (61 passed) arms; four non-blocking findings (self-referential wait assertion at test:157, absence assertion without positive control at test:207, all_debug base arm unevidenced, two modules outside the plan's stated write paths).</p></div>
+</div>
+<div class="r-comment" data-section="s18" data-id="c-run-r-20261123T164324238584-a-reviewed-plan-is-queued-at-full-width-s18" data-who="reckon-build" data-when="2026-11-23T17:39:16.952Z">
+    <div class="r-comment-body"><p>A batch dry run now resolves a wait on a sibling entry as the dispatch does: the preview reports the rows it would have stored as known requests to the wait validator, so a two-entry batch whose second entry names the first in `after` reads would-queue with would_phase awaiting-upstream on the sibling&#x27;s run id, matching the dispatch of the same file, while an `after` naming an id in neither the file nor the queue is refused by both with the same reason; test_a_batch_dry_run_resolves_sibling_waits.py 3 passed (scoped gate 0 failures, EXIT=0), the same case red at base 3a81cbdd00 (EXIT=1, preview refused the second entry).</p></div>
 </div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261122T064159258632-review-of-rpfw-a-request-records-its-dispatch-width-0ecf1e4e75ea" data-who="reckon-build" data-when="2026-11-22T06:52:01.854Z">
     <div class="r-comment-body"><p>Review of r-20261122T035743985722-rpfw-a-request-records-its-dispatch-width at head 0ecf1e4e75 from base 68413ae856: the landed change records the dispatch width (plan/batch/section) on the request pointer, on the promoted ledger row, and in the live queue view's row and filter; the reviewed gate records 60 passed / EXIT=0 at head and the base negative control 2 failed / EXIT=1. Scores: goal_fidelity 19, evidence 17, scope_discipline 20, durability 18, fit 15, reuse 20; two non-blocking findings (unused DISPATCH_WIDTHS constant; a dead debug print in the test).</p></div>
