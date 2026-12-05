@@ -669,25 +669,12 @@ def _advance_nudge_state(
     moment = now.timestamp()
     items = _nudge_items(payload)
     keys = sorted({_nudge_item_key(item) for item in items})
-    signature = sorted(
-        json.dumps(
-            {
-                key: value
-                for key, value in item.items()
-                if key not in {"age_seconds", "age_since", "observed_at"}
-                and not (
-                    item.get("overdue_remedy")
-                    and key in {"next_command", "next_action_form"}
-                )
-            },
-            sort_keys=True,
-        )
-        for item in items
+    # Kind identifies the cause; observations and remedies describe it without
+    # changing which run and cause the session owes.
+    digest = hashlib.sha256(json.dumps(keys).encode()).hexdigest() if items else ""
+    acted = float(result.get("acted_at") or 0) > float(
+        result.get("last_action_seen") or 0
     )
-    digest = hashlib.sha256(json.dumps(signature).encode()).hexdigest() if items else ""
-    acted = len(keys) < len(result.get("item_keys") or ()) or float(
-        result.get("acted_at") or 0
-    ) > float(result.get("last_action_seen") or 0)
     if acted:
         result["backoff_step"] = 0
         result["last_action_seen"] = moment
@@ -707,7 +694,7 @@ def _advance_nudge_state(
     if (
         elapsed < NUDGE_COALESCE_SECONDS
         or len(result["rows_this_hour"]) >= NUDGE_HOURLY_CAP
-        or (not changed and elapsed < NUDGE_BACKOFF_SECONDS[step])
+        or not changed
     ):
         return result
     if last is not None and not result.pop("action_pending", False):

@@ -551,7 +551,7 @@ RELOAD_DEFERRED_RETRY_SECONDS = 60.0
 
 
 class _CommitBarrier:
-    """Hold derivations out of the store while a tick writes transitions."""
+    """Hold tick-requested derivations while their tick writes transitions."""
 
     def __init__(self, duties: DutyBeat) -> None:
         self._duties = duties
@@ -578,12 +578,15 @@ class DutyBeat:
     derivation ran is carried into the next one, so a project is never left
     publishing duties read before its own transition.
 
-    A worker holds at its first step while a tick is committing transitions.
+    A tick-requested worker holds while its tick is committing transitions.
     Committing a project's transitions only *after* an earlier project's
     derivation had finished is what held a later project's wake back, so the
     ordering is a property of this class rather than of the order a tick
-    happens to call it in: no derivation reaches the review store until every
-    project's transitions for that tick are written. The wait is one-sided —
+    happens to call it in: that tick's derivations begin once its transitions
+    are written. Independent input refreshes read the current pointer and
+    review files and publish no phase transitions, so they can proceed while
+    that tick is held. An independent request also wakes an existing worker
+    waiting at the barrier, preserving one derivation per project. The wait is one-sided —
     the tick never waits for a derivation — so a slow derivation cannot delay
     the pass that gates it.
     """
@@ -602,10 +605,11 @@ class DutyBeat:
         self._workers: dict[str, threading.Thread] = {}
         self._commit = threading.Condition()
         self._committing = 0
+        self._independent: dict[str, datetime | None] = {}
         self._quiescing = False
 
     def committing(self) -> _CommitBarrier:
-        """Hold every derivation at its first step until the block ends."""
+        """Hold tick-requested derivations until the block ends."""
         return _CommitBarrier(self)
 
     def _begin_commit(self) -> None:
@@ -618,9 +622,14 @@ class DutyBeat:
             if not self._committing:
                 self._commit.notify_all()
 
-    def _await_committed(self) -> None:
+    def _await_committed(
+        self, project: str, moment: datetime | None
+    ) -> datetime | None:
         with self._commit:
-            self._commit.wait_for(lambda: not self._committing)
+            self._commit.wait_for(
+                lambda: not self._committing or project in self._independent
+            )
+            return self._independent.get(project, moment)
 
     def request(
         self,
@@ -629,6 +638,7 @@ class DutyBeat:
         home: str | Path,
         changed: bool,
         moment: datetime | None,
+        independent: bool = False,
     ) -> bool:
         """Start this project's derivation unless one is in flight or a reload waits.
 
@@ -638,7 +648,15 @@ class DutyBeat:
         refused change is kept, so the derivation it asked for still runs.
         """
         with self._lock:
-            if self._quiescing or project in self._in_flight:
+            if self._quiescing:
+                if changed:
+                    self._changed.add(project)
+                return False
+            if independent:
+                with self._commit:
+                    self._independent[project] = moment
+                    self._commit.notify_all()
+            if project in self._in_flight:
                 if changed:
                     self._changed.add(project)
                 return False
@@ -704,10 +722,10 @@ class DutyBeat:
         changed: bool,
         moment: datetime | None,
     ) -> None:
-        # No derivation reads the store while a tick is writing transitions: a
-        # derivation entered mid-pass would publish duties read before the
-        # transitions of the projects the pass had not reached yet.
-        self._await_committed()
+        # A tick's own work follows its committed transitions. An independent
+        # input reading can wake this same worker while that tick is held, and
+        # supplies the current observation time rather than the queued time.
+        moment = self._await_committed(project, moment)
         # The worker owns its connection: a store handle is bound to the thread
         # that opened it, and the tick keeps its own to the same database.
         store = station_store.StationStore(self.root, guard=self.guard)
@@ -738,6 +756,8 @@ class DutyBeat:
         finally:
             store.close()
             with self._lock:
+                with self._commit:
+                    self._independent.pop(project, None)
                 self._in_flight.discard(project)
 
 
@@ -796,18 +816,23 @@ class ReflexBeat:
         clock: Callable[[], datetime] | None = None,
         pointers: Callable[[], list[dict[str, Any]]] | None = None,
         start: Callable[[Callable[[], None]], None] | None = None,
+        on_beat: Callable[[datetime], None] | None = None,
     ) -> None:
         self.sweeps = sweeps
         self.beat_seconds = beat_seconds
         self._clock = clock or (lambda: datetime.now(tz=UTC))
         self._list = pointers if pointers is not None else runs.list_live
         self._start = _start_thread if start is None else start
+        self._on_beat = on_beat
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._signature: tuple[Any, ...] | None = None
 
     def arm_once(self) -> None:
         """Ask for each session's sweep when what the fleet presents has moved."""
+        moment = self._clock()
+        if self._on_beat is not None:
+            self._on_beat(moment)
         try:
             pointers = self._list()
         except (OSError, ValueError):
@@ -815,7 +840,6 @@ class ReflexBeat:
         signature = _fleet_signature(pointers)
         pending = signature != self._signature
         self._signature = signature
-        moment = self._clock()
         grouped: dict[str, list[Mapping[str, Any]]] = {}
         for pointer in pointers:
             project = str(pointer.get("project") or "")
@@ -1279,12 +1303,52 @@ class Station:
         # The arm that decides a sweep is due beats on a thread of its own, so a
         # tick held in a slow stage cannot hold a delivered run's review.
         self.reflex = ReflexBeat(
-            self.sweeps, beat_seconds=reflex_beat_seconds, clock=self.clock
+            self.sweeps,
+            beat_seconds=reflex_beat_seconds,
+            clock=self.clock,
+            on_beat=self._refresh_duties,
         )
         # The home this station's rows describe. A follower reads this store
         # only when its own home is the same one, because a store built from
         # another home holds another fleet's rows.
         self.store.set_station_value(station_store.CREW_HOME_KEY, str(self.home))
+
+    def _refresh_duties(self, moment: datetime) -> None:
+        """Probe duty inputs on the independent beat, even while a tick is slow.
+
+        Each project's existing worker owns its input reading and publication;
+        the beat only requests it, so one slow project cannot hold the others.
+        A project with stored rows remains covered after its mount disappears.
+        The tick owns a first derivation; the independent path refreshes an
+        answer already retained locally or in a published snapshot.
+        """
+        store = station_store.StationStore(self.store.root, guard=self.store.guard)
+        try:
+            projects = set(self.projects()) | store.recorded_projects()
+            retained = {
+                str(document.get("project") or "")
+                for row in store.obligation_rows()
+                if (document := station_obligations.stored_document(row)) is not None
+            }
+            projects = {
+                project
+                for project in projects
+                if project in retained
+                or obligation_snapshot.station_snapshot_path(
+                    project, home=self.home
+                ).is_file()
+                or obligation_snapshot.snapshot_dir(project).is_dir()
+            }
+        finally:
+            store.close()
+        for project in sorted(projects - {""}):
+            self.duties.request(
+                project,
+                home=self.home,
+                changed=False,
+                moment=moment,
+                independent=True,
+            )
 
     def _record_sweep_report(
         self,
@@ -1984,10 +2048,11 @@ def run_station(
             if census_beat is not None:
                 census_beat.stop()
             if station is not None:
+                # Stop the requester before draining the workers it can start.
+                station.reflex.stop()
                 # A derivation in flight writes the duties a reader sees next,
                 # so a stopping station gives it a bounded moment to land.
                 station.duties.drain(timeout=DUTY_DRAIN_SECONDS)
-                station.reflex.stop()
             if renewal is not None:
                 renewal.stop()
             if beat is not None:

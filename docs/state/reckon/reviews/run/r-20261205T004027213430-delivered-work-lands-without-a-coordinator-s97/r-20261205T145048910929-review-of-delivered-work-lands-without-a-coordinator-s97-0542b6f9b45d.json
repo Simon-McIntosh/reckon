@@ -1,0 +1,102 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "6553c539dba22524652a2469046c008beabebc8a",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/admission/service.py:546",
+    "reckon/crew/queue_landing.py:2495",
+    "reckon/crew/queue_landing.py:2686",
+    "reckon/crew/recovery_review_acceptance.py:1514"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T14:53:57Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s97-0542b6f9b45d",
+      "recorded_at": "2026-12-05T16:12:59.870783+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "tests/test_a_repeating_promotion_verdict_is_not_judged_again.py",
+      "line": "352",
+      "severity": "blocking",
+      "text": "blocking: the done_when names 'a run refused for anything other than a merge conflict is not judged again when only the primary branch moves' and no test asserts it; the nearest assertion, 'primary not in recorded' at :222, never moves the primary branch, so a change that recorded or compared primary for every refusal would pass the suite while re-judging every refusal on any primary publish -- the exact churn this node removes."
+    },
+    {
+      "file": "reckon/crew/promotion_requests.py",
+      "line": "2121",
+      "severity": "non-blocking",
+      "text": "non-blocking: judged_inputs is sampled after the executor has returned, so a head, manifest or review-record movement during a long judgement is recorded as the baseline and a stale verdict stands until another input moves; sample the inputs at attempt start and record that view."
+    },
+    {
+      "file": "reckon/crew/promotion_requests.py",
+      "line": "602",
+      "severity": "non-blocking",
+      "text": "non-blocking: the refusal _raise_or_park writes when its retry budget is exhausted calls _finish without judged_inputs, so that judgement carries none of the inputs its verdict was taken on and will not be re-judged when its head later moves."
+    },
+    {
+      "file": "reckon/crew/promotion_requests.py",
+      "line": "343",
+      "severity": "non-blocking",
+      "text": "non-blocking: _conflict_primary is the only new helper with no return annotation, unlike _verdict_head, _verdict_primary and _verdict_inputs, so its None return is invisible to a reader of the signature."
+    }
+  ],
+  "head_log_revision": "186cb8b88c46b1ad833a1fcc8bfb7f1b395ac79f",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified four production call sites: the admission service building PromotionService width, the two queue_landing request_promotion calls and the review-acceptance retry that re-requests a promotion.",
+    "diff": "read b9a23e51e0, 186cb8b88c and 0542b6f9b4 against 6553c539; the source commit adds the verdict-input helpers, the tick's moved scan and the two refusal sites' judged_inputs, the fix parks deferrals, and the last commit adds the evidence fragment.",
+    "done_when": "the done_when names the new test file; both arm logs and the manifest record the gate, and the added-failure delta is zero, but the non-conflict primary-only clause is not asserted anywhere.",
+    "goal": "the node's goal is that a promotion verdict which will repeat is not judged again; promotion_requests.py:1918-1941 re-judges only on a moved input and 1597-1645 parks a deferred request instead of requeueing it.",
+    "manifest": "read; status complete, three commits, changed_paths the module, test and fragment, baseline_suite 19 failing ids at 6553c539 and after_suite 12 at 186cb8b8, both completed with logs under the run directory and a negative_control_log at the base revision.",
+    "write_paths": "the declared paths are the s97 fragment and its figures dir; the diff adds the fragment plus the module and test, which the section's own deliverable requires and which no unrelated file joins."
+  },
+  "justifications": {
+    "durability": "negative-control.log shows the deferral case reddening at the base revision with 'assert 20 == 1' EXIT=1, but the non-conflict primary-only case the done_when names has no assertion, so the include_primary guard at promotion_requests.py:2137 is unguarded in the negative direction.",
+    "evidence": "arms/base.log closes '19 failed, 454 passed' EXIT=1 and arms/head.log closes '12 failed, 461 passed' EXIT=1, a zero added-failure delta, but the new test file never moves the primary branch for a non-conflict refusal, leaving one named done_when clause unmeasured.",
+    "fit": "commit subjects and bodies are conventional and mechanism-worded with no plan or ticket identifier, but promotion_requests.py:343 is the one new helper without a return annotation and the module reads the private _JUDGING_CODE_REVISION where judging_code_revision() is the accessor.",
+    "goal_fidelity": "reckon/crew/promotion_requests.py:1918-1941 re-judges a standing verdict only when _judged_inputs_moved returns true, so the repeated judgement the section exists to remove is gone.",
+    "reuse": "_verdict_manifest calls file_memo.content_digest, _tree_head calls recovery_memo._worktree_head_revision and merge._rev_parse, and _verdict_review calls review_records.stored_record and plan_review._digest, each extending its owner; recovery_review_acceptance.py:555 owns a narrower inputs-digest memo this layer complements rather than forks.",
+    "scope_discipline": "git diff 6553c539..0542b6f9 touches only reckon/crew/promotion_requests.py, the new test file and the declared evidence fragment, with no unrelated edit."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a promotion verdict which will repeat is not judged again; reckon/crew/promotion_requests.py:1580-1690 records the inputs a refusal or deferral was taken on and the refill pass takes the verdict again only when one of them moves.\nVERDICT done_when: the done_when names tests/test_a_repeating_promotion_verdict_is_not_judged_again.py; the manifest and both arm logs record the gate's 19-against-12 failing ids, but one clause the done_when names -- a run refused for anything other than a merge conflict is not judged again when only the primary branch moves -- is asserted by no test.\nVERDICT write_paths: the declared paths are the s97 evidence fragment and its figures directory; the diff adds the fragment and touches reckon/crew/promotion_requests.py and tests/test_a_repeating_promotion_verdict_is_not_judged_again.py which are outside the literal declaration but are exactly the section's implementation scope, and nothing unrelated moved.\nVERDICT manifest: read; status complete, commits b9a23e51e0/186cb8b88c/0542b6f9b4, changed_paths the module, the new test file and the fragment, tests the 61-file gate run in matched arms, baseline_suite and after_suite both completed with recorded logs, and negative_control_log opening at the base revision.\nVERDICT diff: read commit by commit against 6553c539 -- b9a23e51e0 adds the verdict-input helpers and the moved re-judgement, 186cb8b88c parks a deferred request instead of requeueing it, 0542b6f9b4 adds the 25-line evidence fragment; the landed head 0542b6f9 contains all three.\nCALL_SITES: reckon/crew/admission/service.py:546, reckon/crew/queue_landing.py:2495, reckon/crew/queue_landing.py:2686, reckon/crew/recovery_review_acceptance.py:1514\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/promotion_requests.py:1918-1941 re-judges a standing verdict only when _judged_inputs_moved returns true, so the repeated judgement the section exists to remove is gone.\nSCORE evidence: 13\nJUSTIFICATION evidence: arms/base.log closes '19 failed, 454 passed' EXIT=1 and arms/head.log closes '12 failed, 461 passed' EXIT=1, a zero added-failure delta, but tests/test_a_repeating_promotion_verdict_is_not_judged_again.py:222 never moves the primary branch and so leaves one named done_when clause unmeasured.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: git diff 6553c539..0542b6f9 touches only reckon/crew/promotion_requests.py, tests/test_a_repeating_promotion_verdict_is_not_judged_again.py and the declared evidence fragment, with no unrelated edit.\nSCORE durability: 14\nJUSTIFICATION durability: negative-control.log shows the deferral case reddening at the base revision with 'assert 20 == 1' EXIT=1, but the non-conflict primary-only case the done_when names has no assertion, so the include_primary guard at reckon/crew/promotion_requests.py:2137 is unguarded in the negative direction.\nSCORE fit: 16\nJUSTIFICATION fit: commit subjects and bodies are conventional and mechanism-worded with no plan or ticket identifier, but reckon/crew/promotion_requests.py:343 is the one new helper without a return annotation and the module reads the private _JUDGING_CODE_REVISION where judging_code_revision() is the accessor.\nSCORE reuse: 16\nJUSTIFICATION reuse: _verdict_manifest calls file_memo.content_digest, _tree_head calls recovery_memo._worktree_head_revision and merge._rev_parse, and _verdict_review calls plan_review._digest -- each extending its owner -- while recovery_review_acceptance.py:555 owns a narrower inputs-digest memo that this layer complements rather than forking.\nFINDING tests/test_a_repeating_promotion_verdict_is_not_judged_again.py:352 blocking: the done_when names 'a run refused for anything other than a merge conflict is not judged again when only the primary branch moves' and no test asserts it; the nearest assertion, 'primary not in recorded' at :222, never moves the primary branch, so a change that recorded or compared primary for every refusal would pass the suite while re-judging every refusal on any primary publish -- the exact churn this node removes -- so the gate must add that case before the node lands.\nFINDING reckon/crew/promotion_requests.py:2121 non-blocking: judged_inputs is sampled by _verdict_inputs after the executor has returned, so a head, manifest or review-record movement that lands during a long judgement is recorded as the baseline, so a stale verdict stands unjudged until another input moves; sample the inputs at attempt start, as the RUNNING snapshot the executor was handed, and record that view.\nFINDING reckon/crew/promotion_requests.py:602 non-blocking: the refusal _raise_or_park writes when its retry budget is exhausted calls _finish without judged_inputs, so that judgement carries none of the inputs its verdict was taken on, which the done_when's 'after each judgement' requires, and it will not be re-judged when its head later moves.\nFINDING reckon/crew/promotion_requests.py:343 non-blocking: _conflict_primary is the only new helper with no return annotation, unlike _verdict_head, _verdict_primary and _verdict_inputs, so its None return is invisible to a reader of the signature.",
+  "removed_failure_count": 7,
+  "removed_failure_ids": [
+    "tests/test_a_repeating_promotion_verdict_is_not_judged_again.py::test_a_conflict_refusal_is_judged_again_when_the_primary_moves",
+    "tests/test_a_repeating_promotion_verdict_is_not_judged_again.py::test_a_deferred_run_is_judged_once_until_its_review_settles",
+    "tests/test_a_repeating_promotion_verdict_is_not_judged_again.py::test_a_refusal_is_judged_again_when_the_code_stamp_changes",
+    "tests/test_a_repeating_promotion_verdict_is_not_judged_again.py::test_a_refusal_is_judged_again_when_the_head_moves",
+    "tests/test_a_repeating_promotion_verdict_is_not_judged_again.py::test_a_refusal_is_judged_again_when_the_manifest_is_rewritten",
+    "tests/test_a_repeating_promotion_verdict_is_not_judged_again.py::test_a_refusal_is_judged_again_when_the_review_record_is_rewritten",
+    "tests/test_a_repeating_promotion_verdict_is_not_judged_again.py::test_a_refusal_whose_inputs_hold_is_judged_once"
+  ],
+  "review_run_id": "r-20261205T145048910929-review-of-delivered-work-lands-without-a-coordinator-s97-0542b6f9b45d",
+  "reviewed_base_sha": "6553c539dba22524652a2469046c008beabebc8a",
+  "reviewed_head_sha": "0542b6f9b45df9b35273c464a07eb17b6110595a",
+  "reviewed_run_id": "r-20261205T004027213430-delivered-work-lands-without-a-coordinator-s97",
+  "reviewer": {
+    "backend": "clive",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261205T145048910929-review-of-delivered-work-lands-without-a-coordinator-s97-0542b6f9b45d"
+  },
+  "reviewer_run_id": "r-20261205T145048910929-review-of-delivered-work-lands-without-a-coordinator-s97-0542b6f9b45d",
+  "scores": {
+    "durability": 14,
+    "evidence": 13,
+    "fit": 16,
+    "goal_fidelity": 18,
+    "reuse": 16,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T15:18:56.508267+00:00",
+  "total": 94
+}
