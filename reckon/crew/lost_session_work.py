@@ -401,6 +401,53 @@ def close_void_service_decision(moment: datetime | None = None) -> str:
     return record_id
 
 
+def _stalled_work_dir() -> Path:
+    return crew_home() / "stalled-obligations"
+
+
+def stalled_work(project: str) -> list[dict[str, Any]]:
+    """The station's one-time records of unanswered obligation sets."""
+    return [
+        record
+        for path in sorted(_stalled_work_dir().glob("*.json"))
+        if (record := _read(path)) and record.get("project") == project
+    ]
+
+
+def record_stalled_session_work(
+    payload: Mapping[str, Any], *, state: Mapping[str, Any], moment: datetime
+) -> str:
+    """Record an unanswered set once without changing ownership or landing it."""
+    import hashlib
+
+    from reckon import _store
+
+    identity = hashlib.sha256(
+        json.dumps(
+            [payload["project"], payload["session"], state["set_digest"]]
+        ).encode()
+    ).hexdigest()
+    path = _stalled_work_dir() / f"{identity}.json"
+    with exclusive_lock(path.with_suffix(".lock")):
+        if path.is_file():
+            return identity
+        _store.write_json_atomically(
+            path,
+            {
+                "id": identity,
+                "project": str(payload["project"]),
+                "session": str(payload["session"]),
+                "classification": state["classification"],
+                "set_digest": state["set_digest"],
+                "recorded_at": moment.isoformat(),
+                "obligations": [
+                    dict(item) for item in payload.get("obligations") or ()
+                ],
+            },
+        )
+    return identity
+
+
 def raise_lost_session_work(
     live: Sequence[Mapping[str, Any]],
     *,
@@ -442,6 +489,14 @@ def raise_lost_session_work(
             if phase == "retired":
                 continue
             run_id = str(pointer.get("run_id") or "")
+            recorded = {
+                str(item.get("run_id") or "")
+                for record in stalled_work(str(pointer.get("project") or ""))
+                if record["session"] == session
+                for item in record["obligations"]
+            }
+            if run_id in recorded:
+                continue
             if not run_id or not runs.pointer_path(run_id).is_file():
                 continue
             if _role(pointer) == REVIEW_ROLE:

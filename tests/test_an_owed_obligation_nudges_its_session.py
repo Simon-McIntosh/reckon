@@ -29,6 +29,10 @@ def duty(kind="landing-refused", run="refused-run", age=0, **extra):
 
 @pytest.fixture
 def producer(monkeypatch, isolated_reckon_home):
+    # Schedule cases keep their owner active; silence has its own integration cases.
+    monkeypatch.setattr(
+        obligations, "_nudge_session_classification", lambda *a, **k: "active"
+    )
     directory = harness_sessions.sessions_dir()
     directory.mkdir(parents=True)
     (directory / "coordinator.json").write_text(
@@ -218,10 +222,12 @@ def test_a_shrinking_set_changes_content_without_implying_session_action(produce
     assert producer.tick(600) == []
     rows = producer.tick(4000, [duty()])
     assert len(rows) == 1 and rows[0]["counts"] == {"landing-refused": 1}
-    assert obligations.read_nudge_state(PROJECT, SESSION)["backoff_step"] == 1
+    state = obligations.read_nudge_state(PROJECT, SESSION)
+    assert state["backoff_step"] == 1 and state["unanswered_nudges"] == 2
     assert producer.tick(4599) == []
     assert producer.tick(4600) == []
     assert producer.tick(11800) == []
+    assert obligations.read_nudge_state(PROJECT, SESSION)["unanswered_nudges"] == 2
 
 
 def test_a_recorded_action_does_not_redraw_an_unchanged_set(producer):

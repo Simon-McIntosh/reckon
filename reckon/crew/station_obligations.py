@@ -565,14 +565,22 @@ def refresh(
         state = obligation_snapshot.fleet_state(project, now=instant)
         producer = _station_producer(store)
         written: list[str] = []
-        for session in sessions:
+        from reckon.crew.obligations import (
+            schedule_obligation_nudge,
+            sessions_for_nudges,
+        )
+
+        nudge_sessions = sessions_for_nudges(
+            project, getattr(state, "pointers", {}).values()
+        )
+        for session in sorted(set(sessions) | nudge_sessions):
             payload = _with_sweep_failures(
                 obligation_snapshot.payload_for(state, session),
                 owned.get(session, ()),
             )
-            from reckon.crew.obligations import schedule_obligation_nudge
-
             schedule_obligation_nudge(payload, now=instant)
+            if session not in sessions:
+                continue
             identity = payload_identity(payload)
             stored = store.read_obligation(session)
             document = stored_document(stored) or {}
@@ -733,8 +741,11 @@ def export_snapshot(
         if str(document.get("project") or "") != project:
             continue
         documents[str(row.get("session") or "")] = dict(document)
+    from .lost_session_work import stalled_work
+
+    unanswered = stalled_work(project)
     identity = hashlib.sha256(
-        json.dumps(documents, sort_keys=True, default=str).encode("utf-8")
+        json.dumps([documents, unanswered], sort_keys=True, default=str).encode("utf-8")
     ).hexdigest()
     heartbeat = store.station_value("heartbeat")
     carried = "" if heartbeat is None else str(heartbeat)
@@ -765,6 +776,7 @@ def export_snapshot(
             "heartbeat": heartbeat,
         },
         "sessions": documents,
+        "unanswered_obligations": unanswered,
     }
     path = obligation_snapshot.station_snapshot_path(project, home=home)
     path.parent.mkdir(parents=True, exist_ok=True)

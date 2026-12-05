@@ -2818,12 +2818,16 @@ def sweep(
         except Exception:  # noqa: BLE001 - one unreadable input costs one sweep
             _report_sweep_failure(project, session="")
         else:
-            for session in dict.fromkeys(str(session or "") for session in sessions):
-                if not session:
-                    continue
+            visible_sessions = {str(session) for session in sessions if session}
+            nudge_sessions = _derivation_module().sessions_for_nudges(
+                project, getattr(state, "pointers", {}).values()
+            )
+            for session in sorted(visible_sessions | nudge_sessions):
                 try:
                     payload = payload_for(state, session)
                     _derivation_module().schedule_obligation_nudge(payload, now=instant)
+                    if session not in visible_sessions:
+                        continue
                     document = document_for(
                         payload,
                         computed_at=instant,

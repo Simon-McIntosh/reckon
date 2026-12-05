@@ -235,6 +235,7 @@ def compute_project_row(
 
     from reckon import crew
     from reckon.crew import repository_maintenance
+    from reckon.crew.obligations import stalled_obligation_sessions
     from reckon.serve import discover_plans
 
     reference = now or datetime.now()  # noqa: DTZ005 — naive local, matches serve._row_times
@@ -258,6 +259,7 @@ def compute_project_row(
         "pending": counts["pending"],
         "shipped": counts["shipped"],
         "live": len(live_pointers),
+        "stalled_sessions": stalled_obligation_sessions(project),
         # The repository's object store as the last maintenance pass left it.
         # Read from the record rather than from the repository: this row is
         # composed for every mounted project on each page load, and counting a
