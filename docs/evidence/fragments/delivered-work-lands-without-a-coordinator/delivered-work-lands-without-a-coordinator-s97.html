@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A promotion verdict that will repeat is not judged again</title>
+</head>
+<body>
+  <main class="evidence-fragment">
+    <h2 id="delivered-work-lands-without-a-coordinator-s97--finding">A standing verdict was taken again on every refill pass</h2>
+    <p>The promotion service comes round every couple of seconds, and each pass launched the same work again for a verdict that could not have changed. Two shapes were measured. A run refused only for a review that was itself still queued was written back as a requested promotion on every pass, so the executor re-judged it once per tick: across twenty ticks it was judged twenty times, and the deferral's own readiness rule never saw the request it had parked. A run refused for any other reason was terminal except when the judging code was replaced. A head that moved after the refusal, a manifest rewritten with the head unchanged, a review record rewritten, or a primary branch that moved after a merge conflict were all invisible, so the refusal stood although its reason had gone.</p>
+    <p>The executor work this repeats is not free: a re-judged refusal recomposes the review, re-runs the gate, or re-reads the branch. It also hides whether a refusal is still true, because the receipt cannot show what it was judged on.</p>
+    <h3 id="delivered-work-lands-without-a-coordinator-s97--change">What changed</h3>
+    <ul>
+      <li>Every verdict records the inputs it was taken on: the run worktree's head, its manifest's content digest, the stored review record's digest, and the judging code's revision. A merge-conflict refusal also records the primary revision it met.</li>
+      <li>The refill pass takes a standing verdict again only when one of those inputs has moved. A deferred-to-review request now records the review's run and request, and keeps the request as requested with its judged inputs; the readiness rule parks it without launching it, because the review it waits on is still queued. It is judged once while the review is queued, and once more after that review settles.</li>
+      <li>The head and primary revisions are read from git's own files where they hold them, so a standing verdict costs two small reads per pass rather than a git subprocess per request per pass. A ref held only in the packed form is still asked of git.</li>
+      <li>The pointer's recorded head is the fallback when the tree cannot be read, so a run whose worktree has been reclaimed still carries a stable verdict rather than churning.</li>
+    </ul>
+    <h3 id="delivered-work-lands-without-a-coordinator-s97--evidence">Evidence</h3>
+    <p>Seven cases pass at the head: a deferred run is judged once while its review stays queued, and once more after that review's request settles; a refusal with an unchanged guard, head and code is judged once; the same run is judged again after its head moves, after the code stamp changes, after its manifest is rewritten with the head unchanged, after its review record is rewritten with the head unchanged, and after the primary moves following a merge-conflict refusal. After each judgement the request record carries the inputs it was judged on.</p>
+    <p>Negative control: on the pinned base revision the deferral case fails with <code>assert 20 == 1</code>, the deferred run having been judged once per tick, and the refusals are never re-judged. The run records <code>1 failed in 0.96s</code> and closes with <code>EXIT=1</code>; the figures are in the run's <code>negative-control.log</code>, which opens with the base revision and its literal command.</p>
+    <p>The logs cited: the baseline arm at revision 6553c539dba22524652a2469046c008beabebc8a records <code>19 failed, 454 passed in 484.88s (0:08:04)</code>; the after arm at revision 186cb8b88c46b1ad833a1fcc8bfb7f1b395ac79f records <code>12 failed, 461 passed in 476.08s (0:07:56)</code>. Each opens with its own revision and literal command and closes with its exit status. The arms collect the same files; the base arm carries the new test file too, where the seven cases fail, so the seven added passes are exactly the new file. The head arm adds no failing id the base arm does not also fail: the twelve it reports are the same twelve at both revisions. The gate ran as an <code>all_debug</code> job, each arm with its own basetemp.</p>
+  </main>
+</body>
+</html>
