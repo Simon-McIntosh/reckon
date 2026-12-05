@@ -14,6 +14,7 @@ from reckon.crew import (
     harness_sessions,
     lead_decisions,
     lost_session_work,
+    lost_sessions,
     obligations,
     runs,
     station_obligations,
@@ -39,10 +40,10 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
     home = harness_sessions.sessions_dir()
     home.mkdir(parents=True, exist_ok=True)
     (home / "owner.json").write_text(
-        json.dumps({"sessionId": SESSION, "pid": os.getpid()})
+        json.dumps({"sessionId": SESSION, "pid": os.getpid(), "cwd": str(tmp_path)})
     )
     root = tmp_path / "transcripts"
-    leaf = root / "project"
+    leaf = root / str(tmp_path).replace("/", "-")
     leaf.mkdir(parents=True)
     transcript = leaf / f"{SESSION}.jsonl"
     transcript.touch()
@@ -145,6 +146,11 @@ def test_a_row_queued_before_the_pause_is_refused_at_claim_and_at_the_pane(world
     )
     assert world.pane.feed(row, now=1) == []
     assert world.pane.feed({**row, "event": "plan-review-unanswered"}, now=1) == []
+    world.tick(1)
+    world.resume()
+    current = world.tick(2, [duty("current-run")])
+    assert len(current) == 1
+    assert world.pane.feed(row, now=2) == []
 
 
 def test_work_completed_during_the_pause_does_not_return_as_a_stale_digest(world):
@@ -202,6 +208,39 @@ def test_a_served_assistant_turn_ends_the_pause_but_a_user_prompt_does_not(world
         }
     )
     assert len(world.tick(3600)) == 1
+
+
+def test_a_pause_is_neither_a_lost_session_nor_a_set_aside_refusal(world, monkeypatch):
+    pointer = {
+        "run_id": "refused-worker",
+        "session": SESSION,
+        "project": PROJECT,
+        "created_at": ORIGIN.isoformat(),
+        "node": {"plan": "work"},
+    }
+    monkeypatch.setattr(lost_sessions, "_unattended_seconds", lambda *a, **k: 3600)
+    monkeypatch.setattr(obligations, "_plan_coordinator_sessions", lambda *a, **k: {})
+    monkeypatch.setattr(
+        obligations.recovery_classification,
+        "refused_landing_remedy",
+        lambda p: {"set_aside": True},
+    )
+    options = {
+        "pointers": [pointer],
+        "now": ORIGIN + timedelta(hours=1),
+        "after_hours": 0,
+        "harness_ended": True,
+        "live_sessions": set(),
+        "census_pairs": set(),
+    }
+    assert lost_sessions.session_lost(PROJECT, SESSION, **options)["lost"] is True
+    assert obligations.duty_charge_session(pointer, pointer) is None
+    world.pause()
+    assert lost_sessions.session_lost(PROJECT, SESSION, **options)["lost"] is False
+    assert obligations.duty_charge_session(pointer, pointer) == SESSION
+    assert obligations.set_aside_obligations(PROJECT, pointers=[pointer]) == []
+    world.resume()
+    assert lost_sessions.session_lost(PROJECT, SESSION, **options)["lost"] is True
 
 
 def test_worker_observation_advances_identically_while_its_coordinator_is_paused(

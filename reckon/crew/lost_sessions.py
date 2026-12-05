@@ -350,6 +350,13 @@ def session_lost(
     records = [pointer for pointer in pointers if isinstance(pointer, Mapping)]
     moment = datetime.now(tz=UTC) if now is None else now
     now_seconds = moment.timestamp()
+    from .obligations import session_usage_paused
+
+    if session_usage_paused(session):
+        return {
+            **_answer(session, last_heard=None, now_seconds=now_seconds, after_hours=0),
+            "classification": "paused",
+        }
     threshold = (
         float(after_hours)
         if after_hours is not None
