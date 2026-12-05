@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="86">
+<meta name="plan-version" content="88">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -121,7 +121,7 @@
 <p>Write paths: <code>reckon/crew/ticker.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>reckon/crew/obligations.py</code>, <code>tests/test_no_nudge_for_a_non_session_owner.py</code>.</p>
 
     <h2 id="s13">§13 — A session&#x27;s stored obligations follow their inputs, not the sweep&#x27;s turn</h2>
-<section data-reckon="section" data-id="s13" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s13" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> On 5 December 2026 the station's stored obligations for some sessions ran 20 to 40 minutes behind: answered plan reviews stayed listed for over 40 minutes, and a recorded review-dimension disposal left a duty blocking imas-ambix-dc's stop hook, although a fresh computation no longer carried either. The station rewrites a session's stored document only when the sweep reaches that project, and its per-project refresh stage took over two minutes a tick across 22 projects.</p>
 <p><strong>Endpoint.</strong> When an input a session's obligations depend on changes, such as a stored review's answers, a disposal, an acknowledgement or a run's phase, that session's stored obligations are rewritten within one minute, without waiting for the sweep to reach its project. A stop hook never blocks on an item the current inputs no longer produce.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_stored_obligations_follow_their_inputs.py</code>, stores a session's obligations with one plan-review-unanswered item, answers the finding, and advances simulated time by one minute with the project's sweep not yet due: the stored obligations no longer carry the item and the stop hook lets the turn end. The same holds for a recorded disposal. Negative control: at the base revision the item stays stored until the project's sweep runs.</p>
@@ -206,6 +206,9 @@
 <div class="r-comment" data-section="s10" data-id="c-close-s10" data-who="reckon-build" data-when="2026-12-05T16:41:41.039405+00:00">
     <div class="r-comment-body"><p>Landed r-20261205T160159243161-review-of-oons-s10-rebuilt-duty-keeps-its-digest-75c9874faa0b-figure on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#review-of-oons-s10-rebuilt-duty-keeps-its-digest-75c9874faa0b-figure">evidence</a></p></div>
 </div>
+<div class="r-comment" data-section="s10" data-id="c-run-r-20261205T145121934789-oons-s10-rebuilt-duty-keeps-its-digest" data-who="reckon-build" data-when="2026-12-05T16:00:47Z">
+    <div class="r-comment-body"><p>Stable run-and-cause identity yields one digest and one row over 61 rebuilt sweeps and 13 five-minute clear/return sweeps; new runs and causes still draw a row. Five superseded repeat-policy expectations are reconciled while coalescing, simulated time, action tracking, observation clocks and the hourly cap remain covered. Scoped gate: 110 passed; suite baseline/head: 104/110 passed; refreshed base control: 8 failed, 44 passed; importer baseline/head: 43/42 failed and 2/2 errors, with zero added failure IDs.</p></div>
+</div>
 <div class="r-comment" data-section="s12" data-id="c-run-r-20261205T152744839316-review-of-oons-s12-no-nudge-for-non-session-owner-4e959f53f0de" data-who="reckon-build" data-when="2026-12-05T15:33:00Z">
     <div class="r-comment-body"><p>Independent review of 54801fbfdcef9510416c7931a12fe4ee3510233c..4e959f53f0de97aa54b4947ccbd428dbe0b6156a is parsed, all six dimensions scored (20/20/18/20/20/20), zero findings and zero added failures; both stored records pass crew check --review.</p></div>
 </div>
@@ -217,6 +220,9 @@
 </div>
 <div class="r-comment" data-section="s13" data-id="c-run-r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs" data-who="reckon-build" data-when="2026-12-05T16:16:27Z">
     <div class="r-comment-body"><p>Independent input refreshes now cross a held tick commit barrier and wake an already-waiting project worker with the latest observation time, preserving one derivation per project and commit ordering for tick-origin work. All six held-barrier plan-answer/finding/dimension-disposal cases pass while the barrier remains held across two simulated minutes; reversing the answering source commit fails all six plus the startup control. First derivations remain with the tick; the independent path refreshes retained local or published answers. Focused transition/reload/derivation/lease gate: 93 passed; repair-base/head scoped suites: 65/72 passed; dispatch-base scoped suite: 58 passed; importer failures: 6/6, 0 added (all_debug).</p></div>
+</div>
+<div class="r-comment" data-section="s13" data-id="c-close-s13" data-who="reckon-build" data-when="2026-12-05T16:50:30.138545+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#oons-s13-stored-obligations-follow-inputs">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s14" data-id="c-run-r-20261205T154133364522-review-of-oons-s14-nudge-repeats-only-on-change-29480b960ee6" data-who="reckon-build" data-when="2026-12-05T15:48:40Z">
     <div class="r-comment-body"><p>Independent review of 54801fbfdcef9510416c7931a12fe4ee3510233c..29480b960ee6eb842efbe933c8abb47b6e9863c3 stored parsed with all six dimensions, zero added failures and one blocking station-view visibility finding.</p></div>
