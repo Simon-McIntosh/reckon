@@ -12,6 +12,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import suppress
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -1286,6 +1287,66 @@ def _with_stored_findings_count(event: Mapping[str, Any]) -> Mapping[str, Any]:
     return event
 
 
+class _StoredReviewNotices:
+    """Announce a newly stored review; the owed-set nudge owns its repetition."""
+
+    def __init__(self, project: str, session: str | None, *, clock):
+        self.project = project
+        self.session = session
+        self.clock = clock
+        self.sampled_at: float | None = None
+
+    def poll(self) -> list[dict[str, Any]]:
+        if self.session is None:
+            return []
+        moment = self.clock()
+        if self.sampled_at is not None and moment - self.sampled_at < 30:
+            return []
+        self.sampled_at = moment
+        answer = _SNAPSHOT_READER.read_station_answer(self.project, self.session)
+        if answer is None:
+            document = _SNAPSHOT_READER.read_snapshot(self.project, self.session)
+            if document is None:
+                return []
+            payload = _SNAPSHOT_READER.live_payload(document)
+        else:
+            payload = answer["payload"]
+        payload = _SNAPSHOT_READER.without_departed_run_duties(payload)
+        duties = payload.get("obligations") or ()
+        held = {
+            str(item.get("plan") or ""): int(item.get("held_count") or 0)
+            for item in duties
+            if item.get("kind") == "plan-review-owed"
+        }
+        from reckon.crew.obligations import claim_stored_review_notice
+
+        rows = []
+        for item in duties:
+            if item.get("kind") != "plan-review-unanswered":
+                continue
+            plan = str(item.get("plan") or "")
+            key = json.dumps([item.get("run_id"), plan, item.get("plan_version")])
+            if not claim_stored_review_notice(self.project, self.session, key):
+                continue
+            rows.append(
+                dict(
+                    _with_stored_findings_count(
+                        {
+                            **item,
+                            "event": "plan-review-unanswered",
+                            "project": self.project,
+                            "session": self.session,
+                            "node": plan,
+                            "held_count": held.get(plan, 0),
+                            "noticed_at": moment,
+                            "observed_at": datetime.now(tz=UTC).isoformat(),
+                        }
+                    )
+                )
+            )
+        return rows
+
+
 class _ObligationNudges:
     """Deliver a producer-scheduled row without deriving any obligations."""
 
@@ -1769,6 +1830,7 @@ def _follow_watch_lines(
     )
 
     producer_notices = ProducerSnapshotNotices(project, session, clock=clock)
+    stored_review_notices = _StoredReviewNotices(project, session, clock=clock)
     obligation_nudges = _ObligationNudges(project, session, clock=clock)
     pending_notices: list[dict[str, Any]] = []
     backlog = [True]
@@ -2147,7 +2209,7 @@ def _follow_watch_lines(
             # transitions travel the row path rather than this one, so a run's
             # last rows are delivered whatever its population reads then.
             rows = []
-        for row in obligation_nudges.poll():
+        for row in [*stored_review_notices.poll(), *obligation_nudges.poll()]:
             rows.extend(path.feed(row, now=clock()))
         return rows
 

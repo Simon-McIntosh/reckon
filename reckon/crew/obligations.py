@@ -732,6 +732,11 @@ def _advance_nudge_state(
             f"reckon crew view obligations --project {shlex.quote(str(payload['project']))} "
             f"--session {shlex.quote(str(payload['session']))}"
         ),
+        "reviews": [
+            {key: item.get(key, "") for key in ("run_id", "plan")}
+            for item in items
+            if item.get("kind") == "plan-review-unanswered"
+        ],
         "urgent": [
             {key: item.get(key, "") for key in ("run_id", "reason", "next_command")}
             for item in items
@@ -766,6 +771,20 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
         state = _advance_nudge_state(previous, payload, now=now)
         if state != previous:
             _store.write_json_atomically(path, state)
+
+
+
+def claim_stored_review_notice(project: str, session: str, review_key: str) -> bool:
+    """Announce a stored review once across the session's follower reloads."""
+    path = _nudge_path(project, session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        state = read_nudge_state(project, session)
+        announced = state.get("announced_reviews") or []
+        if review_key in announced:
+            return False
+        state["announced_reviews"] = [*announced, review_key]
+        _store.write_json_atomically(path, state)
+    return True
 
 
 def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:

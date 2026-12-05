@@ -1,28 +1,13 @@
-"""The pane carries counts on its rows and names no runs of its own.
+"""The pane's lifecycle rows add no run-name summary to its counters.
 
-A coordinator reads its fleet two ways. The pane draws one row per run with the
-fleet's four counters -- ``w`` working, ``h`` halted, ``d`` delivered, ``q``
-queued -- and every duty that still needs action is named, with the command for
-it, by the obligations list. Two lines that copied the second onto the first
-were measured as noise on 2026-10-29: the settle row's ``needs you: <names>``
-tail, the end row's ``N runs need you: <run> (<node>)`` tail, and the station's
-``the station's heartbeat is 90s old ... restart it`` line, printed 34 times in
-one pane between 03:43 and 05:52 while the station it named was running.
+Run transitions carry the fleet counters. A session's owed-set nudge supplies
+scheduled reminders, with names and remedies in its obligations list, while
+settle and lifetime boundaries add no second reminder of their own.
 
-So this file asserts the three settlements of that decision:
-
-* the rows still count the runs, and no line naming them is composed;
-* a settle still emits its event -- the follower's host retires the child on it.
-  The event's line is empty, because a drained pane names nothing the
-  obligations list does not;
-* the lifetime end row keeps its re-arm instruction and names no run;
-* a station whose heartbeat is 120 s old yields no sentence;
-* ``crew follow --help`` lists no ``--remind``, whose promise was to re-emit a
-  line the pane no longer prints.
-
-The obligations view is the named list a coordinator works from, so the last
-case asserts it still names every outstanding run with its command: removing
-the two pane lines must not narrow the derivation behind it.
+A settle emits an event so the host can retire the follower, with an empty
+line even when a fresh completion awaits promotion inside its grace. The
+lifetime end keeps its re-arm instruction. An aged station heartbeat adds no
+restart sentence, and the command offers no separate reminder flag.
 """
 
 from __future__ import annotations
@@ -203,15 +188,23 @@ def test_a_delivered_and_a_halted_run_are_counted_and_never_named(home: Path) ->
 def test_a_settle_with_outstanding_runs_prints_no_line_and_still_emits(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A drained pane whose session still owes a run says nothing, and exits.
+    """A fresh completion settles silently inside its obligation's grace.
 
-    The follower's host retires the child on the settle event, not on its text,
-    so the event is emitted with an empty line. The outstanding run is still
-    owed -- the obligations list names it -- and it is exactly the run the
-    settle row used to name.
+    The host retires the child on the settle event. The event has no text,
+    and the fresh completion has not earned an owed-set nudge.
     """
     monkeypatch.setattr(follow, "FOLLOWER_SETTLE_GRACE_SECONDS", 0.5)
     monkeypatch.setattr(follow, "FOLLOWER_SETTLE_SAMPLE_SECONDS", 0.5)
+    saw_live = threading.Event()
+    population_has_live_work = follow._population_has_live_work
+
+    def live_population(project, *, session):
+        live = population_has_live_work(project, session=session)
+        if live:
+            saw_live.set()
+        return live
+
+    monkeypatch.setattr(follow, "_population_has_live_work", live_population)
     _write_pointer(
         home,
         WORKING,
@@ -252,6 +245,11 @@ def test_a_settle_with_outstanding_runs_prints_no_line_and_still_emits(
                 timeout=10.0,
                 description="the follower to attach",
             )
+            _wait_until(
+                saw_live.is_set,
+                timeout=10.0,
+                description="the follower to observe live work before completion",
+            )
             # The session's last run delivered but not promoted: the pane has
             # no live work left to watch and still owes the coordinator a
             # promotion.
@@ -262,6 +260,17 @@ def test_a_settle_with_outstanding_runs_prints_no_line_and_still_emits(
                 session=SESSION,
                 phase="complete",
                 manifest_status="complete",
+            )
+            payload = obligations_module.obligations(PROJECT, SESSION)
+            duties = payload["obligations"]
+            assert len(duties) == 1 and duties[0]["run_id"] == WORKING, duties
+            assert duties[0]["kind"] == "review-missing", duties
+            assert (
+                duties[0]["age_seconds"]
+                < obligations_module.NUDGE_GRACE_SECONDS["review-missing"]
+            )
+            obligations_module.schedule_obligation_nudge(
+                payload, now=datetime.now(tz=UTC)
             )
             _wait_until(
                 lambda: any(
@@ -281,6 +290,8 @@ def test_a_settle_with_outstanding_runs_prints_no_line_and_still_emits(
     assert len(settles) == 1, settles
     assert settles[0]["line"] == "", settles[0]["line"]
     assert WORKING not in json.dumps(settles[0]), settles[0]
+    assert [row for row in events if row.get("event") == "obligation-nudge"] == []
+    assert obligations_module.read_nudge_state(PROJECT, SESSION).get("nudge") is None
 
 
 def test_the_lifetime_end_row_keeps_the_rearm_and_names_no_run(home: Path) -> None:

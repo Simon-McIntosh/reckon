@@ -3230,7 +3230,7 @@ class PaneRowPath:
         """The rows the pane receives for one event this follower read."""
         if event is None:
             return []
-        if event.get("event") == "obligation-nudge":
+        if event.get("event") in {"obligation-nudge", "plan-review-unanswered"}:
             return [event] if event.get("session") == self._own_session else []
         # Compact replay rows can omit their owner. Explicit run selection
         # supplies that context; an owner carried by the row always wins.
@@ -3832,9 +3832,14 @@ class Ticker:
                 f"{item['run_id']}: {item['reason']}; {item['next_command']}"
                 for item in event["urgent"]
             )
+            reviews = ", ".join(
+                f"{item['run_id']} ({item['plan']})" for item in event.get("reviews", ())
+            )
             return (
                 f"owed {counts}; oldest {event['oldest_age_seconds']}s; "
-                f"{event['list_command']}" + (f"; {urgent}" if urgent else "")
+                f"{event['list_command']}"
+                + (f"; {urgent}" if urgent else "")
+                + (f"; reviews: {reviews}" if reviews else "")
             )
         if event.get("event") == "plan-review-unanswered":
             plan = str(event.get("plan") or "")
