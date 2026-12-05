@@ -1,0 +1,71 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew_run_commands.py:4394 crew_complete",
+    "reckon/crew/promotion_requests.py:1125 promotion.complete",
+    "reckon/crew/census.py:330 promotion.complete",
+    "reckon/crew/promotion.py:3158 build_record",
+    "reckon/crew/queue_landing.py:2534 _land_deliveries"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:07:27Z",
+  "findings": [
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "1825",
+      "severity": "non-blocking",
+      "text": "non-blocking: _unarmed_landing_refusal composes a literal `crew complete` invocation instead of extending the owners of that capability, _landing_remedy at queue_landing.py:897 (same module) and _completion_command at recovery_classification.py:4168, so the copy already omits the --commit and --outcome options _completion_command composes and can drift from what the verb requires."
+    },
+    {
+      "file": "tests/test_an_unarmed_project_lands_on_its_own_gate.py",
+      "line": "226",
+      "severity": "non-blocking",
+      "text": "non-blocking: the test asserts that the guard carries the advertised command text but never invokes that command, while the invocation it does exercise at :153 supplies --commit, --outcome, --checkout-path and --no-impl-change, so a coordinator pasting the advertised bare command is an untested path."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004031424021-delivered-work-lands-without-a-coordinator-s98/manifest.md",
+      "line": "28",
+      "severity": "non-blocking",
+      "text": "non-blocking: the manifest records the base arm as 14 failed and 671 passed in 973.99s while suite-arm-base.log's summary line reads 857.49s, so the record disagrees with the log it cites even though the fragment was corrected at 4da8f6b531."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "read commit by commit from d51ebcb6f0850e9e9256ab7e527997db8333a1d6 to 4da8f6b53160cb68aa855416122bbae7708297fe; two code commits, one evidence commit and one correction of the evidence's quoted summaries, five paths in total.",
+    "done_when": "the done_when names tests/test_an_unarmed_project_lands_on_its_own_gate.py, and the manifest records 3 passed at head c46e3a2d59 in node-test-head.log beside matched arms over the 86 importing tests.",
+    "goal": "the node's goal is that an unarmed project's reviewed run lands from one completion on its own gate, and reckon/crew/promotion.py:1514 skips the suite-pair evaluation when the record carries no suite_command while reckon/crew/queue_landing.py:3330 makes the acceptance refusal name that one command.",
+    "manifest": "read; it reports status complete, the three node cases, the matched arms with the same 14 failure ids at both revisions, and the negative control that reproduces the base refusal.",
+    "write_paths": "the declared paths are the evidence fragment and a figure directory; the diff also touches reckon/crew/promotion.py, reckon/crew/queue_landing.py, reckon/run_record.py and the test the done_when names, which the section's deliverable requires, so the change stays in the section's expected scope but outside the declared declaration."
+  },
+  "justifications": {
+    "durability": "tests/test_an_unarmed_project_lands_on_its_own_gate.py:210 and queue_landing.py:1825 are pinned by assertions that fail on reversion, proven by negative-control-base.log, yet the advertised command string at :226 is never executed.",
+    "evidence": "the gate is tests/test_an_unarmed_project_lands_on_its_own_gate.py whose 3-passed log is node-test-head.log, and slurm job 1361058 on all_debug ran both arms, though the manifest's evidence_inputs quotes 973.99 s where suite-arm-base.log reads 857.49 s.",
+    "fit": "reckon/crew/queue_landing.py:1825 follows the module's remedy idiom and carries no plan label or ticket reference, though it restates the unarmed expression at promotion.py:1514 twice.",
+    "goal_fidelity": "reckon/crew/promotion.py:1514 skips the pair when record suite_command is empty and reckon/crew/queue_landing.py:3330 attaches the one completion to the unarmed refusal.",
+    "reuse": "reckon/crew/queue_landing.py:1825 re-composes a crew complete invocation rather than extending reckon/crew/queue_landing.py:897 _landing_remedy or recovery_classification.py:4168 _completion_command.",
+    "scope_discipline": "the four non-fragment paths in the diff are the section's own mechanism and its named test, but the dispatch declared only the evidence fragment and the figure directory."
+  },
+  "project": "reckon",
+  "raw_text": "REVIEWED_BASE_SHA: d51ebcb6f0850e9e9256ab7e527997db8333a1d6\nREVIEWED_HEAD_SHA: 4da8f6b53160cb68aa855416122bbae7708297fe\nVERDICT goal: the node's goal is that an unarmed project's reviewed run lands from one completion on its own gate, and reckon/crew/promotion.py:1514 skips the suite-pair evaluation when the record carries no suite_command while reckon/crew/queue_landing.py:3330 makes the acceptance refusal name that one command.\nVERDICT done_when: the done_when names tests/test_an_unarmed_project_lands_on_its_own_gate.py, and the manifest records 3 passed at head c46e3a2d59 in node-test-head.log beside matched arms over the 86 importing tests.\nVERDICT write_paths: the declared paths are the evidence fragment and a figure directory; the diff also touches reckon/crew/promotion.py, reckon/crew/queue_landing.py, reckon/run_record.py and the test the done_when names, which the section's deliverable requires, so the change stays in the section's expected scope but outside the declared declaration.\nVERDICT manifest: read; it reports status complete, the three node cases, the matched arms with the same 14 failure ids at both revisions, and the negative control that reproduces the base refusal.\nVERDICT diff: read commit by commit from d51ebcb6f0850e9e9256ab7e527997db8333a1d6 to 4da8f6b53160cb68aa855416122bbae7708297fe; two code commits, one evidence commit and one correction of the evidence's quoted summaries, five paths in total.\nCALL_SITES: reckon/crew_run_commands.py:4394 crew_complete, reckon/crew/promotion_requests.py:1125 promotion.complete, reckon/crew/census.py:330 promotion.complete,  reckon/crew/promotion.py:3158 build_record, reckon/crew/queue_landing.py:2534 _land_deliveries\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/promotion.py:1514 skips the pair when record suite_command is empty and reckon/crew/queue_landing.py:3330 attaches the one completion to the unarmed refusal.\nSCORE evidence: 15\nJUSTIFICATION evidence: the gate is tests/test_an_unarmed_project_lands_on_its_own_gate.py whose 3-passed log is node-test-head.log, and slurm job 1361058 on all_debug ran both arms, though the manifest's evidence_inputs quotes 973.99 s where suite-arm-base.log reads 857.49 s.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the four non-fragment paths in the diff are the section's own mechanism and its named test, but the dispatch declared only the evidence fragment and the figure directory.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_an_unarmed_project_lands_on_its_own_gate.py:210 and queue_landing.py:1825 are pinned by assertions that fail on reversion, proven by negative-control-base.log, yet the advertised command string at :226 is never executed.\nSCORE fit: 17\nJUSTIFICATION fit: reckon/crew/queue_landing.py:1825 follows the module's remedy idiom and carries no plan label or ticket reference, though it restates the unarmed expression at promotion.py:1514 twice.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/queue_landing.py:1825 re-composes a crew complete invocation rather than extending reckon/crew/queue_landing.py:897 _landing_remedy or recovery_classification.py:4168 _completion_command.\nFINDING reckon/crew/queue_landing.py:1825 non-blocking: _unarmed_landing_refusal composes a literal `crew complete` invocation instead of extending the owners of that capability, _landing_remedy at queue_landing.py:897 (same module) and _completion_command at recovery_classification.py:4168, so the copy already omits the --commit and --outcome options _completion_command composes and can drift from what the verb requires.\nFINDING tests/test_an_unarmed_project_lands_on_its_own_gate.py:226 non-blocking: the test asserts that the guard carries the advertised command text but never invokes that command, while the invocation it does exercise at :153 supplies --commit, --outcome, --checkout-path and --no-impl-change, so a coordinator pasting the advertised bare command is an untested path.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004031424021-delivered-work-lands-without-a-coordinator-s98/manifest.md:28 non-blocking: the manifest records the base arm as 14 failed and 671 passed in 973.99s while suite-arm-base.log's summary line reads 857.49s, so the record disagrees with the log it cites even though the fragment was corrected at 4da8f6b531.",
+  "review_run_id": "r-20261205T033647807936-review-of-delivered-work-lands-without-a-coordinator-s98-4da8f6b53160",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "4da8f6b53160cb68aa855416122bbae7708297fe",
+  "reviewed_run_id": "r-20261205T004031424021-delivered-work-lands-without-a-coordinator-s98",
+  "scores": {
+    "durability": 16,
+    "evidence": 15,
+    "fit": 17,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:35:27.585783+00:00",
+  "total": 89
+}
