@@ -1,0 +1,45 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T14:33:44Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:66",
+      "id": "done_when-1",
+      "reason": "an implementer must either retire the refusal (an undefined lifecycle) or invent a second set-aside implement request, so the measure is ambiguous and could assert behavior the endpoint does not define.",
+      "text": "\u00a75's done-when says \"A coordinator adopts one set-aside request, which then moves to its obligations and leaves the set-aside list, and retires another, which leaves the queue view\", but the fixture produces exactly two set-aside requests: the ended session's refusal and the lost session's implement request in the plan with no coordinator; the endpoint gives \"a coordinator can adopt or retire it\" only for the lost session's implement work, while the refusal's lifecycle is to move to a dispatching session's obligations, never to be retired \u2014 so the second \"another\" has no item the endpoint allows the code to retire",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "4f75bac58d4f206802fe3c474cea059b8f11c91d",
+  "plan_fingerprint": "db5eb9002e9f19bc647ad2785af9e4181e56dac2af5cd4f680e72d103b1a805e",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 30,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T143318225721-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "72701872904f1c6d3d293fad2a0ea334c2bb30b9",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited `tests/test_concurrent_dispatch_of_one_node.py::test_two_concurrent_dispatches_of_one_node_launch_exactly_one`, the four fixture projects, the quarantine directory (8 files present) and commit `864837422d` all resolve; the 30-character pytest stem `test_two_concurrent_dispatches0` checks out.",
+    "done_when": "a finding \u2014 \u00a75's new \"adopts one set-aside request ... and retires another\" acts on two set-aside requests, but the fixture yields only one adopt/retire-able set-aside of the kind the endpoint defines.",
+    "evidence_paths": "pass \u2014 both nodes write gate logs through the repository's own test/gate paths and the run record; no scratchpad or node-local temporary path is named.",
+    "naming": "pass \u2014 no plan labels, ticket numbers or version tags reach code, symbols or comments.",
+    "reasoning": "pass \u2014 \u00a74's root cause matches the leaked-pointer evidence and \u00a75's matches the lead quote; both endpoints are checkable and neither prescribes a code path, step sequence or formula.",
+    "single_goal": "pass \u2014 each node names one endpoint: \u00a74 the no-leak property, \u00a75 the never-put-to-the-lead property.",
+    "wiring": "pass \u2014 \u00a75's declared depends-on `an-ended-sessions-work-reaches-someone-who-can-act#s1` points at the node whose lead-decision behavior \u00a75 replaces, and \u00a74 declares none it needs."
+  },
+  "section_digests": {
+    "_document": "23aaf5fc938c96d3b989ca5395b664e1545ddb6e50f76c859077bac8f86ddb87",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "e47e9d161fb8d091de9536fcf0e2f62d379e9b36acdccaaf0b45d68de9b83a1e",
+    "s3": "78b5588be957099d121f6703c1be095e0cbbe38d09db25c50dd7fe2dbea5d4cc",
+    "s4": "8f6b0e6b66a8ad45f20a9c43786194cd4c11d239ba34ccb3ea9d7dbab6da141b",
+    "s5": "95d928a74a8390b859accc99d6f565d38c200129a2b7e6e0e1b31884a4d38d91"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T14:42:32.434852+00:00",
+  "total": null
+}
