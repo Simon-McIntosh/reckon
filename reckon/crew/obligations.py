@@ -3,7 +3,8 @@
 The recovery classifier owns each live run's state and remedy.  This module
 only projects those rows into coordinator duties, adds the duties whose
 evidence lives outside live pointers, and reports the closure figure from the
-drain view.  No obligation state is persisted here.
+drain view. An admission-owned duty with no reachable coordinator raises a
+question in the existing lead-decision store.
 
 One of those duties is derived rather than projected: a stored review whose
 dimension sits below the floor flight configuration declares for it is a
@@ -46,6 +47,7 @@ from reckon.crew import (
     review_lifecycle,
     review_records,
     runs,
+    stranded_wait,
 )
 from reckon.crew import queue_admission as _queue_admission_module
 from reckon.crew import (
@@ -94,7 +96,10 @@ def _ordering_key(
     material = json.dumps(
         list(pointers), sort_keys=True, default=str, separators=(",", ":")
     )
-    return (hashlib.sha256(material.encode("utf-8")).hexdigest(), f"{now!r}|{lane or ''}")
+    return (
+        hashlib.sha256(material.encode("utf-8")).hexdigest(),
+        f"{now!r}|{lane or ''}",
+    )
 
 
 class _QueueAdmissionViews:
@@ -251,6 +256,10 @@ DUTY_ROW_FIELDS = (
     # A queued duty's place in the lane's order, present only while it waits.
     "position",
     "rank",
+    # Whether the row is a debt the session owes rather than a wait no action
+    # of the session shortens. Carried on every row so the figures a session
+    # reads, and the stop that ends its turn, count the same population.
+    "owed",
     # A review duty's reading and the revisions it disagrees about; a refused
     # attempt's reason and record; the tier a run owes no review at all.
     "reason",
@@ -317,6 +326,14 @@ DUTY_ROW_FIELDS = (
     # vocabulary for a step inside the call and in the dispatcher's for one of
     # its own stages.
     "route_step",
+    # A stored plan review's own outstanding business: how many findings still
+    # await an answer and which ones, so the row names the record rather than
+    # only that a review is owed.
+    "unanswered_count",
+    "finding_ids",
+    # The plan sections a waiting request's upstream nobody has taken, so a
+    # coordinator reads which work to queue rather than only that some is owed.
+    "sections",
 )
 
 # A review whose attempt the lane's admission gate refused with ``lane-paused``
@@ -327,6 +344,20 @@ DUTY_ROW_FIELDS = (
 # evidence about the reflex rather than an explanation for the duty, and the
 # duty returns to review-missing so the coordinator sees it again.
 REVIEW_QUEUED_DUTY_KIND = "review-queued"
+
+#: The phases a queued request carries while the lane has not started it.
+#: ``held`` is what an admission pass gives a request it parks on a gate, and a
+#: request whose section awaits an unreleased upstream sits in one of the
+#: upstream phases; all of them are the same wait — the review exists and no
+#: worker is running it yet — so a duty naming a review that has not been
+#: dispatched must not read missing over any of them.
+REVIEW_REQUEST_WAITING_PHASE = frozenset(
+    {
+        queue_admission.QUEUED_PHASE,
+        queue_admission.HELD_PHASE,
+        *queue_admission.WAITING_UPSTREAM_PHASES,
+    }
+)
 
 # A review the run's record names and the fleet lists as working is work already
 # moving: the reviewer holds a live pointer, and the only reading the coordinator
@@ -385,6 +416,15 @@ QUEUED_AWAITING_SESSION_DUTY_KIND = "queued-awaiting-session"
 # sends a coordinator to wait for a request that would never launch, which is
 # how one project's sections sat dead for the better part of an hour.
 QUEUED_CONTRACT_REFUSED_DUTY_KIND = "queued-contract-refused"
+
+# A queued request a plan fact refuses: its section is declared done, its plan
+# is terminal, or its section is gone. None of those moves when time passes or a
+# lane frees — only editing the plan (or dropping the request) clears it — so
+# the request stops being retried and this duty names the refusal and the change
+# that would clear it. It carries its own kind so the waiting reading, which
+# sends a coordinator to wait for a request that would never launch, is not the
+# one it gets.
+QUEUED_PLAN_REFUSED_DUTY_KIND = "queued-plan-refused"
 
 # A queued request whose refused launch named a live run's write claim. The
 # holder's landing releases it, so the row names the holder and the path and
@@ -476,6 +516,13 @@ WAIT_UNRESOLVABLE_DUTY_KIND = "wait-unresolvable"
 # threshold and not again.
 WAIT_IDLE_DUTY_KIND = "wait-idle"
 
+# A request waiting on sections that have no request and have not landed. The
+# admission pass records that set on the request when it reads it, so the row
+# is raised as soon as the condition holds rather than after the idle threshold:
+# the work does not start on its own, and the sections are named so the owner's
+# next act -- queue them, or drop the request -- needs no plan read.
+WAIT_UNBUILT_DUTY_KIND = stranded_wait.WAIT_UNBUILT_DUTY_KIND
+
 # A request the admission pass removed because an upstream it named can never
 # land -- the plan is gone, closed, or no longer carries the section. The row
 # carries the pass's own reason so the owner learns why the request went away
@@ -515,26 +562,231 @@ INDEX_LAG_GIT_ENV = {"GIT_OPTIONAL_LOCKS": "0"}
 _INDEX_LAG_READINGS: dict[str, tuple[tuple[Any, ...], dict[str, Any] | None]] = {}
 _SOURCE_CLEAN_READINGS: dict[str, tuple[Any, tuple[str, ...], tuple[Any, ...]]] = {}
 
-# The duty kinds that are listed but never hold a stop open: the work behind
-# them is already owned by a reflex that retries, so blocking would ask the
-# coordinator to act on a wait it cannot shorten.
-NON_BLOCKING_DUTY_KINDS = frozenset(
-    {
-        REVIEW_QUEUED_DUTY_KIND,
-        REVIEW_IN_FLIGHT_DUTY_KIND,
-        QUEUED_RUN_DUTY_KIND,
-        STALLED_RUN_DUTY_KIND,
-        INDEX_LAG_DUTY_KIND,
-        SCOPE_HELD_DUTY_KIND,
-        REPAIR_ROUND_DUTY_KIND,
-        ROUTE_DEFAULTED_DUTY_KIND,
-    }
-)
+# The wait vocabulary and its classification live in the snapshot module, which
+# the prompt hook loads by path because it must not import this derivation. One
+# implementation serves both readers; these names are re-exported here because
+# the kinds are this derivation's own vocabulary and its callers read them from
+# this module.
+NON_BLOCKING_DUTY_KINDS = obligation_snapshot.NON_BLOCKING_DUTY_KINDS
+duty_is_owed = obligation_snapshot.duty_is_owed
+owed_count = obligation_snapshot.owed_count
 
 
 def _utc_now() -> datetime:
     """Return the observation instant through a patchable clock boundary."""
     return datetime.now(tz=UTC)
+
+
+# The interval after each nudge, capped after the fourth increase. Set changes
+# may bring a row forward, but only session action resets the interval.
+NUDGE_BACKOFF_SECONDS = (600, 1200, 2400, 4800, 7200)
+NUDGE_COALESCE_SECONDS = 60
+NUDGE_HOURLY_CAP = 3
+NUDGE_GRACE_SECONDS = {
+    "landing-refused": 0,
+    "promotion-failed": 0,
+    "blocked": 300,
+    "needs-help": 300,
+    "review-blocked": 300,
+    "review-refused": 300,
+    "review-dispatch-refused": 300,
+    "turn-ended-early": 300,
+    "launch-failed": 300,
+    "unreadable": 300,
+    "exited-unfinished": 300,
+    "review-missing": 600,
+    "review-ready": 600,
+    "promotable-stale": 600,
+    "review-awaiting-promotion": 600,
+    "plan-review-unanswered": 600,
+}
+
+
+def _nudge_path(project: str, session: str) -> Path:
+    identity = hashlib.sha256(json.dumps([project, session]).encode()).hexdigest()
+    return crew_home() / "obligation-nudges" / f"{identity}.json"
+
+
+def read_nudge_state(project: str, session: str) -> dict[str, Any]:
+    """The producer's durable schedule and the follower's delivery receipt.
+
+    Classification and escalation read this same owner. Rows in the hour are
+    epoch instants in a rolling window; ``backoff_step`` selects the next
+    interval, and ``last_nudge`` is the last scheduled row's epoch instant.
+    """
+    try:
+        return json.loads(_nudge_path(project, session).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+def note_nudge_action(
+    project: str, session: str, *, now: datetime | None = None
+) -> None:
+    """Record session action without resetting the hourly delivery allowance."""
+    path = _nudge_path(project, session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        state = read_nudge_state(project, session)
+        state["acted_at"] = (_utc_now() if now is None else now).timestamp()
+        _store.write_json_atomically(path, state)
+
+
+def _nudge_items(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+    items = []
+    for item in payload.get("obligations") or ():
+        kind = str(item.get("kind") or "")
+        if (
+            kind in NON_BLOCKING_DUTY_KINDS
+            or item.get("acknowledged")
+            or item.get("informational")
+            or item.get("actionable") is False
+        ):
+            continue
+        age = max(0, int(item.get("age_seconds") or 0))
+        window = item.get("reflex_window_seconds")
+        if (
+            item.get("review_owner") == "reflex"
+            and isinstance(window, (int, float))
+            and age < window
+        ):
+            continue
+        if age >= NUDGE_GRACE_SECONDS.get(kind, 0):
+            items.append(dict(item))
+    return items
+
+
+def _nudge_item_key(item: Mapping[str, Any]) -> str:
+    return json.dumps(
+        [item.get(key) for key in ("kind", "run_id", "plan")], sort_keys=True
+    )
+
+
+def _advance_nudge_state(
+    state: Mapping[str, Any], payload: Mapping[str, Any], *, now: datetime
+) -> dict[str, Any]:
+    """Advance one owed set under its grace, coalescing, backoff and cap."""
+    result = dict(state)
+    moment = now.timestamp()
+    items = _nudge_items(payload)
+    keys = sorted({_nudge_item_key(item) for item in items})
+    # Kind identifies the cause; observations and remedies describe it without
+    # changing which run and cause the session owes.
+    digest = hashlib.sha256(json.dumps(keys).encode()).hexdigest() if items else ""
+    acted = float(result.get("acted_at") or 0) > float(
+        result.get("last_action_seen") or 0
+    )
+    if acted:
+        result["backoff_step"] = 0
+        result["last_action_seen"] = moment
+        result["action_pending"] = True
+    result["item_keys"] = keys
+    result["set_digest"] = digest
+    result["rows_this_hour"] = [
+        stamp for stamp in result.get("rows_this_hour") or () if moment - stamp < 3600
+    ]
+    if not items:
+        result["nudge"] = None
+        return result
+    last = result.get("last_nudge")
+    step = int(result.get("backoff_step") or 0)
+    changed = digest != result.get("nudged_digest")
+    elapsed = moment - last if last is not None else float("inf")
+    if (
+        elapsed < NUDGE_COALESCE_SECONDS
+        or len(result["rows_this_hour"]) >= NUDGE_HOURLY_CAP
+        or not changed
+    ):
+        return result
+    if last is not None and not result.pop("action_pending", False):
+        step = min(step + 1, len(NUDGE_BACKOFF_SECONDS) - 1)
+    counts: dict[str, int] = {}
+    for item in items:
+        kind = str(item["kind"])
+        counts[kind] = counts.get(kind, 0) + 1
+    sequence = int(result.get("sequence") or 0) + 1
+    row = {
+        "event": "obligation-nudge",
+        "project": payload["project"],
+        "session": payload["session"],
+        "run_id": None,
+        "observed_at": now.isoformat(),
+        "nudge_id": sequence,
+        "set_digest": digest,
+        "backoff_step": step,
+        "counts": dict(sorted(counts.items())),
+        "oldest_age_seconds": max(int(item.get("age_seconds") or 0) for item in items),
+        "list_command": (
+            f"reckon crew view obligations --project {shlex.quote(str(payload['project']))} "
+            f"--session {shlex.quote(str(payload['session']))}"
+        ),
+        "reviews": [
+            {key: item.get(key, "") for key in ("run_id", "plan")}
+            for item in items
+            if item.get("kind") == "plan-review-unanswered"
+        ],
+        "urgent": [
+            {key: item.get(key, "") for key in ("run_id", "reason", "next_command")}
+            for item in items
+            if item.get("kind")
+            in {
+                "landing-refused",
+                "review-blocked",
+                "review-refused",
+                "review-dispatch-refused",
+                "blocked",
+                "needs-help",
+            }
+        ],
+    }
+    result.update(
+        sequence=sequence,
+        nudge=row,
+        nudged_digest=digest,
+        backoff_step=step,
+        last_nudge=moment,
+        rows_this_hour=[*result["rows_this_hour"], moment],
+    )
+    return result
+
+
+def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> None:
+    """Schedule from the producer's already derived duty slice."""
+    project, session = str(payload["project"]), str(payload["session"])
+    path = _nudge_path(project, session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        previous = read_nudge_state(project, session)
+        state = _advance_nudge_state(previous, payload, now=now)
+        if state != previous:
+            _store.write_json_atomically(path, state)
+
+
+
+def claim_stored_review_notice(project: str, session: str, review_key: str) -> bool:
+    """Announce a stored review once across the session's follower reloads."""
+    path = _nudge_path(project, session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        state = read_nudge_state(project, session)
+        announced = state.get("announced_reviews") or []
+        if review_key in announced:
+            return False
+        state["announced_reviews"] = [*announced, review_key]
+        _store.write_json_atomically(path, state)
+    return True
+
+
+def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:
+    """Deliver a scheduled row once across follower reloads and competing panes."""
+    path = _nudge_path(project, session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        state = read_nudge_state(project, session)
+        row = state.get("nudge") or {}
+        if row.get("nudge_id") != nudge_id or nudge_id <= state.get(
+            "delivered_nudge_id", 0
+        ):
+            return False
+        state["delivered_nudge_id"] = nudge_id
+        _store.write_json_atomically(path, state)
+    return True
 
 
 def _holder_idle_seconds(
@@ -784,6 +1036,8 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
                 "review_tier",
                 "reason",
                 "next_command",
+                "decision_for",
+                "choices",
             )
             if key in item
         }
@@ -798,6 +1052,11 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
             view="obligations",
             sections={str(row["run_id"]): str(item["_delivery_decision"])},
         )[0]
+        # The reply's 400-byte bound is met by the row's own fields, and its
+        # reason is the part that yields; the classification is not carried
+        # here, because a whole population classifies a row by its kind when
+        # no stamp is present. The bounded row is the one shape whose field
+        # set cannot grow, so it is the one that leaves the stamp off.
         available = max(0, 400 - len(json.dumps({**row, "reason": ""})))
         reason = str(row.get("reason") or "")
         if len(reason) > available and available < 25 and "gate" in reason.lower():
@@ -812,6 +1071,7 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
         return row
     row = dict(item)
     row.pop("_delivery_decision", None)
+    row["owed"] = duty_is_owed(item)
     rendered = action_form(str(item.get("next_command") or ""))
     if rendered is not None:
         row["next_action_form"] = rendered
@@ -936,6 +1196,9 @@ _VIEW_LIVE_POINTERS: ContextVar[Mapping[str, tuple[dict[str, Any], ...]] | None]
 _VIEW_REVIEWS_IN_FLIGHT: ContextVar[Mapping[str, Any] | None] = ContextVar(
     "reckon_obligations_view_reviews_in_flight", default=None
 )
+_VIEW_ADMISSION_COORDINATORS: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
+    "reckon_obligations_view_admission_coordinators", default=None
+)
 
 
 @contextmanager
@@ -982,11 +1245,13 @@ def live_pointer_snapshot(
     # holding a pass whose pointers have gone. A reader below fills it in for
     # this listing; it outlives nothing.
     reviews_token = _VIEW_REVIEWS_IN_FLIGHT.set(None)
+    coordinators_token = _VIEW_ADMISSION_COORDINATORS.set({})
     # A reader that asks for one run by id answers from the memo the listing
     # filled: a pointer whose stat identity has not moved is decoded once.
     try:
         yield listing
     finally:
+        _VIEW_ADMISSION_COORDINATORS.reset(coordinators_token)
         _VIEW_REVIEWS_IN_FLIGHT.reset(reviews_token)
         _VIEW_LIVE_POINTERS.reset(token)
 
@@ -1650,7 +1915,7 @@ def _launched_candidates(
     return [
         candidate
         for candidate in pointers
-        if str(candidate.get("phase") or "") != queue_admission.QUEUED_PHASE
+        if str(candidate.get("phase") or "") not in REVIEW_REQUEST_WAITING_PHASE
     ]
 
 
@@ -1769,10 +2034,11 @@ def _current_review_in_flight(pointer: Mapping[str, Any]) -> bool:
         return False
     if not review_pointer:
         return False
-    if str(review_pointer.get("phase") or "") == queue_admission.QUEUED_PHASE:
-        # Accepted by the lane and waiting to launch: no review is working on
-        # the revision yet, so the duty is not suppressed as in flight — it is
-        # listed as queued while the run waits for its slot.
+    if str(review_pointer.get("phase") or "") in REVIEW_REQUEST_WAITING_PHASE:
+        # Accepted by the lane and not started: no review is working on the
+        # revision yet, whether it waits for a lane slot, for a gate that parks
+        # it, or for an upstream its section names. The duty is not suppressed
+        # as in flight — it is listed as queued while the run waits.
         return False
     expected = recovery._review_dispatch_fields(pointer)["write_paths"]
     head_keyed = expected[1:]
@@ -1885,16 +2151,18 @@ def _classified_rows(project: str) -> list[dict[str, Any]]:
     # one fleet is classified from one read of the directory.
     snapshot = _live_pointers(project)
     for pointer in snapshot:
-        # A pointer whose phase still reads queued while it carries
-        # ``launched_at`` was launched and never had its phase advanced, so the
-        # queued phase says nothing about the run. Classifying it as stored
-        # hides the duty the run actually owes -- a finished run's promotion --
-        # behind a queue wait that is already over, so the phase is left for
-        # the classifier to read from the run's own manifest and process.
+        # A pointer whose phase still reads queued while it carries a launch
+        # clock, or while its worker is alive, was launched and never had its
+        # phase advanced, so the queued phase says nothing about the run.
+        # Classifying it as stored hides the duty the run actually owes -- a
+        # finished run's promotion, or a working run's silence -- behind a queue
+        # wait that is already over, and behind a stall measured from the stale
+        # label. The phase is therefore left for the classifier to read from the
+        # run's own manifest and process.
         subject = pointer
-        if (
+        if str(pointer.get("phase") or "") == queue_admission.QUEUED_PHASE and (
             not queue_admission.awaits_a_lane_slot(pointer)
-            and str(pointer.get("phase") or "") == queue_admission.QUEUED_PHASE
+            or _launch_worker_alive(pointer)
         ):
             subject = {**pointer, "phase": ""}
         try:
@@ -2083,6 +2351,73 @@ def _acknowledgement_condition_ended(record: Mapping[str, Any]) -> bool:
     return observation.get("state") == "met" or observation.get("answered") is False
 
 
+def _without_discarded_runs(
+    items: Sequence[Mapping[str, Any]],
+) -> list[Mapping[str, Any]]:
+    """Drop duties whose run a coordinator has already discarded.
+
+    A discard writes its marker before the run's pointer goes, so a duty built
+    from a record the run left behind — a launch failure, a refusal, a stale
+    hold — would otherwise outlive the decision it asks for, and the command it
+    prints would be the discard the coordinator has already run. The marker is
+    the run's own account of its departure, read once per run a row names.
+
+    A published payload is built without this derivation, so the hook that
+    serves one applies the same rule to the rows it carries; the two read the
+    same markers because the marker is the discard's own on-disk account of
+    its departure, not a fact either surface computes.
+    """
+    from reckon.crew import promotion
+
+    discarded: dict[str, bool] = {}
+    kept: list[Mapping[str, Any]] = []
+    for item in items:
+        run_id = str(item.get("run_id") or "")
+        if run_id:
+            if run_id not in discarded:
+                discarded[run_id] = promotion.discard_recorded(run_id)
+            if discarded[run_id]:
+                continue
+        kept.append(item)
+    return kept
+
+
+#: The readings that report one refused landing of one run. The lander records
+#: the refusal on the run's pointer, and the promotion request for the same
+#: attempt records it as failed, so a reader shown both spends an action on one
+#: fact twice. Every other kind, a station sweep failure included, names a cause
+#: of its own and is never folded into this one.
+_REFUSED_LANDING_KINDS = frozenset({"landing-refused", "promotion-failed"})
+
+
+def _one_item_per_run_and_cause(
+    items: Sequence[Mapping[str, Any]],
+) -> list[Mapping[str, Any]]:
+    """Keep one duty per run for the readings that report one refused landing.
+
+    The landing reading is preferred because it carries the guard and the
+    remedy the lander recorded; the promotion reading of the same attempt
+    names neither. A run whose only reading is the promotion failure keeps that
+    row, so the fold drops a duplicate rather than a duty.
+    """
+    kept: list[Mapping[str, Any]] = []
+    landing_at: dict[str, int] = {}
+    for item in items:
+        run_id = str(item.get("run_id") or "")
+        kind = str(item.get("kind") or "")
+        if not run_id or kind not in _REFUSED_LANDING_KINDS:
+            kept.append(item)
+            continue
+        index = landing_at.get(run_id)
+        if index is None:
+            landing_at[run_id] = len(kept)
+            kept.append(item)
+            continue
+        if kind == "landing-refused" and str(kept[index].get("kind") or "") != kind:
+            kept[index] = item
+    return kept
+
+
 def _partition_acknowledged(
     items: list[dict[str, Any]],
     acknowledgements: Mapping[str, Mapping[str, Any]],
@@ -2137,6 +2472,7 @@ def measured_remedy_items(
         completing = "complete" in tokens and "crew" in tokens
         repairing = "repair" in tokens and "--status" in tokens and "complete" in tokens
         settlement_kind = item.get("kind") in {
+            "landing-refused",
             "promotion-failed",
             "review-ready",
             "promotable-stale",
@@ -2160,6 +2496,12 @@ def measured_remedy_items(
             if settlement_kind:
                 continue
             item["next_command"] = f"reckon crew observe --run {shlex.quote(run_id)}"
+        elif (
+            refusal := recovery_classification.refused_landing_remedy(pointer)
+        ) is not None:
+            item.pop("decision_for", None)
+            item.pop("choices", None)
+            item.update(refusal)
         elif not repairing:
             offered = recovery_classification._promotion_command(
                 run_id, pointer, list(item.get("manifest_commits") or ())
@@ -2180,14 +2522,87 @@ def measured_remedy_items(
                     )
                 else:
                     item["next_command"] = command + " --gate passed"
+            elif _completes_without_landing(offered) and (
+                item.get("kind") == "landing-refused"
+                or (item.get("kind") == "promotion-failed" and "--land" in tokens)
+            ):
+                # The offer narrows to a not-run promotion when no suite arm
+                # measured the head, and that promotion merges nothing. A
+                # refused landing, and a failed request that asked to land, are
+                # owed a landing; answered with that promotion the run ends with
+                # its code off the primary branch, so the landing stays the
+                # command the duty prints.
+                pass
             else:
                 item["next_command"] = offered
+        if pointer:
+            item["next_command"] = _landing_for_a_passing_head(
+                str(item.get("next_command") or ""), pointer
+            )
         # An action form from a cached snapshot describes its previous command.
         if "next_action" in item:
             item["next_action"] = item["next_command"]
         item.pop("next_action_form", None)
         checked.append(item)
     return checked
+
+
+def _option_values(tokens: Sequence[str], option: str) -> list[str]:
+    """Every value a repeated option carries, in either spelling."""
+    prefix = f"{option}="
+    values: list[str] = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if token == option and index + 1 < len(tokens):
+            values.append(tokens[index + 1])
+            index += 2
+            continue
+        if token.startswith(prefix):
+            values.append(token[len(prefix) :])
+        index += 1
+    return values
+
+
+def _landing_for_a_passing_head(command: str, pointer: Mapping[str, Any]) -> str:
+    """Name the landing a passing promotion of an unlanded head requires.
+
+    ``crew complete --gate passed`` promotes a run as landed, and the verb
+    refuses a head the primary branch does not carry unless ``--land`` is
+    named. An obligation row replayed from a stored request keeps that
+    request's own options, which carry no landing, so a run with a passing gate
+    and nothing landed prints a command that is refused exactly as printed.
+
+    The question is answered from the checkout's own primary branch, never the
+    remote, so rendering a view stays a local read. A checkout with no remote
+    configures no branch to be off and keeps the command as composed.
+    """
+    tokens = shlex.split(command)
+    if tokens[:3] != ["reckon", "crew", "complete"]:
+        return command
+    if "--land" in tokens or "--dry-run" in tokens:
+        return command
+    if _option_values(tokens, "--gate") != ["passed"]:
+        return command
+    checkout = claim_repository(pointer)
+    if checkout is None:
+        return command
+    from reckon.crew import merge, promotion_release
+
+    remote = merge._run(checkout, "config", "--get", "remote.origin.url")
+    if remote.returncode != 0 or not remote.stdout.strip():
+        return command
+    head = promotion_release._run_promoted_revision(
+        pointer, _option_values(tokens, "--commit")
+    )
+    if not head:
+        return command
+    on_branch = recovery_classification._head_on_primary_branch(
+        checkout, head, _utc_now().timestamp()
+    )
+    if on_branch is not False:
+        return command
+    return command + " --land"
 
 
 def _scope_held_item(
@@ -2295,50 +2710,53 @@ def orphaned_refusal_readings(
     pointers: Iterable[Mapping[str, Any]],
     now: datetime,
 ) -> tuple[list[dict[str, Any]], set[str]]:
-    """The refusals an ended dispatcher left behind, and the project's live sessions.
+    """Refusals of observed-ended dispatchers and live project dispatchers.
 
-    A refused queued request is charged to the session that dispatched it. When
-    no live process carries that session the refusal sits in an obligations view
-    nobody reads, and nothing on the lane ends it. Each such request is built
-    into an orphaned-refusal row here, naming the ended session, and paired with
-    the set of the project's sessions a live process still carries so a caller
-    can tell whether it is the session that should be told.
-
-    Only a session observed ended is orphaned. A session the harness keeps no
-    record for is unknown rather than gone, so its refusals stay with it and are
-    reported exactly as they were before.
+    Dispatch ownership comes from live pointers and the ledger. A follower is
+    only a reader. With no live dispatcher, the shared lost-session decision
+    lists the refusal immediately, independently of the lost-session threshold.
     """
+    from reckon.crew import directory, lost_session_work
+    from reckon.crew.lead_decisions import request_identity
+
+    pointers = list(pointers)
+    identities = {
+        str(pointer.get("run_id") or ""): request_identity(pointer)
+        for pointer in pointers
+    }
     candidates = [
         row
         for row in classified
         if str(row.get("classification") or "") == "queued"
         and (row.get("session_refusal") or row.get("contract_refusal"))
     ]
-    if not candidates:
-        return [], set()
     reachability = _session_reachability(
         str(row.get("session") or "") for row in candidates
     )
     items = [
-        _orphaned_refusal_item(row, now=now)
+        _orphaned_refusal_item(
+            {
+                **row,
+                "section": identities.get(str(row.get("run_id") or ""), ("", ""))[1],
+            },
+            now=now,
+        )
         for row in candidates
         if reachability.get(str(row.get("session") or "")) is False
     ]
     if not items:
+        lost_session_work.refresh_orphaned_refusals(project, [], moment=now)
         return [], set()
-    ended = {str(row.get("session") or "") for row in candidates}
-    ended = {session for session in ended if reachability.get(session) is False}
-    project_sessions = {
-        str(pointer.get("session") or "")
-        for pointer in pointers
-        if str(pointer.get("session") or "")
-    }
+    project_sessions = directory.dispatching_sessions(project, pointers)
     project_reachability = _session_reachability(project_sessions)
     live_sessions = {
         session
         for session in project_sessions
-        if session not in ended and project_reachability.get(session) is not False
+        if project_reachability.get(session) is True
     }
+    lost_session_work.refresh_orphaned_refusals(
+        project, items if not live_sessions else [], moment=now
+    )
     return items, live_sessions
 
 
@@ -2362,6 +2780,7 @@ def _orphaned_refusal_item(row: Mapping[str, Any], *, now: datetime) -> dict[str
         str(refusal.get("next_command") or "") or f"reckon crew discard --run {run_id}"
     )
     item["ended_session"] = ended_session
+    item["section"] = str(row.get("section") or "")
     recorded_at = str(refusal.get("recorded_at") or "").strip()
     if recorded_at:
         item["age_seconds"] = _seconds_since(recorded_at, now=now)
@@ -2374,26 +2793,9 @@ def _orphaned_refusals_for_session(
     project_live_sessions: Iterable[str],
     session: str,
 ) -> list[dict[str, Any]]:
-    """The orphaned refusals one session's view should list.
-
-    A live session of the project answers the request, so every such session is
-    told. When the project has no live session at all, the request is told to
-    any live session on the lane rather than left in the ended session's view,
-    which is the whole loss this row exists to end. The ended dispatcher's own
-    session is never told: no process carries it, and reporting to it repeats
-    the loss rather than closing it.
-    """
-    if not items:
-        return []
+    """List orphaned refusals only for live dispatchers in this project."""
     live = set(project_live_sessions)
-    if live:
-        return [dict(item) for item in items if session in live]
-    # The lane fallback is the only reading that has to ask about this caller
-    # itself, so it is the only one that pays for the harness read: a project
-    # with a live session answers every session from the fleet reading.
-    if _session_reachability([session]).get(session) is False:
-        return []
-    return [dict(item) for item in items]
+    return [dict(item) for item in items if session in live]
 
 
 def _route_defaulted_items(
@@ -2494,23 +2896,77 @@ def recent_upstream_retirements() -> list[dict[str, Any]]:
     return []
 
 
+def _newest_launch_attempt(pointer: Mapping[str, Any] | None) -> datetime | None:
+    """The instant a request's newest launch attempt began, or ``None``.
+
+    A launch writes its own clock on the pointer, as ``attempt_started_at`` or
+    ``launched_at``, and only a request carrying one has been launched at all.
+    The instant read is the classifier's own,
+    :func:`recovery._attempt_started_seconds`, so this view and the
+    classification it rests on cannot disagree about which attempt a request is
+    on: that derivation also reads the attempt record beside the run, because a
+    resume publishes the new attempt there before it rewrites the pointer, and
+    the pointer alone then still dates the attempt that already ended.
+
+    A request with neither stamp has only waited in the queue. It is not
+    launched, whatever an attempt record in its run directory says: that record
+    is written when the dispatch is prepared, so a request still waiting its
+    turn carries one stamped at the moment the dispatch was prepared.
+    """
+    if not pointer:
+        return None
+    if (
+        parse_utc(pointer.get("attempt_started_at")) is None
+        and parse_utc(pointer.get("launched_at")) is None
+    ):
+        return None
+    started = recovery._attempt_started_seconds(pointer)
+    if started is not None:
+        return datetime.fromtimestamp(started, UTC)
+    return None
+
+
+def _launch_worker_alive(pointer: Mapping[str, Any]) -> bool:
+    """Whether the run a stale ``queued`` label still describes has a live worker.
+
+    A request that launched keeps the phase its launcher wrote until the
+    supervisor advances it, so a queued label beside a live worker is a request
+    the lane is running rather than one it is still holding.
+    """
+    if _newest_launch_attempt(pointer) is None:
+        return False
+    try:
+        alive, _proven = recovery.local_liveness(pointer)
+    except Exception:  # noqa: BLE001 - a liveness probe must not fail the fleet
+        return False
+    return alive is True
+
+
 def _stalled_item(
-    row: Mapping[str, Any], *, stall: Mapping[str, Any], now: datetime
+    row: Mapping[str, Any],
+    *,
+    stall: Mapping[str, Any],
+    now: datetime,
+    pointer: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The duty a request admission has stalled owes the session that queued it.
 
-    Every field is the pass's own record rather than a second derivation: the
-    age is how long the request has been admissible, not how long it has
-    existed, because a request queued before its section was ready has waited
-    long without ever having been launchable, and only the pass measures the
-    difference. The stage is the one the request is owed, with that stage's
+    The stage is the pass's own: the one the request is owed, with that stage's
     duration on the last pass, so a reader learns which of release, launch and
-    land to look at rather than only that the wait is overdue. The action names
-    the two things a coordinator can do with a request the lane owns: move it
-    up the queue, or withdraw it.
+    land to look at rather than only that the wait is overdue. The age is timed
+    from the newest launch attempt when there is one, because a stall the pass
+    recorded before the request launched would otherwise age from the instant
+    the request was queued — reporting a run the lane has already tried as stuck
+    since it was stored. A request whose attempt has no recorded launch
+    keeps the pass's own admissible age. The action names the two things a
+    coordinator can do with a request the lane owns: move it up the queue, or
+    withdraw it.
     """
     item = _live_item(row, kind=STALLED_RUN_DUTY_KIND, now=now)
+    attempt_started = _newest_launch_attempt(pointer)
     age = stall.get("age_seconds")
+    if attempt_started is not None:
+        age = (now - attempt_started).total_seconds()
     if isinstance(age, (int, float)) and not isinstance(age, bool):
         item["age_seconds"] = max(0, int(age))
     stage = str(stall.get("stage") or "")
@@ -2721,8 +3177,20 @@ def _queued_item(
         and str(stall.get("verdict") or "") == queue_admission.STALL_VERDICT
         and str(row.get("phase") or "") == queue_admission.QUEUED_PHASE
     ):
-        return _stalled_item(row, stall=stall, now=now)
+        return _stalled_item(row, stall=stall, now=now, pointer=pointer)
     item = _live_item(row, kind=QUEUED_RUN_DUTY_KIND, now=now, pointer=pointer)
+    if (
+        pointer is not None
+        and _newest_launch_attempt(pointer) is None
+        and not _queued_hold(pointer).get("verdict")
+    ):
+        # A request nothing has ever tried to launch is waiting, not stalled,
+        # and its wait is as long as its time in the queue. The classifier row
+        # of a request that has not launched carries no age of its own, so
+        # without this the row reports a request queued for a week as fresh.
+        queued_at = parse_utc(pointer.get("queued_at"))
+        if queued_at is not None:
+            item["age_seconds"] = max(0, int((now - queued_at).total_seconds()))
     placement = placements.get(str(row.get("run_id") or ""))
     if placement is not None:
         hold_reason = item.get("reason")
@@ -2795,6 +3263,33 @@ def _plan_review_this_request_awaits(
     )
 
 
+def _queued_plan_refusal(pointer: Mapping[str, Any] | None) -> dict[str, str] | None:
+    """The refusal a plan fact stamped on a queued request, and its remedy.
+
+    The admission pass records ``PermanentLaunchRefusal`` for a section declared
+    done, a terminal plan, or a section the plan no longer carries. Retrying
+    cannot clear any of them, so the request is held until its plan changes and
+    the duty names both the refusal and that change. The failure text carries
+    the reason and the remedy the refusal composed, so the two are read from it
+    rather than spelled again here.
+    """
+    pointer = pointer or {}
+    failure = pointer.get("failure")
+    if not failure:
+        return None
+    from reckon.crew.admission import holds as admission_holds
+
+    if not admission_holds._is_permanent_launch_refusal(failure):
+        return None
+    text = admission_holds._failure_text(failure)
+    detail, _, remedy = text.partition("; ")
+    return {
+        "detail": detail,
+        "next_command": remedy.strip(),
+        "recorded_at": str(pointer.get("failure_at") or ""),
+    }
+
+
 def _queued_row_item(
     row: Mapping[str, Any],
     *,
@@ -2821,6 +3316,20 @@ def _queued_row_item(
     that holds the ordering for a whole pass can hand it over and one that has
     to read it per row can resolve it only for a row that needs it.
     """
+    plan_refusal = _queued_plan_refusal(pointer)
+    if plan_refusal is not None:
+        # A plan fact outranks every other reading: no review and no session
+        # condition changes it, and it is the cause every request waiting on
+        # this one inherits.
+        item = _live_item(row, kind=QUEUED_PLAN_REFUSED_DUTY_KIND, now=now)
+        item["reason"] = plan_refusal["detail"]
+        item["next_command"] = plan_refusal["next_command"] or item.get(
+            "next_command", ""
+        )
+        stamped = plan_refusal["recorded_at"]
+        if stamped:
+            item["age_seconds"] = _seconds_since(stamped, now=now)
+        return item
     awaited = _plan_review_this_request_awaits(pointer, live_pointers, session)
     if awaited:
         ordered = placements() if callable(placements) else placements
@@ -3000,7 +3509,7 @@ def _queued_review_run_fields(
     queued = [
         candidate
         for candidate in live_pointers
-        if str(candidate.get("phase") or "") == queue_admission.QUEUED_PHASE
+        if str(candidate.get("phase") or "") in REVIEW_REQUEST_WAITING_PHASE
     ]
     review_run_id = _in_flight_review(pointer, queued)
     if not review_run_id:
@@ -3028,8 +3537,40 @@ def _queued_review_run_fields(
             "session's"
         )
     else:
-        fields["next_command"] = "a review is queued for this run, awaiting a lane slot"
+        fields["next_command"] = _waiting_review_command(review_pointer)
     return fields
+
+
+def _waiting_review_command(review_pointer: Mapping[str, Any] | None) -> str:
+    """The sentence a review's wait carries when it holds no queue place.
+
+    Only a request in the lane's own queue has a place to report. One the
+    admission service has parked — held on a gate, or waiting on an upstream
+    its section names — stands in no order, so the duty names the wait it is
+    actually in and quotes the reason the request carries for the hold, rather
+    than reporting an admission queue it is not in.
+    """
+    if not isinstance(review_pointer, Mapping):
+        return "a review is waiting for this run in the queue, awaiting a lane slot"
+    phase = str(review_pointer.get("phase") or "")
+    if (
+        phase not in REVIEW_REQUEST_WAITING_PHASE
+        or phase == queue_admission.QUEUED_PHASE
+    ):
+        return "a review is queued for this run, awaiting a lane slot"
+    reason = _waiting_review_reason(review_pointer)
+    sentence = f"a review is waiting for this run in the queue (phase: {phase})"
+    return f"{sentence}: {reason}" if reason else sentence
+
+
+def _waiting_review_reason(review_pointer: Mapping[str, Any]) -> str:
+    """The reason a parked request gives for its wait, or empty."""
+    hold = review_pointer.get("queue_hold")
+    if isinstance(hold, Mapping):
+        reason = str(hold.get("reason") or "").strip()
+        if reason:
+            return reason
+    return str(review_pointer.get("reason") or "").strip()
 
 
 def _selected_review(
@@ -3134,6 +3675,7 @@ def _clear_cached_obligation_inputs() -> None:
     with _HELD_READ_LOCK:
         _HELD_RECORD_READS.clear()
         _HELD_REGISTRY_READS.clear()
+        _HELD_RETRY_GENERATIONS.clear()
     file_memo.clear()
 
 
@@ -3215,6 +3757,109 @@ def _coordinator_resume_in_flight(
     if attempt is None:
         return False
     return _attempt_kind(pointer, attempt) == "resume"
+
+
+def duty_charge_session(
+    row: Mapping[str, Any], pointer: Mapping[str, Any] | None
+) -> str | None:
+    """The session a classified row's duty is charged to.
+
+    A delivered run another coordinator holds is charged to the session that
+    placed the hold: the landing decision is that session's, and the session
+    that dispatched the run may not release another coordinator's hold, so
+    charging it there showed the holder nothing to act on and sent the
+    dispatcher at a command it could not run. A hold recorded before holds
+    carried a session id names none, and its duty stays with the dispatcher as
+    it always did. Admission-owned duties go to the plan's reachable
+    coordinator; ``None`` means the lead must answer and no session is charged.
+    """
+    owner = str(row.get("session") or "")
+    from reckon.crew.dispatch_batch import ADMISSION_SERVICE_SESSION
+    from reckon.crew.resume import hold_session
+
+    if pointer is not None:
+        owner = hold_session(pointer) or owner
+    if owner != ADMISSION_SERVICE_SESSION:
+        return owner
+    project = str(row.get("project") or (pointer or {}).get("project") or "")
+    plan = str(row.get("plan") or (pointer or {}).get("plan") or "")
+    if not plan:
+        plan = str(((pointer or {}).get("node") or {}).get("plan") or "")
+    cache = _VIEW_ADMISSION_COORDINATORS.get()
+    if cache is None:
+        cache = {}
+    if project not in cache:
+        cache[project] = _plan_coordinator_sessions(project, live_only=True)
+    coordinator = cache[project].get(plan.split("#", 1)[0])
+    if coordinator:
+        return coordinator
+    _raise_unaddressed_admission_duty(project, plan, row, pointer)
+    return None
+
+
+def _raise_unaddressed_admission_duty(
+    project: str,
+    plan: str,
+    row: Mapping[str, Any],
+    pointer: Mapping[str, Any] | None,
+) -> None:
+    """Keep a service-filed run's actionable duty on the lead's decision list.
+
+    The ordinary duty builder decides whether there is anything to answer. A
+    queued request or an automatic review in flight therefore creates no lead
+    decision merely because its plan currently has no live coordinator.
+    """
+    from reckon.crew import lead_decisions
+
+    now = _utc_now()
+    classification = str(row.get("classification") or "")
+    if classification in REVIEW_CLASSIFICATION_KINDS:
+        config = flight.resolve(project).config
+        grace = parse_duration(
+            str((config.get("fences") or {}).get("unreconciled_run_grace") or "15m")
+        )
+        item = _review_duty_item(project, row, pointer, now=now, grace=grace)
+    else:
+        kind = RECOVERY_CLASSIFICATION_DUTY_KINDS.get(
+            str(row.get("recovery_classification") or "")
+        ) or CLASSIFICATION_DUTY_KINDS.get(classification)
+        item = _live_item(row, kind=kind, now=now) if kind else None
+    if item is None or item["kind"] in NON_BLOCKING_DUTY_KINDS:
+        return
+    run_id = str(row.get("run_id") or "")
+    reason = str(item.get("reason") or "")
+    digest = hashlib.sha256(
+        f"{project}|{run_id}|{item['kind']}|{reason}".encode()
+    ).hexdigest()
+    decision_id = f"unaddressed-admission-{digest[:24]}"
+    with runs._pointer_lock(decision_id):
+        if lead_decisions.decision_path(decision_id).exists():
+            return
+        lead_decisions.record_decision_at(
+            {
+                "project": project,
+                "session": "lead",
+                "plan": plan or "unplanned",
+                "section": str((pointer or {}).get("section") or "plan"),
+                "question": f"Who will answer the obligation of run {run_id}?",
+                "context": (
+                    f"The admission service filed this run for {plan or 'no plan'}, "
+                    f"and no live coordinator of that plan can answer it: {reason}"
+                ),
+                "options": [
+                    {"value": "assign", "label": "Assign a live plan coordinator"},
+                    {
+                        "value": "retire",
+                        "label": "Retire the run with a recorded disposition",
+                    },
+                ],
+                "recommended": "assign",
+                "held_runs": [run_id],
+                "held_requests": [],
+                "held_sections": [],
+            },
+            decision_id=decision_id,
+        )
 
 
 def _review_duty_item(
@@ -3307,25 +3952,62 @@ def _review_duty_item(
                     return None
         if reason:
             item["reason"] = reason
-    elif item["kind"] == "landing-refused":
-        item["reason"] = str(
-            (pointer.get("admission_landing") or {}).get("guard")
-            or item.get("reason")
-            or ""
-        )
-    else:
+    elif item["kind"] != "landing-refused":
         return item
     if (
         not held
         and str(pointer.get("role") or (pointer.get("node") or {}).get("role"))
         == "implement"
     ):
-        item["next_command"] = (
-            f"reckon crew complete --run {shlex.quote(str(row['run_id']))} "
-            "--gate passed --land --wait"
-        )
+        refusal = recovery_classification.refused_landing_remedy(pointer)
+        if refusal is not None:
+            item.update(refusal)
+        else:
+            item["next_command"] = (
+                f"reckon crew complete --run {shlex.quote(str(row['run_id']))} "
+                "--gate passed --land --wait"
+            )
     item["_delivery_decision"] = str((pointer.get("node") or {}).get("section") or " ")
     return item
+
+
+def landing_refusal_awaits_a_record(pointer: Mapping[str, Any], guard: str) -> bool:
+    """Whether a refused landing waits on a record no coordinator has to write.
+
+    The lander retries a refusal whose cause clears by itself: a figure review
+    the review reflex has not stored yet, a measurement receipt still being
+    written, acceptance inputs still moving. Such a refusal is not work a
+    session owes, so neither the obligations view nor the session host may
+    report it as owed. A figure refusal waits only while the run has no stored
+    figure review; a stored review that rejects the head states a finding the
+    run must repair, and stays owed.
+    """
+    from reckon.crew import promotion_checks, queue_landing
+
+    text = str(guard or "")
+    if queue_landing.transient_refusal_cause(text):
+        return True
+    if not queue_landing.refusal_waits_on_a_figure_review(text):
+        return False
+    project = str(pointer.get("project") or "")
+    run_id = str(pointer.get("run_id") or "")
+    try:
+        return promotion_checks._newest_figure_review(project, run_id) is None
+    except (OSError, ValueError):
+        return False
+
+
+def _completes_without_landing(command: str) -> bool:
+    """Whether a printed command promotes a run while merging none of it.
+
+    ``crew complete`` without ``--land`` records the promotion and retires the
+    run's pointer, and its commits stay off the primary branch.
+    """
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    return "complete" in tokens and "--land" not in tokens
 
 
 def _refused_head_is_landed(
@@ -3429,7 +4111,11 @@ def _review_duty_detail(
     may leave them out, and the queued reading reads the pointers and the
     ordering for itself when it needs them.
     """
-    if (row.get("delivery") or {}).get("status") == "promotion-queued":
+    promotion_queued = (row.get("delivery") or {}).get("status") == "promotion-queued"
+    landing = pointer.get("admission_landing") if pointer is not None else None
+    if promotion_queued and not (
+        isinstance(landing, Mapping) and landing.get("status") == "refused"
+    ):
         return None
     age = _row_age(row, now=now)
     classification = str(row.get("classification") or "")
@@ -3480,12 +4166,12 @@ def _review_duty_detail(
         resolution.update(head=resumed_head, tree=_tree)
     if supersedes_head(pointer, resumed_head):
         return None
-    landing = pointer.get("admission_landing")
     if (
         isinstance(landing, Mapping)
         and landing.get("status") == "refused"
         and recovery.same_revision(str(landing.get("head") or ""), resumed_head)
         and str(landing.get("guard") or "").strip()
+        and not landing_refusal_awaits_a_record(pointer, str(landing.get("guard")))
     ):
         if _refused_head_is_landed(pointer, resumed_head, now=now):
             # The refusal describes a merge the primary branch has since taken.
@@ -3494,7 +4180,7 @@ def _review_duty_detail(
             return None
         item = _live_item(row, kind="landing-refused", now=now)
         item["head"] = resumed_head
-        item["reason"] = f"automatic landing refused: {landing['guard']}"
+        item["reason"] = str(landing["guard"])
         # The guard names the rule that refused; the remedy names the one edit
         # that satisfies it. A coordinator reading only the guard goes looking
         # at the command it ran, when the defect is usually a missing record in
@@ -3504,6 +4190,9 @@ def _review_duty_detail(
         if remedy:
             item["reason"] += f"; remedy: {remedy}"
         return item
+
+    if promotion_queued:
+        return None
 
     head, tree = resumed_head, _tree
     try:
@@ -3766,8 +4455,34 @@ def _ledger_read_root(project: str, repository: Path) -> Path | None:
     return repository
 
 
+def _namings_answer_from_store(project: str, repository: Path) -> bool:
+    """Whether :func:`_run_namings` answers from the store's own projection.
+
+    The projection answers the project's history once it holds the project: it
+    is keyed by run identity, so a row the aggregate gained after the
+    projection was last completed is not in it and must not reach a reader from
+    anywhere else. The merged reader, when it answers instead, already decides
+    which aggregate rows are readable, so the derivation neither adds to nor
+    subtracts from what it returned.
+    """
+
+    try:
+        from reckon.crew import open_run_index
+
+        signature = _HELD_SOURCE_SIGNATURE.get()
+        return (
+            open_run_index.pointers() is not None
+            and signature is not None
+            and open_run_index.matches_sources(
+                project, _ledger_read_root(project, repository), signature
+            )
+        )
+    except Exception:  # noqa: BLE001 — an unreadable index answers nothing
+        return False
+
+
 def _run_namings(
-    project: str, repository: Path
+    project: str, repository: Path, from_store: bool | None = None
 ) -> tuple[dict[str, tuple[str, Path | None]], list[dict[str, Any]]] | None:
     """Each run's node id and retained tree, with the rows, from one fresh read.
 
@@ -3798,11 +4513,9 @@ def _run_namings(
 
         root = _ledger_read_root(project, repository)
         signature = _HELD_SOURCE_SIGNATURE.get()
-        if (
-            open_run_index.pointers() is not None
-            and signature is not None
-            and open_run_index.matches_sources(project, root, signature)
-        ):
+        if from_store is None:
+            from_store = _namings_answer_from_store(project, repository)
+        if from_store:
             rows = ledger.open_runs(project, root)
             rows.extend(open_run_index.rows_naming_trees(project, signature[4], root))
         else:
@@ -3819,6 +4532,34 @@ def _run_namings(
         )
         namings[run_id] = (node_id, _retained_worktree(row))
     return namings, rows
+
+
+def _rows_naming_trees(
+    project: str, repository: Path, trees: Iterable[Path]
+) -> list[Mapping[str, Any]] | None:
+    """The stored rows that still name any of ``trees``, one per tree.
+
+    A pass that reuses its index files the rows a fresh read screened in, so a
+    tree registered after that read has no row filed against it even though the
+    store holds one. This asks the store for exactly those trees' rows, which
+    is what keeps a new registration a duty without a second whole-ledger read.
+
+    ``None`` means the reader failed rather than answering no rows. The caller
+    answers that by leaving those trees uninspected so the next refresh asks
+    again: the empty list a failure would otherwise return is indistinguishable
+    from "no row names this tree", so recording the tree as inspected on it
+    drops the duty for good.
+    """
+    try:
+        from reckon.crew import open_run_index
+
+        if open_run_index.pointers() is None:
+            return []
+        return open_run_index.rows_naming_trees(
+            project, tuple(sorted(trees)), _ledger_read_root(project, repository)
+        )
+    except Exception:  # noqa: BLE001 — a screen must never fail the derivation
+        return None
 
 
 def _run_file_rows(project: str, repository: Path) -> list[Mapping[str, Any]]:
@@ -4008,14 +4749,30 @@ def _held_records_pass(project: str) -> _RecordedPass:
         return _EMPTY_PASS
     repository = docs_dir.parent.resolve()
     with file_memo.read_only_region():
-        key = (project, str(repository), _held_records_signature(project, repository))
-        if key[2] is None:
+        signature = _held_records_signature(project, repository)
+        if signature is None:
             return _held_worktree_records_read(project, repository)
+        cache_key = (project, str(repository))
+        with _HELD_READ_LOCK:
+            previous = _HELD_RECORD_READS.get(cache_key)
+            # A failed row lookup leaves the source signature unchanged, and
+            # the answer it produced is memoised under that signature, so the
+            # generation is what keeps that incomplete answer from answering
+            # the retry. It is held beside the parsed index rather than only
+            # inside it: this cache is bounded, and an entry evicted or cleared
+            # between the failure and the retry would otherwise reset the
+            # generation to the one the failed answer was stored under.
+            generation = (
+                previous[2].generation
+                if previous is not None
+                else _HELD_RETRY_GENERATIONS.get(cache_key, 0)
+            )
+        key = (project, str(repository), signature, generation)
         # Source identity is stable when unrelated checkout files are created.
         return file_memo.memoized(
             "obligation_held_records",
             Path(__file__),
-            lambda: _held_records_read_uncached(project, repository, key[2]),
+            lambda: _held_records_read_uncached(project, repository, signature),
             variant=key,
         )
 
@@ -4284,6 +5041,13 @@ _HELD_SOURCE_SIGNATURE: ContextVar[tuple[Any, ...] | None] = ContextVar(
 _HELD_READ_LOCK = threading.RLock()
 _HELD_RECORD_READS: OrderedDict[tuple[str, str], Any] = OrderedDict()
 _HELD_REGISTRY_READS: OrderedDict[str, Any] = OrderedDict()
+# The generation that distinguishes a retry from the failed read whose
+# memoised answer it must not be served. It lives outside the bounded index
+# cache because an evicted or cleared entry would otherwise leave the retry
+# keyed as if no lookup had happened, which is the key the failed answer was
+# stored under. It advances only on a failed lookup and keeps one small integer
+# per project, so it needs no bound of its own.
+_HELD_RETRY_GENERATIONS: dict[tuple[str, str], int] = {}
 _HELD_READ_LIMIT = 64
 
 
@@ -4331,6 +5095,12 @@ class _HeldWorktreeState:
         self.inspected: set[Path] = set()
         self.matched: dict[Path, Mapping[str, Any]] = {}
         self.held: dict[Path, Mapping[str, Any]] = {}
+        # Advances when a read could not look up a tree's rows. The published
+        # pass is memoised on its source signature, which a transient store
+        # failure does not move, so the failed answer would be reused until an
+        # unrelated rewrite. The generation is part of that key, so the next
+        # refresh recomputes instead of taking the failed answer.
+        self.generation = 0
 
     def replace(
         self, key: Any, row: Mapping[str, Any] | None, retained: Path | None = None
@@ -4442,8 +5212,10 @@ def _held_worktree_records_read(
             # accounting duty) is told so by ``rows`` being None and asks the
             # writers' own session projection instead.
             return _EMPTY_PASS
+        uninspected: set[Path] = set()
         if previous is None or previous[0] != aggregate_stamp:
-            fresh = _run_namings(project, repository)
+            from_store = _namings_answer_from_store(project, repository)
+            fresh = _run_namings(project, repository, from_store)
             rows = (
                 fresh[1] if fresh is not None else _run_file_rows(project, repository)
             )
@@ -4454,6 +5226,10 @@ def _held_worktree_records_read(
             except Exception:  # noqa: BLE001 - unreadable aggregates contribute no rows
                 aggregate_rows = []
             index = _HeldWorktreeState(aggregate_rows)
+            # Continue the generation the retry marker holds, so a rebuild
+            # after the parsed index was evicted neither restarts at the key a
+            # failed answer is stored under nor loses the need to retry.
+            index.generation = _HELD_RETRY_GENERATIONS.get(cache_key, 0)
             aggregate_order: dict[Any, deque[int]] = defaultdict(deque)
             for ordinal, row in enumerate(aggregate_rows):
                 aggregate_order[
@@ -4475,22 +5251,34 @@ def _held_worktree_records_read(
                     key = (1, run_id)
                     index.extra.add(run_id)
                 index.replace(key, row, retained)
-            # The merged reader answers from the run store, whose identity is a
-            # run id, so a row the aggregate carries without one is not a run it
-            # can return even though the ledger still holds that row. The
-            # aggregate is read here anyway, and the ordinals still pending are
-            # the rows it kept and the read above did not deliver; one of those
-            # without a run id is filed from the aggregate's own position, so a
-            # tree only such a row names stays held rather than being lost to
-            # which reader answered. A pending row that does carry a run id is a
-            # disagreement between the aggregate and the store, which the store's
-            # own refresh settles; filing it here would answer for a row the
-            # store retired or has yet to take.
-            for (run_id, _order), ordinals in aggregate_order.items():
-                if run_id:
-                    continue
+            # The store's projection narrows to the rows it can still serve,
+            # so a row the aggregate kept after its document went away is not
+            # in the read above even though the ledger still holds it. That
+            # row is filed from the aggregate's own position, or a rebuild over
+            # a rewritten aggregate drops the duty its older rows still owe.
+            #
+            # Two readers can answer the read, and they differ here. The store's
+            # projection answers the project's history once it holds the
+            # project, so a run it does not deliver is completed from the
+            # aggregate. The merged reader has instead already decided which
+            # aggregate rows are readable: a row the aggregate gained after the
+            # projection was last completed reaches no reader through it, and
+            # filing that row would attribute a tree to a run the whole-ledger
+            # read attributes to an earlier one. A row carrying no run id is a
+            # row neither reader can hold — the store is keyed by run identity —
+            # so it is filed from the aggregate whichever reader answered.
+            delivered = {str(row.get("run_id") or "") for row in rows}
+            for ordinals in aggregate_order.values():
                 for ordinal in ordinals:
                     row = aggregate_rows[ordinal]
+                    run_id = str(row.get("run_id") or "")
+                    if run_id and run_id in delivered:
+                        # Filed above; filing the aggregate's copy would
+                        # put one row in the index twice.
+                        continue
+                    if run_id and not from_store:
+                        # The merged reader answers the project's history.
+                        continue
                     index.replace((0, ordinal), row, _retained_worktree(row))
             affected = set(inspected)
         else:
@@ -4524,10 +5312,38 @@ def _held_worktree_records_read(
                         _retained_worktree(row) if row is not None else None,
                     )
                 )
+            # A tree registered since the last read was not among the trees the
+            # fresh build asked the store about, so the row naming it was never
+            # filed: the row names no tree that existed then. Asking the store
+            # for the rows naming just the trees that appeared files that duty
+            # without reading the whole history again.
+            new_trees = inspected - index.inspected
+            if new_trees:
+                rows = _rows_naming_trees(project, repository, new_trees)
+                if rows is None:
+                    # The store could not say which rows name these trees.
+                    # Leave them out of the inspected set and move the
+                    # generation on, so neither this read's index nor its
+                    # memoised answer records them: the next refresh asks
+                    # again instead of dropping the duty until an unrelated
+                    # aggregate rewrite.
+                    uninspected = new_trees
+                    index.generation += 1
+                    with _HELD_READ_LOCK:
+                        _HELD_RETRY_GENERATIONS[cache_key] = index.generation
+                else:
+                    for row in rows:
+                        run_id = str(row.get("run_id") or "")
+                        if not run_id or run_id in index.aggregate:
+                            continue
+                        index.extra.add(run_id)
+                        affected.update(
+                            index.replace((1, run_id), row, _retained_worktree(row))
+                        )
             if had_extra != bool(index.extra):
                 affected.update(inspected)
         index.records.order_key = ledger.promotion_order_key if index.extra else None
-        index.refresh_trees(inspected, affected)
+        index.refresh_trees(inspected - uninspected, affected)
         if reusable:
             _held_remember(
                 _HELD_RECORD_READS, cache_key, (aggregate_stamp, identities, index)
@@ -5208,6 +6024,217 @@ def session_scratch_items(
     return items
 
 
+PLAN_REVIEW_UNANSWERED_KIND = obligation_snapshot._PLAN_REVIEW_UNANSWERED_KIND
+PLAN_REVIEW_FINDINGS_BY_RECORD = obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_RECORD
+
+
+def _plan_coordinator_sessions(
+    project: str, *, live_only: bool = False
+) -> dict[str, str]:
+    """The coordinating session of each plan, by slug, where one is recorded.
+
+    A stored review composed by the station carries no session, so the session
+    that owns answering it is the one coordinating the plan rather than the one
+    that composed the record. The coordinator is the session of the plan's most
+    recent dispatch, derived by the one resolver the rest of the fleet reads, so
+    this view and the directory name the same session. A plan with no
+    coordinator inside the window is absent from the answer rather than mapped
+    to an empty session.
+    """
+    from reckon.crew.plan_coordinator import resolve_plan_coordinators
+
+    try:
+        resolved = (
+            resolve_plan_coordinators(project, pointers=_live_pointers(project))
+            if live_only
+            else resolve_plan_coordinators(project)
+        )
+    except (OSError, ValueError):
+        return {}
+    sessions: dict[str, str] = {}
+    for slug, row in (resolved.get("plans") or {}).items():
+        session = str((row or {}).get("coordinator") or "").strip()
+        if session:
+            sessions[str(slug)] = session
+    if live_only:
+        reachable = _session_reachability(sessions.values())
+        sessions = {
+            slug: session
+            for slug, session in sessions.items()
+            if reachable.get(session) is True
+        }
+    return sessions
+
+
+def plan_review_unanswered_items_by_session(
+    project: str, *, now: datetime | None = None
+) -> dict[str, list[dict[str, Any]]]:
+    """Duties for stored plan reviews whose findings still await an answer.
+
+    A stored review of a plan is the business of the session coordinating that
+    plan until its findings are answered, the plan lands, or a later review of
+    the same unit supersedes it — whoever composed the record. A review composed
+    by another session, or by the station with no session at all, therefore
+    reaches the coordinator rather than the composer, so a review nobody's
+    coordinator knows about cannot sit unanswered. Where the plan has no
+    coordinator, the record's own session still carries it rather than the duty
+    being dropped. The lifecycle is the derivation every other reader shares, so
+    a landed or superseded review raises nothing here and a session is never
+    sent to answer a record the work has already passed. One row is raised per
+    plan, naming how many findings remain and their ids, because a single answer
+    pass disposes them all and one row per finding would repeat the same remedy.
+    """
+    from reckon.crew import plan_review, review_lifecycle
+
+    instant = _utc_now() if now is None else now
+    try:
+        reviews = plan_review.list_plan_reviews(project)
+    except (OSError, ValueError):
+        return {}
+    try:
+        states = review_lifecycle.review_lifecycles(project)
+    except (OSError, ValueError):
+        return {}
+    coordinators: dict[str, str] | None = None
+    grouped: dict[tuple[str, str, int], dict[str, Any]] = {}
+    for record in reviews:
+        path = str(record.get("review_path") or "")
+        if states.get(path) != review_lifecycle.OPEN:
+            continue
+        unanswered = plan_review.unanswered_findings(record)
+        if not unanswered:
+            continue
+        slug = str(record.get("plan_slug") or "")
+        if coordinators is None:
+            # Resolved once per read, and only when an open unanswered review
+            # needs it: the ledger and live-pointer walk costs more than the
+            # common case of no review owing an answer.
+            coordinators = _plan_coordinator_sessions(project)
+        session = coordinators.get(slug) or str(record.get("session") or "").strip()
+        if not session:
+            continue
+        try:
+            version = int(record.get("plan_version") or 0)
+        except (TypeError, ValueError):
+            version = 0
+        row = grouped.get((session, slug, version))
+        if row is None:
+            started = parse_utc(record.get("timestamp") or record.get("dispatched_at"))
+            identity = str(record.get("review_run_id") or "").strip() or Path(path).stem
+            row = {
+                "kind": PLAN_REVIEW_UNANSWERED_KIND,
+                "run_id": identity or f"plan-review:{slug}",
+                "plan": slug,
+                "plan_version": version,
+                "unanswered_count": 0,
+                "finding_ids": [],
+                "age_seconds": (
+                    max(0, int((instant - started).total_seconds()))
+                    if started is not None
+                    else 0
+                ),
+                "reason": "",
+                "next_command": plan_review.answer_invocation(
+                    project, slug, unanswered[0]
+                ),
+            }
+            grouped[(session, slug, version)] = row
+        row["finding_ids"].extend(unanswered)
+        row["unanswered_count"] = len(row["finding_ids"])
+        # The record each finding was read from, so a reader of a held snapshot
+        # can re-read those files and drop a finding answered since it was taken.
+        if path:
+            row.setdefault(PLAN_REVIEW_FINDINGS_BY_RECORD, {}).setdefault(
+                path, []
+            ).extend(unanswered)
+    items: dict[str, list[dict[str, Any]]] = {}
+    for (session, _slug, _version), row in grouped.items():
+        count = int(row["unanswered_count"])
+        row["reason"] = (
+            f"{count} unanswered finding(s) on the stored review of plan {row['plan']}"
+        )
+        items.setdefault(session, []).append(row)
+    return items
+
+
+def held_plan_review_requests(
+    live_pointers: Iterable[Mapping[str, Any]],
+    *,
+    session: str,
+    project: str,
+) -> dict[tuple[str, str], list[dict[str, Any]]]:
+    """The requests one session has held on their plans' review, by plan.
+
+    Grouped by ``(owner project, plan)``: one composed review answers every
+    request a plan holds, so the caller owes one duty per plan rather than one
+    per request. The hold is read through the rule the reflex reads, so the
+    plan the pass must weigh is the plan this view reports.
+    """
+    review_holds: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for pointer in live_pointers:
+        if not queue_admission.held_on_plan_review(pointer):
+            continue
+        if str(pointer.get("session") or "") != session:
+            continue
+        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
+        owner = str(pointer.get("project") or project)
+        review_holds.setdefault((owner, plan), []).append(dict(pointer))
+    return review_holds
+
+
+def plan_review_owed_items(
+    live_pointers: Iterable[Mapping[str, Any]],
+    *,
+    session: str,
+    project: str,
+    now: datetime,
+) -> list[dict[str, Any]]:
+    """One existing review hold duty per plan, shared by live and stored views."""
+    items: list[dict[str, Any]] = []
+    review_holds = held_plan_review_requests(
+        live_pointers, session=session, project=project
+    )
+    if review_holds:
+        from reckon.crew import plan_review
+
+        recorded_by_owner: dict[str, dict[str, dict[str, Any]]] = {}
+        for (owner, plan), held in review_holds.items():
+            started = [
+                parse_utc((pointer.get("queue_hold") or {}).get("started_at"))
+                for pointer in held
+            ]
+            ages = [int((now - moment).total_seconds()) for moment in started if moment]
+            # Why the reflex could not compose the review this request waits
+            # on, when it has recorded one: a unit at its review cap, or an
+            # unanswered finding with its id. The row names it beside the
+            # remedy so the owner reads why the review is still owed rather
+            # than only that it is.
+            recorded = recorded_by_owner.get(owner)
+            if recorded is None:
+                recorded = plan_review._reflex_obligations(owner)
+                recorded_by_owner[owner] = recorded
+            obligation = recorded.get(plan) or {}
+            items.append(
+                {
+                    "kind": "plan-review-owed",
+                    "run_id": str(held[0].get("run_id") or ""),
+                    "plan": plan,
+                    "held_count": len(held),
+                    "age_seconds": min(ages) if ages else 0,
+                    "reason": queue_admission.PLAN_REVIEW_HELD_REASON,
+                    "review_obligation": str(obligation.get("reason") or ""),
+                    "finding_ids": [
+                        str(finding_id)
+                        for finding_id in (obligation.get("finding_ids") or [])
+                    ],
+                    "next_command": plan_review.review_invocation(
+                        owner, plan, session=session
+                    ),
+                }
+            )
+    return items
+
+
 @operational_read
 def obligations(
     project: str, session: str, *, fields: Iterable[str] | None = None
@@ -5232,6 +6259,146 @@ def obligations(
         return _obligations_view(project, session, fields=fields)
 
 
+def report_unread_stopped_runs(store: Any, project: str, *, now: datetime) -> bool:
+    """Publish unread stopped work after the project's ordinary duties settle.
+
+    The station's serial duty worker owns publication, so the report reads one
+    committed fleet and cannot race an ordinary refresh. Its own informational
+    row never supplies a reader or a debt: only an ordinary duty, an open lead
+    decision, or work already in flight carries a stopped run.
+    """
+    from reckon.crew import lead_decisions, promotion, station_obligations
+
+    stopped_classifications = {
+        "blocked",
+        "blocked-upstream",
+        "needs-help",
+        "abandoned",
+        "failed",
+        "interrupted",
+        "exited-unfinished",
+        "unreadable",
+        "cut-off",
+        "ended-without-manifest",
+        "launch-failed",
+        "refused-at-admission",
+        "unwritten",
+        "stalled",
+        "stopped",
+    }
+    fleet = store.recorded_fleet(project)
+    stopped = {
+        run_id
+        for run_id, row in fleet.items()
+        if (row.get("recovery_classification") or row.get("state"))
+        in stopped_classifications
+        and not promotion.discard_recorded(run_id)
+    }
+    kind = "stopped-runs-without-reader"
+    sessions = station_obligations.live_host_sessions(project) | {
+        str(row["session"])
+        for row in station_obligations.follower_rows(project)
+        if row.get("live") and row.get("session")
+    }
+    if not sessions:
+        return False
+    documents = {
+        session: station_obligations.stored_document(store.read_obligation(session))
+        for session in sessions
+    }
+    readers: set[str] = set()
+    for document in documents.values():
+        if not document or document.get("project") != project:
+            continue
+        for field in ("obligations", "acknowledged"):
+            for item in document.get(field) or ():
+                if item.get("kind") == kind:
+                    continue
+                readers.add(str(item.get("run_id") or ""))
+                readers.update(item.get("run_ids") or ())
+    if stopped - readers:
+        decisions = lead_decisions.read_decisions(project)
+        for bucket in ("decisions", "pending", "taken_and_reversible", "plan_block"):
+            for decision in decisions[bucket]:
+                readers.update(decision.get("held_runs") or ())
+                readers.update(decision.get("held_requests") or ())
+        pointers = [
+            row
+            for row in store.pointer_fields().values()
+            if row.get("project") == project
+        ]
+        for pointer in pointers:
+            run_id = str(pointer.get("run_id") or "")
+            if run_id not in stopped - readers:
+                continue
+            if (
+                recovery_classification._review_run_in_flight(
+                    pointer, pointers=pointers, now_seconds=now.timestamp()
+                )[0]
+                or _repair_round_in_flight(
+                    pointer, process_alive=recovery.local_liveness(pointer)[0]
+                )
+                or promotion.promotion_in_flight(run_id)
+            ):
+                readers.add(run_id)
+    unread = sorted(stopped - readers)
+    changed = False
+    for session, published in documents.items():
+        original = (
+            published if published and published.get("project") == project else None
+        )
+        if original is None:
+            if not unread:
+                continue
+            original = obligation_snapshot.document_for(
+                {
+                    "project": project,
+                    "session": session,
+                    "obligations": [],
+                    "acknowledged": [],
+                    "summary": {"count": 0},
+                },
+                computed_at=now,
+                stream_offset=0,
+                producer=station_obligations._station_producer(store),
+                findings=[],
+            )
+        before = list(original.get("obligations") or ())
+        items = [item for item in before if item.get("kind") != kind]
+        if unread:
+            previous = next((item for item in before if item.get("kind") == kind), {})
+            command = f"reckon crew view live --project {shlex.quote(project)}"
+            items.append(
+                {
+                    "kind": kind,
+                    "run_id": unread[0],
+                    "run_ids": unread,
+                    "age_since": previous.get("age_since") or now.isoformat(),
+                    "detail": f"{len(unread)} stopped runs have no live reader: {', '.join(unread)}",
+                    "next_command": command,
+                    "informational": True,
+                    "owed": False,
+                }
+            )
+        if items == before:
+            continue
+        document = {
+            **original,
+            "obligations": items,
+            "summary": {**(original.get("summary") or {}), "count": owed_count(items)},
+        }
+        store.write_obligation(
+            session,
+            {
+                "identity": station_obligations.payload_identity(document),
+                "document": document,
+            },
+            changed_at=now,
+        )
+        changed = True
+    return changed
+
+
 def _obligations_view(
     project: str, session: str, *, fields: Iterable[str] | None = None
 ) -> dict[str, Any]:
@@ -5244,6 +6411,9 @@ def _obligations_view(
     )
     reviews_in_flight = _live_review_runs(project, session)
     items: list[dict[str, Any]] = []
+    items.extend(
+        plan_review_unanswered_items_by_session(project, now=now).get(session, [])
+    )
     from reckon.crew.fleet_supervisor import fleet_test_obligations
 
     items.extend(fleet_test_obligations(project, session, now=now))
@@ -5323,6 +6493,43 @@ def _obligations_view(
                     f"fix the wait or drop the request: no project holds the run "
                     f"this request waits on, so it can never be released while "
                     f"the ref stands (reckon crew discard --run {run_id})"
+                ),
+            }
+        )
+    # A request whose upstream nobody has taken and whose sections have not
+    # landed waits for work that will not start on its own. The pass records
+    # those sections on the request and the live set answers whether any has
+    # been taken since, so its owner is told exactly what to queue.
+    for pointer in live_pointers:
+        recorded = [str(ref) for ref in pointer.get("upstream_unbuilt") or ()]
+        if not recorded:
+            continue
+        if str(pointer.get("session") or "") != session:
+            continue
+        unbuilt = stranded_wait.sections_still_unbuilt(
+            recorded,
+            project=str(pointer.get("project") or project),
+            live=live_pointers,
+        )
+        if not unbuilt:
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        started = parse_utc(pointer.get("waits_at") or pointer.get("created_at"))
+        named = ", ".join(unbuilt)
+        items.append(
+            {
+                "kind": WAIT_UNBUILT_DUTY_KIND,
+                "run_id": run_id,
+                "node": str((pointer.get("node") or {}).get("id") or ""),
+                "plan": str(
+                    pointer.get("plan") or (pointer.get("node") or {}).get("plan") or ""
+                ),
+                "sections": unbuilt,
+                "age_seconds": (int((now - started).total_seconds()) if started else 0),
+                "reason": f"nobody has taken {named}",
+                "next_command": (
+                    f"queue {named}, or drop the request "
+                    f"(reckon crew discard --run {run_id})"
                 ),
             }
         )
@@ -5436,42 +6643,9 @@ def _obligations_view(
     # stored review are one duty per plan, not one per request: one composed
     # review answers every one of them, so the row names how many wait and the
     # command that releases them.
-    review_holds: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for pointer in live_pointers:
-        if pointer.get("phase") != queue_admission.HELD_PHASE:
-            continue
-        if str(pointer.get("session") or "") != session:
-            continue
-        hold = pointer.get("queue_hold")
-        if not isinstance(hold, dict) or not hold.get("automatic"):
-            continue
-        if str(hold.get("reason") or "") != queue_admission.PLAN_REVIEW_HELD_REASON:
-            continue
-        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
-        owner = str(pointer.get("project") or project)
-        review_holds.setdefault((owner, plan), []).append(pointer)
-    if review_holds:
-        from reckon.crew import plan_review
-
-        for (owner, plan), held in review_holds.items():
-            started = [
-                parse_utc((pointer.get("queue_hold") or {}).get("started_at"))
-                for pointer in held
-            ]
-            ages = [int((now - moment).total_seconds()) for moment in started if moment]
-            items.append(
-                {
-                    "kind": "plan-review-owed",
-                    "run_id": str(held[0].get("run_id") or ""),
-                    "plan": plan,
-                    "held_count": len(held),
-                    "age_seconds": min(ages) if ages else 0,
-                    "reason": queue_admission.PLAN_REVIEW_HELD_REASON,
-                    "next_command": plan_review.review_invocation(
-                        owner, plan, session=session
-                    ),
-                }
-            )
+    items.extend(
+        plan_review_owed_items(live_pointers, session=session, project=project, now=now)
+    )
     # A request the most recent admission pass found held by a finished run:
     # the holder's own session is the one that can settle it, so the duty is
     # raised there rather than left to read as an ordinary wait. A session
@@ -5560,14 +6734,14 @@ def _obligations_view(
             item["held_path"] = held_path
         items.append(item)
     for row in classified:
-        owner = str(row.get("session") or "")
+        owner = duty_charge_session(row, pointers.get(str(row.get("run_id") or "")))
         # A pointer with no recorded owner is counted toward every session by
         # the closure, because an absent owner cannot prove the run belongs to
         # a peer. Listing it only for an exact owner match is what let a
         # complete plan-review run holding a live pointer be counted and yet
         # appear nowhere: the count named a run the list did not. This view
         # therefore takes the closure's own rule.
-        if owner and owner != session:
+        if owner is None or (owner and owner != session):
             continue
         if (
             pointers.get(str(row.get("run_id") or ""), {}).get("phase")
@@ -5729,9 +6903,17 @@ def _obligations_view(
         )
     )
     items.extend(_held_worktrees(project, session, now=now))
-    from reckon.crew.promotion_requests import failure_obligations
+    from reckon.crew.promotion_requests import (
+        failure_obligations,
+        unpublished_obligations,
+    )
 
     items.extend(failure_obligations(project, session, now=now))
+    # A commit a reckon service made on the primary branch and could not push
+    # is the project's duty rather than a run's: every session working the
+    # project reads the stale branch, so each is shown the same row until a
+    # pass publishes them.
+    items.extend(unpublished_obligations(project, now=now))
     items.extend(session_scratch_items(project, session, now=now))
     # A main checkout's index can stage a path as deleted while HEAD and the
     # working tree both hold the file, and the next plain commit there records
@@ -5744,8 +6926,14 @@ def _obligations_view(
     if index_lag is not None:
         items.append(index_lag)
     items.extend(_unlanded_source_items(project))
+    # The lander's refusal and the promotion request's failure are two readings
+    # of one attempt, so the session is shown one duty for it rather than one
+    # per reading; the station's own sweep failure is a different cause and
+    # keeps its row.
+    items = list(_one_item_per_run_and_cause(items))
     acknowledgements = _acknowledgements_in_force(project, now=now)
     items, acknowledged = _partition_acknowledged(items, acknowledgements)
+    items = _without_discarded_runs(items)
     items.sort(
         key=lambda item: (
             -int(item["age_seconds"]),
@@ -5774,10 +6962,13 @@ def _obligations_view(
     sections = run_section_index([pointers.values()])
     # The summary is the three figures the published slice composes from the
     # same rows — the count, the oldest age and the unreconciled runs — because
-    # the two surfaces are compared field for field. What a counted duty names
-    # travels on the row's own ``run_ids``, which both surfaces project.
+    # the two surfaces are compared field for field. The count is the duties a
+    # session owes: a wait no action of the session shortens is listed on its
+    # own line and never added to the figure a reader takes as work to do. What
+    # a counted duty names travels on the row's own ``run_ids``, which both
+    # surfaces project.
     summary = {
-        "count": len(items),
+        "count": owed_count(items),
         "oldest_age_seconds": max(
             (int(item["age_seconds"]) for item in items), default=0
         ),

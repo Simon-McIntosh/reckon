@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T00:34:52Z",
+  "figures_reviewed": [
+    "docs/figures/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16/whole-plan-queue-decision.svg"
+  ],
+  "findings": [
+    {
+      "file": "docs/figures/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16/whole-plan-queue-decision.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figure is a truth table rendered as an image: a 2x3 matrix of 'queued' and 'skipped' keyed by section declaration and run state. That content is naturally an HTML table in the evidence fragment, where it stays selectable, searchable and readable by assistive technology without depending on the alt text, and where it reflows on a narrow viewport rather than shrinking (the img is declared at 1200px against a 1400px canvas). The reader gains nothing from the image form: the alt text already restates every cell, and the surrounding prose states the same rule."
+    },
+    {
+      "file": "docs/figures/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16/whole-plan-queue-decision.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two rows give their reasons asymmetrically. Each 'declared implementable' cell carries a second line explaining it ('first request', 'names the live run', 'names the landed run'), while all three 'declared done' cells read a bare 'skipped' with no reason. A reader comparing the rows is left to infer that the done rule is unconditional; the figure does not show that the declaration itself is what decides, which is the point the evidence prose makes."
+    },
+    {
+      "file": "docs/figures/a-reviewed-plan-is-queued-at-full-width/a-reviewed-plan-is-queued-at-full-width-s16/whole-plan-queue-decision.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "118 of the canvas's 420 px (28%) are blank below the last row, while the top margin is 48 px. At the 1200px embed width the figure renders 360 px tall with about 101 px of empty band beneath the content, so the matrix is pushed to the top of a mostly-empty frame and spends vertical space on nothing. Cropping to the content bounds would tighten the figure without losing information."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T003309680521-review-of-a-reviewed-plan-is-queued-at-full-width-s16-b3207820609f-figure",
+  "reviewed_base_sha": "db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99",
+  "reviewed_head_sha": "b3207820609f0c25d07a7e0ea76071bc6265e93e",
+  "reviewed_run_id": "r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Passes on measurement of the rendered PNG. Core glyph colours against white: #3a3a3a at 11.4:1 (row labels and column headers), #6f6f6f at 5.0:1 ('skipped' and every reason line), #2e7d5b at 5.0:1 ('queued'). The paler greys present in the pixel count (#939393, #b7b7b7, #dbdbdb) are anti-aliasing edges, not glyph cores. Every core colour clears 4.5:1.",
+    "data_ink": "Passes. The decision words are the entire figure: seven labels across two rows, separated by one header rule and one row rule. No ticks, grid, fill, frame or border competes with them.",
+    "decoration": "Passes. No gradient, no background fill, no drop shadow, no shading of any kind on a white background. The two horizontal rules (header rule at y 87-88, row rule at y 219-220) are structural separators between the header and the first row and between the two rows, not decoration.",
+    "label_collision": "Passes on measurement. All ink lies within x 41-1329 of a 1400px canvas and y 48-302 of 420px, so nothing is clipped at any edge. No two labels overlap: the header band ends at y 68 and the first data band runs y 127-173 (decision word 127-150, reason line 157-173); the second data band runs y 277-302. Both rules sit in clear space (y 87-88 between header and row one; y 219-220 between the rows). Column centres align with their headers: column one header centre x 559 against data centre x 559; column two 880 against 879; column three 1199 against 1199.",
+    "legibility": "Readable at a glance from the rendered PNG (1400x420). A 2x3 matrix: row labels 'declared implementable' and 'declared done' in #3a3a3a at about 14pt; column headers 'no run', 'run in flight', 'run landed'; each cell states 'queued' (green) or 'skipped' (grey) at about 15pt, with a smaller reason line beneath. At the img's declared 1200px width the 1400px canvas scales by 0.857, so the reason lines render at roughly 14 px and the decision words at roughly 18 px. Legible; the reason line is the smallest text and carries the distinction between the two 'queued' cells.",
+    "table_form": "Fails. The image is a 2x3 truth table whose axes are section declaration (implementable, done) and run state (none, in flight, landed); the cells are decisions. That content is naturally an HTML table and is rendered as an image, so it cannot be selected, searched, copied or read by a screen reader except through the img alt text. The distinction is not merely formal: the same matrix is the deliverable's actual rule, and an HTML table would also reflow on a narrow viewport instead of shrinking, which is where the reason lines get smallest."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T00:50:07.657470+00:00",
+  "total": null
+}

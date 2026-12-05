@@ -10,7 +10,7 @@
   <meta name="plan-summary" content="A run may change any file in its own repository; declared paths stay only for what git cannot merge, and reviews take queue slots first.">
   <meta name="plan-status" content="active">
   <meta name="plan-roi" content="high">
-  <meta name="plan-effort-hours" content="8.0">
+  <meta name="plan-effort-hours" content="9.5">
   <meta name="plan-capability-version" content="1.0">
   <meta name="plan-capability-class" content="general">
   <meta name="plan-capability-reasoning" content="deep">
@@ -20,20 +20,20 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-depends-on" content="concurrent-edits-meet-at-the-merge">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
-  <meta name="plan-section-depends-on" content="{&quot;s3&quot;:[&quot;a-run-changes-any-file-in-its-repository#s1&quot;,&quot;a-run-changes-any-file-in-its-repository#s2&quot;]}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;}">
+  <meta name="plan-section-depends-on" content="{&quot;s3&quot;:[&quot;a-run-changes-any-file-in-its-repository#s1&quot;,&quot;a-run-changes-any-file-in-its-repository#s2&quot;],&quot;s5&quot;:[&quot;a-run-changes-any-file-in-its-repository#s1&quot;]}">
   <title>A run changes any file in its repository | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="2">
-<meta name="plan-modified" content="2026-11-22">
+<meta name="plan-version" content="18">
+<meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
   <main class="plan-doc">
     <p>Every worker builds in its own detached worktree, and its commits meet other runs' commits at the merge, which the lander measures and lands. <code>concurrent-edits-meet-at-the-merge</code> stopped source files being claimed exclusively at dispatch. The landing fence still refuses a run whose commits touch any path its dispatch did not list in <code>write_paths</code> (<code>committed path outside declared scope</code>, raised in <code>reckon/crew/dispatch_sessions.py</code>). On 22 November 2026 that refusal blocked at least seven delivered runs, among them the queue plan's §51 (<code>reckon/crew/admission/wait_refs.py</code>), the claim plan's §7 (<code>reckon/crew/admission/holds.py</code>, <code>selection.py</code>, <code>node.py</code>), the monitor plan's §116 (eleven modules) and the verdict-log run (<code>tests/test_staged_write_inventory.py</code>). Each waited for a coordinator to grant the path by hand. None of the refused paths was a resource git cannot merge. The lead's direction the same evening: work in a repository needs no write paths.</p>
 
     <h2 id="s1">§1 — A run is never blocked for changing a file in its own repository</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="2.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="2.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> A delivered run's commits are judged without reference to the paths its dispatch named, for every path inside the run's own repository. Only two kinds of path still need a declaration, because git cannot combine them: a path the repository declares exclusive (a plan document, a cumulative evidence record, a figure topic directory, generated or binary state), and a path outside the run's repository. A commit touching one of those without a declaration is refused as today, naming the path and why it is exclusive.</p>
     <p><strong>Done when.</strong> <code>tests/test_a_run_changes_any_file_in_its_repository.py</code> passes, covering: a run whose dispatch named one module and whose commits change three other source and test files in the same repository is not blocked; a run whose commits change a figure topic directory or a plan document it did not declare is blocked, and the reason names the exclusive kind; and a run whose commits touch a path outside its repository is blocked. Each arm's log sits under the run directory and carries its revision, its literal command and a closing <code>EXIT=</code> line. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. Write paths: <code>reckon/crew/dispatch_sessions.py</code>, <code>reckon/crew/promotion_scope.py</code> and the new test.</p>
     <p><strong>Negative control.</strong> At the base revision, the first case fails, with the run blocked for a committed path outside declared scope.</p>
@@ -52,22 +52,65 @@
     <p><strong>Negative control.</strong> At the base revision, the first case fails on the build skill's instruction to give each node its write paths.</p>
 
     <h2 id="s4">§4 — Critical work can take a slot ahead of waiting reviews</h2>
-<section data-reckon="section" data-id="s4" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s4" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p>On 22 November 2026, once the lane allowance became binding, reviews of delivered runs waited for the same slots as new implement work. 39 delivered runs sat waiting for review while new sections took the slots that freed. A delivered run cannot land without its review, and the sections that wait on it cannot launch, so a review held behind new work stops the plan's forward work. The lead's direction: reviews of delivered runs go to the front of the queue by default, with room left for critical work.</p>
     <p>A delivered run's review already takes a freed slot ahead of implement work: the admission order keeps delivered reviews at the head of the lane, above every priority override. What the lead's direction still lacks is the room it leaves for critical work, because no override can reach ahead of a waiting review.</p>
     <p><strong>Deliverable.</strong> A request whose priority override is at or above the project's critical level is offered a freed slot ahead of waiting reviews of delivered runs. The critical level is the flight setting <code>queue.critical_priority</code>, default 100. Every other request keeps today's order, with delivered reviews first.</p>
     <p><strong>Done when.</strong> <code>tests/test_a_critical_request_takes_a_slot_before_reviews.py</code> passes, covering: with one slot free, one queued review of a delivered run and one implement request at override 100, the implement request launches first; at override 99 the review launches first; with no override set the review launches first; and a project flight setting <code>queue.critical_priority</code> to 50 lets an override of 50 launch first. The shipped flight defaults validate with the new setting. Each arm's log sits under the run directory and carries its revision, its literal command and a closing <code>EXIT=</code> line. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>.</p>
     <p><strong>Negative control.</strong> At the base revision, the first case fails, with the review offered the slot ahead of the override-100 request.</p>
 
+    <h2 id="s5">§5 — The write-time audit and promotion refuse one set of paths by one rule</h2>
+<section data-reckon="section" data-id="s5" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
+    <p>The review of §1's head <code>e849b54202</code> (<code>r-20261123T215447120427-review-of-arcaf-no-fence-inside-the-repository-e849b54202ea</code>) scored reuse 5 and found three gaps. The containment rule that maps a worktree path to its repository exists twice in one module, once for the write-time audit and once for resolving declarations, so the two copies can drift. Promotion's acceptance check stops at the exclusive kinds and never applies the outside-repository kind §1 added, so the write-time audit and promotion still refuse different paths for that kind. And §1's outside-repository case tests the classifying helper, not the audit, so dropping that kind from the audit would leave it green.</p>
+    <p><strong>Deliverable.</strong> One containment rule decides whether a path lies inside the run's repository, and both the write-time audit and promotion use it. The two refuse exactly the same paths: the exclusive kinds and paths outside the repository. Each refusal names the path and its kind.</p>
+    <p><strong>Done when.</strong> <code>tests/test_the_audit_and_promotion_refuse_one_set.py</code> passes, covering: a run whose commits touch a path outside its repository is refused by the write-time audit and by promotion, each naming the outside-repository kind; a run touching an exclusive path is refused by both naming the exclusive kind; a run touching only ordinary paths in its repository is refused by neither; and the audit case is asserted through the audit's own verdict, not through the classifying helper. The tests that import the changed modules add no failure against a base arm run on <code>all_debug</code>. Each arm's log sits under the run directory and carries its revision, its literal command and a closing <code>EXIT=</code> line.</p>
+    <p><strong>Negative control.</strong> At main after §1 lands, the first case fails: promotion accepts the outside-repository path the audit refuses.</p>
+
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
-<article class="r-fu" data-id="f-arcaf-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-create" data-written-at="2026-11-22" data-recommends-skill="/reckon-build">
+<article class="r-fu" data-id="f-arcaf-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-create" data-written-at="2026-11-22" data-recommends-skill="/reckon-build" data-resolved-at="" data-resolved-by="">
     <h4 class="r-fu-title">Priority work: build §1 and §2 on codex, then §3</h4>
     <div class="r-fu-body"><p>The lead marked this priority work on 22 November 2026 and directed the codex lane. §1 and §2 are independent; §3 waits on both.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-run-changes-any-file-in-its-repository</pre>
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261123T215447120427-review-of-arcaf-no-fence-inside-the-repository-e849b54202ea" data-who="reckon-build" data-when="2026-11-23T22:15:59.183Z">
+    <div class="r-comment-body"><p>none (read-only review; the review record is the deliverable, with no repository change to land)</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261123T230509810422-review-of-arcaf-no-fence-inside-the-repository-d8b4512613d9" data-who="reckon-build" data-when="2026-11-23T23:18:54.784Z">
+    <div class="r-comment-body"><p>Review of d8b4512613 scores goal_fidelity 19, evidence 18, scope_discipline 20, durability 19, fit 17, reuse 19 with two non-blocking findings (stale five-case negative-control count in the evidence fragment; promotion's refusal names no kind); added_failure_count 0 over the reviewed run's own baseline and after suite arms.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261124T064433914756-review-of-arcaf-no-fence-inside-the-repository-3d516c35b938" data-who="reckon-build" data-when="2026-11-24T06:52:44.777Z">
+    <div class="r-comment-body"><p>An independent review of r-20261122T213440174432 scored the two commits gained since its prior review (d74d1a193a, 3d516c35b9) across all six dimensions and stored a parsed record at reviewed_base_sha d8b4512613 and reviewed_head_sha 3d516c35b9 with zero added failures; the changed resumed-run case keeps its refusal subject on an exclusive artifact and the fragment's quoted suite and population numbers reconcile with the run's own logs.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261122T213440174432-arcaf-no-fence-inside-the-repository" data-who="reckon-build" data-when="2026-11-24T06:32:24Z">
+    <div class="r-comment-body"><p>A delivered run's commits are now judged by path class rather than by the paths its dispatch named, so a mergeable source, test or document file beside the declared one no longer blocks, while an exclusive artifact or a location outside the run's repository still refuses and names which kind it is. The repair closes the review's reuse finding: containment is one function shared by the declared-path mapping and the audit/promotion predicate, promotion's acceptance filter applies the outside-repository kind, and the audit-wiring tests fail under the regression the finding named. The resumed-run refused-delivery test keeps its subject — an earlier attempt whose worktree was unavailable still refuses when a current violation exists — by naming a plan document, an exclusive artifact the new rule still refuses, instead of an in-repository module the new rule now accepts.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261205T171643276053-review-of-a-run-changes-any-file-in-its-repository-s3-ba0c3f3408c7" data-who="reckon-build" data-when="2026-12-05T17:41:56.771Z">
+    <div class="r-comment-body"><p>reckon:a-run-changes-any-file-in-its-repository §3 — independent review of run r-20261123T185442715814-a-run-changes-any-file-in-its-repository-s3 at head ba0c3f3408, scoring goal_fidelity 19, evidence 19, scope_discipline 18, durability 17, fit 19, reuse 19, with 0 added failures and two non-blocking findings; the parsed record is stored under the reviewed run's review-records directory at base a4e1d73487 and head ba0c3f3408.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261123T203137193604-review-of-arcaf-reviews-take-slots-first-e04648c6c1a8" data-who="reckon-build" data-when="2026-11-23T22:19:45.566Z">
+    <div class="r-comment-body"><p>Review of r-20261122T213519079815-arcaf-reviews-take-slots-first at reviewed head e04648c6c1a8 (base 4fa07b80a8) stored as a parsed record scoring all six dimensions; one blocking finding: a sub-critical override is hoisted ahead of a critical request in the production fair-share admission path.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261123T225716052825-review-of-arcaf-reviews-take-slots-first-a5d4eb382b79" data-who="reckon-build" data-when="2026-11-23T23:13:51.012Z">
+    <div class="r-comment-body"><p>Review of r-20261122T213519079815-arcaf-reviews-take-slots-first at head a5d4eb38 stored as a parsed record scoring all six dimensions (goal 18, evidence 15, scope 19, durability 18, fit 18, reuse 15) with 0 added failures and two non-blocking findings; the previous blocking finding is repaired and its repair is guarded by a test that reddens if the hoist is reverted.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261124T050347463580-review-of-arcaf-reviews-take-slots-first-719e2bf02eb7" data-who="reckon-build" data-when="2026-11-24T05:13:17.582Z">
+    <div class="r-comment-body"><p>Review of r-20261122T213519079815-arcaf-reviews-take-slots-first at reviewed head 719e2bf02e (base a5d4eb38) stored as a parsed record scoring all six dimensions; two non-blocking findings, no blocking finding.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261122T213519079815-arcaf-reviews-take-slots-first" data-who="reckon-build" data-when="2026-11-24T05:03:25Z">
+    <div class="r-comment-body"><p>A request whose priority override reaches its project's critical level (flight setting queue.critical_priority, default 100) takes a freed slot ahead of a waiting delivered review. The level is now a move over the shared order, not an urgency class: queue_order._critical_ahead_of_reviews places a critical request ahead of the first waiting review, after every request past the starvation age, and returns the queue unchanged when no review waits. admission_order_details and fair_queue_order_details apply the same move, so the two queues agree; starvation ageing and a review's precedence over the run it reviews are unchanged. Scoped template gate exit 0, 59/66 passed; importing-test arms fail the same twelve base failures.</p></div>
+</div>
+<div class="r-comment" data-section="s5" data-id="c-run-r-20261205T161343925590-review-of-a-run-changes-any-file-in-its-repository-s5-dd098172fc02" data-who="reckon-build" data-when="2026-12-05T16:43:29.534Z">
+    <div class="r-comment-body"><p>§5 review of r-20261201T053853726477-a-run-changes-any-file-in-its-repository-s5 at dd098172fc — six dimensions scored and stored at the run's review-records path, validated by crew check --review; the landed change makes promotion name each refused path's kind through _declaration_needed_paths, the same classifier the write-time audit uses, and its two non-blocking findings are the echoed-path assertions in the new test and the now-test-only _changed_artifacts_needing_acceptance wrapper.</p></div>
+</div>
+<div class="r-comment" data-section="s5" data-id="c-run-r-20261201T053853726477-a-run-changes-any-file-in-its-repository-s5" data-who="reckon-build" data-when="2026-12-05T16:12:42Z">
+    <div class="r-comment-body"><p>§5 — promotion's scope refusal now names each refused path's kind through the same classifier the write-time audit uses (_declaration_needed_paths), so both surfaces refuse one set and each refusal names the path and its kind ("a path outside the run's repository", "a plan document", "a figure topic directory"); measure: the deliverable's four cases are 4 passed at d262cc6de6 against 3 failed at 8ef78f60ba, and the 71-file importer population adds no failure (15 identical failure/error ids in both arms, 683 passed at base against 687 at head, the extra four being the deliverable's own cases).</p></div>
+</div>
+<div class="r-comment" data-section="s5" data-id="c-close-s5" data-who="reckon-build" data-when="2026-12-05T18:17:43.448008+00:00">
+    <div class="r-comment-body"><p>Landed r-20261201T053853726477-a-run-changes-any-file-in-its-repository-s5 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-changes-any-file-in-its-repository-landed.html#a-run-changes-any-file-in-its-repository-s5">evidence</a></p></div>
+</div>
 </section>
 </main>
 </body>

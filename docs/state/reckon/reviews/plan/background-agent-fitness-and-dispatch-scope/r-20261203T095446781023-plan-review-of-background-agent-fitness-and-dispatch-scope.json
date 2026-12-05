@@ -1,0 +1,279 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T09:55:17Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/background-agent-fitness-and-dispatch-scope.html:151",
+      "id": "reasoning-1",
+      "reason": "an implementer follows \u00a72's stated rule shape and builds a per-lane routing table that the plan's own \u00a71 evidence says would fit noise.",
+      "text": "\u00a72 says \"What is missing is a rule keyed on the class of work and the lane: for each class, whether the local lane is the default, is admitted only with an independent-lane review, or is refused\", but \u00a71 at lines 134\u2013138 concludes \"\u00a72's rules are keyed to the kind of work and its gate, not to the backend\" and that \"a per-lane routing table would encode a difference this evidence does not support on five of the seven classes\"",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/background-agent-fitness-and-dispatch-scope.html:633",
+      "id": "wiring-1",
+      "reason": "a whole-plan dispatch queues only declared sections, so \u00a72f and \u00a72g are reachable, measured work that nothing will dispatch until they are declared.",
+      "text": "the plan body defines sections s2b, s2c, s2d, s2e, s2f and s2g, but `plan-section-declarations` records only `{\"rule\":\"done\",\"s1\":\"implementable\",\"s2\":\"implementable\",\"s3\":\"implementable\"}`, so the two open sections that carry full done-whens (\u00a72f at line 550, \u00a72g at line 593) are outside the dispatch set",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/background-agent-fitness-and-dispatch-scope.html:121",
+      "id": "anchors_resolve-1",
+      "reason": "the followup's one instruction is to read that anchor, and the source record lives in another project's docs, so a worker dispatched on f-bafds-003 cannot locate the input the plan tells it to read.",
+      "text": "\u00a71 says the audit's record landed \"under the anchor lane-fitness-record\", and followup f-bafds-003 (line 630) says it \"is merged and readable at its `lane-fitness-record` anchor\", but no document is named and no `id=\"lane-fitness-record\"` exists anywhere under `docs/` in this repository",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/background-agent-fitness-and-dispatch-scope.html:290",
+      "id": "anchors_resolve-2",
+      "reason": "the section's stated defect names a pointer a reader cannot resolve, so a later node cannot confirm the mechanism the section claims to have repaired.",
+      "text": "\u00a72d names `_session_for_configuration` \"in `reckon/crew/dispatch.py`\" as the function carrying the defect, but no such symbol exists anywhere in `reckon/` or `tests/`; session resolution now lives in `reckon/crew/dispatch_sessions.py` (which carries `session_withheld`) and the dispatch modules were split under `reckon/crew/dispatching/`",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/background-agent-fitness-and-dispatch-scope.html:521",
+      "id": "anchors_resolve-3",
+      "reason": "\u00a72f is open, undelivered work, and its first anchor sends the worker to a file and line that do not contain the function its done-when requires changing.",
+      "text": "\u00a72f cites `_lane_reading_unknown` \"in `reckon/crew/dispatch.py:1890`\", but the function is defined at `reckon/crew/dispatch_admission.py:1093` and line 1890 of `dispatch.py` holds nothing related",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/background-agent-fitness-and-dispatch-scope.html:545",
+      "id": "done_when-1",
+      "reason": "a cause the section identifies as one of the three the gap had is left with no measure, so a worker closes \u00a72f with the per-session auto-member cause untouched.",
+      "text": "\u00a72f states \"the 9-of-64 gap had three causes, not one\" and names the auto-created member being one per session rather than per run as the second, but the done-when at line 550 has no clause that measures or repairs that cause \u2014 its four clauses cover the lane reading, the binding caveat, the free-member refusal message and the `crew observe` remedy",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/background-agent-fitness-and-dispatch-scope.html:550",
+      "id": "single_goal-1",
+      "reason": "no single verdict closes a node carrying four deliverables, and its gate would prove none of them; it wants one node per surface.",
+      "text": "\u00a72f's done-when requires four independent behaviours in one node: field-by-field lane reading, a caveat confined to the binding claim, a free-member-naming refusal, and a runnable `crew observe` remedy, spanning `dispatch_admission.py` and the refusal surface",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/background-agent-fitness-and-dispatch-scope.html:565",
+      "id": "anchors_resolve-4",
+      "reason": "the file resolves and the symbol is in it, so a worker opening the file finds the constant; only the offset is stale.",
+      "text": "\u00a72g cites `_NAMED_REPOSITORY_FILE` at `reckon/crew/routing.py:48`, but the constant is defined at `reckon/crew/routing.py:83`; line 48 is an offset inside an import list",
+      "type": "anchors_resolve",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "790d5c5711e769a04484086e0d7be4d74d06f4a4",
+  "plan_fingerprint": "4e8a2fadd89ed7e2158ae3fd3e00755fa475746e81a9015e67ede1ec19eed708",
+  "plan_slug": "background-agent-fitness-and-dispatch-scope",
+  "plan_version": 28,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "reasoning-1",
+      "reason": "",
+      "section": "s2",
+      "sections": [
+        "s2"
+      ],
+      "when": "2026-12-03T10:27:46.506303+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "wiring-1",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:27:52.393011+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-1",
+      "reason": "",
+      "section": "s1",
+      "sections": [
+        "s1"
+      ],
+      "when": "2026-12-03T10:27:58.425989+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-2",
+      "reason": "",
+      "section": "s2d",
+      "sections": [
+        "s2d"
+      ],
+      "when": "2026-12-03T10:28:04.203098+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-3",
+      "reason": "",
+      "section": "s2f",
+      "sections": [
+        "s2f"
+      ],
+      "when": "2026-12-03T10:28:09.890518+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "done_when-1",
+      "reason": "",
+      "section": "s2f",
+      "sections": [
+        "s2f"
+      ],
+      "when": "2026-12-03T10:28:15.735649+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "single_goal-1",
+      "reason": "",
+      "section": "s2f",
+      "sections": [
+        "s2f"
+      ],
+      "when": "2026-12-03T10:28:22.075084+00:00"
+    },
+    {
+      "action": "carried",
+      "by": "",
+      "finding": "anchors_resolve-4",
+      "reason": "",
+      "section": "s2g",
+      "sections": [
+        "s2g"
+      ],
+      "when": "2026-12-03T10:28:29.061557+00:00"
+    }
+  ],
+  "responses": {
+    "anchors_resolve-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s1",
+      "sections": [
+        "s1"
+      ],
+      "when": "2026-12-03T10:27:58.425989+00:00"
+    },
+    "anchors_resolve-2": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s2d",
+      "sections": [
+        "s2d"
+      ],
+      "when": "2026-12-03T10:28:04.203098+00:00"
+    },
+    "anchors_resolve-3": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s2f",
+      "sections": [
+        "s2f"
+      ],
+      "when": "2026-12-03T10:28:09.890518+00:00"
+    },
+    "anchors_resolve-4": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s2g",
+      "sections": [
+        "s2g"
+      ],
+      "when": "2026-12-03T10:28:29.061557+00:00"
+    },
+    "done_when-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s2f",
+      "sections": [
+        "s2f"
+      ],
+      "when": "2026-12-03T10:28:15.735649+00:00"
+    },
+    "reasoning-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s2",
+      "sections": [
+        "s2"
+      ],
+      "when": "2026-12-03T10:27:46.506303+00:00"
+    },
+    "single_goal-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "s2f",
+      "sections": [
+        "s2f"
+      ],
+      "when": "2026-12-03T10:28:22.075084+00:00"
+    },
+    "wiring-1": {
+      "action": "carried",
+      "by": "",
+      "reason": "",
+      "section": "_document",
+      "sections": [
+        "_document"
+      ],
+      "when": "2026-12-03T10:27:52.393011+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/background-agent-fitness-and-dispatch-scope/r-20261203T095446781023-plan-review-of-background-agent-fitness-and-dispatch-scope.json",
+  "review_run_id": "r-20261203T095446781023-plan-review-of-background-agent-fitness-and-dispatch-scope",
+  "reviewed_blob_sha": "a6d334a1e043f3f6bba076b29b20cbc9da9fe1de",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 the `lane-fitness-record` anchor \u00a71 and followup f-bafds-003 rest on names no document and resolves nowhere in this repository.",
+    "done_when": "a finding \u2014 \u00a72f names three causes of the 9-of-64 gap and its done-when measures two of them.",
+    "evidence_paths": "pass \u2014 every landed record links to `docs/evidence/archive/background-agent-fitness-and-dispatch-scope-landed.html`, which exists with all seven cited anchors present.",
+    "naming": "pass \u2014 no plan label, ticket number or changelog prose reaches the symbols the plan describes, and the test-file slug/identity the plan says were scrubbed are absent.",
+    "reasoning": "a finding \u2014 \u00a72 states the rule is keyed to \"the class of work and the lane\" while \u00a71 concludes in the same plan that a per-lane rule fits noise on five of seven classes.",
+    "single_goal": "a finding \u2014 \u00a72f's done-when carries four independent deliverables across two unrelated behaviours.",
+    "wiring": "a finding \u2014 \u00a72b\u2013\u00a72g exist as sections with done-whens but are absent from `plan-section-declarations`, so a whole-plan dispatch cannot queue the open work in \u00a72f and \u00a72g."
+  },
+  "section_digests": {
+    "_document": "19d641c2a631163d472d394b7733cf2a1687ff124339871afa4a3205380da573",
+    "rule": "f932613385002c7d6a833939993f3abdbc28b2e2e4d9754a7474e64a3a7739bc",
+    "s0": "6cd9788b998bab72d6725714b38ccab8cf108fb1ce0ff48c96aec708b9d190ec",
+    "s1": "9121c889922cf65303a42aebb8f5346bff6635cca5f88925f435acd88890446c",
+    "s2": "b8cc0fb7141ec9dc18e9449aecec8b6e51306f721fe730b30782d0764aaa6af1",
+    "s2b": "0d4a06cafb923c7a84d3faa916ef97dd0f62192eeb863fc6044a3014404e75bf",
+    "s2c": "bb40949113cd221fd6d2ca31db1462f56cb6e15b429ba5f6f06bc203539305e4",
+    "s2d": "7e7895fc724fa01a842141fdd23d2235dde9f92a9e735c135593f5988403eac7",
+    "s2e": "1dd2c4f55b3852c929358f5ec0d14ed36bea94100350410895bf72f4bbe35804",
+    "s2f": "955cd1af7eb1701dc539c9b8a9c06d27680141d98bd2176e01e07b67524a9b9f",
+    "s2g": "d1e6a1ba1b36ab770a3518f8e63df7a53545122a49000036571224e4285c90a8",
+    "s3": "aebd6e8fe9aa87dc5c456b0d970950f928b6921770d244dfdef626cbecaad8ac"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T10:04:05.252228+00:00",
+  "total": null
+}

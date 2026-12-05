@@ -1,0 +1,94 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:47:00Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:58",
+      "id": "done_when-1",
+      "reason": "the control needs a stated teardown on every exit path of the pointer it writes, otherwise the guard under test can itself stop admission for every project.",
+      "text": "the negative control writes one pointer of a fixture project into the real live directory and the section requires no teardown of that write and no assertion that the directory is back to its before-listing; \u00a73's own evidence (plan.html:49) is that a live pointer for the unmounted project `alpha` aborted every admission pass, and `alpha` is one of the four fixture projects named here, so a control that errors, times out or is interrupted leaves a pointer that reproduces that outage on the machine, and a test able to leave the shared directory dirtied also breaks this repository's binding rule that a test must not write outside the repository under test",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:57",
+      "id": "done_when-2",
+      "reason": "the cited evidence and the incident are confined to live pointers, so the narrow listing still catches every leak the plan documents, while widening it to the whole crew home would fail for unrelated fleet activity as the earlier review round found; the clause is better dropped than measured.",
+      "text": "the endpoint's second clause, that each of those tests \"writes only into its own temporary home\", is not measured by the done-when, which observes only the real live directory; a leaking test that writes into the real crew home's run directory rather than its live directory satisfies the listing while violating the endpoint",
+      "type": "done_when",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "8b017565847837c9c0bb2dd0c9f74306dd0c3f4b",
+  "plan_fingerprint": "f8ad3d0a45f80dad11d8df564312da7c5aab31b82943acf957e9040e8b3b79c8",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 12,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "f03516b0dab1333436665735c75840533a6b5e55",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a74's deliberate leak now removes its pointer on every exit path, and the test asserts the fixture listing is back to its before state",
+      "reason": "",
+      "when": "2026-12-05T06:08:00.103216+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "f03516b0dab1333436665735c75840533a6b5e55",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "\u00a74's endpoint is narrowed to what it measures: those tests write no pointer of a fixture project into the real live directory",
+      "reason": "",
+      "when": "2026-12-05T06:08:15.929594+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "f03516b0dab1333436665735c75840533a6b5e55",
+      "commit_basis": "edit",
+      "note": "\u00a74's deliberate leak now removes its pointer on every exit path, and the test asserts the fixture listing is back to its before state",
+      "reason": "",
+      "when": "2026-12-05T06:08:00.103216+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "f03516b0dab1333436665735c75840533a6b5e55",
+      "commit_basis": "edit",
+      "note": "\u00a74's endpoint is narrowed to what it measures: those tests write no pointer of a fixture project into the real live directory",
+      "reason": "",
+      "when": "2026-12-05T06:08:15.929594+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-ended-sessions-work-reaches-someone-who-can-act/r-20261205T054621115341-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act.json",
+  "review_run_id": "r-20261205T054621115341-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "3cc0a47c69dfa24e849c9e95c611b06e069980bc",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `~/.config/reckon/crew/quarantine-leaked-test-pointers-20261205/` holds the seven named files across projects `alpha`, `concurrent-dispatch-fixture`, `session-duties-fixture` and `promotion-fixture`; `tests/conftest.py` exists; `tests/test_no_test_writes_the_real_crew_home.py` does not yet exist, which is the new file the section delivers; and the four project constants are live in the test tree (`concurrent-dispatch-fixture` at tests/test_concurrent_dispatch_of_one_node.py:43, `session-duties-fixture` at tests/test_a_sessions_duties_run_while_its_follower_is_alive.py:18).",
+    "done_when": "a finding \u2014 \u00a74's done-when (plan.html:58) makes its negative control write into the real crew home's live directory with no required teardown, so a control run that dies before cleanup reproduces the admission outage the plan exists to repair.",
+    "evidence_paths": "pass \u2014 the quarantine directory \u00a74 cites resolves with exactly seven pointer files across the four named projects (oldest `alpha-impl-8.json`, created 2026-11-14T21:13:28Z), and the file the section delivers is an in-repo test path a later reader can open.",
+    "naming": "pass \u2014 `tests/test_no_test_writes_the_real_crew_home.py` names the mechanism it delivers, and no plan label, ticket number or version tag enters the section.",
+    "reasoning": "pass \u2014 the endpoint is reachable and checkable and the section prescribes no implementation. The stated cause matches the cited evidence: the seven quarantined pointers are real and fall in the four named projects, and the file carrying `session-duties-fixture` has no per-file ambient-home guard, so those writes escaped. The listing measure can fail, and the section names a delivered test and the observation it makes rather than a code path, formula or function.",
+    "single_goal": "pass \u2014 \u00a74 carries one deliverable: the test suite leaves the real crew home's live pointers for the four fixture projects untouched.",
+    "wiring": "pass \u2014 \u00a74 declares no dependency, correctly, since it repairs test isolation rather than consuming \u00a71\u2013\u00a73 output; no relationship in the plan is left dangling."
+  },
+  "section_digests": {
+    "_document": "d4f3fc2cc5d55db7d1e809cf53defa4747e2894328f82048c6b0e54c8cb8f120",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "79be82c46b4854e2f31f6cb7026f84c2e1cf47b88e8c84bed0b6fce78afce7c0",
+    "s3": "78b5588be957099d121f6703c1be095e0cbbe38d09db25c50dd7fe2dbea5d4cc",
+    "s4": "05fc4aca86d00bfc65d3edfa075feb26e359030a31a60ab95a0909229cbc9ef5"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:58:19.587568+00:00",
+  "total": null
+}

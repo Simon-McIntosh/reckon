@@ -1,8 +1,10 @@
 # ruff: noqa: I001, UP035
 from __future__ import annotations
 
+import hashlib
 import importlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -24,6 +26,7 @@ from reckon.crew import plan_review, runs
 from reckon.crew import review as review_module
 from reckon.crew import review_need
 from reckon.crew.node import (
+    _TERMINAL_RUN_PHASES,
     CrewError,
     WatcherRequired,
 )
@@ -36,6 +39,7 @@ from reckon.crew.runs import (
     _list_live_records,
     _mutate_pointer,
     _utc_now,
+    crew_home,
     list_live,
     node_field,
     read_pointer,
@@ -58,6 +62,27 @@ from reckon.node_exclusive_lock import LockHeld, exclusive_lock
 # still in scoring rather than guessing.
 REVIEW_DISPATCH_FIELD = "review_dispatch"
 FIGURE_REVIEW_DISPATCH_FIELD = "figure_review_dispatch"
+
+# The classifications a figure review is composed for: a delivered run waiting
+# on its text review, and one whose text review is stored but whose changed
+# figures have none yet.
+FIGURE_REVIEW_CLASSIFICATIONS = frozenset({"scoring", "promotable"})
+
+
+def figure_review_retry_owed(record: Mapping[str, Any]) -> bool:
+    """Whether a figure review was attempted for this run and never launched.
+
+    A composition held on a congested or paused lane records its status with
+    no review run, and nothing attempts it again once the text review has
+    moved the run past scoring. A refusal is final for its inputs and is not
+    retried here; every other unlaunched attempt is.
+    """
+    attempt = record.get(FIGURE_REVIEW_DISPATCH_FIELD)
+    if not isinstance(attempt, Mapping):
+        return False
+    if attempt.get("run_id"):
+        return False
+    return str(attempt.get("status") or "") not in {"", "refused", "dispatched"}
 
 # The pointer field recording the revision a run's own resume left behind. A
 # resume carries a stopped run forward from the head it delivered, so the review
@@ -935,6 +960,66 @@ def _discard_stranded_review(
         except OSError:
             return "its pointer was discarded; the reason could not be written"
     return "its pointer was discarded with the reason recorded"
+
+
+def retire_withheld_reviews(
+    project: str,
+    *,
+    now_seconds: float | None = None,
+    pointers: Sequence[Mapping[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Retire review pointers whose launch spawned no worker, naming why.
+
+    A review launch cut off between publishing its pointer and spawning a
+    worker leaves a pointer holding a pre-spawn phase with no pid, no worker
+    record, no stream and no launch log. Nothing is coming to finish it and
+    nothing ends it, so it stands over the head it claimed until a coordinator
+    discards it by hand. This sweep is the actor that ends it: once the
+    stranded-launch bound has passed on the pointer's own clock, the pointer is
+    discarded with a reason naming the phase it held and the bound it passed, so
+    the head is free to be reviewed again and a reader finds why it went.
+
+    A launch that is merely young is in flight, not stranded, so the bound is
+    read from the pointer's own launch clock and a pointer that has not passed
+    it is left alone. ``pointers`` lets a caller that has already read the live
+    pointers pass its own read rather than have this walk them again.
+    """
+    moment = time.time() if now_seconds is None else now_seconds
+    if pointers is None:
+        pointers = _list_live_records(project=project)
+    retired: list[dict[str, Any]] = []
+    for pointer in pointers:
+        if str(pointer.get("project") or "") not in ("", project):
+            continue
+        if not _is_review_run(pointer):
+            continue
+        if not _stranded_launch(pointer, now_seconds=moment):
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        if not run_id:
+            continue
+        age = _stranded_launch_age_seconds(pointer, now_seconds=moment)
+        span = f"{age:.0f}s" if age is not None else "an unrecorded span"
+        reason = (
+            f"the review run {run_id!r} never spawned a worker: its pointer held "
+            f"the pre-spawn phase {str(pointer.get('phase') or '')!r} for {span}, "
+            f"past the {STRANDED_LAUNCH_BOUND_SECONDS}s bound, with no pid, worker "
+            "record, stream or launch log in its run directory, so its launch was "
+            "cut off before it started and the head it claimed is free to be "
+            "reviewed again"
+        )
+        note = _discard_stranded_review(
+            run_id, reason=reason, fields={"review_run_id": run_id}
+        )
+        retired.append(
+            {
+                "run_id": run_id,
+                "reviewed_run_id": str(pointer.get("reviewed_run_id") or ""),
+                "reason": reason,
+                "discard": note,
+            }
+        )
+    return retired
 
 
 def _review_query_fields(record: Mapping[str, Any]) -> tuple[str, str]:
@@ -2443,6 +2528,24 @@ def _serves_profile(config: Mapping[str, Any], name: str, profile: str | None) -
     return not flight.missing_input_modalities(config, name, profile)
 
 
+def _carries_review_profile(
+    config: Mapping[str, Any], name: str, profile: str | None
+) -> bool:
+    """Whether the named lane may carry a review of this ``profile``.
+
+    A review requiring no modality is not filtered here at all, so every lane
+    answers True and the review exclusion alone decides. A review requiring a
+    modality draws only from lanes that declare it *and* that
+    :func:`reckon.ledger.is_unmetered_backend` reports as unmetered: a metered
+    lane is never a figure-review destination, whatever image input it
+    declares, because a modality-bearing review is meant to run on the free
+    image lane.
+    """
+    if not _required_modalities(profile):
+        return True
+    return _serves_profile(config, name, profile) and ledger.is_unmetered_backend(name)
+
+
 def _ordered_review_lanes(
     config: Mapping[str, Any],
     *,
@@ -2471,11 +2574,12 @@ def _ordered_review_lanes(
     ordering's.
 
     ``profile`` names what the review's work needs from its lane. When it is
-    given, only a lane declaring every modality the profile requires is a
-    candidate, and such a lane is exempt from the review exclusion: no local
-    lane declares image input, so the exclusion would otherwise leave a figure
-    review no lane at all, and the exclusion is a rule about reviews generally
-    rather than a statement that a lane cannot receive what this review sends.
+    given, only a lane declaring every modality the profile requires *and*
+    reported unmetered by :func:`reckon.ledger.is_unmetered_backend` is a
+    candidate, and such a lane is exempt from the review exclusion: the
+    exclusion would otherwise leave a figure review no lane at all, and the
+    exclusion is a rule about reviews generally rather than a statement that a
+    lane cannot receive what this review sends.
     The exemption is here, before the candidate list is built, so a review that
     needs a modality and a review that does not cannot be reconciled by
     different readings of the exclusion. A text review (no ``profile``, or one
@@ -2490,21 +2594,21 @@ def _ordered_review_lanes(
         str(name)
         for name in sorted(backends)
         if str(name) not in in_harness
-        and _serves_profile(config, str(name), profile)
+        and _carries_review_profile(config, str(name), profile)
         # A review that requires no modality keeps the exclusion unchanged. A
-        # review that requires one has already kept only the lanes that declare
-        # it, and those are admitted here whatever the exclusion says — the
-        # exemption the profile exists to carry.
+        # review that requires one has already kept only the unmetered lanes
+        # that declare it, and those are admitted here whatever the exclusion
+        # says — the exemption the profile exists to carry.
         and (requires or str(name) not in excluded)
     ]
     local = str(config.get("local_backend") or "").strip()
     owning = str(owning_backend or "").strip()
 
     def excluded_for_review(name: str) -> bool:
-        # A lane that declares what this review requires is admitted whatever
-        # an exclusion says, because no other lane can serve the review and
-        # withholding it would leave the figure unreviewed.
-        if requires and _serves_profile(config, name, profile):
+        # An unmetered lane that declares what this review requires is admitted
+        # whatever an exclusion says, because no other lane can serve the
+        # review and withholding it would leave the figure unreviewed.
+        if requires and _carries_review_profile(config, name, profile):
             return False
         # A lift in force opens the lane: the fleet means to spend it, so the
         # lane is admitted here whatever an exclusion says, and however the
@@ -2518,7 +2622,7 @@ def _ordered_review_lanes(
     for preferred in (owning, local):
         if (
             preferred
-            and _serves_profile(config, preferred, profile)
+            and _carries_review_profile(config, preferred, profile)
             and not excluded_for_review(preferred)
             and preferred not in in_harness
             and preferred not in ordered
@@ -2675,20 +2779,20 @@ def _no_lane_reason(
     rules applied. ``previous_lane`` is the lane an attempt for the same work
     already used, and is empty where a kind places no lane by that rule.
 
-    ``profile`` names what the review needs from its lane. When a review
-    requires a modality no configured backend declares, that absence is the
+    ``profile`` names what the review needs from its lane. When no unmetered
+    backend declares the modality the review requires, that absence is the
     reason it has no lane, and it is named here as the modality rather than as
-    a lane, because the lever the reader must reach for is the declaration, not
-    the exclusion.
+    a lane, because the lever the reader must reach for is an unmetered
+    declaration, not the exclusion.
     """
     parts: list[str] = []
     requires = _required_modalities(profile)
     if requires and not any(
-        _serves_profile(config, str(name), profile)
+        _carries_review_profile(config, str(name), profile)
         for name in config.get("backends") or {}
     ):
         parts.append(
-            f"no configured backend declares {' and '.join(requires)} input, "
+            f"no unmetered backend declares {' and '.join(requires)} input, "
             f"which the {profile} review requires"
         )
     withheld = _review_lane_plan(
@@ -3092,6 +3196,113 @@ def _standing_plan_review(
     return ""
 
 
+def _plan_review_pointer_state(
+    project: str, plan_slug: str, pointer: Mapping[str, Any]
+) -> str:
+    """Why one live plan-review pointer does or does not stand for its plan.
+
+    The same three readings :func:`_standing_plan_review` skips a pointer for,
+    returned as names rather than as a bare skip, so the answer a blocked
+    compose gives can say which reading it applied: the record is stored
+    (``delivered``), the worker has ended (``finished``), or the review reads a
+    plan version the plan has written past (``superseded``). Anything else is
+    ``working`` and stands for the plan.
+    """
+    run_id = str(pointer.get("run_id") or "")
+    if _delivered_plan_review(project, plan_slug, run_id):
+        return "delivered"
+    if _plan_review_worker_finished(pointer):
+        return "finished"
+    if not _plan_review_reads_current(pointer, project, plan_slug):
+        return "superseded"
+    return "working"
+
+
+def _settled_plan_review(
+    project: str,
+    plan_slug: str,
+    *,
+    rubric: str | None = None,
+    pointers: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """The plan review that has stopped working but still holds the review node.
+
+    A review whose record is stored has delivered, and one whose worker has
+    ended has finished. Neither is in flight, so the compose gate lets the next
+    review be attempted — but each leaves the run's live pointer on disk until
+    its promotion ends the run, and a dispatch of that node is answered with
+    the pointer it already has rather than launching a second run. Without this
+    read, the compose composed a run directory, met that answer, and reported
+    ``lane-paused`` while the directory stayed behind reading as a review that
+    was still coming.
+
+    So the pointer is named here, before anything is composed, with the one
+    fact that stops it and the cause a reader can act on. A pointer whose phase
+    is terminal is not returned: no run holds that node, so the dispatch is
+    free to launch, and refusing it would invent a hold the node does not have.
+    """
+    from reckon.crew.node import _TERMINAL_RUN_PHASES
+
+    if pointers is None:
+        pointers = scoped_pointers(project=project)
+    live = list_live(project=project) if pointers is None else pointers
+    wanted = str(rubric or "").strip().lower()
+    for pointer in live:
+        node = pointer.get("node")
+        if not isinstance(node, Mapping):
+            continue
+        if _plan_review_pointer_slug(pointer) != plan_slug:
+            continue
+        if wanted:
+            standing_rubric = _plan_review_rubric(pointer)
+            if standing_rubric and standing_rubric != wanted:
+                continue
+        if str(pointer.get("phase") or "") in _TERMINAL_RUN_PHASES:
+            continue
+        state = _plan_review_pointer_state(project, plan_slug, pointer)
+        if state == "working":
+            continue
+        run_id = str(pointer.get("run_id") or "")
+        return {
+            "run_id": run_id,
+            "state": state,
+            "reason": _settled_plan_review_reason(run_id, state),
+        }
+    return None
+
+
+def _settled_plan_review_reason(run_id: str, state: str) -> str:
+    """The sentence a compose blocked by a settled review answers with."""
+    from reckon.crew import promotion_requests
+
+    record = promotion_requests.read_promotion(run_id)
+    phase = str((record or {}).get("phase") or "")
+    if phase in promotion_requests.QUEUED:
+        return (
+            f"the plan's earlier review run {run_id!r} has delivered and its "
+            "promotion is requested, and its live pointer still holds this "
+            "plan's review node; no second review is composed until that "
+            "promotion ends it"
+        )
+    if state == "delivered":
+        return (
+            f"the plan's earlier review run {run_id!r} has delivered and still "
+            "holds its live pointer; no second review is composed until its "
+            "promotion ends it"
+        )
+    if state == "finished":
+        return (
+            f"the plan's earlier review run {run_id!r} has finished and still "
+            "holds its live pointer; no second review is composed until its "
+            "promotion ends it"
+        )
+    return (
+        f"the plan's earlier review run {run_id!r} still holds its live pointer "
+        "while reading a plan version the plan has written past; no second "
+        "review is composed until that run ends"
+    )
+
+
 def _standing_review_report(
     record: Mapping[str, Any], *, run_id: str
 ) -> dict[str, Any] | None:
@@ -3119,7 +3330,13 @@ def _standing_review_report(
         return {
             "run_id": run_id,
             "dispatched": False,
-            "reason": "a review is already in flight as a live run",
+            # An in-flight review is awaited, not refused: the lander reads a
+            # refusal off this report and would otherwise record a duty telling
+            # a coordinator to repair a review that is running normally.
+            "reason": (
+                f"a review of run {run_id!r} is already in flight as the live "
+                f"run {in_flight!r}, so the head receives its one review"
+            ),
             "review_run_id": in_flight,
         }
     # The standing claim is stranded: it never spawned a worker, so nothing is
@@ -3226,6 +3443,22 @@ def _dispatch_text_review_for_run(
                     "dispatched": False,
                     "review_run_id": standing,
                     "reason": "a plan review is already in flight as a live run",
+                }
+            # A review that has delivered or finished stands for nothing, so the
+            # gate above let this compose reach here — but its pointer still
+            # holds the review node, and the dispatch would answer with that run
+            # instead of launching. Read it before anything is composed, so the
+            # answer names the cause and no run directory is left behind.
+            settled = _settled_plan_review(
+                record["project"], record["plan_slug"], rubric=rubric
+            )
+            if settled is not None:
+                return {
+                    "run_id": str(record.get("run_id") or ""),
+                    "dispatched": False,
+                    "refused": True,
+                    "standing_review_run_id": settled["run_id"],
+                    "reason": settled["reason"],
                 }
             # The composed fields are held so the one exit below can discard the
             # run directory they composed when the dispatch launched nothing:
@@ -3361,7 +3594,12 @@ def _dispatch_figure_review_for_run(
     row = classify_pointer(record)
     from reckon.crew.pending_landing import pending_repair_head
 
-    if row["classification"] != "scoring" and not pending_repair_head(record):
+    # A stored text review moves a run from scoring to promotable while its
+    # figure review can still be owed, and the lander refuses the run until one
+    # is stored at its head, so promotable is a run this review still serves.
+    if row["classification"] not in FIGURE_REVIEW_CLASSIFICATIONS and not (
+        pending_repair_head(record)
+    ):
         return {
             "run_id": run_id,
             "dispatched": False,
@@ -3417,7 +3655,10 @@ def _dispatch_figure_review_for_run(
         return {
             "run_id": run_id,
             "dispatched": False,
-            "reason": "a figure review is already in flight for this run and head",
+            "reason": (
+                f"a figure review of run {run_id!r} is already in flight as the "
+                f"live run {in_flight!r}, so the head receives its one review"
+            ),
             "review_run_id": in_flight,
         }
     return _dispatch_composed_review(
@@ -4074,6 +4315,64 @@ def _measurement_run_refusal(
     }
 
 
+def _coordinator_hold_refusal(
+    record: Mapping[str, Any], *, dry_run: bool
+) -> dict[str, Any] | None:
+    """Why no review is composed for a run its coordinator is holding, or None.
+
+    A coordinator holds a delivered run when it means to carry a correction
+    before the run lands. A review composed while the hold is unreleased reads
+    the head that is about to be corrected, so each correction costs two
+    reviews — one of the head being corrected and one of the corrected head.
+    The reflex therefore composes nothing while the hold covers the run's
+    delivered head, and composes again for that head once the hold no longer
+    does — released, or left behind by a resume whose attempt has since
+    delivered a new head. A hold is composed against one revision only when it
+    names one; a hand-taken hold names none and covers every delivery. A plan
+    review and a review of a review are not run deliveries and are left alone.
+    """
+    if record.get("subject") == "plan" or _is_review_run(record):
+        return None
+    from reckon.crew import resume as resume_module
+
+    hold = resume_module.delivery_hold(record)
+    if hold is None:
+        return None
+    # A hold taken by a resume names the revision that resume delivered, and
+    # that is the only delivery a resume's hold defers. Once the resumed
+    # attempt delivers a new head, the hold covers nothing this run still
+    # carries — the lander already reads it that way through
+    # ``resume.covers_delivery`` — so refusing to review the new head on the
+    # strength of the old hold leaves the run owed a review no pass will
+    # compose, for as long as the hold is on the record. A hold taken by hand
+    # names no head and covers every delivery until it is released, so its
+    # refusal stands. A head that cannot be read keeps the refusal: a reader
+    # that cannot show the hold has stopped covering the delivery withholds.
+    run_id = str(record.get("run_id") or "")
+    if not run_id:
+        return None
+    named_head = str(hold.get("head") or "").strip()
+    if named_head:
+        head = _run_head_for_review(record)
+        if head and not resume_module.covers_delivery(hold, head):
+            return None
+    by = str(hold.get("by") or resume_module.DEFAULT_HOLDER)
+    taken_for = str(hold.get("reason") or "").strip()
+    reason = (
+        f"run {run_id!r} is held by {by}"
+        + (f": {taken_for}" if taken_for else "")
+        + "; no review is composed until the hold is released"
+    )
+    if not dry_run:
+        _record_review_dispatch(run_id, status="held", reason=reason)
+    return {
+        "run_id": run_id,
+        "dispatched": False,
+        "held": True,
+        "reason": reason,
+    }
+
+
 def review_dispatch_refusal(record: Mapping[str, Any]) -> dict[str, Any] | None:
     """The refusal :func:`dispatch_review_for_run` would return, read without writing.
 
@@ -4089,6 +4388,9 @@ def review_dispatch_refusal(record: Mapping[str, Any]) -> dict[str, Any] | None:
     measured = _measurement_run_refusal(record, dry_run=True)
     if measured is not None:
         return measured
+    held = _coordinator_hold_refusal(record, dry_run=True)
+    if held is not None:
+        return held
     settled = _settled_delivery_refusal(record, dry_run=True)
     if settled is not None:
         return settled
@@ -4172,6 +4474,9 @@ def dispatch_review_for_run(
     refusal = _measurement_run_refusal(lifecycle, dry_run=dry_run)
     if refusal is not None:
         return refusal
+    refusal = _coordinator_hold_refusal(lifecycle, dry_run=dry_run)
+    if refusal is not None:
+        return refusal
     refusal = _settled_delivery_refusal(lifecycle, dry_run=dry_run)
     if refusal is not None:
         return refusal
@@ -4219,6 +4524,46 @@ def dispatch_review_for_run(
         "text_review": text_report,
         "figure_review": figure_report,
     }
+
+
+def _discard_composed_run_brief(fields: Mapping[str, Any]) -> None:
+    """Remove a run review's composed brief when the dispatch left no request.
+
+    A run review's brief is written into the reviewed run's directory before
+    the lane decides, so a refusal left the composition's only durable trace:
+    the reviewed run's root held a brief for a review nothing will launch, and
+    a reader finding it could not tell it from a review still to come. The
+    brief is composed afresh by the next dispatch, so removing it on a refusal
+    loses nothing; the directory goes too when the brief was its only content,
+    so a refused review leaves the reviewed run's root as it found it.
+
+    A queued or dispatched review keeps its brief: the queued pointer launches
+    from that path, and a dispatched review's worker reads it.
+    """
+    brief = str(fields.get("brief") or "").strip()
+    if not brief:
+        return
+    path = Path(brief)
+    if path.name not in runs.REBUILT_BRIEF_NAMES:
+        return
+    try:
+        path.unlink(missing_ok=True)
+        parent = path.parent
+        # The composition also brings the review's record directory into being
+        # so the reviewer's fence binds a directory that exists. A refusal
+        # launched no reviewer, so it goes too — but only while it is empty,
+        # because an earlier review's stored record lives there and is not this
+        # dispatch's to remove.
+        record_directory = review_module.run_review_record_directory(parent)
+        if record_directory.is_dir() and not any(record_directory.iterdir()):
+            record_directory.rmdir()
+        if parent.is_dir() and not any(parent.iterdir()):
+            parent.rmdir()
+    except OSError:
+        # A removal that fails leaves the brief a reader can still find, which
+        # is a lesser defect than ending the sweep: the answer that refused the
+        # review is what the coordinator acts on.
+        return
 
 
 def _queued_pointer_names_directory(project: str, directory: Path) -> bool:
@@ -4373,6 +4718,385 @@ def _dispatch_composed_review(
     prefer_local: bool,
     dry_run: bool = False,
 ) -> dict[str, Any]:
+    """Compose and launch one review under the claim on the head it reads.
+
+    A run's review is dispatched from three surfaces — a session's reflex, the
+    station's sweep and a coordinator's command — and every one of them decides
+    whether a review is in flight by reading the live pointers. That decision is
+    a check followed by an act, so two dispatchers that read before either
+    publishes both find nothing and both launch, and the delivered head receives
+    two reviews where the endpoint asks for one. The claim taken here is what
+    the check cannot be: it is keyed on exactly what a review stands for — the
+    reviewed run, the head it read and the review kind — so one dispatcher
+    composes and the rest refuse naming it, while a code review and a figure
+    review of one head take different claims and do not refuse each other.
+
+    A plan review is left to its own dispatch lock, and a preview launches
+    nothing, so neither takes a claim.
+    """
+    if dry_run or record.get("subject") == "plan":
+        return _launch_composed_review(
+            record,
+            fields,
+            config=config,
+            launcher=launcher,
+            allow_unreconciled_runs=allow_unreconciled_runs,
+            prefer_local=prefer_local,
+            dry_run=dry_run,
+        )
+    claim, refusal = _take_review_head_claim(
+        record, rubric=str(fields.get("rubric") or "")
+    )
+    if refusal is not None:
+        _discard_composed_run_brief(fields)
+        return refusal
+    report: dict[str, Any] = {}
+    try:
+        report = _launch_composed_review(
+            record,
+            fields,
+            config=config,
+            launcher=launcher,
+            allow_unreconciled_runs=allow_unreconciled_runs,
+            prefer_local=prefer_local,
+            dry_run=dry_run,
+        )
+        if claim is not None:
+            claim.note(report)
+    finally:
+        if claim is not None:
+            claim.release()
+        # A refusal wrote no pointer and no run directory, so the brief the
+        # composition wrote must not outlive it. A queued or dispatched report
+        # keeps it: the pointer launches from that path.
+        if not report.get("dispatched") and not report.get("queued"):
+            _discard_composed_run_brief(fields)
+    return report
+
+
+# ── The claim one review of one head is composed under ──────────────────────
+#
+# The claim is an exclusive create keyed on the pair a review stands for — the
+# run it reviews and the head it read — plus the review kind, so the kernel
+# decides which dispatcher launches the review and every other dispatcher reads
+# the holder's record and refuses naming it. It is released once the review's
+# pointer exists, and a holder that dies leaves a record whose pid and start
+# time no longer name a process, so a later dispatch moves that claim aside and
+# takes the head rather than leaving a killed dispatcher fencing it for ever.
+
+REVIEW_CLAIM_LABEL_PREFIX = "review"
+
+# How long a refused dispatch waits for the holder to publish the review run it
+# launched, so the refusal can name it. The holder writes its record at the
+# exclusive create and names the review run once its dispatch returns, so this
+# bound is the launch it is waiting on.
+_REVIEW_CLAIM_READS = 100
+_REVIEW_CLAIM_INTERVAL_SECONDS = 0.02
+
+
+def _review_head_claim_path(project: str, run_id: str, head: str, rubric: str) -> Path:
+    """The file whose exclusive creation gates one review of one head.
+
+    The claim sits in the node-dispatch claim directory under a prefix of its
+    own, so one sweep of that directory covers a review claim left by a dead
+    dispatcher exactly as it covers a node claim left by one.
+    """
+    from reckon.crew.dispatch_claims import NODE_DISPATCH_CLAIM_DIRECTORY
+
+    kind = rubric or "text"
+    identity = f"{project}\x00{run_id}\x00{head}\x00{kind}"
+    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:16]
+    label = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{run_id}-{kind}").strip("-")[:52]
+    return (
+        crew_home()
+        / NODE_DISPATCH_CLAIM_DIRECTORY
+        / f"{REVIEW_CLAIM_LABEL_PREFIX}-{label or 'head'}-{digest}.json"
+    )
+
+
+def _review_claim_is_abandoned(
+    path: Path, holder: Mapping[str, Any], *, now_seconds: float | None = None
+) -> bool:
+    """Whether a live holder has stopped launching without reviewing the head.
+
+    A holder that dies leaves a pid no process answers, so its claim is moved
+    aside on that alone. A holder that lives but ended its dispatch without
+    publishing a review names no review run, and its claim is all that is left
+    of it: every later dispatch reads a live pid and refuses the head. A claim
+    that is still being composed is young, so the claim's own creation clock
+    separates the two, and past the bound the dispatcher applies to a launch
+    that spawned no worker, a claim naming no review is abandoned. A claim that
+    names its review is never abandoned on age: the holder published the review
+    it launched, and a later dispatch refuses naming that run.
+    """
+    from reckon.crew.recovery_liveness import STRANDED_LAUNCH_BOUND_SECONDS
+
+    if str(holder.get("review_run_id") or "").strip():
+        return False
+    started = parse_utc(str(holder.get("created_at") or ""))
+    if started is None:
+        try:
+            started_seconds = path.stat().st_mtime
+        except OSError:
+            return False
+    else:
+        started_seconds = started.timestamp()
+    moment = time.time() if now_seconds is None else now_seconds
+    return moment - started_seconds > STRANDED_LAUNCH_BOUND_SECONDS
+
+
+def _review_still_running(review_run_id: str) -> bool:
+    """Whether a standing review's run has not reached a terminal phase.
+
+    A dispatch that takes the claim after a predecessor released it is either
+    racing a review that is still running — the case the released claim cannot
+    see — or following one that has finished, which a caller is entitled to
+    re-review. A pointer that is gone names no running review, so a promoted or
+    abandoned one does not hold the head.
+    """
+    try:
+        pointer = read_pointer(review_run_id)
+    except (CrewError, OSError):
+        return False
+    return str(pointer.get("phase") or "") not in _TERMINAL_RUN_PHASES
+
+
+def _fresh_review_record(record: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The reviewed run's pointer as it stands now, or ``record`` if unreadable."""
+    try:
+        fresh = read_pointer(str(record.get("run_id") or ""))
+    except (CrewError, OSError):
+        return record
+    return fresh or record
+
+
+def _review_head_claim_refusal(
+    record: Mapping[str, Any],
+    *,
+    head: str,
+    rubric: str,
+    winner: str,
+    claim_path: Path,
+    holder: Mapping[str, Any],
+) -> dict[str, Any]:
+    """The refusal a dispatch answers when another dispatcher owns the head."""
+    run_id = str(record.get("run_id") or "")
+    kind = "figure review" if rubric == review_module.FIGURE_REVIEW_RUBRIC else "review"
+    at_head = f" at head {head[:12]}" if head else ""
+    if winner:
+        reason = (
+            f"a {kind} of run {run_id!r}{at_head} is already in flight as run "
+            f"{winner!r}, so this dispatch was refused and the head receives "
+            f"one review"
+        )
+    else:
+        reason = (
+            f"a {kind} of run {run_id!r}{at_head} is being composed by another "
+            f"dispatcher (pid {holder.get('pid') or 'unknown'}), so this "
+            f"dispatch was refused and the head receives one review"
+        )
+    return {
+        "run_id": run_id,
+        "dispatched": False,
+        "refused": True,
+        "review_run_id": winner or None,
+        "reason": reason,
+        "review_head_claim": str(claim_path),
+    }
+
+
+def _await_named_winner(
+    record: Mapping[str, Any],
+    *,
+    head: str,
+    rubric: str,
+    claim_path: Path,
+    holder: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Name the review the claim's holder launched, waiting briefly for it.
+
+    The holder names its review run on the claim once its dispatch returns, and
+    publishes the review's own pointer before that. Either read names it; the
+    wait is bounded because a refusal that named only the holder's pid would
+    leave a coordinator unable to tell which review won.
+    """
+    from reckon.crew.dispatch_claims import _read_node_dispatch_claim
+
+    for _attempt in range(_REVIEW_CLAIM_READS):
+        named = str(_read_node_dispatch_claim(claim_path).get("review_run_id") or "")
+        if named:
+            return _review_head_claim_refusal(
+                record,
+                head=head,
+                rubric=rubric,
+                winner=named,
+                claim_path=claim_path,
+                holder=holder,
+            )
+        standing = _review_in_flight(
+            _fresh_review_record(record), rubric=rubric or None
+        )
+        if standing:
+            return _review_head_claim_refusal(
+                record,
+                head=head,
+                rubric=rubric,
+                winner=standing,
+                claim_path=claim_path,
+                holder=holder,
+            )
+        time.sleep(_REVIEW_CLAIM_INTERVAL_SECONDS)
+    return _review_head_claim_refusal(
+        record,
+        head=head,
+        rubric=rubric,
+        winner="",
+        claim_path=claim_path,
+        holder=holder,
+    )
+
+
+class _ReviewHeadClaim:
+    """The held exclusive claim over one review of one delivered head."""
+
+    def __init__(self, path: Path, record: Mapping[str, Any]) -> None:
+        self.path = path
+        self.record = dict(record)
+
+    def note(self, report: Mapping[str, Any] | None) -> None:
+        """Name the review run this claim launched, so a refusal can name it."""
+        review_run_id = str((report or {}).get("review_run_id") or "")
+        if not report or not report.get("dispatched") or not review_run_id:
+            return
+        updated = {
+            **self.record,
+            "review_run_id": review_run_id,
+            "status": str(report.get("status") or "dispatched"),
+        }
+        from reckon._store import write_json_atomically
+
+        try:
+            write_json_atomically(self.path, updated, mode=0o644)
+        except OSError:
+            # A refusal that cannot name the review still names its holder, so a
+            # failed note degrades the refusal rather than the claim.
+            return
+
+    def release(self) -> None:
+        """Give the head up, so a later dispatch may review it."""
+        self.path.unlink(missing_ok=True)
+
+
+def _take_review_head_claim(
+    record: Mapping[str, Any], *, rubric: str
+) -> tuple[_ReviewHeadClaim | None, dict[str, Any] | None]:
+    """Take the one claim that lets a dispatch compose this head's review.
+
+    A dispatch that loses the exclusive create reads the holder's record and
+    refuses naming the review it launched. A holder whose process is gone, or
+    whose pid now names another process, no longer owns the head, and its claim
+    is moved aside so one dead dispatcher cannot fence the run for ever; a claim
+    that names no holder at all gets a short grace period for its writer's
+    record to land before it is reclaimed. A holder that lives but ended its
+    dispatch without naming a review leaves a claim whose pid stays alive, so a
+    claim naming no review that is older than the launch bound is abandoned and
+    the next dispatch takes the head; a claim inside its launch, or one naming
+    the review it launched, is honoured as before.
+    """
+    head, project = _review_query_fields(record)
+    run_id = str(record.get("run_id") or "")
+    if not run_id or not project:
+        # Nothing to key a claim on: the rest of the dispatch answers why.
+        return None, None
+    from reckon.crew.dispatch_claims import (
+        _NODE_CLAIM_ATTEMPTS,
+        _claim_holder_is_alive,
+        _empty_claim_is_stale,
+        _process_start_time,
+        _read_node_dispatch_claim,
+        _reclaim_stale_node_dispatch_claim,
+    )
+
+    path = _review_head_claim_path(project, run_id, head, rubric)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    holder_record = {
+        "run_id": run_id,
+        "project": project,
+        "head": head,
+        "rubric": rubric,
+        "review_run_id": None,
+        "pid": os.getpid(),
+        "process_start_time": _process_start_time(os.getpid()),
+        "created_at": _utc_now(),
+    }
+    for _attempt in range(_NODE_CLAIM_ATTEMPTS):
+        try:
+            descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            holder = _read_node_dispatch_claim(path)
+            if (
+                _claim_holder_is_alive(holder)
+                and not _empty_claim_is_stale(path, holder)
+                and not _review_claim_is_abandoned(path, holder)
+            ):
+                return None, _await_named_winner(
+                    record, head=head, rubric=rubric, claim_path=path, holder=holder
+                )
+            # Another dispatch may have reclaimed and republished between the
+            # read and the move; moving that claim aside would leave two owners,
+            # so this dispatch re-reads rather than displacing a claim it did
+            # not judge stale.
+            if _read_node_dispatch_claim(path) != holder:
+                continue
+            _reclaim_stale_node_dispatch_claim(path, holder)
+            continue
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                json.dump(holder_record, handle)
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+        # A predecessor may have published its review and released between this
+        # dispatch's read and its exclusive create, so the new holder asks once
+        # whether a review is still running for the pair before it composes a
+        # second one. A review that has reached a terminal phase is not
+        # running: a later dispatch is entitled to compose a re-review of a
+        # head whose review finished, which is how a run is reviewed again
+        # after a repair.
+        standing = _review_in_flight(
+            _fresh_review_record(record), rubric=rubric or None
+        )
+        if standing and _review_still_running(standing):
+            path.unlink(missing_ok=True)
+            return None, _review_head_claim_refusal(
+                record,
+                head=head,
+                rubric=rubric,
+                winner=standing,
+                claim_path=path,
+                holder=holder_record,
+            )
+        return _ReviewHeadClaim(path, holder_record), None
+    return None, _review_head_claim_refusal(
+        record,
+        head=head,
+        rubric=rubric,
+        winner="",
+        claim_path=path,
+        holder={"pid": "another dispatcher"},
+    )
+
+
+def _launch_composed_review(
+    record: Mapping[str, Any],
+    fields: Mapping[str, Any],
+    *,
+    config: Mapping[str, Any] | None,
+    launcher: Callable[..., Any] | None,
+    allow_unreconciled_runs: bool,
+    prefer_local: bool,
+    dry_run: bool = False,
+) -> dict[str, Any]:
     """Launch either review subject from the shared fields and dispatch path."""
     run_id = str(record.get("run_id") or "")
     dispatch_subject = record if record.get("subject") == "plan" else run_id
@@ -4383,6 +5107,12 @@ def _dispatch_composed_review(
             str(fields.get("node_id") or f"review-of-{run_id}")
         )
         fields = {**fields, "receipt_run_id": reviewer_id}
+        # The receipt records that this run was asked for a review and names the
+        # attempt that asked. It is written before the lane decides, so a
+        # dispatch that is not launched still shows the request it made: the
+        # census reports a request with no launch, which is what happened. The
+        # receipt is not a pointer and is not the refused dispatch's leftovers —
+        # the composed brief and record directory are, and those are removed.
         record_stage(run_id, "review_requested", attempt=reviewer_id)
     if record.get("subject") != "plan":
         _list_write_grants_in_brief(record, fields)
@@ -5262,6 +5992,7 @@ from .recovery_liveness import (  # noqa: E402
     _exit_record_is_launch_failure,
     _run_exit_record,
     _stranded_launch,
+    _stranded_launch_age_seconds,
     _worker_record,
 )
 from .recovery_review_acceptance import (  # noqa: E402

@@ -1,0 +1,159 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_independence": "No newly added assertion uses a production-returned expected value as its own oracle: persisted run IDs are checked against literals; lock exclusion is behaviorally probed. The helper-derived lock path identifies the resource under contention rather than asserting its canonical spelling.",
+  "assertion_review": [
+    {
+      "assertion": "len(decisions) == 1",
+      "file": "tests/test_an_orphaned_refusal_skips_onlookers.py",
+      "line": 109,
+      "would_fail_if": "The refresh stores no open decision or creates a second identity for the same session; this alone does not detect lost refusal rows."
+    },
+    {
+      "assertion": "stored run IDs equal the literal set r-seed/r-first/r-second",
+      "file": "tests/test_an_orphaned_refusal_skips_onlookers.py",
+      "line": 110,
+      "would_fail_if": "Restore the discovery-snapshot read instead of the lock-protected reread: synchronized writers overwrite each other, omitting one literal ID; deleting retained rows also loses r-seed. The reversed-answer log observes the missing r-second."
+    },
+    {
+      "assertion": "pytest.raises(LockHeld, match=\"lock held\") around nonblocking lock acquisition during storage",
+      "file": "tests/test_an_orphaned_refusal_skips_onlookers.py",
+      "line": 131,
+      "would_fail_if": "Remove the exclusive_lock or release it before record_decision_at: reentry succeeds and pytest.fail fires. The negative control observes this refusal missing."
+    },
+    {
+      "assertion": "len(refused) == 1",
+      "file": "tests/test_an_orphaned_refusal_skips_onlookers.py",
+      "line": 145,
+      "would_fail_if": "Bypass record_decision_at or write more than once for the single update; the list is appended by the test only after its lock check executes, so the assertion detects an unexercised check."
+    }
+  ],
+  "assessment": "accepted",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/admission/attempts.py:LaunchBatch.submit",
+    "reckon/crew/admission/launching.py:_record_queued_failure",
+    "reckon/crew/admission/launching.py:_restore_queued",
+    "reckon/crew/lost_session_work.py:record_orphaned_refusal",
+    "reckon/crew/obligations.py:orphaned_refusal_readings"
+  ],
+  "changed_paths": [
+    "reckon/crew/lost_session_work.py",
+    "tests/test_an_orphaned_refusal_skips_onlookers.py"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T08:52:08Z",
+  "findings": [],
+  "gate_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_orphaned_refusal_reaches_a_live_session.py tests/test_an_orphaned_refusal_skips_onlookers.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2/after_suite-1796460424336829033.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "e15eb0c61fb176a90890c70c3c1b4d0dddfccb70",
+      "summary": "69 passed in 43.26s"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_orphaned_refusal_reaches_a_live_session.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2/baseline_suite-1796460349443833219.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "2fe84733763a482b79dbc6e25fe2254f35522907",
+      "summary": "62 passed in 47.01s"
+    }
+  },
+  "gate_revision_caveat": "The reviewed incremental base is f4e185; the source manifest canonical baseline_suite remains pinned to original base 2fe847. repair-base-suite.json and its cited after_suite-1796455358480484516.log separately record 67 passed at f4e185. Canonical delta is derived from source baseline_suite/after_suite logs as requested.",
+  "incremental_base_gate": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_orphaned_refusal_reaches_a_live_session.py tests/test_an_orphaned_refusal_skips_onlookers.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+    "completed": true,
+    "exit_status": 0,
+    "failure_count": 0,
+    "failure_ids": [],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2/after_suite-1796455358480484516.log",
+    "measured_by": "worker",
+    "node": "98dci4-clu-3142.iter.org",
+    "partition": "all_debug",
+    "reason": "",
+    "revision": "f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc",
+    "summary": "67 passed in 46.10s"
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read af4eb818f907c7b046fdcf7fa0b108d5dbf9c9fd and e15eb0c61fb176a90890c70c3c1b4d0dddfccb70 commit by commit against f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc; the tests precede the repair and the production change serializes the existing per-session read-merge-write.",
+    "done_when": "The source node.json and live plan section s2 require durable complete escalation and the named base/head gates; the canonical logs record 62 then 69 passing tests, and tests/test_an_orphaned_refusal_skips_onlookers.py:81 adds the concurrency case missed by the earlier review.",
+    "goal": "The source prompt.txt:38 requires ended-session refusals to reach project dispatchers or the lead; this incremental repair at reckon/crew/lost_session_work.py:160 preserves concurrent refusal additions to that lead decision.",
+    "manifest": "The source manifest.md names both repair commits, the pre-repair reproduction, repaired-head result and reversed-answer negative control; their saved logs confirm two failing repair checks before repair and two passing at the head.",
+    "write_paths": "The source manifest.md orientation_write_paths includes reckon/crew/lost_session_work.py and tests/test_an_orphaned_refusal_skips_onlookers.py, which are the only two paths changed since the previous reviewed head."
+  },
+  "justifications": {
+    "durability": "tests/test_an_orphaned_refusal_skips_onlookers.py:110 independently requires the seed and both literal refusal IDs after synchronized discovery, while :131 refuses lock reentry during storage and :145 confirms the storage probe ran.",
+    "evidence": "tests/test_an_orphaned_refusal_skips_onlookers.py:81 and :117 fail in repair_negative_control-1796460272222921044.log and repair_reversed_answer-1796460397908572109.log, pass in repair_race_after-1796460438073374913.log, and the canonical baseline/after logs report 62/69 passes with zero added failures.",
+    "fit": "reckon/crew/lost_session_work.py:160 follows the existing exclusive_lock(path.with_suffix('.lock')) idiom in reckon/crew/obligations.py, retains lead_decisions persistence, and adds mechanism-based test names.",
+    "goal_fidelity": "reckon/crew/lost_session_work.py:160 acquires the session lock before reading its current decision at :161 and retains it through record_decision_at at :216, so concurrent refusal writers preserve each other's rows.",
+    "reuse": "Capability searches for decision updates and contention found reckon/node_exclusive_lock.py:exclusive_lock as the locking owner and reckon/crew/lead_decisions.py:record_decision_at as the persistence owner, both reused by the existing refresh owner, while the two added tests wrap the existing fleet fixture and standard-library Barrier/ThreadPoolExecutor.",
+    "scope_discipline": "The incremental diff modifies only the declared reckon/crew/lost_session_work.py transaction and tests/test_an_orphaned_refusal_skips_onlookers.py regression checks, with no new edits to the earlier out-of-scope admission wiring."
+  },
+  "negative_control": {
+    "completed": true,
+    "exit_status": 1,
+    "failure_ids": [
+      "tests/test_an_orphaned_refusal_skips_onlookers.py::test_a_refusal_write_holds_the_session_lock",
+      "tests/test_an_orphaned_refusal_skips_onlookers.py::test_concurrent_refusals_preserve_both_writers"
+    ],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2/repair_reversed_answer-1796460397908572109.log",
+    "summary": "2 failed, 5 deselected in 1.07s"
+  },
+  "outside_scope": "Historical broad importer arms at f4e185 have 37 shared failures and were not rerun wholesale for this repair; the source manifest preserves that caveat. The four additional importing files have recorded 24-pass arms at f4e185 and e15eb0. No new outside-scope defect was investigated.",
+  "prior_review": {
+    "blocking_finding": "f622c936dcd is answered by this repair and its two negative-controlled tests.",
+    "non_blocking_finding": "The prior helper-derived identity assertion is unchanged and remains in the prior review record; this incremental verdict does not re-score or dispose it.",
+    "path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2/review-records/r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2.at-f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc.json"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source prompt.txt:38 requires ended-session refusals to reach project dispatchers or the lead; this incremental repair at reckon/crew/lost_session_work.py:160 preserves concurrent refusal additions to that lead decision.\nVERDICT done_when: The source node.json and live plan section s2 require durable complete escalation and the named base/head gates; the canonical logs record 62 then 69 passing tests, and tests/test_an_orphaned_refusal_skips_onlookers.py:81 adds the concurrency case missed by the earlier review.\nVERDICT write_paths: The source manifest.md orientation_write_paths includes reckon/crew/lost_session_work.py and tests/test_an_orphaned_refusal_skips_onlookers.py, which are the only two paths changed since the previous reviewed head.\nVERDICT manifest: The source manifest.md names both repair commits, the pre-repair reproduction, repaired-head result and reversed-answer negative control; their saved logs confirm two failing repair checks before repair and two passing at the head.\nVERDICT diff: Read af4eb818f907c7b046fdcf7fa0b108d5dbf9c9fd and e15eb0c61fb176a90890c70c3c1b4d0dddfccb70 commit by commit against f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc; the tests precede the repair and the production change serializes the existing per-session read-merge-write.\nCALL_SITES: reckon/crew/admission/attempts.py:LaunchBatch.submit, reckon/crew/admission/launching.py:_record_queued_failure, reckon/crew/admission/launching.py:_restore_queued, reckon/crew/lost_session_work.py:record_orphaned_refusal, reckon/crew/obligations.py:orphaned_refusal_readings\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/lost_session_work.py:160 acquires the session lock before reading its current decision at :161 and retains it through record_decision_at at :216, so concurrent refusal writers preserve each other's rows.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_an_orphaned_refusal_skips_onlookers.py:81 and :117 fail in repair_negative_control-1796460272222921044.log and repair_reversed_answer-1796460397908572109.log, pass in repair_race_after-1796460438073374913.log, and the canonical baseline/after logs report 62/69 passes with zero added failures.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental diff modifies only the declared reckon/crew/lost_session_work.py transaction and tests/test_an_orphaned_refusal_skips_onlookers.py regression checks, with no new edits to the earlier out-of-scope admission wiring.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_an_orphaned_refusal_skips_onlookers.py:110 independently requires the seed and both literal refusal IDs after synchronized discovery, while :131 refuses lock reentry during storage and :145 confirms the storage probe ran.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/lost_session_work.py:160 follows the existing exclusive_lock(path.with_suffix('.lock')) idiom in reckon/crew/obligations.py, retains lead_decisions persistence, and adds mechanism-based test names.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for decision updates and contention found reckon/node_exclusive_lock.py:exclusive_lock as the locking owner and reckon/crew/lead_decisions.py:record_decision_at as the persistence owner, both reused by the existing refresh owner, while the two added tests wrap the existing fleet fixture and standard-library Barrier/ThreadPoolExecutor.\n",
+  "reproduction": {
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2/repair_negative_control-1796460272222921044.log",
+    "quotes": [
+      "Extra items in the right set: 'r-second'",
+      "Failed: a concurrent writer entered the session transaction"
+    ],
+    "revision": "af4eb818f907c7b046fdcf7fa0b108d5dbf9c9fd",
+    "summary": "2 failed, 5 deselected in 1.17s"
+  },
+  "review_run_id": "r-20261205T085132552762-review-of-an-ended-sessions-work-reaches-someone-who-can-act-s2-e15eb0c61fb1",
+  "reviewed_base_sha": "f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc",
+  "reviewed_commits": [
+    "af4eb818f907c7b046fdcf7fa0b108d5dbf9c9fd",
+    "e15eb0c61fb176a90890c70c3c1b4d0dddfccb70"
+  ],
+  "reviewed_head_sha": "e15eb0c61fb176a90890c70c3c1b4d0dddfccb70",
+  "reviewed_run_id": "r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2",
+  "scope": "Incremental review only: two commits and two paths gained since the prior review at f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc.",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T08:56:06.004983+00:00",
+  "total": 120
+}

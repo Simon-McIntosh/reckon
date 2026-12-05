@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from reckon._timestamps import parse_utc
-from reckon.crew import runs
+from reckon.crew import runs, stranded_wait
 
 # The pane's own module, read here for two things it owns: the phases a
 # launched run holds while it is working, which its working rows count on, and
@@ -133,6 +133,48 @@ def _upstream_plans(waits: Sequence[str]) -> list[str]:
     return plans
 
 
+def _unbuilt_of(
+    pointer: Mapping[str, Any], live: Sequence[Mapping[str, Any]]
+) -> list[str]:
+    """The sections one request waits on that nobody has taken.
+
+    Read from the request's own record, which the admission pass writes when it
+    reads the wait, so this view pays no plan read. A section that has been
+    queued since that pass is checked against the live set here, so the fault
+    clears as soon as the work is taken rather than on the next pass.
+    """
+    recorded = [str(ref) for ref in pointer.get("upstream_unbuilt") or ()]
+    if not recorded:
+        return []
+    return stranded_wait.sections_still_unbuilt(
+        recorded,
+        project=str(pointer.get("project") or ""),
+        live=live,
+    )
+
+
+def _idle_upstream(
+    members: Sequence[Mapping[str, Any]],
+) -> tuple[list[str], list[str]]:
+    """The sections nobody has taken and the plans they belong to.
+
+    A request the admission pass has read carries the sections still unbuilt,
+    and its plan names come from those sections, so a landed section cannot be
+    named. A request the pass has not read yet carries only its own wait list,
+    which is read as before rather than dropped.
+    """
+    sections: list[str] = []
+    plans: list[str] = []
+    for row in members:
+        unbuilt = [str(ref) for ref in row.get("unbuilt") or () if str(ref)]
+        if unbuilt:
+            sections.extend(unbuilt)
+            plans.extend(_upstream_plans(unbuilt))
+        else:
+            plans.extend(_upstream_plans(row.get("waits") or ()))
+    return sorted(set(sections)), sorted(set(plans))
+
+
 def _wait_summary(
     rows: Sequence[Mapping[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -160,13 +202,9 @@ def _wait_summary(
             "oldest_waited_seconds": max(ages) if ages else None,
         }
         if part == IDLE:
-            entry["upstream_plans"] = sorted(
-                {
-                    plan
-                    for row in members
-                    for plan in _upstream_plans(row.get("waits") or ())
-                }
-            )
+            sections, plans = _idle_upstream(members)
+            entry["upstream_plans"] = plans
+            entry["upstream_sections"] = sections
         summary.append(entry)
     return summary
 
@@ -179,6 +217,30 @@ def _running(pointers: Sequence[Mapping[str, Any]], project: str) -> int:
         if (not project or str(pointer.get("project") or "") == project)
         and str(pointer.get("phase") or "") in RUNNING_PHASES
     )
+
+
+#: The holds that name a request's own turn in the queue rather than a cause
+#: outside it: the lane's slot it has not reached, and an earlier ranked
+#: request ahead of it over a path a merge cannot reconcile. A row under one of
+#: these keeps the fair-share ordering that placed it, because waiting its turn
+#: is exactly what that ordering describes. Every other hold stops the request
+#: for a reason of its own, and its row states that reason instead.
+TURN_WAITING_HOLDS: frozenset[str] = frozenset(
+    {"held-for-allowance", "held-behind-earlier-request"}
+)
+
+
+def _hold_sentence(hold: Mapping[str, Any]) -> str:
+    """A hold as a queue row states it: its kind, then the reason it names.
+
+    A row that showed only the held-on-claim kind would hide which run holds
+    the path and which path it is, so the kind leads the reason a reader needs
+    to act. The obligations row composes the same sentence from its own hold
+    reader, so a coordinator reading either sees one account of the hold.
+    """
+    verdict = str(hold.get("verdict") or "")
+    reason = str(hold.get("reason") or "")
+    return f"{verdict}: {reason}" if reason else verdict
 
 
 def _wait_reason(phase: str, waits: Sequence[str]) -> str:
@@ -225,18 +287,83 @@ def _node_field(pointer: Mapping[str, Any], key: str) -> str:
     return ""
 
 
+def _launch_text(pointer: Mapping[str, Any]) -> dict[str, Any]:
+    """The queued revision, section change and source of each launch field.
+
+    Section digests use the review reader's definition, and launch authority
+    uses the release path's re-derivation. Missing evidence stays unknown; an
+    unreadable section must never be reported as unchanged or as a fallback
+    to stored fields when release would refuse it.
+    """
+    from pathlib import Path
+
+    from reckon._plan_html import section_record_id
+    from reckon.crew import dispatch_batch, plan_review
+
+    result: dict[str, Any] = {
+        "plan_revision": pointer.get("plan_revision"),
+        "section_changed": None,
+        "launch_source": "not-applicable",
+        "launch_fields": {},
+    }
+    node = pointer.get("node") or {}
+    section = str(node.get("section") or "")
+    plan = str(pointer.get("plan") or "")
+    if not plan or not section:
+        return result
+    marks = dict(node.get("section_derived") or {})
+    try:
+        repo = Path(str(pointer.get("repo") or ""))
+        digests = plan_review._section_digests(repo / "docs" / "plans" / f"{plan}.html")
+        current = digests.get(section_record_id(section))
+        if current is None:
+            result["launch_source"] = "unavailable"
+            result["section_error"] = "the plan declares no such section"
+            return result
+        recorded = (pointer.get("review_contract") or {}).get("section_digest")
+        if recorded:
+            result["section_changed"] = recorded != current
+        values, _ = (
+            dispatch_batch.rederived_section_fields(
+                project=str(pointer.get("project") or ""),
+                plan=plan,
+                section=section,
+                repo_root=repo,
+                marked=marks,
+                stored=node,
+            )
+            if marks
+            else ({}, {})
+        )
+    except (OSError, ValueError, dispatch_batch.BatchEntryRefusedError) as exc:
+        result["launch_source"] = "unavailable"
+        result["section_error"] = str(exc)
+        return result
+    fields = (*dispatch_batch.SECTION_SUPPLIED_NODE_FIELDS, "estimated_hours")
+    result["launch_fields"] = {
+        name: "current-section" if name in values else "stored-fields"
+        for name in fields
+    }
+    sources = set(result["launch_fields"].values())
+    result["launch_source"] = sources.pop() if len(sources) == 1 else "mixed"
+    return result
+
+
 def _row(
     pointer: Mapping[str, Any],
     *,
     moment: datetime,
     placement: Mapping[str, Any],
     waits: Sequence[str],
+    live: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """One waiting request as this read publishes it.
 
-    The reason is the admission ordering's own word for a request it places,
-    and the request's own recorded wait for one it cannot place, so a reader is
-    never shown a reason this module made up.
+    A request admission holds for a cause of its own states that hold, because
+    the ordering's fair-share word for its place describes a turn it is not
+    waiting for. Otherwise the reason is the admission ordering's own word for
+    a request it places, and the request's own recorded wait for one it cannot
+    place, so a reader is never shown a reason this module made up.
     """
     phase = str(pointer.get("phase") or "")
     row: dict[str, Any] = {
@@ -253,13 +380,25 @@ def _row(
         "phase": phase,
         "priority": _priority(pointer),
     }
-    row["wait_part"] = wait_part_of(pointer)
+    row.update(_launch_text(pointer))
+    hold = _hold(pointer)
+    if hold is not None and str(hold.get("verdict") or "") not in TURN_WAITING_HOLDS:
+        # A hold of its own is the request's next step, and the fair-share
+        # ordering that placed it says nothing about it. The row states the
+        # hold instead, and counts the request in the held part rather than as
+        # a lane slot it is not waiting for.
+        row["wait_part"] = HELD
+        row["reason"] = _hold_sentence(hold)
+    else:
+        row["wait_part"] = wait_part_of(pointer)
+        row["reason"] = str(placement.get("reason") or "") or _wait_reason(phase, waits)
     position = placement.get("position")
     if position is not None:
         row["position"] = int(position)
     row["waited_seconds"] = _waited_seconds(pointer, moment)
-    row["reason"] = str(placement.get("reason") or "") or _wait_reason(phase, waits)
-    hold = _hold(pointer)
+    unbuilt = _unbuilt_of(pointer, live)
+    if unbuilt:
+        row["unbuilt"] = unbuilt
     if hold is not None:
         row["hold"] = hold
     if waits:
@@ -380,6 +519,7 @@ def queue_view(
             moment=moment,
             placement=placements.get(str(pointer.get("run_id") or "")) or {},
             waits=section_waits_for(pointer),
+            live=pointers,
         )
         rows.append(row)
         if _is_review_run(pointer):
@@ -411,6 +551,7 @@ def queue_view(
         else {
             "waits": idle["count"],
             "upstream_plans": idle["upstream_plans"],
+            "unbuilt_sections": idle["upstream_sections"],
         }
     )
     document: dict[str, Any] = {

@@ -1,0 +1,187 @@
+{
+  "absent_items": [],
+  "accepted_edits": [
+    {
+      "by": "8e41a6d3-d0e0-4927-afd1-771942ebfe6a",
+      "digests": {
+        "s50": "4bf61ae6c29c7adb8b0d55c0c77a824f7fabb98d24352054ee49d79cc536b91c",
+        "s52": "205523a93ab7f4c49924eb98b7a23996a96d5b636eb9911fe7d99cb68104b1ef",
+        "s53": "63030c4c650922999b5af39b2dd7c25b91a6f33c603554b3e9c7600d3c71a210"
+      },
+      "reason": "each edit answers one acted finding: s50 adds the two further queue-while-answering paths, s53's test state no longer contradicts s52, and s52's done-when asserts what its endpoint promises",
+      "units": [
+        "s50",
+        "s52",
+        "s53"
+      ],
+      "when": "2026-11-30T01:41:31.757227+00:00"
+    }
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T01:24:57Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/queued-work-needs-no-workaround/r-20261130T012417162281-plan-review-of-queued-work-needs-no-workaround/plan.html:457",
+      "id": "done_when-1",
+      "reason": "the guard can go green while two paths still report the refused shape after writing a queued pointer, which is the exact defect the section exists to remove.",
+      "text": "the gate runs only the router-hold and shut-gate cases, but reckon/crew/recovery_review_dispatch.py answers `dispatched: false` while writing a queued request on two further paths (`RosterFull` at 4775-4820 and the no-producer `WatcherRequired` path at 4820-4850), which the endpoint's \"a review dispatch's answer matches what it wrote\" covers and the gate never exercises",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/queued-work-needs-no-workaround/r-20261130T012417162281-plan-review-of-queued-work-needs-no-workaround/plan.html:476",
+      "id": "reasoning-1",
+      "reason": "a node implementing s53 after s52 lands meets a fixture its own predecessor's rule makes unreachable, and either constructs an impossible state or \"fixes\" it by arming the follower s53's control requires absent.",
+      "text": "s52's endpoint says \"The host keeps a follower whenever the session owns a live or delivered run, or a stored review with unanswered findings\", while s53's done-when at line 484 builds \"a live session host holding no follower and a stored plan review with three unanswered findings\", a state s52's rule forbids",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/queued-work-needs-no-workaround/r-20261130T012417162281-plan-review-of-queued-work-needs-no-workaround/plan.html:477",
+      "id": "done_when-2",
+      "reason": "a node can pass the gate while the host never arms the follower or announces a landing or refusal, leaving the endpoint's most behaviour-changing clause unimplemented.",
+      "text": "s52's endpoint adds that the host keeps a follower for a live or delivered run or a stored review with unanswered findings, and that landings and refusals are announced, but the done-when asserts only the stored-review row, the promotion row and a base-revision negative control",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "35ef63103f54bd8d084bf894663e78271f40532f",
+  "plan_fingerprint": "616aaffb0032a8606b952ac4ec3fed16eb2b4911c9ccde90bdd6180eb27c3f25",
+  "plan_slug": "queued-work-needs-no-workaround",
+  "plan_version": 1201,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "73fe39bdf9233ea82ffb9fa721b4aa042fa64b92",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "s50's done-when adds the full-roster and no-producer paths: each answers queued naming the run it wrote",
+      "reason": "",
+      "when": "2026-11-30T01:36:12.772847+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "73fe39bdf9233ea82ffb9fa721b4aa042fa64b92",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "s53's test no longer builds a host holding no follower; it uses a live host whatever it holds, so it does not contradict s52's rule",
+      "reason": "",
+      "when": "2026-11-30T01:36:29.499162+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "73fe39bdf9233ea82ffb9fa721b4aa042fa64b92",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "s52's done-when now asserts the follower is kept while a delivered run is owned, and that a landing and a refusal are each announced",
+      "reason": "",
+      "when": "2026-11-30T01:36:43.970069+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "73fe39bdf9233ea82ffb9fa721b4aa042fa64b92",
+      "commit_basis": "edit",
+      "note": "s50's done-when adds the full-roster and no-producer paths: each answers queued naming the run it wrote",
+      "reason": "",
+      "when": "2026-11-30T01:36:12.772847+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "73fe39bdf9233ea82ffb9fa721b4aa042fa64b92",
+      "commit_basis": "edit",
+      "note": "s52's done-when now asserts the follower is kept while a delivered run is owned, and that a landing and a refusal are each announced",
+      "reason": "",
+      "when": "2026-11-30T01:36:43.970069+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "73fe39bdf9233ea82ffb9fa721b4aa042fa64b92",
+      "commit_basis": "edit",
+      "note": "s53's test no longer builds a host holding no follower; it uses a live host whatever it holds, so it does not contradict s52's rule",
+      "reason": "",
+      "when": "2026-11-30T01:36:29.499162+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/queued-work-needs-no-workaround/r-20261130T012417162281-plan-review-of-queued-work-needs-no-workaround.json",
+  "review_run_id": "r-20261130T012417162281-plan-review-of-queued-work-needs-no-workaround",
+  "reviewed_blob_sha": "8829ed99c940098901a43fd948d0dafe5de4578c",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 all eight cited modules exist in the tree, s48.html exists for the section now declared done, and s50's reference to section 49 resolves.",
+    "done_when": "a finding \u2014 s50's gate exercises two of the four answer paths its endpoint covers, and s52's gate asserts none of its endpoint's follower-keeping clause.",
+    "evidence_paths": "pass \u2014 every gate writes under docs/evidence/fragments/queued-work-needs-no-workaround/ and every test under tests/, both durable.",
+    "naming": "pass \u2014 the new test files are named by the behaviour they check, and the sNN fragment names follow the plan's existing evidence convention rather than leaking a plan label into source.",
+    "reasoning": "a finding \u2014 s52 and s53 describe host states that cannot both be true, so a node building s53 after s52 lands would meet an impossible fixture.",
+    "single_goal": "pass \u2014 each of s50 to s53 names one deliverable; s53's snapshot, record and hook assertions are one chain about a single current obligations record.",
+    "wiring": "pass \u2014 f-qwnw-011's prompt names exactly the nine sections the declarations mark implementable (\u00a743 \u00a744 \u00a746 \u00a747 \u00a749 \u00a750 \u00a751 \u00a752 \u00a753), omits s48 now declared done, and every cited section id resolves."
+  },
+  "section_digests": {
+    "_document": "3acd014a8f70730e311ff3bb398c0913c339be3452d0e5ffcc57044cec08ec2a",
+    "s1": "965e293bc718e24bc6e0b306c2e31f4694e8d3d1f2aafc97e86aac0ccdc0eb46",
+    "s10": "501d0d72406c2fda4dc47939b9700d2c42eb9011387b4df7abdfcc55d906d345",
+    "s11": "4dc7e37e7c9ff6d074c540a19ff75d7db784999f7b811a999a052a00fcbacb39",
+    "s12": "cf244a99091ee04721474e6caad0adad1fb1c907edc99e9fd73b86fb3251685c",
+    "s13": "8cdf1aaa77a692163d0b36bc751a206e8f6c96460d0e44b85d9feb5a76f99659",
+    "s14": "e033ab0daa427195a357d93c3b5969c3fae24f311a8dafa8b2a6bad8db0b518e",
+    "s15": "c271f7bcaa272ebd4bf87d7b1e7153251ec38aa5863fd8a3d7f12cdf1c66bd06",
+    "s16": "e958886ca859d584799d4d94514466d7e14ba4c818ac307fcb864c7eb39fa549",
+    "s17": "dd6b738e7e017fe3bc312e85841a1a6a4b4d5dc818c618040249040acf51ff19",
+    "s18": "cce913fd1fd3cd0d62df97ae997ebb6708c0f8082d5fb90425f676f105322724",
+    "s19": "eaeead248338c8d630a84c78ae20179b603aa87fc7b0a599cced40377f9d8297",
+    "s2": "872b1ec9c49f32d972d450016002b1265e846673cd1aef42c41aaccc50583998",
+    "s20": "0e0d4849ea6b6f69d5354bef8f8699320f369433778609f009cf726a6657a1ee",
+    "s21": "1ba6fbba19ed595b11f5efb9d35bd3b6620bad888924989e016324a2ad6a714e",
+    "s22": "fce0ba09ddb9ec3bc2b594b7cd00683449d9a170142add8d81af3fdd14b02100",
+    "s23": "43fe6c8d8a3118b055dc76b75bd328396172198ba8c599d5fd70be079950e6f4",
+    "s24": "04f04dd8812de5d9c7b9410b01df1ecca1b5d54a6033156ef6c0e016e94d83a8",
+    "s25": "afd11e98028c6beb77d132f656f7e433fab87c40e3e0f5257920383e880c2cd9",
+    "s26": "86ee010dedc3babeebe536a7600e36d642ff7e96b15d2ca37ba6543b3da2caa0",
+    "s27": "77553fb962d6e701c89758fbdc77af812395fd33dff4a7bb97d3449f9a7a549a",
+    "s28": "7456663a1516834f96910a588c2bfef971ac8759485a26e01d93ff834ae5b664",
+    "s29": "686297f9ec76495ef83e0a8d37508cdd135e76797ea84024eaec7dc24e571e08",
+    "s3": "2a385591edce8d1cb26d41f176fb084cd634d113eb130d2581ce97000bcb3eea",
+    "s30": "6b2330c549684f55894c7eeec6454c27341b1abe4b6cafad0b7a63b290fd6025",
+    "s31": "2623c7cee82b720a3b78687a2ed40e3ca01a80070a3d3a464ef6bbdadba21548",
+    "s32": "cc216ce48c4720d17d73b1150d64d553aaf0b541cf4c1ff6a772d5fdb0333704",
+    "s33": "d67601748f76ef69926e77f689019c6487faa16ede400e14db686490d7f82037",
+    "s34": "93cf132ae7e40f096a0f00bb480925971904798b885183ef4f89882c2b1d7ac0",
+    "s35": "c9345ee75a01236067b7d8bd9eed4a48d4816698fa30dcc5699a6737add2cb61",
+    "s36": "82889f336f7ddbea1f1ebe34e5d8f01d1ff1c977d8f36b7312d0eef49dcef277",
+    "s37": "a0d09a7fbd5fd5dc304f694d72bbf667c3bf1b42d80d26d13573e9bd23a4b3db",
+    "s38": "1afa53504ad0e6d114d183bf175138394a89d5575e70474086c2fd5bd6f3854f",
+    "s39": "604aaa71d9f93bd38a0e67929943dfeb394496c78342eb6977001a9044c51620",
+    "s4": "0116c3c4a34b6e607b2564cc4300d3784ba5d7596a0000d0b59c40e1801dcd1a",
+    "s40": "0a6e820d951b65f6f82a34919e6b416be798fe683a631fb1517f6ba09fc87cb0",
+    "s41": "29be9425a12cee4a36b361b98e8b58f28a66759d642c4e8445940a9c0c63c7f9",
+    "s42": "8e8c7955bdb162fbd75c040282870909075b14c17f1d0fd252abdd21ec7d3039",
+    "s43": "4b4e0a9884bd11103048a1ee05a7bacd17d743764d3425bf988c56d84161c512",
+    "s44": "a305824a84d64047760cacf6afa5b3ea93c5aebbbdc295b4e007276167103107",
+    "s45": "935f221d14f5bc614fc6549510806451b083a1932d24821008b7e2fba3489cbe",
+    "s46": "f69206374905bdf4fa65a8d2ed64cbdf33df4b4d3bd079708d9f216f095d2966",
+    "s47": "088de5fdaa638622418422ee26f18d3c9be5843bbdb0ffc57193fbdb8e2d4e4f",
+    "s48": "9288e5e25f88361fe3c1eb33dc2b1f1609b5a0c2eec9a32d846e3d45cf3082ea",
+    "s49": "2c8d004cf5875dfce514751f0e1b71a4f4f10d9ff5c476ecc37808373898da06",
+    "s5": "81cc22db14da433d65d2cbfd466e233d778e9b5d50552dc7a013e94a3b25ad15",
+    "s50": "20ff6214f0d66545118573180ede20d269fd7a18b4b0fc989124f0e4e95eb1ef",
+    "s51": "e6eee95414daad2b1e20dcb6c4c4fc7f5f6bad78b88d7207d62750c995051a95",
+    "s52": "75f3350fa47ed30935f33217194ce9ea9516de7e1b6e5139c75d72cc0502bd0b",
+    "s53": "69c44e1fe73b0ea03b41b7cafe6bb408a7bfc46023c03a9482c03c8f6e29d03e",
+    "s6": "91849d1cd49d8e783c893b01272f0e0f505aed67e379d52d354011a619270a1d",
+    "s7": "0eb7720abb0f46f8d48d47fcf646be85ae58c8a5cc37c98f7ad06ac2f9deb6ff",
+    "s8": "5dcf0f324a6b831b76a043e465731eff46456979ae084bcfc764ff0d40816359",
+    "s9": "b22a82394cfc2b7163b7fbd8be1087fdb6ec66a16524e9d194431d418894d798"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T01:30:41.990980+00:00",
+  "total": null
+}

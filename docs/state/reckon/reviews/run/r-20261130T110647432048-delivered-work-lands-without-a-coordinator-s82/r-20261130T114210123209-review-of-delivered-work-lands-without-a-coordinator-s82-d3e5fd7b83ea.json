@@ -1,0 +1,85 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/pending_landing.py:2484-2494 (finish_pending_landings -> gate_report_refusal)",
+    "reckon/crew/recovery_review_acceptance.py:763-771 (accept_clean_review -> excuse_gate_report, gate_report_refusal)",
+    "reckon/crew_run_commands.py:5723-5741 (_land_a_promoted_run.verify_gate -> gate_report_refusal)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T11:42:33Z",
+  "findings": [
+    {
+      "file": "reckon/crew/review_landing.py",
+      "line": "60",
+      "severity": "non-blocking",
+      "text": "non-blocking: excuse_gate_report rewrites integrated_verdict, ok and reason but leaves the report's `finding` (and `missing_program`) intact from reckon/crew/promotion_gate.py:1517, so the report review acceptance accepts carries a finding that says the merged gate could not establish a pass while the same excuse produced by replay_candidate sets finding to None (reckon/crew/review_landing.py:217). Both paths accept, but the stored records still disagree on the one field the goal says they should agree on, and a coordinator reading gate_report.finding sees a merge divergence on an accepted run."
+    },
+    {
+      "file": "tests/test_an_excused_gate_reads_alike_on_every_path.py",
+      "line": "6",
+      "severity": "non-blocking",
+      "text": "non-blocking: the module docstring cites the plan section label \"\u00a771\" as the origin of the excuse mechanism. The repository's own pre-stage naming check greps for `\u00a7[0-9]` and bans plan/section references in source and docstrings, and the label rots as soon as the plan's numbering moves; the mechanism is already described in the same sentence, so the label carries nothing the prose does not."
+    },
+    {
+      "file": "reckon/crew_run_commands.py",
+      "line": "5740",
+      "severity": "non-blocking",
+      "text": "non-blocking: the node's declared write paths name only the evidence fragment and the figures directory, while the diff changes four runtime modules (reckon/crew/review_landing.py, recovery_review_acceptance.py, pending_landing.py, reckon/crew_run_commands.py) and adds a test. The change is exactly what the section implies and the manifest declares every path it touched, but the declaration under-states the scope, so a reader checking the fence against the diff cannot tell whether the code edits were authorised or leaked."
+    }
+  ],
+  "gate_evidence": {
+    "base_arm": "0ad148fbd17236cfdc5a8ad937016dfd8a8f99df: 5 failed, 83 passed in 49.74s, EXIT=1 (base-arm.log)",
+    "head_arm": "eaf224ff1318e0048bdd06b6650f724ea5f4f654: 2 failed, 86 passed in 51.83s, EXIT=1 (head-arm.log)",
+    "shared_failures": [
+      "tests/test_review_acceptance_promotes.py::test_a_gate_failing_at_the_merged_head_does_not_promote",
+      "tests/test_an_acceptance_check_holds_no_lease.py::test_missing_commits_reaching_primary_rejudges_the_same_head"
+    ]
+  },
+  "item_verdicts": {
+    "diff": "Read commit by commit over 0ad148fb..d3e5fd7b83: 5f54cc2b adds the verdict reader, the excuse applicator and the two statement sites (reckon/crew/review_landing.py, pending_landing.py, recovery_review_acceptance.py, crew_run_commands.py) plus the 256-line test; eaf224ff and d3e5fd7b are the evidence fragment and its reconciliation, +45 lines in one HTML section.",
+    "done_when": "The done_when names tests/test_an_excused_gate_reads_alike_on_every_path.py with four cases; the manifest records the twelve-file gate run and both arms, and the head arm at eaf224ff shows all four new cases passing beside two pre-existing failures shared with the base arm at 0ad148fb.",
+    "goal": "The node's goal is that an excused merged gate is accepted by the landing pass and by review acceptance, each naming the excuse, and that a held failing gate is refused by both; review_landing.py:24-70 adds one verdict tuple and one reader over it, and the three call sites above are where landing and acceptance now read it.",
+    "manifest": "Read at status complete; it states the head arm 2 failed/86 passed and the base arm 5 failed/83 passed with log paths that exist, and its negative_control_log points at base-arm.log where the excused acceptance case is refused.",
+    "write_paths": "The manifest declares six paths; the diff touches exactly those six, but only two of them were the declared write scope (the evidence fragment and the figures directory), so the four runtime modules and the test landed outside the fence by the merge-reconciles rule."
+  },
+  "justifications": {
+    "durability": "tests/test_an_excused_gate_reads_alike_on_every_path.py:219 reddens at the base revision with the excused gate refused, and its four assertions each name an independent fact (the verdict string, the absence of measured_elsewhere, the ledger contents, the refusal text); short of 20 because nothing exercises the timed-out branch of excuse_gate_report or the two non-acceptance call sites.",
+    "evidence": "The manifest's gate is the twelve-file run in head-arm.log (2 failed, 86 passed, EXIT=1) and base-arm.log (5 failed, 83 passed, EXIT=1) at revisions eaf224ff and 0ad148fb, and base-arm.log:64-84 shows the excused acceptance case failing with the exact declared defect; it is short of 20 because the done_when asked for the base arm on all_debug and the run used its own held allocation.",
+    "fit": "The added code follows the surrounding Mapping-in/report-out idiom and the names (gate_report_refusal, excuse_gate_report, ACCEPTED_GATE_VERDICTS) describe the mechanism, but tests/test_an_excused_gate_reads_alike_on_every_path.py:6 carries the plan-section label \"\u00a771\" that the repository's naming check bans.",
+    "goal_fidelity": "reckon/crew/review_landing.py:39-70 records the excuse as the \"excused\" verdict that reckon/crew/pending_landing.py:2492, reckon/crew/recovery_review_acceptance.py:764 and reckon/crew_run_commands.py:5740 all accept, and every refused path still refuses because gate_report_refusal returns the reason for any verdict outside the tuple.",
+    "reuse": "excuse_gate_report wraps the existing _declared_elsewhere (reckon/crew/review_landing.py:259) rather than re-deriving which paths a tree holds, and gate_report_refusal is not a second copy of landing_measure.arm_refusal (a different input); short of 20 because reckon/crew/promotion_gate.py:1535 still holds its own `ok = integrated_verdict == \"passed\"` expression of the same policy, which is why the excuse has to be patched around it.",
+    "scope_discipline": "The diff is proportionate and carries nothing the goal does not imply, but four of its six paths (reckon/crew/review_landing.py, recovery_review_acceptance.py, pending_landing.py, reckon/crew_run_commands.py) sit outside the declared write scope of the evidence fragment and figures directory."
+  },
+  "negative_control": "Declared control reproduced: at base 0ad148fb, tests/test_an_excused_gate_reads_alike_on_every_path.py::test_review_acceptance_accepts_an_excused_gate fails because review acceptance refuses the excused gate (base-arm.log:77-84).",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that an excused merged gate is accepted by the landing pass and by review acceptance, each naming the excuse, and that a held failing gate is refused by both; reckon/crew/review_landing.py:24-70 adds one verdict tuple and one reader, and the three call sites below read it.\nVERDICT done_when: the done_when names tests/test_an_excused_gate_reads_alike_on_every_path.py covering both directions; the manifest records the twelve-file gate run, and head-arm.log shows all four new cases passing at eaf224ff beside two failures shared with the base arm.\nVERDICT write_paths: the manifest declares six paths and the diff touches exactly those six, but four of them (reckon/crew/review_landing.py, recovery_review_acceptance.py, pending_landing.py, reckon/crew_run_commands.py) lie outside the declared write scope of the evidence fragment and figures directory.\nVERDICT manifest: read at status complete; it states head 2 failed/86 passed and base 5 failed/83 passed with log paths that exist, and its negative_control_log base-arm.log carries the refused excused acceptance case.\nVERDICT diff: read commit by commit over 0ad148fb..d3e5fd7b83: 5f54cc2b (four modules + a 256-line test), eaf224ff and d3e5fd7b (the evidence fragment and its reconciliation, +45 lines in one section).\nCALL_SITES: reckon/crew/pending_landing.py:2492, reckon/crew/recovery_review_acceptance.py:764, reckon/crew_run_commands.py:5740\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/review_landing.py:39-70 records the excuse as the \"excused\" verdict that pending_landing.py:2492, recovery_review_acceptance.py:764 and crew_run_commands.py:5740 all accept.\nSCORE evidence: 17\nJUSTIFICATION evidence: head-arm.log and base-arm.log carry revision, literal command and EXIT= lines, and base-arm.log:64-84 shows the declared defect reproducing; short because the done_when named all_debug and the run used its own allocation.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: reckon/crew/review_landing.py and three sibling modules are outside the declared write scope although the change is what the section implies.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_an_excused_gate_reads_alike_on_every_path.py:219 reddens at 0ad148fb with the excused gate refused; the timed-out branch and the two non-acceptance call sites are uncovered.\nSCORE fit: 15\nJUSTIFICATION fit: the names follow the surrounding report idiom, but tests/test_an_excused_gate_reads_alike_on_every_path.py:6 cites the plan section label \"\u00a771\", which the repository's naming check bans in source.\nSCORE reuse: 16\nJUSTIFICATION reuse: excuse_gate_report wraps the existing _declared_elsewhere (reckon/crew/review_landing.py:259), but promotion_gate.py:1535 keeps its own expression of the accepted-verdict policy.\nFINDING reckon/crew/review_landing.py:60 non-blocking: excuse_gate_report leaves the report's `finding` intact from promotion_gate.py:1517, so an accepted excused report carries a merge-divergence finding while replay_candidate's excused report sets finding to None.\nFINDING tests/test_an_excused_gate_reads_alike_on_every_path.py:6 non-blocking: the module docstring cites the plan section label \"\u00a771\", a plan reference the repository's naming check bans in source, and the sentence already describes the mechanism without it.\nFINDING reckon/crew_run_commands.py:5740 non-blocking: the node's declared write paths name only the evidence fragment and figures directory while the diff changes four runtime modules and a test, so the declaration under-states the scope.\n",
+  "reproduction_quote": "AssertionError: {'reports': [{'run_id': 'r-20261130T110000000000-excused-gate', 'accepted': False, 'reason': \"the gate command names t...evision': 'fd0476c74af10c9f7dfdde3d867f5ad25123ad96', ...}, ...}], 'failed': [], 'vanished': [], 'dispatched': [], ...}\nE       assert [] == ['r-20261130T...excused-gate']",
+  "reuse_search": [
+    "searched reckon/crew for an existing owner of 'which merged-gate verdicts permit landing': promotion_gate.py:1535 (ok = integrated_verdict == 'passed') and _merged_gate_finding at :833 are the only other expressions; neither is extended",
+    "searched for an existing refusal helper: landing_measure.arm_refusal (landing_measure.py:2049) reads an Arm, not a report, so gate_report_refusal does not duplicate it",
+    "searched for the excuse mechanism itself: _declared_elsewhere (review_landing.py:259) already existed and is reused, not copied"
+  ],
+  "review_run_id": "r-20261130T114210123209-review-of-delivered-work-lands-without-a-coordinator-s82-d3e5fd7b83ea",
+  "reviewed_base_sha": "0ad148fbd17236cfdc5a8ad937016dfd8a8f99df",
+  "reviewed_commits": [
+    "5f54cc2bb87e7ef1475be5d2ccbb4ce9007f4c87",
+    "eaf224ff1318e0048bdd06b6650f724ea5f4f654",
+    "d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd"
+  ],
+  "reviewed_head_sha": "d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd",
+  "reviewed_run_id": "r-20261130T110647432048-delivered-work-lands-without-a-coordinator-s82",
+  "scores": {
+    "durability": 16,
+    "evidence": 17,
+    "fit": 15,
+    "goal_fidelity": 18,
+    "reuse": 16,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T11:58:26.727298+00:00",
+  "total": 98
+}

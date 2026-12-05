@@ -135,7 +135,6 @@ SURFACE = {
         "_plan_html",
         "_record_release_failure",
         "_rederive_waits",
-        "_release_section_key",
         "_release_tick",
         "_release_waiters",
         "_resolve_and_move",
@@ -265,6 +264,7 @@ SURFACE = {
         "fcntl",
         "fields",
         "hashlib",
+        "held_on_plan_review",
         "json",
         "normalize_section",
         "nullcontext",
@@ -406,6 +406,9 @@ def test_modules_fit_the_worker_window():
         "interrupted",
         "attempts",
         "review_sweep",
+        # The pass's own stages, composed by the facade but not exported by it.
+        "queueing",
+        "review_compose",
     }
     for path in [Path(queue_admission.__file__), *paths]:
         assert len(path.read_text().splitlines()) <= 2000, path.name

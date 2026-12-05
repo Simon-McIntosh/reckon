@@ -1,0 +1,92 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Derived from the reviewed run's own arms: baseline-repair-s72.log records 58 passed EXIT=0 at 7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc and after-repair2-s72.log records 64 passed EXIT=0 at e74128308297b98116611c6ae69ed19bcee3e112. Neither arm records a failing id, so the delta carries none. The negative-control-s72.log (4 failed, EXIT=1 at the base revision) and negative-control-delegation-s72.log (1 failed, EXIT=1 with the delegation reverted) are controls, not arms, and are excluded from the delta.",
+  "assertion_analysis": [
+    "tests/test_a_stalled_wait_reaches_its_session.py:234-243 reddens if the obligations view raises no wait-unbuilt item, raises it for a session other than the owner, names a landed section, or omits the queue command; the sections are read from the plan's declarations and the pointer, not from anything the test handed in.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:252-257 reddens if the admission pass announces on every pass rather than on the change that starts the condition, or addresses the row to the wrong session.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:267-273 reddens if the fault keeps naming plans instead of sections; :272-273 read the rendered pane, so a fault that is right but unrendered fails.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:293-296 reddens if the queued sections do not clear the duty or the recorded upstream_unbuilt, which is the clearing half of the done_when.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:322 reddens if a private copy of the section grammar returns under the old name; it does not catch a differently named copy.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:338-343 reddens if section_key re-derives the projection rather than calling the patched owner reader, and negative-control-delegation-s72.log records exactly that failure with the commit reverted."
+  ],
+  "assertion_independence_note": "No added assertion compares a value against the same variable the test passed in. Where two assertions move together they restate one fact rather than test it: tests/test_a_stalled_wait_reaches_its_session.py:239-241 read the sections out of the next_command that :237 already asserted, so they add a rendering check and no independent evidence.",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/admission/release.py:_advance_waiting_requests",
+    "reckon/crew/obligations.py:_obligations_view",
+    "reckon/crew/queue_view.py:_unbuilt_of",
+    "reckon/crew/queue_view.py:queue_view",
+    "reckon/crew/ticker.py:queue_pane_row"
+  ],
+  "commits_reviewed": [
+    "f5c5da5f8157b5d2331bf0e97a9b525a34cae2ca",
+    "993a1cba70fc801d8c6a5da5a7ae16e6fe1aa1a5",
+    "e74128308297b98116611c6ae69ed19bcee3e112"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {},
+  "dispatched_at": "2026-12-01T02:20:31Z",
+  "findings": [
+    {
+      "file": "reckon/crew/stranded_wait.py",
+      "line": 46,
+      "severity": "non-blocking",
+      "text": "WAIT_UNBUILT_DUTY_KIND is defined in the writer module and aliased by the view that raises the duty at reckon/crew/obligations.py:493, so the obligations vocabulary is owned by the module that announces the condition rather than the module that reads it; a future reader adding a duty kind would look in obligations.py and not find the constant defined there."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read all three commits against 7e70bee1: f5c5da5f81 adds the unbuilt-wait reader, the duty, the fault and pane sections and the six-case test, 993a1cba70 consolidates the section grammar into section_key and removes _release_section_key from the release trigger, and e741283082 makes section_key delegate to readiness._section_ref and corrects the fragment's test count to 64.",
+    "done_when": "the done_when names tests/test_a_stalled_wait_reaches_its_session.py; all six clauses are asserted at :234-243 (one obligation item, exactly the two unbuilt, no landed), :252-257 (one stream row), :267-273 (fault, row and pane), :293-296 (queuing clears it), and the manifest records the head gate at 64 passed EXIT=0 and the base control at 4 failed EXIT=1.",
+    "goal": "the node goal is that a stalled wait reaches the session that owns the request, naming the unbuilt sections; reckon/crew/admission/release.py:794-803 records upstream_unbuilt and announces it once, reckon/crew/obligations.py:5714-5747 raises the duty, reckon/crew/queue_view.py:336-492 carries the sections into the fault and pane, and the last commit e741283082 delegates the section-ref projection to reckon/crew/admission/readiness.py:534 rather than keeping a second copy.",
+    "manifest": "read; status complete, commits f5c5da5f81, 993a1cba70, e741283082, baseline 58 passed EXIT=0 at 7e70bee1 and after 64 passed EXIT=0 at e741283082, negative_control_log citing negative-control-s72.log, and the four findings of the 993a1cba70 review each answered.",
+    "write_paths": "the node was fenced to five paths; the diff touches those three source files and the test, plus reckon/crew/ticker.py, reckon/crew/admission/release.py, reckon/crew/queue_admission.py and tests/test_queue_admission_split_keeps_its_surface.py, and the manifest now names every one of them in changed_paths and outside_scope."
+  },
+  "justifications": {
+    "durability": "tests/test_a_stalled_wait_reaches_its_session.py:327-343 reddens if the projection is re-derived, as negative-control-delegation-s72.log shows (1 failed, EXIT=1 with e741283082 reverted), and :234-296 redden at the base revision as negative-control-s72.log shows (4 failed).",
+    "evidence": "the gate names tests/test_a_stalled_wait_reaches_its_session.py and after-repair2-s72.log records 64 passed EXIT=0 at e741283082, with negative-control-s72.log recording 4 failed EXIT=1 at the base revision.",
+    "fit": "reckon/crew/stranded_wait.py:148 follows the module's existing deferred-import idiom and the surrounding naming, but :46 places the obligations duty kind in the writer module while the surrounding duty kinds sit in reckon/crew/obligations.py.",
+    "goal_fidelity": "reckon/crew/admission/release.py:794 records the unbuilt set on the waiting pointer, reckon/crew/obligations.py:5739 raises one duty for the owning session, and reckon/crew/ticker.py:1001 names the sections in the pane, so every surface the endpoint describes receives them.",
+    "reuse": "reckon/crew/stranded_wait.py:169 now asks reckon/crew/admission/readiness.py:534 for the projection instead of parsing it again, and the release trigger's private copy is gone, so the section-ref grammar has one owner.",
+    "scope_discipline": "git diff --stat 7e70bee1..e741283082 lists nine paths, four of them (ticker.py, admission/release.py, queue_admission.py and the split-surface test) outside the declared five, each named in the manifest's outside_scope rather than left silent."
+  },
+  "project": "reckon",
+  "review_checks": [],
+  "review_run_id": "r-20261201T015931202120-review-of-queued-work-needs-no-workaround-s72-e74128308297",
+  "review_text": "VERDICT goal: the goal is that a stalled wait reaches the session that owns the request, naming the unbuilt sections; reckon/crew/admission/release.py:794-803 records upstream_unbuilt on the waiting pointer and announces it once, reckon/crew/obligations.py:5714-5747 raises the wait-unbuilt duty for the owning session, reckon/crew/queue_view.py:336-492 carries the same set into the fault and the pane, and e741283082 makes the shared section-ref projection delegate to reckon/crew/admission/readiness.py:534.\nVERDICT done_when: the done_when names tests/test_a_stalled_wait_reaches_its_session.py; every clause it states is asserted there (:234-243 the one obligation item naming exactly the two unbuilt sections and no landed one, :252-257 the single stream row, :267-273 the fault, row and pane, :293-296 the clearing), and the manifest records after-repair2-s72.log at 64 passed EXIT=0 with negative-control-s72.log at 4 failed EXIT=1 on 7e70bee1.\nVERDICT write_paths: the node was fenced to five paths; the diff touches those four and also reckon/crew/ticker.py, reckon/crew/admission/release.py, reckon/crew/queue_admission.py and tests/test_queue_admission_split_keeps_its_surface.py, all four named in the manifest's changed_paths and outside_scope with a reason.\nVERDICT manifest: read; status complete with commits f5c5da5f81, 993a1cba70 and e741283082, both arms green with literal commands and revisions, negative_control_log naming negative-control-s72.log, and the four findings the 993a1cba70 review raised each answered by e741283082.\nVERDICT diff: read all three commits against 7e70bee1; the feature commit f5c5da5f81 adds the unbuilt-wait reader, the duty, the fault and pane sections and a six-case test, 993a1cba70 consolidates the section grammar into section_key, and e741283082 delegates it to readiness._section_ref and corrects the fragment's count to 64.\nCALL_SITES: reckon/crew/admission/release.py:_advance_waiting_requests, reckon/crew/obligations.py:_obligations_view, reckon/crew/queue_view.py:_unbuilt_of, reckon/crew/queue_view.py:queue_view, reckon/crew/ticker.py:queue_pane_row\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:5739 raises one duty for the owning session naming exactly the unbuilt sections, and reckon/crew/ticker.py:1001 renders those sections in the pane rather than the plan names.\nSCORE evidence: 18\nJUSTIFICATION evidence: after-repair2-s72.log records 64 passed EXIT=0 at e741283082 and negative-control-s72.log records 4 failed EXIT=1 at 7e70bee1, both carrying a literal command and a closing EXIT= line.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: git diff --stat 7e70bee1..e741283082 lists nine paths, four of them outside the declared five, each named in the manifest's outside_scope rather than left for the coordinator to discover.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_stalled_wait_reaches_its_session.py:338-343 reddens when the projection is re-derived, shown by negative-control-delegation-s72.log (1 failed, EXIT=1 with e741283082 reverted).\nSCORE fit: 16\nJUSTIFICATION fit: reckon/crew/stranded_wait.py:46 defines the obligations duty kind in the writer module while the surrounding duty kinds live in reckon/crew/obligations.py:493.\nSCORE reuse: 19\nJUSTIFICATION reuse: reckon/crew/stranded_wait.py:169 delegates the projection to reckon/crew/admission/readiness.py:534 and the release trigger's private copy of the grammar is deleted, so one owner remains.\nFINDING reckon/crew/stranded_wait.py:46 non-blocking: WAIT_UNBUILT_DUTY_KIND is defined in the module that announces the condition and only aliased by the view that raises the duty, so the duty vocabulary's owner is not where a reader of the obligations kinds would look.",
+  "reviewed_base_sha": "7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc",
+  "reviewed_head_sha": "e74128308297b98116611c6ae69ed19bcee3e112",
+  "reviewed_run_id": "r-20261130T231026068764-queued-work-needs-no-workaround-s72",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stalled_wait_reaches_its_session.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T231026068764-queued-work-needs-no-workaround-s72/after-repair2-s72.log",
+      "revision": "e74128308297b98116611c6ae69ed19bcee3e112"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T231026068764-queued-work-needs-no-workaround-s72/baseline-repair-s72.log",
+      "revision": "7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T02:30:48.148649+00:00",
+  "total": 105
+}

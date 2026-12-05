@@ -409,6 +409,11 @@ STATION_TICK_STAGE_KEY = "tick_stage"
 STATION_TICK_STARTED_AT_KEY = "tick_started_at"
 STATION_TICK_FINISHED_AT_KEY = "tick_finished_at"
 STATION_LAST_TICK_KEY = "last_tick"
+# What a stage that outlives its bound reports: the project whose work it is in
+# and the read it has not finished. A stage name and an age alone say the
+# station is slow without saying whose work or which read, so a stale station
+# could only be diagnosed after the tick returned.
+STATION_TICK_PROGRESS_KEY = "tick_progress"
 # The last finished sweep pass, carrying what it recomputed beside the tick's
 # own counts. It is a station key like ``last_tick`` so a reader off the node
 # answers both passes from the one published reading rather than reaching the
@@ -520,6 +525,20 @@ def station_tick_reading(
     return stage, max(0, int((instant - started).total_seconds()))
 
 
+def _tick_progress_reading(markers: Mapping[str, Any]) -> dict[str, Any]:
+    """The project and read a running stage is inside, once it overruns.
+
+    Present only while an overrun is being reported, so a healthy tick publishes
+    no progress record rather than an empty one a reader would take for a stage
+    that had nothing to name.
+    """
+    try:
+        record = json.loads(markers.get(STATION_TICK_PROGRESS_KEY) or "null")
+    except (TypeError, ValueError):
+        return {}
+    return {"tick_progress": record} if isinstance(record, dict) else {}
+
+
 def _last_tick_reading(markers: Mapping[str, Any]) -> dict[str, Any]:
     """The completed measurement, retained while the current tick runs."""
     try:
@@ -604,7 +623,7 @@ def _station_markers(connection: Any) -> dict[str, str]:
     markers = {
         str(key): str(value)
         for key, value in connection.execute(
-            "SELECT key, value FROM station WHERE key IN (?, ?, ?, ?, ?, ?, ?)",
+            "SELECT key, value FROM station WHERE key IN (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 "heartbeat",
                 STATION_TICK_STAGE_KEY,
@@ -613,6 +632,7 @@ def _station_markers(connection: Any) -> dict[str, str]:
                 "store_identity",
                 STATION_LAST_TICK_KEY,
                 STATION_LAST_SWEEP_KEY,
+                STATION_TICK_PROGRESS_KEY,
             ),
         )
     }
@@ -722,6 +742,7 @@ def read_station_tick(
         "tick_started_at": _running_tick_start(markers, tick_age),
         "stale": age > STATION_STALE_SECONDS,
         **_last_tick_reading(markers),
+        **_tick_progress_reading(markers),
         **_last_sweep_reading(markers),
     }
 
@@ -811,6 +832,7 @@ def read_station_answer(
         "stale": stale,
         "answer_stale": isinstance(payload.get("stale"), Mapping),
         **_last_tick_reading(markers),
+        **_tick_progress_reading(markers),
     }
 
 
@@ -1348,22 +1370,25 @@ def _unreadable_record_items(findings: Any) -> list[dict[str, Any]]:
         path = str(finding.get("path") or "")
         if not path:
             continue
-        rows.append(
-            {
-                "kind": _UNREADABLE_RECORD_KIND,
-                "run_id": path,
-# The view projects every duty row through its own action form,
-                # which names the ids the row concerns; this duty's identity is
-                # the path it could not read, so the row states it here. A
-                # snapshot reader rebuilds the row from the stored finding with
-                # no derivation to project it with, so the builder both sides
-                # share is what makes the two rows equal.
-                "run_ids": [path],
-                "node": Path(path).name,
-                "age_seconds": 0,
-                "next_command": _unreadable_record_remedy(finding),
-            }
-        )
+        row = {
+            "kind": _UNREADABLE_RECORD_KIND,
+            "run_id": path,
+            # The view projects every duty row through its own action form,
+            # which names the ids the row concerns; this duty's identity is
+            # the path it could not read, so the row states it here. A
+            # snapshot reader rebuilds the row from the stored finding with
+            # no derivation to project it with, so the builder both sides
+            # share is what makes the two rows equal.
+            "run_ids": [path],
+            "node": Path(path).name,
+            "age_seconds": 0,
+            "next_command": _unreadable_record_remedy(finding),
+        }
+        # The writer projects this row through the action form, which stamps
+        # the classification; the reader has no projection to run, so the
+        # stamp is stated here or the read-back differs from what was written.
+        row["owed"] = duty_is_owed(row)
+        rows.append(row)
     return rows
 
 
@@ -1665,6 +1690,169 @@ def _resume_answers_the_manifest(document: Mapping[str, Any]) -> bool:
     return resumed_at > written_at
 
 
+#: Duty kinds that are listed for a reader but name no action this session can
+#: run, so they are never counted as owed and never hold a stop open: a review
+#: the reflex already queues or runs, a request the lane's admission pass will
+#: start, a run that pass could launch and did not, an index lag belonging to
+#: the project, a scope held by another run, a resumed repair round, a route the
+#: picker defaulted, a review record caught mid-write, and a disk reading the
+#: sampler has not published. The vocabulary lives with the snapshot because the
+#: derivation and the prompt hook both read it here: the hook loads this module
+#: by path and must not import the derivation.
+NON_BLOCKING_DUTY_KINDS = frozenset(
+    {
+        "review-queued",
+        "review-in-flight",
+        "run-queued",
+        "run-stalled",
+        "index-lags-head",
+        "scope-held",
+        "repair-round",
+        "route-defaulted",
+        "unreadable-review-record",
+        "node-disk-stale",
+        "node-disk-missing",
+        "node-disk-unreadable",
+    }
+)
+
+
+def duty_is_owed(row: Mapping[str, Any]) -> bool:
+    """Whether this duty is a debt the session can discharge.
+
+    A duty whose kind is in :data:`NON_BLOCKING_DUTY_KINDS` names a wait no
+    action of the session shortens: it is listed so a reader sees it, but it is
+    never counted as owed. Informational rows describe work without assigning
+    it to this session and are excluded by the same predicate. A review an
+    armed reflex owns is the same wait until
+    the window that reflex promises has passed, because until then dispatching
+    it by hand duplicates work already under way.
+    """
+    if row.get("informational") is True:
+        return False
+    if str(row.get("kind") or "") in NON_BLOCKING_DUTY_KINDS:
+        return False
+    if str(row.get("review_owner") or "") != "reflex":
+        return True
+    window = row.get("reflex_window_seconds")
+    if not isinstance(window, (int, float)) or isinstance(window, bool):
+        return True
+    age = row.get("age_seconds")
+    if not isinstance(age, (int, float)) or isinstance(age, bool):
+        age = 0
+    return age >= window
+
+
+def owed_count(rows: Iterable[Mapping[str, Any]]) -> int:
+    """How many of these rows are duties a session owes, waits excluded."""
+    return sum(1 for row in rows if duty_is_owed(row))
+
+
+def _owed_count(rows: Iterable[Any]) -> int:
+    """How many rows are debts, through this module's one classification."""
+    return owed_count(rows)
+
+
+def _recounted(payload: Mapping[str, Any], kept: list[Any]) -> dict[str, Any]:
+    """The payload carrying ``kept`` as its duties, with its summary recounted."""
+    summary = payload.get("summary")
+    summary = dict(summary) if isinstance(summary, Mapping) else {}
+    summary["count"] = _owed_count(kept)
+    summary[_OLDEST_AGE_SECONDS] = max(
+        (int(row.get(_AGE_SECONDS) or 0) for row in kept if isinstance(row, Mapping)),
+        default=0,
+    )
+    return {**payload, "obligations": kept, "summary": summary}
+
+
+_PLAN_REVIEW_UNANSWERED_KIND = "plan-review-unanswered"
+#: The plan-review row field naming, per stored review file, the ids it owed.
+PLAN_REVIEW_FINDINGS_BY_RECORD = "findings_by_record"
+
+
+def _still_unanswered(path: str, owed: Sequence[str]) -> list[str] | None:
+    """The ids in ``owed`` the review record at ``path`` still leaves unanswered.
+
+    ``None`` means the record cannot be read now, which is not evidence that
+    anything was answered, so the caller keeps what the snapshot carried. An
+    answer is a ``responses`` entry keyed by the finding's id, as the answer
+    command writes it.
+    """
+    try:
+        record = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(record, Mapping):
+        return None
+    responses = record.get("responses")
+    answered = (
+        {str(key).strip() for key in responses}
+        if isinstance(responses, Mapping)
+        else set()
+    )
+    return [finding for finding in owed if str(finding).strip() not in answered]
+
+
+def _without_answered_plan_reviews(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """The payload without the plan-review findings answered since it was taken.
+
+    The unanswered findings are derived on the station's tick, and an answer
+    recorded after that tick is invisible to the snapshot until the next one,
+    so a coordinator who has just answered every finding stays blocked on them.
+    Each row names the stored review file every finding was read from; those
+    files are re-read here, one small read per review, and a finding whose
+    answer is now stored is dropped. A row with nothing left is dropped whole; a
+    row with fewer findings is recounted and its command names one still owed.
+    """
+    items = payload.get("obligations") or ()
+    kept: list[Any] = []
+    changed = False
+    for item in items:
+        if not (
+            isinstance(item, Mapping)
+            and str(item.get("kind") or "") == _PLAN_REVIEW_UNANSWERED_KIND
+            and isinstance(item.get(PLAN_REVIEW_FINDINGS_BY_RECORD), Mapping)
+        ):
+            kept.append(item)
+            continue
+        by_record: dict[str, list[str]] = {}
+        moved = False
+        for path, owed_ids in item[PLAN_REVIEW_FINDINGS_BY_RECORD].items():
+            owed = [str(finding) for finding in owed_ids or ()]
+            remaining = _still_unanswered(str(path), owed)
+            if remaining is None:
+                remaining = owed
+            if remaining != owed:
+                moved = True
+            if remaining:
+                by_record[str(path)] = remaining
+        if not moved:
+            kept.append(item)
+            continue
+        changed = True
+        remaining_ids = [finding for ids in by_record.values() for finding in ids]
+        if not remaining_ids:
+            continue
+        row = dict(item)
+        row[PLAN_REVIEW_FINDINGS_BY_RECORD] = by_record
+        old_ids = [str(finding) for finding in item.get("finding_ids") or ()]
+        row["finding_ids"] = remaining_ids
+        row["unanswered_count"] = len(remaining_ids)
+        row["reason"] = (
+            f"{len(remaining_ids)} unanswered finding(s) on the stored review of "
+            f"plan {row.get('plan') or ''}"
+        )
+        command = str(row.get("next_command") or "")
+        if old_ids and f"--answer {old_ids[0]} " in command:
+            row["next_command"] = command.replace(
+                f"--answer {old_ids[0]} ", f"--answer {remaining_ids[0]} ", 1
+            )
+        kept.append(row)
+    if not changed:
+        return dict(payload)
+    return _recounted(payload, kept)
+
+
 def without_departed_run_duties(payload: Mapping[str, Any]) -> dict[str, Any]:
     """A held payload minus the duties its runs have already moved past.
 
@@ -1702,6 +1890,11 @@ def without_departed_run_duties(payload: Mapping[str, Any]) -> dict[str, Any]:
     first alone settles nothing, because the tree outlives the run and the row
     is the only surface naming it; the second is the release having an owner.
 
+    A ``plan-review-unanswered`` row names the stored review file each of its
+    findings was read from, and those files are re-read: a finding answered
+    since the answer was computed is dropped, so an answer settles its duty as
+    soon as it is stored rather than on the station's next tick.
+
     A duty of any other kind is kept, whatever its pointer state: its evidence
     is a ledger record or nothing at all -- a hold, a refusal, a blocked run or
     a tree still held -- so a missing pointer says nothing about it. That
@@ -1709,6 +1902,7 @@ def without_departed_run_duties(payload: Mapping[str, Any]) -> dict[str, Any]:
     names no run. The summary is recomputed so the header counts the rows
     actually shown.
     """
+    payload = _without_answered_plan_reviews(payload)
     rows = payload.get("obligations")
     if not isinstance(rows, list):
         return dict(payload)
@@ -1773,7 +1967,7 @@ def without_departed_run_duties(payload: Mapping[str, Any]) -> dict[str, Any]:
         return dict(payload)
     summary = payload.get("summary")
     summary = dict(summary) if isinstance(summary, Mapping) else {}
-    summary["count"] = len(kept)
+    summary["count"] = _owed_count(kept)
     summary[_OLDEST_AGE_SECONDS] = max(
         (int(row.get(_AGE_SECONDS) or 0) for row in kept if isinstance(row, Mapping)),
         default=0,
@@ -1886,12 +2080,21 @@ class _SweepMemory:
 _SWEEPS: dict[str, _SweepMemory] = {}
 
 
-def _stat_identity(directories: Iterable[Any]) -> dict[str, tuple[int, int]]:
-    """The stat identity of every file under the given directories.
+def _directory_identity(directories: Iterable[Any]) -> dict[str, tuple[int, int]]:
+    """The stat identity of every directory under the given roots.
 
-    Judged per file rather than per directory: an in-place edit that leaves a
-    directory's own stat unchanged still moves the file's size or mtime, and
-    that is the change the producer republishes on.
+    Judged per directory rather than per file. Every writer that changes these
+    trees replaces a file rather than editing it in place — plans and review
+    records are written to a temporary and renamed over the original — so adding,
+    removing or replacing a file moves its containing directory's own stat; and
+    a directory's stat is one call however many files it holds. Reading the tree
+    this way makes the sweep's change check cost the number of directories it
+    watches rather than the number of files under them, which on this project's
+    state tree is eight thousand files against four thousand directories.
+
+    The plan the obligation derivation parses is read by the plan-state cache,
+    which this identity tells which of the watched directories moved; that cache
+    stats a directory's files only when the directory itself has moved.
 
     A ``runs`` directory directly under one of the roots is not walked. Its
     files change whenever a run records anything, and those changes reach the
@@ -1899,25 +2102,34 @@ def _stat_identity(directories: Iterable[Any]) -> dict[str, tuple[int, int]]:
     sweep's stat budget on a trigger that carries no new event.
     """
     identity: dict[str, tuple[int, int]] = {}
+
+    def visit(directory: Path) -> None:
+        try:
+            metadata = directory.stat()
+        except OSError:
+            return
+        identity[str(directory)] = (metadata.st_ino, metadata.st_mtime_ns)
+        try:
+            with os.scandir(directory) as entries:
+                children = sorted(
+                    (entry for entry in entries if entry.name != _RUNS_DIRNAME),
+                    key=lambda entry: entry.name,
+                )
+        except OSError:
+            return
+        for entry in children:
+            try:
+                if not entry.is_dir(follow_symlinks=False):
+                    continue
+            except OSError:
+                continue
+            visit(directory / entry.name)
+
     for directory in directories:
         root = Path(directory)
         if not root.is_dir():
             continue
-        for entry in sorted(root.iterdir()):
-            if entry.name == _RUNS_DIRNAME:
-                continue
-            try:
-                if entry.is_file():
-                    metadata = entry.stat()
-                    identity[str(entry)] = (metadata.st_size, metadata.st_mtime_ns)
-                    continue
-                for path in sorted(entry.rglob("*")):
-                    if not path.is_file():
-                        continue
-                    metadata = path.stat()
-                    identity[str(path)] = (metadata.st_size, metadata.st_mtime_ns)
-            except OSError:
-                continue
+        visit(root)
     return identity
 
 
@@ -1984,6 +2196,13 @@ class FleetState:
     unreconciled: dict[str, int]
     findings: list[dict[str, str]]
     merged_sections: dict[str, list[dict[str, Any]]] = dataclass_field(
+        default_factory=dict
+    )
+    # Stored plan reviews whose findings still await an answer, sliced by the
+    # session that owns them. They are derived once per sweep here for the same
+    # reason the other fleet inputs are: the plan-review store and the plan
+    # states are read once, and each session's payload takes its own slice.
+    plan_review_findings: dict[str, list[dict[str, Any]]] = dataclass_field(
         default_factory=dict
     )
     unlanded_source: list[dict[str, Any]] = dataclass_field(default_factory=list)
@@ -2119,6 +2338,9 @@ def _build_fleet_state(project: str, *, now: datetime | None = None) -> FleetSta
                     orphan_live_sessions=orphan_live_sessions,
                 )
     state.findings = list(skipped_records)
+    state.plan_review_findings = module.plan_review_unanswered_items_by_session(
+        project, now=instant
+    )
     return state
 
 
@@ -2165,6 +2387,14 @@ def _upstream_hold_item(
     waits = list(module.queue_admission.section_waits_for(pointer))
     if waits:
         item["waits"] = waits
+    cause = _awaited_run_refusal(waits)
+    if cause is not None:
+        # A request waiting on a run that a plan fact refuses will never be
+        # released by waiting: that run cannot launch until its plan changes. It
+        # is told the same cause rather than left reading a section ref.
+        item["reason"] = cause["detail"]
+        item["next_command"] = cause["next_command"]
+        return apply_stuck_verdict(item, pointer, now=now)
     if phase == module.queue_admission.BLOCKED_UPSTREAM_PHASE:
         item["next_command"] = (
             "blocked upstream: a section this request waits on was closed "
@@ -2174,6 +2404,43 @@ def _upstream_hold_item(
     elif waits:
         item["next_command"] = "waiting upstream: " + ", ".join(waits)
     return apply_stuck_verdict(item, pointer, now=now)
+
+
+def _awaited_run_refusal(
+    waits: Sequence[str],
+) -> dict[str, str] | None:
+    """The plan refusal a run this request waits on carries, with its remedy.
+
+    A ``run:`` wait names another queued request. If that request a plan fact
+    refuses, this one will never be released however long it waits, so the cause
+    is read from the awaited pointer and published on the waiting duty.
+    """
+    from reckon.crew import runs as runs_module
+    from reckon.crew.admission import holds as admission_holds
+    from reckon.crew.admission.shared import REQUEST_REF_PREFIX
+
+    for ref in waits:
+        if not str(ref).startswith(REQUEST_REF_PREFIX):
+            continue
+        run_id = str(ref)[len(REQUEST_REF_PREFIX) :].strip()
+        if not run_id:
+            continue
+        try:
+            awaited = runs_module.read_pointer(run_id)
+        except Exception:  # noqa: BLE001, S112 - an unreadable pointer names nothing
+            continue
+        failure = (awaited or {}).get("failure")
+        if not failure or not admission_holds._is_permanent_launch_refusal(failure):
+            continue
+        text = admission_holds._failure_text(failure)
+        detail, _, remedy = text.partition("; ")
+        return {
+            "detail": (
+                f"waits on run {run_id!r}, whose launch a plan fact refuses: {detail}"
+            ),
+            "next_command": remedy.strip(),
+        }
+    return None
 
 
 def apply_stuck_verdict(
@@ -2280,7 +2547,10 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
     # tell the same request's stall from the same reading.
     verdicts = module.admission_verdicts()
     for row in state.rows:
-        if str(row.get("session") or "") != session:
+        charged = module.duty_charge_session(
+            row, state.pointers.get(str(row.get("run_id") or ""))
+        )
+        if charged != session:
             continue
         run_id = str(row.get("run_id") or "")
         classification = str(row.get("classification") or "")
@@ -2360,6 +2630,15 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
             apply_stuck_verdict(item, pointer, passes=passes, now=state.now)
     items.extend(state.sub_floor.get(session, []))
     items.extend(state.held_worktrees.get(session, []))
+    items.extend(state.plan_review_findings.get(session, []))
+    items.extend(
+        module.plan_review_owed_items(
+            state.pointers.values(),
+            session=session,
+            project=state.project,
+            now=state.now,
+        )
+    )
     items.extend(state.merged_sections.get(session, []))
     from reckon.crew.promotion_requests import failure_obligations
 
@@ -2382,6 +2661,11 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
         items.append(index_lag)
     items.extend(state.unlanded_source)
     items.extend(_unreadable_record_items(state.findings))
+    # One refused landing reaches a session as the lander's refusal and as the
+    # promotion request's failure in the same read, and the derivation folds
+    # them to one duty; a published slice that kept both would tell the same
+    # session a different count.
+    items = list(module._one_item_per_run_and_cause(items))
     items, acknowledged = module._partition_acknowledged(items, state.acknowledged)
     items.sort(
         key=lambda item: (
@@ -2403,7 +2687,7 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
     acknowledged = [module._with_action_form(item) for item in acknowledged]
     sections = module.run_section_index([state.pointers.values()])
     summary = {
-        "count": len(items),
+        "count": module.owed_count(items),
         "oldest_age_seconds": max(
             (int(item["age_seconds"]) for item in items), default=0
         ),
@@ -2468,9 +2752,11 @@ def sweep(
     """Publish every registered session's snapshot when a trigger fires.
 
     The three triggers are the producer's own: a pointer transition it has
-    already detected, a per-file stat change under the project's state and plan
-    directories, and a floor tick so duties that become due by the passage of
-    time appear with no other event. Nothing is written when none fires, and
+    already detected, a change in a directory under the project's state and plan
+    trees, and a floor tick so duties that become due by the passage of time
+    appear with no other event. The directory check costs one stat per directory
+    rather than one per file, and it is what tells the plan-state cache which
+    plan files to re-read. Nothing is written when none fires, and
     the first sweep of a producer always writes, so a session has a snapshot
     from the moment its producer takes the seat.
 
@@ -2490,7 +2776,7 @@ def sweep(
         and (instant - memory.checked_at).total_seconds()
         < STAT_IDENTITY_INTERVAL_SECONDS
     )
-    identity = memory.identity if checked else _stat_identity(state_dirs)
+    identity = memory.identity if checked else _directory_identity(state_dirs)
     due = (
         transition_fired
         or memory is None
@@ -2508,10 +2794,24 @@ def sweep(
     written: list[Path] = []
     ledger_module = _ledger_module()
     head_module = _review_head_module()
+    from reckon.crew import section_obligations
+
+    # The derivation parses the plans whose runs it classifies. It reuses the
+    # parse of every plan while the directory holding it has not moved, and a
+    # directory's own stat is what says which changed -- the same reading this
+    # sweep took to decide it was due. A checked identity is reused from the
+    # previous sweep and is up to ten seconds old, so it is handed over as
+    # unknown rather than as proof no plan moved; the plan cache then stats the
+    # plan files themselves, which is correct but is the cost this path avoids.
+    plan_identity = None if checked else identity
     # One region spans the derivation and every session's slice, so the index is
     # built once and each live run's reviewed head is resolved once for the
     # whole sweep rather than once per session that names it.
-    with ledger_module.index_reuse(), head_module.review_heads_resolve_once():
+    with (
+        ledger_module.index_reuse(),
+        head_module.review_heads_resolve_once(),
+        section_obligations.plan_directory_identity(plan_identity),
+    ):
         try:
             state = fleet_state(project, now=instant)
         except Exception:  # noqa: BLE001 - one unreadable input costs one sweep
@@ -2522,6 +2822,7 @@ def sweep(
                     continue
                 try:
                     payload = payload_for(state, session)
+                    _derivation_module().schedule_obligation_nudge(payload, now=instant)
                     document = document_for(
                         payload,
                         computed_at=instant,

@@ -1,0 +1,166 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T03:42:02Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:23",
+      "id": "wiring-1",
+      "reason": "with no edge, dispatch admits \u00a720 before \u00a719 (nothing keeps in force) and admits \u00a719 alone into a gate that cannot pass without \u00a720's release command, so one node's gate is unreachable and the other builds on absent work.",
+      "text": "`plan-section-depends-on` declares edges only for `s4`, `s7`, `s8` and `s9`; `s19`, `s20`, `s21` and `s22` have none, yet \u00a720's deliverable opens \"Every removal \u00a719 keeps in force is recorded\" and \u00a719's done-when ends \"releasing the removal of a third dropped section lets the next fill pass file it\", which is \u00a720's release command \u2014 so the two sections are mutually required and neither is gated on the other",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:170",
+      "id": "reasoning-1",
+      "reason": "the node must either invent a per-section clock nobody has scoped (changing the write paths and the plan schema) or measure document age and hold every section of an old plan, neither of which is the endpoint \u00a722 states.",
+      "text": "\u00a722 holds an automatic filing whose \"section was last changed longer ago than a configured age\", but the plan system records no per-section change time: a `<section data-reckon=\"section\">` element carries `data-status`, `data-effort-hours`, `data-capability-*` and `data-links` and no timestamp, the only `data-written-at` in this plan belongs to a followup article, `plan-modified` is document-level, and `plan-section-*` metas are only `plan-section-declarations` and `plan-section-depends-on` \u2014 so the age the endpoint measures cannot be read, and the done-when's \"a section last changed past the configured age\" beside \"an ordinary current section\" in one plan needs two ages a document-level stamp cannot distinguish",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:171",
+      "id": "done_when-1",
+      "reason": "the gate named by the section cannot be built, so the node either fails it or silently substitutes a document-level age and passes a measure that does not test what the section says.",
+      "text": "\u00a722's done-when requires the aged and current sections to be told apart by their own \"last changed\" ages (\"changing the configured age past the second section's age lets the next pass queue it\"), which is the same unrecorded value, so this arm cannot be constructed as written and its negative control (\"the fill queues the shared-service section and the aged section unheld\") cannot run",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:148",
+      "id": "reasoning-2",
+      "reason": "the deliverable already drives two full fill passes, one of them after a plan edit, so the plain-pass re-filing is covered and only the prose's attribution of the trigger is over-narrow.",
+      "text": "\u00a719's Why states \"A dropped request comes back the same way once its plan file changes\", but its own cited evidence is that requests stopped at about 02:13Z were filed again at 02:15:32\u201302:15:44Z with no plan edit recorded, so the evidence shows the fill re-files a removal on its own rather than only on a plan change",
+      "type": "reasoning",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "9eff38db56b643ae96475cbe573da23f9a2ea579",
+  "plan_fingerprint": "1d7aff81aa38482ccc1c57f0bfe3d27124e525a55a8794696261a8e0151e2df6",
+  "plan_slug": "a-reviewed-plan-is-queued-at-full-width",
+  "plan_version": 56,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "9eff38db56b643ae96475cbe573da23f9a2ea579",
+      "commit_basis": "edit",
+      "finding": "wiring-1",
+      "note": "\u00a720 is declared to wait on \u00a719, and \u00a719's done-when no longer uses \u00a720's release command",
+      "reason": "",
+      "when": "2026-12-05T14:32:43.694153+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "9eff38db56b643ae96475cbe573da23f9a2ea579",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a722 is withdrawn: the lead closed the automatic fill on 5 December, so \u00a721 and \u00a722 are replaced by one section keeping the fill off unless a project turns it on",
+      "reason": "",
+      "when": "2026-12-05T14:32:49.286178+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "9eff38db56b643ae96475cbe573da23f9a2ea579",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a722 and its age arm are withdrawn with it",
+      "reason": "",
+      "when": "2026-12-05T14:32:54.563151+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "9eff38db56b643ae96475cbe573da23f9a2ea579",
+      "commit_basis": "edit",
+      "finding": "reasoning-2",
+      "note": "\u00a719's Why now says the fill re-files a removal on its own each pass, as the 02:13Z to 02:15Z evidence shows",
+      "reason": "",
+      "when": "2026-12-05T14:32:59.449768+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "9eff38db56b643ae96475cbe573da23f9a2ea579",
+      "commit_basis": "edit",
+      "note": "\u00a722 and its age arm are withdrawn with it",
+      "reason": "",
+      "when": "2026-12-05T14:32:54.563151+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "9eff38db56b643ae96475cbe573da23f9a2ea579",
+      "commit_basis": "edit",
+      "note": "\u00a722 is withdrawn: the lead closed the automatic fill on 5 December, so \u00a721 and \u00a722 are replaced by one section keeping the fill off unless a project turns it on",
+      "reason": "",
+      "when": "2026-12-05T14:32:49.286178+00:00"
+    },
+    "reasoning-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "9eff38db56b643ae96475cbe573da23f9a2ea579",
+      "commit_basis": "edit",
+      "note": "\u00a719's Why now says the fill re-files a removal on its own each pass, as the 02:13Z to 02:15Z evidence shows",
+      "reason": "",
+      "when": "2026-12-05T14:32:59.449768+00:00"
+    },
+    "wiring-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "9eff38db56b643ae96475cbe573da23f9a2ea579",
+      "commit_basis": "edit",
+      "note": "\u00a720 is declared to wait on \u00a719, and \u00a719's done-when no longer uses \u00a720's release command",
+      "reason": "",
+      "when": "2026-12-05T14:32:43.694153+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-reviewed-plan-is-queued-at-full-width/r-20261205T023229052782-plan-review-of-a-reviewed-plan-is-queued-at-full-width.json",
+  "review_run_id": "r-20261205T023229052782-plan-review-of-a-reviewed-plan-is-queued-at-full-width",
+  "reviewed_blob_sha": "c6d9022eb089db52e4c82c7e0e1248036245b4b5",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the four cited test files are new (nothing to resolve), the in-plan cross-references \u00a719/\u00a720 resolve, and the external anchors resolve: `imas-ambix/docs/plans/local-lane-admission-control.html` carries `id=\"s17\"` \"Cycle the serve under a router pause, not a run-level drain\", plus `s19` and `s22`, and `serving-record-warehouse.html` carries `id=\"s10\"`.",
+    "done_when": "a finding \u2014 \u00a722's third done-when case (\"changing the configured age past the second section's age lets the next pass queue it\") measures a per-section age the plan system does not record, so the case cannot be built as written.",
+    "evidence_paths": "pass \u2014 every \u00a719\u2013\u00a722 gate log is written \"under the run directory\", which is durable on home, and the all_debug arms are likewise named there.",
+    "naming": "pass \u2014 \u00a719\u2013\u00a722 name no module, function, symbol or code path, and their test filenames describe the behaviour (`test_work_taken_out_of_the_queue_stays_out.py`), carrying no plan label or ticket number.",
+    "reasoning": "a finding \u2014 \u00a722's aged-section endpoint is not obtainable from the system the plan describes, because no per-section last-changed value exists to compare against the configured age.",
+    "single_goal": "pass \u2014 each of \u00a719\u2013\u00a722 names one deliverable; \u00a720's record-and-release and \u00a721's filing-identity-with-consequences are single lifecycles, each closed by one done-when.",
+    "wiring": "a finding \u2014 `plan-section-depends-on` carries no edge for `s19`, `s20`, `s21` or `s22`, and `s20` is explicitly built on \u00a719 while \u00a719's own done-when requires \u00a720's release command."
+  },
+  "section_digests": {
+    "_document": "50eec468f413f0a7219d8859051fe44e29a7984aa07e0aef6fb9ad400c47f259",
+    "s1": "8d7e07da1818924e8f492d4ad3484c4ee2846582d5e6b68fc06a0272351c0f54",
+    "s10": "19cac31f7625580415ae589ef5632a42fa084f147d415318997b99ce31d1e5a6",
+    "s11": "b40094ce1047166cdbfdf05ba800391d2ad75bd7eca54189bb6b4327530f63ec",
+    "s12": "6922aeef29c3e7a44eadeb906db8330aa905620239cf9b1a1141efe2c1924ff5",
+    "s13": "67d423df0c3f4528fca7f84389219d4046241e32d7dc3276ea8031cbb5bdf441",
+    "s14": "485f4fd128450aabd25bfe8536815d32f5535ba3a884a5587a08a6a8a867ffe3",
+    "s15": "c8b323048ada2508c67c6a6afe2efa8c453a851c91ba8e055664241acda0dd08",
+    "s16": "f5c99ea2ebaed6088d5b7f5ecd338dba2406d17af66aa722b5ee9071dbac7e09",
+    "s17": "bce744889559ff92babeee7ad95b17cea5b29a55f1333c57b41360ff9b2fa06f",
+    "s18": "a21ae9f4a1153274f1b7194705bf582852ae5da1e9cdc44cf0e3d599d33c7a62",
+    "s19": "44381dd022b93562e9b5adf47fc229ad066be1410b96a489bb53dd135b2d925a",
+    "s2": "df18e789c59e43564db126f275183166e0cc1009402d3edc416070801de5a8c8",
+    "s20": "1792363ef65884d88e4363039817a8ef1e475edf9e60ebfe852b42b36beede56",
+    "s21": "1c7b4b6086b6e3ee257af0d8c7ef72dea9fa7fc54635f6785dd182e9c61e9463",
+    "s22": "16eb31bf3f2d053120e1fc6df868a4f6642ceca1bc6cc3c83d9079cb32704376",
+    "s3": "7bf7f9b92e4bbc6a9d86f2d20aacc04cdaa9e3a0c27be56c9f1eccb8cea9efee",
+    "s4": "9728c2bdd6e0a20b020fe517e7b4b28259c17b6a31fb630c24213261ae299736",
+    "s5": "a0356c829de2dc9d9549641fb3dbdff1b2e2904914c61bc70b9f36213272e8ab",
+    "s6": "322422e335f3f8d278ca86100a57410fa7524921c9bda5e38840490a1fd1dd52",
+    "s7": "46ed5e587a3ccf200df8d9e3c23a84e8b5238c86449f9a30e4bcd07c28cc3b76",
+    "s8": "ab8adf6dcfeab65b717343054ca1c1fbd76bfa295179fc83776e83a5d2ae8606",
+    "s9": "6e84f853b79600df1fd05c11705c314262c11808dbcbb043660311f640c0474d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T03:57:18.319628+00:00",
+  "total": null
+}

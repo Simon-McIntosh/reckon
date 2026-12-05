@@ -906,6 +906,71 @@ def sweep_exec_identities(*, apply: bool) -> dict[str, Any]:
     return report
 
 
+def _report_store_summary(
+    rows: Sequence[Mapping[str, Any]],
+    skipped: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Totals over every report item a pass walked, plus the projects it could not.
+
+    A verdict row carries the item's size and state, so the store's figures are
+    summed from the same rows a reader can check one item at a time. ``items``
+    and ``bytes`` count what lives in the home store, following a moved item's
+    link to its target, which is what the item is for retention. ``home_bytes``
+    excludes moved items, so the space the store itself occupies in home is
+    stated separately from the material it only points at. A project the pass
+    could not judge is reported under ``skipped`` rather than dropped, because
+    a total that silently leaves a project out is read as a whole one.
+    """
+    totals: dict[str, Any] = {
+        "items": 0,
+        "bytes": 0,
+        "home_bytes": 0,
+        "kept": 0,
+        "expiring": 0,
+        "expiring_bytes": 0,
+        "already_gone": 0,
+        "projects": {},
+    }
+    by_project: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        name = str(row.get("project") or "")
+        bucket = by_project.setdefault(
+            name,
+            {
+                "items": 0,
+                "bytes": 0,
+                "home_bytes": 0,
+                "kept": 0,
+                "expiring": 0,
+                "expiring_bytes": 0,
+                "already_gone": 0,
+            },
+        )
+        size = int(row.get("size") or 0)
+        moved = Path(str(row.get("path") or "")).is_symlink()
+        verdict = str(row.get("verdict") or "")
+        for target in (totals, bucket):
+            target["items"] += 1
+            target["bytes"] += size
+            if not moved:
+                target["home_bytes"] += size
+        if verdict == "expiring":
+            for target in (totals, bucket):
+                target["expiring"] += 1
+                target["expiring_bytes"] += size
+        elif verdict == "already-gone":
+            for target in (totals, bucket):
+                target["already_gone"] += 1
+        else:
+            for target in (totals, bucket):
+                target["kept"] += 1
+    totals["projects"] = by_project
+    totals["skipped"] = [dict(row) for row in skipped]
+    totals["skipped_items"] = sum(int(row.get("items") or 0) for row in skipped)
+    totals["skipped_bytes"] = sum(int(row.get("bytes") or 0) for row in skipped)
+    return totals
+
+
 def garbage_collect(
     *,
     repo: str | Path,
@@ -916,6 +981,7 @@ def garbage_collect(
     pin_unique_commits: bool = False,
     now: datetime | None = None,
     run_id: str | None = None,
+    staging_roots: Mapping[str, str | Path] | None = None,
 ) -> dict[str, Any]:
     """Inspect or remove disposable workspaces and promoted transient state.
 
@@ -926,7 +992,10 @@ def garbage_collect(
     ``run_id`` confines the pass to that run's own tree and to that run's
     pointer and run directory, so clearing one held tree can never reach a
     peer's; a recorded tree that is gone or no longer registered is reported as
-    already removed rather than refused.
+    already removed rather than refused. ``staging_roots`` supplies a project's
+    staging root for this pass instead of the one its flight config declares,
+    so a one-off measurement can judge moved folders before that project's
+    declaration is deployed.
     """
     if retention_days < 0:
         raise CrewError("retention days cannot be negative")
@@ -1275,6 +1344,8 @@ def garbage_collect(
                     shutil.rmtree(directory)
                     report["removed"] = True
                 run_reports.append(report)
+        report_item_verdicts: list[dict[str, Any]] = []
+        report_store_skipped: list[dict[str, Any]] = []
         report_tree_rows = _plan_review_raw_reports(
             repo_root=repo_root,
             project=project,
@@ -1291,6 +1362,9 @@ def garbage_collect(
             live_ids=live_ids,
             ledgered=ledgered,
             retention_days=retention_days,
+            verdict_rows=report_item_verdicts,
+            skipped_projects=report_store_skipped,
+            staging_roots=staging_roots,
         )
         raw_report_reports = [
             row for row in report_tree_rows if row["family"] == "plan-review"
@@ -1334,6 +1408,16 @@ def garbage_collect(
             _expired_persisted_memos(apply=apply, now=now or datetime.now(tz=UTC))
             if run_id is None
             else []
+        )
+        # The crew home's retired watch state — per-project event logs, follower
+        # leases, seat locks, registration temporaries and the old reload-tree
+        # directory — belongs to no run, so a pass confined to one run leaves it
+        # alone. It is the one sweep whose dry run is the operator's preview of a
+        # removal the live home needs once the station has taken over.
+        from reckon.crew.event_log_retirement import sweep_retired_event_state
+
+        event_log_retirement = (
+            sweep_retired_event_state(apply=apply, now=now) if run_id is None else None
         )
     except PROGRAMMING_ERRORS:
         # Re-raised untouched: the traceback names the defective line, where a
@@ -1442,6 +1526,10 @@ def garbage_collect(
         "report_trees_removed": sum(
             1 for item in report_tree_rows if item.get("removed")
         ),
+        "report_items": report_item_verdicts,
+        "report_store": _report_store_summary(
+            report_item_verdicts, report_store_skipped
+        ),
         "lock_files": lock_reports,
         "lock_files_removed": sum(1 for item in lock_reports if item.get("removed")),
         "already_removed": bool(already_removed_run),
@@ -1461,6 +1549,7 @@ def garbage_collect(
         "persisted_memos_removed": sum(
             1 for item in persisted_memo_reports if item.get("removed")
         ),
+        "event_log_retirement": event_log_retirement,
         "scratch": (
             garbage_collect_orphan_scratch(apply=apply) if run_id is None else None
         ),
@@ -1510,21 +1599,32 @@ def _scratch_ctime(path: Path) -> float:
     return path.stat().st_ctime
 
 
-def _scratch_activity(path: Path, deadline: float) -> tuple[float, int]:
+def _scratch_activity(
+    path: Path, deadline: float, *, ctime_matters: bool = True
+) -> tuple[float, int]:
     """Read the newest mutation and logical bytes without following symlinks.
 
     Directory ctime alone misses writes to existing descendants. Both ctime
     and mtime matter: extraction can preserve old mtimes, while a future mtime
     must conservatively keep a tree. A partial walk never licenses removal.
+
+    ``ctime_matters=False`` reads mtime alone: extraction is what produces a
+    file whose mtime is old and whose ctime cannot be backdated, so judging
+    a record by ctime would report every write in place as new.
     """
 
     def unreadable(error: OSError) -> None:
         raise error
 
+    def stamp(metadata) -> float:
+        if ctime_matters:
+            return max(metadata.st_ctime, metadata.st_mtime)
+        return metadata.st_mtime
+
     metadata = path.lstat()
     if stat.S_ISREG(metadata.st_mode):
-        return max(metadata.st_ctime, metadata.st_mtime), metadata.st_size
-    latest = _scratch_ctime(path)
+        return stamp(metadata), metadata.st_size
+    latest = _scratch_ctime(path) if ctime_matters else metadata.st_mtime
     size = 0
     for directory, directories, files in os.walk(
         path, followlinks=False, onerror=unreadable
@@ -1536,7 +1636,7 @@ def _scratch_activity(path: Path, deadline: float) -> tuple[float, int]:
             if time.monotonic() >= deadline:
                 raise TimeoutError("scratch activity census exceeded its bound")
             metadata = entry.lstat()
-            latest = max(latest, metadata.st_ctime, metadata.st_mtime)
+            latest = max(latest, stamp(metadata))
             if stat.S_ISREG(metadata.st_mode):
                 size += metadata.st_size
     return latest, size

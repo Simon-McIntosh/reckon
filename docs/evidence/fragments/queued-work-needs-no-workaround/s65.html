@@ -1,0 +1,33 @@
+<section id="queued-work-needs-no-workaround-s65">
+  <h2>§65 — the plan-review view lists every stored review's unanswered findings</h2>
+
+  <p><strong>What the section asked for.</strong> A plan can owe answers on more
+  than one stored review. When a design review's findings stayed live beside a
+  content review stored later, the plan-review view answered from the newest
+  covering record alone: it read <code>unanswered []</code> while the findings
+  were still owed, and the plan's sections sat review-owed with no reason given
+  at dispatch.</p>
+
+  <p><strong>What landed.</strong>
+  <code>reckon/crew/plan_review.py</code> gains
+  <code>unanswered_by_review()</code>, which reads every stored review of the
+  plan whose derived lifecycle is hot &mdash; the same predicate the dispatch
+  gate reads, so a landed or superseded review's findings are archive and are
+  not listed &mdash; and groups the findings that block a unit by the review
+  that raised them; a stored review with no run id is named by the stem of the
+  file it was read from. The view returns the union of those ids as
+  <code>unanswered</code> beside the per-review <code>unanswered_by_review</code>
+  rows. The dispatch gate's refusal now names each review beside its finding
+  ids, built from the same grouping, so a plan owing answers on two reviews
+  says which finding is answered where.</p>
+
+  <p><strong>Evidence.</strong> The new case stores a design review with three
+  unanswered findings, then a content review with one. The view lists all four,
+  each naming its review, and a dispatch of the gated section is refused naming
+  the design review's three findings. At the base revision the view lists only
+  the content review's one &mdash; <code>['content-one']</code> &mdash; which is
+  the node's negative control and fails the new case. The declared suite (the
+  new test and the two repository-wide inventory cases) passes at both
+  revisions: 58 passed at the base arm and 60 passed at the head, no failure
+  in either.</p>
+</section>

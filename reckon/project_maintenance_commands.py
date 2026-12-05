@@ -1086,6 +1086,29 @@ def _echo_mcp_census(report: dict) -> None:
         click.echo(f"  storage-slow results ({rule}): {summary}")
     else:
         click.echo(f"  storage-slow results ({rule}): none")
+    transcripts = report.get("transcripts") or {}
+    if transcripts:
+        days = transcripts.get("session_days")
+        calls = transcripts.get("mcp") or {}
+        click.echo(
+            f"  transcripts: {transcripts.get('sessions')} sessions, "
+            f"{days} coordinator session-days, "
+            f"{calls.get('calls')} reckon MCP calls, "
+            f"{calls.get('results')} results"
+        )
+        for row in calls.get("outcomes") or []:
+            click.echo(f"    {row['count']}  {row['outcome']}")
+        classes = (transcripts.get("fallbacks") or {}).get("classes") or []
+        for row in classes:
+            rate = row.get("per_session_day")
+            rate = f"{rate:.2f}" if isinstance(rate, (int, float)) else "n/a"
+            click.echo(f"    {row['class']}  {row['count']}  {rate} per session-day")
+        roadmap = transcripts.get("roadmap") or {}
+        if roadmap.get("results"):
+            click.echo(
+                f"    roadmap: {roadmap.get('not_ok')} not ok of "
+                f"{roadmap.get('results')} results"
+            )
 
 
 @main.command()

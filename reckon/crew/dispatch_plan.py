@@ -646,7 +646,7 @@ def plan_dispatch(
     # from the section here, before the fence fills the defaults beneath it, so
     # the section's own estimate is what a section-only dispatch runs on.
     if project and node.plan and node.section:
-        from reckon.crew.dispatch_batch import apply_section_defaults
+        from reckon.crew.dispatch_sections import apply_section_defaults
 
         work_root = repo if repo is not None else project_mount_repository(project)
         if work_root is not None:

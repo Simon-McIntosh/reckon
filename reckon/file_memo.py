@@ -370,6 +370,18 @@ def read_only_region() -> Iterator[None]:
         _REGION.reset(token)
 
 
+def sharing_reads() -> bool:
+    """Whether the caller is inside a :func:`read_only_region`.
+
+    A memo of the caller's own — one that stores its answers outside this
+    module — asks this to decide whether it may hand out the value it holds
+    rather than a copy of it. The region's contract is that the caller changes
+    nothing it is handed, which is what makes the share safe.
+    """
+
+    return _REGION.get() is not None
+
+
 def file_signature(path: Path | str) -> _Signature:
     """Return the stat identity that any write to ``path`` changes."""
 
@@ -816,6 +828,18 @@ class _CountedBinaryFile(_CountedTextFile):
         data = self._wrapped.readline(*arguments)
         self._account.record(self._path, len(data))
         return data
+
+    def readlines(self, *arguments: Any) -> list[bytes]:
+        data = self._wrapped.readlines(*arguments)
+        self._account.record(self._path, sum(len(line) for line in data))
+        return data
+
+    def __iter__(self) -> Iterator[bytes]:
+        # A binary line is already its byte count; the text wrapper's iterator
+        # would try to encode it.
+        for line in self._wrapped:
+            self._account.record(self._path, len(line))
+            yield line
 
 
 @contextlib.contextmanager

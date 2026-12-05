@@ -1,0 +1,41 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:20:29Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "every bar is value-labelled and the same eight values are tabulated beneath the figure in the same evidence fragment, so a magnitude is never read from comparing bar heights across the two differently-scaled panels"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone-census-by-corpus.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two panels share one bar styling and the same y-axis title but their scales differ by about 17x (0-122 against 0-2100), so read by height alone 'the whole tree' (1851) looks roughly three times 'the three modules' (36) rather than fifty-one times; nothing in the figure says the heights are not comparable across panels. It does not block a reader: every bar carries its value as a printed label and the same eight values are tabulated directly beneath the figure in the same evidence fragment, so no magnitude depends on the cross-panel height comparison."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261204T051957131995-review-of-the-codebase-is-reviewed-between-nodes-s11-0f3b56c6fbbc-figure",
+  "reviewed_base_sha": "a1400d229757feb735f36c49273643044a48fb1e",
+  "reviewed_figures": [
+    "docs/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone-census-by-corpus.svg"
+  ],
+  "reviewed_head_sha": "0f3b56c6fbbc9062f99a98bd976537b5d3b16059",
+  "reviewed_run_id": "r-20261201T055333919180-the-codebase-is-reviewed-between-nodes-s11",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass \u2014 every text mark is dark on white: near-black tick labels, #333333 bar value labels (about 12.6:1 on white), #555555 threshold note (about 7.4:1). The grey #929292 appears only as bar fill carrying data, never as text, so no label sits near the readability floor.",
+    "data_ink": "pass \u2014 the data carry the weight: eight solid bars with their counts printed above them (26/36, 39/74, 67/170, 787/1851) on a white ground. No grid, no band, no fill_between. The only non-bar ink is one dotted grey threshold line, which is a measured quantity the caption uses.",
+    "decoration": "pass \u2014 no gradient, no background fill, no shaded band, no styled theme, no drop shadow. Top and right spines are absent in both panels; only the left and bottom scales are drawn. The dotted line at 107 is a limit line, not decoration, and is labelled rather than left to a legend.",
+    "label_collision": "pass \u2014 no label is clipped, overlapping another label, or over the data. The legend sits above both panels in clear space; each value label sits about 3 pt above its bar top; the '74' label clears the dotted 107 line by more than 30 data units; the threshold note ends at the left panel's right edge, above the line, with empty plot to its left and the right panel's y-axis label beyond it. A mechanical scan of the delivered PNG shows no ink within 4 px of any canvas edge (content bbox x 9-1379, y 17-702 in 1400 x 720), so nothing is cut off.",
+    "legibility": "pass \u2014 one figure of two grouped-bar panels on a 14 x 7.2 in canvas (1400 x 720 px): 16 pt axis titles, 14 pt tick labels and a printed value on every one of the eight bars. Every label reads at native size: both panel titles ('clone pairs [count]', 'corpus a changed function may match), both two-line x tick sets ('the three / modules', 'promotion / family', 'reckon/crew', 'the whole / tree'), the y ticks (0-120 by 20 on the left, 0-2000 by 250 on the right) and the legend entries 'baseline 646bbacf5' and 'integrated head a1400d2297'.",
+    "table_form": "pass \u2014 a grouped bar chart is the right form for two revisions across four corpora, and it does something the table cannot: the left panel draws the plan's quoted 107 against the counts so a reader sees at a glance that no corpus sits on it. The eight values are also tabulated in the same evidence fragment, which is a companion to the figure rather than a substitute for it."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T05:45:28.023928+00:00",
+  "total": null
+}

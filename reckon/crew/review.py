@@ -2728,12 +2728,19 @@ def pytest_summary_failure_total(log_text: str) -> int | None:
     summed across all of them — the same runs whose ids
     :func:`gate_log_failure_ids` reports.
 
+    A gate that runs several test processes into one capture closes each with
+    a process header (``PROCESS_EXIT_RE``), and every process belongs to the
+    gate as every file does, so those figures are summed too: the arm repair
+    reads the same log per process, and the two must agree on its count.
+
     ``None`` means the log states no figure: its last attempt reached no
-    summary, or a marked per-file run did. A killed file is unmeasured rather
-    than clean, so a gate holding one has no count until that file's run is
-    finished.
+    summary, or a marked per-file run or a process did. A killed file is
+    unmeasured rather than clean, so a gate holding one has no count until that
+    file's run is finished.
     """
     runs = per_file_gate_runs(log_text)
+    if runs is None:
+        runs = process_runs(last_run_text(log_text))
     if runs is None:
         return pytest_summary_failure_count(last_run_text(log_text))
     total = 0
@@ -2874,7 +2881,10 @@ def _ctest_block_failure_ids(log_text: str) -> set[str] | None:
     return blocks if found else None
 
 
-_EXIT_RECORD_LINE_RE = re.compile(r"^\s*EXIT=-?\d+\s*$", re.MULTILINE)
+# The terminal ``EXIT=<n>`` record a capture writes. The status group is for the arm
+# observation, which records the figure; a reader that only needs the position
+# reads the match itself.
+_EXIT_RECORD_LINE_RE = re.compile(r"^\s*EXIT=(-?\d+)\s*$", re.MULTILINE)
 
 # The header a per-file gate runner writes before each file's own run, as
 # ``# file: tests/test_x.py``. The same header names the file a mutation is
@@ -2909,8 +2919,28 @@ def per_file_gate_runs(log_text: str) -> list[tuple[str, str]] | None:
     return runs
 
 
+def process_runs(log_text: str) -> list[tuple[str, str]] | None:
+    """The process runs one capture holds, each closed by its process header.
+
+    Each run is the text from the previous header, or the start of the log,
+    to the header that closes it, named by its one-based ordinal. Text after the
+    last header holds only the capture's own closing record and is no
+    process's output. ``None`` means the log carries no process header, so it
+    holds one process.
+    """
+    headers = list(PROCESS_EXIT_RE.finditer(log_text))
+    if not headers:
+        return None
+    runs: list[tuple[str, str]] = []
+    start = 0
+    for ordinal, header in enumerate(headers, start=1):
+        runs.append((str(ordinal), log_text[start : header.start()]))
+        start = header.end()
+    return runs
+
+
 def last_run_text(log_text: str) -> str:
-    """The log's last run, read after its second-to-last ``EXIT=`` line.
+    """The log's last run, read after the ``EXIT=`` record that precedes it.
 
     A capture that runs two commands into one log appends one ``EXIT=<n>``
     record per command, so the run whose status the receipt asserts is the text
@@ -2918,11 +2948,28 @@ def last_run_text(log_text: str) -> str:
     holds one run and is returned whole: there is no earlier run to cut away,
     and cutting at the only record would discard the output the status belongs
     to.
+
+    Several records may close one run: a job wrapper that runs the gate script
+    and prints its own status writes a second ``EXIT=<n>`` immediately after
+    the gate's, so the two together close the run that ended above them rather
+    than separating it from a later one. Records with nothing but whitespace
+    between them are one closing tail, and the run is the text after the record
+    that precedes the tail. An ``EXIT=`` line separated from the next by any
+    output of its own still marks a boundary, because text there is a run that
+    began after it.
     """
     records = list(_EXIT_RECORD_LINE_RE.finditer(log_text))
     if len(records) < 2:
         return log_text
-    return log_text[records[-2].end() :]
+    head = len(records) - 1
+    while (
+        head > 0
+        and not log_text[records[head - 1].end() : records[head].start()].strip()
+    ):
+        head -= 1
+    if head == 0:
+        return log_text
+    return log_text[records[head - 1].end() :]
 
 
 def _per_file_failure_ids(
@@ -3026,6 +3073,137 @@ def _gate_log_format(log_text: str) -> str | None:
     if _PYTEST_SUMMARY_RE.search(log_text):
         return "pytest"
     return None
+
+
+# A gate that runs several test processes into one log closes each process with
+# its own header carrying that child's status, as
+# ``# ---- process exit 1 rc=1``, or closed by a rule of dashes as
+# ``# ---- process exit: tests/test_a.py rc=1 ----``. The text between two
+# headers is one process's output, and the log's terminal ``EXIT=<n>`` record
+# describes them all.
+PROCESS_EXIT_RE = re.compile(
+    r"^[ \t]*#[ \t]*-{2,}[ \t]*process exit\b[^\n]*?\brc=(-?\d+)[ \t]*(?:-+[ \t]*)?$",
+    re.MULTILINE,
+)
+
+
+def _process_label(text: str, ordinal: int) -> str:
+    """What a process in a multi-process log is called in a record.
+
+    A per-file gate writes ``# file: <path>`` before the file's own run, which
+    names the process as the file it ran. A log with no such header still names
+    each process by its position, so an incomplete one can be pointed at.
+    """
+    marker = PER_FILE_MARKER_RE.search(text)
+    if marker is not None:
+        return marker.group("file").strip()
+    return f"process {ordinal}"
+
+
+def _process_reports_summary(text: str) -> bool:
+    """Whether one process's output in a gate log reports its own result.
+
+    A pytest process is complete when its own summary line is present; a ctest
+    process is complete when its run summary is. A process that stopped before
+    its summary states no result at all, so its log is unmeasured rather than
+    clean.
+    """
+    log_format = _gate_log_format(text)
+    if log_format is None:
+        return False
+    if log_format == "ctest":
+        return _CTEST_SUMMARY_RE.search(text) is not None
+    return pytest_summary_failure_count(text) is not None
+
+
+def arm_log_observation(
+    log_text: str, arm_directory: str | Path | None = None
+) -> dict[str, Any]:
+    """The exit status, failure ids and completion a suite arm's log records.
+
+    A log of several test processes is read per process: each header closes one
+    process and the text since the previous header is that process's output.
+    The arm is complete when every process reports its own summary and the
+    log's terminal ``EXIT=<n>`` record agrees with the processes — a non-zero
+    record when some process failed, a zero one when none did. The failure ids
+    are the union of every process's ids, since each process belongs to the
+    one gate. A process that stopped without a summary leaves the arm
+    incomplete and is named, because a killed or abandoned process states no
+    result rather than a clean one.
+
+    A log with no process header is one process: its status is its own terminal
+    ``EXIT=<n>`` record and its ids are read from the whole log. A log whose
+    format is unrecognised is unmeasured in both directions, so its arm is left
+    incomplete rather than trusted. A ctest log reports its own result and is
+    read the same way.
+
+    ``exit_status`` is the terminal record when one is present, else the last
+    process's own status so a log whose capture omitted the record still says
+    what it holds. Both readings use the one pattern the module owns for that
+    record, so the observation and the run-cutter cannot disagree about which
+    line is the capture's own status.
+    """
+    headers = list(PROCESS_EXIT_RE.finditer(log_text))
+    terminal = [match.group(1) for match in _EXIT_RECORD_LINE_RE.finditer(log_text)]
+    exit_status = int(terminal[-1]) if terminal else None
+
+    ids: set[str] = set()
+    measurable = True
+    incomplete: list[str] = []
+    process_codes: list[int] = []
+    if not headers:
+        segments = [(log_text, None)]
+    else:
+        segments = []
+        start = 0
+        for header in headers:
+            segments.append((log_text[start : header.start()], int(header.group(1))))
+            start = header.end()
+        # The tail after the last process header holds only the log's own
+        # closing record, never a process's output.
+    file_labelled = PER_FILE_MARKER_RE.search(log_text) is not None
+    for ordinal, (segment, code) in enumerate(segments, start=1):
+        # The only segment of a log without process headers carries the
+        # terminal EXIT= record, which is the log's and not the process's.
+        body = _EXIT_RECORD_LINE_RE.sub("", segment) if code is None else segment
+        # Text before the first file header is the gate's own preamble rather
+        # than a process's output, and only a leading segment can be that.
+        if (
+            ordinal == 1
+            and file_labelled
+            and not PER_FILE_MARKER_RE.search(body)
+            and not _process_reports_summary(body)
+        ):
+            continue
+        if not _process_reports_summary(body):
+            incomplete.append(_process_label(body, ordinal))
+            continue
+        segment_ids = gate_log_failure_ids(body, arm_directory)
+        if segment_ids is None:
+            measurable = False
+            continue
+        ids |= segment_ids
+        if code is not None:
+            process_codes.append(code)
+
+    if exit_status is None and process_codes:
+        exit_status = process_codes[-1]
+    # The record and the children must tell one story: a non-zero closing
+    # record when a child failed, a zero one when none did.
+    if (
+        exit_status is not None
+        and process_codes
+        and (exit_status != 0) != any(code != 0 for code in process_codes)
+    ):
+        measurable = False
+
+    completed = measurable and not incomplete and exit_status is not None
+    return {
+        "exit_status": exit_status,
+        "failure_ids": sorted(ids) if measurable else [],
+        "completed": completed,
+        "incomplete_processes": incomplete,
+    }
 
 
 def _manifest_field_lines(manifest_text: str, field: str) -> list[str]:

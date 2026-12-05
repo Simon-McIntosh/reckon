@@ -1,0 +1,62 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:_measure_delivery",
+    "reckon/crew/promotion_records.py:_evaluate_suite_delta",
+    "reckon/ledger.py:SUITE_DELTA_OUTCOMES[not-measured]"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T12:13:03Z",
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": "1386",
+      "severity": "non-blocking",
+      "text": "non-blocking: _delivery_changes_no_measured_input calls delivered_paths(repo, base_sha, head) without the primary= argument that reckon/crew/queue_landing.py:1390 passes, so a run that merged the primary into its worktree can be classified differently by the landing pass and by the promotion path; the delta did not address this finding from the earlier review, and it fails toward measuring but the two records can diverge."
+    },
+    {
+      "file": "manifest.md",
+      "line": "16",
+      "severity": "non-blocking",
+      "text": "non-blocking: the negative_control_note says the three parametrized cases fail at base because the test imports landing_measure.NO_MEASURED_INPUT_REASON, which base does not define, so the import fails; gate/base.log shows the module imports and runs and those cases fail at tests/test_a_run_changing_no_measured_input_lands.py:197 with AttributeError on Measurement.no_measured_input_changed, so the recorded reason is false though the ids are genuinely base-only, and this finding from the earlier review persists at the reviewed head."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read 67f8facf..5c1cd7ebfc commit by commit: the merge of main at 4858e387c4 plus one test commit 5c1cd7ebfc that installs the in-place scheduler transport in the fixture.",
+    "done_when": "tests/test_a_run_changing_no_measured_input_lands.py is the named gate; gate/merged-head.log at 5c1cd7ebfc records 18 passed EXIT=0, and the run's base/head arms at faebf733/67f8facf differ by zero added failures with the five negative-control ids failing at base only.",
+    "goal": "the node goal is that a reviewed docs-only delivery lands without a suite pair while any measured-input change is measured as today; the delta repairs the docs-only test fixture so it exercises that path, and reckon/crew/landing_measure.py:196 and both call sites are present at the head.",
+    "manifest": "read; it reports the repaired merged-head gate at 5c1cd7ebfc (18 passed EXIT=0) and states every assertion the test made is unchanged, but its negative_control_note at manifest.md:16-18 still claims a base ImportError that gate/base.log contradicts.",
+    "write_paths": "declared an evidence fragment and a figure directory; the delta's one node commit 5c1cd7ebfc writes only tests/test_a_run_changing_no_measured_input_lands.py, outside the declared pair exactly as the earlier review recorded."
+  },
+  "justifications": {
+    "durability": "the existing assertion at tests/test_a_run_changing_no_measured_input_lands.py:143 that the record carries no_measured_input_changed reddens if reckon/crew/queue_landing.py:1391 stops skipping, and the change adds no new assertion of its own.",
+    "evidence": "gate/merged-head.log records 18 passed in 21.16s with EXIT=0 at the exact reviewed head 5c1cd7ebfc, and gate/base.log against gate/head.log differ by zero added failures.",
+    "fit": "tests/test_a_run_changing_no_measured_input_lands.py:121 reuses tests/helpers/landing_repository.py:120 install_in_place_scheduler as the other landing tests do.",
+    "goal_fidelity": "the delta makes tests/test_a_run_changing_no_measured_input_lands.py:121 install the shared in-place transport so the docs-only rule at reckon/crew/landing_measure.py:196 is exercised rather than bypassed.",
+    "reuse": "a search of tests/helpers and reckon/crew found the existing owner tests/helpers/landing_repository.py:120 install_in_place_scheduler, which the change calls rather than duplicates.",
+    "scope_discipline": "the delta's only node commit 5c1cd7ebfc changes one test file and no production module; the rest of the diff since 67f8facf is the main merge at 4858e387c4."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a reviewed docs-only delivery lands without a suite pair while any run touching a measured input is measured as today; the delta since the earlier review is the repair that makes the docs-only landing actually reach that path, and reckon/crew/landing_measure.py:196 changes_no_measured_input and both call sites at reckon/crew/queue_landing.py:1391 and reckon/crew/promotion_records.py:1892 are present at the reviewed head.\nVERDICT done_when: the done_when names tests/test_a_run_changing_no_measured_input_lands.py with five cases; gate/merged-head.log runs that file at the reviewed head 5c1cd7ebfc and records 18 passed in 21.16s EXIT=0, and the run's base/head arms at faebf733/67f8facf show zero head-only failures with the five negative-control ids failing at base only.\nVERDICT write_paths: read the reviewed run's declared paths (an evidence fragment and a figure directory); the delta's one node commit 5c1cd7ebfc writes only tests/test_a_run_changing_no_measured_input_lands.py, inside the node's own changed_paths but outside the declared pair, the same misdeclaration the earlier review recorded.\nVERDICT manifest: read; it reports status complete, the repaired merged-head gate at 5c1cd7ebfc (18 passed EXIT=0), and states every assertion the test made is unchanged, but its negative_control_note at manifest.md:16-18 still claims a base ImportError that gate/base.log contradicts.\nVERDICT diff: read commit by commit from the earlier review's head 67f8facf to 5c1cd7ebfc; the delta is the merge of main at 4858e387c4 and one test commit 5c1cd7ebfc that imports and calls install_in_place_scheduler in the fixture, and the merge preserves changes_no_measured_input at reckon/crew/landing_measure.py:196 and both call sites.\nCALL_SITES: reckon/crew/queue_landing.py:_measure_delivery, reckon/crew/promotion_records.py:_evaluate_suite_delta, reckon/ledger.py:SUITE_DELTA_OUTCOMES[not-measured]\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: the delta makes tests/test_a_run_changing_no_measured_input_lands.py:121 install the shared in-place transport so the docs-only rule at reckon/crew/landing_measure.py:196 is exercised rather than bypassed.\nSCORE evidence: 17\nJUSTIFICATION evidence: gate/merged-head.log records 18 passed in 21.16s with EXIT=0 at the exact reviewed head 5c1cd7ebfc, while gate/base.log and gate/head.log give 22-failed and 17-failed arms whose set difference is zero added failures.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the delta's only node commit 5c1cd7ebfc changes one test file at tests/test_a_run_changing_no_measured_input_lands.py and no production module, and the rest of the diff since 67f8facf is the main merge at 4858e387c4.\nSCORE durability: 18\nJUSTIFICATION durability: the delta adds no assertion, but the existing assertion at tests/test_a_run_changing_no_measured_input_lands.py:143 that the record carries no_measured_input_changed reddens if reckon/crew/queue_landing.py:1391 stops skipping, and the first real landing after this change showed the assertion had teeth by refusing before the transport was provided.\nSCORE fit: 18\nJUSTIFICATION fit: the change follows the surrounding fixture idiom and reuses tests/helpers/landing_repository.py:120 install_in_place_scheduler as the other landing tests do, with no plan or ticket label.\nSCORE reuse: 20\nJUSTIFICATION reuse: the delta adds no definition; a search of tests/helpers and reckon/crew for an in-place scheduler transport found the existing owner tests/helpers/landing_repository.py:120 install_in_place_scheduler, which the change calls rather than duplicates.\nFINDING reckon/crew/promotion_records.py:1386 non-blocking: _delivery_changes_no_measured_input calls delivered_paths(repo, base_sha, head) without the primary= argument that reckon/crew/queue_landing.py:1390 passes, so a run that merged the primary into its worktree can be classified differently by the landing pass and by the promotion path; the delta did not address this finding from the earlier review and it fails toward measuring, but the two records can diverge.\nFINDING manifest.md:16 non-blocking: the negative_control_note says the three parametrized cases fail at base because the test imports landing_measure.NO_MEASURED_INPUT_REASON, which base does not define, so the import fails; gate/base.log shows the module imports and runs and those cases fail at tests/test_a_run_changing_no_measured_input_lands.py:197 with AttributeError on Measurement.no_measured_input_changed, so the recorded reason is false though the ids are genuinely base-only, and this finding from the earlier review persists at the reviewed head.",
+  "review_run_id": "r-20261130T121243529422-review-of-delivered-work-lands-without-a-coordinator-s77-5c1cd7ebfca0",
+  "reviewed_base_sha": "67f8facf2759bff030113f5288b3998f64e5e3a1",
+  "reviewed_head_sha": "5c1cd7ebfca02bafaa6f854294456841133f9f2e",
+  "reviewed_run_id": "r-20261130T091425558561-delivered-work-lands-without-a-coordinator-s77",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T12:27:10.720748+00:00",
+  "total": 108
+}

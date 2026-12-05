@@ -1,0 +1,93 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:03:57Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:51",
+      "id": "done_when-1",
+      "reason": "a worker writing the arms as the one sequence the paragraph describes meets an assertion that can never pass, and the cheapest repair is to delete the disjoint-write-paths arm, losing the parallel-node case the endpoint depends on.",
+      "text": "the third arm says a repeat dispatch of the first node id \"leaves one stored\", but the second arm has already stored a second request for that same section under disjoint write paths, so in the stated sequence two requests exist and the assertion cannot hold; the done-when does not say the arms use independent fixtures",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:51",
+      "id": "done_when-2",
+      "reason": "the clause the added sentence exists to protect (the steer path keeps applying a coordinator's change) is unmeasured, and the new cross-node-id behaviour \u2014 return the existing request untouched \u2014 is exactly the implementation that would silently regress it.",
+      "text": "the third arm's only check is that one request remains, so an implementation that returns the existing request without merging the changed write paths passes it, although the endpoint requires the same-node-id dispatch to update the request",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2fe84733763a482b79dbc6e25fe2254f35522907",
+  "plan_fingerprint": "79e953764033830542d62413a0f7466e5f706529b9f2de7bd8faa17628dc1c26",
+  "plan_slug": "a-queued-request-says-what-it-will-run",
+  "plan_version": 13,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2fe84733763a482b79dbc6e25fe2254f35522907",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a73's arms now use independent fixtures, and the same-node case counts the requests for that node id",
+      "reason": "",
+      "when": "2026-12-05T07:27:08.106192+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2fe84733763a482b79dbc6e25fe2254f35522907",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "\u00a73's same-node arm now asserts the stored request carries the changed write paths",
+      "reason": "",
+      "when": "2026-12-05T07:27:12.740052+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "2fe84733763a482b79dbc6e25fe2254f35522907",
+      "commit_basis": "edit",
+      "note": "\u00a73's arms now use independent fixtures, and the same-node case counts the requests for that node id",
+      "reason": "",
+      "when": "2026-12-05T07:27:08.106192+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "2fe84733763a482b79dbc6e25fe2254f35522907",
+      "commit_basis": "edit",
+      "note": "\u00a73's same-node arm now asserts the stored request carries the changed write paths",
+      "reason": "",
+      "when": "2026-12-05T07:27:12.740052+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-queued-request-says-what-it-will-run/r-20261205T070321979145-plan-review-of-a-queued-request-says-what-it-will-run.json",
+  "review_run_id": "r-20261205T070321979145-plan-review-of-a-queued-request-says-what-it-will-run",
+  "reviewed_blob_sha": "0556118f3b3c2403be413f0deea42ac09ecfc04d",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `design-budgets-and-loads` resolves to `/home/ITER/mcintos/Code/temporary-divertor/docs/plans/design-budgets-and-loads.html`; `reckon/crew/runs.py`, `reckon/crew/dispatching/requests.py` and `reckon/crew/dispatch_batch.py` exist; the test file is this section's own deliverable and is correctly absent today.",
+    "done_when": "a finding \u2014 \u00a73's arms read as one sequence but the third (\"leaves one stored\") contradicts the second (\"a second node ... is stored\"), and the third asserts only a count, so a dispatch that returns the existing request without merging its changed write paths passes.",
+    "evidence_paths": "pass \u2014 the only path \u00a73 names for evidence is the new in-repository test file; gate output lands in the project's evidence archive by convention, not a scratch or node-local path.",
+    "naming": "pass \u2014 the section names only an endpoint, a test filename and write paths; no plan labels, stage names, ticket numbers or version tags reach a symbol or comment.",
+    "reasoning": "pass \u2014 the stated root cause matches the code (`_node_identity` at `reckon/crew/runs.py:922` is `(plan, section, node id)`), the endpoint is reachable (`node.as_dict()` carries `write_paths`, so single and batch requests store them comparably), and the section prescribes no code path, step sequence or formula.",
+    "single_goal": "pass \u2014 \u00a73 has one deliverable, one deduplication rule, with the same-node-id clause stated as a preservation constraint rather than a second deliverable.",
+    "wiring": "pass \u2014 \u00a73 declares no dependency and needs none: it changes the request identity inside the queue writer, and it is independent of \u00a71's admission change and \u00a72's queue-view fields."
+  },
+  "section_digests": {
+    "_document": "e819556381d1e4bae55dbe28967811418574f52640fb7f08727200a826d20c56",
+    "s1": "886ba35111d63646ba3dffa8a4ac89ad66a3a6ab075a2a6e6ba797cca4d646b9",
+    "s2": "85a44409e5652282588378dd8b285c85cf092a92588c8ed02e8fd1fcd6e9c3fa",
+    "s3": "1cbd179d811470e3431957d22f6870ae1d8d30ba9a4a889a6dd84c4c7fa35dd1"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:12:30.830529+00:00",
+  "total": null
+}

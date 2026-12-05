@@ -17,6 +17,7 @@ from reckon import (
     _backends,
     flight,
 )
+from reckon.crew import lane_login_watch
 from reckon.crew.node import (
     _TERMINAL_RUN_PHASES,
     CompetenceLimit,
@@ -330,6 +331,13 @@ def observe(run_id: str, *, config: Mapping[str, Any] | None = None) -> dict[str
                     failures = list(record.get("launch_failures") or ())
                     failures.append(failure)
                     record["launch_failures"] = failures
+                    if failure.get("kind") == lane_login_watch.LANE_LOGIN_FAILURE_KIND:
+                        lane_login_watch.mark_login_dead(
+                            str(failure.get("backend") or ""),
+                            refusal=str(failure.get("lane_login_refusal") or ""),
+                            run_id=str(record.get("run_id") or ""),
+                            dialect=str(failure.get("dialect") or ""),
+                        )
                 else:
                     record["phase"] = "orphaned"
                     record["detail"] = (
@@ -381,8 +389,11 @@ def _orientation_substance(
     record: Mapping[str, Any], reported: Mapping[str, Any]
 ) -> list[str]:
     """Verify the issued tree, ancestry and commit scope independently of echoes."""
+    from reckon.crew.promotion_scope import (
+        _declaration_needed_paths,
+        _outside_declared_scope,
+    )
     from reckon.crew.promotion_evidence import _committed_scope
-    from reckon.crew.promotion_scope import _outside_declared_scope
     from reckon.crew.reports import _COMMIT_IDENTIFIER_TOKEN
 
     worktree = Path(str(record.get("worktree") or ""))
@@ -438,7 +449,17 @@ def _orientation_substance(
         record=record,
         tree=worktree,
     )
-    return [f"committed path outside declared scope: {path}" for path in outside]
+    # A declared path says where a change is expected, not where it may land.
+    # The worktree isolates the run's edit and the merge reconciles it, so a
+    # source, test or document file delivered beside the declared one is not a
+    # defect. What still refuses is the class a merge cannot reconcile and a
+    # location outside the run's own repository, and the refusal names which.
+    return [
+        f"committed path outside declared scope: {path} ({kind})"
+        for path, kind in _declaration_needed_paths(
+            outside, record=record, tree=worktree
+        )
+    ]
 
 
 def _apply_orientation_check(
@@ -525,17 +546,36 @@ def _apply_orientation_check(
     if check["matched"] is False:
         record["phase"] = "blocked"
         record["detail"] = check["detail"]
-    elif (
+    elif _is_cleared_orientation_detail(record.get("detail"), prior):
+        # A passing check retires the finding an earlier check wrote, whatever
+        # phase the run has since been given: a widened scope or a repaired
+        # echo leaves the run's own status to decide its phase, and a finding
+        # left behind would be read as a live refusal by every later sweep.
+        if record.get("phase") == "blocked":
+            record["phase"] = status
+        record.pop("detail", None)
+
+
+#: How the orientation check's own findings begin, so a passing check can tell
+#: a finding it wrote earlier from a detail another stage recorded.
+_ORIENTATION_DETAIL_PREFIXES = (
+    "committed path outside declared scope:",
+    "orientation mismatch:",
+)
+
+
+def _is_cleared_orientation_detail(detail: Any, prior: Any) -> bool:
+    """Whether a run's detail is an orientation finding a passing check retires."""
+    text = str(detail or "")
+    if not text:
+        return False
+    if (
         isinstance(prior, Mapping)
         and prior.get("matched") is False
-        and record.get("phase") == "blocked"
-        and (
-            record.get("detail") == prior.get("detail")
-            or str(record.get("detail") or "").startswith("orientation mismatch:")
-        )
+        and text == str(prior.get("detail") or "")
     ):
-        record["phase"] = status
-        record.pop("detail", None)
+        return True
+    return text.startswith(_ORIENTATION_DETAIL_PREFIXES)
 
 
 def _record_node_id(record: Mapping[str, Any]) -> str:
@@ -559,6 +599,41 @@ def _record_plan(record: Mapping[str, Any]) -> str:
     return str(record.get("plan") or "")
 
 
+def _reviewed_run_index(records: Iterable[Mapping[str, Any]]) -> dict[str, str]:
+    """Every source spelling a record set names, resolved to the reviewed run's id.
+
+    One application of the rule :func:`_reviewed_run_id` states, built over the
+    whole set at once: a source that is a run id resolves to itself, and a
+    source that is a node id resolves to the run id of the latest record
+    carrying that node. A reader resolving many sources over one set builds this
+    once and looks up, rather than scanning the set per source; the answer for
+    each source is the one the per-source rule gives.
+    """
+    items = list(records)
+    latest: dict[str, tuple[str, str]] = {}
+    index: dict[str, str] = {}
+    for record in items:
+        node_id = _record_node_id(record)
+        if not node_id:
+            continue
+        run_id = str(record.get("run_id") or "") or node_id
+        stamp = str(record.get("completed_at") or record.get("created_at") or "")
+        held = latest.get(node_id)
+        # The latest stamp wins, and the later record of an equal stamp wins
+        # with it, which is the order the per-source rule's sort keeps.
+        if held is None or stamp >= held[0]:
+            latest[node_id] = (stamp, run_id)
+    for node_id, (_stamp, run_id) in latest.items():
+        index[node_id] = run_id
+    # A run id answers as itself even where another record's node id spells the
+    # same text, so the run ids are written last.
+    for record in items:
+        run_id = str(record.get("run_id") or "")
+        if run_id:
+            index[run_id] = run_id
+    return index
+
+
 def _reviewed_run_id(source: str, records: Iterable[Mapping[str, Any]]) -> str:
     """Resolve what a review node's source names to the reviewed run's id.
 
@@ -571,16 +646,7 @@ def _reviewed_run_id(source: str, records: Iterable[Mapping[str, Any]]) -> str:
     """
     if not source:
         return ""
-    runs = list(records)
-    if any(str(item.get("run_id") or "") == source for item in runs):
-        return source
-    named = [item for item in runs if _record_node_id(item) == source]
-    if not named:
-        return source
-    named.sort(
-        key=lambda item: str(item.get("completed_at") or item.get("created_at") or "")
-    )
-    return str(named[-1].get("run_id") or source)
+    return _reviewed_run_index(records).get(source, source)
 
 
 def _task_identity(

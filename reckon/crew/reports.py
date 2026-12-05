@@ -54,7 +54,7 @@ import tokenize
 from collections.abc import Iterable, Iterator, Mapping
 from datetime import UTC, datetime
 from pathlib import Path, PurePath, PurePosixPath
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 import yaml
 
@@ -333,6 +333,7 @@ class SuiteObservation(TypedDict):
     completed: bool | None
     failure_count: int | None
     failure_ids: list[str] | None
+    incomplete_processes: NotRequired[list[str]]
 
 
 def parse_manifest(
@@ -1224,8 +1225,45 @@ def _coerce_commit_identifiers(value: Any) -> Any:
             value = _split_bracketed_list(text)
     entries = _coerce_list_field(_without_parenthesised_path_list(value))
     if isinstance(entries, list):
-        return [re.sub(r"^commit:\s*", "", entry) for entry in entries]
+        return [
+            re.sub(r"^commit:\s*", "", _commit_object_entry(entry)) for entry in entries
+        ]
     return entries
+
+
+#: The keys a commit written as an object names its revision under, in the
+#: order they are read.
+_COMMIT_OBJECT_REVISION_KEYS = ("sha", "commit", "revision")
+
+
+def _commit_object_entry(entry: Any) -> str:
+    """A commit citation in the ``<revision> <subject>`` spelling.
+
+    A worker may write each commit as an object carrying its revision and
+    subject, ``{"sha": "4c66de6", "subject": "fix: ..."}``. Every reader of the
+    field reads a revision followed by its subject, so an object is spelled that
+    way here, once, rather than each reader meeting the object's JSON text and
+    finding no revision at its head. An object naming no revision under any
+    known key keeps its text, so the reader that refuses it quotes what the
+    worker wrote.
+    """
+    decoded = entry
+    if isinstance(entry, str):
+        text = entry.strip()
+        if not (text.startswith("{") and text.endswith("}")):
+            return entry
+        try:
+            decoded = json.loads(text)
+        except json.JSONDecodeError:
+            return entry
+    if not isinstance(decoded, dict):
+        return entry if isinstance(entry, str) else json.dumps(entry)
+    for key in _COMMIT_OBJECT_REVISION_KEYS:
+        revision = str(decoded.get(key) or "").strip()
+        if revision:
+            subject = " ".join(str(decoded.get("subject") or "").split())
+            return f"{revision} {subject}".strip()
+    return entry if isinstance(entry, str) else json.dumps(entry)
 
 
 def _typed_suite_observation(value: Any) -> SuiteObservation | str | None:
@@ -1273,7 +1311,7 @@ def _validate_suite_observation(raw: dict[str, Any]) -> SuiteObservation:
         candidate = raw.get(name)
         return candidate.strip() if isinstance(candidate, str) else ""
 
-    return {
+    observation: SuiteObservation = {
         "revision": string_field("revision"),
         "command": string_field("command"),
         "exit_status": exit_status,
@@ -1283,6 +1321,14 @@ def _validate_suite_observation(raw: dict[str, Any]) -> SuiteObservation:
         "failure_count": failure_count,
         "failure_ids": failure_ids,
     }
+    incomplete = raw.get("incomplete_processes")
+    if (
+        isinstance(incomplete, list)
+        and incomplete
+        and all(isinstance(item, str) and item.strip() for item in incomplete)
+    ):
+        observation["incomplete_processes"] = [item.strip() for item in incomplete]
+    return observation
 
 
 # ── A suite record keyed by arm is refused where its author can fix it ───────
@@ -1647,21 +1693,31 @@ _FENCE_TEMP_NOTICE = re.compile(
     r"stands in for it"
 )
 
+# The launch's third prologue line: a landing job settles its node's stale run
+# scratch before it takes the measurement, and prints each removal and the
+# summary. The launch writes it, not the measure, so a gate log that opened
+# with it would otherwise read that line as its first record and hide the
+# revision and command the checks read from the head.
+_FENCE_SCRATCH_SETTLE = "scratch settle on "
+
 
 def _is_fence_prologue(line: str) -> bool:
-    """Whether a log line is the launch fence's notice rather than a record."""
+    """Whether a log line is the launch's own prologue rather than a record."""
     tool, _, rest = line.partition(":")
     if tool.strip() == "fence":
         return _FENCE_TEMP_NOTICE.fullmatch(rest.strip()) is not None
+    if tool.strip().startswith(_FENCE_SCRATCH_SETTLE):
+        return True
     return tool.strip() in _FENCE_NOTICE_TOOLS and rest.strip() in _fence_notice_texts()
 
 
 def _first_recorded_line(text: str) -> str:
-    """The first line a log records, past the launch fence's own notice.
+    """The first line a log records, past the launch's own prologue.
 
     A fenced launch writes its notice to the task's stderr before the task
-    itself runs, so a job log a measure captures opens with that line rather
-    than with the header the measure writes. The notice is the launch's, not
+    itself runs, and a landing job settles its node's stale scratch there as
+    well, so a job log a measure captures opens with those lines rather than
+    with the header the measure writes. The notice is the launch's, not
     the log's, so it is skipped; only that exact notice with a scheduler's own
     name in front of it is, and a log whose next line still names no revision
     is reported exactly as before.

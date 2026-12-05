@@ -1,0 +1,93 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T01:45:57Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-queued-request-says-what-it-will-run.html:37",
+      "id": "done_when-1",
+      "reason": "a worker would write an assertion that passes on the unfixed code, leaving the \"works in that sprint\" clause unmeasured; the arm should instead read the sprint membership after the batch (e.g. a second whole-sprint batch, or the sprint answer for another unowned plan in that sprint) so it fails at the base revision.",
+      "text": "the added done-when arm \"A further single dispatch of another section in that sprint from the same session is then accepted\" cannot fail: the sprint gate (QUEUE_ANSWER_SPRINT) is applied only through dispatch_batch.plan_queue_answers, which the whole-plan/batch and admission paths use, while a single-section dispatch (reckon/crew/dispatch.py -> queue_requests) never consults it, so the arm passes unchanged at the base revision and does not verify the endpoint's \"the session then works in that sprint\"",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-queued-request-says-what-it-will-run.html:43",
+      "id": "reasoning-1",
+      "reason": "without stating what a review request's row shows, the worker either guesses a behaviour the author may not want or writes a row that crashes on the missing plan/section; qualifying the endpoint to implement requests, or stating the review-row behaviour, settles a decision the plan leaves open.",
+      "text": "the endpoint quantifies over \"each waiting request\" and asks whether \"its section has changed since\", but review requests are waiting requests that carry no plan or section (stated in \u00a73), so the plan neither defines their row nor ever exercises it; a worker must guess whether such a row omits the fields, says \"not applicable\", or fails",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "b595d9244179f39c6951fd949c5a33e8f2d9c92c",
+  "plan_fingerprint": "c057f80c96f134415f85aef11bd8cc0a736b5998a1a832393c370e9cfa554266",
+  "plan_slug": "a-queued-request-says-what-it-will-run",
+  "plan_version": 3,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "b595d9244179f39c6951fd949c5a33e8f2d9c92c",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a71's further-dispatch arm is replaced by a second whole-sprint batch from the same session, which reads the sprint gate",
+      "reason": "",
+      "when": "2026-12-05T02:26:42.440851+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "b595d9244179f39c6951fd949c5a33e8f2d9c92c",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a72 now says a review request's row, which has no section, shows the revision it was stored against and marks the section fields as not applicable",
+      "reason": "",
+      "when": "2026-12-05T02:26:47.314583+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "b595d9244179f39c6951fd949c5a33e8f2d9c92c",
+      "commit_basis": "edit",
+      "note": "\u00a71's further-dispatch arm is replaced by a second whole-sprint batch from the same session, which reads the sprint gate",
+      "reason": "",
+      "when": "2026-12-05T02:26:42.440851+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "b595d9244179f39c6951fd949c5a33e8f2d9c92c",
+      "commit_basis": "edit",
+      "note": "\u00a72 now says a review request's row, which has no section, shows the revision it was stored against and marks the section fields as not applicable",
+      "reason": "",
+      "when": "2026-12-05T02:26:47.314583+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-queued-request-says-what-it-will-run/r-20261205T012108458299-plan-review-of-a-queued-request-says-what-it-will-run.json",
+  "review_run_id": "r-20261205T012108458299-plan-review-of-a-queued-request-says-what-it-will-run",
+  "reviewed_blob_sha": "1e8cd6091d1d19c5ee2d60aacc08dc651d5245f3",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every write-path anchor resolves (reckon/crew/dispatch_batch.py, queue_view.py, dispatching/requests.py, dispatch_batch.py, dispatch_plan.py, dispatch_sections.py, runs.py); the three test files are new deliverables, and no commit or plan-section citation is made in these units.",
+    "done_when": "a finding \u2014 \u00a71's added protocol step (a further single dispatch accepted) passes at the base revision too, because a single-section dispatch is not gated by sprint membership, so it cannot show the batch made the session work in the sprint.",
+    "evidence_paths": "pass \u2014 no gate log is stated, because the node's own dispatch fence owns the log path; nothing in the plan sends evidence to a startup or node-local temporary path.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or version tags appear in the new test names or in the section prose.",
+    "reasoning": "a finding \u2014 \u00a72's endpoint says \"for each waiting request\" the view shows whether \"its section\" changed, but a waiting plan-review request carries no plan or section (\u00a73 states this), so the endpoint does not say what such a row shows and cannot be satisfied as written for those rows.",
+    "single_goal": "pass \u2014 \u00a71 delivers the sprint-batch acceptance and \u00a72 delivers the queue view's three fields; each names one deliverable and one gate.",
+    "wiring": "pass \u2014 the plan declares no depends-on/informs/gates and describes no upstream or downstream plan; its standalone note is consistent with the two defects it holds."
+  },
+  "section_digests": {
+    "_document": "e819556381d1e4bae55dbe28967811418574f52640fb7f08727200a826d20c56",
+    "s1": "578e72158806279b6be960061b507d9596a0cff725252e05de289096a2d71135",
+    "s2": "81fab890086b53b6574d869b414f2892d9b8b24aa55142d1ad7ff1004ef14bd7",
+    "s3": "d5cd4cde3b948facf932c5254b409a0aa3bd743928a9e3d87ef7e8a212dab3a0"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T02:00:58.767122+00:00",
+  "total": null
+}

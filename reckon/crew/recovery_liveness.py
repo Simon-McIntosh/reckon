@@ -69,6 +69,20 @@ _PRE_SPAWN_PHASES = frozenset({"starting", "launching", "launcher", "dispatching
 # called stranded on the same clock as one that spawned and went silent.
 STRANDED_LAUNCH_BOUND_SECONDS = 900
 
+# Inside the stranded bound a live local holder that predates its claim keeps
+# the launch, because the holder is what is still composing the launch. That
+# liveness answers a different question than the one a reader needs, though: it
+# proves the holder is alive, not that its launch is still happening. A
+# long-lived door — the admit service, the watcher, a station — publishes a
+# claim and then outlives every launch it starts, so a launch it took and never
+# spawned keeps the same claim for the door's whole life: nothing advances the
+# step, no worker record appears, and nothing frees the claim because the
+# holder is still there. The step's own clock is therefore the reading that
+# outranks the holder. Past this ceiling with the claim still at a pre-worker
+# step, no spawn evidence and no advance, the launch is an unreached one and is
+# released for redispatch whatever process published it.
+LAUNCH_SPAN_CEILING_SECONDS = 3600.0
+
 
 def _observed_phase(
     phase: str,
@@ -827,6 +841,35 @@ def _spawn_evidence(record: Mapping[str, Any]) -> bool:
     return bool(stderr_path) and Path(stderr_path).exists()
 
 
+def _claim_step_age_seconds(
+    record: Mapping[str, Any], *, now_seconds: float
+) -> float | None:
+    """Seconds since the launch's claim last advanced its step."""
+    from reckon.crew.dispatch_claims import LAUNCHED_STEPS, read_claim
+
+    claim = read_claim(_run_directory(record), str(record.get("run_id") or ""))
+    if str(claim.get("step") or "") in LAUNCHED_STEPS:
+        return None
+    step_at = parse_utc(str(claim.get("step_at") or ""))
+    if step_at is None:
+        return None
+    return now_seconds - step_at.timestamp()
+
+
+def _launch_span_ceiling_exceeded(
+    record: Mapping[str, Any], *, now_seconds: float
+) -> bool:
+    """Whether the launch's claim has stood at a pre-worker step past the ceiling.
+
+    The step advances when the launch reaches its worker, so a claim still at a
+    pre-worker step after the ceiling has not advanced for an hour. A claim that
+    advanced, or one that records no step clock, is left to the rules that read
+    its holder.
+    """
+    age = _claim_step_age_seconds(record, now_seconds=now_seconds)
+    return age is not None and age > LAUNCH_SPAN_CEILING_SECONDS
+
+
 def _stranded_launch(record: Mapping[str, Any], *, now_seconds: float) -> bool:
     """Whether a launch that recorded nothing stopped happening past the bound.
 
@@ -844,11 +887,19 @@ def _stranded_launch(record: Mapping[str, Any], *, now_seconds: float) -> bool:
     the pointer before spawning anything, and failing that the claim or creation
     instant the launch leaves behind. A pointer holding neither has nothing to
     age it and is left as one in flight.
+
+    The holder does not decide alone. A long-lived door keeps its claim alive
+    however long its launch has been dead, so a claim still at a fresh step is
+    also dated from its step: past the ceiling with the step unadvanced, the
+    launch never reached its worker whatever process published the claim, and
+    the absence of an advance is the reading.
     """
     if str(record.get("phase") or "") not in _PRE_SPAWN_PHASES:
         return False
     if _spawn_evidence(record):
         return False
+    if _launch_span_ceiling_exceeded(record, now_seconds=now_seconds):
+        return True
     age = _stranded_launch_age_seconds(record, now_seconds=now_seconds)
     if age is None:
         return False

@@ -1,0 +1,38 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T08:19:16Z",
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate-population.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The rendered picture is four counts drawn as bars, which is naturally a table: at a zero baseline the two bars in each pair differ by about 4% of their height, so the comparison the figure is about reads only from the printed numbers. A small table would say the same in less space and with no loss."
+    },
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py",
+      "line": 55,
+      "severity": "non-blocking",
+      "summary": "The head group's x label renders as 'head (36069355)', but the 406 it labels is produced by a live scan of the reviewed tree (line 90, gate_population.scan(gate_population.TREE)), while the tick's sha is a hardcoded constant (line 55) several docs commits older than the reviewed head 9b1ee890. A reader comparing the figure against the run finds the number dated to a revision whose tree it was not read from."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T081848954223-review-of-delivered-work-lands-without-a-coordinator-s70-9b1ee890aec5-figure",
+  "reviewed_base_sha": "ca7d6b19213a45bbe435c096421587b80a4b9a2a",
+  "reviewed_head_sha": "9b1ee890aec5dc0d65267e32d17c41644a9dd217",
+  "reviewed_run_id": "r-20261130T015601978667-delivered-work-lands-without-a-coordinator-s70",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Pass \u2014 axis, tick and legend text is near-black on white and legible at 14-16 pt; the grey reference bars (#929292) and blue subject bars (#2f6f8f) each read against the page and against each other, and the legend swatches match the bar fills.",
+    "data_ink": "Pass \u2014 four solid bars and four value labels are the only plotted marks. The near-equal heights are the figure's own message (the first gate was nearly the right size), and the blue subject bar's small step above its grey neighbour stays visible as the +18 it prints.",
+    "decoration": "Pass \u2014 plain white background, no gridlines, no background bands, no gradients, no frame or shadow; only the left and bottom spines that carry the two scales are drawn.",
+    "label_collision": "Pass \u2014 no label touches another label, a neighbouring bar or the bars it labels; the '405 (+18)' and '406 (+18)' labels sit above their bars well inside the plot top; the frameless two-entry legend sits in clear space above the plot; the y-axis label and both x tick labels sit fully inside the canvas with no edge clipping.",
+    "legibility": "Pass \u2014 the rendered PNG (1400x800) reads at a glance: two revision groups are named on the x axis (base (ca7d6b19), head (36069355)), the y axis is ticked 0/100/200/300/400 under a 'test files [count]' label, and every bar carries its value above it (387, 405 (+18), 388, 406 (+18)), so no count has to be estimated from bar height.",
+    "table_form": "Defect, non-blocking \u2014 the image states four integers (387, 405, 388, 406), which a two-row, two-column table would carry more precisely in less space: drawn from a zero baseline the bars show only that each pair is nearly equal, and every actual value comes from the printed number rather than from the bar. Nothing is hidden, so this does not hold the node."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T08:43:36.667419+00:00",
+  "total": null
+}

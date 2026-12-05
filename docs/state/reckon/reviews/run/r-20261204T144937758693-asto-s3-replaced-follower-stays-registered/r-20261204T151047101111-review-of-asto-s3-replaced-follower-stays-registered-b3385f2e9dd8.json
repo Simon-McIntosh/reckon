@@ -1,0 +1,136 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_independence": "No added equality compares a supplied registration value with the same value returned by the code; disk liveness and child PID checks are independent. The synthetic admission call is supporting evidence, not the sole durability assertion.",
+  "assertion_review": [
+    {
+      "failure_condition": "The child receives an invalid continuation or action; protocol scaffolding, not counted as registration coverage.",
+      "lines": "40,48"
+    },
+    {
+      "failure_condition": "A real follower crashes or exits nonzero; process-cleanup guard.",
+      "lines": "98"
+    },
+    {
+      "failure_condition": "The registration path is absent, released, non-delivering or does not carry a live lock; restoring acquisition on the detached inode fails here.",
+      "lines": "103"
+    },
+    {
+      "failure_condition": "The on-disk registration names the old follower or another process; expected PID comes from Popen, independently of registration state.",
+      "lines": "104"
+    },
+    {
+      "failure_condition": "Dispatch refuses or warns despite live attached state; this tests the admission predicate with the already-verified state and does not by itself establish the production watch-state plumbing.",
+      "lines": "105-117"
+    },
+    {
+      "failure_condition": "The initial or final acquire reports false; restoring the defect may still report true, so the independent disk-state checks at lines 103-104 carry the regression proof.",
+      "lines": "124,127,146"
+    },
+    {
+      "failure_condition": "A replacement takes the claim while its old holder lives, or cannot take it after that holder exits; the expected result derives from process liveness, not from an acquire input.",
+      "lines": "138"
+    },
+    {
+      "failure_condition": "The sweep removes a locked registration or fails to remove an aged free registration in the two eligible orderings.",
+      "lines": "143-146"
+    },
+    {
+      "failure_condition": "The initial acquisition or synchronized open handshake fails; these establish the race setup.",
+      "lines": "155,164"
+    },
+    {
+      "failure_condition": "The paused open descriptor prevents removal of the released stale registration or the sweep removes the wrong session.",
+      "lines": "166"
+    },
+    {
+      "failure_condition": "The replacement cannot acquire after sweep, or reports success on an unreachable inode; the latter reddens the independent line-103 check.",
+      "lines": "168-169"
+    },
+    {
+      "failure_condition": "The poll starts without a held claim or unlinking fails to produce a missing/non-live registration; these prove the forced defect setup.",
+      "lines": "182,185"
+    },
+    {
+      "failure_condition": "Restoring the poll condition that skips held registrations leaves the path missing, raises at line 103, and makes the CLI exit nonzero.",
+      "lines": "187,199"
+    },
+    {
+      "failure_condition": "An actually missing registration is admitted or the refusal ceases to name the absent follower; this is the admission guard negative control.",
+      "lines": "203-209"
+    }
+  ],
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew/follower_registration.py:follower_registration:537",
+    "reckon/crew_follow_commands.py:_StationRegistration.acquire:224",
+    "reckon/crew_follow_commands.py:crew_follow.stream_events.poll:3636",
+    "reckon/crew_follow_commands.py:crew_follow:3951",
+    "reckon/crew_follow_commands.py:crew_follow:3960",
+    "reckon/crew/dispatch_watch.py:_unmet_follower_conditions:1271"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T15:13:59Z",
+  "findings": [],
+  "head_provenance_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T144937758693-asto-s3-replaced-follower-stays-registered/scoped-gate-1796396822453552812.log",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 6 production call site(s)",
+    "diff": "Read 9ce550a9121f043fc811ebca2000748c9fbd87f8 and b3385f2e9dd87b5604355ab26d2ec8bb85a06a76 against 6cd748ab9ebf930312be940550ac3c21132cb5e9; the first adds nine regression cases and the second repairs acquisition and polling in the existing owners.",
+    "done_when": "The reviewed node.json requires every exit/start/sweep ordering and compute-partition suite arms; tests/test_a_replaced_follower_stays_registered.py:122 covers all six permutations and the recorded all_debug logs show 58 baseline passes, 67 head passes, and three exact-base negative-control failures.",
+    "goal": "The live plan docs/plans/a-session-is-told-of-its-work-in-every-project.html#s3 requires a replacement follower to remain registered; reckon/crew/follower_registration.py:384 reacquires the inode named by the session path and reckon/crew_follow_commands.py:3635 invokes it on every poll.",
+    "manifest": "The reviewed manifest.md names both delivered commits and readable baseline_suite, after_suite and isolated negative-control logs; those logs confirm its zero added failures and 3 failed, 6 passed negative control.",
+    "write_paths": "The reviewed manifest.md declares the two changed production files and tests/test_a_replaced_follower_stays_registered.py, and every delivered path is inside that declaration."
+  },
+  "justifications": {
+    "durability": "Restoring detached-descriptor acquisition makes tests/test_a_replaced_follower_stays_registered.py:103 fail in the start/exit/sweep and open/sweep/lock cases, and restoring the held-claim poll skip makes line 199 fail, as the exact-base negative-control log demonstrates.",
+    "evidence": "tests/test_a_replaced_follower_stays_registered.py:122-169 implements the prescribed stale-file orderings and race, while the recorded baseline_suite and after_suite logs finish with 58 and 67 passes and EXIT=0 and the isolated base control records registered=False at line 103 with EXIT=1.",
+    "fit": "reckon/crew/follower_registration.py:429 keeps inode validation in the existing claim class, uses standard stat/fstat identity and the surrounding nonblocking flock idiom, and the changed source introduces no forbidden names or provenance comments.",
+    "goal_fidelity": "reckon/crew/follower_registration.py:388-407 checks held and newly locked descriptors against the current registration path, and reckon/crew_follow_commands.py:3635 retries even a held claim.",
+    "reuse": "Capability searches for registration takeover and descriptor/path inode identity found the existing owner reckon/crew/follower_registration.py and producer-seat recovery in reckon/crew/recovery_watch.py:3713-3744; the addition extends the follower owner rather than duplicating the producer-specific repair.",
+    "scope_discipline": "The delivered diff changes only reckon/crew/follower_registration.py, reckon/crew_follow_commands.py and tests/test_a_replaced_follower_stays_registered.py, all declared and needed for the registration repair."
+  },
+  "negative_control_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T144937758693-asto-s3-replaced-follower-stays-registered/negative-control-isolated-base-1796396779766182502.log",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The live plan docs/plans/a-session-is-told-of-its-work-in-every-project.html#s3 requires a replacement follower to remain registered; reckon/crew/follower_registration.py:384 reacquires the inode named by the session path and reckon/crew_follow_commands.py:3635 invokes it on every poll.\nVERDICT done_when: The reviewed node.json requires every exit/start/sweep ordering and compute-partition suite arms; tests/test_a_replaced_follower_stays_registered.py:122 covers all six permutations and the recorded all_debug logs show 58 baseline passes, 67 head passes, and three exact-base negative-control failures.\nVERDICT write_paths: The reviewed manifest.md declares the two changed production files and tests/test_a_replaced_follower_stays_registered.py, and every delivered path is inside that declaration.\nVERDICT manifest: The reviewed manifest.md names both delivered commits and readable baseline_suite, after_suite and isolated negative-control logs; those logs confirm its zero added failures and 3 failed, 6 passed negative control.\nVERDICT diff: Read 9ce550a9121f043fc811ebca2000748c9fbd87f8 and b3385f2e9dd87b5604355ab26d2ec8bb85a06a76 against 6cd748ab9ebf930312be940550ac3c21132cb5e9; the first adds nine regression cases and the second repairs acquisition and polling in the existing owners.\nCALL_SITES: reckon/crew/follower_registration.py:follower_registration:537, reckon/crew_follow_commands.py:_StationRegistration.acquire:224, reckon/crew_follow_commands.py:crew_follow.stream_events.poll:3636, reckon/crew_follow_commands.py:crew_follow:3951, reckon/crew_follow_commands.py:crew_follow:3960, reckon/crew/dispatch_watch.py:_unmet_follower_conditions:1271\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/follower_registration.py:388-407 checks held and newly locked descriptors against the current registration path, and reckon/crew_follow_commands.py:3635 retries even a held claim.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_a_replaced_follower_stays_registered.py:122-169 implements the prescribed stale-file orderings and race, while the recorded baseline_suite and after_suite logs finish with 58 and 67 passes and EXIT=0 and the isolated base control records registered=False at line 103 with EXIT=1.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The delivered diff changes only reckon/crew/follower_registration.py, reckon/crew_follow_commands.py and tests/test_a_replaced_follower_stays_registered.py, all declared and needed for the registration repair.\nSCORE durability: 20\nJUSTIFICATION durability: Restoring detached-descriptor acquisition makes tests/test_a_replaced_follower_stays_registered.py:103 fail in the start/exit/sweep and open/sweep/lock cases, and restoring the held-claim poll skip makes line 199 fail, as the exact-base negative-control log demonstrates.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/follower_registration.py:429 keeps inode validation in the existing claim class, uses standard stat/fstat identity and the surrounding nonblocking flock idiom, and the changed source introduces no forbidden names or provenance comments.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for registration takeover and descriptor/path inode identity found the existing owner reckon/crew/follower_registration.py and producer-seat recovery in reckon/crew/recovery_watch.py:3713-3744; the addition extends the follower owner rather than duplicating the producer-specific repair.\n",
+  "review_method": "Read-only commit-object review; assigned worktree remained at the base. No product tests rerun, no mutation applied, no product files modified. Reckon MCP tools unavailable; canonical live HTML and CLI used.",
+  "review_run_id": "r-20261204T151047101111-review-of-asto-s3-replaced-follower-stays-registered-b3385f2e9dd8",
+  "reviewed_base_sha": "6cd748ab9ebf930312be940550ac3c21132cb5e9",
+  "reviewed_head_sha": "b3385f2e9dd87b5604355ab26d2ec8bb85a06a76",
+  "reviewed_run_id": "r-20261204T144937758693-asto-s3-replaced-follower-stays-registered",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_observations": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T144937758693-asto-s3-replaced-follower-stays-registered/after_suite-1796396687785256775.log",
+      "passed": 67,
+      "revision": "b3385f2e9dd87b5604355ab26d2ec8bb85a06a76"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T144937758693-asto-s3-replaced-follower-stays-registered/baseline_suite-1796396612959569129.log",
+      "passed": 58,
+      "revision": "6cd748ab9ebf930312be940550ac3c21132cb5e9"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T15:49:19.905923+00:00",
+  "total": 120,
+  "treatment": "none \u2014 the existing owner is repaired and the review found no defect requiring a treatment."
+}

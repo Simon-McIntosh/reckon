@@ -1678,13 +1678,6 @@ def dispatch(
                 explicitly_named=explicitly_named_peers,
                 exclude_run_ids=(run_id,),
             )
-        # Keep the identity visible if the caller exits during launch. Stdout
-        # remains the command's final JSON document, so notices use stderr; and
-        # the notice goes out only once every read above has let this dispatch
-        # launch — a request held, queued or refused, by a live claim on a
-        # declared path among them, prints none, so a refusal's first line stays
-        # the document a caller reads.
-        print(f"reckon: created run {run_id}", file=sys.stderr, flush=True)
         # Only shadow lineage and session reuse read runs beyond this node's
         # own, so every other dispatch reads just the node's rows from the run
         # index instead of decoding the whole ledger on each launch.
@@ -1802,6 +1795,13 @@ def dispatch(
                 launch_kind=launch_kind,
                 delivery=session_delivery,
             )
+        # Keep the identity visible if the caller exits during launch. Stdout
+        # remains the command's final JSON document, so notices use stderr; and
+        # the notice goes out only once every check above has let this dispatch
+        # launch — a request held, queued or refused, whether by a live claim on
+        # a declared path or by an unmet follower condition, prints none, so a
+        # refusal's first line stays the document a caller reads.
+        print(f"reckon: created run {run_id}", file=sys.stderr, flush=True)
         watcher_waiver = (
             {
                 "requested": True,

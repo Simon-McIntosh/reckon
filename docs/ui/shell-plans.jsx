@@ -7,6 +7,52 @@ function readableFilterLabel(value) {
     .replace(/\b\w/g, character => character.toUpperCase());
 }
 
+// The server stamps a page archived when it sits under a typed root's archive/
+// directory or carries plan-archived. Archived pages of every type are hidden
+// from listings until the reader asks to see them; a page opened by its own
+// address is always shown.
+function isArchivedItem(item) {
+  const flag = item?.archived;
+  return flag === "1" || flag === true || flag === "true";
+}
+
+const SHOW_ARCHIVED_EVENT = "reckon:show-archived";
+
+function showArchivedStorageKey() {
+  // The same project-scoped key the shell has always stored this preference under.
+  return `reckon:${window.STATE?.project || "default"}:showArchived`;
+}
+
+// One preference for every listing: setting it in any control updates the
+// rest, because each listing reads the same stored value and the event tells
+// them it moved.
+function useShowArchived() {
+  const [show, setShow] = useState(() => {
+    try { return localStorage.getItem(showArchivedStorageKey()) === "1"; } catch { return false; }
+  });
+  useEffect(() => {
+    const onChange = (event) => setShow(Boolean(event.detail));
+    window.addEventListener(SHOW_ARCHIVED_EVENT, onChange);
+    return () => window.removeEventListener(SHOW_ARCHIVED_EVENT, onChange);
+  }, []);
+  const update = useCallback((next) => {
+    const value = Boolean(next);
+    try { localStorage.setItem(showArchivedStorageKey(), value ? "1" : "0"); } catch {}
+    window.dispatchEvent(new CustomEvent(SHOW_ARCHIVED_EVENT, { detail: value }));
+  }, []);
+  return [show, update];
+}
+
+function ShowArchivedToggle() {
+  const [show, setShow] = useShowArchived();
+  return (
+    <label className="r-list-filter r-show-archived" title="Archived pages stay hidden from lists until shown">
+      <input type="checkbox" checked={show} onChange={event => setShow(event.target.checked)} />
+      <span>Show archived</span>
+    </label>
+  );
+}
+
 function ListFilterControls({ filters, setFilters, onClearFilters }) {
   const M = window.STATE;
   const sprints = M.sprints || [];
@@ -54,6 +100,7 @@ function ListFilterControls({ filters, setFilters, onClearFilters }) {
           </select>
         </label>
       )}
+      <ShowArchivedToggle />
       {anyActive && <button type="button" className="r-list-filter-clear" onClick={onClearFilters} aria-label="Clear plan filters">×</button>}
     </div>
   );
@@ -102,7 +149,7 @@ function openGateCount(plan) {
   ).length;
 }
 
-function attachmentGroups(state, selectedKey) {
+function attachmentGroups(state, selectedKey, showArchived = true) {
   const relations = state?.attachment_relations || [];
   const selected = state?.plans?.[selectedKey];
   let planKey = selected?.type === "plan" ? selected.nav_key || selected.slug : null;
@@ -113,7 +160,9 @@ function attachmentGroups(state, selectedKey) {
   const sources = new Set(relations
     .filter(row => String(row.target || "").split("#", 1)[0] === planKey)
     .map(row => row.source));
-  const attachments = [...sources].map(key => state?.plans?.[key]).filter(Boolean);
+  const attachments = [...sources]
+    .map(key => state?.plans?.[key])
+    .filter(item => item && (showArchived || !isArchivedItem(item)));
   return {
     planKey,
     research: attachments.filter(item => item.type === "research"),
@@ -121,7 +170,7 @@ function attachmentGroups(state, selectedKey) {
   };
 }
 
-function readingQueue(state, filteredPlans, sortBy, sortDir) {
+function readingQueue(state, filteredPlans, sortBy, sortDir, showArchived = true) {
   const queue = [];
   const seen = new Set();
   const append = (item) => {
@@ -132,7 +181,7 @@ function readingQueue(state, filteredPlans, sortBy, sortDir) {
   };
   sortItems(filteredPlans, sortBy, sortDir).forEach(plan => {
     append(plan);
-    const groups = attachmentGroups(state, plan.nav_key || plan.slug);
+    const groups = attachmentGroups(state, plan.nav_key || plan.slug, showArchived);
     groups.research.forEach(append);
     groups.evidence.forEach(append);
   });
@@ -152,7 +201,7 @@ function nextReadingMode(current, key, canRead) {
   return current;
 }
 
-function paletteItems(currentState, projects) {
+function paletteItems(currentState, projects, showArchived = true) {
   const rows = [];
   const seen = new Set();
   const appendState = (repository, state) => {
@@ -164,6 +213,7 @@ function paletteItems(currentState, projects) {
     inventory.forEach(item => {
       const navKey = item.nav_key || item.slug;
       if (!navKey) return;
+      if (!showArchived && isArchivedItem(item)) return;
       const key = `${repository}:${navKey}`;
       if (seen.has(key)) return;
       seen.add(key);
@@ -242,8 +292,9 @@ function artifactImageSrc(item) {
   return href;
 }
 
-function artifactIndexRows(items, kind, sortBy, sortDir, status, hideDone) {
+function artifactIndexRows(items, kind, sortBy, sortDir, status, hideDone, showArchived = true) {
   let rows = (items || []).filter(item => (item.type || "plan") === kind);
+  if (!showArchived) rows = rows.filter(item => !isArchivedItem(item));
   if (kind === "plan" && status) {
     rows = rows.filter(item => artifactState(item, kind) === status);
   }
@@ -343,6 +394,7 @@ function ArtifactIndex({ kind, onSelect, filters, setFilters, sortBy, setSortBy,
   React.useEffect(() => {
     try { localStorage.setItem(hideStorage, hideDone ? "0" : "1"); } catch {}
   }, [hideDone, hideStorage]);
+  const [showArchived] = useShowArchived();
 
   // The window is for the lists that carry a thumbnail per row: those are the
   // ones whose row count runs into the thousands and whose images cost the most
@@ -408,13 +460,13 @@ function ArtifactIndex({ kind, onSelect, filters, setFilters, sortBy, setSortBy,
     () => new Set(pendingRows.map(artifactKeyOf).filter(Boolean)),
     [pendingRows]
   );
-  const viewKey = `${kind}|${sortBy}|${sortDir}|${status}|${hideDone}`;
+  const viewKey = `${kind}|${sortBy}|${sortDir}|${status}|${hideDone}|${showArchived}`;
   const [frozenOrder, setFrozenOrder] = React.useState({ viewKey: "", keys: [] });
   const [arrivingKeys, setArrivingKeys] = React.useState(() => new Set());
   React.useEffect(() => {
     setFrozenOrder({
       viewKey,
-      keys: artifactIndexRows(inventory, kind, sortBy, sortDir, status, hideDone)
+      keys: artifactIndexRows(inventory, kind, sortBy, sortDir, status, hideDone, showArchived)
         .filter(item => !pendingKeys.has(artifactKeyOf(item)))
         .map(artifactKeyOf),
     });
@@ -424,14 +476,14 @@ function ArtifactIndex({ kind, onSelect, filters, setFilters, sortBy, setSortBy,
     const settledKeys =
       frozenOrder.viewKey === viewKey
         ? frozenOrder.keys
-        : artifactIndexRows(inventory, kind, sortBy, sortDir, status, hideDone)
+        : artifactIndexRows(inventory, kind, sortBy, sortDir, status, hideDone, showArchived)
             .filter(item => !pendingKeys.has(artifactKeyOf(item)))
             .map(artifactKeyOf);
     const byKey = new Map(inventory.map(item => [artifactKeyOf(item), item]));
     return settledKeys
       .filter(key => byKey.has(key) && !pendingKeys.has(key))
       .map(key => byKey.get(key));
-  }, [inventory, kind, sortBy, sortDir, status, hideDone, pendingKeys, frozenOrder, viewKey]);
+  }, [inventory, kind, sortBy, sortDir, status, hideDone, showArchived, pendingKeys, frozenOrder, viewKey]);
   const rowWindow = React.useMemo(() => {
     if (!windowsRows) return { start: 0, end: rows.length - 1, top: 0, bottom: 0 };
     const measured = Object.values(rowHeights);
@@ -456,12 +508,12 @@ function ArtifactIndex({ kind, onSelect, filters, setFilters, sortBy, setSortBy,
     }
     setFrozenOrder({
       viewKey,
-      keys: artifactIndexRows(inventory, kind, sortBy, sortDir, status, hideDone)
+      keys: artifactIndexRows(inventory, kind, sortBy, sortDir, status, hideDone, showArchived)
         .map(artifactKeyOf),
     });
     setArrivingKeys(new Set(revealed.map(artifactKeyOf).filter(Boolean)));
     window.setTimeout(() => setArrivingKeys(new Set()), 3000);
-  }, [inventory, kind, sortBy, sortDir, status, hideDone, pendingRows, viewKey]);
+  }, [inventory, kind, sortBy, sortDir, status, hideDone, showArchived, pendingRows, viewKey]);
   React.useLayoutEffect(() => {
     window.dispatchEvent(new CustomEvent("reckon:rendered-reader-list", {
       detail: { kind, items: rows },
@@ -472,7 +524,7 @@ function ArtifactIndex({ kind, onSelect, filters, setFilters, sortBy, setSortBy,
   const held = allKindRows.filter(item => artifactState(item, kind) === "blocked").length;
   const today = new Date().toISOString().slice(0, 10);
   const todayCount = allKindRows.filter(item => String(item.edited || item.last || "").startsWith(today)).length;
-  const rowsWithoutHide = artifactIndexRows(inventory, kind, sortBy, sortDir, status, false);
+  const rowsWithoutHide = artifactIndexRows(inventory, kind, sortBy, sortDir, status, false, showArchived);
   const hiddenEverything = hideDone && rowsWithoutHide.length > 0 && rows.length === 0;
 
   const setStatus = next => {
@@ -516,6 +568,7 @@ function ArtifactIndex({ kind, onSelect, filters, setFilters, sortBy, setSortBy,
             <input type="checkbox" checked={hideDone} onChange={event => setHideDone(event.target.checked)} />
             hide done
           </label>
+          <ShowArchivedToggle />
         </div>
         {kind === "plan" && (
           <div className="r-feed-status-filters" aria-label="Filter plans by status">
@@ -874,4 +927,4 @@ function PlanGraphStrip({ slug, onNav }) {
 // active set; the second group covers paused / completed / abandoned states.
 
 window.ReckonShell = window.ReckonShell || {};
-window.ReckonShell.plans = { readableFilterLabel, ListFilterControls, SORT_DIR_DEFAULTS, sortItems, SORT_OPTIONS, openGateCount, attachmentGroups, readingQueue, readingQueueStep, nextReadingMode, paletteItems, paletteKindLabel, artifactKindLabel, artifactStamp, artifactState, artifactIsDone, artifactImageSrc, artifactIndexRows, ArtifactIndex, selectPlanSection, ListCol, dependencyRefSlug, dependencyConeRows, dependencyConeLabel, DependencyConeCard, PlanGraphStrip };
+window.ReckonShell.plans = { readableFilterLabel, isArchivedItem, useShowArchived, ShowArchivedToggle, ListFilterControls, SORT_DIR_DEFAULTS, sortItems, SORT_OPTIONS, openGateCount, attachmentGroups, readingQueue, readingQueueStep, nextReadingMode, paletteItems, paletteKindLabel, artifactKindLabel, artifactStamp, artifactState, artifactIsDone, artifactImageSrc, artifactIndexRows, ArtifactIndex, selectPlanSection, ListCol, dependencyRefSlug, dependencyConeRows, dependencyConeLabel, DependencyConeCard, PlanGraphStrip };

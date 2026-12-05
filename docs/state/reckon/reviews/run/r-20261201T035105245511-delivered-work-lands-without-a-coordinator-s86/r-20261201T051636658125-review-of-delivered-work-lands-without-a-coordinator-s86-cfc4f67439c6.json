@@ -1,0 +1,58 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T05:17:43Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s86-cfc4f67439c6",
+      "recorded_at": "2026-12-01T06:11:31.337361+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": 538,
+      "severity": "blocking",
+      "text": "Acceptance and promotion still choose different gate logs for one manifest. Promotion fills its gate log from _default_gate_log_from_manifest, which takes the first candidate whatever its exit status (promotion_records.py:538), while acceptance's fallback takes the first candidate that exited zero (recovery_review_acceptance.py:277, _passing_gate_log_from_manifest). A manifest whose test_logs lists a failed log before its passing gate therefore has promotion read the failed log as the gate, so _require_verdict_matches_exit_status refuses the run, while acceptance accepts it. The node's own gate asserts this disagreement rather than the deliverable: tests/test_a_clean_delivery_is_accepted_on_a_red_main.py:439 sets expected_promotion to 'other' for the gate_last shape. Section 86 requires the two paths to choose the same gate log so they can never disagree about one delivery."
+    },
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": 1420,
+      "severity": "non-blocking",
+      "text": "The docstring of _pair_commands_match states that promotion's arm comparison and acceptance's fallback both judge a pair through this function, but promotion's invocation at promotion_records.py:2146 calls _pair_differs_only_by_unheld_tests directly, and the two predicates differ on identical commands (the wrapper returns True, the underlying predicate returns False). The shared core is real, but the stated single entry point is not, and a future reader trusting the docstring would expect a change to _pair_commands_match to reach promotion."
+    },
+    {
+      "file": "tests/test_a_clean_delivery_is_accepted_on_a_red_main.py",
+      "line": 429,
+      "severity": "non-blocking",
+      "text": "The 'by promotion alike' half of the pair deliverable is asserted on the internal predicate _pair_differs_only_by_unheld_tests and on _default_gate_evidence_from_manifest (which resolves a log, not a pair verdict) rather than on a promotion decision, so no assertion would redden if promotion's own arm-comparison branch (promotion_records.py:2146) stopped judging the pair the same way."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261201T051636658125-review-of-delivered-work-lands-without-a-coordinator-s86-cfc4f67439c6",
+  "reviewed_base_sha": "3de46e7cf4ef9b8faafdad590a1fac7525e8f942",
+  "reviewed_head_sha": "cfc4f67439c69da5881c3f43d5fc72e2c65f349c",
+  "reviewed_run_id": "r-20261201T035105245511-delivered-work-lands-without-a-coordinator-s86",
+  "scores": {
+    "durability": 14,
+    "evidence": 13,
+    "fit": 18,
+    "goal_fidelity": 12,
+    "reuse": 15,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T05:40:57.473145+00:00",
+  "total": 86,
+  "verdicts": {
+    "call_sites": "verified at recovery_review_acceptance.py:213 and :277, promotion.py:1189 and :1812, pending_landing.py:1445, queue_landing.py:792, promotion_records.py:2146.",
+    "diff": "read both commits against the base; one source commit touching promotion_records.py and recovery_review_acceptance.py, one evidence commit adding the fragment.",
+    "done_when": "read the done_when against tests/test_a_clean_delivery_is_accepted_on_a_red_main.py; the guard, pair and four-shape cases are present and green, but the gate_last shape is asserted with promotion resolving the wrong log.",
+    "goal": "read the node goal and the section deliverable; acceptance's gate-log and pair readers are now shared, but the two paths still resolve different gate logs for a manifest listing a failed log before its gate.",
+    "manifest": "read the delivered manifest; it records base 4 passed and head 11 passed, four logs under the run directory, three mutation logs, and a complete rubric self-check.",
+    "write_paths": "read the declared paths (evidence fragment and figure dir); three of the four changed paths lie outside them, all of them source the section cannot be delivered without."
+  }
+}

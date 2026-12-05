@@ -67,7 +67,9 @@ def contended(monkeypatch, tmp_path):
     """
     stamp = ["landing-0"]
     monkeypatch.setattr(runs, "follower_code_stamp", lambda: stamp[0])
-    instance = follow._FollowerReloader(PROJECT, None)
+    notes: list[str] = []
+    instance = follow._FollowerReloader(PROJECT, None, note=notes.append)
+    instance.notes = notes
     instance.code_stamp = STALE_STAMP
     monkeypatch.setattr(
         checkout_trust,
@@ -99,8 +101,11 @@ def _probe(monkeypatch, calls, lock):
     monkeypatch.setattr(checkout_trust.subprocess, "run", run)
 
 
-def _deferral_lines(capsys) -> list[str]:
-    return [line for line in capsys.readouterr().out.splitlines() if DEFERRAL in line]
+def _deferral_lines(instance) -> list[str]:
+    """Drain the deferral lines the reloader recorded, as a pane drain would."""
+    lines = [line for line in instance.notes if DEFERRAL in line]
+    instance.notes.clear()
+    return lines
 
 
 def _poll_when_gap_expires(instance, clock) -> None:
@@ -108,9 +113,7 @@ def _poll_when_gap_expires(instance, clock) -> None:
     clock[0] = instance.probe_retry_at
 
 
-def test_a_deferral_is_printed_once_while_the_stamp_moves(
-    contended, monkeypatch, capsys
-):
+def test_a_deferral_is_printed_once_while_the_stamp_moves(contended, monkeypatch):
     instance, execs, clock, stamp, lock = contended
     calls: list = []
     _probe(monkeypatch, calls, lock)
@@ -118,7 +121,7 @@ def test_a_deferral_is_printed_once_while_the_stamp_moves(
     # The first check finds the peer's hold and defers: one line, owed for the
     # run of deferrals that starts here.
     instance.poll({})
-    assert len(_deferral_lines(capsys)) == 1
+    assert len(_deferral_lines(instance)) == 1
     assert len(calls) == 1
     assert instance.timeout_deferral is True
 
@@ -129,7 +132,7 @@ def test_a_deferral_is_printed_once_while_the_stamp_moves(
         stamp[0] = landing
         _poll_when_gap_expires(instance, clock)
         instance.poll({})
-        reprinted.extend(_deferral_lines(capsys))
+        reprinted.extend(_deferral_lines(instance))
 
     assert reprinted == [], (
         f"{len(reprinted)} deferral lines reprinted across three stamp moves: "
@@ -145,24 +148,24 @@ def test_a_deferral_is_printed_once_while_the_stamp_moves(
     _poll_when_gap_expires(instance, clock)
     instance.poll({})
 
-    assert _deferral_lines(capsys) == [], "the answer reprinted a deferral"
+    assert _deferral_lines(instance) == [], "the answer reprinted a deferral"
     assert len(calls) == 5, "the released lock did not earn a probe"
     assert len(execs) == 1, "the reload was not performed once the lock was free"
 
 
-def test_a_second_deferral_is_owed_its_own_line(contended, monkeypatch, capsys):
+def test_a_second_deferral_is_owed_its_own_line(contended, monkeypatch):
     instance, execs, clock, stamp, lock = contended
     calls: list = []
     _probe(monkeypatch, calls, lock)
 
     instance.poll({})
-    assert len(_deferral_lines(capsys)) == 1
+    assert len(_deferral_lines(instance)) == 1
 
     # The peer lets go and the reload proceeds, so the run is over.
     lock.release()
     _poll_when_gap_expires(instance, clock)
     instance.poll({})
-    assert _deferral_lines(capsys) == []
+    assert _deferral_lines(instance) == []
     assert len(execs) == 1
 
     # A later peer hold, on a checkout that has moved again, is a new run of
@@ -172,10 +175,10 @@ def test_a_second_deferral_is_owed_its_own_line(contended, monkeypatch, capsys):
     clock[0] += 2.0
     instance.poll({})
 
-    assert len(_deferral_lines(capsys)) == 1
+    assert len(_deferral_lines(instance)) == 1
 
 
-def test_the_gap_still_starts_afresh_on_a_stamp_move(contended, monkeypatch, capsys):
+def test_the_gap_still_starts_afresh_on_a_stamp_move(contended, monkeypatch):
     """Silencing the line must not cost the retry backoff its reset."""
     instance, _execs, clock, stamp, lock = contended
     calls: list = []
@@ -186,7 +189,7 @@ def test_the_gap_still_starts_afresh_on_a_stamp_move(contended, monkeypatch, cap
     for _ in range(6):
         instance.poll({})
         _poll_when_gap_expires(instance, clock)
-    capsys.readouterr()
+    instance.notes.clear()
     assert instance.probe_retry_gap == follow.FOLLOWER_RELOAD_PROBE_RETRY_CAP_SECONDS
 
     # The code moves: the new checkout starts its gap rather than inheriting

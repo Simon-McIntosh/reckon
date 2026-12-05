@@ -212,6 +212,13 @@ DEFAULT_QUEUE_REPICK_AFTER_SECONDS = 60
 # would otherwise cycle through release, refusal and re-queue for ever.
 QUEUE_LAUNCH_FAILURE_LIMIT_KEY = "launch_failure_limit"
 DEFAULT_QUEUE_LAUNCH_FAILURE_LIMIT = 3
+# The priority points at which a request counts as critical work and takes a
+# freed slot ahead of waiting reviews of delivered runs. Below this level a
+# delivered review still leads, because a finished run cannot land without it;
+# at or above it the critical request is served first.
+# Declared in the ``queue`` namespace so a project retunes it per its own work.
+QUEUE_CRITICAL_PRIORITY_KEY = "critical_priority"
+DEFAULT_QUEUE_CRITICAL_PRIORITY = 100
 
 # How long a run whose launch step has left the scheduler may keep writing
 # before it is read as a worker that ended without delivering. The bound is in
@@ -1409,6 +1416,28 @@ def queue_max_requests(config: Mapping[str, Any] | None) -> int:
     return int(value)
 
 
+def queue_critical_priority(config: Mapping[str, Any] | None) -> int:
+    """The override at which a request takes a freed slot ahead of reviews.
+
+    A delivered run's review leads the lane, because a finished run cannot land
+    without it and the sections waiting on that run cannot launch. Critical
+    work takes precedence: at or above this level a request's priority override
+    outranks a waiting review. Read from the resolved config's
+    ``queue`` namespace so a project retunes the level, with the same fallbacks
+    as :func:`queue_max_requests`: a config that sets no value, or one that is
+    not a positive integer, falls back to the shipped default.
+    """
+    queue = (config or {}).get(QUEUE_KEY)
+    value = (
+        queue.get(QUEUE_CRITICAL_PRIORITY_KEY, DEFAULT_QUEUE_CRITICAL_PRIORITY)
+        if isinstance(queue, Mapping)
+        else DEFAULT_QUEUE_CRITICAL_PRIORITY
+    )
+    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+        return DEFAULT_QUEUE_CRITICAL_PRIORITY
+    return int(value)
+
+
 def queue_launch_failure_limit(config: Mapping[str, Any] | None) -> int:
     """How many failed launches in a row a request takes before it stops.
 
@@ -1737,6 +1766,142 @@ def placement_scheduler_queries(
     return declared
 
 
+def _validate_arm_excluded_paths(value: Any, source: str | Path) -> None:
+    """Check the paths a partitioned arm's tree may omit.
+
+    A path is relative to the revision's root and names a directory or a file
+    the project's tests never read; an absolute path or one climbing out of the
+    tree would make the exclusion depend on where the arm runs, so both are
+    refused rather than silently dropping nothing.
+    """
+    if not isinstance(value, list):
+        raise FlightConfigError(
+            source, "landing.arm_excluded_paths", "must be a list of relative paths"
+        )
+    for entry in value:
+        if not isinstance(entry, str) or not entry.strip():
+            raise FlightConfigError(
+                source,
+                "landing.arm_excluded_paths",
+                "must be a list of relative paths",
+            )
+        path = entry.strip()
+        parts = path.replace("\\", "/").split("/")
+        if path.startswith("/") or ".." in parts:
+            raise FlightConfigError(
+                source,
+                "landing.arm_excluded_paths",
+                f"'{entry}' must be relative to the revision root",
+            )
+
+
+#: The keys a named gate profile accepts. A profile names the scheduler a
+#: gate's arms run on; ``partition`` names the partition itself and ``memory``
+#: is the one resource a profile must state, because a job submitting with no
+#: memory, or with ``--mem=0``, requests its whole node and pends on Resources.
+GATE_PROFILE_KEYS = ("partition", "reservation", "gres", "memory", "cpus", "time")
+
+_GATE_PROFILE_TIME_RE = re.compile(r"\d+:\d{2}(?::\d{2})?|\d+\s*[smh]", re.IGNORECASE)
+_GATE_PROFILE_MEMORY_RE = re.compile(r"\d+(?:\.\d+)?\s*[KMGT]?", re.IGNORECASE)
+
+
+def _gate_profile_memory_is_valid(value: Any) -> bool:
+    """Whether a profile's memory is a resource request the scheduler understands.
+
+    A number is a positive megabyte count. A string is a positive amount with an
+    optional ``K``/``M``/``G``/``T`` unit, as ``--mem`` accepts. Zero, a
+    non-positive figure and an empty string are all refused: ``--mem=0``
+    requests the whole node.
+    """
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, float)):
+        return value > 0
+    if not isinstance(value, str):
+        return False
+    text = value.strip()
+    if not _GATE_PROFILE_MEMORY_RE.fullmatch(text):
+        return False
+    amount = re.match(r"\d+(?:\.\d+)?", text)
+    return bool(amount) and float(amount.group()) > 0
+
+
+def _gate_profile_time_is_valid(value: Any) -> bool:
+    """Whether a profile's default time is a duration the scheduler will take."""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, float)):
+        return value > 0
+    return isinstance(value, str) and bool(
+        _GATE_PROFILE_TIME_RE.fullmatch(value.strip())
+    )
+
+
+def _validate_gate_profiles(value: Any, source: str | Path) -> None:
+    """Validate a profile's shape, refusing a memory-less profile by name.
+
+    The refusal names the profile rather than only the key path, because the
+    profile a project declares is what a caller writes on ``--partition`` and a
+    message that omits it leaves the caller hunting for which of several
+    profiles is malformed.
+    """
+    if not isinstance(value, Mapping):
+        raise FlightConfigError(
+            source,
+            "landing.gate_profiles",
+            "must be a mapping of profile name to profile",
+        )
+    for name, profile in value.items():
+        key_path = f"landing.gate_profiles.{name}"
+        if not str(name).strip():
+            raise FlightConfigError(source, key_path, "must name a profile")
+        if not isinstance(profile, Mapping):
+            raise FlightConfigError(source, key_path, "must be a mapping")
+        for key in profile:
+            if key not in GATE_PROFILE_KEYS:
+                raise FlightConfigError(
+                    source, f"{key_path}.{key}", UNKNOWN_KEY_CONSTRAINT
+                )
+        partition = profile.get("partition")
+        if not isinstance(partition, str) or not re.fullmatch(
+            r"[A-Za-z0-9_-]+", partition
+        ):
+            raise FlightConfigError(
+                source, f"{key_path}.partition", "must name a profile's partition"
+            )
+        if not _gate_profile_memory_is_valid(profile.get("memory")):
+            raise FlightConfigError(
+                source,
+                f"{key_path}.memory",
+                f"gate profile {name!r} declares no positive memory; a profile "
+                "must state the memory its job requests, because an absent or "
+                "zero memory requests the whole node and pends on Resources",
+            )
+        reservation = profile.get("reservation")
+        if reservation is not None and (
+            not isinstance(reservation, str) or not reservation.strip()
+        ):
+            raise FlightConfigError(
+                source, f"{key_path}.reservation", "must name a reservation"
+            )
+        gres = profile.get("gres")
+        if gres is not None and (not isinstance(gres, str) or not gres.strip()):
+            raise FlightConfigError(source, f"{key_path}.gres", "must name a gres")
+        cpus = profile.get("cpus")
+        if cpus is not None and (
+            isinstance(cpus, bool) or not isinstance(cpus, int) or cpus <= 0
+        ):
+            raise FlightConfigError(
+                source, f"{key_path}.cpus", "must be a positive CPU count"
+            )
+        if "time" in profile and not _gate_profile_time_is_valid(profile.get("time")):
+            raise FlightConfigError(
+                source,
+                f"{key_path}.time",
+                "must be a duration: seconds, HH:MM:SS or an s/m/h suffix",
+            )
+
+
 def _validate_landing(data: Mapping[str, Any], source: str | Path) -> None:
     """Validate the scheduler settings owned by the landing service."""
     if "landing" not in data:
@@ -1760,6 +1925,25 @@ def _validate_landing(data: Mapping[str, Any], source: str | Path) -> None:
                 raise FlightConfigError(
                     source, f"landing.{key}", "must be positive and finite"
                 )
+        elif key == "population_job_files":
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise FlightConfigError(
+                    source, f"landing.{key}", "must be a positive integer"
+                )
+        elif key == "population_job_seconds":
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                or value <= 0
+            ):
+                raise FlightConfigError(
+                    source, f"landing.{key}", "must be positive and finite"
+                )
+        elif key == "arm_excluded_paths":
+            _validate_arm_excluded_paths(value, source)
+        elif key == "gate_profiles":
+            _validate_gate_profiles(value, source)
         else:
             raise FlightConfigError(source, f"landing.{key}", UNKNOWN_KEY_CONSTRAINT)
 
@@ -3283,36 +3467,14 @@ def _path_coverage(
 ) -> tuple[dict[str, Any], float]:
     """Count the live runs standing on a critical path, and the hours left bare.
 
-    A path plan is covered when at least one run whose process is alive targets
-    it. The uncovered fraction of the path's elapsed length is the hours no
-    worker currently stands on, which is what ranks one project above another.
-    Liveness comes from the pointer's own classification, never from transition
-    events: a working run rewrites its manifest only when it finishes, so an
-    event-based reading calls a whole live fleet absent.
+    The derivation belongs to the roadmap, which owns the critical path it is
+    about, so the portfolio reads that one function rather than keeping a
+    second copy here: a local copy is two implementations of one figure, and
+    nothing fails when they drift apart.
     """
-    live_by_plan: dict[str, list[str]] = {}
-    for row in rows:
-        if row.get("process_alive") is not True:
-            continue
-        plan = str(row.get("plan") or "")
-        if plan:
-            live_by_plan.setdefault(plan, []).append(str(row.get("run_id") or ""))
-    total = len(path_plans)
-    covered_plans = [plan for plan in path_plans if live_by_plan.get(plan, [])]
-    runs = [
-        {"run_id": run_id, "plan": plan}
-        for plan in path_plans
-        for run_id in live_by_plan.get(plan, [])
-    ]
-    covered_fraction = len(covered_plans) / total if total else 1.0
-    coverage = {
-        "plans": total,
-        "covered_plans": len(covered_plans),
-        "covered_fraction": round(covered_fraction, 4),
-        "live_runs": len(runs),
-        "runs": runs,
-    }
-    return coverage, round(length_hours * (1.0 - covered_fraction), 3)
+    from reckon.roadmap import path_coverage
+
+    return path_coverage(path_plans, length_hours, rows)
 
 
 def _portfolio_live_rows(

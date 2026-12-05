@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from reckon import checkout_trust, file_memo, flight
+from reckon import _store, checkout_trust, file_memo, flight, run_store
 from reckon._timestamps import parse_utc
 from reckon.crew import (
     census,
@@ -25,6 +25,7 @@ from reckon.crew import (
     follower_registration,
     follower_reload,
     obligation_snapshot,
+    promotion_requests,
     recovery,
     recovery_liveness,
     recovery_watch,
@@ -43,6 +44,14 @@ from reckon.crew_follow_commands import (
 )
 from reckon.crew_follow_commands import _FOLLOWER_IMAGE_PIN_ENV as IMAGE_PIN_ENV
 from reckon.crew_follow_commands import _FOLLOWER_SOURCE_ROOT_ENV as SOURCE_ROOT_ENV
+
+# The bound a per-project refresh must finish inside. The per-project refresh
+# walks the whole fleet to predict and judge what it owes, and its cost scales
+# with the fleet's population, so a bound is the only reading that says whether
+# it is keeping up. A stage that passes it reports the project and read it is in
+# rather than going quiet, so a refresh over this bound names the work that
+# overran it rather than presenting as a station that stopped.
+REFRESH_STAGE_BOUND_SECONDS = 60.0
 
 # How often one session's sweep runs with no fleet change to trigger it. A
 # provider hold and a declared external wait both end on the clock, so a
@@ -458,11 +467,15 @@ class SweepBeat:
             try:
                 from reckon.crew.pending_landing import retire_promoted_pointers
 
-                retire_promoted_pointers(project=project, session=session)
-                with file_memo.counting() as counts:
-                    report = self.sweep(
-                        project, session=session, now=moment, writer=dict(SWEEP_WRITER)
-                    )
+                with _store.one_home_reading():
+                    retire_promoted_pointers(project=project, session=session)
+                    with file_memo.counting() as counts:
+                        report = self.sweep(
+                            project,
+                            session=session,
+                            now=moment,
+                            writer=dict(SWEEP_WRITER),
+                        )
                 if isinstance(report, Mapping) and self.on_report is not None:
                     self.on_report(project, session, report, counts)
                 reviews = report.get("reviews") if isinstance(report, Mapping) else None
@@ -538,7 +551,7 @@ RELOAD_DEFERRED_RETRY_SECONDS = 60.0
 
 
 class _CommitBarrier:
-    """Hold derivations out of the store while a tick writes transitions."""
+    """Hold tick-requested derivations while their tick writes transitions."""
 
     def __init__(self, duties: DutyBeat) -> None:
         self._duties = duties
@@ -565,12 +578,15 @@ class DutyBeat:
     derivation ran is carried into the next one, so a project is never left
     publishing duties read before its own transition.
 
-    A worker holds at its first step while a tick is committing transitions.
+    A tick-requested worker holds while its tick is committing transitions.
     Committing a project's transitions only *after* an earlier project's
     derivation had finished is what held a later project's wake back, so the
     ordering is a property of this class rather than of the order a tick
-    happens to call it in: no derivation reaches the review store until every
-    project's transitions for that tick are written. The wait is one-sided —
+    happens to call it in: that tick's derivations begin once its transitions
+    are written. Independent input refreshes read the current pointer and
+    review files and publish no phase transitions, so they can proceed while
+    that tick is held. An independent request also wakes an existing worker
+    waiting at the barrier, preserving one derivation per project. The wait is one-sided —
     the tick never waits for a derivation — so a slow derivation cannot delay
     the pass that gates it.
     """
@@ -589,10 +605,11 @@ class DutyBeat:
         self._workers: dict[str, threading.Thread] = {}
         self._commit = threading.Condition()
         self._committing = 0
+        self._independent: dict[str, datetime | None] = {}
         self._quiescing = False
 
     def committing(self) -> _CommitBarrier:
-        """Hold every derivation at its first step until the block ends."""
+        """Hold tick-requested derivations until the block ends."""
         return _CommitBarrier(self)
 
     def _begin_commit(self) -> None:
@@ -605,9 +622,14 @@ class DutyBeat:
             if not self._committing:
                 self._commit.notify_all()
 
-    def _await_committed(self) -> None:
+    def _await_committed(
+        self, project: str, moment: datetime | None
+    ) -> datetime | None:
         with self._commit:
-            self._commit.wait_for(lambda: not self._committing)
+            self._commit.wait_for(
+                lambda: not self._committing or project in self._independent
+            )
+            return self._independent.get(project, moment)
 
     def request(
         self,
@@ -616,6 +638,7 @@ class DutyBeat:
         home: str | Path,
         changed: bool,
         moment: datetime | None,
+        independent: bool = False,
     ) -> bool:
         """Start this project's derivation unless one is in flight or a reload waits.
 
@@ -625,7 +648,15 @@ class DutyBeat:
         refused change is kept, so the derivation it asked for still runs.
         """
         with self._lock:
-            if self._quiescing or project in self._in_flight:
+            if self._quiescing:
+                if changed:
+                    self._changed.add(project)
+                return False
+            if independent:
+                with self._commit:
+                    self._independent[project] = moment
+                    self._commit.notify_all()
+            if project in self._in_flight:
                 if changed:
                     self._changed.add(project)
                 return False
@@ -691,21 +722,30 @@ class DutyBeat:
         changed: bool,
         moment: datetime | None,
     ) -> None:
-        # No derivation reads the store while a tick is writing transitions: a
-        # derivation entered mid-pass would publish duties read before the
-        # transitions of the projects the pass had not reached yet.
-        self._await_committed()
+        # A tick's own work follows its committed transitions. An independent
+        # input reading can wake this same worker while that tick is held, and
+        # supplies the current observation time rather than the queued time.
+        moment = self._await_committed(project, moment)
         # The worker owns its connection: a store handle is bound to the thread
         # that opened it, and the tick keeps its own to the same database.
         store = station_store.StationStore(self.root, guard=self.guard)
         try:
-            station_obligations.publish(
-                store,
-                project=project,
-                home=home,
-                changed=changed,
-                now=moment,
-            )
+            with _store.one_home_reading():
+                station_obligations.publish(
+                    store,
+                    project=project,
+                    home=home,
+                    changed=changed,
+                    now=moment,
+                )
+                from reckon.crew.obligations import report_unread_stopped_runs
+
+                if report_unread_stopped_runs(
+                    store, project, now=moment or datetime.now(UTC)
+                ):
+                    station_obligations.export_snapshot(
+                        store, project=project, home=home, now=moment, force=True
+                    )
         except Exception:  # noqa: BLE001 - one project's duties cost one pass
             print(
                 f"station-duty-failure: {project}: the derivation could not complete",
@@ -716,6 +756,8 @@ class DutyBeat:
         finally:
             store.close()
             with self._lock:
+                with self._commit:
+                    self._independent.pop(project, None)
                 self._in_flight.discard(project)
 
 
@@ -774,18 +816,23 @@ class ReflexBeat:
         clock: Callable[[], datetime] | None = None,
         pointers: Callable[[], list[dict[str, Any]]] | None = None,
         start: Callable[[Callable[[], None]], None] | None = None,
+        on_beat: Callable[[datetime], None] | None = None,
     ) -> None:
         self.sweeps = sweeps
         self.beat_seconds = beat_seconds
         self._clock = clock or (lambda: datetime.now(tz=UTC))
         self._list = pointers if pointers is not None else runs.list_live
         self._start = _start_thread if start is None else start
+        self._on_beat = on_beat
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._signature: tuple[Any, ...] | None = None
 
     def arm_once(self) -> None:
         """Ask for each session's sweep when what the fleet presents has moved."""
+        moment = self._clock()
+        if self._on_beat is not None:
+            self._on_beat(moment)
         try:
             pointers = self._list()
         except (OSError, ValueError):
@@ -793,7 +840,6 @@ class ReflexBeat:
         signature = _fleet_signature(pointers)
         pending = signature != self._signature
         self._signature = signature
-        moment = self._clock()
         grouped: dict[str, list[Mapping[str, Any]]] = {}
         for pointer in pointers:
             project = str(pointer.get("project") or "")
@@ -910,26 +956,51 @@ def station_lease(root: Path) -> HostLease:
 #: The station value under which each project's announced reset ids are kept.
 _ANNOUNCED_RESETS_KEY = "announced-resets"
 
+#: The station value under which each project's last scratch-floor side is kept,
+#: so a fleet that sits below twice the floor is announced once per crossing.
+_SCRATCH_FLOOR_SIDE_KEY = "scratch-floor-side"
+
+#: The station value under which each project's last announced login-dead lanes
+#: are kept, so a broken login is announced once per crossing rather than once
+#: per tick.
+_LANE_LOGIN_ANNOUNCED_KEY = "lane-login-announced"
+
 #: The station value holding when the follower registries were last pruned.
 _FOLLOWER_PRUNE_KEY = "followers-pruned-at"
 
 
-def _reload_note(message: str) -> None:
-    """Write one reload decision to the station's log.
+def _reload_note(message: str, sink: Callable[[str], None] | None = None) -> None:
+    """Write one reload decision, to ``sink`` when one is given.
 
     A reload that holds, defers or fires changes which code the whole fleet's
-    monitor runs, and a station that never reloads looks exactly like one that
-    reloaded onto code that did not help. Each decision is therefore written
-    where the station's own failures already go.
+    monitor runs, and a process that never reloads looks exactly like one that
+    reloaded onto code that did not help. Each decision is therefore recorded,
+    but where it lands depends on who is reading. A standing station owns its
+    standard error and the note goes there. A session host's standard error is
+    the stream its session reads as a monitor, so the host passes a sink that
+    writes to its own log file, and no reload line reaches the monitor.
     """
-    print(f"station-reload: {message}", file=sys.stderr, flush=True)
+    line = f"station-reload: {message}"
+    if sink is not None:
+        sink(line)
+        return
+    print(line, file=sys.stderr, flush=True)
 
 
 class StationReloader:
     """Replace the station with a proved image from the node's runtime root."""
 
-    def __init__(self, runtime_root: Path) -> None:
+    def __init__(
+        self,
+        runtime_root: Path,
+        *,
+        note: Callable[[str], None] | None = None,
+    ) -> None:
         self.runtime_root = runtime_root
+        # Where each reload decision is written. ``None`` keeps the station's
+        # own standard error; a host embedding this reloader supplies a sink
+        # that writes to its log file instead.
+        self.note = note
         self.import_root = Path(__file__).resolve().parents[2]
         self.source_root = Path(
             os.environ.get(SOURCE_ROOT_ENV, str(self.import_root))
@@ -965,6 +1036,10 @@ class StationReloader:
     def start_window(self) -> None:
         """Enable the standing-service schedule around the image reloader."""
         self.window = follower_reload.ReloadWindow("station", self.identity)
+
+    def note_reload(self, message: str) -> None:
+        """Record one reload decision wherever this reloader was told to."""
+        _reload_note(message, self.note)
 
     def poll(self, duties: DutyBeat | None = None) -> None:
         """Check committed code after a tick and re-execute when it moves.
@@ -1026,7 +1101,7 @@ class StationReloader:
         now = time.monotonic()
         if self._held_since is None:
             self._held_since = now if self._clear_since is None else self._clear_since
-            _reload_note(
+            self.note_reload(
                 "holding a due reload until the derivations in flight land, "
                 f"for at most {RELOAD_HOLD_SECONDS:.0f}s"
             )
@@ -1060,12 +1135,12 @@ class StationReloader:
             self.deferred_identity = current
             self._arm_deferred_proof()
             os.close(pin)
-            _reload_note(
+            self.note_reload(
                 f"deferred the reload to {current}: its image does not import "
                 f"({reason}); the station keeps running {self.identity}"
             )
             return
-        _reload_note(f"re-executing from {self.identity} onto {current}")
+        self.note_reload(f"re-executing from {self.identity} onto {current}")
         environment = follower_reload.image_reexec_environment(
             self.source_root, current, pin
         )
@@ -1087,6 +1162,103 @@ class StationReloader:
         except OSError:
             os.close(pin)
             raise
+
+
+class _StageProgressWatch:
+    """Name the project and read a running stage is inside once it overruns.
+
+    The watch records the active project and read beside the stage while it
+    runs. A station held beyond its bound therefore names the input it is
+    waiting on, together with the elapsed time.
+
+    The tick thread keeps its own store handle; this watch opens its own, the
+    same way the sweep thread does, so the record is written without sharing a
+    connection across threads. It writes on a change of project or read, and
+    again at most every ``repeat_seconds`` so an unfinishing read keeps a fresh
+    age on its record.
+    """
+
+    def __init__(
+        self,
+        root: str | Path,
+        guard: station_store.StoreWriteGuard | None,
+        *,
+        stage: str,
+        bound_seconds: float,
+        started: float,
+        clock: Callable[[], datetime] | None = None,
+        poll_seconds: float = 0.5,
+        repeat_seconds: float = 10.0,
+    ) -> None:
+        self.root = Path(root)
+        self.guard = guard
+        self.stage = stage
+        self.bound_seconds = float(bound_seconds)
+        self.started = started
+        self.clock = clock or (lambda: datetime.now(tz=UTC))
+        self.poll_seconds = poll_seconds
+        self.repeat_seconds = repeat_seconds
+        self._lock = threading.Lock()
+        self._project = ""
+        self._read = ""
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def note(self, project: str, read: str) -> None:
+        """Record the project and read the stage is inside from now on."""
+        with self._lock:
+            self._project, self._read = str(project), str(read)
+
+    def start(self) -> None:
+        self._thread = threading.Thread(
+            target=self._run, name=f"stage-watch-{self.stage}", daemon=True
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        thread = self._thread
+        if thread is not None:
+            thread.join(timeout=5.0)
+            self._thread = None
+
+    def _run(self) -> None:
+        last_key: tuple[str, str] | None = None
+        last_written = 0.0
+        while not self._stop.wait(self.poll_seconds):
+            elapsed = time.monotonic() - self.started
+            if elapsed <= self.bound_seconds:
+                continue
+            with self._lock:
+                project, read = self._project, self._read
+            key = (project, read)
+            now = time.monotonic()
+            if key == last_key and now - last_written < self.repeat_seconds:
+                continue
+            if self._write(project, read, elapsed):
+                last_key, last_written = key, now
+
+    def _write(self, project: str, read: str, elapsed: float) -> bool:
+        record = {
+            "stage": self.stage,
+            "bound_seconds": self.bound_seconds,
+            "elapsed_seconds": round(elapsed, 3),
+            "project": project,
+            "read": read,
+            "at": self.clock().astimezone(UTC).isoformat(),
+        }
+        store = station_store.StationStore(self.root, guard=self.guard)
+        try:
+            if self.guard is not None and self.guard.lost():
+                return False
+            store.set_station_value(
+                obligation_snapshot.STATION_TICK_PROGRESS_KEY, json.dumps(record)
+            )
+        except Exception:  # noqa: BLE001 - a report must never stop the stage
+            return False
+        finally:
+            store.close()
+        return True
 
 
 class Station:
@@ -1113,6 +1285,7 @@ class Station:
         self._stage_durations: dict[str, float] = {}
         self._timed_stage = ""
         self._stage_since: float | None = None
+        self._progress_watch: _StageProgressWatch | None = None
         self._tick_started_at = ""
         # The schedule that keeps every managed repository packed. ``None``
         # leaves it off, which is what a test driving one tick wants: a pass
@@ -1130,12 +1303,52 @@ class Station:
         # The arm that decides a sweep is due beats on a thread of its own, so a
         # tick held in a slow stage cannot hold a delivered run's review.
         self.reflex = ReflexBeat(
-            self.sweeps, beat_seconds=reflex_beat_seconds, clock=self.clock
+            self.sweeps,
+            beat_seconds=reflex_beat_seconds,
+            clock=self.clock,
+            on_beat=self._refresh_duties,
         )
         # The home this station's rows describe. A follower reads this store
         # only when its own home is the same one, because a store built from
         # another home holds another fleet's rows.
         self.store.set_station_value(station_store.CREW_HOME_KEY, str(self.home))
+
+    def _refresh_duties(self, moment: datetime) -> None:
+        """Probe duty inputs on the independent beat, even while a tick is slow.
+
+        Each project's existing worker owns its input reading and publication;
+        the beat only requests it, so one slow project cannot hold the others.
+        A project with stored rows remains covered after its mount disappears.
+        The tick owns a first derivation; the independent path refreshes an
+        answer already retained locally or in a published snapshot.
+        """
+        store = station_store.StationStore(self.store.root, guard=self.store.guard)
+        try:
+            projects = set(self.projects()) | store.recorded_projects()
+            retained = {
+                str(document.get("project") or "")
+                for row in store.obligation_rows()
+                if (document := station_obligations.stored_document(row)) is not None
+            }
+            projects = {
+                project
+                for project in projects
+                if project in retained
+                or obligation_snapshot.station_snapshot_path(
+                    project, home=self.home
+                ).is_file()
+                or obligation_snapshot.snapshot_dir(project).is_dir()
+            }
+        finally:
+            store.close()
+        for project in sorted(projects - {""}):
+            self.duties.request(
+                project,
+                home=self.home,
+                changed=False,
+                moment=moment,
+                independent=True,
+            )
 
     def _record_sweep_report(
         self,
@@ -1176,6 +1389,9 @@ class Station:
         Both are written before the work they name rather than after it, so a
         stage a reader sees is the stage the tick has not yet finished.
         """
+        # Any watch armed by the prior stage ends with it: the record it was
+        # writing names work the tick has finished.
+        self._stop_progress_watch()
         timer = time.monotonic()
         if started is not None:
             self._stage_durations = {}
@@ -1188,6 +1404,39 @@ class Station:
             self._measure_stage(timer)
         self._timed_stage, self._stage_since = stage, timer
         self.store.set_station_value(obligation_snapshot.STATION_TICK_STAGE_KEY, stage)
+
+    def _arm_progress_watch(self) -> None:
+        """Watch the stage now running, and name its project and read on overrun.
+
+        The watch is armed from the tick thread but writes from a thread and a
+        store handle of its own, so a stage that blocks on one read still
+        publishes the project and read it is inside.
+        """
+        self._stop_progress_watch()
+        if self._stage_since is None:
+            return
+        watch = _StageProgressWatch(
+            self.store.root,
+            self.store.guard,
+            stage=self._timed_stage,
+            bound_seconds=REFRESH_STAGE_BOUND_SECONDS,
+            started=self._stage_since,
+            clock=self.clock,
+        )
+        watch.start()
+        self._progress_watch = watch
+
+    def _stop_progress_watch(self) -> None:
+        """End the stage's watch, if one is armed."""
+        watch, self._progress_watch = self._progress_watch, None
+        if watch is not None:
+            watch.stop()
+
+    def _note_read(self, project: str, read: str) -> None:
+        """Name the project and read the running stage is about to pay on."""
+        watch = self._progress_watch
+        if watch is not None:
+            watch.note(project, read)
 
     def _measure_stage(self, timer: float) -> None:
         """Accumulate elapsed time independently of wall-clock adjustments."""
@@ -1208,6 +1457,7 @@ class Station:
         inside a :func:`reckon.file_memo.counting` scope; a caller driving the
         pass outside one records none rather than a fabricated zero.
         """
+        self._stop_progress_watch()
         self._measure_stage(time.monotonic())
         if not self._stage_durations:
             # The pass never entered a stage, so it has no duration to publish.
@@ -1276,6 +1526,84 @@ class Station:
             f"{_ANNOUNCED_RESETS_KEY}:{project}", json.dumps(sorted(announced))
         )
 
+    def _due_scratch_floor_events(
+        self, project: str, moment: datetime
+    ) -> tuple[list[dict[str, Any]], str]:
+        """The scratch-floor crossing now due, as one fleet-wide station event.
+
+        Every session's dispatches stop when the scratch filesystem reaches its
+        floor, and until now nothing told a coordinator that the space was
+        shrinking: the refusal named the owners only after the fleet had already
+        stalled. The station folds the same reading the refusal raises on, at
+        twice the floor, and publishes one row when the space crosses downward
+        and one when it recovers. The side it last announced is kept in the
+        station store, so a fleet sitting below the threshold speaks once rather
+        than on every tick.
+        """
+        from reckon.crew import scratch_headroom_watch
+
+        seen = self.store.station_value(f"{_SCRATCH_FLOOR_SIDE_KEY}:{project}") or None
+        rows: list[dict[str, Any]] = []
+        try:
+            side = scratch_headroom_watch.sweep(
+                project,
+                seen=seen,
+                now=moment,
+                append=lambda _path, new: rows.extend(dict(row) for row in new),
+            )
+        except Exception as error:  # noqa: BLE001 - one bad read costs one row
+            print(f"station-scratch-floor-failure: {project}: {error}", flush=True)
+            return [], seen or ""
+        for row in rows:
+            row["audience"] = "*"
+            row["duty"] = ticker.transition_class(None, str(row.get("to_state") or ""))
+        return rows, side
+
+    def _remember_scratch_floor_side(self, project: str, side: str) -> None:
+        self.store.set_station_value(f"{_SCRATCH_FLOOR_SIDE_KEY}:{project}", side)
+
+    def _due_lane_login_events(
+        self, project: str, moment: datetime
+    ) -> tuple[list[dict[str, Any]], list[str], bool]:
+        """The lane login crossings now due, as fleet-wide station events.
+
+        A lane whose stored login refused a launch cannot serve, and until a
+        pane is told, every session keeps queueing work at it and reading the
+        failures as the nodes' own. The record the launcher writes is already
+        durable; this folds its crossings into the station's published events,
+        one row when a lane is newly dead and one when it is routable again.
+        The lanes last announced are kept in the station store, so a login that
+        stays broken speaks once rather than on every tick.
+        """
+        from reckon.crew import lane_login_watch
+
+        raw = self.store.station_value(f"{_LANE_LOGIN_ANNOUNCED_KEY}:{project}")
+        try:
+            seen = json.loads(raw) if raw else []
+        except ValueError:
+            seen = []
+        if not isinstance(seen, list):
+            seen = []
+        rows: list[dict[str, Any]] = []
+        try:
+            announced = lane_login_watch.announce(
+                project,
+                seen=[str(name) for name in seen if name],
+                append=lambda _path, new: rows.extend(dict(row) for row in new),
+            )
+        except Exception as error:  # noqa: BLE001 - one bad read costs one row
+            print(f"station-lane-login-failure: {project}: {error}", flush=True)
+            return [], [str(name) for name in seen if name], False
+        for row in rows:
+            row["audience"] = "*"
+            row["duty"] = ticker.transition_class(None, str(row.get("to_state") or ""))
+        return rows, announced, [str(name) for name in seen if name] != announced
+
+    def _remember_lane_login_announced(self, project: str, lanes: list[str]) -> None:
+        self.store.set_station_value(
+            f"{_LANE_LOGIN_ANNOUNCED_KEY}:{project}", json.dumps(sorted(lanes))
+        )
+
     def _prune_released_followers(self, moment: datetime) -> list[dict[str, Any]]:
         """Remove each project's registrations for sessions that ended long ago.
 
@@ -1334,7 +1662,19 @@ class Station:
             # enters a stage measured nothing, and recording the previous
             # tick's stages against it would publish a duration it did not run.
             self._stage_durations = {}
-            with file_memo.counting() as counts:
+            # The pass classifies every pointer and derives every project from
+            # the same two readings: the run store's stamp and the queue of
+            # promotion requests. Each was taken again for every run and every
+            # session the pass judged, and neither moves while nothing writes
+            # them. So the pass takes each once — the same stamp and the same
+            # queue for every reader inside it — and the writes the pass makes
+            # itself clear them for the reads that follow.
+            with (
+                file_memo.counting() as counts,
+                _store.one_home_reading(),
+                run_store.one_store_stamp(),
+                promotion_requests.one_request_reading(),
+            ):
                 published = self._tick(now=now)
             finished = self.clock().astimezone(UTC).isoformat()
             self._record_finished_tick(finished, counts)
@@ -1343,6 +1683,10 @@ class Station:
             )
             return published
         finally:
+            # A pass that raised before its next stage left the stage watch
+            # running; the watch belongs to this pass, so it ends here whatever
+            # the pass did.
+            self._stop_progress_watch()
             # After the pass, not inside it: a tick is the largest allocation
             # the station makes, and the allocator keeps the arenas it frees
             # the moment they empty. Unreleased, RSS tracks the largest decode
@@ -1387,6 +1731,10 @@ class Station:
         # it is the stage the night's slow ticks spent their time in: a reader
         # that names it says the station is walking a project, not that it died.
         self._enter(stages[3])
+        # The refresh is the stage that overruns on a loaded fleet, so it is the
+        # one watched: past its bound it publishes the project and read it is
+        # inside rather than leaving a reader with a stage name and an age.
+        self._arm_progress_watch()
         # Phase transitions are committed for every project before any session's
         # review duties are derived. A derivation can run for tens of minutes
         # inside one project, and a run's transition is what wakes the session
@@ -1401,6 +1749,7 @@ class Station:
                     for run_id, verdict in verdicts.items()
                     if str(pointers.get(run_id, {}).get("project") or "") == project
                 }
+                self._note_read(project, "recorded-fleet")
                 known = self.store.recorded_fleet(project)
                 # A run first seen by this station is inventory. The producer's
                 # fold represents an unknown run as a dispatched arrival, then
@@ -1409,6 +1758,7 @@ class Station:
                 for run_id, verdict in current.items():
                     if run_id not in known:
                         known[run_id] = dict(verdict)
+                self._note_read(project, "fleet-transitions")
                 folded, next_known = recovery.fleet_transitions(
                     known,
                     current,
@@ -1437,9 +1787,20 @@ class Station:
                     events.append(event)
                 resets, announced = self._due_reset_events(project, moment)
                 events.extend(resets)
+                floor_rows, floor_side = self._due_scratch_floor_events(project, moment)
+                events.extend(floor_rows)
+                login_rows, login_announced, login_changed = (
+                    self._due_lane_login_events(project, moment)
+                )
+                events.extend(login_rows)
+                self._note_read(project, "record-tick")
                 self.store.record_tick(project, events, next_known, at=moment)
                 if resets:
                     self._remember_announced_resets(project, announced)
+                if floor_side:
+                    self._remember_scratch_floor_side(project, floor_side)
+                if login_changed:
+                    self._remember_lane_login_announced(project, login_announced)
                 published.extend(events)
                 # The reading a pane's settle is judged by, written on every tick
                 # rather than on change: a pane settles on emptiness, and a quiet
@@ -1461,6 +1822,7 @@ class Station:
         # can run for tens of minutes, and a run that finishes during one still
         # wakes its session on this tick rather than the next.
         for project, project_pointers, changed in derivations:
+            self._note_read(project, "publish-duties")
             station_obligations.publish(
                 self.store,
                 project=project,
@@ -1686,10 +2048,11 @@ def run_station(
             if census_beat is not None:
                 census_beat.stop()
             if station is not None:
+                # Stop the requester before draining the workers it can start.
+                station.reflex.stop()
                 # A derivation in flight writes the duties a reader sees next,
                 # so a stopping station gives it a bounded moment to land.
                 station.duties.drain(timeout=DUTY_DRAIN_SECONDS)
-                station.reflex.stop()
             if renewal is not None:
                 renewal.stop()
             if beat is not None:

@@ -24,6 +24,7 @@ from reckon.crew.runs import (
     _mutate_pointer,
     _utc_now,
     list_live,
+    resolve_run_path,
     run_dir,
     runs_dir,
 )
@@ -126,6 +127,32 @@ def _declared_head_keyed_record(
         _, head = _review_record_subject(path)
         if head:
             return path, head
+    return None
+
+
+def _plain_name_record_beside(
+    record: Mapping[str, Any],
+    project: str,
+    *,
+    pointers: Sequence[Mapping[str, Any]] | None = None,
+) -> tuple[Path, Mapping[str, Any], float] | None:
+    """The readable plain-name record a review's own declarations name, if any.
+
+    A run review's dispatch declares two record spellings — the plain name and
+    the one keyed by the head it reads — and a reviewer may file under either;
+    ``crew check --review`` accepts both. The head-keyed spelling is the one
+    the delivery verdict prefers, and this reads the plain-name sibling when
+    nothing sits at it, so a record the store already accepts under the plain
+    name is not reported as unreadable. Only a path the run itself declared is
+    considered, so an earlier round's record filed under another name is never
+    taken for this run's delivery.
+    """
+    for candidate in _review_store_record_paths(record, project, pointers=pointers):
+        _, spelled_head = _review_record_subject(candidate)
+        read = None if spelled_head else _read_review_record(candidate)
+        if read is None:
+            continue
+        return candidate, read[0], read[1]
     return None
 
 
@@ -241,17 +268,27 @@ def _delivered_record_location(
     directory name is not read as a delivery. Without that second rule the
     reader would fall through to the store, where a live review's record has
     not been filed yet, and report the run as owing a review it is owed none of.
+
+    The declaration is spelled against the reviewed run's *live* directory,
+    because that is where the composer named it. A subject run promoted before
+    its review delivered is archived, which moves that directory out of the
+    runs root while leaving the declaration unchanged, so the path is resolved
+    through the run's archived home before it is compared with the directory
+    the caller now holds. Without that the reader matches the live spelling
+    against the archived directory, finds nothing there, and reports the
+    record as unreadable while it sits intact one rename away.
     """
-    if run_directory is not None:
-        located = review_module.run_review_record_location(declared, run_directory)
-        if located is not None:
-            return located
     candidate = Path(str(declared))
     if candidate.parent.name != review_module.RUN_REVIEW_RECORD_DIRNAME:
         return None
+    resolved = resolve_run_path(candidate)
+    if run_directory is not None:
+        located = review_module.run_review_record_location(resolved, run_directory)
+        if located is not None:
+            return located
     if candidate.parent.parent.parent != runs_dir():
         return None
-    return candidate
+    return resolved
 
 
 def _review_record_delivery_directory(
@@ -526,18 +563,21 @@ def _review_delivery_verdict(
     """The single evaluation of the conditions a review's delivery depends on.
 
     A run review is dispatched to read one revision, and the record that
-    delivers it is the one filed at the head-keyed path that dispatch names. A
-    record delivers only when all six of the conditions the returns below name
-    hold together: the run declares a head-keyed record path; a record there
-    reads as a review; it is a complete review; the head it describes is the
-    head the path names, compared with the owners the promotion gate and the
-    classifier already share; its ``review_run_id``, when it carries one, names
-    this review run; and it was written after this run was dispatched. A record
-    failing any of the six is another round's verdict standing where this run's
-    would be — the defect measured on 2026-10-18, when a run that never wrote
-    its record was promoted on the unsuffixed path an earlier round had left
-    complete. The legacy path and the any-head ``.at-`` glob are therefore no
-    delivery at all.
+    delivers it is the one filed at the head-keyed path that dispatch names, or
+    — when nothing sits there — the plain-name record the same dispatch also
+    declared. A record delivers only when all six of the conditions the returns
+    below name hold together: the run declares a head-keyed record path; a
+    record there reads as a review; it is a complete review; the head it
+    describes is the head the path names, compared with the owners the
+    promotion gate and the classifier already share; its ``review_run_id``,
+    when it carries one, names this review run; and it was written after this
+    run was dispatched. A record failing any of the six is another round's
+    verdict standing where this run's would be — the defect measured on
+    2026-10-18, when a run that never wrote its record was promoted on the
+    unsuffixed path an earlier round had left complete. A plain-name record
+    therefore delivers only through the declaration this run made, and only at
+    the head the declared head-keyed path names; one naming another head is
+    refused as stale. A path the run did not declare stays no delivery at all.
 
     The conditions are written once, here, so :func:`_delivered_review_record`
     and :func:`review_delivery_refusal` are its two projections and no reader
@@ -566,13 +606,37 @@ def _review_delivery_verdict(
     path, head = declared
     read = _read_review_record(path)
     if read is None:
-        return {
-            "delivered": False,
-            "condition": "record cannot be read",
-            "path": str(path),
-            "detail": f"stored no record that reads as a review at {path}",
-            "remedy": "store the review record there, or pass --outcome",
-        }
+        # A reviewer may file under either declared spelling. The record under
+        # the plain name is this run's own declaration too, so it is read
+        # beside the head-keyed path rather than reported missing; the head it
+        # names is what decides whether it delivers or is another round's
+        # verdict.
+        plain = _plain_name_record_beside(record, project, pointers=pointers)
+        if plain is None:
+            return {
+                "delivered": False,
+                "condition": "record cannot be read",
+                "path": str(path),
+                "detail": f"stored no record that reads as a review at {path}",
+                "remedy": "store the review record there, or pass --outcome",
+            }
+        plain_path, plain_body, plain_mtime = plain
+        described_plain = review_described_head(
+            review_module.with_figure_verdicts(plain_body), tree=None
+        )
+        if not same_revision(described_plain, head):
+            return {
+                "delivered": False,
+                "condition": "record is stale",
+                "path": str(plain_path),
+                "detail": (
+                    f"stored a record at {plain_path} describing head "
+                    f"{described_plain or '(none)'} while this review read head "
+                    f"{head}, so the record is stale"
+                ),
+                "remedy": "re-dispatch the review against the head it read",
+            }
+        path, read = plain_path, (plain_body, plain_mtime)
     body, mtime = read
     body = review_module.with_figure_verdicts(body)
     missing = _review_missing_measures(_with_derived_total(body))

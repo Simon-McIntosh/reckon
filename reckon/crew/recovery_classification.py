@@ -401,6 +401,7 @@ def _queued_failure_remedy(record: Mapping[str, Any]) -> dict[str, str] | None:
         _failure_text,
         _is_lane_hold,
         _is_node_contract_refusal,
+        _is_permanent_launch_refusal,
     )
     from reckon.crew.watch_unit import _watch_attach_line
 
@@ -419,6 +420,18 @@ def _queued_failure_remedy(record: Mapping[str, Any]) -> dict[str, str] | None:
     text = _failure_text(failure)
     refusal_class = _stamped_refusal_class(text)
     recorded_at = str(record.get("failure_at") or "")
+    if _is_permanent_launch_refusal(failure):
+        # The request names a fact only an edit to the plan (or its removal)
+        # clears: its section is declared done, its plan is terminal, or its
+        # section is gone. No pass and no lane moves any of these, so this is
+        # published as one duty carrying the refusal and the change that clears
+        # it rather than left on a retry that can only repeat it.
+        detail, _, remedy = text.partition("; ")
+        return {
+            "detail": f"{QUEUED_REFUSAL_PREFIX}{detail}",
+            "next_command": remedy.strip(),
+            "recorded_at": recorded_at,
+        }
     if refusal_class in _scope_claim_classes():
         # A claim names the run whose landing releases the request, and no
         # command this session runs shortens that wait.
@@ -551,6 +564,23 @@ def _filed_review_record(
         ):
             return filed_path, stored_path
     return None
+
+
+def _stored_review_record_delivered(record: Mapping[str, Any]) -> bool:
+    """Whether the store holds the complete record a review run filed.
+
+    The review run's own manifest is not the record a review delivers; the
+    record in the store is. Read through the delivery module's one predicate,
+    so a classification cannot disagree with the promotion gate about what a
+    given review run delivered. A refusal raised by that reader is no delivery,
+    which is the same answer its ``False`` gives.
+    """
+    from reckon.crew.recovery_review_delivery import review_record_delivered
+
+    try:
+        return review_record_delivered(record)
+    except (CrewError, OSError, ValueError):
+        return False
 
 
 def _the_probe_did_not_answer(observation: Mapping[str, Any] | None) -> bool:
@@ -1810,6 +1840,22 @@ def classify_pointer(
     # withdraw a predecessor's manifest word cannot take this evidence with
     # them.
     filed_review = _filed_review_record(record, alive=alive)
+    # A review's record is its whole deliverable, and the record outranks the
+    # run's own manifest. A reviewer's manifest is rewritten in place, so a
+    # reader can meet it mid-write and find no field it can parse; the filed
+    # record still answers what the run delivered, and reading the unparseable
+    # file instead drew a help row for a review that needed nothing. The
+    # supervisor's filed receipt is asked first because it is the run's own
+    # account; when there is none — a duplicate or a promoted review whose
+    # record reached the store by another path — the store's delivery predicate
+    # answers the same question, and every reading below that would name the
+    # run as halted is withheld by this one.
+    stored_review_record = (
+        filed_review is None
+        and alive is False
+        and _pointer_role(record) == REVIEW_ROLE
+        and _stored_review_record_delivered(record)
+    )
     # A manifest a previous attempt wrote is not this attempt's report; while the
     # current attempt lives or moves the run is read from that liveness rather
     # than from the old status word. Computed here, after the exit record has
@@ -2441,6 +2487,22 @@ def classify_pointer(
         action = (
             f"promote the completed {REVIEW_ROLE} run; its filed review is at "
             f"{stored_path}"
+        )
+    elif stored_review_record:
+        # The reviewer has ended and the store holds the complete record it
+        # filed, so the run delivered whatever its own manifest says — or
+        # whatever a reader met of it mid-write. Reading the file instead named
+        # the run unreadable and raised a help row for a review that owed
+        # nothing, which is the gap this arm closes.
+        classification = "promotable"
+        detail = (
+            f"the {REVIEW_ROLE} run's worker has ended and the store holds the "
+            "complete record it filed; the record is the run's deliverable, so "
+            "it reads delivered whatever its own manifest says"
+        )
+        action = (
+            f"promote the completed {REVIEW_ROLE} run; its filed review is in "
+            "the store"
         )
     elif _attempt_awaits_its_worker(record) and (
         not manifest_status or manifest_status in NON_TERMINAL_MANIFEST_STATUSES
@@ -3990,6 +4052,44 @@ def delivery_summary(
     }
 
 
+def refused_landing_remedy(record: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The repair or lead decision owed by a current refused landing.
+
+    A refusal belongs to the head it judged. A changed head is judged afresh;
+    an unreadable head cannot justify retiring the refusal by completion.
+    """
+    from .recovery_review_dispatch import _review_head_and_tree
+
+    landing = record.get("admission_landing")
+    if not isinstance(landing, Mapping) or landing.get("status") != "refused":
+        return None
+    head, _tree = _review_head_and_tree(record)
+    refused_head = str(landing.get("head") or "")
+    if head and refused_head and not same_revision(head, refused_head):
+        return None
+    run_id = shlex.quote(str(record.get("run_id") or ""))
+    if not head:
+        return {"next_command": f"reckon crew observe --run {run_id}"}
+    guard = str(landing.get("guard") or "").strip()
+    remedy = str(landing.get("remedy") or "").strip()
+    if (
+        guard.startswith("red-suite:")
+        or "merged-head gate" in guard.casefold()
+        or remedy
+    ):
+        return {
+            "next_command": (
+                f"reckon crew resume --run {run_id} --advice "
+                + shlex.quote("Repair and remeasure the gate.")
+            )
+        }
+    return {
+        "next_command": "",
+        "decision_for": "lead",
+        "choices": ["Revise the acceptance requirements", "Retire the run"],
+    }
+
+
 def _promotion_command(
     run_id: str,
     record: Mapping[str, Any],
@@ -4009,6 +4109,9 @@ def _promotion_command(
     A delivered report needs no passing executable gate. Commitless outcomes
     come from the manifest, and --wait makes the offered call finish promotion
     rather than merely enqueue it.
+
+    A current refused landing offers its repair or a lead decision before any
+    completion, so a weaker gate verdict cannot retire the refusal.
 
     Citations come from the run's history beyond its base, with the manifest
     as the fallback when that range is unreadable or empty. They are
@@ -4049,9 +4152,14 @@ def _promotion_command(
 
     if not completion_offer(record, repair=True):
         return f"reckon crew observe --run {shlex.quote(run_id)}"
+    refusal = refused_landing_remedy(record)
+    if refusal is not None:
+        return str(refusal["next_command"])
     manifest = _fresh_manifest(record) or {}
     if _is_review_run(record):
-        return f"reckon crew complete --run {shlex.quote(run_id)} --gate not-run --wait"
+        # The verb derives a review run's outcome from its own record, which is
+        # a better summary than any the offer could state, so none is advised.
+        return _completion_command(run_id, gate="not-run")
     if not manifest_commits:
         manifest_commits = manifest.get("commits") or ()
     commits = _canonical_commits(
@@ -4073,33 +4181,103 @@ def _promotion_command(
         ):
             return f"reckon crew observe --run {shlex.quote(run_id)}"
         if placeholders:
-            reason = "'<why the run produced no commit>'"
-            outcome = "'<what the run produced>'"
+            reason = "<why the run produced no commit>"
+            outcome = "<what the run produced>"
         else:
-            reason = shlex.quote(
+            reason = (
                 "The run changed no repository file; its worktree still sits "
                 "on its dispatch base."
             )
-            outcome = shlex.quote(
-                str(
-                    manifest.get("landing")
-                    or manifest.get("checkpoint")
-                    or "Completed the run without repository changes."
-                )
+            outcome = str(
+                manifest.get("landing")
+                or manifest.get("checkpoint")
+                or "Completed the run without repository changes."
             )
-        return (
-            f"reckon crew complete --run {shlex.quote(run_id)} --gate not-run "
-            f"--wait --no-commit {reason} --outcome {outcome}"
+        return _completion_command(
+            run_id, gate="not-run", no_commit=reason, outcome=outcome
         )
     if not commits:
         if not completion_offer(record):
             return f"reckon crew observe --run {shlex.quote(run_id)}"
-        return f"reckon crew complete --run {shlex.quote(run_id)} --gate passed --wait"
+        return _completion_command(run_id, gate="passed")
     verdict = "passed" if completion_offer(record) else "not-run"
-    action = f"reckon crew complete --run {shlex.quote(run_id)} --gate {verdict} --wait"
+    return _completion_command(
+        run_id,
+        gate=verdict,
+        commits=commits,
+        outcome="" if verdict == "passed" else _nonpassing_outcome(manifest),
+    )
+
+
+def _completion_command(
+    run_id: str,
+    *,
+    gate: str,
+    commits: Sequence[Any] = (),
+    outcome: str = "",
+    failure_classification: str = "",
+    no_commit: str = "",
+    wait: bool = True,
+) -> str:
+    """One ``complete`` invocation, composed once for every surface that offers it.
+
+    The classifier's action, the duty an obligation row repeats and a stored
+    promotion request's replay all name this verb, and each of them must state
+    the options the verb requires without stating one the others do not. The
+    gate decides the rest: a failing gate is refused without its classification,
+    a non-passing gate without a summary, and a passing gate takes neither.
+
+    ``outcome`` is left empty only where the verb derives its own summary (a
+    review run's record), so an empty summary is never advised as a blank.
+    """
+    action = f"reckon crew complete --run {shlex.quote(run_id)} --gate {gate}"
+    if wait:
+        action += " --wait"
+    if no_commit:
+        action += f" --no-commit {shlex.quote(no_commit)}"
     for commit in commits:
-        action += f" --commit {shlex.quote(commit)}"
+        action += f" --commit {shlex.quote(str(commit))}"
+    classification = str(failure_classification).strip()
+    if gate == "failed" and classification:
+        action += f" --failure-classification {shlex.quote(classification)}"
+    summary = str(outcome).strip()
+    if gate != "passed" and summary:
+        action += f" --outcome {shlex.quote(_bounded_outcome(summary))}"
     return action
+
+
+# The most an advised outcome may occupy. An obligation row repeats the whole
+# command against a bounded 400-byte reply and its reason yields to the
+# command's length, so a summary taken whole from a long landing line empties
+# the reason the row exists to name.
+_ADVISED_OUTCOME_LIMIT = 32
+
+
+def _bounded_outcome(outcome: str) -> str:
+    """One advised outcome, shortened to what an obligation row can carry.
+
+    The manifest keeps the whole statement; the advised outcome carries its
+    opening, which is enough for the verb's summary and leaves the row its
+    reason.
+    """
+    text = " ".join(str(outcome).split())
+    if len(text) <= _ADVISED_OUTCOME_LIMIT:
+        return text
+    return text[: _ADVISED_OUTCOME_LIMIT - 3].rstrip() + "..."
+
+
+def _nonpassing_outcome(manifest: Mapping[str, Any]) -> str:
+    """The summary an advised non-passing promotion carries, never empty.
+
+    The run's landing line is what it says it produced; a manifest without one
+    (or with only a checkpoint) falls back to the cause of the verdict, because
+    the verb refuses an empty summary and the offer must be runnable as
+    printed.
+    """
+    stated = str(manifest.get("landing") or manifest.get("checkpoint") or "").strip()
+    # A manifest that states neither is summarised by the cause of the verdict;
+    # the composer shortens whatever this returns to what a reply can carry.
+    return stated or "no passing gate arm was recorded"
 
 
 def completion_offer(record: Mapping[str, Any], *, repair: bool = False) -> bool:

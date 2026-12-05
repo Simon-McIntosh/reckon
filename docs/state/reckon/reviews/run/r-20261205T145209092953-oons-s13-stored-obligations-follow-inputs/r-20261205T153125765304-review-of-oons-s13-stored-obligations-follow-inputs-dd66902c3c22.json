@@ -1,0 +1,158 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": [
+    {
+      "fails_if": "A duty worker remains in flight after teardown drain; restoring a stuck worker would fail the teardown assertion.",
+      "lines": "91"
+    },
+    {
+      "fails_if": "Initial publication fails to retain exactly one live duty; deleting or duplicating the publication fails this setup control.",
+      "lines": "129"
+    },
+    {
+      "fails_if": "The unchanged pointer population requests a changed sweep; forcing ReflexBeat pending true after priming fails this check.",
+      "lines": "141"
+    },
+    {
+      "fails_if": "The stored answer retains any duty or an incorrect count after the input clears; removing on_beat wiring restores the five recorded base failures here.",
+      "lines": "146-147"
+    },
+    {
+      "fails_if": "The export retains the cleared duty even if the local store clears; removing export_snapshot after refresh fails the independent export check.",
+      "lines": "153"
+    },
+    {
+      "fails_if": "The hook emits a blocking decision after clearance; returning the original stored answer fails this check if the duty digest has not already suppressed it, while lines 146-153 independently require actual clearance.",
+      "lines": "157"
+    },
+    {
+      "fails_if": "The plan-review fixture does not produce the required unanswered kind; disabling that producer fails before the response is written.",
+      "lines": "194"
+    },
+    {
+      "fails_if": "Updating the same plan review writes a different identity/path; changing its writer key fails this assertion, which alone does not establish persisted answer contents.",
+      "lines": "197"
+    },
+    {
+      "fails_if": "The production answer/disposal writer leaves the finding or dimension open; discarding the supplied response/disposition makes these independently derived rows nonempty.",
+      "lines": "198,263,310"
+    },
+    {
+      "fails_if": "A quiet beat changes the stored row, freshness or age; putting published duty rows back into their own input key makes the before/after document differ.",
+      "lines": "220"
+    },
+    {
+      "fails_if": "A quiet beat needlessly derives the fleet again even if its output is identical; forcing due on every beat increases the independently observed call count.",
+      "lines": "221"
+    },
+    {
+      "fails_if": "The initial live duty does not cause a stop-hook refusal; making the hook allow all turns fails the positive blocking controls.",
+      "lines": "254,301"
+    },
+    {
+      "fails_if": "The low-score review produces no durability obligation or the wrong dimension; ignoring the below-floor score fails the initial obligation assertion.",
+      "lines": "299"
+    }
+  ],
+  "assertion_independence": "No tautological input-versus-echo assertion was found; line 197 checks stable record identity only and is paired with independent production-reader and stored/exported-state checks. The after-clear hook check can be suppressed by the hook digest, so durability rests on explicit store/export assertions as well.",
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/station.py:run_station",
+    "reckon/crew/station.py:ReflexBeat._run",
+    "reckon/crew/station.py:Station._tick_work",
+    "reckon/crew/station.py:DutyBeat._run",
+    "reckon/crew/station_obligations.py:_publish_now",
+    "reckon/crew/station_obligations.py:refresh",
+    "reckon/hooks/coordinator_obligations.py:_stop"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T15:34:50Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-oons-s13-stored-obligations-follow-inputs-dd66902c3c22",
+      "recorded_at": "2026-12-05T16:17:51.874285+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/station.py",
+      "line": "1309",
+      "severity": "blocking",
+      "text": "blocking: The independent beat submits to DutyBeat.request, but DutyBeat._run waits unbounded at _await_committed (line 710), and Station._tick_work holds that barrier across every project's transition, reset, scratch-floor and lane-login work (lines 1703-1777); when this stage is held longer than a minute, a review answer or disposal still cannot refresh its stored duty within the plan's bound, and the added tests never hold this barrier while advancing the beat."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 7 production call site(s)",
+    "diff": "Read all four commits from 54801fbfdcef9510416c7931a12fe4ee3510233c through dd66902c3c222825aa5c450524e542cd5541f422; the final diff changes station.py, station_obligations.py and one regression file, adding input identities and reusing the existing duty workers.",
+    "done_when": "The live plan docs/plans/an-owed-obligation-nudges-its-session.html:127 requires clearing answered and disposed duties within a minute without a project sweep; tests/test_stored_obligations_follow_their_inputs.py:159,223,269 and the recorded all_debug gates exercise that outcome with no held tick barrier.",
+    "goal": "The goal in the source run's prompt.txt:38 is to rewrite stored obligations when their inputs change; reckon/crew/station.py:1309 requests that refresh independently, but its worker still waits on the tick's shared commit barrier.",
+    "manifest": "The source manifest.md names four commits and completed baseline_suite/after_suite arms, whose logs actually report 58 passed and 65 passed with EXIT=0; the final negative control reports five failures and two passing controls.",
+    "write_paths": "The six paths declared in the dispatch and source manifest contain all three delivered paths, and no plan, evidence fragment or figure was changed."
+  },
+  "justifications": {
+    "durability": "tests/test_stored_obligations_follow_their_inputs.py:146 fails when the independent refresh is removed, as five exact-base failures demonstrate, but no assertion holds Station._tick_work's commit barrier while the inputs change.",
+    "evidence": "tests/test_stored_obligations_follow_their_inputs.py:159,223,269 and the completed base/head/negative-control logs substantiate answer and disposal clearance, but the fixture at line 70 never runs a tick concurrently with the independent beat.",
+    "fit": "reckon/crew/station.py:1296 extends the existing station and beat idioms, while station_obligations.py:465 uses existing review index APIs and introduces no forbidden source naming.",
+    "goal_fidelity": "reckon/crew/station.py:1309 routes the independent request through DutyBeat._run at line 710, which waits for the all-project barrier held at line 1703, leaving the one-minute outcome unfulfilled during a slow refresh stage.",
+    "reuse": "Capability searches for duty refresh/publication and file/review identities resolve to station.py:DutyBeat, station_obligations.py:publish, file_memo.py:385 and review_records.py:2709,2802; the added Station._refresh_duties method delegates to those owners and the new test helpers only wrap their fixture assertions.",
+    "scope_discipline": "The base-to-head diff contains only reckon/crew/station.py, reckon/crew/station_obligations.py and tests/test_stored_obligations_follow_their_inputs.py, all explicitly declared and all serving the input-refresh goal."
+  },
+  "negative_control_evidence": {
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs/negative_control_repair-1796484255513169325.log",
+    "reproduction": "tests/test_stored_obligations_follow_their_inputs.py:146: AssertionError: stored obligations still contain plan-review-unanswered or review-refused duties after the answer/disposal",
+    "summary": "5 failed, 2 passed in 0.90s"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal in the source run's prompt.txt:38 is to rewrite stored obligations when their inputs change; reckon/crew/station.py:1309 requests that refresh independently, but its worker still waits on the tick's shared commit barrier.\nVERDICT done_when: The live plan docs/plans/an-owed-obligation-nudges-its-session.html:127 requires clearing answered and disposed duties within a minute without a project sweep; tests/test_stored_obligations_follow_their_inputs.py:159,223,269 and the recorded all_debug gates exercise that outcome with no held tick barrier.\nVERDICT write_paths: The six paths declared in the dispatch and source manifest contain all three delivered paths, and no plan, evidence fragment or figure was changed.\nVERDICT manifest: The source manifest.md names four commits and completed baseline_suite/after_suite arms, whose logs actually report 58 passed and 65 passed with EXIT=0; the final negative control reports five failures and two passing controls.\nVERDICT diff: Read all four commits from 54801fbfdcef9510416c7931a12fe4ee3510233c through dd66902c3c222825aa5c450524e542cd5541f422; the final diff changes station.py, station_obligations.py and one regression file, adding input identities and reusing the existing duty workers.\nCALL_SITES: reckon/crew/station.py:run_station, reckon/crew/station.py:ReflexBeat._run, reckon/crew/station.py:Station._tick_work, reckon/crew/station.py:DutyBeat._run, reckon/crew/station_obligations.py:_publish_now, reckon/crew/station_obligations.py:refresh, reckon/hooks/coordinator_obligations.py:_stop\nSCORE goal_fidelity: 14\nJUSTIFICATION goal_fidelity: reckon/crew/station.py:1309 routes the independent request through DutyBeat._run at line 710, which waits for the all-project barrier held at line 1703, leaving the one-minute outcome unfulfilled during a slow refresh stage.\nSCORE evidence: 17\nJUSTIFICATION evidence: tests/test_stored_obligations_follow_their_inputs.py:159,223,269 and the completed base/head/negative-control logs substantiate answer and disposal clearance, but the fixture at line 70 never runs a tick concurrently with the independent beat.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The base-to-head diff contains only reckon/crew/station.py, reckon/crew/station_obligations.py and tests/test_stored_obligations_follow_their_inputs.py, all explicitly declared and all serving the input-refresh goal.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_stored_obligations_follow_their_inputs.py:146 fails when the independent refresh is removed, as five exact-base failures demonstrate, but no assertion holds Station._tick_work's commit barrier while the inputs change.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/station.py:1296 extends the existing station and beat idioms, while station_obligations.py:465 uses existing review index APIs and introduces no forbidden source naming.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for duty refresh/publication and file/review identities resolve to station.py:DutyBeat, station_obligations.py:publish, file_memo.py:385 and review_records.py:2709,2802; the added Station._refresh_duties method delegates to those owners and the new test helpers only wrap their fixture assertions.\nFINDING reckon/crew/station.py:1309 blocking: The independent beat submits to DutyBeat.request, but DutyBeat._run waits unbounded at _await_committed (line 710), and Station._tick_work holds that barrier across every project's transition, reset, scratch-floor and lane-login work (lines 1703-1777); when this stage is held longer than a minute, a review answer or disposal still cannot refresh its stored duty within the plan's bound, and the added tests never hold this barrier while advancing the beat.\n",
+  "review_limits": "Read-only review of the exact four source commits and their production call sites; no tests rerun, no mutation performed, no source changes or figures delivered.",
+  "review_run_id": "r-20261205T153125765304-review-of-oons-s13-stored-obligations-follow-inputs-dd66902c3c22",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "dd66902c3c222825aa5c450524e542cd5541f422",
+  "reviewed_run_id": "r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs",
+  "scores": {
+    "durability": 16,
+    "evidence": 17,
+    "fit": 20,
+    "goal_fidelity": 14,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_stored_obligations_follow_their_inputs.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs/after_suite_repair-1796484180859965999.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "dd66902c3c222825aa5c450524e542cd5541f422"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs/baseline_suite-1796482957778961591.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T15:44:42.851789+00:00",
+  "total": 107
+}

@@ -42,7 +42,12 @@ from pathlib import Path
 
 import pytest
 
-from reckon import _backends, _store
+from reckon import _backends, _store, _worker_fence
+
+# The fence's head is the program this host resolved, because a worker's PATH
+# drops the directories carrying scheduler binaries and the fence program
+# commonly lives in one of them.
+FENCE_PROGRAM = _worker_fence.fence_program() or _backends.FENCE_BINARY
 
 NEGATIVE_CONTROL_MUTATION = (
     "leave CLAUDE_CONFIG_DIR unset so the fenced stub writes under the "
@@ -391,7 +396,7 @@ def test_a_run_sets_the_harness_home_inside_its_own_run_directory(
     assert harness.is_dir()
     # The home is seeded for a live run and the run directory is granted, so
     # the seal on ``~/.config/reckon`` is what the run's grant has to re-open.
-    assert plan.argv[:4] == ["bwrap", "--dev-bind", "/", "/"]
+    assert plan.argv[:4] == [FENCE_PROGRAM, "--ro-bind", "/", "/"]
     assert fixture.config in _backends.protected_paths(str(fixture.home))
     assert [str(fixture.run), str(fixture.run)] in _bind_pairs(plan.argv)
 

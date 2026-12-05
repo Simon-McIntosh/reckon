@@ -267,7 +267,9 @@ def test_submission_success_without_an_arm_receipt_refuses_the_measurement(
 ):
     result, calls = _measure(project, monkeypatch, tmp_path, receipt=False)
     assert calls
-    assert result.unreadable == "the base arm did not run"
+    assert result.unreadable == (
+        "the base arm ran and exited 3 without a readable result"
+    )
     assert result.suite["base"]["exit_status"] == 3
 
 
@@ -299,7 +301,10 @@ def test_a_timed_out_batch_job_is_cancelled_by_its_reported_id(
             run=runner,
             project="fixture",
         )
-    assert calls.count(["scancel", "12345"]) == 2
+    # The base arm's timeout ends the attempt, so its job is the only one this
+    # measure submits and the only one there is to cancel.
+    assert calls.count(["scancel", "12345"]) == 1
+    assert [call[0] for call in calls].count("sbatch") == 1
     assert measured.suite["base"]["timed_out"]
     assert "exceeded" in measured.unreadable
 
@@ -308,7 +313,9 @@ def test_a_failed_scheduler_cannot_accept_an_earlier_success_receipt(
     project, monkeypatch, tmp_path
 ):
     result, _ = _measure(project, monkeypatch, tmp_path, scheduler_status=1)
-    assert result.unreadable == "the base arm did not run"
+    assert result.unreadable == (
+        "the base arm ran and exited 3 without a readable result"
+    )
     assert result.suite["base"]["exit_status"] == 3
 
 

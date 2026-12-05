@@ -445,10 +445,10 @@ def test_an_investigate_run_with_a_dirty_worktree_is_refused_without_an_override
     assert ledger.runs(PROJECT, root=repository) == []
 
 
-def test_a_review_naming_an_in_repository_path_with_no_commit_is_refused(
+def test_a_review_naming_an_in_repository_path_promotes_on_a_clean_worktree(
     repository: Path, tmp_path: Path, run_tree: tuple[Path, str]
 ) -> None:
-    """A declared in-repository path still needs its commit, worktree or not."""
+    """A review names the plan it read; a clean worktree needs no commit."""
     tree, base_sha = run_tree
     run_id = RUN_IDS[7]
     _review_run(
@@ -461,11 +461,10 @@ def test_a_review_naming_an_in_repository_path_with_no_commit_is_refused(
         commits=REVIEW_COMMITS_PROSE,
     )
 
-    with pytest.raises(crew.CrewError, match="manifest field 'commits' is missing"):
-        crew.complete(run_id, gate="passed", root=repository)
+    promoted = _promotes(repository, run_id)
 
-    assert pointer_path(run_id).is_file()
-    assert ledger.runs(PROJECT, root=repository) == []
+    assert promoted["record"]["commits"] == []
+    assert not pointer_path(run_id).exists()
 
 
 def test_an_implement_run_naming_an_in_repository_path_is_still_refused(

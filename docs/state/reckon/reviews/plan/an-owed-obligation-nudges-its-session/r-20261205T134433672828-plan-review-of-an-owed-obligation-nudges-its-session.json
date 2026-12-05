@@ -1,0 +1,241 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T13:45:02Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:134",
+      "id": "reasoning-1",
+      "reason": "a node building \u00a714 either breaks a landed section's tests or leaves the backoff in place, and nothing in the plan says which wins.",
+      "text": "\u00a714 says a row is drawn only when the owed set changes in content and an unchanged set is \"not drawn again\", while \u00a71 (declared done and landed) says an unchanged set draws one row as each of its 10/20/40/80-minute and 2-hour steps elapses, and \u00a710 (:106) and \u00a711 (:113) say an unchanged or restored set \"follows the backoff schedule\" / \"continues from its step\"; no section states that \u00a71, \u00a710 and \u00a711 are amended, and \u00a71's landed test `tests/test_an_owed_obligation_nudges_its_session.py`, whose assertions require the per-step rows, is not among \u00a714's write paths",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:147",
+      "id": "reasoning-2",
+      "reason": "a later node reading \u00a76 or \u00a77 as the semantic authority would implement the lead fallback \u00a716 forbids, and the plan would carry two live answers to the same question.",
+      "text": "\u00a716 declares that \"No obligation raises a decision for the lead\", but \u00a76 (:78, done) still specifies \"and to the lead's decision list when none is live\" and \u00a77 (:85, done) still says an unclearable refusal \"is the item marked as a decision for the lead with its choices\"; \u00a716 names their test files but neither section's endpoint was amended, and neither declares an `informs`/amends relationship",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:141",
+      "id": "reasoning-3",
+      "reason": "a node would either adopt a paused session's work away from it (contradicting \u00a715) or special-case the nudge path only, and the plan never says which of the two \"unreachable\" senses applies.",
+      "text": "\u00a715 says a paused session \"is read as unreachable for nudging\", but \u00a72 (:52) and \u00a714 (:134) treat an unreachable session as one whose work is adopted by its plan's coordinator or parked, and \u00a714 says an unreachable session's digest is drawn on no other pane; \u00a715 at the same time keeps its runs \"running, being reviewed and landing\" and gives the returning session \"one digest of what it owes at that moment\"",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:52",
+      "id": "wiring-1",
+      "reason": "without a stated route the node has no reader to build against, and the work of a silent session has no path to a live coordinator once the lead decision goes.",
+      "text": "\u00a72 routes an unreachable session's work \"through the routing of section 6\", but \u00a76's endpoint addresses obligations \"of a run whose recorded session is the admission service\", not the work of a real session that has gone silent; the only adoption mechanism in the tree is `lost_session_work`'s one open lead decision per lost session, answered per record (\"adopt\"/\"retire\"), which \u00a716 removes",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:52",
+      "id": "done_when-1",
+      "reason": "an endpoint clause no fixture checks is not delivered by the node and cannot be reviewed, so the section closes without it.",
+      "text": "\u00a72's endpoint requires the session \"is then shown as stalled in the directory and fleet views\", but the done-when asserts only nudges, the station record, adoption/parking and the ledger, so a node that never touches the directory or fleet view passes the gate; the identical clause at :53 is absent from the negative control too",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:131",
+      "id": "single_goal-1",
+      "reason": "one node cannot be reviewed or closed on a single verdict when its gate holds two measures, and a failure in either hides the other's state.",
+      "text": "\u00a714's title and endpoint join two independent behaviours: suppressing repeated rows for an unchanged set (obligations/ticker), and keeping one session's digest off another session's pane (lost_session_work/follow pane); they can be landed and reviewed separately, and the section's write paths span both",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:148",
+      "id": "naming-1",
+      "reason": "a node reading the existing queue view will either fold obligation items into the request-parked count or must guess a second recording surface, and the label also reaches the reader who sees \"parked\" twice meaning different things.",
+      "text": "\u00a716 and \u00a712 (:120) say an item is \"parked with its reason in the queue view\", but `reckon/crew/queue_view.py:14` and `:471` already define \"parked\" as a dispatch request held on a gate or upstream, so \"parked\" names two different populations on one surface; the plan states no distinction and no different word",
+      "type": "naming",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "ee2cbdfdbbc1a385ded88df581382db0491aff82",
+  "plan_fingerprint": "a9fc6acf757cf3d64c001ea39e55db4b66ea92d3c6a3de9cb4b0396e56758256",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 66,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "Section 14 now states that it supersedes section 1's repeat schedule for an unchanged set; sections 10 and 11 say a rebuilt or restored unchanged set is not drawn again rather than following the backoff schedule.",
+      "reason": "",
+      "when": "2026-12-05T14:13:16.697448+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "finding": "reasoning-2",
+      "note": "Section 16 now states that it supersedes the lead-decision fallbacks of landed sections 6 and 7: an admission-owned obligation with no live coordinator, and an unclearable refusal, are set aside with their reason instead.",
+      "reason": "",
+      "when": "2026-12-05T14:13:35.481126+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "finding": "reasoning-3",
+      "note": "Section 15 now defines paused as distinct from unreachable: a paused session's work is neither adopted nor set aside, its rows are deferred, and it is drawn again when it resumes.",
+      "reason": "",
+      "when": "2026-12-05T14:13:54.103421+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "finding": "wiring-1",
+      "note": "Adoption is removed from section 2; it records the unanswered duty once on the station view and shows the session stalled. Adopting or setting aside an ended or lost session's work is left to an-ended-sessions-work-reaches-someone-who-can-act section 5.",
+      "reason": "",
+      "when": "2026-12-05T14:14:12.198929+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "Section 2's done-when now asserts the silent session reads stalled in both the directory and the fleet views.",
+      "reason": "",
+      "when": "2026-12-05T14:14:30.411198+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "finding": "single_goal-1",
+      "note": "Section 14 keeps only the repeat-on-change behaviour; keeping one session's digest off another session's pane moves to a new section 17 with its own done-when and write paths.",
+      "reason": "",
+      "when": "2026-12-05T14:14:48.887310+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "finding": "naming-1",
+      "note": "'Parked' is replaced by 'set aside with its reason' in sections 2, 12, 14 and 16 here and in section 5 of the ended-sessions plan, so 'parked' keeps its queue-view meaning of a held dispatch request.",
+      "reason": "",
+      "when": "2026-12-05T14:15:07.867784+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "note": "Section 2's done-when now asserts the silent session reads stalled in both the directory and the fleet views.",
+      "reason": "",
+      "when": "2026-12-05T14:14:30.411198+00:00"
+    },
+    "naming-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "note": "'Parked' is replaced by 'set aside with its reason' in sections 2, 12, 14 and 16 here and in section 5 of the ended-sessions plan, so 'parked' keeps its queue-view meaning of a held dispatch request.",
+      "reason": "",
+      "when": "2026-12-05T14:15:07.867784+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "note": "Section 14 now states that it supersedes section 1's repeat schedule for an unchanged set; sections 10 and 11 say a rebuilt or restored unchanged set is not drawn again rather than following the backoff schedule.",
+      "reason": "",
+      "when": "2026-12-05T14:13:16.697448+00:00"
+    },
+    "reasoning-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "note": "Section 16 now states that it supersedes the lead-decision fallbacks of landed sections 6 and 7: an admission-owned obligation with no live coordinator, and an unclearable refusal, are set aside with their reason instead.",
+      "reason": "",
+      "when": "2026-12-05T14:13:35.481126+00:00"
+    },
+    "reasoning-3": {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "note": "Section 15 now defines paused as distinct from unreachable: a paused session's work is neither adopted nor set aside, its rows are deferred, and it is drawn again when it resumes.",
+      "reason": "",
+      "when": "2026-12-05T14:13:54.103421+00:00"
+    },
+    "single_goal-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "note": "Section 14 keeps only the repeat-on-change behaviour; keeping one session's digest off another session's pane moves to a new section 17 with its own done-when and write paths.",
+      "reason": "",
+      "when": "2026-12-05T14:14:48.887310+00:00"
+    },
+    "wiring-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "bca85b742af5efae0a234713b86501593e3f7d05",
+      "commit_basis": "edit",
+      "note": "Adoption is removed from section 2; it records the unanswered duty once on the station view and shows the session stalled. Adopting or setting aside an ended or lost session's work is left to an-ended-sessions-work-reaches-someone-who-can-act section 5.",
+      "reason": "",
+      "when": "2026-12-05T14:14:12.198929+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261205T134433672828-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261205T134433672828-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "8cbab8a70485c8bc8f870a242a3d6b25499ecf43",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every cited module resolves (`reckon/crew/queue_view.py`, `lost_session_work.py`, `ticker.py`, `obligations.py`, `station_obligations.py`, `recovery_classification.py`, `directory.py`), the new test paths are named fixtures, and the extensionless-href convention does not arise.",
+    "done_when": "a finding \u2014 \u00a72's endpoint requires the stalled session be \"shown as stalled in the directory and fleet views\", and no case in its fixture checks that surface; `reckon/crew/directory.py` carries no stalled notion today.",
+    "evidence_paths": "pass \u2014 every gate writes to a repository test path and the section's run record, and the cited landed record `docs/evidence/archive/an-owed-obligation-nudges-its-session-landed.html` is durable.",
+    "naming": "a finding \u2014 \u00a716 and \u00a712 use \"parked ... in the queue view\" for an obligation, while `reckon/crew/queue_view.py:14` and `:471` already count a \"parked\" thing (a dispatch request held on a gate or upstream), so one word now names two populations on one surface.",
+    "reasoning": "a finding \u2014 \u00a714's repeat-only-on-change endpoint contradicts \u00a71's landed backoff (done, and its test asserting a row per step is not in \u00a714's write paths) and \u00a710/\u00a711's \"follows the backoff schedule\" endpoints, with no amendment recorded; \u00a716 leaves \u00a76's and \u00a77's authoritative endpoint text still putting an obligation to the lead while declaring no obligation does; and \u00a715's \"read as unreachable for nudging\" collides with \u00a72/\u00a714, which make an unreachable session's work change hands.",
+    "single_goal": "a finding \u2014 \u00a714 carries two separate deliverables: a nudge repeats only on content change, and an absent session's digest reaches no peer pane; the two live in different code paths and cannot be closed on one verdict.",
+    "wiring": "a finding \u2014 \u00a72 takes an unreachable session's work to \"the routing of section 6\", but \u00a76 addresses only runs whose recorded owner is the admission service, and the only adoption route that exists today (a per-lost-session lead decision, `reckon/crew/lost_session_work.py:1-18`) is the one \u00a716 removes."
+  },
+  "section_digests": {
+    "_document": "03d354bf52dbd839ecbe7a85bffb99b0542054e04b7b985df469a4896d1ee79e",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s10": "955013da1736dd87de3ff0fae934a86236f216cb9f2d062cedf8df794de8017d",
+    "s11": "ffedc4725a7c30d055776ee792b18e7e14c7de613d3a0224ac6f84970784012c",
+    "s12": "3296c6927fc8f27c93f14573343042ca1ad470bf049f5bef8beadb9c22737940",
+    "s13": "5d5055942929fd1457a495fc7b87e66ae289a3f4120bf3b7dca7728657cc1fe6",
+    "s14": "b84bb80e14c11f276642eb091e37bb8819a02c306ecb9d10321e474977a1c55b",
+    "s15": "3e78d4a83b5948fd27cce8aa10fe0d006960bb28bea6220715e1fc4d2ce38c43",
+    "s16": "c1f824b5ea79148720a41c9d5f6f3f430639ee9a1c182e3648e5fa71b503ae5a",
+    "s2": "81476bcf0c7ff651f2d8f59ec74f512768433ca4231e8f02ffbb94a7531b42cf",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "864e78714419c5dbcc456964f28317f25517072e95d76daf09dd6f31eaac8b00",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T13:51:57.129676+00:00",
+  "total": null
+}

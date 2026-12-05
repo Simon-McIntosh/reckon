@@ -1,0 +1,262 @@
+<!-- Evidence anchor: the-mcp-answers-the-question-asked-s8 -->
+
+<section data-reckon="evidence" id="the-mcp-answers-the-question-asked-s8-evidence">
+  <h3>§8 — The surface is re-measured from the transcripts</h3>
+
+  <p id="the-mcp-answers-the-question-asked-s8-instrument">
+    <strong>One instrument, three counts, two windows.</strong>
+    <code>reckon/mcp_census.py</code> gains a <code>transcripts</code> block beside
+    its server and slow-result blocks. Over one explicit window it counts, in a
+    single pass over the session transcripts under
+    <code>~/.claude/projects/&lt;project&gt;/&lt;session&gt;.jsonl</code>, every <code>mcp__reckon__*</code>
+    tool call by tool and view with its paired outcome, the Bash commands that
+    reach around the MCP surface by class, and the coordinator session-days both
+    divide by. A result pairs with its call by <code>tool_use_id</code>, and the
+    pair map is built from the whole file, so a call made just before the window
+    still names the view of a result that landed inside it. Sidechain records
+    and records outside the window are excluded. The blocks come from
+    <code>transcript_tool_blocks</code> in
+    <code>reckon/velocity.py</code>, the one transcript walk the promotion
+    reader and the storage-slow count already use; its <code>whole_file</code>
+    mode yields each block with its own record's time, which is what a pairing
+    reader needs for a call made before the window. The four fallback classes
+    are §1's own patterns, unchanged, so the before and after figures are
+    produced by the same regexes and comparable with one another.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-before">
+    <strong>The before window.</strong> The census run over
+    <strong>2026-10-18T00:00:00Z … 2026-10-21T00:00:00Z</strong> (the window §1
+    measured) reports <strong>6 sessions, 13 coordinator session-days</strong>
+    and <strong>413</strong> reckon MCP calls with <strong>412</strong> results.
+    Fallbacks: pointer and crew-JSON reads <strong>980</strong>, plan-HTML
+    parses <strong>304</strong>, CLI roadmap/status <strong>134</strong>, CLI
+    crew reads <strong>49</strong>. Pointer plus plan-HTML together are
+    <strong>1,284</strong>, or <strong>98.77 per coordinator session-day</strong>.
+    <code>roadmap</code> results: <strong>4 not ok of 11 (36.4%)</strong>.
+    §1's one-off figures (588 pointer, 348 plan-HTML, 204 CLI roadmap/status, 81
+    CLI crew read) were measured across five named sessions alone and counted
+    commands differently from this instrument. They are context only and are
+    not the bar; the difference is why the before figure here cannot be read as
+    a revision of §1's. <strong>The before window can no longer be
+    reproduced.</strong> Re-run on 2026-12-04, the same command over the same
+    window finds <strong>2 sessions and 6 coordinator session-days</strong>,
+    <strong>256</strong> calls and <strong>470</strong> pointer-plus-plan-HTML
+    commands (<strong>78.33 per session-day</strong>), because most of the
+    October transcripts have been pruned from the tree in the meantime. The
+    figures stated above are the measurement of record for 2026-11-23; the
+    re-run is in <code>logs/gate-two-windows.log</code>, and it also shows the
+    before window now holding fewer than the ten session-days the gate
+    requires.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-after">
+    <strong>The after window.</strong> The census run over
+    <strong>2026-11-06T00:00:00Z … 2026-11-09T00:00:00Z</strong> (the first
+    three-day window that begins after §2–§7 landed) reports
+    <strong>15 sessions, 37 coordinator session-days</strong> and
+    <strong>653</strong> reckon MCP calls with
+    <strong>653</strong> results. Fallbacks: pointer and crew-JSON reads
+    <strong>1,596</strong>, plan-HTML parses <strong>633</strong>, CLI
+    roadmap/status <strong>356</strong>, CLI crew reads <strong>26</strong>.
+    Pointer plus plan-HTML together are <strong>2,229</strong>, or
+    <strong>60.24 per coordinator session-day</strong>. <code>roadmap</code>
+    results: <strong>2 not ok of 14 (14.3%)</strong>, one
+    <code>storage-slow</code> and one <code>response_over_budget</code>.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-shortfall">
+    <strong>The result is a measured shortfall, and it is recorded, not
+    engineered away.</strong> Pointer and plan-HTML fallbacks per coordinator
+    session-day fell from <strong>98.77</strong> to <strong>60.24</strong>, a
+    reduction of <strong>39.0%</strong>, short of the 50% the section requires.
+    <code>roadmap</code> results not ok fell from <strong>36.4%</strong> to
+    <strong>14.3%</strong>, short of the 5% bar. The direction is right and the regexes are §1's own; the
+    sizes are not. The
+    pointer class dominates both windows (<strong>980 → 1,596</strong>), so the
+    fallback population in the after window is larger in absolute terms than
+    the before window's while its rate is lower. The divisor grew from 13 to
+    37 session-days and the fallback count grew by 74%, so roughly a third of
+    the before rate's distance to the bar was recovered, not the whole of it.
+    On the surviving before population of 2026-12-04 the reduction reads
+    <strong>23.1%</strong> (78.33 to 60.24), so the re-run does not narrow the
+    gap; it widens it, because the pruned sessions were the ones carrying most
+    of the before-window fallbacks.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-gate-log">
+    <strong>The gate log, and where the figures come from.</strong>
+    <code>logs/gate-two-windows.log</code> carries the revision, the working
+    tree, the exact command, the module path and the <code>EXIT</code> line, so
+    a later reader can re-run it and tell which tree produced the figures. Both
+    runs go through the public <code>census()</code> entry point rather than the
+    private reader directly. The driver's <code>verdict()</code> folds every
+    condition into that one exit: the pointer-plus-plan-HTML rate must at least
+    halve, the after window's <code>roadmap</code> results must be under five
+    per cent not ok, each window must hold ten coordinator session-days, and
+    every session-day either window divides by must carry both a reckon MCP
+    call and a Bash command. Each unmet condition prints as its own line, so a
+    control that fails cannot hide behind bars that pass. Regenerated at
+    revision <code>6c956e91c8</code>, the run prints four unmet conditions —
+    the rate <strong>60.24 against 78.33</strong> (23.1%), the roadmap
+    fraction <strong>0.1429</strong>, the before window's <strong>6
+    session-days</strong>, and the after window's <strong>6 session-days with
+    no reckon MCP call</strong> — then <code>VERDICT: not met</code> and
+    <code>EXIT=1</code>. No crash; a gate that always exited 0 would report
+    every shortfall as a pass. The regeneration overwrote the 2026-11-23 run's
+    file, whose figures survive in the before and after paragraphs above; that
+    run printed <code>VERDICT: shortfall</code> with no control line, which is
+    the reporting gap this record turns into a named unmet condition.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-cause-pointer">
+    <strong>Cause one — the pointer class is the live-run pointer and the run
+    manifest, not crew.json.</strong> A reader that classifies every
+    pointer-or-plan-HTML command in the after window by the target it names
+    (<code>logs/after-fallback-causes.json</code>, <strong>2,208</strong>
+    commands, within 21 of the census's 2,229 — the cause reader and the census
+    parse records the same way, and the remainder are command lines it did not
+    reconstruct) finds <strong>1,099</strong> reads of a live run pointer
+    (<code>~/.config/reckon/crew/live/&lt;run&gt;.json</code>),
+    <strong>485</strong> of a run manifest, <strong>612</strong> plan-HTML
+    parses and only <strong>12</strong> of <code>crew.json</code>. The
+    dominant gesture is a coordinator asking "what phase is that worker in and
+    is its pid alive", which it answers today by
+    <code>python3 -c "…json.load(…crew/live/&lt;run&gt;.json)…print(phase,pid)"</code>,
+    and a reviewer reading a manifest's fields by
+    <code>grep -E '^(status|commits|landing|blockers|checkpoint):' &lt;run&gt;/manifest.md</code>.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-cause-unstated">
+    <strong>Cause two — most commands carry no stated reason.</strong>
+    Of the 2,208 commands, <strong>1,863 (84%)</strong> follow no assistant text
+    that names a surface failure; the command itself is the only evidence. Where
+    a reason is stated it is a working condition rather than a defect:
+    <strong>317</strong> precede a gate, test or verification step, and the
+    manifest read is part of checking a worker's own delivery. These are the
+    falls this plan's §7 <code>since</code> work and the crew reads aim at, and
+    they are why the after rate moves only part of the way.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-cause-failures">
+    <strong>Cause three — the surface failures that are named are small and
+    specific.</strong> Nineteen commands follow text naming an MCP read that
+    timed out or a reconnect that had not happened ("The MCP read of the monitor
+    plan timed out; the plan is large."; "Still waiting on you: … the
+    <code>/mcp</code> reconnect."). Six follow a response-over-budget or size
+    concern. Three follow a missing field or absent view ("The obligation list
+    doesn't count the reviews I queued by hand, since the batch entries carry no
+    field naming the reviewed run"). These are named candidate sections: a
+    plan read that times out on a large plan, a response budget that refuses a
+    read the caller needs, and a view that omits a field the caller must then
+    read out of the store by hand.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-controls">
+    <strong>Three controls.</strong> (1) A synthetic transcript built from 3,000
+    real after-window records, injected with one Bash command of every fallback
+    class, one command matching two classes, two matching none, and one reckon
+    call whose result carries a known <code>response_over_budget</code>, is
+    counted exactly: every class delta and the outcome delta equal the injection
+    (<code>logs/synthetic-control.log</code>, <code>CONTROL PASSED</code>).
+    (2) The before run reports a non-zero count for all four classes §1 found:
+    <strong>980, 304, 134, 49</strong>. (3) The after run counts non-zero Bash
+    commands in every session-day it divides by (<strong>0</strong> missing),
+    and non-zero reckon MCP calls in <strong>31 of 37</strong>; six session-days
+    enter the divisor through fallback commands alone and carry no reckon call
+    (<code>13a7ba33</code> 2026-11-07, <code>1fb615a0</code> 2026-11-08,
+    <code>35a66cc6</code> 2026-11-07, <code>6f111d4a</code> 2026-11-06,
+    <code>c042a637</code> 2026-11-08, <code>cc1a2573</code> 2026-11-08). The
+    third control therefore holds for the Bash half and not the call half as
+    written, because the section's own session-day definition includes a day
+    whose only reckon activity is a fallback. Read on the divisor the control
+    admits (31 days), pointer plus plan-HTML is <strong>71.90 per
+    session-day</strong> against <strong>98.77</strong>, a
+    <strong>27.2%</strong> reduction. The shortfall
+    is smaller on the stricter divisor, so the conclusion does not rest on the
+    six days. The gate now prints this control's count for each window and
+    folds it into <code>verdict()</code>, so the six days are a named unmet
+    condition of a failing gate rather than a footnote beside a pass.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-deviations">
+    <strong>Deviations recorded rather than smoothed over.</strong> §8 names
+    five transcripts for the before run. Four of the five
+    (<code>83d14db1</code>, <code>e1b445e1</code>, <code>fb12eff1</code>,
+    <code>a2286ca9</code>) are no longer on disk; only
+    <code>e28a3130</code> remains. The before run is therefore over §1's window
+    across the whole transcript tree, which is the population the after run
+    also uses and the only comparable one; §1's one-off counts remain context
+    only. A second deviation: §8 asks that each cause "become a section here".
+    A worker does not add plan sections, so each cause is a section of this
+    evidence record and the manifest names them as the sections to write.
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-measure">
+    <strong>The measure.</strong>
+    <code>tests/test_the_census_counts_the_transcripts_it_reads.py</code> builds
+    a synthetic tree whose every call, view, outcome, class and day is known and
+    asserts the counts from the fixture: calls by tool and view, outcomes and
+    <code>roadmap</code> not-ok, a result pairing with a call before the window,
+    one command counted once in each of two matching classes and one counted
+    nowhere, the other MCP server excluded, sidechain and out-of-window records
+    excluded, session-day counting and the rate, the empty-window null rate, and
+    the control that lists a session-day missing a call or a Bash command, plus
+    three guards the review asked for: the walk routes through the shared
+    reader with <code>whole_file</code>, <code>census()</code> carries the
+    <code>transcripts</code> block, and the doctor print renders it. The arm
+    and guard logs were captured at revision <code>6c956e91c8</code>; each
+    suite arm names its own revision in its header. On
+    the base revision <code>bee04f7f</code> the same file answers
+    <strong>11 failed in 0.47s</strong>
+    (<code>logs/base-arm-new-test.log</code>, <code>EXIT=1</code>), because
+    <code>_transcripts</code> does not exist there; at the head it answers
+    <strong>11 passed in 0.76s</strong>
+    (<code>logs/head-arm-new-test.log</code>, <code>EXIT=0</code>), and the six
+    census test files together answer <strong>98 passed in 9.77s</strong>
+    (<code>logs/focused-tests-head.log</code>, <code>EXIT=0</code>). The
+    declared mutation — removing the
+    <code>days_with_call</code> track so every session-day is reported as
+    missing a call — reds
+    <code>test_a_session_day_missing_one_side_is_listed</code> and leaves the
+    other ten green (<strong>1 failed, 10 passed in 0.54s</strong>,
+    <code>logs/mutation-arm-new-test.log</code>, <code>EXIT=1</code>). The two
+    suite arms the repair records are <strong>58 passed in 38.53s</strong> at the
+    base (<code>logs/baseline-suite.log</code>) and <strong>66 passed in
+    42.29s</strong> at the repair's starting head <code>5376254629</code>
+    (<code>logs/after-suite.log</code>); at the repair head the same three
+    files answer <strong>69 passed in 43.52s</strong>
+    (<code>logs/after-suite-repair-head.log</code>).
+  </p>
+
+  <p id="the-mcp-answers-the-question-asked-s8-repair">
+    <strong>The reuse repair.</strong> An independent review scored reuse below
+    its floor on four counts, and all four are answered in revision
+    <code>6c956e91c8</code>. The census's private transcript walk repeated the
+    open, parse, sidechain, window and content-list loop that
+    <code>transcript_tool_blocks</code> already performs for the promotion
+    reader and the storage-slow count; the shared reader now takes
+    <code>whole_file</code>, which yields each block with its record's time so
+    the call before the window and the day it counts in are both available, and
+    the census calls it once per transcript. The <code>transcripts</code> block
+    in <code>census()</code> and the doctor print were unguarded, so deleting
+    the wiring left every test green while the measure vanished; the three
+    guards above red the suite instead. The gate printed the controls but
+    folded only the two bars and the ten-session-day minimum into its verdict;
+    <code>verdict()</code> now folds the session-day control as well. The
+    docstring's plan reference is gone, with the module docstring and the
+    fallback comment reworded to state what is counted. Each change was removed
+    in turn from a scratch copy of the repair head, and the check the finding
+    names failed: restoring the inline walk reds the shared-reader guard
+    (<strong>1 failed, 10 passed in 0.65s</strong>,
+    <code>logs/nc-shared-reader.log</code>), deleting the
+    <code>transcripts</code> entry reds the wiring guard (<strong>1 failed,
+    10 passed in 0.61s</strong>, <code>logs/nc-census-wiring.log</code>),
+    deleting the doctor block reds the print guard (<strong>1 failed, 10
+    passed in 0.49s</strong>, <code>logs/nc-doctor-print.log</code>), and a
+    report pair whose bars pass
+    while one after-window session-day carries no reckon call is named by the
+    repaired verdict and reported met by the old fold
+    (<code>logs/nc-gate-control.log</code>, <code>CONTROL PASSED</code>).
+  </p>
+</section>

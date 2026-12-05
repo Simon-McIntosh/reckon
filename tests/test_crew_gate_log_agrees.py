@@ -26,6 +26,10 @@ PLAN = "plan-a"
 _COMMAND = "uv run pytest tests/test_crew_gate_log_agrees.py"
 _EXIT_ZERO = 0
 
+_BASE_SHA = "08a0bfbe5d1c2a7e9f3b4c6d8e0a1b2c3d4e5f60"
+_HEAD_SHA = "9b92f6fe5d1c2a7e9f3b4c6d8e0a1b2c3d4e5f60"
+_BASE_FAILURE = "tests/test_crew_gate_log_agrees.py::test_the_guard_refuses"
+
 
 @pytest.fixture()
 def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -80,7 +84,14 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return root
 
 
-def _write_pointer(run_id: str, repository: Path) -> None:
+def _write_pointer(run_id: str, repository: Path, manifest: str | None = None) -> None:
+    manifest_path = "/durable/manifest.md"
+    if manifest is not None:
+        directory = run_dir(run_id)
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / "manifest.md"
+        path.write_text(manifest, encoding="utf-8")
+        manifest_path = str(path)
     _write_json(
         pointer_path(run_id),
         {
@@ -92,7 +103,7 @@ def _write_pointer(run_id: str, repository: Path) -> None:
             "member": "worker-a",
             "backend": "native",
             "created_at": "2026-09-08T12:00:00Z",
-            "manifest_path": "/durable/manifest.md",
+            "manifest_path": manifest_path,
             "base_sha": "",
             "node": {
                 "id": "gate-log-agreement",
@@ -105,14 +116,50 @@ def _write_pointer(run_id: str, repository: Path) -> None:
     )
 
 
+def _red_base_manifest(base_log: str) -> str:
+    """A manifest recording a red baseline and a head arm complete on it.
+
+    Both arms declare their runs complete and the baseline fails the one id the
+    head log also fails, so the head added nothing and its non-zero exit is the
+    delta verdict rather than a failure.
+    """
+    baseline = {
+        "revision": _BASE_SHA,
+        "command": _COMMAND,
+        "exit_status": 1,
+        "log_path": base_log,
+        "log_digest": "",
+        "completed": True,
+        "failure_count": 1,
+        "failure_ids": [_BASE_FAILURE],
+    }
+    after = {
+        "revision": _HEAD_SHA,
+        "command": _COMMAND,
+        "exit_status": 1,
+        "log_path": "",
+        "log_digest": "sha256:head-suite",
+        "completed": True,
+        "failure_count": 1,
+        "failure_ids": [_BASE_FAILURE],
+    }
+    return (
+        "node: gate-log-agreement\n"
+        "status: complete\n"
+        f"baseline_suite: {json.dumps(baseline)}\n"
+        f"after_suite: {json.dumps(after)}\n"
+    )
+
+
 def _complete_arguments(
     run_id: str,
     repository: Path,
     log_path: str,
     *,
     exit_status: int = _EXIT_ZERO,
+    waive_review: bool = False,
 ) -> list[str]:
-    return [
+    arguments = [
         "crew",
         "complete",
         # Completion queues a promotion request by default; --wait carries it
@@ -134,6 +181,14 @@ def _complete_arguments(
         "--gate-log-path",
         log_path,
     ]
+    if waive_review:
+        # A run whose fresh manifest makes the row scoreable owes a stored
+        # review; these cases measure the gate log, not the review.
+        arguments += [
+            "--waive-unreviewed-promotion",
+            "a report-only fixture with no review store",
+        ]
+    return arguments
 
 
 def _cited_payload(result) -> dict:
@@ -478,6 +533,47 @@ def test_fixture_command_not_found_beside_a_passing_summary_is_accepted(
     _assert_cites_the_recorded_copy(record, run_id, captured_log)
     # The agreeing promotion consumed the pointer as usual.
     assert not pointer_path(run_id).exists()
+
+
+def test_a_delta_judged_pass_with_a_quoted_diagnostic_is_accepted(
+    repository: Path, tmp_path: Path
+) -> None:
+    # A gate judged by its delta against a red base legitimately records a
+    # non-zero exit: the base already fails, and the head adds nothing to it.
+    # Its captured log quotes the shell's own "command not found" diagnostic
+    # from a fixture, so both conjuncts of the old negative-signature check
+    # hold on a run that passed. The runner's own summary and the delta receipt
+    # are positive records that the command ran and measured zero added, so the
+    # promotion is accepted.
+    run_id = "r-20260919T121000000000-delta-pass-with-diagnostic"
+    base_log = tmp_path / "delta-base.log"
+    _write_pointer(run_id, repository, _red_base_manifest(str(base_log)))
+    head_log = tmp_path / "delta-head-with-diagnostic.log"
+    head_log.write_text(
+        f"FAILED {_BASE_FAILURE} - AssertionError: boom\n"
+        "tests/test_crew_gate_log_agrees.py::test_a_command_that_is_missing\n"
+        "bash: line 1: rekon crew frobnicate: command not found\n"
+        "1 failed, 31 passed in 12.4s\n"
+        "EXIT=1\n",
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(
+        cli_main,
+        _complete_arguments(
+            run_id,
+            repository,
+            str(head_log),
+            exit_status=1,
+            waive_review=True,
+        ),
+    )
+
+    assert result.exit_code == 0, result.output
+    record = _cited_payload(result)["record"]
+    assert record["gate"] == "passed"
+    assert record["gate_check"]["exit_status"] == 1
+    _assert_cites_the_recorded_copy(record, run_id, head_log)
 
 
 @pytest.mark.parametrize(

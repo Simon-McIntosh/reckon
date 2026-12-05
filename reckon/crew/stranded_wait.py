@@ -8,12 +8,17 @@ the second is a prompt to the owner after a threshold, and the third is work
 already lost and is retired on the pass that finds it.
 
 The class is derived here from the same per-ref state the admission pass already
-resolves, so a wait is never judged twice. Nothing in this module writes.
+resolves, so a wait is never judged twice.
+
+The module writes exactly one thing: the single watch-stream row a beginning
+condition announces (:func:`announce_unbuilt_wait`). Every other reading here is
+store-and-plan work that returns a value to its caller.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +41,12 @@ DEFAULT_REPORT_AFTER_HOURS = 72.0
 #: The flight block and slot that carry the idle report threshold.
 REPORT_AFTER_HOURS_KEY = "stranded_wait"
 REPORT_AFTER_HOURS_SLOT = "report_after_hours"
+
+#: The duty recorded when a request waits on sections nobody has taken.
+WAIT_UNBUILT_DUTY_KIND = "wait-unbuilt"
+
+#: The watch-stream row announcing such a wait when it starts.
+WAIT_UNBUILT_EVENT = "wait-unbuilt"
 
 
 def report_after_hours(config: Mapping[str, Any] | None = None) -> float:
@@ -132,3 +143,205 @@ def section_cannot_land(
     if known and section not in known:
         return f"{ref}: plan {slug!r} carries no section {section!r}"
     return ""
+
+
+def section_key(ref: str, project: str) -> tuple[str, str, str] | None:
+    """The ``(project, plan, section)`` a section wait names.
+
+    The projection itself is not re-derived here: it is delegated to
+    :func:`reckon.crew.admission.readiness._section_ref`, the reader the
+    admission pass resolves section waits with, so the ref grammar has one
+    owner and the release trigger cannot refuse a spelling this reader accepts.
+    What stays here is the part that is not the grammar: a ``run:``, ``gate:``
+    or ``readiness:`` ref, and a followup on a section, are different promises
+    from a wait on that section, so each answers ``None``.
+    """
+    from reckon._schema import parse_plan_ref
+
+    from .admission.readiness import _section_ref
+    from .admission.shared import (
+        GATE_REF_PREFIX,
+        READINESS_REF_PREFIX,
+        REQUEST_REF_PREFIX,
+    )
+
+    text = str(ref)
+    if text.startswith((GATE_REF_PREFIX, REQUEST_REF_PREFIX, READINESS_REF_PREFIX)):
+        return None
+    named = _section_ref(text)
+    if named is None:
+        return None
+    parsed = parse_plan_ref(text)
+    if parsed is None or parsed.followup:
+        return None
+    slug, section = named
+    return parsed.project or project, slug, section
+
+
+def _section_requested(
+    key: tuple[str, str, str], live: Sequence[Mapping[str, Any]]
+) -> bool:
+    """Whether any live request already works the section one wait names."""
+    from .admission.shared import normalize_section
+
+    target_project, plan, section = key
+    for pointer in live:
+        node = pointer.get("node") or {}
+        if str(node.get("plan") or pointer.get("plan") or "") != plan:
+            continue
+        named = normalize_section(
+            str(node.get("section") or pointer.get("section") or "")
+        )
+        if named != section:
+            continue
+        owner = str(pointer.get("project") or "")
+        if owner and owner != target_project:
+            continue
+        return True
+    return False
+
+
+def sections_still_unbuilt(
+    refs: Sequence[str],
+    *,
+    project: str,
+    live: Sequence[Mapping[str, Any]],
+) -> list[str]:
+    """The section waits no live request has taken, read from the store alone.
+
+    This is the half of the reading a view can take without opening a plan: a
+    request that is live is somebody's work whatever the plan says, and one
+    that has gone has either landed or been retired. The landed half needs the
+    plan and is taken where that read is already owed, so a caller with only
+    the live set reports a section that has landed until the next pass
+    re-reads it.
+    """
+    unbuilt: list[str] = []
+    for ref in refs:
+        key = section_key(ref, project)
+        if key is None or _section_requested(key, live):
+            continue
+        unbuilt.append(str(ref))
+    return unbuilt
+
+
+def unbuilt_sections(
+    pointer: Mapping[str, Any],
+    *,
+    live: Sequence[Mapping[str, Any]],
+    cache: dict[str, Any] | None = None,
+) -> list[str]:
+    """The section waits a request names that are neither landed nor anybody's.
+
+    A wait on such a section is work nobody will start: the request cannot move
+    until something takes it, so its owner is the only party who can release it.
+    A section that has landed is excluded because the wait it names is over, and
+    a section a live request already works is excluded because that request's
+    own record is where the work is tracked.
+
+    A section whose plan cannot be read is excluded rather than reported: an
+    unreadable plan is no evidence that the work is untaken, and a record that
+    cannot name a section cannot be acted on. The class derivation reads the
+    same plan cache this does, so a pass asking both pays for one read.
+    """
+    from .admission import readiness as _readiness
+    from .admission import wait_refs as _wait_refs
+
+    refs = _wait_refs.section_waits_for(pointer)
+    project = str(pointer.get("project") or "")
+    repo_root = str(pointer.get("repo") or "")
+    docs_dir = Path(repo_root) / "docs" if repo_root else None
+    pending = sections_still_unbuilt(refs, project=project, live=live)
+    if not pending or docs_dir is None:
+        return []
+    shared = cache if cache is not None else {}
+    # One plan read per plan, however many of its sections the request waits
+    # on: the read is cached against the plan's own file identities, and a
+    # per-ref call would walk it once for each.
+    by_plan: dict[tuple[str, str], list[tuple[str, str]]] = {}
+    for ref in pending:
+        key = section_key(ref, project)
+        if key is None:
+            continue
+        parsed_project, slug, section = key
+        by_plan.setdefault((parsed_project, slug), []).append((str(ref), section))
+    unbuilt: list[str] = []
+    for (target_project, slug), members in by_plan.items():
+        target_docs = _wait_refs._docs_for_project(
+            target_project, current_project=project, current_docs=docs_dir
+        )
+        if target_docs is None:
+            continue
+        try:
+            _rows, inventory = _readiness._readiness_rows(
+                target_project,
+                target_docs,
+                shared,
+                slug,
+                tuple(ref for ref, _section in members),
+                inventory_only=True,
+            )
+        except Exception:  # noqa: BLE001, S112 - an unreadable plan names no work
+            continue
+        item = inventory.get(slug)
+        if item is None:
+            continue
+        for ref, section in members:
+            if str(_wait_refs._section_status(item, section)).lower() == "done":
+                continue
+            unbuilt.append(ref)
+    return unbuilt
+
+
+def unbuilt_row(pointer: Mapping[str, Any], sections: Sequence[str]) -> dict[str, Any]:
+    """One watch-stream row announcing a wait whose upstream nobody has taken.
+
+    The row is addressed to the request's own session, so a pane scoped to
+    another session never reads it. It states the sections by plan and section,
+    because the owner's next act is to queue exactly those and an answer that
+    named only the plans would leave the owner reading the plan to find them.
+    """
+    node = pointer.get("node")
+    node = node if isinstance(node, Mapping) else {}
+    run_id = str(pointer.get("run_id") or "")
+    project = str(pointer.get("project") or "")
+    session = str(pointer.get("session") or "")
+    plan = str(node.get("plan") or pointer.get("plan") or "")
+    section = str(node.get("section") or pointer.get("section") or "")
+    named = ", ".join(str(ref) for ref in sections)
+    return {
+        "project": project,
+        "event": WAIT_UNBUILT_EVENT,
+        "kind": WAIT_UNBUILT_EVENT,
+        "observed_at": datetime.now(tz=UTC).isoformat(),
+        "run_id": run_id,
+        "node": str(node.get("id") or ""),
+        "session": session,
+        "plan": plan,
+        "section": section,
+        "sections": [str(ref) for ref in sections],
+        "detail": (
+            f"the request for {plan} §{section} waits on work nobody has taken: "
+            f"{named}; queue it or drop the request"
+        ),
+    }
+
+
+def announce_unbuilt_wait(pointer: Mapping[str, Any], sections: Sequence[str]) -> None:
+    """Append the row for a wait whose upstream nobody has taken.
+
+    Called by the admission pass on the change that starts the condition, so a
+    condition that holds draws one row rather than one per pass. A stream that
+    cannot be written costs the announcement and nothing else: the wait is
+    already stored and the next pass that clears it is unaffected.
+    """
+    from reckon.crew import runs
+    from reckon.crew.run_paths import watch_stream_path
+
+    try:
+        row = unbuilt_row(pointer, sections)
+        if not row["project"] or not row["run_id"] or not row["session"]:
+            return
+        runs._append_watch_lines(watch_stream_path(row["project"]), [row])
+    except Exception:  # noqa: BLE001 - a row that cannot be written blocks no wait
+        return

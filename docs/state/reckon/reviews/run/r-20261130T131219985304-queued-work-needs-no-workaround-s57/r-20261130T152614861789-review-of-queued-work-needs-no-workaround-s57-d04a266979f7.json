@@ -1,0 +1,77 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/recovery_watch.py:3126 (event.update(_reviewed_run_facts(...)) produces the reviewed_run_id the new predicate reads)",
+    "reckon/crew/station_subscriber.py:560 (constructs ticker.PaneRowPath, the production row path)",
+    "reckon/crew_follow_commands.py:1202 (constructs the follower pane's ticker.PaneRowPath)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T15:56:46Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-queued-work-needs-no-workaround-s57-d04a266979f7",
+      "recorded_at": "2026-11-30T19:28:53.175597+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/ticker.py",
+      "line": "2563",
+      "severity": "blocking",
+      "text": "blocking: the plan-review branch reads PLAN_REVIEW_FINDINGS_FIELD (ticker.py:459, \"open_findings\"), but no production producer ever puts \"open_findings\" on a transition event; reckon/crew/recovery_watch.py:2947-2973 returns only reviewed_run_id and reviewed_node for a run review and nothing for a plan review, the rest of the event built at recovery_watch.py:3040-3126 carries no findings count, and a grep of reckon/crew finds \"open_findings\" only in dispatch_admission.py's unrelated health-review block and the plan_review store readers. So in the live pane plan_review_unanswered returns None for every plan review and the endpoint \"a plan review draws a row only when it stores unanswered findings\" never takes effect; the clean reviews the section exists to suppress keep their rows outside the test, which only passes because it supplies the field itself."
+    },
+    {
+      "file": "reckon/crew/ticker.py",
+      "line": "2553",
+      "severity": "non-blocking",
+      "text": "non-blocking: every transition of a run review returns from _feed before the help handling at ticker.py:2571-2581, so a review run that itself stops (blocked, exited-unfinished, or any state the pane draws help) draws no row and raises no help, leaving the reviewed run shown \"in review\" indefinitely with nothing telling the coordinator the review died; the recorded sequence covers only reviews that run cleanly."
+    },
+    {
+      "file": "tests/test_a_monitor_shows_work_in_order.py",
+      "line": "294",
+      "severity": "non-blocking",
+      "text": "non-blocking: the stream-replay test derives both sides of its assertions from the same replayed events (set(keys) <= recorded, and uniqueness of the (run_id, to_state) keys) and the recorded negative control shows it passing at base 660d81ef85, so it measures the committed stream as the done_when asks but cannot go red if this change regresses; only two of the three new tests falsify the change."
+    },
+    {
+      "file": "tests/test_a_shown_delivery_is_not_drawn_again_after_its_review_starts.py",
+      "line": "141",
+      "severity": "non-blocking",
+      "text": "non-blocking: this file and tests/test_the_pane_shows_every_state_change.py:90 are rewritten to expect the new contract but neither is in the section's declared write paths, so declaration and delivery disagree even though both edits are forced by the change."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit from 660d81ef85 to d04a266979: 849bf848f4 changes only reckon/crew/ticker.py and three test files, and d04a266979 adds only the s57 evidence fragment.",
+    "done_when": "The done_when names tests/test_a_monitor_shows_work_in_order.py, whose three tests are present at d04a266979; the manifest records the 61-passed gate and a base-revision negative control, and the README's stream replay uses the committed docs/evidence/fragments/queued-work-needs-no-workaround/s57-monitor-stream.txt.",
+    "goal": "The goal is the plan's section 57 endpoint; the run-review and ordering clauses are implemented in reckon/crew/ticker.py, the plan-review clause is implemented only as a policy that no event produced by reckon/crew/recovery_watch.py:3126 can satisfy.",
+    "manifest": "Read; it reports status complete, tests the scoped gate command, 58-vs-61 base/head suite arms, a negative-control log, zero added failures, and outside_scope none.",
+    "write_paths": "The declared paths are reckon/crew/ticker.py, reckon/crew_follow_commands.py, tests/test_a_monitor_shows_work_in_order.py, docs/evidence/fragments/queued-work-needs-no-workaround/s57.html and the figure path; the diff writes ticker.py and the new test, and rewrites two further test files outside that list."
+  },
+  "justifications": {
+    "durability": "At 660d81ef85 the negative control turns tests/test_a_monitor_shows_work_in_order.py:195 and :237 red (EXIT=1), so those two assertions guard the change, while the stream replay at :294-305 asserts only relations between the events it replayed and passes at base.",
+    "evidence": "The gate log scoped-gate-1796051268124101303.log ends '61 passed' and EXIT=0 at d04a266979, baseline_suite/after_suite both exit 0 with 58 vs 61 passed, and negative-control.log reproduces the base arm at 660d81ef85 with '2 failed, 1 passed in 0.67s' and EXIT=1, naming the two sequence tests red.",
+    "fit": "reckon/crew/ticker.py:459-495 places the field constant and three predicates with the module's other row-vocabulary helpers, takes the prefixes from reckon/crew/recovery_vocabulary.py through the existing import at ticker.py:48, and introduces no plan, ticket or version identifiers in symbols, filenames or comments.",
+    "goal_fidelity": "reckon/crew/ticker.py:2553-2557 draws a run review on the row it reads and 2571-2581 drops a help row after a landing, but the plan-review clause at 2563-2569 reads PLAN_REVIEW_FINDINGS_FIELD (ticker.py:459), which no producer sets, so that endpoint never fires outside the test.",
+    "reuse": "The change extends the pane's existing review-row machinery (_launch_row at ticker.py:2094, _release_launch, _note_launch, LANDING_PANE_WORDS) and adds no second row vocabulary; a search of reckon/crew for an event-level predicate over reviewed_run_id or plan-review node prefixes found none, though the help-after-landing rule now exists twice inside this one module (ticker.py:2571 and 3128).",
+    "scope_discipline": "The product change stays in reckon/crew/ticker.py and the new test, but tests/test_a_shown_delivery_is_not_drawn_again_after_its_review_starts.py:141 and tests/test_the_pane_shows_every_state_change.py:90 were rewritten without being in the section's declared write paths."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T152614861789-review-of-queued-work-needs-no-workaround-s57-d04a266979f7",
+  "reviewed_at": "2026-11-30T17:25:00Z",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "d04a266979f78a023c6d355cd78f488040cedcc1",
+  "reviewed_run_id": "r-20261130T131219985304-queued-work-needs-no-workaround-s57",
+  "scores": {
+    "durability": 13,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 13,
+    "reuse": 16,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T16:32:18.219745+00:00",
+  "total": 91
+}

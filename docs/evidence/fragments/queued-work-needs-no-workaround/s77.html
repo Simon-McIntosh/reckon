@@ -1,0 +1,112 @@
+<section id="qwnw-s77-landing">
+  <h2>Every lane is shown to the picker as that lane's own facts describe it</h2>
+
+  <p><strong>What changed.</strong> A metered lane whose account probe is fresh
+  and unspent is now offered as <code>served</code> with the allowance its own
+  window grants, whether or not a run of this project has used it before. Its
+  allowance is no longer nulled when the burn floor trips: the floor withholds
+  a burn projection, not the elapsed share the account has already reported.
+  An account that publishes only one window, or whose weekly clock was not
+  read, divides that window's elapsed share instead of reporting no allowance
+  at all.</p>
+
+  <p>A reserved lane's policy now removes only the lane that draws on the
+  reserved account. A local wrapper built on the same CLI launches its own
+  model and draws on local capacity, so the reservation travels beside it as
+  a preference on the candidate rather than as an exclusion. With the local
+  lane still offered, a held pick continues on it and the router queues the
+  node there, instead of the dispatch exiting with a budget hold and nothing
+  queued.</p>
+
+  <p>The three changes live in <code>reckon/crew/picker/snapshot.py</code>
+  (availability from a fresh account reading, and the reservation's scope) and
+  <code>reckon/pace_report.py</code> (the allowance a reported window states).
+  The picker still refuses a lane for its own reasons: an account that is
+  spent, refused or logged out is excluded with that lane named, and the
+  reserved lane keeps its own tier term.</p>
+
+  <h3 id="qwnw-s77-lanes">The view this node measures</h3>
+
+  <p>One picker view, composed with no live probe, holds a fresh codex account
+  at 0&#160;% utilisation that no run of this project has used, a local wrapper
+  the lane document admits no worker to, and a Claude lane reserved for the
+  hardest tier. Base and head differ only in the picker's reading, which is
+  what the table shows.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>lane</th>
+        <th>its own facts</th>
+        <th>base revision</th>
+        <th>this change</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>codex</code> (metered)</td>
+        <td>account probe fresh, five-hour window, 0&#160;% spent</td>
+        <td>offered, availability <code>unknown</code>, allowance <code>null</code></td>
+        <td>offered, availability <code>served</code>, allowance stated</td>
+      </tr>
+      <tr>
+        <td><code>clive</code> (local wrapper)</td>
+        <td>serves the node's model, no free worker slot</td>
+        <td>excluded with the Claude lane's reservation text</td>
+        <td>offered, reservation carried as a preference, hold queues here</td>
+      </tr>
+      <tr>
+        <td><code>claude-opus</code> (reserved)</td>
+        <td>reserved at the hardest tier</td>
+        <td>excluded from a routine node, offered to the hardest tier</td>
+        <td>unchanged</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 id="qwnw-s77-measured">Measured</h3>
+
+  <p>The gate is <code>tests/test_the_picker_sees_every_lane_as_it_is.py</code>,
+  three cases driven through the picker's own candidate scan and the dispatch's
+  own continuation of a held pick. It reads <code>61 passed in 38.65s</code> as
+  part of the scoped gate over three files at
+  <code>3e3d0bcf86d337b209d05b3a11c2d2e2680ace95</code> on the
+  <code>all_debug</code> partition, node <code>98dci4-clu-3142</code>, with no
+  failure id. Both suite arms read zero failures there, the base arm at
+  <code>7e70bee1d4</code> and the after arm at the same head. The three cases are: a fresh codex probe offered with
+  <code>served</code>, a 0&#160;% utilisation reading and a non-null allowance;
+  the local wrapper offered with zero free slots, its reservation present and
+  excluded from <code>reasons</code>, the reserved lane itself still withheld
+  for its own tier term, and a held selection built from those candidates
+  continued onto the local lane with <code>local: true</code>; and a hardest-tier
+  node still offered the reserved lane.</p>
+
+  <p>The negative control runs the same test file over the unchanged base
+  revision <code>7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc</code>: codex reads
+  <code>unknown</code> with a <code>null</code> allowance, and the local lane
+  is absent from the offer, carrying the reserved lane's words: <q>reserved-lane:
+  claude is offered at its hardest tier ['reasoning', 'risk', 'verification'] or
+  after 2 attempts; this node declares neither (attempts 0)</q>. The offered set
+  there is <code>['codex']</code>. The file reads
+  <code>2 failed, 1 passed in 0.58s</code>, the third case passing because the
+  reserved lane's own tier policy is unchanged. The full log is the run's
+  <code>s77-negative-control.log</code>.</p>
+
+  <p>The change itself is committed at
+  <code>183d02e4dabfde72b478cc51748a0eecb173ad8e</code>, with the test's own
+  fixture wiring repaired at <code>d9b54c76fc</code>: pytest registers an
+  imported fixture under the name it is bound to in the importing module, so
+  the first gate over an isolated tree found no repository fixture and the file
+  now takes it under that name and republishes it.</p>
+
+  <p>Checking this node's own record surfaced a second defect, repaired at
+  <code>3e3d0bcf86</code>. A landing job settles its node's stale run scratch
+  before it takes the measurement and prints the settlement, and
+  <code>reckon/crew/reports.py</code> read that printed summary as the log's
+  first record. Every captured gate log therefore named no revision at its head
+  and no command near its head, so the checks that read both refused a sound
+  measurement on every node whose landing job ran the settlement. The predicate
+  that skips the launch's prologue now recognises those lines, with a case
+  beside the existing fence-notice case in
+  <code>tests/test_a_review_is_promoted_from_its_record_alone.py</code>.</p>
+</section>

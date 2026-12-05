@@ -66,8 +66,9 @@ import json
 import os
 import re
 import secrets
+import warnings
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager, suppress
 from contextvars import ContextVar
 from datetime import UTC, date, datetime
@@ -149,6 +150,38 @@ class CorruptEnvelopeError(Exception):
 # ── Path helpers ───────────────────────────────────────────────────────────
 
 
+_HOME_READINGS: ContextVar[list[Path] | None] = ContextVar(
+    "reckon_config_home_reading", default=None
+)
+
+
+@contextmanager
+def one_home_reading() -> Iterator[None]:
+    """Answer every config-home resolution in this block from one reading.
+
+    Resolving the home stats the XDG candidate on the shared filesystem, and a
+    station pass asks for it once per run per call, and every run-scoped path
+    below it asks again: a per-project refresh of a large fleet paid thousands
+    of stats on one directory that does not move while the pass runs. The first
+    resolution of the block is kept and the rest are answered from it.
+
+    The pin belongs to the calling thread's context and is never shared between
+    two passes running at once; a nested block joins the one already open. A
+    caller resolving a foreign environment keeps its own answer, because that
+    reading is about another process's home rather than this pass's.
+    """
+    enclosing = _HOME_READINGS.get()
+    if enclosing is not None:
+        yield None
+        return
+    pin: list[Path] = []
+    token = _HOME_READINGS.set(pin)
+    try:
+        yield None
+    finally:
+        _HOME_READINGS.reset(token)
+
+
 def _config_home(env: Mapping[str, str] | None = None) -> Path:
     """Resolve the reckon config home directory (mounts.json + state/).
 
@@ -170,13 +203,18 @@ def _config_home(env: Mapping[str, str] | None = None) -> Path:
     ~/.config/reckon, every caller keeps reading ~/docs-server unchanged.
     """
     source = os.environ if env is None else env
+    pin = _HOME_READINGS.get() if env is None else None
+    if pin:
+        return pin[0]
     value = source.get("RECKON_HOME")
     if value:
-        return Path(value).expanduser().resolve()
-    xdg = Path.home() / ".config" / "reckon"
-    if xdg.exists():
-        return xdg
-    return Path.home() / "docs-server"
+        path = Path(value).expanduser().resolve()
+    else:
+        xdg = Path.home() / ".config" / "reckon"
+        path = xdg if xdg.exists() else Path.home() / "docs-server"
+    if pin is not None:
+        pin.append(path)
+    return path
 
 
 def cache_root(kind: str, override: str | Path | None = None) -> Path:
@@ -1637,6 +1675,7 @@ def _write_state(
     root: str | Path | None = None,
     artifact_type: str | None = None,
     retire_preimages: list[str] | None = None,
+    report_warnings: list[str] | None = None,
 ) -> int:
     """Atomically rewrite the semantic HTML state for a plan slug.
 
@@ -1657,6 +1696,7 @@ def _write_state(
             root,
             artifact_type,
             retire_preimages,
+            report_warnings,
         )
 
 
@@ -1668,6 +1708,7 @@ def _write_state_locked(
     root: str | Path | None = None,
     artifact_type: str | None = None,
     retire_preimages: list[str] | None = None,
+    report_warnings: list[str] | None = None,
 ) -> int:
     """The version check and the replacement of one plan HTML file.
 
@@ -1953,6 +1994,36 @@ def _write_state_locked(
         # open gates. The successor is written only after this plan has landed,
         # so a refused source write moves nothing.
         _write_successor_moves(successor_moves, root)
+    if (
+        state_type == "plan"
+        and docs_dir is not None
+        and html_file is not None
+        and current_status not in TERMINAL_STATUSES
+        and requested_status in _LANDED_STATUSES
+    ):
+        # A plan's report is written once, when it reaches a terminal status,
+        # and says which plan it documents and which sprint it ran in. The
+        # close has already passed its guards and this file is the record of a
+        # decision taken, so a composition failure cannot undo it: the close
+        # stands, a durable record names the plan and the error, and the caller
+        # is told the record was not written. Every failure is caught, not only
+        # the ones this module names: an error of any other kind would otherwise
+        # leave the close committed with no report and no account of why.
+        from reckon import evidence
+
+        try:
+            evidence.compose_closed_plan_report(docs_dir, project, slug)
+        except Exception as exc:  # noqa: BLE001 — the close stands whatever failed
+            message = (
+                f"plan {project}/{slug} closed but its report was not composed: {exc}"
+            )
+            try:
+                evidence.record_close_failure(project, slug, exc)
+            except Exception as record_exc:  # noqa: BLE001 — never undo the close
+                message = f"{message} (and the failure record could not be written: {record_exc})"
+            warnings.warn(message, stacklevel=2)
+            if report_warnings is not None:
+                report_warnings.append(message)
     return new_data["version"]
 
 
@@ -2092,6 +2163,7 @@ def write_plan(
     root: str | Path | None = None,
     artifact_type: str | None = None,
     retire_preimages: list[str] | None = None,
+    report_warnings: list[str] | None = None,
 ) -> int:
     """Write a plan through the store and advance its write generation.
 
@@ -2099,6 +2171,13 @@ def write_plan(
     editors above it and the HTTP handler alike — so the generation advances
     for all of them at one place, whether or not the write commits and whether
     or not a change watch is running.
+
+    ``report_warnings`` collects the sentences a close owes when the plan's
+    evidence report could not be composed, so the caller's own result states
+    that no report was written rather than leaving it to a process-wide warning
+    nobody reads. A caller that passes no list still hears it through
+    :func:`warnings.warn`, and the durable failure record is written either
+    way.
 
     The whole write runs inside :func:`reckon._plan_html.one_parse_per_document`,
     so the version check, the heading guard, the coverage check and the
@@ -2117,6 +2196,7 @@ def write_plan(
             root,
             artifact_type,
             retire_preimages,
+            report_warnings,
         )
     advance_write_generation(project)
     return version
@@ -2130,6 +2210,7 @@ def _write_plan_at_version(
     root: str | Path | None = None,
     artifact_type: str | None = None,
     retire_preimages: list[str] | None = None,
+    report_warnings: list[str] | None = None,
 ) -> int:
     """Write a full data blob back with version check.
 
@@ -2182,6 +2263,7 @@ def _write_plan_at_version(
         root,
         artifact_type,
         retire_preimages,
+        report_warnings,
     )
 
 
@@ -4908,6 +4990,28 @@ CONTINUATION_REQUIRED = (
     "outcome recording that the chain closes (e.g. 'done — no followup')"
 )
 
+# A close resolves every open followup itself, so an appended followup can
+# never carry its continuation; the close's own outcome has to.
+CLOSE_CONTINUATION_REQUIRED = (
+    "plan close leaves no continuation: close resolves every open followup, so "
+    "its outcome carries what comes next — name the next "
+    "'/reckon-build <other-slug> [§N]' invocation when the work continues in "
+    "another plan, or record that the chain ends (e.g. 'done — no followup')"
+)
+
+_BUILD_INVOCATION = re.compile(
+    r"/reckon-build\s+(?:[A-Za-z0-9_.-]+:)?([A-Za-z0-9_.-]+)"
+)
+
+
+def _names_next_plan(text: Any, own_slug: str) -> bool:
+    """Whether an outcome names a build invocation of a plan other than this one.
+
+    A closing plan whose work continues elsewhere records that continuation in
+    its outcome; naming its own slug would point back at the plan being closed.
+    """
+    return any(slug != own_slug for slug in _BUILD_INVOCATION.findall(str(text or "")))
+
 
 def _refuse_hiding_followup(
     plan: dict[str, Any], followup: dict[str, Any], *, project: str = ""
@@ -5505,12 +5609,23 @@ def validate_landing_patch(
                 None,
                 _pending_evidence_plans(state),
             )
+    own_slug = str(state.get("slug") or "")
     if (
         requested_status in _LANDED_STATUSES
         and not continuation_present(state)
-        and not (closing_outcome and _chain_closed(closing_outcome))
+        and not (
+            closing_outcome
+            and (
+                _chain_closed(closing_outcome)
+                or _names_next_plan(closing_outcome, own_slug)
+            )
+        )
     ):
-        failures.append(CONTINUATION_REQUIRED)
+        failures.append(
+            CONTINUATION_REQUIRED
+            if closing_outcome is None
+            else CLOSE_CONTINUATION_REQUIRED
+        )
     if failures and not report_all:
         raise OpError(failures[0])
     return failures

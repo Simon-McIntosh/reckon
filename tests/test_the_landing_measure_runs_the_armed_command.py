@@ -184,7 +184,10 @@ def test_an_armed_command_runs_its_substituted_files_under_its_environment(
         # leading assignment is not the program.
         assert call["argv"][:4] == [".venv/bin/python", "-m", "pytest", "-q"], call
         assert not any(token.startswith("PYTHONPATH=") for token in call["argv"]), call
-        assert call["env"].get("PYTHONPATH") == ".", call
+        # The tree's own package root precedes the declared path, so the arm
+        # imports the code it measures rather than whatever an editable
+        # install of another checkout would supply.
+        assert call["env"].get("PYTHONPATH") == f"{call['cwd']}:.", call
     # The base revision does not carry the file the node added, so the base arm
     # names only the file both trees hold; the head arm names both.
     assert named(base_call) == [FILES[1]], base_call
@@ -212,4 +215,4 @@ def test_an_armed_command_runs_its_substituted_files_under_its_environment(
     assert len(isolated) == 4, isolated
     for call in [*population, *isolated]:
         assert not any(token.startswith("PYTHONPATH=") for token in call["argv"]), call
-        assert call["env"].get("PYTHONPATH") == ".", call
+        assert call["env"].get("PYTHONPATH") == f"{call['cwd']}:.", call

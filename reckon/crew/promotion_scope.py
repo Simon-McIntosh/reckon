@@ -25,7 +25,7 @@ from reckon import (
     ledger,
     shadow_reads,
 )
-from reckon._plan_html import _strip_tags, section_anchor
+from reckon._plan_html import _strip_tags, section_anchor, section_record_id
 from reckon._timestamps import parse_iso, parse_utc
 from reckon.crew.node import (
     STALL_BUDGET_MULTIPLE,
@@ -61,9 +61,12 @@ from reckon.crew.runs import (
     list_live,
     run_dir,
 )
+from reckon.evidence import EXECUTABLE_SECTION_ROLES
 
 _ZERO_COUNT = re.compile(r"0+")
-_BRANCH_WRITES: ContextVar[dict | None] = ContextVar("promotion_branch_writes", default=None)
+_BRANCH_WRITES: ContextVar[dict | None] = ContextVar(
+    "promotion_branch_writes", default=None
+)
 _BRANCH_WRITER_CHANGED = threading.Condition()
 
 
@@ -94,7 +97,10 @@ def _branch_write_key(checkout: Path) -> str:
             if contents.startswith("ref:"):
                 common = _common_git_directory(directory).resolve()
                 branch = contents
-    return "promotion-branch-" + hashlib.sha256(f"{common}\n{branch}".encode()).hexdigest()[:24]
+    return (
+        "promotion-branch-"
+        + hashlib.sha256(f"{common}\n{branch}".encode()).hexdigest()[:24]
+    )
 
 
 def _acquire_branch_write(checkout: Path | None) -> None:
@@ -318,8 +324,10 @@ def _require_commit_for_changed_manifest(
     when its own worktree shows no repository change against the run's recorded
     base sha, measured by ``_worktree_repository_changes``; a worktree holding
     work and a manifest that cites no commit is refused, and the refusal names
-    the paths git found. The declared fields still say whether the run *claims*
-    no change, and that claim is what the second question reads.
+    the paths git found. An unchanged worktree is therefore enough on its own:
+    the manifest's ``changed_paths`` never requires a commit from a commitless
+    role, because the plan a review names there was read rather than changed.
+    Only a committing role reaches the second question below.
 
     A reason passed as ``no_commit_reason`` is the one thing that overrides the
     measurement: it is a coordinator's deliberate, auditable declaration that
@@ -328,7 +336,7 @@ def _require_commit_for_changed_manifest(
     reason. No text a worker writes can do this — the manifest is never the
     authority — so a worktree read without that reason is refused.
 
-    The second question is the older one and is unchanged: the manifest names a
+    The second question belongs to the committing role: the manifest names a
     changed path that resolves under the run's own repository, so it needs the
     commit that contains it, and the field is empty or declares an absence. A run
     whose changed_paths lie entirely outside the repository — a report delivered
@@ -366,6 +374,7 @@ def _require_commit_for_changed_manifest(
                 "paths, or pass --no-commit '<why>' to record deliberately that "
                 "they are not being registered"
             )
+        return ()
     if (
         _changed_paths_declare_no_paths(manifest, record, manifest_text)
         or cites_commit
@@ -531,28 +540,41 @@ def _descendant_commit(run_tree: Path, presented: Sequence[str]) -> str:
     )
 
 
+def _repository_relative_path(
+    path: str, *, worktree: Path, repository: Path
+) -> Path | None:
+    """A path's repository-relative form when it resolves under the run's roots.
+
+    One containment rule for every reader: a declaration is mapped onto a
+    repository-relative root by the claim and the fence, and a changed path is
+    asked the same question by promotion and the write-time audit, so the two
+    surfaces cannot disagree about what lies inside the repository. An absolute
+    path is the location itself and is inside when the recorded worktree or the
+    repository contains it; a relative path is repository-relative unless it
+    climbs out with ``..``. ``None`` means the path names no location inside.
+    """
+    raw = Path(str(path)).expanduser()
+    if not raw.is_absolute():
+        return None if ".." in raw.parts else raw
+    for base in (worktree, repository):
+        try:
+            return raw.resolve().relative_to(base.resolve())
+        except (OSError, RuntimeError, ValueError):
+            continue
+    return None
+
+
 def _repository_scope_paths(
     declared_paths: Iterable[str], *, worktree: Path, repository: Path
 ) -> tuple[Path, ...]:
     """Map declared paths into repository-relative roots when possible."""
     roots: list[Path] = []
     for declared in declared_paths:
-        raw = Path(str(declared)).expanduser()
-        if raw.is_absolute():
-            relative = None
-            for base in (worktree, repository):
-                try:
-                    relative = raw.resolve().relative_to(base.resolve())
-                    break
-                except ValueError:
-                    continue
-            if relative is None:
-                continue
-        else:
-            relative = raw
-        if relative.is_absolute() or ".." in relative.parts:
-            continue
-        roots.append(relative)
+        relative = _repository_relative_path(
+            str(declared), worktree=worktree, repository=repository
+        )
+        if relative is not None:
+            roots.append(relative)
     return tuple(roots)
 
 
@@ -617,15 +639,85 @@ def _changed_artifacts_needing_acceptance(
     with nothing left over: no commit to rebase, no conflict to resolve.
 
     The classes are read through the module that decides them for a claim and a
-    fence, so the three surfaces cannot disagree about which paths still fence.
+    fence, so the three surfaces cannot disagree about which paths still fence:
+    a path outside the run's repository needs a declaration here for the same
+    reason the write-time audit refuses it, rather than reading as a mergeable
+    file and being accepted without one.
     """
-    from reckon.crew.runs import _shared_write_paths
+    return tuple(
+        str(path)
+        for path in changed_paths
+        if _declaration_needed_kind(str(path), record=record, tree=tree)
+    )
+
+
+def _exclusive_kind(path: str, *, record: Mapping[str, Any], tree: Path) -> str:
+    """The kind of artifact that makes an undeclared path refuse, or ``""``.
+
+    Read through the module that decides the same question for a claim and a
+    fence, so promotion, the write-time audit and the dispatch fence cannot
+    disagree about which paths still fence.
+    """
+    from reckon.crew.runs import EXCLUSIVE_PATH_KINDS, _shared_write_paths
 
     repository = Path(str(record.get("repo") or tree))
     shared = _shared_write_paths(str(record.get("project") or ""), repository)
-    return tuple(
-        str(path) for path in changed_paths if shared.exclusive_pattern(str(path))
-    )
+    pattern = shared.exclusive_pattern(str(path))
+    if not pattern:
+        return ""
+    return dict(EXCLUSIVE_PATH_KINDS).get(pattern, pattern)
+
+
+def _declaration_needed_kind(
+    path: str, *, record: Mapping[str, Any], tree: Path
+) -> str:
+    """Why one changed path needs a declaration of its own, or ``""`` when none.
+
+    A run works in its own worktree, so the merge reconciles an edit to any file
+    and a run may change anything in its repository without naming it. Two
+    classes are exceptions, and both are properties of a path rather than of the
+    dispatch that delivered it: the artifacts a project declares exclusive,
+    because a second writer replaces the first with nothing left over, and a
+    location outside the run's repository, because the landing cannot carry a
+    path its own history does not contain.
+
+    The returned string is the sentence a refusal adds after the path, so the
+    reader learns what the path is rather than only which glob matched it.
+    """
+    kind = _exclusive_kind(path, record=record, tree=tree)
+    if kind:
+        return kind
+    if (
+        _repository_relative_path(
+            path,
+            worktree=_scope_worktree(record, tree),
+            repository=Path(str(record.get("repo") or tree)),
+        )
+        is None
+    ):
+        return "a path outside the run's repository"
+    return ""
+
+
+def _declaration_needed_paths(
+    changed_paths: Iterable[str],
+    *,
+    record: Mapping[str, Any],
+    tree: Path,
+) -> tuple[tuple[str, str], ...]:
+    """The changed paths a landing cannot proceed without a declaration for.
+
+    Each entry pairs the path with the kind a refusal names, so the write-time
+    audit and promotion refuse the same set of paths for the same stated reason
+    rather than each deciding it separately.
+    """
+    needed: list[tuple[str, str]] = []
+    for path in changed_paths:
+        text = str(path)
+        kind = _declaration_needed_kind(text, record=record, tree=tree)
+        if kind:
+            needed.append((text, kind))
+    return tuple(needed)
 
 
 def _outside_declared_scope(
@@ -718,9 +810,39 @@ def _path_change_reaches_integration_head(
     return touched
 
 
+def _outside_scope_paths_and_kinds(
+    outside: Iterable[str | tuple[str, str]],
+) -> tuple[tuple[str, ...], dict[str, str]]:
+    """Split the paths needing a declaration from the kind each refusal names.
+
+    The write-time audit hands promotion ``(path, kind)`` pairs, so a promotion
+    refusal states the same kind the audit does. A caller that only names paths
+    still works: its paths carry no kind and are named alone. Later entries win,
+    so one path presented twice is named with the kind most recently stated.
+    """
+    paths: list[str] = []
+    kinds: dict[str, str] = {}
+    for entry in outside:
+        if isinstance(entry, tuple):
+            path, kind = str(entry[0]), str(entry[1])
+        else:
+            path = str(entry)
+        paths.append(path)
+        if isinstance(entry, tuple) and kind:
+            kinds[path] = kind
+    return tuple(paths), kinds
+
+
+def _named_with_kinds(paths: Iterable[str], kinds: Mapping[str, str]) -> str:
+    """Name each path beside its kind, where a kind is known."""
+    return ", ".join(
+        f"{path} ({kinds[path]})" if kinds.get(path) else path for path in paths
+    )
+
+
 def _accepted_scope_exceptions(
     run_id: str,
-    outside: Iterable[str],
+    outside: Iterable[str | tuple[str, str]],
     accepted_paths: Mapping[str, str] | None,
     *,
     record: Mapping[str, Any],
@@ -743,16 +865,18 @@ def _accepted_scope_exceptions(
     pointer are left untouched.
 
     ``outside`` is the set whose acceptance the landing cannot proceed without.
+    Each entry may name just the path or pair it with the kind the audit would
+    name, so a refusal states what the path is rather than only where it is.
     A companion source file needs no acceptance at all, so it never reaches here.
     """
     from reckon.crew.dispatch_claims import stopped_with_terminal_manifest
 
-    outside_paths = tuple(str(path) for path in outside)
+    outside_paths, kinds = _outside_scope_paths_and_kinds(outside)
     supplied = accepted_paths or {}
     if not supplied:
         raise CrewError(
             f"run {run_id!r} changed paths outside its declared "
-            f"write scope: {', '.join(outside_paths)}"
+            f"write scope: {_named_with_kinds(outside_paths, kinds)}"
         )
     if not isinstance(supplied, Mapping):
         raise CrewError("accepted paths must map each repository path to its reason")
@@ -782,7 +906,7 @@ def _accepted_scope_exceptions(
     if unaccepted:
         raise CrewError(
             f"run {run_id!r} changed paths outside its declared "
-            f"write scope: {', '.join(unaccepted)}"
+            f"write scope: {_named_with_kinds(unaccepted, kinds)}"
         )
 
     shared_files = _shared_write_paths(str(record.get("project") or ""), repository)
@@ -1574,6 +1698,335 @@ def _worker_authored_landing_record(
     return shown.returncode == 0 and f'data-id="{comment_id}"' in shown.stdout
 
 
+def _section_identity(value: object) -> str:
+    """The one identity every spelling of a plan section resolves to."""
+    return section_record_id(str(value or "").strip())
+
+
+def _landing_own_node_id(
+    *, project: str, plan: str, section: str, run_id: str
+) -> str | None:
+    """The dispatch node id this run serves in its section, or ``None``.
+
+    The run's own pointer is what proves it is one of the section's nodes at
+    all: a run whose pointer is already gone names no node here, so a
+    re-promotion cannot re-declare a section a coordinator has since reopened.
+    The returned id is what ``nodes_awaiting_landing`` takes as ``node_id``, so
+    a pointer serving this same dispatch node is not read as a second node.
+    """
+    if not (project and plan and section and run_id):
+        return None
+    wanted = _section_identity(section)
+    try:
+        pointers = list_live(project=project)
+    except (OSError, ValueError):
+        return None
+    for pointer in pointers:
+        if not isinstance(pointer, Mapping):
+            continue
+        if not _pointer_is_this_section(
+            pointer, plan=plan, wanted=wanted, run_id=run_id
+        ):
+            continue
+        node = pointer.get("node")
+        node = node if isinstance(node, Mapping) else {}
+        return str(node.get("id") or "")
+    return None
+
+
+def _pointer_is_this_section(
+    pointer: Mapping[str, Any], *, plan: str, wanted: str, run_id: str
+) -> bool:
+    """Whether one live pointer is this run's node in the wanted section.
+
+    Matched on run, plan, executable role and section record id, so a repair or
+    a second reader of the same plan is not mistaken for the landing that owns
+    the declaration.
+    """
+    if str(pointer.get("run_id") or "") != run_id:
+        return False
+    node = pointer.get("node")
+    node = node if isinstance(node, Mapping) else {}
+    role = str(node.get("role") or pointer.get("role") or "implement")
+    if role not in EXECUTABLE_SECTION_ROLES:
+        return False
+    if str(node.get("plan") or pointer.get("plan") or "") != plan:
+        return False
+    return _section_identity(node.get("section") or pointer.get("section")) == wanted
+
+
+def _partial_delivery_comment(
+    section: str, run_id: str, outstanding: Sequence[str]
+) -> dict[str, Any]:
+    """The section comment a landing writes when a sibling still owes the work.
+
+    Idempotent by a run-derived id, so a landing retried after a failed commit
+    updates one record rather than appending a second, and it names the nodes
+    still to land so a reader knows what the section is waiting on.
+    """
+    from datetime import UTC, datetime
+
+    waiting = ", ".join(html.escape(str(name)) for name in outstanding)
+    body = (
+        f"<p>Landed {html.escape(run_id)}; the section stays implementable for "
+        f"{len(outstanding)} other node(s) still to land: {waiting}.</p>"
+    )
+    return {
+        "op": "append",
+        "target": "comments",
+        "section": section,
+        "item": {
+            "id": f"c-partial-{re.sub('[^A-Za-z0-9._-]+', '-', run_id)}",
+            "who": "reckon-build",
+            "when": datetime.now(UTC).isoformat(),
+            "body": body,
+        },
+    }
+
+
+def _head_is_on_the_primary_branch(checkout: Path, head: str) -> dict[str, Any]:
+    """Answer whether ``head`` has reached the primary branch this checkout lands to.
+
+    A section reads done only once its code is on the branch every reader takes
+    it from, so the question is asked of the remote through the module that
+    pushes there rather than of the local branch, which can carry a commit no
+    reader has. ``landed`` is ``True`` or ``False`` when the question could be
+    asked and ``None`` when it could not, and ``cause`` names why.
+
+    A checkout that configures no remote has no remote branch to be off, so its
+    own branch is the primary a landing would have moved — the same fallback the
+    landing reader takes. An unreadable remote is not evidence that the work
+    landed, so it answers ``None`` rather than ``True``.
+    """
+    from reckon.crew import merge as merge_module
+
+    answer: dict[str, Any] = {
+        "landed": None,
+        "head": str(head or ""),
+        "remote": "origin",
+        "branch": "",
+        "cause": None,
+        "detail": "",
+    }
+    if not answer["head"]:
+        answer["cause"] = "no_head"
+        return answer
+    try:
+        remote = merge_module.head_on_remote_branch(checkout, answer["head"])
+    except (merge_module.MergeError, OSError) as exc:
+        answer["cause"] = "unreadable"
+        answer["detail"] = str(exc)
+        return answer
+    answer["remote"] = str(remote.get("remote") or "origin")
+    answer["branch"] = str(remote.get("branch") or "")
+    answer["cause"] = remote.get("cause")
+    if remote.get("on_branch") is not None:
+        answer["landed"] = bool(remote.get("on_branch"))
+        return answer
+    if remote.get("cause") == merge_module.REMOTE_UNCONFIGURED:
+        try:
+            branch = merge_module._current_branch(checkout)
+            primary = merge_module._rev_parse(checkout, branch)
+            answer["branch"] = branch
+            answer["landed"] = merge_module._is_ancestor(
+                checkout, answer["head"], primary
+            )
+        except (merge_module.MergeError, OSError) as exc:
+            answer["cause"] = "unreadable"
+            answer["detail"] = str(exc)
+        return answer
+    answer["detail"] = str(remote.get("detail") or "")
+    return answer
+
+
+def _section_declaration(state: Mapping[str, Any], section: str) -> tuple[str, str]:
+    """The plan's declaration key for ``section``, or the reason it declares none.
+
+    Returns ``(key, "")`` when the plan carries the section as implementable and
+    ``("", reason)`` otherwise, so one reading answers both the coordinator's own
+    declaration write and a landing that has to know whether there is anything
+    of its own to close.
+
+    The declaration map is read through the lookup the dispatch side owns, so
+    the section a dispatch reads and the section a landing writes are matched by
+    one normal form rather than two that could drift.
+    """
+    from reckon.crew.dispatching.measurement import section_declaration_of
+
+    key, declared = section_declaration_of(state, section)
+    if not key:
+        return "", "no_declaration"
+    if declared != "implementable":
+        return "", "not_implementable"
+    return key, ""
+
+
+def _landing_declares_the_section(
+    *, project: str, plan: str, section: str, checkout: Path
+) -> bool:
+    """Whether a landing on this section has a declaration of its own to write.
+
+    A landing that carries a head onto the primary branch declares the section
+    it delivered, but only a section the plan still carries as implementable.
+    A plan that does not declare the section — a repository whose plan the
+    fixture or the author never gave one — leaves the landing nothing to close,
+    which is the same reading the promotion's own declaration takes, so the
+    landing records the declaration where there is one and writes nothing where
+    there is not.
+    """
+    if not (project and plan and section):
+        return False
+    from reckon._schema import is_section_identity
+
+    if not is_section_identity(section_record_id(section)):
+        return False
+    try:
+        state, _version = _store.read_plan(
+            project, plan, checkout, artifact_type="plan"
+        )
+    except (OSError, ValueError):
+        return False
+    key, refused = _section_declaration(state, section)
+    return bool(key) and not refused
+
+
+def _close_a_landed_section(
+    *,
+    project: str,
+    plan: str,
+    section: str,
+    run_id: str,
+    checkout: Path,
+    verdict: str,
+    head: str = "",
+) -> dict[str, Any]:
+    """Record the landed run's section done now that its landing has committed.
+
+    The declaration is written after the landing's own commit rather than
+    inside it. A landing's plan write is rolled back when the landing is
+    refused, and a declaration carried in that write is byte-identical to the
+    one a coordinator's own declaration write produces — rolling it back would
+    take the coordinator's accepted write with it, and keeping it would leave a
+    refused landing having recorded a declaration. Writing it after the commit
+    removes the plan write from that collision: a refused landing writes no
+    declaration because it never reaches this step, and a coordinator who wrote
+    the declaration while the landing was in flight keeps it.
+
+    The write goes through the same edit surface a coordinator uses, so it
+    passes the ordinary version check and records the receipt a later landing
+    reads, and it is committed as its own commit naming the run.
+
+    ``head`` is the revision the landing asserts. When it is named and the
+    primary branch does not carry it, the declaration is left exactly as it is:
+    a section reads done only once its code is on the branch every reader takes
+    it from, and a promotion whose merge has not happened — or has conflicted —
+    would otherwise close a section, and release the requests waiting on it,
+    against a tree that lacks the work. The landing that completes the merge
+    calls this again with the head it landed, which is where the declaration is
+    written.
+    """
+    from reckon.crew.pending_landing import nodes_awaiting_landing
+    from reckon.mcp_edit_plan import _edit_plan
+
+    if not (project and plan and section and run_id):
+        return {"closed": False, "reason": "no_section"}
+    if str(head or "").strip():
+        landing = _head_is_on_the_primary_branch(checkout, str(head).strip())
+        if landing["landed"] is not True:
+            return {
+                "closed": False,
+                "reason": (
+                    "head_not_on_primary"
+                    if landing["landed"] is False
+                    else "primary_unreadable"
+                ),
+                "head": landing["head"],
+                "remote": landing["remote"],
+                "branch": landing["branch"],
+                "cause": landing["cause"],
+                "detail": landing["detail"],
+            }
+    own_node_id = _landing_own_node_id(
+        project=project, plan=plan, section=section, run_id=run_id
+    )
+    if own_node_id is None:
+        return {"closed": False, "reason": "not_this_runs_node"}
+    try:
+        state, version = _store.read_plan(project, plan, checkout, artifact_type="plan")
+    except (OSError, ValueError):
+        return {"closed": False, "reason": "plan_unreadable"}
+    key, refused = _section_declaration(state, section)
+    if refused:
+        return {"closed": False, "reason": refused}
+    outstanding = nodes_awaiting_landing(
+        project, plan, section, node_id=own_node_id, run_id=run_id
+    )
+    from reckon.crew.section_obligations import section_carries_partial_delivery
+
+    if not outstanding and section_carries_partial_delivery(state, key, run_id):
+        # The coordinator judged this run's delivery partial. Its landing is
+        # already recorded; declaring the section done would override that
+        # judgement and read the remaining work as finished.
+        return {
+            "closed": False,
+            "partial": True,
+            "section": key,
+            "outstanding": [],
+            "recorded_partial": True,
+            "committed": False,
+        }
+    if outstanding:
+        subject = f"partial({run_id}): section {key} stays open"
+        ops = [_partial_delivery_comment(key, run_id, outstanding)]
+        body_text = (
+            "Record the landing as a partial delivery: a sibling node of the "
+            "section was dispatched while this landing was in flight, so the "
+            "section stays implementable until that node lands."
+        )
+    else:
+        subject = f"close({run_id}): section {key} done"
+        ops = [{"op": "set", "path": f"section_declarations.{key}", "value": "done"}]
+        body_text = (
+            "Record the section done once its last node's landing has "
+            "committed, so the plan's impl moves with the run that closed it."
+        )
+    try:
+        _edit_plan(
+            project,
+            plan,
+            ops,
+            version,
+            checkout_path=str(checkout),
+        )
+    except (OSError, ValueError) as exc:
+        return {"closed": False, "reason": f"write refused: {exc}"}
+    path = _store._resolve_html_file(project, plan, checkout, artifact_type="plan")
+    try:
+        commit = _commit_landing_writes(
+            run_id=run_id,
+            verdict=verdict,
+            checkout=checkout,
+            paths=[path],
+            subject=subject,
+            body=body_text,
+        )
+    except CrewError as exc:
+        return {"closed": not outstanding, "committed": False, "reason": str(exc)}
+    if outstanding:
+        return {
+            "closed": False,
+            "partial": True,
+            "section": key,
+            "outstanding": list(outstanding),
+            "committed": bool(commit.get("committed")),
+        }
+    return {
+        "closed": True,
+        "section": key,
+        "committed": bool(commit.get("committed")),
+    }
+
+
 def _landing_comment_update(
     state: Mapping[str, Any],
     *,
@@ -1782,10 +2235,14 @@ def _record_landing_comment(
             _acquire_branch_write(Path(root) if root is not None else None)
             scope = _BRANCH_WRITES.get()
             if scope is not None and not scope.get("plan_checked"):
-                _branch_plan_text_edits().update(_refuse_unrelated_plan_edit(
-                    project=project, plan=plan, root=root,
-                    checkout=Path(root) if root is not None else None,
-                ))
+                _branch_plan_text_edits().update(
+                    _refuse_unrelated_plan_edit(
+                        project=project,
+                        plan=plan,
+                        root=root,
+                        checkout=Path(root) if root is not None else None,
+                    )
+                )
                 scope["plan_checked"] = True
             _store.write_plan(
                 project, plan, payload, version, root, artifact_type="plan"
@@ -2531,14 +2988,6 @@ def _commit_subject(checkout: Path, revision: str) -> str:
     return result.stdout.strip()
 
 
-def _revision_blob(checkout: Path, revision: str, relative: str) -> str | None:
-    """The blob id ``revision`` holds for ``relative``, or None when absent."""
-    result = _git(checkout, "rev-parse", f"{revision}:{relative}", check=False)
-    if result.returncode != 0:
-        return None
-    return result.stdout.strip() or None
-
-
 def _index_blob(checkout: Path, relative: str) -> str | None:
     """The staged blob id for ``relative``, or None when the index lacks it."""
     result = _git(checkout, "ls-files", "-s", "--", relative, check=False)
@@ -2588,7 +3037,7 @@ def _staged_reversals(checkout: Path) -> list[dict[str, str]]:
         if not subject.startswith(_LANDING_SUBJECT_PREFIXES):
             continue
         staged = _index_blob(checkout, relative)
-        parent = _revision_blob(checkout, f"{landing}^", relative)
+        parent = _blob_id(checkout, f"{landing}^", relative)
         if staged is None:
             if parent is None:
                 reversals.append(
@@ -2616,7 +3065,7 @@ def _landing_path_mismatches(
             relative = Path(path).resolve().relative_to(checkout.resolve()).as_posix()
         except (OSError, ValueError):
             continue
-        head = _revision_blob(checkout, "HEAD", relative)
+        head = _blob_id(checkout, "HEAD", relative)
         index = _index_blob(checkout, relative)
         worktree = _worktree_blob(checkout, path)
         if head == index == worktree:
@@ -3124,9 +3573,15 @@ def _commit_preserving_plan_text(
 
 
 def _commit_landing_writes(
-    *, run_id: str, verdict: str, checkout: Path, paths: Sequence[Path],
-    subject: str | None = None, body: str | None = None,
-    store_row_written: bool = False, plan_text_edits: Mapping[Path, str] | None = None,
+    *,
+    run_id: str,
+    verdict: str,
+    checkout: Path,
+    paths: Sequence[Path],
+    subject: str | None = None,
+    body: str | None = None,
+    store_row_written: bool = False,
+    plan_text_edits: Mapping[Path, str] | None = None,
     expected_contents: Mapping[Path, bytes] | None = None,
 ) -> dict[str, Any]:
     """Commit available landing writes under the lazy branch lease."""
@@ -3136,8 +3591,13 @@ def _commit_landing_writes(
         _acquire_branch_write(checkout)
         try:
             return _commit_branch_writes(
-                run_id=run_id, verdict=verdict, checkout=checkout, paths=paths,
-                subject=subject, body=body, store_row_written=store_row_written,
+                run_id=run_id,
+                verdict=verdict,
+                checkout=checkout,
+                paths=paths,
+                subject=subject,
+                body=body,
+                store_row_written=store_row_written,
                 plan_text_edits=plan_text_edits,
                 expected_contents=expected_contents,
             )
@@ -3412,6 +3872,7 @@ def _revision_is_ancestor(checkout: Path, revision: str, target: str) -> bool:
 
 
 from reckon.crew.merge import (
+    _blob_id,
     _git_dir,
     _index_lock_age_seconds,
     _index_lock_held,

@@ -82,6 +82,15 @@ def _receipt() -> dict:
     return requests.read_promotion(RUN_ID)
 
 
+def _make_due() -> None:
+    """Move the parked request past its back-off, as the clock does."""
+    path = requests._request_path(RUN_ID)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["transient_refusal"]["retry_at"] = "1970-01-01T00:00:00+00:00"
+    _write_json(path, record)
+    requests._forget_request_scans()
+
+
 def _move_pointer() -> None:
     """Advance the run's attempt, as a resume or a dispose does mid-judgement."""
     pointer = read_pointer(RUN_ID)
@@ -132,17 +141,17 @@ def test_a_promotion_refused_for_moved_inputs_lands_on_the_next_sweep(
 
     _sweep()
     _drain()
-    refused = _receipt()
-    retried = refused.get("result") or {}
+    waiting = _receipt()
+    retried = waiting.get("result") or {}
     print(
-        f"first judgement: phase={refused.get('phase')} "
+        f"first judgement: phase={waiting.get('phase')} "
         f"retry={retried.get('retry')} attempts={retried.get('attempts')} "
         f"moved={retried.get('moved')}"
     )
-    assert refused["phase"] == requests.REFUSED, refused
-    assert refused["error"] == INPUTS_MOVED, refused
-    assert retried.get("retry") is True, refused
-    assert retried.get("attempts") == 1, refused
+    assert waiting["phase"] == requests.WAITING, waiting
+    assert waiting["transient_refusal"]["reason"] == INPUTS_MOVED, waiting
+    assert retried.get("retry") is True, waiting
+    assert retried.get("attempts") == 1, waiting
     assert any("pointer.attempt" in move for move in retried.get("moved") or []), (
         retried
     )
@@ -150,14 +159,9 @@ def test_a_promotion_refused_for_moved_inputs_lands_on_the_next_sweep(
     assert ledger.runs(PROJECT, root=repository) == []
     assert pointer_path(RUN_ID).exists()
 
-    second = _sweep()
-    print(
-        f"second sweep: requested={second['promotion_requested']} "
-        f"failed={second['failed']} accepted={second['accepted']}"
-    )
-    assert second["failed"] == [], second
-    assert second["promotion_requested"] == [RUN_ID], second
-
+    # The back-off elapses and the queue takes the run up itself: no sweep and
+    # no coordinator command in between.
+    _make_due()
     _drain()
     promoted = _receipt()
     rows = ledger.runs(PROJECT, root=repository)
@@ -181,10 +185,11 @@ def test_a_run_whose_inputs_keep_moving_is_reported_after_its_attempts(
     seen = _move_inputs_on_judgement(monkeypatch, moves=99)
 
     receipts = []
+    _sweep()
     for _ in range(INPUTS_MOVED_ATTEMPTS + 2):
-        _sweep()
         _drain()
         receipts.append(_receipt())
+        _make_due()
 
     attempts = [(receipt.get("result") or {}).get("attempts") for receipt in receipts]
     retries = [(receipt.get("result") or {}).get("retry") for receipt in receipts]
@@ -231,9 +236,10 @@ def test_a_run_whose_new_inputs_fail_is_refused_on_them(
     _sweep()
     _drain()
     first = _receipt()
-    assert first["error"] == INPUTS_MOVED, first
+    assert first["phase"] == requests.WAITING, first
+    assert first["transient_refusal"]["reason"] == INPUTS_MOVED, first
 
-    _sweep()
+    _make_due()
     _drain()
     second = _receipt()
     print(f"judged against the new inputs: {second.get('error')}")

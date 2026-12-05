@@ -15,6 +15,58 @@ from typing import Any
 from reckon.crew import landing_measure, merge, runs
 from reckon.crew.node import CrewError
 
+#: The merged-gate verdicts a landing accepts: a gate that passed at the merged
+#: head, and one that could not run there because the run declared it for an
+#: environment this repository does not hold. The excuse is a verdict rather
+#: than an absent one, so a single field carries it and every landing path reads
+#: that field the same way instead of one accepting an empty result and another
+#: demanding a pass.
+ACCEPTED_GATE_VERDICTS: tuple[str, ...] = ("passed", "excused")
+
+
+def gate_report_refusal(report: Mapping[str, Any]) -> str:
+    """Why a merged-gate report does not permit landing, or "" when it does."""
+    verdict = str(report.get("integrated_verdict") or "").strip().lower()
+    if verdict in ACCEPTED_GATE_VERDICTS:
+        return ""
+    return str(
+        report.get("reason")
+        or report.get("finding")
+        or "the integrated gate did not pass at the merged head"
+    )
+
+
+def excuse_gate_report(
+    pointer: Mapping[str, Any], report: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Record a gate measured elsewhere under the excused verdict, or return it.
+
+    A gate the base revision does not hold cannot measure anything the merge
+    could break, so its absence is not a merge finding (see
+    :func:`_declared_elsewhere`). Every landing path reaches that gate through a
+    different runner, so the excuse is applied here to whichever report they
+    hold and recorded as the one verdict both read. A report that is already
+    accepted, or one cut short by its bound, is returned unchanged: an excuse
+    names an environment, never a measurement that ran out of time.
+    """
+    verdict = str(report.get("integrated_verdict") or "").strip().lower()
+    if verdict in ACCEPTED_GATE_VERDICTS or report.get("timed_out"):
+        return dict(report)
+    reason = _declared_elsewhere(
+        pointer,
+        str(report.get("integrated_revision") or ""),
+        str(report.get("gate_command") or ""),
+    )
+    if not reason:
+        return dict(report)
+    return {
+        **report,
+        "integrated_verdict": "excused",
+        "measured_elsewhere": reason,
+        "reason": reason,
+        "ok": True,
+    }
+
 
 def manual_landing_reason(pointer: Mapping[str, Any]) -> str:
     """Read the explicit reservation of the landing decision."""
@@ -49,6 +101,16 @@ def prepare_landing(
             project, run_id, head, tree, tier
         )
         if stale or not queue_landing._review_tier_is_complete(tier, review):
+            if tier == queue_landing.FIGURE_REVIEW_TIER:
+                # The figure guard names the record, the head it covers and the
+                # measure that failed: a run with no figure review, one whose
+                # review judged an earlier head, and one whose review missed a
+                # figure rubric field must not read as one refusal.
+                raise CrewError(
+                    queue_landing.figure_review_refusal(
+                        project, run_id, head, tree=tree
+                    )
+                )
             raise CrewError(f"the stored {tier} review does not accept this head")
     repo = Path(str(pointer["repo"]))
     primary = merge._rev_parse(repo, "HEAD")
@@ -104,6 +166,7 @@ def replay_candidate(
         partition=partition,
         long_partition=long_partition,
         test_files=(),
+        config=config,
     )
     runner.partitioned = True
     directory = runs.run_dir(run_id) / "review-landing"
@@ -122,11 +185,26 @@ def replay_candidate(
         if arm.readable
         else "not-run"
     )
+    measured_elsewhere = (
+        ""
+        if verdict == "passed" or arm.timed_out
+        else _declared_elsewhere(pointer, candidate, command)
+    )
+    if measured_elsewhere:
+        # The verdict every landing path reads. A gate that cannot run here
+        # because the repository never held what it measures is excused, not
+        # passed: the record keeps that distinction while both readers accept
+        # it and can name the excuse.
+        verdict = "excused"
     reason = (
         "merged-head gate failed: " + ", ".join(arm.failure_ids)
         if arm.failure_ids
         else arm.unreadable_reason
-        or ("the merged-head gate did not pass" if verdict != "passed" else "")
+        or (
+            "the merged-head gate did not pass"
+            if verdict not in ACCEPTED_GATE_VERDICTS
+            else ""
+        )
     )
     report = {
         "base_verdict": "passed",
@@ -142,9 +220,12 @@ def replay_candidate(
         ),
         "log_path": str(log),
         "ran": arm.exit_status is not None,
-        "ok": verdict == "passed",
-        "reason": reason,
-        "finding": _merged_gate_finding(
+        "timed_out": arm.timed_out,
+        "ok": verdict in ACCEPTED_GATE_VERDICTS,
+        "reason": measured_elsewhere or reason,
+        "finding": None
+        if measured_elsewhere
+        else _merged_gate_finding(
             "passed",
             verdict,
             integrated_revision=candidate,
@@ -155,8 +236,79 @@ def replay_candidate(
             replay_elapsed_seconds=arm.elapsed_seconds,
         ),
     }
+    if measured_elsewhere:
+        report["measured_elsewhere"] = measured_elsewhere
     runs._write_json(directory / "gate-report.json", report)
     return report
+
+
+def _gate_paths(command: str) -> list[str]:
+    """The repository paths a gate command names.
+
+    A gate may run anywhere in a tree named by its command, so the paths it
+    hands to its runner are the words carrying a separator or a source suffix.
+    Options and the program itself carry neither, and a leading environment
+    assignment is skipped so its ``=`` never reads as one.
+    """
+    from reckon.crew.promotion_records import _command_words
+
+    paths: list[str] = []
+    for word in _command_words(command):
+        if not word or word.startswith("-"):
+            continue
+        name, separator, _ = word.partition("=")
+        if separator and name.isidentifier():
+            continue
+        path = word.partition("::")[0].rstrip("/")
+        if not path or ("/" not in path and not path.endswith(".py")):
+            continue
+        paths.append(path)
+    return list(dict.fromkeys(paths))
+
+
+def _declared_elsewhere(
+    pointer: Mapping[str, Any], candidate: str, command: str
+) -> str:
+    """Why a gate that cannot run here is not a merge finding, or "".
+
+    A node fenced to another environment declares a reason with its gate, so
+    the run itself states that the command measures a tree the landing does not
+    hold. When the paths that command names are held by neither the merged tree
+    nor the run's own base, the merged-head re-run collects nothing because the
+    repository never held what the gate measures — not because the merge
+    removed it. Refusing there would refuse exactly the delivery whose evidence
+    had to be gathered elsewhere, and the re-run's absence of a verdict is not
+    evidence that the merge broke anything.
+
+    A gate the base tree does hold is refused as before: there the merged tree
+    can run it, and its failure is the divergence this re-run exists to find.
+    """
+    from reckon.crew.promotion_records import _paths_present_in_tree
+
+    declaration = pointer.get("gate_declaration")
+    declared = isinstance(declaration, Mapping) and bool(
+        str(declaration.get("reason") or "").strip()
+    )
+    base = str(pointer.get("base_sha") or "").strip()
+    paths = _gate_paths(command)
+    if not declared or not base or not paths:
+        return ""
+    repo = Path(str(pointer.get("repo") or ""))
+    if not repo.is_dir():
+        return ""
+    at_merge = _paths_present_in_tree(repo, candidate, paths)
+    at_base = _paths_present_in_tree(repo, base, paths)
+    if at_merge is None or at_base is None or at_merge or at_base:
+        return ""
+    return (
+        "the gate names "
+        + ", ".join(paths)
+        + ", which this repository holds at neither the run's base revision "
+        "nor the merged revision, and the run declared the gate for an "
+        "environment this landing does not have: the merged tree cannot run it, "
+        "so nothing it would prove is missing. The landing rests on the evidence "
+        "the run's own environment produced"
+    )
 
 
 def record_refusal(pointer: Mapping[str, Any], head: str, reason: str) -> None:

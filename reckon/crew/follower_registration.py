@@ -382,17 +382,29 @@ class _FollowerRegistration:
         return self._handle
 
     def acquire(self) -> bool:
-        """Take the registration if it is free, and report whether it is held."""
+        """Hold the registration readers find at the session's current path."""
+        if not self.held:
+            self._adopt_inherited()
+        if self.held and self._names_handle():
+            return True
         if self.held:
-            return True
-        if self._adopt_inherited():
-            return True
-        handle = self._open()
-        try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            self.blocked_by = _read_watch_record(handle)
-            return False
+            self._handle.close()
+            self._handle = None
+            self.held = False
+        while True:
+            handle = self._open()
+            try:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                self.blocked_by = _read_watch_record(handle)
+                return False
+            # The sweep can unlink a released inode between open and flock,
+            # including one a blocked follower kept while its holder exited.
+            # Check under the lock: a sweep cannot remove this inode once held.
+            if self._names_handle():
+                break
+            handle.close()
+            self._handle = None
         owner_pid, owner_start = follower_owner()
         self.record = {
             "project": self.project,
@@ -413,6 +425,16 @@ class _FollowerRegistration:
         self.held = True
         self.blocked_by = {}
         return True
+
+    def _names_handle(self) -> bool:
+        """Whether the session path still names our open registration inode."""
+        if self._handle is None:
+            return False
+        try:
+            current = follower_lock_path(self.project, self.session).stat()
+        except FileNotFoundError:
+            return False
+        return os.path.samestat(current, os.fstat(self._handle.fileno()))
 
     def prepare_reexec(self) -> None:
         """Make this registration survive replacement of the current process."""
@@ -853,12 +875,11 @@ def sweep_released_followers(
     The sweep takes each file's lock before unlinking it, which is the one place
     a registration file is removed. A caller must not invoke it from a read path:
     unlinking there races a process opening the same path, letting one hold the
-    old inode and the other a fresh one for a single session. Even here a claim
-    that arrives while the sweep holds the lock is refused by
-    :meth:`_FollowerRegistration.acquire` rather than silently succeeding, so run
-    it from an explicit maintenance path where no registration is in flight; the
-    residual window is a claimant that has opened the path without yet taking the
-    lock.
+    old inode and the other a fresh one for a single session. A claim arriving
+    while the sweep holds the lock retries on its next wait pass. A claimant
+    that opened the path before the sweep removed it verifies the inode after
+    taking the lock and reopens the current path, so it cannot register on an
+    inode readers can no longer find.
 
     ``now`` supplies the reference time and lets a caller reason about a fixed
     clock. Returns one entry per removed registration, so the caller reports a

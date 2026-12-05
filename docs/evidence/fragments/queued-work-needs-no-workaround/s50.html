@@ -1,0 +1,33 @@
+<section id="qwnw-a-review-dispatch-answer-matches-its-writes-s50">
+  <h2>§50 — A refused review dispatch leaves nothing behind</h2>
+
+  <p><code>crew review --run</code> emitted the raw dispatch report for every
+  outcome, so the two answers a coordinator acts on were told apart only by
+  reading the report's own fields. A router hold queues the owed review on
+  purpose and stores a queued pointer, and the answer still read
+  <code>dispatched: false</code> with <code>error: lane-paused</code> at exit 1:
+  a refusal where the lane had accepted the request. A full roster and a
+  project with no live producer reached the same shape. A shut gate is the
+  other half — nothing is queued, and nothing may be left behind.</p>
+
+  <p>The answer now follows the write. Any report carrying a queued request
+  goes through the held-result channel the dispatch commands already use: it
+  exits 0 and names the queued run, its phase and its position. A shut gate
+  still reports <code>lane-paused</code> at a non-zero exit, and the two
+  artifacts the composition wrote (the composed brief and the empty
+  <code>review-records/</code> directory) are removed, with the run root too
+  when they were its only content, so the answer and the disk agree. A review
+  pointer that reaches
+  <code>starting</code> and never spawns a worker is retired on the
+  delivered-review sweep once the stranded-launch bound has passed, naming
+  why, so the head it claimed is free.</p>
+
+  <p>The measured arms are in the node record
+  <code>docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-a-review-dispatch-answer-matches-its-writes.html</code>:
+  the held, roster-full and no-producer dispatches each answer queued naming a
+  pointer that exists; a shut gate leaves the live-pointer directory, the run
+  root and the claims as they were; a withheld <code>starting</code> pointer is
+  retired past 900 s while a merely young one is left alone; and at the
+  unchanged base revision the held dispatch answers refused while its queued
+  pointer exists, and the withheld pointer is still <code>starting</code>.</p>
+</section>

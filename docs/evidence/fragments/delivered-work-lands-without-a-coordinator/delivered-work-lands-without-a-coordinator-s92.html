@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A review record is read under the name its filer wrote</title>
+</head>
+<body>
+  <main class="evidence-fragment">
+    <h2 id="delivered-work-lands-without-a-coordinator-s92--finding">A review record is read under the name its filer wrote</h2>
+    <p>A run review's dispatch declares two record paths: the plain name, <code>review-records/&lt;run&gt;.json</code>, and one keyed by the head the review reads, <code>review-records/&lt;run&gt;.at-&lt;head&gt;.json</code>. A reviewer may file under either, and <code>crew check --review</code> accepts and approves both. The delivery verdict behind <code>crew complete</code> read only the head-keyed path, so a plain-name record the check had approved was refused with <code>record cannot be read</code> and sat unpromoted until a coordinator copied the file to the second name.</p>
+    <p>The reproduction is a review run whose pointer declares both paths, whose record sits only at the plain name and names the head the review was dispatched to read. On the base revision <code>crew complete --gate not-run</code> refuses it with <code>record cannot be read; stored no record that reads as a review at &hellip;.at-&lt;head&gt;.json</code>. The same record naming another head is refused with the same unreadable message rather than as stale.</p>
+    <h3 id="delivered-work-lands-without-a-coordinator-s92--change">What changed</h3>
+    <ul>
+      <li>When nothing reads at the head-keyed path, the delivery verdict now reads the plain-name record the run itself declared, so the record <code>crew check --review</code> accepts is the one <code>crew complete</code> reads.</li>
+      <li>The fallback is judged by the head it names: a record describing the reviewed head delivers through the same six conditions as before, and one naming another head is refused as <code>record is stale</code>, naming both heads.</li>
+      <li>A path the run did not declare is still no delivery, so an earlier round's record filed under another name cannot stand in for this run's verdict.</li>
+    </ul>
+    <h3 id="delivered-work-lands-without-a-coordinator-s92--evidence">Evidence</h3>
+    <p>Three cases pass at the head revision <code>8fbc28a56d</code>: a plain-name record naming the reviewed head is accepted by <code>crew check --review</code> and completes through <code>crew complete</code>; a head-suffixed record is still accepted by both; and a plain-name record naming another head is refused as stale, naming both heads, and the run keeps its pointer.</p>
+    <p>The head gate log closes with <code>3 passed in 1.95s</code> and <code>EXIT=0</code>.</p>
+    <p>Negative control, at the pinned base revision <code>f295c6d9ab</code>: the first case fails, refused with <code>record cannot be read; stored no record that reads as a review at &hellip;.at-&lt;head&gt;.json</code>, and the stale case fails with the same unreadable refusal. The base gate log closes with <code>2 failed, 1 passed in 1.56s</code> and <code>EXIT=1</code>.</p>
+    <p>The 32 test files that import the changed module ran as matched arms on <code>all_debug</code>: <code>10 failed, 330 passed in 132.74s (0:02:12)</code> at the base revision and <code>10 failed, 330 passed in 114.89s (0:01:54)</code> at the head, with identical failure ids, so the change adds no failure. Each of the four logs under the run directory opens with its revision, arm, tree and literal command and closes with a bare <code>EXIT=</code> line.</p>
+  </main>
+</body>
+</html>

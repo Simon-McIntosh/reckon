@@ -1,0 +1,54 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T00:38:01Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T01:13:40.335745+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261130T231019998658-queued-work-needs-no-workaround-s71",
+      "section": "\u00a771"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T01:13:40.335745+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261130T231019998658-queued-work-needs-no-workaround-s71",
+      "section": "\u00a771"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/admission/queueing.py",
+      "line": 13,
+      "severity": "non-blocking",
+      "text": "the module docstring's 'a plan another live session coordinates' and the SERVICE_SESSION comment at :35 'when no live coordinator owns the plan' still assert liveness as the ownership test, contradicting :203 after this change"
+    },
+    {
+      "file": "reckon/crew/dispatch_batch.py",
+      "line": 1574,
+      "severity": "non-blocking",
+      "text": "dropping the live check makes an ended coordinator indistinguishable from one between turns: a plan whose coordinating session is gone stays owned by it, with its requests filed there and no follower to receive the obligation, until the 168h resolution window lapses"
+    }
+  ],
+  "project": "reckon",
+  "review": "VERDICT goal: plan \u00a771's goal is that a plan's queued request is recorded under the session coordinating the plan regardless of that session's liveness; reckon/crew/admission/queueing.py:203 now derives the filing session from the plan's resolved coordinator with SERVICE_SESSION only as the no-coordinator fallback, and reckon/crew/dispatch_batch.py:1291 and :1574 drop the live-only ownership test in the queue read and the whole-plan queue.\nVERDICT done_when: done_when names tests/test_a_queued_request_keeps_its_coordinator.py; that file seeds a committed ledger row making an idle session a plan's coordinator (:132-150), asserts the resolver reads that session as coordinator and not live (:186-190), runs two passes and finds the requests under it (:192-197), and finds a plan with no coordinator filed under the service (:200-206); the head gate ran it and recorded 60 passed, EXIT=0, and the negative-control run records the first-pass assertion failing at the base revision.\nVERDICT write_paths: the declared paths are reckon/crew/admission/queueing.py, reckon/crew/dispatch_batch.py, tests/test_a_queued_request_keeps_its_coordinator.py, docs/evidence/fragments/queued-work-needs-no-workaround/s71.html and two unused siblings; the diff's four paths are all inside that list, and the two unused siblings (the duplicate fragment name and the figure directory) are untouched.\nVERDICT manifest: read; it records status complete, commits 0f7311f299 and aceee5e27d, the new test passing, both suite arms with revision/command/log_path/exit_status and zero failures, the negative-control log path, and the five dispatch_batch failures it reports as red at the base revision under outside_scope.\nVERDICT diff: read both commits against base 07a9b9b2 and against the reviewed head: 0f7311f299 changes reckon/crew/admission/queueing.py (+7 -5) and reckon/crew/dispatch_batch.py (+9 -6) and adds the 206-line test, and aceee5e27d adds the 33-line evidence fragment; nothing outside the declared scope and no behaviour beyond ownership resolution changed.\nCALL_SITES: reckon/crew/admission/queueing.py:257 (plan_queue_fill), reckon/crew/admission/release.py:645 (queue_plan on a waited plan), reckon/crew_dispatch_commands.py:1296 (queue_plan for crew dispatch --plan)\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/admission/queueing.py:203 files under the resolved coordinator alone, so an idle coordinator keeps the request the plan's sections produce, which is exactly the \u00a771 endpoint.\nSCORE evidence: 18\nJUSTIFICATION evidence: gate-head.log records tests/test_a_queued_request_keeps_its_coordinator.py among its command with 60 passed and EXIT=0, and negative-control.log records the same test failing at 07a9b9b2 with EXIT=1, showing the guard fires.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: git diff --stat 07a9b9b2..aceee5e27d names exactly the four declared paths (two source files, the new test, the evidence fragment) and no plan, index or sprint state is edited.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_queued_request_keeps_its_coordinator.py:195 compares the requests read back from runs.list_live against the fixture's COORDINATOR constant, and negative-control.log shows that assertion reddens when the base's live-only branch is restored, so it can name the regression it guards.\nSCORE fit: 15\nJUSTIFICATION fit: the comment at reckon/crew/admission/queueing.py:196-202 matches the code, but the module docstring at :13 and the SERVICE_SESSION comment at :35 still state that liveness decides ownership, which the change makes untrue.\nSCORE reuse: 20\nJUSTIFICATION reuse: the change reuses the existing resolver at reckon/crew/plan_coordinator.py:resolve_plan_coordinators rather than adding a second ownership mechanism, and the test's coordinator seeding has no shared fixture to extend.\nFINDING reckon/crew/admission/queueing.py:13 non-blocking: the module docstring's 'a plan another live session coordinates' and the SERVICE_SESSION comment at :35 'when no live coordinator owns the plan' still describe liveness as the ownership test; after this change a reader is told the opposite of what :203 does, so the file's own account of its rule is stale.\nFINDING reckon/crew/dispatch_batch.py:1574 non-blocking: dropping the live check leaves an ended coordinator indistinguishable from one between turns, so a plan whose coordinating session is gone stays owned by it (and its requests are filed under it, with no follower to receive the obligation) until the resolver's 168h window lapses; worth confirming the fix's intended scope, since \u00a771's incident is an idle, not an ended, session.",
+  "review_run_id": "r-20261201T002702868269-review-of-queued-work-needs-no-workaround-s71-aceee5e27d39",
+  "reviewed_base_sha": "07a9b9b22c3398dfd3a9f530e52e07188c0cc303",
+  "reviewed_head_sha": "aceee5e27d39081bb27a153908937acbe1456ec9",
+  "reviewed_run_id": "r-20261130T231019998658-queued-work-needs-no-workaround-s71",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 15,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T00:46:41.559844+00:00",
+  "total": 109
+}

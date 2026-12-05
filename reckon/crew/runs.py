@@ -365,9 +365,7 @@ def node_definition(record: Mapping[str, Any]) -> dict[str, Any]:
     return node
 
 
-def node_field(
-    record: Mapping[str, Any], name: str, default: Any = None
-) -> Any:
+def node_field(record: Mapping[str, Any], name: str, default: Any = None) -> Any:
     """One node-definition value for a run, whatever shape its pointer has."""
     if name not in NODE_BODY_FIELDS:
         raise CrewError(f"{name!r} is not part of a node's stored body")
@@ -1420,11 +1418,15 @@ def queue_dispatch(
         return record, position
 
 
+#: The sentence a resume advice uses to state the allowance for its attempt.
+#: The scanner finds the span in the prose; the span's own value is read by the
+#: crew's one duration parser, so an advice and a node declaration agree about
+#: what a duration means.
 _RESUME_BUDGET = re.compile(
     r"\b(?:time\s+)?(?:budget|fence)\s+(?:is\s+)?"
     r"(?:extended|extends?)\s+(?:to|by)\s+"
     r"(?P<amount>\d+(?:\.\d+)?)\s*"
-    r"(?P<unit>seconds?|minutes?|hours?|[smh])\b",
+    r"(?P<unit>seconds?|minutes?|hours?|s|m|h)\b",
     re.IGNORECASE,
 )
 
@@ -1446,14 +1448,11 @@ def _attempt_budget_seconds(run_id: str, record: Mapping[str, Any]) -> int | Non
     match = _RESUME_BUDGET.search(advice)
     if match is None:
         return default
-    amount = float(match.group("amount"))
-    unit = match.group("unit").lower()
-    multiplier = 1
-    if unit.startswith("m"):
-        multiplier = 60
-    elif unit.startswith("h"):
-        multiplier = 3600
-    return int(amount * multiplier)
+    stated = f"{match.group('amount')}{match.group('unit')[0].lower()}"
+    try:
+        return parse_duration(stated)
+    except CrewError:
+        return default
 
 
 # Live pointers are re-read by every follower and producer on every pass, and
@@ -1911,7 +1910,7 @@ def _pointer_identity(info: os.stat_result) -> tuple[int, int, int, int, int]:
     return file_memo.signature_from_stat(info)
 
 
-def _pointer_as_read(data: Mapping[str, Any]) -> dict[str, Any]:
+def pointer_as_read(data: Mapping[str, Any]) -> dict[str, Any]:
     """The record a by-id read answers with, holding no station pid.
 
     The node's body now lives in the run's own file once it has been moved
@@ -1919,6 +1918,10 @@ def _pointer_as_read(data: Mapping[str, Any]) -> dict[str, Any]:
     the definition is hydrated here: those callers read one shape whichever way
     the pointer was written, while a listing still returns the slim record it
     decoded because every fleet-state derivation pays for what it lists.
+
+    A caller comparing a listing against a later by-id read puts the listing
+    through this reader first, because the two readings of one unchanged
+    pointer differ in shape and in nothing else.
 
     A record naming this host's station names no process of the run. Every
     launch made from inside the station's own long-lived process is recorded
@@ -1954,7 +1957,7 @@ def read_pointer(run_id: str) -> dict[str, Any]:
     that finds every pointer where its previous pass left it decodes none, and
     a by-id read of a pointer an earlier listing decoded answers from the same
     memo without reading the file. The record carries no station pid for the
-    reason :func:`_pointer_as_read` states, and it is left on disk for whatever
+    reason :func:`pointer_as_read` states, and it is left on disk for whatever
     watchdog wrote it.
     """
     path = pointer_path(run_id)
@@ -1968,7 +1971,7 @@ def read_pointer(run_id: str) -> dict[str, Any]:
         ) from exc
     if not isinstance(data, dict):
         raise CrewError(f"live pointer for {run_id!r} does not hold an object")
-    return _pointer_as_read(data)
+    return pointer_as_read(data)
 
 
 def recorded_dispatch_overrides(record: Mapping[str, Any]) -> tuple[str, ...]:
@@ -2550,15 +2553,21 @@ SHARED_WRITE_PATHS_FILENAME = "shared-write-paths.json"
 # The paths a textual merge cannot reconcile, listed once. The undeclared
 # default and every declared project read this one list. Sharing declarations
 # cannot turn these artifacts into concurrent textual edits.
-DEFAULT_EXCLUSIVE_PATHS = (
-    "docs/plans/*.html",  # a plan document
-    "docs/evidence/archive/",  # a cumulative evidence record
-    "docs/state/",  # generated state
-    "docs/figures/",  # a figure topic directory
-    "pyproject.toml",  # dependency manifest
-    "uv.lock",  # dependency lock
-    "*.receipt",  # a generated receipt
+#
+# Each pattern carries the kind a refusal names, so a worker that forgot to
+# declare one is told what the path is rather than only which glob matched it.
+# DEFAULT_EXCLUSIVE_PATHS is derived from these pairs, so the match set and the
+# vocabulary are one list that cannot drift.
+EXCLUSIVE_PATH_KINDS = (
+    ("docs/plans/*.html", "a plan document"),
+    ("docs/evidence/archive/", "a cumulative evidence record"),
+    ("docs/state/", "generated state"),
+    ("docs/figures/", "a figure topic directory"),
+    ("pyproject.toml", "a dependency manifest"),
+    ("uv.lock", "a dependency lock"),
+    ("*.receipt", "a generated receipt"),
 )
+DEFAULT_EXCLUSIVE_PATHS = tuple(pattern for pattern, _kind in EXCLUSIVE_PATH_KINDS)
 
 # A binary file is exclusive whoever claims it: git cannot merge two versions
 # of one, so a claim on it is refused rather than shared.
@@ -3349,6 +3358,59 @@ def run_acknowledgement(pointer: Mapping[str, Any]) -> dict[str, Any] | None:
     return dict(recorded) if isinstance(recorded, Mapping) else None
 
 
+def acknowledgement_reason(record: Mapping[str, Any]) -> str:
+    """The line a landing pass prints when it leaves an acknowledged run alone."""
+    reason = str(record.get("reason") or "").strip()
+    until = str(record.get("until") or "").strip()
+    return (
+        f"acknowledged until {until}: {reason}" if until else f"acknowledged: {reason}"
+    )
+
+
+def _read_promoted_acknowledgement(run_id: str) -> dict[str, Any] | None:
+    """A promoted run's recorded deferral from its own file, or None when absent."""
+    try:
+        payload = json.loads(acknowledgement_path(run_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def landing_acknowledgement(
+    run_id: str,
+    pointer: Mapping[str, Any] | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any] | None:
+    """The acknowledgement withholding this run's landing, or ``None``.
+
+    A coordinator's acknowledgement defers a run's landing exactly as it
+    withholds the run's duties, so an automatic landing pass must not merge the
+    delivery it excuses. The deferral is read from the pointer the landing
+    holds while the run has one, and from the run's own file under the crew
+    home once a promotion left no pointer. It stops excusing the run at its
+    ``until`` instant, or when its named condition ends — the same expiry the
+    obligations reader applies, read against the same clock, so a deferral one
+    surface honours is never ignored by the other.
+    """
+    record = run_acknowledgement(pointer) if pointer is not None else None
+    if record is None:
+        record = _read_promoted_acknowledgement(run_id)
+    if record is None:
+        return None
+    if str(record.get("run_id") or "") not in ("", run_id):
+        return None
+    moment = now if now is not None else _deferral_clock()
+    until = parse_utc(record.get("until"))
+    if until is None or until <= moment:
+        return None
+    from reckon.crew import obligations
+
+    if obligations._acknowledgement_condition_ended(record):
+        return None
+    return record
+
+
 def release_run_acknowledgement(
     run_id: str, expected: Mapping[str, Any], *, promoted: bool = False
 ) -> None:
@@ -3499,15 +3561,24 @@ def repair_manifest_status(run_id: str, status: str, reason: str) -> dict[str, A
 
 
 def _arm_line_replaced(
-    text: str, arm: str, revision: str, *, command: str = "", log_path: str = ""
+    text: str,
+    arm: str,
+    revision: str,
+    *,
+    command: str = "",
+    log_path: str = "",
+    observation: Mapping[str, Any] | None = None,
 ) -> tuple[str | None, str]:
     """Rewrite the first top-level arm line's revision, or None when absent.
 
     Only a line starting at column zero counts, so an arm nested under some
     other field is never the manifest's own. The arm's other fields are carried
-    over as the worker recorded them: re-pointing a ``numstat`` at the revision
-    the command actually ran against says nothing about the exit status, the
-    failure ids or the log that arm reported.
+    over as the worker recorded them, and an observation re-derived from the
+    log replaces the exit status, failure count, failure ids and completion the
+    arm declared: those are what the red-base rule and the receipt check read,
+    so a re-point that left them would keep declaring a result the log no
+    longer describes. The count is the number of ids the log yields, which is
+    the same equation the manifest schema holds every arm to.
     """
     prefix = f"{arm}:"
     lines = text.splitlines()
@@ -3521,12 +3592,50 @@ def _arm_line_replaced(
             record["command"] = command.strip()
         if log_path.strip():
             record["log_path"] = log_path.strip()
+        if observation is not None:
+            record["exit_status"] = observation["exit_status"]
+            record["failure_ids"] = list(observation["failure_ids"])
+            record["failure_count"] = len(record["failure_ids"])
+            record["completed"] = bool(observation["completed"])
+            if observation.get("incomplete_processes"):
+                record["incomplete_processes"] = list(
+                    observation["incomplete_processes"]
+                )
+            else:
+                record.pop("incomplete_processes", None)
         lines[index] = f"{arm}: {json.dumps(record)}"
         replaced = "\n".join(lines)
         if text.endswith("\n"):
             replaced += "\n"
         return replaced, previous
     return None, ""
+
+
+def _recorded_arm_fields(text: str, arm: str) -> dict[str, Any]:
+    """The fields the manifest's top-level line for ``arm`` records.
+
+    A repair reads the arm before rewriting it, so the log it names can be the
+    one the worker recorded when the repair does not name another.
+    """
+    prefix = f"{arm}:"
+    for line in text.splitlines():
+        if line.startswith(prefix):
+            return _recorded_arm(line.split(":", 1)[1].strip())
+    return {}
+
+
+def _arm_log_path(value: str, manifest: Path) -> tuple[Path | None, bool]:
+    """The file a recorded log path names, and whether it could be read.
+
+    A worker commonly writes the path relative to the manifest it delivered, so
+    an unresolvable value is tried beside the manifest before it is reported.
+    """
+    if not value:
+        return None, False
+    candidate = Path(value).expanduser()
+    if not candidate.is_absolute():
+        candidate = manifest.parent / candidate
+    return candidate, candidate.is_file()
 
 
 def _recorded_arm(value: str) -> dict[str, Any]:
@@ -3547,6 +3656,58 @@ def _recorded_arm(value: str) -> dict[str, Any]:
         except yaml.YAMLError:
             parsed = None
     return dict(parsed) if isinstance(parsed, Mapping) else {}
+
+
+def _arm_log_observation(
+    manifest_text: str,
+    arm: str,
+    manifest: Path,
+    *,
+    log_path: str = "",
+    run_id: str = "",
+) -> dict[str, Any] | None:
+    """The arm's measurement, re-derived from the log it points at.
+
+    The log the repair names wins over the one the arm recorded, because a
+    repair that supplies a log is correcting the arm's citation. A log the
+    repair names that cannot be read is a refusal: the coordinator asked for a
+    measurement and the repair must not report the arm as repaired against a
+    file it never opened. A log the arm itself recorded that cannot be read
+    leaves the arm's fields untouched, since the repair was not asked to
+    measure it.
+
+    The ids are reduced against the run's own worktree, so a log written from
+    another working directory records the same repository-relative ids the
+    arms it is compared with use.
+    """
+    from reckon.crew import review as review_module
+
+    recorded = str(
+        _recorded_arm_fields(manifest_text, arm).get("log_path") or ""
+    ).strip()
+    named = str(log_path or "").strip()
+    resolved, readable = _arm_log_path(named or recorded, manifest)
+    if not readable:
+        if named:
+            raise CrewError(
+                f"the log {named!r} the arm repair names cannot be read as a file "
+                f"beside {manifest}; re-point the arm at a log that exists"
+            )
+        return None
+    try:
+        log_text = resolved.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        raise CrewError(f"the log at {resolved} could not be read: {exc}") from exc
+
+    arm_directory: str | None = None
+    if run_id:
+        pointer = pointer_path(run_id)
+        if pointer.is_file():
+            try:
+                arm_directory = str(read_pointer(run_id).get("worktree") or "") or None
+            except CrewError:
+                arm_directory = None
+    return review_module.arm_log_observation(log_text, arm_directory)
 
 
 def repair_manifest_arm(
@@ -3573,10 +3734,17 @@ def repair_manifest_arm(
     Only the arm's revision is required, and it must be the commit object id
     itself: a repair that wrote another spelling would leave the arm at
     something the gate still cannot compare. The command and the log path are
-    optional, because a re-pointed arm commonly ran at a revision the worker
-    recorded no log for, and re-pointing says nothing about the exit status or
-    the failure ids that arm already carried. A manifest with no top-level line
-    for that arm is refused rather than half-repaired.
+    optional.
+
+    When the arm points at a log that can be read — the one this repair names,
+    or the one the arm already recorded — the arm's exit status, failure ids and
+    completion are re-derived from that log rather than carried over. The
+    red-base rule reads the manifest's literal ``completed`` key and its ids, so
+    an arm re-pointed at a log whose run did complete must not go on declaring
+    the result of the run it was pointed at before. A log named explicitly by
+    this repair that cannot be read is refused, because the coordinator asked
+    for a measurement the repair could not take. A manifest with no top-level
+    line for that arm is refused rather than half-repaired.
     """
     name = str(arm).strip()
     if name not in SUITE_ARMS:
@@ -3598,8 +3766,18 @@ def repair_manifest_arm(
         original = manifest.read_text(encoding="utf-8")
     except OSError as exc:
         raise CrewError(f"the manifest at {manifest} could not be read: {exc}") from exc
+
+    observation = _arm_log_observation(
+        original, name, manifest, log_path=log_path, run_id=run_id
+    )
+
     rewritten, previous = _arm_line_replaced(
-        original, name, target, command=command, log_path=log_path
+        original,
+        name,
+        target,
+        command=command,
+        log_path=log_path,
+        observation=observation,
     )
     if rewritten is None:
         raise CrewError(
@@ -3619,6 +3797,8 @@ def repair_manifest_arm(
         "manifest": str(manifest),
         "repaired_at": _utc_now(),
     }
+    if observation is not None:
+        record["observation"] = observation
     _write_json(run_dir(run_id) / ARM_REPAIR_RECORD_NAME, record)
     return record
 
@@ -6274,6 +6454,7 @@ def _unattended_seconds(
     *,
     now_seconds: float,
     pointers: Iterable[Mapping[str, Any]] = (),
+    follower_counts: bool = True,
 ) -> float | None:
     """Seconds since this session was last attended, or None if nothing dates it.
 
@@ -6287,14 +6468,22 @@ def _unattended_seconds(
     so the answer is the smallest age across both, and a fresh dispatch on a
     session whose follower registered long ago or was released is not swept
     within seconds. ``None`` means nothing dates the session at all.
+
+    ``follower_counts`` False drops the follower's lease and registration from
+    the readings, leaving only the session's own work. A session whose own
+    harness has ended needs that: a follower another session armed in its name
+    renews the lease forever, and reading the renewal as attendance is exactly
+    what keeps the ended session's work away from the sweep that would surface
+    it.
     """
     ages: list[float] = []
-    lock_path = follower_lock_path(project, session)
-    lease = _follower_lease_renewed_at(lock_path)
-    if lease is not None:
-        ages.append(now_seconds - lease)
-    with suppress(OSError):
-        ages.append(now_seconds - lock_path.stat().st_mtime)
+    if follower_counts:
+        lock_path = follower_lock_path(project, session)
+        lease = _follower_lease_renewed_at(lock_path)
+        if lease is not None:
+            ages.append(now_seconds - lease)
+        with suppress(OSError):
+            ages.append(now_seconds - lock_path.stat().st_mtime)
     ages.extend(
         float(_stream_quiet_seconds(pointer, now_seconds=now_seconds))
         for pointer in pointers
@@ -6333,6 +6522,7 @@ def sweep_unfollowed_sessions(
     reviews every session's runs. It records itself as the writer so the sweep
     status names the watcher rather than an anonymous other caller.
     """
+    from .harness_sessions import ended as _harness_ended_sessions
     from .recovery_liveness import _record_is_known_foreign
     from .resumption import sweep
 
@@ -6350,6 +6540,7 @@ def sweep_unfollowed_sessions(
 
     swept: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
+    ended = _harness_ended_sessions(set(grouped))
     for session in sorted(grouped):
         session_pointers = grouped[session]
         if any(_record_is_known_foreign(pointer) for pointer in session_pointers):
@@ -6361,11 +6552,22 @@ def sweep_unfollowed_sessions(
         # mode a reader consumes -- and none of those is a timestamp, so a
         # follower that is attached right now is not swept for holding a lease
         # it has not needed to renew.
-        if _follower_liveness(follower_lock_path(project, session)).get("live"):
+        # A follower excludes a session only while the session itself is still
+        # there. Once its own harness has ended, a follower another session
+        # armed in its name renews the registration forever, so the live
+        # reading describes the proxy rather than the session it names.
+        harness_ended = session in ended
+        if not harness_ended and _follower_liveness(
+            follower_lock_path(project, session)
+        ).get("live"):
             skipped.append({"session": session, "reason": "follower-live"})
             continue
         unattended = _unattended_seconds(
-            project, session, now_seconds=now_seconds, pointers=session_pointers
+            project,
+            session,
+            now_seconds=now_seconds,
+            pointers=session_pointers,
+            follower_counts=not harness_ended,
         )
         if unattended is not None and unattended < WATCHER_SWEEP_GRACE_SECONDS:
             skipped.append(

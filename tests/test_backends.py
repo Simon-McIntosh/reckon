@@ -13,7 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from reckon import _backends
+from reckon import _backends, _worker_fence
+
+# The fence's head is the program this host resolved, because a worker's PATH
+# drops the directories carrying scheduler binaries and the fence program
+# commonly lives in one of them.
+FENCE_PROGRAM = _worker_fence.fence_program() or _backends.FENCE_BINARY
 
 FIXTURES = Path(__file__).parent / "fixtures" / "backends"
 RESEARCH_FIXTURES = (
@@ -590,7 +595,7 @@ def test_the_filesystem_fence_is_composed_by_default() -> None:
     fenced = _backends.launch_plan(
         backend_name="b", backend=CLAUDE, prompt="p", worktree="/wt"
     )
-    assert fenced.argv[:4] == ["bwrap", "--dev-bind", "/", "/"]
+    assert fenced.argv[:4] == [FENCE_PROGRAM, "--ro-bind", "/", "/"]
     assert fenced.argv.index("--") > 3
 
 
@@ -607,4 +612,4 @@ def test_the_filesystem_fence_applies_to_every_cli_dialect(backend) -> None:
         resume_session="S",
         fence=True,
     )
-    assert resumed.argv[:4] == ["bwrap", "--dev-bind", "/", "/"]
+    assert resumed.argv[:4] == [FENCE_PROGRAM, "--ro-bind", "/", "/"]

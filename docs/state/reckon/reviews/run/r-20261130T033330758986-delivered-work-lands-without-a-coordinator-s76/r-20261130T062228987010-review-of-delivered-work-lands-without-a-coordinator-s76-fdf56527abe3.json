@@ -1,0 +1,100 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/admission/landing.py:52",
+    "reckon/crew/queue_landing.py:2280",
+    "reckon/crew/queue_landing.py:2967",
+    "reckon/crew/review_landing.py:177"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T06:22:51Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "the after_suite revision differs from the head only by evidence commits, so the measurement stands; the sentence's wording is a documentation slip",
+      "recorded_at": "2026-11-30T06:39:15.866430+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "an unreachable repo tree is transient and rare; a run held on it is measured again when its head, command, primary or base moves, and the coordinator can release it",
+      "recorded_at": "2026-11-30T06:39:19.037592+00:00"
+    },
+    "2": {
+      "kind": "exempted",
+      "reason": "an unused predicate is dead code to drop on the next pass through the module; it changes no behaviour",
+      "recorded_at": "2026-11-30T06:39:22.325172+00:00"
+    },
+    "3": {
+      "kind": "exempted",
+      "reason": "the same case is independently guarded by the landing-pass test the review names",
+      "recorded_at": "2026-11-30T06:39:25.544071+00:00"
+    },
+    "4": {
+      "kind": "exempted",
+      "reason": "the section's declared write paths are a plan metadata gap the coordinator owns",
+      "recorded_at": "2026-11-30T06:39:28.923551+00:00"
+    }
+  },
+  "findings": [
+    {
+      "claim": "the evidence sentence names a revision the after_suite record does not carry",
+      "detail": "The evidence fragment says the manifest's after_suite record 'carries the delivered head's revision', but the record's revision is 6a90456e58f5b156428031e4f1645be83b299b2f while the delivered head is fdf56527abe35db4e6459cbd763ab70ffce60f67. The measure is sound because the only commits between the two are two edits to this same evidence fragment, so the arm measured the delivered code; the wording nevertheless misstates what the record holds, and a reader comparing the record's revision to the promoted head cannot reconcile them without that fact.",
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s76.html",
+      "line": 24,
+      "severity": "non-blocking"
+    },
+    {
+      "claim": "the no-base refusal is also raised for an absent repo tree, which the hold does not key on",
+      "detail": "REASON_NO_BASE_REVISION is raised at reckon/crew/queue_landing.py:1300 when 'not base_sha or not repo.is_dir()', but _reproducible_refusal_holds (reckon/crew/queue_landing.py:690) keys that kind only on the base revision. A run whose repo directory is temporarily unreachable is therefore held until its head, command or base moves, rather than measured again when the tree returns, so a repairable transient becomes an indefinite hold with no new obligation raised after the first refusal.",
+      "file": "reckon/crew/queue_landing.py",
+      "line": 1300,
+      "severity": "non-blocking"
+    },
+    {
+      "claim": "a predicate added for the hold has no production caller",
+      "detail": "_is_reproducible_measurement_refusal (reckon/crew/queue_landing.py:649) is not called anywhere in production; the hold at :661 calls _reproducible_measurement_kind directly. Its only caller is test_an_environmental_refusal_is_not_held at tests/test_a_reproducible_landing_refusal_is_not_retried.py:342, so a production-looking predicate exists solely to be asserted on.",
+      "file": "reckon/crew/queue_landing.py",
+      "line": 649,
+      "severity": "non-blocking"
+    },
+    {
+      "claim": "one added assertion supplies both sides of the comparison it makes",
+      "detail": "test_an_environmental_refusal_is_not_held builds a previous record carrying head='a'*40, command='cmd', primary='b'*40 and base='c'*40 and passes those same literals to _reproducible_refusal_holds, so that block would hold whatever the recording path stored; the independent check for the same case is the classifier assertion on line 342. The recording path for the environmental case is the assertion this block does not make, though each reproducible kind is verified through the real pass.",
+      "file": "tests/test_a_reproducible_landing_refusal_is_not_retried.py",
+      "line": 343,
+      "severity": "non-blocking"
+    },
+    {
+      "claim": "the section declares docs-only write paths for a code fix",
+      "detail": "The section element at docs/plans/delivered-work-lands-without-a-coordinator.html:562 carries no write paths beyond the evidence fragment and figure directory, while its deliverable and done_when require reckon/crew/queue_landing.py, reckon/crew/landing_measure.py and tests/test_a_reproducible_landing_refusal_is_not_retried.py. The delivered code needed these paths; the declaration routed the change outside its declared scope.",
+      "file": "docs/plans/delivered-work-lands-without-a-coordinator.html",
+      "line": 562,
+      "severity": "non-blocking"
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T062228987010-review-of-delivered-work-lands-without-a-coordinator-s76-fdf56527abe3",
+  "reviewed_base_sha": "d394e7f6fe46fe625ed7726d622cdcfb378cc578",
+  "reviewed_head_sha": "fdf56527abe35db4e6459cbd763ab70ffce60f67",
+  "reviewed_run_id": "r-20261130T033330758986-delivered-work-lands-without-a-coordinator-s76",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 17,
+    "goal_fidelity": 19,
+    "reuse": 17,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T06:35:50.369152+00:00",
+  "total": 103,
+  "verdicts": {
+    "diff": "Read commit by commit from d394e7f6fe to fdf56527: a3749408 adds the hold invariant, c6ba23da applies it before grouping from shared reason constants, 2cf392ec keys the hold per refusal kind on head, command, primary and base, and the remaining commits revise the evidence fragment and the hold comment.",
+    "done_when": "The done_when names tests/test_a_reproducible_landing_refusal_is_not_retried.py with the scoped-refusal, moved-head and timed-out cases; the file at fdf56527 carries all three (lines 160, 196, 227) plus four more, and the head arm records 449 passed against the base arm's 441.",
+    "goal": "Section 76 (docs/plans/delivered-work-lands-without-a-coordinator.html:561-566) asks that a landing refused for a reason a second measurement reproduces is not measured again; reckon/crew/queue_landing.py:2967 applies that hold before grouping for three refusal kinds, and reckon/crew/landing_measure.py:158-166 holds the reason constants the hold matches, the same constants the measurement raises.",
+    "manifest": "Read at the reviewed run's run directory: status complete, sixteen commits cited ending at fdf56527, baseline_suite at d394e7f6fe (11 failed, 441 passed, EXIT=1) and after_suite at 6a90456e58 (10 failed, 449 passed, EXIT=1), negative_control_log negative-control-base.log carrying 1 failed EXIT=1.",
+    "write_paths": "The run declared only the evidence fragment and the docs/figures directory, but the diff also changes reckon/crew/landing_measure.py, reckon/crew/queue_landing.py and adds tests/test_a_reproducible_landing_refusal_is_not_retried.py: the code the section's deliverable requires, delivered outside its declared paths."
+  }
+}

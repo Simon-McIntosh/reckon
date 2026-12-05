@@ -1,0 +1,173 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T23:35:26Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:43",
+      "id": "reasoning-1",
+      "reason": "a node scoped to the stated paths cannot render or store the three fields its done-when asserts, and will either miss the row or widen scope mid-build and fail review against its declared paths.",
+      "text": "\u00a72 declares write paths `reckon/crew/queue_edit.py` and `reckon/crew_run_commands.py`, but the queue view's rows are built in `reckon/crew/queue_view.py` (`mcp_views.py` routes view `queue` to `queue_view.queue_view`), and the request record written by `reckon/crew/dispatching/requests.py` stores no plan revision at all \u2014 so the endpoint's \"revision it was stored against\", \"section changed since\" and \"which text it will run\" require two modules the section does not name",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:34",
+      "id": "single_goal-1",
+      "reason": "one verdict cannot close two deliverables, and a node that lands the sprint gate but not the dedup (or vice versa) reads as failed or as passed on a gate that proves half its work.",
+      "text": "\u00a71's endpoint holds two unrelated behaviours: the sprint gate accepting an unowned sprint-wide batch, and the queue deduplicating a section queued under a different node id, each needing its own code path and its own test assertion",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:33",
+      "id": "anchors_resolve-1",
+      "reason": "the dedup half of \u00a71 rests entirely on that duplicate; without a durable record or a quoted reproduction a later node cannot confirm the defect still reproduces before repairing it, which the evidence contract requires.",
+      "text": "the two run ids cited as proof of the duplicate, `r-20261204T230715464093` and `r-20261204T230726297587`, resolve to nothing a reader can open: `crew directory` reports no live run, the live pointer directory holds neither, the discard store holds neither, and `crew view records`/`crew view queue` for temporary-divertor at 23:07\u201323:08 contain neither",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:34",
+      "id": "reasoning-2",
+      "reason": "a node implementing the sentence literally silently stops second reviews being stored, a regression the section's done-when does not test and would not catch.",
+      "text": "the endpoint \"whatever node id the entry names\" relaxes the queue identity, which at base is `(plan, section, node id)` in `reckon/crew/runs.py::_node_identity`; review-request pointers carry an empty plan and section (measured: `plan-review-of-design-budgets-and-loads` has `plan=\"\"`, `section=\"\"`), so a literal relaxation to plan+section collapses every review request for a project into the first one and the plan names no carve-out",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:36",
+      "id": "reasoning-3",
+      "reason": "the declared path does not contain the mechanism the endpoint names, so the node's expected-diff scope is wrong and the review compares the change against the wrong paths.",
+      "text": "\u00a71's declared write path for the dedup change is `reckon/crew/dispatch_batch.py`, but the identity that decides whether a request is stored twice is `_node_identity` and `queue_dispatch` in `reckon/crew/runs.py`, called through `reckon/crew/dispatching/requests.py::queue_requests`; neither is named",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+  "plan_fingerprint": "0cbc70f54eba56bcc27e5068f16ad56b20cc5357f6865dc4fc3c979f13d64ed0",
+  "plan_slug": "a-queued-request-says-what-it-will-run",
+  "plan_version": 0,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "finding": "single_goal-1",
+      "note": "\u00a71 now holds only the sprint batch; the duplicate request moves to a new \u00a73",
+      "reason": "",
+      "when": "2026-12-05T00:47:57.572294+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "finding": "anchors_resolve-1",
+      "note": "the two run ids no longer resolve; \u00a73 cites the report and the section instead",
+      "reason": "",
+      "when": "2026-12-05T00:48:02.102764+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a72's write paths now name reckon/crew/queue_view.py, which builds the rows, and the request-storing path",
+      "reason": "",
+      "when": "2026-12-05T00:48:06.713466+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "finding": "reasoning-2",
+      "note": "\u00a73 deduplicates implement requests by plan and section only, and leaves review requests, which carry no plan or section, keyed as before",
+      "reason": "",
+      "when": "2026-12-05T00:48:11.480715+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "finding": "reasoning-3",
+      "note": "\u00a73's write paths name reckon/crew/runs.py and reckon/crew/dispatching/requests.py, where the request identity is decided",
+      "reason": "",
+      "when": "2026-12-05T00:48:16.005750+00:00"
+    }
+  ],
+  "responses": {
+    "anchors_resolve-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "note": "the two run ids no longer resolve; \u00a73 cites the report and the section instead",
+      "reason": "",
+      "when": "2026-12-05T00:48:02.102764+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "note": "\u00a72's write paths now name reckon/crew/queue_view.py, which builds the rows, and the request-storing path",
+      "reason": "",
+      "when": "2026-12-05T00:48:06.713466+00:00"
+    },
+    "reasoning-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "note": "\u00a73 deduplicates implement requests by plan and section only, and leaves review requests, which carry no plan or section, keyed as before",
+      "reason": "",
+      "when": "2026-12-05T00:48:11.480715+00:00"
+    },
+    "reasoning-3": {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "note": "\u00a73's write paths name reckon/crew/runs.py and reckon/crew/dispatching/requests.py, where the request identity is decided",
+      "reason": "",
+      "when": "2026-12-05T00:48:16.005750+00:00"
+    },
+    "single_goal-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "23064ceacb7570479599460fcd7dfec9fc0a68b5",
+      "commit_basis": "edit",
+      "note": "\u00a71 now holds only the sprint batch; the duplicate request moves to a new \u00a73",
+      "reason": "",
+      "when": "2026-12-05T00:47:57.572294+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-queued-request-says-what-it-will-run/r-20261204T233406588201-plan-review-of-a-queued-request-says-what-it-will-run.json",
+  "review_run_id": "r-20261204T233406588201-plan-review-of-a-queued-request-says-what-it-will-run",
+  "reviewed_blob_sha": "27a65c883d6d12432aa0e8b33804bd54a5c841a3",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 the two cited run ids resolve to no live pointer, no discard, no ledger row and no queue row.",
+    "done_when": "pass \u2014 each section names a measurable test and a base-revision negative control (the sprint refusal for \u00a71, the absent row fields for \u00a72).",
+    "evidence_paths": "pass \u2014 the measures are committed test files under `tests/`, which survive the run.",
+    "naming": "pass \u2014 the section states no symbol, and the two new test filenames are mechanism-named with no plan label, ticket number or version tag.",
+    "reasoning": "findings \u2014 \u00a72's endpoint is not reachable from its declared write paths, and \u00a71's dedup endpoint as written would collapse distinct review requests.",
+    "single_goal": "a finding \u2014 \u00a71 carries two independent deliverables (accepting a sprint-wide batch, and deduplicating a section stored under a differing node id).",
+    "wiring": "pass \u2014 the plan declares no depends-on/informs/gates edges and states itself standalone, and no open plan's work waits on or feeds these two sections."
+  },
+  "section_digests": {
+    "_document": "f4c8a7c7f0de9de09b4f14de2f919dd75f0dba2bcd8cd780af7a386ce3ecb8c2",
+    "s1": "c3fe2265d448df10e1ccf24573fca5e869e5320aacc4bbcb672ce2e851a8c590",
+    "s2": "bf544b9699c68b8580b8653d449c189077914a06ee259c1d5d0481186bba5029"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T23:50:38.482806+00:00",
+  "total": null
+}

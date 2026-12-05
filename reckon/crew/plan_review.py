@@ -1040,6 +1040,12 @@ def _commit_is_ancestor(repo: Path, ancestor: str, descendant: str) -> bool | No
     key = ("ancestry", str(repo), ancestor, descendant)
     if cache is not None and key in cache:
         return cache[key]
+    # A definite answer about two commits holds for as long as both exist, so
+    # it is also kept across passes; sorting a plan's stored reviews asks the
+    # same pairs on every pass that judges the plan.
+    settled = _SETTLED_ANCESTRY.get(key)
+    if settled is not None:
+        return settled
     from reckon.velocity import _is_ancestor
 
     try:
@@ -1048,7 +1054,16 @@ def _commit_is_ancestor(repo: Path, ancestor: str, descendant: str) -> bool | No
         return None
     if cache is not None:
         cache[key] = answer
+    if answer is not None:
+        if len(_SETTLED_ANCESTRY) >= _SETTLED_ANCESTRY_LIMIT:
+            _SETTLED_ANCESTRY.clear()
+        _SETTLED_ANCESTRY[key] = answer
     return answer
+
+
+#: Definite ancestry answers, kept across passes because they never change.
+_SETTLED_ANCESTRY: dict[tuple[str, str, str, str], bool] = {}
+_SETTLED_ANCESTRY_LIMIT = 65536
 
 
 def _record_is_newer(
@@ -2174,11 +2189,31 @@ def plan_commit_for(
     if location is None:
         return None
     repo, _path, relative = location
+    key = (str(repo), relative, sha)
+    found = _PLAN_COMMIT_FOR_BLOB.get(key)
+    if found is not None:
+        return found
     output = _git(repo, "log", "--format=%H", f"--find-object={sha}", "--", relative)
     if output is None:
         return None
     lines = [line.strip() for line in output.splitlines() if line.strip()]
-    return lines[-1] if lines else None
+    if not lines:
+        return None
+    # The commit that added a blob is fixed once it exists, so a found answer
+    # is kept for the life of the process: the lookup walks the plan file's
+    # whole history, and a coverage pass asks it once per stored finding. An
+    # answer of no commit is not kept, because the plan may be committed later.
+    if len(_PLAN_COMMIT_FOR_BLOB) >= _PLAN_COMMIT_MEMO_LIMIT:
+        _PLAN_COMMIT_FOR_BLOB.clear()
+    _PLAN_COMMIT_FOR_BLOB[key] = lines[-1]
+    return lines[-1]
+
+
+#: Found answers of :func:`plan_commit_for`, keyed by repository, plan path and
+#: reviewed blob. Bounded so a long-lived process holds a working set, not a
+#: history.
+_PLAN_COMMIT_FOR_BLOB: dict[tuple[str, str, str], str] = {}
+_PLAN_COMMIT_MEMO_LIMIT = 8192
 
 
 def _plan_head_commit(
@@ -3619,6 +3654,101 @@ def unanswered_findings_by_unit(
     return grouped
 
 
+def _review_order(record: Mapping[str, Any]) -> tuple[int, str]:
+    """The (plan version, stamp) a stored review is ordered by, oldest first.
+
+    A design review and a content review of one plan version are told apart by
+    the moment each was stored, and reviews of successive versions by the
+    version integer, so ordering on both lists the newest review last whatever
+    order the store handed the records out in.
+    """
+    try:
+        version = int(record.get("plan_version") or 0)
+    except (TypeError, ValueError):
+        version = 0
+    return (version, str(record.get("timestamp") or ""))
+
+
+def review_name(record: Mapping[str, Any]) -> str:
+    """Return the id a stored review is named by, or an empty string.
+
+    A review is named by the run that produced it. A hand-written record that
+    carries no review run is named by the stem of the file it was read from, so
+    a reader that must say which review raised a finding has a name for every
+    record the store can hold.
+    """
+    name = str(record.get("review_run_id") or record.get("run_id") or "").strip()
+    if name:
+        return name
+    return Path(str(record.get("review_path") or "")).stem
+
+
+def unanswered_by_review(
+    project: str,
+    plan_slug: str,
+    *,
+    plan_path: str | Path | None = None,
+    base_dir: str | Path | None = None,
+) -> list[dict[str, Any]]:
+    """Every live review's unanswered findings, each row naming its review.
+
+    A plan can owe an answer on more than one stored review: a design review's
+    findings stay live while a content review stored later reads the content
+    about to be built. The plan-review view answers what the plan still owes, so
+    it lists every stored review of the plan that still gates a section, not
+    only the newest, and each row names the review the finding ids are answered
+    on.
+
+    A review still gates a section while its derived lifecycle is hot, which is
+    the same predicate the dispatch gate reads; a landed or superseded review's
+    findings are the archive and are not listed, so the view and the refusal
+    cannot disagree about what is owed. The ids are the findings that block a
+    unit, read through :func:`unanswered_findings_by_unit`, so a finding raised
+    on a unit the review did not trace holds nothing and is not listed. Rows are
+    newest review first.
+    """
+    from reckon.crew import review_lifecycle
+
+    records = list_plan_reviews(project, plan_slug, base_dir=base_dir)
+    if not records:
+        return []
+    path: Path | None = None
+    state: Mapping[str, Any] | None = None
+    if plan_path is not None and str(plan_path).strip():
+        candidate = Path(plan_path)
+        if candidate.is_file():
+            path = candidate
+            try:
+                state = _as_state(candidate)
+            except (OSError, ValueError):
+                state = None
+    rows: list[dict[str, Any]] = []
+    for record in sorted(records, key=_review_order):
+        if not review_lifecycle.is_hot(
+            record, plan_state=state, later_records=records
+        ):
+            continue
+        blocked = unanswered_findings_by_unit(record, plan_path=path)
+        ids: list[str] = []
+        for unit in sorted(blocked):
+            for finding_id in blocked[unit]:
+                if finding_id not in ids:
+                    ids.append(finding_id)
+        if not ids:
+            continue
+        rows.append(
+            {
+                "review_run_id": review_name(record),
+                "rubric": str(record.get("rubric") or ""),
+                "design": is_design_review(record),
+                "plan_version": int(record.get("plan_version") or 0),
+                "finding_ids": ids,
+            }
+        )
+    rows.reverse()
+    return rows
+
+
 def _finding_by_id(
     record: Mapping[str, Any], finding_id: str
 ) -> Mapping[str, Any] | None:
@@ -3951,6 +4081,8 @@ def compose_burst_refusal(
     base_dir: str | Path | None = None,
     plan_path: str | Path | None = None,
     records: Iterable[Mapping[str, Any]] | None = None,
+    coverage: tuple[list[dict[str, Any]], set[str], dict[str, float | None]]
+    | None = None,
 ) -> str | None:
     """The refusal a composed plan review must carry, or None.
 
@@ -3974,8 +4106,10 @@ def compose_burst_refusal(
     path = location[1]
     # Coverage, not the unit list: a composed review reads only the units the
     # plan still owes one, so only those can be over their limit.
-    _contributing, uncovered, _change = review_coverage(
-        project, plan_slug, plan=path, base_dir=base_dir
+    _contributing, uncovered, _change = (
+        coverage
+        if coverage is not None
+        else review_coverage(project, plan_slug, plan=path, base_dir=base_dir)
     )
     if not uncovered:
         return None
@@ -4587,6 +4721,16 @@ _REFLEX_COMPOSED_KEY = "__composed__"
 # never stopped would have.
 _REFLEX_OBSERVED_KEY = "__observed__"
 
+# The key the state file holds, per plan slug, why the pass could not compose
+# the review a held request is waiting on. A request an admission pass held on
+# ``plan-review-owed`` cannot be released until a review the plan owes is
+# composed, so a plan holding one is never recorded as settled: each pass either
+# composes the review or records here the plan, its version and the reason it
+# did not, for the session that owns the request. The map is written whole on
+# every pass: a reason for a plan the pass does not weigh is carried forward
+# while that plan still holds a request, and drops out the moment its hold ends.
+_REFLEX_OBLIGATIONS_KEY = "__obligations__"
+
 
 def _reflex_state(project: str) -> dict:
     """The stored state of the last pass: plan mtimes and the rotation cursor."""
@@ -4624,6 +4768,22 @@ def _observed_edits(project: str) -> dict[str, float]:
     }
 
 
+def _reflex_obligations(project: str) -> dict[str, dict[str, Any]]:
+    """Why the pass could not compose each held plan's review, keyed by plan.
+
+    Read by the obligations view so the session that owns a held request is
+    told the reason its plan's review is still owed — a unit at its review cap,
+    or an unanswered finding with its id — rather than only that a review is
+    owed. A plan absent from the map owes nothing the pass could not compose.
+    """
+    stored = _reflex_state(project).get(_REFLEX_OBLIGATIONS_KEY)
+    if not isinstance(stored, Mapping):
+        return {}
+    return {
+        str(slug): dict(row) for slug, row in stored.items() if isinstance(row, Mapping)
+    }
+
+
 def _composed_reviews(project: str) -> dict[str, list[str]]:
     """The review runs the reflex dispatched, keyed by the plan they review."""
     stored = _reflex_state(project).get(_REFLEX_COMPOSED_KEY)
@@ -4642,6 +4802,7 @@ def _record_weighed_edits(
     cursor: str = "",
     composed: Mapping[str, Iterable[str]] | None = None,
     observed: Mapping[str, float] | None = None,
+    obligations: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> None:
     """Write the mtimes the pass weighed, the plan it stopped at, and its reviews."""
     path = _reflex_state_path(project)
@@ -4659,6 +4820,12 @@ def _record_weighed_edits(
         stored[_REFLEX_OBSERVED_KEY] = {
             str(slug): float(edit) for slug, edit in sorted(observed.items())
         }
+    if obligations is not None:
+        # Written whole, empty map included, so a plan that no longer holds a
+        # request drops its reason rather than keeping its last one.
+        stored[_REFLEX_OBLIGATIONS_KEY] = {
+            str(slug): dict(row) for slug, row in sorted(obligations.items())
+        }
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(stored, indent=2) + "\n", encoding="utf-8")
@@ -4668,6 +4835,109 @@ def _record_weighed_edits(
         # cannot record a review it dispatched answers nothing on that review
         # later, which is the safe direction: an unanswered finding waits.
         pass
+
+
+def _plan_review_holds(
+    pointers: Iterable[Mapping[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """The plans holding a request on ``plan-review-owed``, and its owner.
+
+    A request an admission pass held because a plan unit it reads carries no
+    stored review is held on ``plan-review-owed``, and no lane will release it
+    until the review it waits on is composed. Such a plan is the one the reflex
+    may not record as settled: its request outlives an unchanged edit, so a
+    pass that skipped it as already weighed would leave it held indefinitely.
+    The hold is read through the one rule the obligations view reads, so the
+    pass weighs exactly the requests that view reports.
+    One entry per plan; where several requests hold, the first named session
+    owns the obligation, because one composed review answers them all.
+    """
+    from reckon.crew import queue_admission
+
+    held: dict[str, dict[str, Any]] = {}
+    for pointer in pointers:
+        if not isinstance(pointer, Mapping):
+            continue
+        if not queue_admission.held_on_plan_review(pointer):
+            continue
+        plan = _run_plan(pointer)
+        if not plan:
+            continue
+        row = held.setdefault(
+            plan,
+            {"session": "", "run_id": pointer.get("run_id")},
+        )
+        session = str(pointer.get("session") or "").strip()
+        if not row["session"] and session:
+            row["session"] = session
+    return held
+
+
+def _plan_version_of(path: Path) -> int:
+    """The plan's version integer, or 0 when it declares none."""
+    try:
+        return int(_plan_html.parse_meta(path).get("version") or 0)
+    except (OSError, TypeError, ValueError):
+        return 0
+
+
+def _held_plan_obligation(
+    project: str,
+    plan_slug: str,
+    path: Path,
+    *,
+    base_dir: str | Path | None = None,
+    coverage: Callable[[], tuple[Any, ...]] | None = None,
+) -> dict[str, Any] | None:
+    """Why the pass cannot compose a held plan's review, or ``None``.
+
+    A held request means the plan owes a review the reflex is responsible for,
+    so ``None`` answers that the review is composable now and the caller
+    composes it. Otherwise the answer that is returned is the reason it could
+    not be: a unit at its review cap, or the ids of the unanswered findings
+    that are the plan's outstanding review business.
+
+    ``coverage`` answers the decision the pass already read for this plan, so a
+    pass over a held plan does not walk the review store a second time for a
+    reason it has just measured.
+
+    The answer carries no session: the caller adds the session that owns the
+    request.
+    """
+    _contributing, uncovered, _change = (
+        coverage()
+        if coverage is not None
+        else review_coverage(project, plan_slug, plan=path, base_dir=base_dir)
+    )
+    if uncovered:
+        refusal = compose_burst_refusal(
+            project,
+            plan_slug,
+            base_dir=base_dir,
+            plan_path=path,
+            coverage=(_contributing, uncovered, _change),
+        )
+        if refusal is None:
+            return None
+        return {
+            "plan": plan_slug,
+            "version": _plan_version_of(path),
+            "reason": "a unit at its review cap",
+            "detail": refusal,
+        }
+    open_ids: list[str] = []
+    for record in _contributing:
+        for finding_id in unanswered_findings(record):
+            if finding_id not in open_ids:
+                open_ids.append(str(finding_id))
+    if not open_ids:
+        return None
+    return {
+        "plan": plan_slug,
+        "version": _plan_version_of(path),
+        "reason": "an unanswered finding",
+        "finding_ids": open_ids,
+    }
 
 
 def _owed_review_skip_reason(
@@ -4681,6 +4951,7 @@ def _owed_review_skip_reason(
     status: str,
     pointers: Iterable[Mapping[str, Any]] | None = None,
     include_design: bool = False,
+    coverage: Callable[[], tuple[Any, ...]] | None = None,
 ) -> str | None:
     """Why the reflex must not compose this plan's review now, or ``None``.
 
@@ -4730,8 +5001,10 @@ def _owed_review_skip_reason(
     # whether any record covers anything refuses a plan whose other sections
     # were never reviewed. What settles the plan is whether the stored reviews
     # leave no unit uncovered.
-    contributing, uncovered, _change = review_coverage(
-        project, plan_slug, plan=path, base_dir=base_dir
+    contributing, uncovered, _change = (
+        coverage()
+        if coverage is not None
+        else review_coverage(project, plan_slug, plan=path, base_dir=base_dir)
     )
     design = (
         newest_design_review(project, plan_slug, base_dir=base_dir)
@@ -4742,7 +5015,11 @@ def _owed_review_skip_reason(
     if contributing and not uncovered and not design_owed:
         return "a stored review already covers the plan's current content"
     refusal = compose_burst_refusal(
-        project, plan_slug, base_dir=base_dir, plan_path=path
+        project,
+        plan_slug,
+        base_dir=base_dir,
+        plan_path=path,
+        coverage=(contributing, uncovered, _change),
     )
     if refusal:
         return refusal
@@ -5011,6 +5288,7 @@ def compose_owed_plan_reviews(
         "failed": [],
         "read": [],
         "notes": [],
+        "obligations": [],
     }
     plans, failed = _project_plan_paths(project)
     report["failed"].extend(failed)
@@ -5070,10 +5348,44 @@ def compose_owed_plan_reviews(
         }
         held = {slug: run_ids for slug, run_ids in held.items() if run_ids}
     weighed = _weighed_edits(project) if not dry_run else {}
-    passed = dict(weighed)
+    # The plans whose requests are held on their review. They are the one set
+    # the reflex may not record as settled: a held request outlives an
+    # unchanged edit, so skipping such a plan as already weighed is what left
+    # it held forever. Read from the same live listing the authoring runs are,
+    # so a held request that shares a plan with its author is found for free.
+    live = list(runs.list_live(project=project)) if pointers is None else list(pointers)
+    review_holds = _plan_review_holds(live) if not dry_run else {}
+    # A held plan is carried over as weighed only when it no longer holds a
+    # request; otherwise every held plan would read as settled before the pass
+    # had composed anything, which is the record this change removes.
+    passed = {
+        slug: stamp for slug, stamp in weighed.items() if slug not in review_holds
+    }
+    # A reason recorded for a held plan is carried across a pass that does not
+    # weigh it: the rotation and the one-plan limit reach one plan per pass, so
+    # a reason the pass does not restate is not a reason that has cleared. Only
+    # a plan still held keeps its reason; one whose request was released drops
+    # out here even before the plan is weighed, which is what clears it when its
+    # hold ends. A reason for a plan this pass does weigh is replaced below.
+    recorded_before = _reflex_obligations(project) if not dry_run else {}
+    obligations: dict[str, dict[str, Any]] = {
+        slug: row for slug, row in recorded_before.items() if slug in review_holds
+    }
+    # The coverage decision this pass reads for each plan, held for the length
+    # of the pass so the skip check, the held-plan reason and the composition
+    # share one walk of the review store rather than repeating it.
+    coverage_memo: dict[str, tuple[Any, ...]] = {}
+
+    def plan_coverage(slug: str, plan_path: Path) -> tuple[Any, ...]:
+        held = coverage_memo.get(slug)
+        if held is None:
+            held = review_coverage(project, slug, plan=plan_path, base_dir=base_dir)
+            coverage_memo[slug] = held
+        return held
+
     # One reading of each store for the whole pass, so the authoring run each
     # plan is dispatched under costs one lookup rather than one ledger load.
-    authors = plan_authoring_runs(project, now_seconds=now_seconds, pointers=pointers)
+    authors = plan_authoring_runs(project, now_seconds=now_seconds, pointers=live)
     # A plan's edit age is one stat, so the burst window is applied to the whole
     # project before anything is weighed. Only a plan inside the window can owe
     # a review, and the read slot is spent on one of those rather than on
@@ -5117,10 +5429,17 @@ def compose_owed_plan_reviews(
                 }
             )
             continue
-        if weighed.get(plan_slug) == edited and not include_design:
+        if (
+            weighed.get(plan_slug) == edited
+            and not include_design
+            and plan_slug not in review_holds
+        ):
             # The plan has not been written since the pass last weighed it, so
             # it owes nothing new. This is what keeps the pass proportional to
-            # the edits since the last sweep rather than to the project.
+            # the edits since the last sweep rather than to the project. A plan
+            # holding a request on its review is never passed over here: that
+            # request waits on a review the reflex must compose, not on an
+            # edit, so its unchanged stamp is not an answer to it.
             continue
         candidates.append((plan_slug, path, edited, observed.get(plan_slug) != edited))
     # A plan whose file has moved since the pass last read it goes first: it is
@@ -5185,6 +5504,10 @@ def compose_owed_plan_reviews(
             break
         report["read"].append(plan_slug)
         stopped_at = plan_slug
+        # This pass now decides this plan's reason afresh, so a reason carried
+        # in from an earlier pass is dropped before the decision is made: it is
+        # replaced by what this pass measures, or by nothing.
+        obligations.pop(plan_slug, None)
         status, _read_now = _plan_fact(project, plan_slug, path, edited)
         try:
             reason = _owed_review_skip_reason(
@@ -5197,9 +5520,34 @@ def compose_owed_plan_reviews(
                 status=status,
                 pointers=pointers,
                 include_design=include_design,
+                coverage=lambda slug=plan_slug, plan_path=path: plan_coverage(
+                    slug, plan_path
+                ),
             )
             if reason is not None:
                 report["skipped"].append({"plan": plan_slug, "reason": reason})
+                if plan_slug in review_holds:
+                    # A held request is answered by recording why the review it
+                    # waits on was not composed, for the session that owns it,
+                    # rather than by settling the plan. The plan stays out of
+                    # the fast path until the request is released, so each pass
+                    # either composes the review or restates the reason.
+                    obligation = _held_plan_obligation(
+                        project,
+                        plan_slug,
+                        path,
+                        base_dir=base_dir,
+                        coverage=lambda slug=plan_slug, plan_path=path: plan_coverage(
+                            slug, plan_path
+                        ),
+                    )
+                    if obligation is not None:
+                        obligation["session"] = str(
+                            review_holds[plan_slug].get("session") or ""
+                        )
+                        obligations[plan_slug] = obligation
+                        report["obligations"].append(dict(obligation))
+                    continue
                 if reason.startswith(
                     ("a stored review already covers", "the plan is ")
                 ):
@@ -5231,9 +5579,7 @@ def compose_owed_plan_reviews(
                 design = newest_design_review(project, plan_slug, base_dir=base_dir)
                 if design is None or _review_is_incomplete(design):
                     rubrics.insert(0, DESIGN_RUBRIC)
-            contributing, uncovered, _changes = review_coverage(
-                project, plan_slug, plan=path, base_dir=base_dir
-            )
+            contributing, uncovered, _changes = plan_coverage(plan_slug, path)
             if include_design and contributing and not uncovered:
                 rubrics.remove(CONTENT_RUBRIC)
             composed_all = True
@@ -5260,7 +5606,11 @@ def compose_owed_plan_reviews(
                     held[plan_slug] = sorted({*held.get(plan_slug, []), composed_run})
                 else:
                     composed_all = False
-            if composed_all:
+            if composed_all and plan_slug not in review_holds:
+                # A held plan is never recorded as settled: the request its
+                # review answers is still held until the review is stored and
+                # admission releases it, so the next pass must weigh it again
+                # rather than answer its unchanged stamp.
                 passed[plan_slug] = edited
         except Exception as exc:  # noqa: BLE001 — one plan's failure is that plan's
             report["failed"].append(
@@ -5275,6 +5625,7 @@ def compose_owed_plan_reviews(
             cursor=stopped_at,
             composed=held,
             observed=observations,
+            obligations=obligations,
         )
     return report
 

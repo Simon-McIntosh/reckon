@@ -140,6 +140,15 @@ LANDING_GROUP: ContextVar[dict[str, Any] | None] = ContextVar(
 )
 
 
+#: The opening of the refusal a dissolved landing group returns. A landing pass
+#: records it on the run it was landing, but it judges the group, not the run:
+#: every unpromoted member was released to be judged again on its own, so the
+#: record must never hold that run as a standing refusal.
+DISSOLVED_GROUP_GUARD = (
+    "the landing group was dissolved rather than refused at a member that moved"
+)
+
+
 def group_path(run_id: str) -> Path:
     return pending_dir() / "groups" / f"{run_id}.json"
 
@@ -148,6 +157,92 @@ def save_group(group: Mapping[str, Any]) -> None:
     from reckon._store import write_json_atomically
 
     write_json_atomically(group_path(str(group["run_id"])), dict(group))
+
+
+#: The pointer states a group request stamps on its members while it runs. They
+#: are cleared with the claim, so a released member is judged on its own rather
+#: than skipped as a request already in flight.
+_GROUP_PROMOTION_STATES = frozenset({"promotion-requested", "promotion-running"})
+
+
+def _without_a_group(record: dict[str, Any]) -> dict[str, Any]:
+    record = dict(record)
+    record.pop("landing_group", None)
+    if record.get("promotion_status") in _GROUP_PROMOTION_STATES:
+        record.pop("promotion_status", None)
+        record.pop("promotion_request", None)
+    return record
+
+
+def release_group_membership(run_id: str) -> bool:
+    """Clear a live pointer's claim to a landing group, keeping the rest of it.
+
+    A member the pass releases from a stale group is judged again on its own by
+    the next landing pass, from the head it stands at now. Only the group claim
+    and a request state the group wrote are removed; the pointer's own attempt,
+    evidence and history are untouched, so whatever holds the run keeps holding
+    it. A run with no live pointer has nothing to release and answers True.
+    """
+    try:
+        runs._mutate_pointer(run_id, _without_a_group)
+    except runs.CrewError:
+        return not runs.pointer_path(run_id).exists()
+    return True
+
+
+def dissolve_landing_group(
+    group: dict[str, Any],
+    *,
+    promoted: Mapping[str, Any],
+    moved: Mapping[str, str],
+) -> tuple[dict[str, Any] | None, list[str]]:
+    """Rebuild a saved group around the members still standing at their heads.
+
+    The group journal records the heads each member was grouped at, and every
+    later pass reads that saved group rather than the request that named it. A
+    member that moves after the group is saved — a re-review at a new head, a
+    review that is refused, a run whose pointer has gone — makes the snapshot
+    stale, and the pass then refuses the whole group at the member that moved,
+    every pass, for as long as the journal survives. It never lands alone and it
+    never regroups.
+
+    So the group is dissolved here before anything is promoted. Every member it
+    has not promoted has its group claim cleared and is judged again on its own
+    next pass, from its current reviewed head; the journal keeps only the
+    promoted members, whose landing it finishes as it would have.
+
+    A group with no promoted member is dissolved outright and returns the
+    refusal naming every member it released. A group that has promoted a member
+    returns ``None`` after saving the reduced group, so its caller finishes that
+    landing and releases the rest. Both return the ids released.
+    """
+    released: list[str] = []
+    for run_id in list(group["members"]):
+        if run_id in promoted:
+            continue
+        release_group_membership(run_id)
+        group["members"].pop(run_id)
+        (group.get("merge_repairs") or {}).pop(run_id, None)
+        released.append(run_id)
+    for field in ("head", "primary", "measurements", "refusal"):
+        group.pop(field, None)
+    if group["members"]:
+        save_group(group)
+        return None, released
+    group_path(str(group["run_id"])).unlink(missing_ok=True)
+    reason = "; ".join(f"{run_id}: {why}" for run_id, why in sorted(moved.items()))
+    return (
+        {
+            "ok": False,
+            "dissolved": True,
+            "run_id": group["run_id"],
+            "members": released,
+            "released": released,
+            "error": f"{DISSOLVED_GROUP_GUARD}; released to be judged on its own: {reason}",
+            "moved": dict(moved),
+        },
+        released,
+    )
 
 
 #: The node fields that say which node a pointer serves. The rest of a node is
@@ -188,6 +283,28 @@ def _changed_pointer_fields(
     if node_identity(current) != node_identity(pointer):
         changed.append("node")
     return changed
+
+
+def _pointer_ownership(record: Mapping[str, Any]) -> dict[str, Any]:
+    """One pointer as a compare-under-lock reads it, whatever shape it was listed in.
+
+    A listing hands back the record as decoded — its node body stored apart in
+    the run's own file and naming that file's path, and the station's own pid
+    still in place — while a by-id read taken under the lock hydrates the body
+    and drops that pid. The two readings of one unchanged pointer therefore
+    differ in shape and in nothing else, and a whole-record comparison reported
+    every such listing as changed, holding a promoted pointer whose worker was
+    dead for as long as the pointer lived.
+
+    The observation stamp is dropped for the same reason it is dropped from
+    :func:`_changed_pointer_fields`: a producer pass that rewrites only
+    ``observed_at`` has not changed the run a caller judged.
+    """
+    return {
+        name: value
+        for name, value in runs.pointer_as_read(record).items()
+        if name not in _OBSERVATION_FIELDS
+    }
 
 
 def _release_integrated_pointer(
@@ -448,6 +565,42 @@ def write_pending(
         return
 
 
+def carry_the_recorded_gate(run_id: str, gate_check: Mapping[str, Any]) -> bool:
+    """Put the run's own passing gate on its pending landing record.
+
+    The record is written before the promotion runs, so it cannot carry the gate
+    the promotion resolves from the run's manifest. Without that gate the pass
+    that finishes an interrupted landing merges the head with no merged-head
+    check at all: it installs one only where the record names a gate. Writing
+    the resolved gate here, before this call's own merge, makes the pass that
+    finishes the landing check exactly what this call would have checked.
+
+    Returns whether the record now names the gate. A record that is absent, or
+    whose promotion resolved no passing gate, changes nothing.
+    """
+    check = dict(gate_check) if isinstance(gate_check, Mapping) else {}
+    if not str(check.get("command") or "").strip():
+        return False
+    if check.get("exit_status") != 0:
+        return False
+    path = _record_path(run_id)
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(record, dict):
+        return False
+    pointer = record.get("pointer")
+    pointer = dict(pointer) if isinstance(pointer, Mapping) else {}
+    pointer["automatic_landing_gate"] = check
+    record["pointer"] = pointer
+    try:
+        runs._write_json(path, record)
+    except OSError:
+        return False
+    return True
+
+
 def _cited_head(record: Mapping[str, Any]) -> str:
     """The revision the landing cited when it wrote this record, or "".
 
@@ -509,6 +662,51 @@ def _settled_landing(
         clear_pending(run_id)
         return "already-landed"
     return disposition
+
+
+def _landing_declaration_pointer(pointer: object) -> dict[str, Any] | None:
+    """The pointer a landing declares from, or ``None``.
+
+    A landing reads the pointer it holds, or the one its pending record kept,
+    which names the plan, the section and the repository after the live pointer
+    has been retired. A pointer that names no section — or a section the plan
+    does not carry as implementable — leaves the landing nothing to close.
+    """
+    if not isinstance(pointer, Mapping) or not pointer:
+        return None
+    node = pointer.get("node") if isinstance(pointer.get("node"), Mapping) else {}
+    plan = str(node.get("plan") or "").strip()
+    section = str(node.get("section") or "").strip()
+    project = str(pointer.get("project") or "").strip()
+    repo = str(pointer.get("repo") or "").strip()
+    if not (plan and section and project and repo):
+        return None
+    from reckon.crew.promotion_scope import _landing_declares_the_section
+
+    if not _landing_declares_the_section(
+        project=project, plan=plan, section=section, checkout=Path(repo)
+    ):
+        return None
+    return dict(pointer)
+
+
+def _declare_the_settled_landing(
+    record: Mapping[str, Any], run_id: str, row: Mapping[str, Any] | None
+) -> str:
+    """Record the landing beat of a run whose head the branch already carries.
+
+    Returns the refusal, or "" when the beat was recorded or the record names no
+    section this landing closes. The beat is the same one
+    ``finish_pending_landings`` runs after a merge it made, so a landing
+    finished by any route declares its section exactly once rather than leaving
+    the section open for having taken the other route.
+    """
+    pointer = _landing_declaration_pointer(record.get("pointer"))
+    if pointer is None:
+        return ""
+    from reckon.crew.review_landing import finish_landing
+
+    return finish_landing(pointer, run_id, row)
 
 
 #: The pointer fields that name one attempt of a run. The phase is not one of
@@ -589,16 +787,20 @@ def retire_promoted_pointer(pointer: Mapping[str, Any]) -> str:
     project = str(pointer.get("project") or "")
     if not run_id or not project or pointer.get("landing_group"):
         return POINTER_HELD
+    # A worker this host can still see alive outranks the promotion row: a dead
+    # worker is what makes the claim ownerless, and a live one may still land.
     # A worker on a node the fleet has left cannot be read here at all, so its
-    # stream is the only evidence that a turn is in progress. The promotion
-    # row alone is not a licence to release a claim somebody is writing into.
-    if process_liveness.launched_on_another_fleet_node(
-        pointer
-    ) and process_liveness.turn_in_progress(pointer):
+    # stream is the only evidence that a turn is in progress. Neither reading
+    # is a licence to release a claim somebody is writing into.
+    if process_liveness.launched_on_another_fleet_node(pointer):
+        if process_liveness.turn_in_progress(pointer):
+            return POINTER_HELD
+    elif process_liveness.record_process_liveness(pointer).alive is True:
         return POINTER_HELD
+    expected = _pointer_ownership(pointer)
 
     def promoted(current: Mapping[str, Any]) -> bool:
-        if dict(current) != pointer or _record_path(run_id).exists():
+        if _pointer_ownership(current) != expected or _record_path(run_id).exists():
             return False
         workspace = str(current.get("worktree") or "")
         if workspace and Path(workspace).exists():
@@ -612,6 +814,50 @@ def retire_promoted_pointer(pointer: Mapping[str, Any]) -> str:
 
 
 PREVIOUS_FLEET_NODE_RETIRED = "retired-previous-fleet-node"
+RELEASE_OBLIGATION_RECORDED = "release-obligation"
+
+
+def release_obligation_path(run_id: str) -> Path:
+    """The file naming why a release pass could not judge one run's liveness."""
+    return runs.crew_home() / "release-obligations" / f"{run_id}.json"
+
+
+def _release_obligation_missing(run_id: str) -> str:
+    try:
+        stored = json.loads(release_obligation_path(run_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(stored, Mapping):
+        return ""
+    return str(stored.get("missing") or "")
+
+
+def _record_release_obligation(run_id: str, missing: str) -> bool:
+    """Record the missing fact, answering whether this pass is its first report.
+
+    True the first time a run's liveness is reported undecidable and whenever
+    the fact that could not be read has changed; False for a later pass over the
+    same unchanged fact. A run that is reported by a pass which then cannot be
+    judged again is thus told to its coordinator once, while a run whose state
+    moved is reported again with the new fact.
+    """
+    if _release_obligation_missing(run_id) == missing:
+        return False
+    runs._write_json(
+        release_obligation_path(run_id),
+        {
+            "run_id": run_id,
+            "missing": missing,
+            "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        },
+        create_parents=True,
+    )
+    return True
+
+
+def _clear_release_obligation(run_id: str) -> None:
+    with contextlib.suppress(OSError):
+        release_obligation_path(run_id).unlink(missing_ok=True)
 
 
 def _is_a_promoted_pointer(pointer: Mapping[str, Any]) -> bool:
@@ -721,9 +967,34 @@ def release_pointers_of_a_previous_fleet_node(
         moved = process_liveness.launched_on_another_fleet_node(pointer, node)
         dead = False
         if not moved:
-            if process_liveness.record_process_liveness(pointer).alive is True:
+            reading = process_liveness.record_process_liveness(pointer)
+            if reading.alive is True:
                 continue
-            dead = process_liveness.record_process_alive(pointer) is False
+            # A placement naming no job id cannot be put to the scheduler, so
+            # its liveness is judged from this host's process table and the
+            # run's own worker record. A run those readings cannot decide is
+            # reported once rather than held without a word.
+            if reading.alive is None and process_liveness.placement_names_no_job(
+                pointer
+            ):
+                judged = process_liveness.judge_placement_without_a_job(
+                    pointer, fleet_node=node
+                )
+                if judged.verdict == process_liveness.JOBLESS_UNDECIDED:
+                    if _record_release_obligation(run_id, judged.missing):
+                        results.append(
+                            {
+                                "run_id": run_id,
+                                "status": RELEASE_OBLIGATION_RECORDED,
+                                "missing": judged.missing,
+                            }
+                        )
+                    continue
+                if judged.verdict != process_liveness.JOBLESS_DEAD:
+                    continue
+                dead = True
+            else:
+                dead = process_liveness.record_process_alive(pointer) is False
             if not dead:
                 continue
         if process_liveness.turn_in_progress(pointer):
@@ -735,14 +1006,18 @@ def release_pointers_of_a_previous_fleet_node(
                 }
             )
             continue
+        judged = _pointer_ownership(pointer)
         if (
             retire_pointer_if(
                 run_id,
-                lambda current, expected=dict(pointer): dict(current) == expected,
+                lambda current, expected=judged: (
+                    _pointer_ownership(current) == expected
+                ),
             )
             != POINTER_RETIRED
         ):
             continue
+        _clear_release_obligation(run_id)
         results.append(
             {
                 "run_id": run_id,
@@ -1550,6 +1825,15 @@ def landed_workspace_refusal(
         _presented_commits_without_a_declaration,
     )
 
+    # A workspace release frees the run's worktree, so a tree that is already
+    # gone holds nothing to free and the run owes no release whatever its record
+    # says. Reading the manifest first refused a promoted run whose worktree,
+    # run directory and live pointer had all left — naming a repair no
+    # coordinator could perform, which kept a turn open on nothing.
+    value = str(pointer.get("worktree") or "")
+    if not value or not Path(value).exists():
+        return ""
+    tree = Path(value)
     manifest = _fresh_manifest(pointer)
     if manifest is None:
         return "the manifest is unreadable or does not belong to this attempt"
@@ -1568,10 +1852,6 @@ def landed_workspace_refusal(
             return f"manifest commit {citation!r} does not resolve"
         if not merge._is_ancestor(repository, resolved, primary):
             return f"manifest commit {citation!r} is not on the primary branch"
-    value = str(pointer.get("worktree") or "")
-    if not value or not Path(value).exists():
-        return ""
-    tree = Path(value)
     claims = [
         run_id
         for run_id in routing._live_pointer_worktrees().get(tree.resolve(), ())
@@ -1579,9 +1859,13 @@ def landed_workspace_refusal(
     ]
     inspected = routing._inspect_workspace(repository, tree, primary, claims)
     if inspected["dirty"]:
-        return "worktree has uncommitted files: " + "; ".join(inspected["dirty"])
+        return f"worktree {tree} has uncommitted files: " + "; ".join(
+            inspected["dirty"]
+        )
     if inspected["classification"] != "integrated":
-        return "worktree cannot be released: " + str(inspected["classification"])
+        return f"worktree {tree} cannot be released: " + str(
+            inspected["classification"]
+        )
     return ""
 
 
@@ -2039,8 +2323,60 @@ def release_merged_promotions(
     return results
 
 
+def _live_pointer(run_id: str) -> dict[str, Any] | None:
+    """The run's live pointer, or None when a promotion left none."""
+    try:
+        return dict(runs.read_pointer(run_id))
+    except runs.CrewError:
+        return None
+
+
+def _recorded_hold_reason(run_id: str, head: str) -> str:
+    """The delivery-hold reason recorded in the run's own directory, or "".
+
+    The run directory outlives the live pointer a promotion removes, so a hold
+    taken before a promotion is still readable there afterwards. Reading it
+    here keeps a held delivery deferred even after its pointer has gone, rather
+    than letting the pass merge the very delivery the coordinator deferred.
+    """
+    from reckon.crew import resume
+
+    path = Path(runs.run_dir(run_id)) / resume.HOLD_RECORD_NAME
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    hold = payload.get(resume.HOLD_FIELD) if isinstance(payload, Mapping) else None
+    if not isinstance(hold, Mapping):
+        return ""
+    return resume.hold_reason({resume.HOLD_FIELD: dict(hold)}, head)
+
+
+def _landing_acknowledgement(
+    record: Mapping[str, Any], run_id: str
+) -> dict[str, Any] | None:
+    """The acknowledgement in force for this landing, or None.
+
+    A coordinator's acknowledgement defers a landing exactly as it withholds
+    the run's duties, so the pass must not merge a delivery it excuses. The
+    record is read from the live pointer while one exists, from the pointer the
+    pending record kept once it is gone, and from the run's own file under the
+    crew home when neither carries one. The live pointer is preferred because
+    the kept snapshot predates a release taken after the record was written.
+    """
+    live = _live_pointer(run_id)
+    pointer = live if live is not None else record.get("pointer")
+    if isinstance(pointer, Mapping):
+        return runs.landing_acknowledgement(run_id, pointer)
+    return runs.landing_acknowledgement(run_id, None)
+
+
 def finish_pending_landings(
-    *, now: float | None = None, land=None, live_run_ids=None, only_run: str = ""
+    *,
+    now: float | None = None,
+    land=None,
+    live_run_ids=None,
+    only_run: str = "",
 ) -> list[dict[str, Any]]:
     """Finish every promoted-but-unmerged landing, returning one row per record.
 
@@ -2107,7 +2443,19 @@ def finish_pending_landings(
         head = cited or (_reviewed_head(row) if row else "")
         settled = _settled_landing(run_id, head, project=project)
         if settled:
-            results.append({"run_id": run_id, "status": settled, "head": head})
+            # A head that reached the branch by another route — a hand merge of
+            # a landing whose merge conflicted — still owes its section
+            # declaration. The record keeps the pointer the landing held, which
+            # is what names the plan, the section and the repository after the
+            # live pointer has been retired.
+            refusal = (
+                _declare_the_settled_landing(record, run_id, row)
+                if settled == "already-landed"
+                else ""
+            )
+            results.append(
+                {"run_id": run_id, "status": settled, "head": head, "refusal": refusal}
+            )
             continue
         from reckon.crew.promotion import _measurement_reason
 
@@ -2121,12 +2469,32 @@ def finish_pending_landings(
             continue
         from reckon.crew.resume import hold_reason
 
-        try:
-            held = hold_reason(runs.read_pointer(run_id), head)
-        except runs.CrewError:
-            held = ""
+        held = ""
+        live_hold_pointer = _live_pointer(run_id)
+        hold_pointers = (
+            (live_hold_pointer,)
+            if live_hold_pointer is not None
+            else (record.get("pointer"),)
+        )
+        for candidate in hold_pointers:
+            if isinstance(candidate, Mapping):
+                held = hold_reason(candidate, head)
+                if held:
+                    break
+        if not held:
+            held = _recorded_hold_reason(run_id, head)
         if held:
             results.append({"run_id": run_id, "status": "held", "reason": held})
+            continue
+        acknowledged = _landing_acknowledgement(record, run_id)
+        if acknowledged:
+            results.append(
+                {
+                    "run_id": run_id,
+                    "status": "acknowledged",
+                    "reason": runs.acknowledgement_reason(acknowledged),
+                }
+            )
             continue
         if int(record.get("attempts") or 0) >= MAX_FINISH_ATTEMPTS and not record.get(
             "merge_conflict"
@@ -2346,7 +2714,7 @@ def finish_pending_landings(
             pointer=replay_pointer,
             gate=automatic_gate,
         ):
-            from reckon.crew.review_landing import replay_candidate
+            from reckon.crew.review_landing import gate_report_refusal, replay_candidate
 
             merge.import_built_merge(
                 checkout, revision, objects, parents=[_base, _head]
@@ -2354,8 +2722,9 @@ def finish_pending_landings(
             checked = replay_candidate(
                 {**pointer, "repo": str(checkout)}, revision, gate
             )
-            if not checked["ok"]:
-                raise merge.MergeError(checked["reason"])
+            refusal = gate_report_refusal(checked)
+            if refusal:
+                raise merge.MergeError(refusal)
 
         try:
             repository = merge.project_repository(project)
@@ -2403,19 +2772,31 @@ def finish_pending_landings(
         # refused declaration then leaves the run where a later pass can finish
         # it, rather than retiring the only record of a delivery whose section
         # was never closed.
-        if automatic_gate:
+        #
+        # Every landing that closes a section declares, not only an automatic
+        # one: the declaration is what closes the section, it is written only
+        # once the merged head is on the primary branch, and a promotion cannot
+        # make that claim — its merge has not run. A coordinator's ``--land``
+        # whose merge conflicted reaches this pass for the same reason.
+        declaration_pointer = (
+            record["pointer"]
+            if automatic_gate
+            else _landing_declaration_pointer(record.get("pointer"))
+        )
+        refusal = ""
+        if declaration_pointer:
             from reckon.crew.review_landing import finish_landing
 
-            refusal = finish_landing(record["pointer"], run_id, row)
-            if refusal:
-                results.append(
-                    {
-                        "run_id": run_id,
-                        "status": "declaration-refused",
-                        "error": refusal,
-                    }
-                )
-                continue
+            refusal = finish_landing(declaration_pointer, run_id, row)
+        if refusal:
+            results.append(
+                {
+                    "run_id": run_id,
+                    "status": "declaration-refused",
+                    "error": refusal,
+                }
+            )
+            continue
         # A delivered repair is compared with the pointer the reader accepted;
         # a retained promotion pointer is compared with its existing mark.
         retired = False
@@ -2448,6 +2829,111 @@ def finish_pending_landings(
         only_run=only_run, release_workspaces=False
     )
     return results + [row for row in retired_pointers if row["run_id"] not in handled]
+
+
+def finish_a_pending_landing(
+    run_id: str, *, head: str = "", repository: Path | None = None
+) -> dict[str, Any] | None:
+    """Finish the one landing a promoted run still owes, or None when it owes none.
+
+    ``crew merge --run`` reaches a run whose promotion already retired its live
+    pointer, and the pointer is what that command's own promotion check reads,
+    so it refused a run whose merge was merely outstanding. The landing pass
+    already finishes exactly this record, so the command runs that pass over the
+    one run rather than growing a second lander beside it.
+
+    A caller that names the head it means to land gets a refusal when the record
+    cites a different revision: finishing the record merges the revision a
+    review read, so landing another head silently would merge work nobody asked
+    for.
+    """
+    from reckon.crew import merge
+
+    try:
+        runs.read_pointer(run_id)
+    except runs.CrewError:
+        pass
+    else:
+        # A live run has its own promotion checks and its own land attempt to
+        # run; taking this path would answer it through the pass instead.
+        return None
+    record = _read(_record_path(run_id))
+    if record is None:
+        return None
+    cited = _cited_head(record)
+    requested = ""
+    if head and repository is not None:
+        try:
+            requested = merge._rev_parse(repository, head)
+        except merge.MergeError:
+            return {
+                "ok": False,
+                "merged": False,
+                "run_id": run_id,
+                "head": cited,
+                "pending_landing": str(_record_path(run_id)),
+                "error": (
+                    f"head {head} could not be resolved in {repository}, so a "
+                    f"pending landing citing {cited or 'no revision'} cannot be "
+                    "checked against it; nothing was merged"
+                ),
+            }
+    if requested and cited and requested != cited:
+        return {
+            "ok": False,
+            "merged": False,
+            "run_id": run_id,
+            "head": cited,
+            "pending_landing": str(_record_path(run_id)),
+            "error": (
+                f"the pending landing for {run_id} cites head {cited}, not "
+                f"{requested}; finishing it merges the revision a review read, "
+                "so name that head or drop it"
+            ),
+        }
+    rows = finish_pending_landings(only_run=run_id)
+    row = next((item for item in rows if item.get("run_id") == run_id), None)
+    report: dict[str, Any] = {
+        "ok": bool(row and row.get("status") == "finished"),
+        "merged": False,
+        "run_id": run_id,
+        "pending_landing": str(_record_path(run_id)),
+    }
+    if row is None:
+        report["status"] = "nothing-to-finish"
+        report["error"] = (
+            f"the pending landing for {run_id} was not finished by the landing "
+            "pass; nothing was merged"
+        )
+        return report
+    report["status"] = str(row.get("status") or "")
+    report["head"] = str(row.get("head") or cited)
+    if report["status"] == "already-landed":
+        # The branch already carries the head and the pass cleared the record,
+        # so the landing the caller asked for is in place rather than owed.
+        report["ok"] = True
+        report["merged"] = True
+        return report
+    if row.get("commit"):
+        report["commit"] = str(row["commit"])
+        report["merged"] = True
+        if repository is not None:
+            project = str(record.get("project") or "")
+            report["release"] = merge.release_landed_worktrees(
+                repository,
+                str(row["commit"]),
+                head=report["head"],
+                projects=[project] if project else None,
+            )
+    for key in ("error", "paths", "reason", "repair", "main_revision"):
+        if row.get(key):
+            report[key] = row[key]
+    if not report["ok"]:
+        report["error"] = report.get("error") or (
+            f"the pending landing for {run_id} is {report['status']} and its "
+            "head has not been merged"
+        )
+    return report
 
 
 def _released_pending_delivery(

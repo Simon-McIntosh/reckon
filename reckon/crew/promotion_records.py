@@ -7,7 +7,7 @@ import json
 import shlex
 import subprocess
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +39,7 @@ from reckon.crew.runs import (
     _repository_relative_scope,
     capture_run_session,
     drain,  # noqa: F401 - importable so a caller can substitute the fleet reading's drain
+    node_field,
     pointer_path,
     read_pointer,
     run_dir,
@@ -379,23 +380,19 @@ def _review_record_check(
     return check
 
 
-def _default_gate_log_from_manifest(
+def _manifest_gate_log_candidates(
     manifest: Mapping[str, Any], *, manifest_path: str
-) -> str:
-    """The log a passing gate defaults to when the caller names none, or "".
+) -> list[Path]:
+    """Every log a manifest offers as its own gate, in the order it states them.
 
-    A run's own manifest already states which log carries its passing suite
-    evidence, so the default is read from there rather than guessed. The
-    ``after_suite`` arm's own log wins when the arm names one: that arm is the
-    run's statement of what it measured at its head. Otherwise the first
-    ``test_logs`` entry stands in, which is the order the worker wrote them in.
+    The ``after_suite`` arm's own log comes first when the arm names one: that
+    arm is the run's statement of what it measured at its head. The
+    ``test_logs`` entries follow in the order the worker wrote them.
 
-    The manifest's ``negative_control_log`` is never taken as a default under
-    either rule. A negative control is a deliberately failing run kept to prove
-    the check can fail, so its failing ids are by construction ones the head
-    arm does not carry, and a gate read from it refuses every sound run. A
-    manifest that offers no log but its negative control therefore has no
-    default at all, and its refusal names the flag that supplies one.
+    The manifest's ``negative_control_log`` is never a candidate under either
+    rule. A negative control is a deliberately failing run kept to prove the
+    check can fail, so its failing ids are by construction ones the head arm
+    does not carry, and a gate read from it refuses every sound run.
     """
     negative = str(manifest.get("negative_control_log") or "").strip()
     negative_path = (
@@ -403,24 +400,53 @@ def _default_gate_log_from_manifest(
         if negative
         else None
     )
+    candidates: list[Path] = []
     after = manifest.get("after_suite")
     if isinstance(after, Mapping):
         after_log = str(after.get("log_path") or "").strip()
         if after_log:
             resolved = _manifest_relative_path(after_log, manifest_path=manifest_path)
             if negative_path is None or resolved.resolve() != negative_path:
-                return str(resolved)
+                candidates.append(resolved)
+    for entry in manifest.get("test_logs") or []:
+        if not str(entry).strip():
+            continue
+        resolved = _manifest_relative_path(entry, manifest_path=manifest_path)
+        if negative_path is not None and resolved.resolve() == negative_path:
+            continue
+        if resolved not in candidates:
+            candidates.append(resolved)
+    return candidates
+
+
+def _default_gate_log_from_manifest(
+    manifest: Mapping[str, Any], *, manifest_path: str
+) -> str:
+    """The log a passing gate defaults to when the caller names none, or "".
+
+    A run's own manifest already states which log carries its passing suite
+    evidence, so the default is read from there rather than guessed: the first
+    candidate :func:`_manifest_gate_log_candidates` states. A manifest that
+    offers no log but its negative control therefore has no default at all, and
+    its refusal names the flag that supplies one.
+
+    A default that did not pass is not the end of the question: a run whose
+    suite arms are red on failures its base already carried lists those arms'
+    logs beside its own gate log, and
+    :func:`_gate_log_beside_red_suite_arms` reads the log that passed. Review
+    acceptance reads the same function, so both paths name one log for one
+    manifest.
+    """
+    candidates = _manifest_gate_log_candidates(manifest, manifest_path=manifest_path)
+    if candidates:
+        return str(candidates[0])
+    negative = str(manifest.get("negative_control_log") or "").strip()
     logs = [
         str(entry).strip()
         for entry in (manifest.get("test_logs") or [])
         if str(entry).strip()
     ]
-    for entry in logs:
-        resolved = _manifest_relative_path(entry, manifest_path=manifest_path)
-        if negative_path is not None and resolved.resolve() == negative_path:
-            continue
-        return str(resolved)
-    if logs and negative_path is not None:
+    if logs and negative:
         raise CrewError(
             "the manifest's only test log is its negative_control_log "
             f"({negative}), a deliberately failing run that cannot stand as a "
@@ -428,6 +454,84 @@ def _default_gate_log_from_manifest(
             "passing gate evidence"
         )
     return ""
+
+
+def _passing_gate_log_from_manifest(
+    manifest: Mapping[str, Any],
+    *,
+    manifest_path: str,
+    exclude: Collection[Path] = (),
+) -> str:
+    """The first candidate log the manifest offers that exited zero, or "".
+
+    An arm's own log states the run's suite result and is not a second opinion
+    on it, so a caller measuring an arm pair passes those logs as ``exclude``.
+    """
+    excluded = {Path(path).resolve() for path in exclude}
+    for candidate in _manifest_gate_log_candidates(
+        manifest, manifest_path=manifest_path
+    ):
+        if candidate.resolve() in excluded:
+            continue
+        try:
+            text = candidate.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if _recorded_exit_status(text) == 0:
+            return str(candidate)
+    return ""
+
+
+def _gate_log_beside_red_suite_arms(
+    record: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+) -> str:
+    """The run's own gate log when its suite arms carry only inherited failures.
+
+    A delivered run whose suite arms are red on failures its base already
+    carried has still run its own gate, and that gate passed. The manifest
+    lists the arms' logs beside the gate's, so the gate log is the first
+    candidate that is not an arm log and exited zero.
+
+    The pass is only read when the pair shows the head added nothing. An arm
+    that never reached a count measured nothing, a head that adds a failure is
+    refused from the delta, and a pair whose two arms ran different commands
+    measured two suites — none of those is a delivery whose gate can stand for
+    it. Promotion and review acceptance both ask this function, so the two
+    paths name one log for one manifest and refuse for one manifest.
+    """
+    from reckon import ledger
+    from reckon.crew import landing_measure
+
+    baseline = manifest.get("baseline_suite")
+    after = manifest.get("after_suite")
+    if not isinstance(baseline, Mapping) or not isinstance(after, Mapping):
+        return ""
+    if ledger.suite_observation_is_uncounted(
+        baseline
+    ) or ledger.suite_observation_is_uncounted(after):
+        return ""
+    if ledger.added_failure_ids(baseline, after):
+        return ""
+    tree = _scope_tree(record)
+    base_sha = str(record.get("base_sha") or "").strip()
+    head = base_sha
+    if tree is not None:
+        try:
+            head = landing_measure._delivered_head(tree) or base_sha
+        except (OSError, ValueError):
+            head = base_sha
+    if not _pair_commands_match(record, baseline, after, head=head):
+        return ""
+    manifest_path = str(record.get("manifest_path") or "")
+    arm_logs = [
+        _manifest_relative_path(arm.get("log_path"), manifest_path=manifest_path)
+        for arm in (baseline, after)
+        if str(arm.get("log_path") or "").strip()
+    ]
+    return _passing_gate_log_from_manifest(
+        manifest, manifest_path=manifest_path, exclude=arm_logs
+    )
 
 
 def _default_gate_evidence_from_manifest(
@@ -565,6 +669,19 @@ def _default_gate_evidence_from_manifest(
         recorded = _recorded_exit_status(log_text) if log_text else None
         if recorded is not None:
             resolved_gate["exit_status"] = recorded
+    # A default log that did not pass is the run's arms rather than its gate
+    # when those arms carry only failures the base already had: the run's own
+    # gate passed, and the log that recorded the pass is the one both this path
+    # and review acceptance name. Anything the pair cannot show — an uncounted
+    # arm, a head that added a failure, two arms that ran different commands —
+    # leaves the filled check standing, so the refusal below names what ran.
+    if str(verdict).strip().lower() == "passed" and resolved_gate.get(
+        "exit_status"
+    ) not in (None, 0):
+        beside = _gate_log_beside_red_suite_arms(record, manifest)
+        if beside:
+            resolved_gate["log_path"] = beside
+            resolved_gate["exit_status"] = 0
     if not resolved_commits and not str(no_commit_reason).strip():
         declared = [
             str(sha).strip()
@@ -613,9 +730,12 @@ def declared_gate_seconds(record: Mapping[str, Any]) -> float | None:
     A declaration carrying no duration, or one that cannot be read, is
     ``None``, which leaves the project's own floor to bound the arms.
     """
-    from reckon.crew.landing_measure import parse_gate_duration
+    from reckon.crew.node import CrewError, parse_duration
 
-    return parse_gate_duration(gate_declaration(record).get("duration") or "")
+    try:
+        return float(parse_duration(gate_declaration(record).get("duration") or ""))
+    except CrewError:
+        return None
 
 
 def _declared_command_text(record: Mapping[str, Any]) -> str:
@@ -716,6 +836,19 @@ def _canonical_suite_command(value: Any, tree: Path | None) -> tuple[str, ...]:
     if interpreter is not None:
         anchor = Path(changed_into).expanduser() if changed_into is not None else tree
         words[interpreter] = _resolved_interpreter(words[interpreter], anchor)
+    others, test_files = _partition_command_words(words)
+    return tuple(others + test_files)
+
+
+def _partition_command_words(
+    words: Sequence[str],
+) -> tuple[list[str], list[str]]:
+    """A canonical command's words, split into its test files and the rest.
+
+    One classification serves every reader that asks which words of a suite
+    command name tests, so a change to what counts as a collectible test file
+    reaches the command match and the pair comparison together.
+    """
     test_files = sorted(
         word
         for word in words
@@ -726,7 +859,7 @@ def _canonical_suite_command(value: Any, tree: Path | None) -> tuple[str, ...]:
         for word in words
         if word.startswith("-") or not is_collectible_test_path(word)
     ]
-    return tuple(others + test_files)
+    return others, test_files
 
 
 def _same_tree(first: str | Path | None, second: str | Path | None) -> bool:
@@ -779,6 +912,23 @@ def _scope_tree(record: Mapping[str, Any]) -> Path | None:
         if text:
             return Path(text).expanduser()
     return None
+
+
+def _primary_head(record: Mapping[str, Any]) -> str:
+    """The primary checkout's ``HEAD``, which a landing would merge into.
+
+    Empty when the run names no repository or its ``HEAD`` cannot be read; the
+    caller then diffs from the run's own base.
+    """
+    from reckon.crew import merge
+
+    text = str(record.get("repo") or "").strip()
+    if not text:
+        return ""
+    try:
+        return merge._rev_parse(Path(text).expanduser(), "HEAD")
+    except (OSError, merge.MergeError):
+        return ""
 
 
 def _run_head(record: Mapping[str, Any]) -> str:
@@ -988,6 +1138,49 @@ def _node_test_files(record: Mapping[str, Any]) -> list[str]:
     )
 
 
+def _done_when_text(record: Mapping[str, Any]) -> str:
+    """The done-when the run's node states, or empty when it states none.
+
+    Read through the run store's accessor, not from the pointer's node lane: a
+    slim listing record keeps the node body in its own file, so only the
+    accessor answers for both pointer shapes.
+    """
+    return str(node_field(record, "done_when") or "")
+
+
+def _landing_test_files(record: Mapping[str, Any]) -> list[str]:
+    """The tests a run with no fenced test file is measured by.
+
+    An armed command resolved only from the fenced scope measures nothing for a
+    node that changed source to make an existing test pass, and the landing was
+    refused as unreadable although the run's own done-when named that test. The
+    done-when's test files are read first, then the tests importing the modules
+    the delivery changed; the landing measure resolves the same pair, so the
+    command promotion accepts is the command the landing ran.
+    """
+    from reckon.crew import landing_measure
+
+    tree = _scope_tree(record)
+    base = str(record.get("base_sha") or "").strip()
+    changed: list[str] = []
+    if tree is not None and base:
+        try:
+            head = landing_measure._delivered_head(tree) or base
+            # The landing diffs from the head's common ancestor with the
+            # primary revision, so promotion resolves its tests the same way.
+            primary = _primary_head(record)
+            changed = landing_measure.delivered_paths(tree, base, head, primary=primary)
+        except (OSError, ValueError):
+            changed = []
+    files, _refusal = landing_measure.resolve_landing_tests(
+        (),
+        done_when=_done_when_text(record),
+        changed=changed,
+        tree=tree or "",
+    )
+    return files
+
+
 def _census_tests(record: Mapping[str, Any]) -> list[str]:
     """The census tests the project declares for this run, in declared order.
 
@@ -1056,7 +1249,7 @@ def _scoped_suite_command(
         return ""
     if SCOPED_SUITE_PLACEHOLDER not in declared:
         return declared
-    files = _node_test_files(record)
+    files = _node_test_files(record) or _landing_test_files(record)
     census = (
         [name for name in _census_tests(record) if name not in files]
         if _writes_product_source(record)
@@ -1280,6 +1473,89 @@ def _arm_missing_fields(
     return missing
 
 
+def _pair_commands_match(
+    record: Mapping[str, Any],
+    baseline: Mapping[str, Any],
+    after: Mapping[str, Any],
+    *,
+    head: str,
+) -> bool:
+    """Whether two arms of one pair ran the same suite command.
+
+    Two spellings are the same command when they are the same literal text, or
+    when they differ only by test files neither revision can hold for the other:
+    a test the head creates is absent from the base tree, so the two arms cannot
+    name one literal command while measuring one suite. Any other difference —
+    a flag, an option, a word that names no test file — is a different command
+    and the pair did not measure one suite.
+
+    Promotion's arm comparison and review acceptance's fallback both judge a
+    pair through this function, so the two paths cannot come to different
+    conclusions about one delivery.
+    """
+    base_text = _normalized_command(baseline.get("command"))
+    head_text = _normalized_command(after.get("command"))
+    if base_text and base_text == head_text:
+        return True
+    return _pair_differs_only_by_unheld_tests(record, baseline, after, head=head)
+
+
+def _pair_differs_only_by_unheld_tests(
+    record: Mapping[str, Any],
+    baseline: Mapping[str, Any],
+    after: Mapping[str, Any],
+    *,
+    head: str,
+) -> bool:
+    """Whether two arms ran one command, each naming only files its tree holds.
+
+    A pair whose commands differ only by test files cannot have run the same
+    literal command, because a test the head creates is absent from the base
+    tree and a test the base holds may be deleted at the head. When every file
+    each arm names beyond the other's is absent from the other revision, the
+    difference is the tree's and not the command's, so the pair measured one
+    suite and is judged on the failure ids it reports.
+
+    Anything a reader cannot establish falls back to the ordinary refusal: a
+    command with no test file at all, a tree that cannot be read, or a file the
+    other revision does hold, which is a different suite rather than a
+    tree-dependent spelling of this one.
+    """
+    tree = _scope_tree(record)
+    base_sha = str(record.get("base_sha") or "").strip()
+    if tree is None or not base_sha:
+        return False
+    base_words = _canonical_suite_command(str(baseline.get("command") or ""), tree)
+    head_words = _canonical_suite_command(str(after.get("command") or ""), tree)
+    base_others, base_named = _partition_command_words(base_words)
+    head_others, head_named = _partition_command_words(head_words)
+    base_tests, head_tests = set(base_named), set(head_named)
+    if not base_tests and not head_tests:
+        return False
+    if base_others != head_others:
+        return False
+    head_only = sorted(head_tests - base_tests)
+    base_only = sorted(base_tests - head_tests)
+    if not head_only and not base_only:
+        # Two arms that name the same files ran the same command, so a pair
+        # that still does not match the armed spelling is a different suite,
+        # whichever revision holds it. It is re-measured or refused as before.
+        return False
+    if head_only:
+        present_at_base = _paths_present_in_tree(tree, base_sha, head_only)
+        if present_at_base is None or present_at_base:
+            # A file the base already holds is a different suite, not a
+            # tree-dependent spelling of this one.
+            return False
+    if base_only:
+        if not head:
+            return False
+        present_at_head = _paths_present_in_tree(tree, head, base_only)
+        if present_at_head is None or present_at_head:
+            return False
+    return True
+
+
 def _measured_arm_tree(
     record: Mapping[str, Any],
 ) -> tuple[Path, Path, str, str] | None:
@@ -1299,6 +1575,42 @@ def _measured_arm_tree(
     if not (worktree and base_sha and tree.is_dir() and repo.is_dir()):
         return None
     return repo, tree, base_sha, str(worktree)
+
+
+def _delivery_changes_no_measured_input(
+    record: Mapping[str, Any], head: str, primary: str = ""
+) -> bool:
+    """Whether the delivered change is confined to documentation.
+
+    The armed command's suite pair measures the product's source, its tests and
+    its dependency pins. A delivery confined to the documentation tree leaves
+    both arms running one suite over an unchanged product, so no pair can
+    differ and none is taken. A delivery whose diff cannot be read, or that
+    states no change at all, is not this case: an unreadable diff is measured
+    as before, and a run that changed nothing is the unchanged-run rule's to
+    decide.
+
+    ``primary`` is the revision the run merges into. A delivery that merged the
+    primary branch carries the commits it took in, and a diff from the dispatch
+    revision charges them to the run; given the primary revision the diff
+    starts at the head's common ancestor with it, so only the run's own change
+    is classified. Every caller that judges this classification passes the
+    primary it already resolved, so a delivery reads the same at the landing
+    and at promotion.
+    """
+    from reckon.crew import landing_measure
+
+    trees = _measured_arm_tree(record)
+    if trees is None or not head:
+        return False
+    repo, _tree, base_sha, _worktree = trees
+    try:
+        changed = landing_measure.delivered_paths(repo, base_sha, head, primary=primary)
+    except landing_measure.BaseCheckoutError:
+        return False
+    if not changed:
+        return False
+    return landing_measure.changes_no_measured_input(changed)
 
 
 def _measure_missing_arms(
@@ -1351,6 +1663,8 @@ def _measure_missing_arms(
                 partition=partition,
                 long_partition=long_partition,
                 declared_duration=declared_gate_seconds(record),
+                done_when=_done_when_text(record),
+                repo=repo,
             )
     except (OSError, ValueError, landing_measure.BaseCheckoutError):
         return None
@@ -1747,6 +2061,7 @@ def _evaluate_suite_delta(
     waiver_reason: str,
     gate_verdict: str = "",
     dry_run: bool = False,
+    gate_cited: bool = False,
 ) -> dict[str, Any] | None:
     """Validate an armed run's paired suite evidence and calculate its delta.
 
@@ -1769,12 +2084,19 @@ def _evaluate_suite_delta(
     """
     suite_command = _scoped_suite_command(record)
     recorded_merge = str(record.get("recorded_merge") or "").strip()
-    if recorded_merge:
+    if recorded_merge and (gate_cited or not suite_command):
         # The reviewed head is already carried by a merge on the primary
         # branch, landed by hand on the branch itself, so there is no delivery
         # left for a suite pair to compare: measuring one would re-run a suite
         # over a change the branch already carries. The row records the merge
         # that carried it and names the measurement as one it did not take.
+        #
+        # A gate the recording cites is itself the evidence for this run, so
+        # the arms it recorded are not read in that gate's place. A run armed
+        # with no suite command recorded no arm to judge, so the merge's own
+        # account of carrying the head stands. An armed recording that cites
+        # no gate has nothing better to fall back on than its arms, and they
+        # are judged below as they are for any other promotion.
         return {
             "status": "not-run",
             "suite_command": suite_command,
@@ -1787,6 +2109,25 @@ def _evaluate_suite_delta(
         }
     if not suite_command:
         return None
+    head = _run_head(record)
+    from reckon.crew import landing_measure, queue_landing
+
+    if _delivery_changes_no_measured_input(
+        record, head, queue_landing._primary_revision(record)
+    ):
+        # The delivery touches none of the inputs the armed command measures, so
+        # a baseline and after pair would run one suite twice over an unchanged
+        # evidence tree. It carries a delta that names the absence, and lands
+        # without the pair rather than refusing a run that changed no measured
+        # input for want of one.
+        return {
+            "status": "not-measured",
+            "suite_command": suite_command,
+            "added_failure_ids": [],
+            "measured_inputs": [],
+            "no_measured_input_changed": landing_measure.NO_MEASURED_INPUT_REASON,
+            "reason": landing_measure.NO_MEASURED_INPUT_REASON,
+        }
 
     def _record_refusal(refusal: Mapping[str, Any]) -> None:
         # A dry run reaches the same refusal and writes none of it: the pointer
@@ -1818,7 +2159,6 @@ def _evaluate_suite_delta(
         # read; each label's pair is judged on its own so one population's
         # failures are never compared against another population's baseline.
         return _evaluate_labelled_suite_delta(manifest, suite_command=suite_command)
-    head = _run_head(record)
     baseline = manifest.get("baseline_suite")
     after = manifest.get("after_suite")
     measured_by_landing = False
@@ -1875,6 +2215,23 @@ def _evaluate_suite_delta(
                 {"baseline_suite": baseline, "after_suite": after},
                 dry_run=dry_run,
             )
+    if missing and isinstance(baseline, Mapping) and isinstance(after, Mapping):
+        # A pair whose arms ran one command, each naming only files its own
+        # revision holds, is judged on the failure ids it reports rather than
+        # on a command comparison against the armed spelling. The difference
+        # between the two arms is the tree's — a test the head created, or one
+        # the base carries and the head deleted — so the pair measured one
+        # suite and needs no waiver. A failure the head adds is still refused
+        # from the delta below.
+        remaining = [
+            field
+            for field in missing
+            if not field.endswith(".command_matches_suite_command")
+        ]
+        if not remaining and _pair_differs_only_by_unheld_tests(
+            record, baseline, after, head=head
+        ):
+            missing = []
     if missing:
         if _run_changed_nothing(record):
             # An armed run that changed nothing has nothing for a suite pair to
@@ -1930,6 +2287,16 @@ def _evaluate_suite_delta(
                 partition=declaration.get("partition", ""),
                 long_partition=declaration.get("long_partition", ""),
             )
+        if measured_arms and measured_arms.get("unreadable"):
+            # The landing ran the armed command itself and could not read an
+            # arm. When that arm could not run on its node for want of storage,
+            # the refusal is the node's, not a field the run omitted: it is
+            # surfaced in the environmental form the landing pass retries and
+            # re-measures on another node, rather than as missing evidence the
+            # run was supposed to produce.
+            refusal = str(measured_arms.get("unreadable") or "")
+            if " arm could not run on " in refusal:
+                raise ledger.SuiteDeltaError(f"landing measure unreadable: {refusal}")
         if measured_arms and not measured_arms.get("unreadable"):
             _record_measured_arms(run_id, head, measured_arms)
             baseline = measured_arms["baseline_suite"]

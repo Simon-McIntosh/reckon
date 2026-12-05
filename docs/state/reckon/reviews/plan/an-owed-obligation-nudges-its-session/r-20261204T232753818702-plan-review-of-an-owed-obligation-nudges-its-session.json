@@ -1,0 +1,219 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T23:34:32Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:70",
+      "id": "reuse_search-1",
+      "reason": "the brief must name `reckon/crew/dispatching/requests.py` as the owning file and state which half of the ask is missing, or \u00a75 lands as a second ask path instead of an extension.",
+      "text": "\u00a75's mechanism already exists: `reckon/crew/dispatch_watch.py:908` (`_ask_session_host_for_follower`) is called from `reckon/crew/dispatching/requests.py:421` inside `_arrange_dispatch_follower` (requests.py:393) before `dispatch_watch.py:1422` `_unmet_follower_conditions` can refuse; the plan's write paths name only `session_host.py` and `dispatch_watch.py`, so a node briefed from them will rebuild the ask beside the existing one and the real gap (the `launch_kind == \"cli\"` and `_session_host_waiting()` guard at requests.py:420-421 on a session's very first dispatch) will stay unfixed",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:52",
+      "id": "reuse_search-2",
+      "reason": "\u00a72 must widen the existing lost-session trigger and its one decision (adding the 3-unanswered-nudge and 30-minute-mute conditions and the silence/follower receipt read), or the plan ships a second escalation that disagrees with the first whenever both fire.",
+      "text": "\u00a72's escalation is already implemented for the silent-at-hours case: `reckon/crew/lost_session_work.py:1-10` states it raises a lost session's work as one decision for the lead, updated in place, with the adopt/retire answers per record (`lost_session_work.py:35-43`), a stable identity `decision_id(session)` (`lost_session_work.py:70`) and an open-decision read (`lost_session_work.py:105`); session liveness is already `reckon/crew/obligations.py:2409` (`_session_reachability` via `harness_sessions.addresses`) and `reckon/crew/lost_sessions.py:295` (`session_lost`)",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:84",
+      "id": "reuse_search-3",
+      "reason": "the brief must name `recovery_classification.py` as the owner of the offered gate verdict and `obligations.py:2193` as the existing pass-through, or the node adds a third reader that rewrites the command again without fixing what composed it.",
+      "text": "\u00a77's \"no command lands past the guard\" is half-built already and the other half is in a file the section does not name: `reckon/crew/obligations.py:2193` (`measured_remedy_items`) already refuses a settlement command whose `completion_offer` is false by rewriting it to `reckon crew observe`, but the offending verdict is composed in `reckon/crew/recovery_classification.py:4055` (`_promotion_command`), which returns `_completion_command(run_id, gate=\"not-run\")` at `recovery_classification.py:4118` for a review run and at `recovery_classification.py:4189 passim` for a run whose head arm is not passing \u2014 so `crew complete \u2026 --gate not-run` is the offer the obligation already carries; the duplicate-row half of \u00a77 (landing/promotion/sweep all reporting one refusal) has no existing owner, so it is genuinely new",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:77",
+      "id": "duplicate_owner-1",
+      "reason": "one path that treats the admission service as an unaddressable session (the reading `resolve_plan_coordinators` already takes) must serve both the orphaned-refusal case and this one, or the two will disagree about who reads a run's refusal.",
+      "text": "\u00a76's addressing duplicates machinery that exists and is already used for one plan-routing case: `reckon/crew/obligations.py:5666` (`_plan_coordinator_sessions`, resolving each plan's coordinator through `reckon/crew/plan_coordinator.py:307` `resolve_plan_coordinators`, which already skips an admission-service dispatcher \u2014 precisely `ADMISSION_SERVICE_SESSION` at plan_coordinator.py:354 as a run that must not be treated as a session) and `reckon/crew/obligations.py:2428` (`orphaned_refusal_readings`) which already re-addresses a refusal from an addressee that cannot act (an ended dispatcher) to a live session; \u00a76 adds a third addressing path naming `plan_coordinator.py` in its write paths",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:58",
+      "id": "thin_wrapper-1",
+      "reason": "\u00a73 should be deleted and its one residual requirement (the row names the run, the cause and the remedy) folded into \u00a71, or it must state the behaviour \u00a71's set cannot give.",
+      "text": "\u00a73 draws \"one row at that moment\" for a refused landing or a blocked review, which is the same fact \u00a71 already admits to the set with no grace (\"no grace for a refused landing or promotion\", line 46) and already scopes to the one session that can act on it; \u00a73's only added content is \"no other session's pane draws it\", which is what a per-session obligations view already is",
+      "type": "thin_wrapper",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:58",
+      "id": "duplicate_owner-2",
+      "reason": "the plan must say \u00a73's row *is* the \u00a71 set's row (one owner, one cap) or drop \u00a73, otherwise the acceptance test in \u00a71 (\"at most 3 rows in an hour\") can pass while the pane still draws more.",
+      "text": "\u00a71 and \u00a73 both own the emission for one refused landing: \u00a71 promises \"one row at once\" (line 46) and \u00a73 promises \"one row at that moment\" (line 58), and \u00a71's \"at most 3 nudge rows an hour\" cap is stated over \u00a71's schedule only, so it cannot bind \u00a73's immediate emission \u2014 one refusal can draw two rows and the cap does not hold; the composing owner is `reckon/crew/obligations.py:3816` (the `landing-refused` item) with rendering in `reckon/crew/ticker.py:1838` (`RowPolicy`, the row path)",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:46",
+      "id": "deep_module-1",
+      "reason": "without one named owner for the schedule and its per-session record, each section composes its own timer and the pane, the hook and the ledger hold three clocks over one set; the plan should say which module owns the schedule and let the pane and the hook read it.",
+      "text": "the behaviour the plan hides is large and stateful and the design splits it across nine write paths with no owner for the state: per-kind grace, a 10/20/40/80-minute-then-2h backoff reset only by an action, 60-second coalescing, a 3-per-hour cap, and \u00a72's active/silent/unreachable classification with nudge count and mute expiry \u2014 a per-session record no section names; the ledger row \u00a72 promises (digest, classification, step) is the only state store named, and \u00a71 and \u00a72 each name `obligations.py` without saying whether they extend one composer or two",
+      "type": "deep_module",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+  "plan_fingerprint": "ae31cc806a5b0d21127383ca59d72f0460208327446996510b7ab12bef0d7e46",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 1,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "finding": "reuse_search-1",
+      "note": "\u00a75's write paths now name reckon/crew/dispatching/requests.py, where the existing ask for a follower runs before the refusal",
+      "reason": "",
+      "when": "2026-12-05T00:50:37.376573+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "finding": "reuse_search-2",
+      "note": "\u00a72's escalation is stated as the existing lost-session decision, raised early for a silent or unreachable session; lost_session_work.py stays its write path",
+      "reason": "",
+      "when": "2026-12-05T00:50:42.856159+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "finding": "reuse_search-3",
+      "note": "\u00a77's write paths now name reckon/crew/recovery_classification.py, where the offending command is composed",
+      "reason": "",
+      "when": "2026-12-05T00:50:47.455196+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "duplicate_owner-1",
+      "reason": "the worker settles the method; \u00a76's brief names resolve_plan_coordinators and _plan_coordinator_sessions as the owners to reuse",
+      "when": "2026-12-05T00:50:52.075996+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "finding": "thin_wrapper-1",
+      "note": "\u00a73's separate row is removed and its one residual, naming run, cause and remedy, is in \u00a71",
+      "reason": "",
+      "when": "2026-12-05T00:50:56.674723+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "finding": "duplicate_owner-2",
+      "note": "only \u00a71 emits the row for a refused landing, so one refusal draws one row and the cap binds it",
+      "reason": "",
+      "when": "2026-12-05T00:51:01.302917+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "deep_module-1",
+      "reason": "the worker settles the method; the \u00a71 and \u00a72 briefs require one owner for the per-session nudge state that both read",
+      "when": "2026-12-05T00:51:06.073121+00:00"
+    }
+  ],
+  "responses": {
+    "deep_module-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "the worker settles the method; the \u00a71 and \u00a72 briefs require one owner for the per-session nudge state that both read",
+      "when": "2026-12-05T00:51:06.073121+00:00"
+    },
+    "duplicate_owner-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "the worker settles the method; \u00a76's brief names resolve_plan_coordinators and _plan_coordinator_sessions as the owners to reuse",
+      "when": "2026-12-05T00:50:52.075996+00:00"
+    },
+    "duplicate_owner-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "note": "only \u00a71 emits the row for a refused landing, so one refusal draws one row and the cap binds it",
+      "reason": "",
+      "when": "2026-12-05T00:51:01.302917+00:00"
+    },
+    "reuse_search-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "note": "\u00a75's write paths now name reckon/crew/dispatching/requests.py, where the existing ask for a follower runs before the refusal",
+      "reason": "",
+      "when": "2026-12-05T00:50:37.376573+00:00"
+    },
+    "reuse_search-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "note": "\u00a72's escalation is stated as the existing lost-session decision, raised early for a silent or unreachable session; lost_session_work.py stays its write path",
+      "reason": "",
+      "when": "2026-12-05T00:50:42.856159+00:00"
+    },
+    "reuse_search-3": {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "note": "\u00a77's write paths now name reckon/crew/recovery_classification.py, where the offending command is composed",
+      "reason": "",
+      "when": "2026-12-05T00:50:47.455196+00:00"
+    },
+    "thin_wrapper-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "note": "\u00a73's separate row is removed and its one residual, naming run, cause and remedy, is in \u00a71",
+      "reason": "",
+      "when": "2026-12-05T00:50:56.674723+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261204T232753818702-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261204T232753818702-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "c3218dfd5b8ceb355b5a07b6fe57e34a004c168c",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "a finding \u2014 the nudge/classification engine is one stateful machine spread across six files across two sections with no named owner for its per-session state.",
+    "duplicate_owner": "a finding \u2014 \u00a73 duplicates \u00a71's row for one fact, and \u00a76 duplicates the plan-coordinator addressing that obligations.py and plan_coordinator.py already own.",
+    "interface_budget": "pass \u2014 3377 public definitions, 562 CLI options, 15 MCP views, 25 refusal families; no section adds a CLI option, MCP view or refusal family (`crew decision record|present|choose` already answers \u00a72's lead decision, and \u00a76 reuses the existing refusal), so there is no added surface to retire or merge. The growth is a new obligation-kind and pane-row vocabulary, which these four counts do not measure.",
+    "reuse_search": "a finding \u2014 the plan's five mechanisms each have prior art (\u00a75's host follower ask, \u00a72's lost-session decision, \u00a77's completion-offer guard, \u00a78's station duty derivation) but three sections name write paths that exclude the file that owns the mechanism.",
+    "thin_wrapper": "a finding \u2014 \u00a73's row adds no behaviour \u00a71's per-session set does not already give for the same refused landing or blocked review."
+  },
+  "section_digests": {
+    "_document": "76a6e48455a2a3d3871022b0dfcdb2282af2e65f57db521e42da27229c565263",
+    "s1": "f28d5ade769bcefd8102e0332fe13b9b3a8af197ce3cc1b5ef7c1e37cfa1f699",
+    "s2": "812e5db2335df533fe3b09ffed0518961c9de12658cf46586720ddb35c66d3c4",
+    "s3": "940e9c82db5d9e2e175c063a966e413c1a8fd2e187c204e660a9a0f21d34bf64",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "548e98041e92de32ebc26205909256ec636822e8211671cc26647740eb124496",
+    "s6": "1ee831e5a3b8620db8180a049c784c893de44322d88df27bc927a0db0a5f674b",
+    "s7": "a25c1389a19b75f3b36ce75984922488595109fe6d2b34f7d5b2b114ba9c2959",
+    "s8": "d0e473f5f7dd943d24e02b75f91a5f574a218d24e1c9ec700d154eb369db0517"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T23:51:55.660250+00:00",
+  "total": null
+}

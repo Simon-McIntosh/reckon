@@ -1622,7 +1622,12 @@ def load_composed_review(
     )
 
 
-def _run_row(pointer: Mapping[str, Any], *, classification: str = "") -> dict[str, Any]:
+def _run_row(
+    pointer: Mapping[str, Any],
+    *,
+    classification: str = "",
+    process_alive: bool | None = None,
+) -> dict[str, Any]:
     """Project one live pointer's identity, target and classification onto a row.
 
     The classification travels with the row rather than being left to the
@@ -1641,6 +1646,7 @@ def _run_row(pointer: Mapping[str, Any], *, classification: str = "") -> dict[st
         "member": str(pointer.get("member") or ""),
         "section": str(node.get("section") or ""),
         "classification": classification,
+        "process_alive": process_alive,
         "started_at": str(pointer.get("created_at") or ""),
     }
 
@@ -2025,7 +2031,7 @@ def with_section_attempts(
 def partition_live_runs(
     project: str,
     pointers: list[dict[str, Any]] | None = None,
-) -> tuple[dict[str, list[dict[str, str]]], dict[str, list[dict[str, str]]]]:
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
     """Split one project's live runs into those in flight and those interrupted.
 
     The two want opposite actions, so they are never folded into one count. A
@@ -2052,8 +2058,8 @@ def partition_live_runs(
         for pointer in pointers
         if isinstance(pointer, dict) and pointer.get("project") == project
     ]
-    in_flight: dict[str, list[dict[str, str]]] = {}
-    interrupted: dict[str, list[dict[str, str]]] = {}
+    in_flight: dict[str, list[dict[str, Any]]] = {}
+    interrupted: dict[str, list[dict[str, Any]]] = {}
     recorded = _recorded_live_run_classifications(project)
     classifier = classify_pointer
     if accepts_keyword(classify_pointer, "pointers"):
@@ -2066,7 +2072,11 @@ def partition_live_runs(
             pointer, classify=classifier, recorded=recorded
         )
         classification = run_classification(classified)
-        row = _run_row(pointer, classification=classification)
+        row = _run_row(
+            pointer,
+            classification=classification,
+            process_alive=classified.get("process_alive"),
+        )
         if classification == INTERRUPTED_RUN_PHASE:
             row["reason"] = str(classified.get("detail") or "")
             row["next_action"] = str(classified.get("next_action") or "")
@@ -2088,21 +2098,16 @@ def partition_live_runs(
 def in_flight_by_plan(
     project: str,
     pointers: list[dict[str, Any]] | None = None,
-) -> dict[str, list[dict[str, str]]]:
-    """Group the runs still in flight for one project by their target plan."""
+) -> dict[str, list[dict[str, Any]]]:
+    """Group the runs still in flight for one project by their target plan.
+
+    This is the in-flight half of :func:`partition_live_runs`; the interrupted
+    half is the same call's second return, so a reader wanting both calls the
+    partition once rather than walking and classifying every run twice.
+    """
 
     in_flight, _interrupted = partition_live_runs(project, pointers)
     return in_flight
-
-
-def interrupted_by_plan(
-    project: str,
-    pointers: list[dict[str, Any]] | None = None,
-) -> dict[str, list[dict[str, str]]]:
-    """Group the interrupted runs by plan, each with its reason and next action."""
-
-    _in_flight, interrupted = partition_live_runs(project, pointers)
-    return interrupted
 
 
 class ViewRequestError(ValueError):
@@ -4042,6 +4047,32 @@ def crew_view_names() -> tuple[str, ...]:
     return CREW_VIEWS
 
 
+def persisted_items(project: str | None, *, plan: str | None = None) -> list[dict]:
+    """A project's persisted-item records, optionally for one plan.
+
+    The records view lists them beside the run rows a report is derived from, so
+    a reader seeing a run's report also sees what was deliberately kept out of
+    it. A project that is not mounted has no records to read and answers with
+    none rather than failing the whole view.
+    """
+
+    if not names_one_project(project):
+        return []
+    from reckon import flight as flight_module
+    from reckon.crew import persist
+
+    try:
+        docs = flight_module.mounted_project_docs().get(project)
+    except (OSError, ValueError):
+        return []
+    if docs is None:
+        return []
+    try:
+        return persist.read_persisted(project, plan=plan, docs_dir=docs)
+    except (OSError, ValueError):
+        return []
+
+
 def crew_view_refusal_detail() -> str:
     """The refusal for a view outside :data:`CREW_VIEWS`, naming every view served.
 
@@ -4610,9 +4641,23 @@ def serve_crew_view(
                 "view": view,
                 "detail": str(exc),
             }
+        # The newest record answers what the plan's content is reviewed
+        # against; the findings a plan still owes are read from every live
+        # review, because a design review's stay live beside a later content
+        # review's. ``unanswered`` is the union of those, and the per-review
+        # rows name the record each id is answered on.
+        unanswered_by_review = plan_review.unanswered_by_review(
+            project, plan, plan_path=plan_path
+        )
+        unanswered: list[str] = []
+        for row in unanswered_by_review:
+            for finding_id in row["finding_ids"]:
+                if finding_id not in unanswered:
+                    unanswered.append(finding_id)
         payload = {
             "record": record,
-            "unanswered": plan_review.unanswered_findings(record) if record else [],
+            "unanswered": unanswered,
+            "unanswered_by_review": unanswered_by_review,
             "delivered": plan_review.delivered_reports(project, plan),
         }
         if record is None:
@@ -4922,6 +4967,7 @@ def serve_crew_view(
                 "version": version,
                 "path": str(ledger_module.ledger_path(project, checkout_path)),
                 "runs": runs,
+                "persisted": persisted_items(project, plan=plan),
             }
         if view == "review-need":
             # The shadow records what each further code review was predicted to

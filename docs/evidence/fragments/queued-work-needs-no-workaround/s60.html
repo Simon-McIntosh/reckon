@@ -1,0 +1,49 @@
+<section id="queued-work-needs-no-workaround-s60">
+  <h2>§60 — Every command the obligations print runs as printed</h2>
+
+  <p><strong>What the section asked for.</strong> The obligations hook printed
+  <code>reckon crew complete --run &lt;id&gt; --gate not-run --wait
+  --commit …</code>, refused with "a non-passing gate requires
+  <code>--outcome</code>"; and for a head not yet on the primary branch,
+  <code>--gate passed</code> was refused until <code>--land</code> was added.
+  Coordinators in pulsed-busbar and reckon had to guess both, more than once on
+  29–30 November. The endpoint is that every remedy command the obligations
+  list or hook prints is accepted by the CLI exactly as printed, for the state
+  the run is in.</p>
+
+  <p><strong>What landed.</strong> The not-run remedy already carried its
+  <code>--outcome</code> at the base revision, so the missing option this
+  section names is fixed and the new test pins it. The landing half was live:
+  an obligation row replayed from a stored promotion request kept its own
+  options, so a run with a passing gate whose head nothing had landed printed
+  <code>--gate passed</code> with no <code>--land</code> and the verb refused
+  it exactly as printed. The composition now asks the checkout's own primary
+  branch whether the promoted revision is carried there, and appends
+  <code>--land</code> when it is not. The question is answered from the local
+  branch, never the remote, so rendering a view stays a local read; a checkout
+  with no remote configures no branch to be off and keeps the command as
+  composed.</p>
+
+  <p><strong>Where it stands.</strong> The new test builds one run in each of
+  the three delivered states that print a <code>crew complete</code> remedy — a
+  not-run gate, an unlanded passing head, and a review awaiting promotion —
+  parses each printed command with the CLI's own parser, and runs the ones that
+  do not merge in dry-run, so any refusal that surfaces is the verb judging the
+  run rather than a malformed argument. It passes at the head. The test is
+  written so the not-run case asserts its acceptance before it asserts the
+  <code>--outcome</code> is present, so a regression reports the refusal text
+  in the log. The declared negative control applies the pre-fix composer to the
+  head code: the printed not-run remedy then loses its <code>--outcome</code>
+  and the verb refuses it for that missing option, with exactly one test
+  failing. The importer-wide arm over every test file that imports
+  <code>obligations.py</code> puts eleven failures at the head; every one is
+  red at the base revision too, so the change adds none. Ten come from a
+  like-for-like base arm over their own files (10 failed, 40 passed at
+  <code>660d81ef</code>, the same test ids). The eleventh,
+  <code>test_a_refusal_from_before_the_delivery_leaves_the_reflex_the_owner</code>,
+  was not reached by that arm: run directly against a tree at
+  <code>660d81ef</code> carrying its own <code>reckon/crew/obligations.py</code>,
+  it fails the same way. The scoped gate is green — 111 passed, 0 failed at the
+  head over the new test, the obligation-remedy tests, and the two shared gates
+  the fleet runs.</p>
+</section>

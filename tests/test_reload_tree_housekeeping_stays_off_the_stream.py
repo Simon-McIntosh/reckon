@@ -131,8 +131,8 @@ def test_a_prune_reaches_the_seat_record_and_not_the_stream(
     assert prune["when"]
 
 
-def test_a_removal_that_raises_reaches_the_stream_once(source, monkeypatch, capsys):
-    """A prune that fails is the one reload-tree line a reader still needs."""
+def test_a_removal_that_raises_is_recorded_once(source, monkeypatch):
+    """A prune that fails names the tree once, where reload decisions are kept."""
     root, _, _ = source
     checkout = follow.checkout_trust
     cache = _tree_cache(root)
@@ -147,7 +147,10 @@ def test_a_removal_that_raises_reaches_the_stream_once(source, monkeypatch, caps
             raise OSError(f"cannot remove {path}")
         return real_rmtree(path, *args, **kwargs)
 
-    reloader = follow._FollowerReloader("test-project", None, seat=True)
+    notes: list[str] = []
+    reloader = follow._FollowerReloader(
+        "test-project", None, seat=True, note=notes.append
+    )
     monkeypatch.setattr(reloader, "_replacement_imports", lambda: (True, ""))
     monkeypatch.setattr(checkout.shutil, "rmtree", refuse_a_published_tree)
     _commit(root, "target")
@@ -155,7 +158,7 @@ def test_a_removal_that_raises_reaches_the_stream_once(source, monkeypatch, caps
 
     lines = [
         line
-        for line in capsys.readouterr().out.splitlines()
+        for line in notes
         if "reload tree" in line or "could not materialize" in line
     ]
     assert len(lines) == 1, lines

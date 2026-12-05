@@ -1,0 +1,78 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 0,
+  "call_sites": [],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "exempted",
+      "reason": "the reuse score rests on three test fixture helpers copied from tests/test_a_hand_merged_run_is_recorded.py; the copies are test-only, change no product code, and are left for the next node that touches either file rather than holding this delivery",
+      "recorded_at": "2026-11-30T02:57:49.505805+00:00"
+    }
+  },
+  "dispatched_at": "2026-11-30T02:43:55Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "non-blocking test-fixture observation; the delivery's causal assertions hold independently and no product code is affected",
+      "recorded_at": "2026-11-30T02:57:56.011872+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "non-blocking test-fixture observation; the delivery's causal assertions hold independently and no product code is affected",
+      "recorded_at": "2026-11-30T02:58:02.028764+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py",
+      "line": "77",
+      "severity": "non-blocking",
+      "text": "non-blocking: _pointer_record, _stored_review (line 101) and _record_merge (line 185) are verbatim copies of helpers the repository already owns at tests/test_a_hand_merged_run_is_recorded.py:83, :107 and :131, and that owner's fixture is already imported by tests/test_a_hand_merged_run_is_in_the_rollup.py:28, so the duplication is avoidable and will drift independently of the owner."
+    },
+    {
+      "file": "tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py",
+      "line": "228",
+      "severity": "non-blocking",
+      "text": "non-blocking: the assertions at lines 228 and 229 compare the ledger's recorded arm revisions against run[\"base\"] and run[\"head\"], values the fixture itself wrote into the manifest, so they test propagation rather than an independently sourced revision; the causal guards for this case are the status assertion at line 226 and the exit code at line 248, which do hold independently."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "no production call sites found",
+    "diff": "read commit by commit from ca7d6b19 to 2d161686; commit 05f83e3f adds the 270-line test file, 3526e0bf, 64d07169 and 2d161686 add the 52-line evidence fragment with its measure, and no production file changes in any of the four.",
+    "done_when": "the done_when names tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py and three cases; the file carries exactly those three cases, logs/arm-head-gate.log records \"3 passed in 7.52s\" and EXIT=0, and logs/arm-base-importer.log and logs/arm-head-importer.log report 20 failed, 766 passed each.",
+    "goal": "the node goal is to cover the hand-merged-run fallback that \u00a762 opened; tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py drives crew record-merge end to end over a run whose manifest records a completed base/head arm pair and cites no gate, and no product module is touched.",
+    "manifest": "read in full; it reads status complete, names commits 05f83e3f, 3526e0bf, 64d07169 and 2d161686, records the three gate logs and their EXIT lines, and its outside_scope field already names the test file it wrote beyond the declared paths.",
+    "write_paths": "the declared paths are the s69 evidence fragment and its figure directory; the diff adds exactly the evidence fragment plus tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py, and that test file lies outside the declared set although the section's own done_when requires it."
+  },
+  "justifications": {
+    "durability": "restoring the pre-\u00a762 shortcut in reckon/crew/promotion_records.py:1838 reddens all three cases (logs/negative-control-mutation.log), with the clean-arm status assertion at tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py:226 and the refusal exit code at line 248 each failing on their own.",
+    "evidence": "logs/arm-head-gate.log closes with \"3 passed in 7.52s\" and EXIT=0, and the two importer arms in logs/arm-base-importer.log and logs/arm-head-importer.log carry identical failing ids (failed-base.txt and failed-head.txt differ by nothing), while sacct shows job 1349477 ran on all_debug and COMPLETED.",
+    "fit": "the file follows the sibling pattern of tests/test_a_hand_merged_run_is_recorded.py:85 with local fixture helpers and CliRunner invocation, names nothing plan-labelled outside the existing fixture spelling \"\u00a74\" it copies, and ruff check and ruff format --check both pass on it at 2d161686.",
+    "goal_fidelity": "tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py:211 exercises the clean-arm recording and both refusal cases through click's CliRunner on crew record-merge, which is the behaviour \u00a769 names.",
+    "reuse": "_pointer_record at tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py:77, _stored_review at :101 and _record_merge at :185 duplicate the helpers owned by tests/test_a_hand_merged_run_is_recorded.py:83, :107 and :131, which tests/test_a_hand_merged_run_is_in_the_rollup.py:28 already imports rather than copies; the new file extends that fixture only by adding the arm builders at :38 and :51.",
+    "scope_discipline": "the diff touches only the evidence fragment and the test file, both implied by the goal, but tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py sits outside the declared write paths in the reviewed run's node.json."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is to cover the hand-merged-run fallback that \u00a762 opened; tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py drives crew record-merge end to end over a run whose manifest records a completed base/head arm pair and cites no gate, and no product module is touched.\nVERDICT done_when: the done_when names tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py and three cases; the file carries exactly those three cases, logs/arm-head-gate.log records \"3 passed in 7.52s\" and EXIT=0, and logs/arm-base-importer.log and logs/arm-head-importer.log report 20 failed, 766 passed each.\nVERDICT write_paths: the declared paths are the s69 evidence fragment and its figure directory; the diff adds exactly the evidence fragment plus tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py, and that test file lies outside the declared set although the section's own done_when requires it.\nVERDICT manifest: read in full; it reads status complete, names commits 05f83e3f, 3526e0bf, 64d07169 and 2d161686, records the three gate logs and their EXIT lines, and its outside_scope field already names the test file it wrote beyond the declared paths.\nVERDICT diff: read commit by commit from ca7d6b19 to 2d161686; commit 05f83e3f adds the 270-line test file, 3526e0bf, 64d07169 and 2d161686 add the 52-line evidence fragment with its measure, and no production file changes in any of the four.\nCALL_SITES: none\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py:211 exercises the clean-arm recording and both refusal cases through click's CliRunner on crew record-merge, which is the behaviour \u00a769 names.\nSCORE evidence: 19\nJUSTIFICATION evidence: logs/arm-head-gate.log closes with \"3 passed in 7.52s\" and EXIT=0, and the two importer arms in logs/arm-base-importer.log and logs/arm-head-importer.log carry identical failing ids (failed-base.txt and failed-head.txt differ by nothing), while sacct shows job 1349477 ran on all_debug and COMPLETED.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: the diff touches only the evidence fragment and the test file, both implied by the goal, but tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py sits outside the declared write paths in the reviewed run's node.json.\nSCORE durability: 17\nJUSTIFICATION durability: restoring the pre-\u00a762 shortcut in reckon/crew/promotion_records.py:1838 reddens all three cases (logs/negative-control-mutation.log), with the clean-arm status assertion at tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py:226 and the refusal exit code at line 248 each failing on their own.\nSCORE fit: 20\nJUSTIFICATION fit: the file follows the sibling pattern of tests/test_a_hand_merged_run_is_recorded.py:85 with local fixture helpers and CliRunner invocation, names nothing plan-labelled outside the existing fixture spelling \"\u00a74\" it copies, and ruff check and ruff format --check both pass on it at 2d161686.\nSCORE reuse: 8\nJUSTIFICATION reuse: _pointer_record at tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py:77, _stored_review at :101 and _record_merge at :185 duplicate the helpers owned by tests/test_a_hand_merged_run_is_recorded.py:83, :107 and :131, which tests/test_a_hand_merged_run_is_in_the_rollup.py:28 already imports rather than copies; the new file extends that fixture only by adding the arm builders at :38 and :51.\nFINDING tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py:77 non-blocking: _pointer_record, _stored_review (line 101) and _record_merge (line 185) are verbatim copies of helpers the repository already owns at tests/test_a_hand_merged_run_is_recorded.py:83, :107 and :131, and that owner's fixture is already imported by tests/test_a_hand_merged_run_is_in_the_rollup.py:28, so the duplication is avoidable and will drift independently of the owner.\nFINDING tests/test_a_hand_merge_is_recorded_on_its_completed_arms.py:228 non-blocking: the assertions at lines 228 and 229 compare the ledger's recorded arm revisions against run[\"base\"] and run[\"head\"], values the fixture itself wrote into the manifest, so they test propagation rather than an independently sourced revision; the causal guards for this case are the status assertion at line 226 and the exit code at line 248, which do hold independently.",
+  "review_run_id": "r-20261130T024246946491-review-of-delivered-work-lands-without-a-coordinator-s69-2d161686be29",
+  "reviewed_base_sha": "ca7d6b19213a45bbe435c096421587b80a4b9a2a",
+  "reviewed_head_sha": "2d161686be29372094515c7d88a8daa120b19131",
+  "reviewed_run_id": "r-20261130T015549850386-delivered-work-lands-without-a-coordinator-s69",
+  "scores": {
+    "durability": 17,
+    "evidence": 19,
+    "fit": 20,
+    "goal_fidelity": 19,
+    "reuse": 8,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T02:57:00.160981+00:00",
+  "total": 98
+}

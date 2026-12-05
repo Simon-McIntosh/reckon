@@ -20,6 +20,7 @@ from reckon.crew import (
     budget_reset,
     dispatch_picker,
     lane_document,
+    lane_login_watch,
     paid_lanes,
     recovery,
     resumption,
@@ -1467,8 +1468,15 @@ def _candidate_availability(
     availability_cache: dict[tuple[str, str | None], dict[str, Any]] | None,
     cached_only: bool,
     now: datetime,
+    account_fresh: bool = False,
 ) -> str:
-    """One lane's serving status, from its document, the cache, then the probe."""
+    """One lane's serving status, from its document, the cache, then the probe.
+
+    A fresh account reading stands in as availability. The probe that produced
+    it launched this lane's own tool and read the account's window, so the
+    lane's capacity to answer is what that reading measured, whether or not
+    this project has run on the lane before.
+    """
     cache_key = (name, model)
     observation = (availability_cache or {}).get(cache_key)
     if observation is None:
@@ -1481,8 +1489,14 @@ def _candidate_availability(
         if cached_only:
             # A cached pick issues no request. An absent or expired observation
             # is unknown, never a claim the lane is down, so the candidate stays
-            # offered for Jev to weigh.
-            observation = {"status": "unknown"}
+            # offered for Jev to weigh. A fresh account reading is an answer in
+            # its own right: it is the lane's own tool having answered minutes
+            # ago, so nothing this project has run on it is not a reason to
+            # read it unknown.
+            observation = {
+                "status": "served" if account_fresh else "unknown",
+                "detail": "fresh account reading" if account_fresh else "",
+            }
         else:
             serving_backend = {
                 **config["backends"][name],
@@ -1728,6 +1742,15 @@ def candidates(
         # backend, so a role overlay that changes the launch is honoured.
         if backend.get("launch") == recovery.IN_HARNESS_LAUNCH:
             reasons.append("in-harness-backend")
+        # A lane whose stored login refused a launch cannot serve this one
+        # either, so it is not offered to Jev: every launch on it would exit
+        # before its first turn. Removing it routes the pick to a lane that can
+        # authenticate, or leaves the request waiting when none can. The record
+        # clears on a credential change, so the lane is offered again once it is
+        # signed in.
+        login_dead = lane_login_watch.login_dead_reason(name)
+        if login_dead:
+            reasons.append("lane-login-dead: " + login_dead)
         verdict = budget_by_backend.get(name) or {
             "held": False,
             "state": budget.BudgetState(name).as_dict(),
@@ -1798,13 +1821,15 @@ def candidates(
         if lane_lift:
             congestion = {**(congestion or {}), "lift": lane_lift}
         family = dispatch_picker.lane_family(config, name, backend)
-        # A Claude CLI reservation gates automatic offers, including a local
-        # wrapper and reviews. Other lane reservations remain router evidence.
-        # Resolve the policy from the harness even when the candidate's family
-        # is local, so selecting that wrapper cannot bypass the reservation.
-        # The window and lift use the same account facts as the budget gate.
+        # A Claude CLI reservation gates automatic offers for the lane that
+        # draws on the Claude account, reviews included. A local wrapper built
+        # on the same CLI draws on its own served model, so the reservation
+        # travels beside it as evidence rather than removing it: a lane is
+        # excluded only for a reason that belongs to that lane, and removing
+        # the local lane here left a held node with nothing to queue on. The
+        # window and lift use the same account facts as the budget gate.
         policy_family = dispatch_picker.reservation_family(config, name, backend)
-        enforce_reservation = policy_family == "claude"
+        enforce_reservation = policy_family == "claude" and not local_wrapper
         reservation_applies = policy_family in reserved and (
             enforce_reservation or request.node.role != "review"
         )
@@ -1904,6 +1929,7 @@ def candidates(
                 availability_cache=availability_cache,
                 cached_only=cached_only,
                 now=now,
+                account_fresh=fresh,
             )
             if availability in {"refused", "unavailable", "logged-out"}:
                 reasons.append("availability: " + availability)

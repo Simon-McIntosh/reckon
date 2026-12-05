@@ -313,6 +313,15 @@ def _launch_queued(
 
     options = dict(pointer.get("dispatch_options") or {})
     node = _node_from_pointer(pointer)
+    # A plan can stop a request outright: its section is declared done, the plan
+    # is terminal, or the section is gone. Dispatch raises the same refusals for
+    # a direct launch, but a queued request would spend a full preparation on
+    # each retry to hear them again, so the plan fact is read here first and
+    # recorded as one refusal the pass, its obligations and its dependents can
+    # all read from the pointer.
+    refusal, remedy = _holds._permanent_plan_refusal(pointer)
+    if refusal:
+        raise _holds.PermanentLaunchRefusal(f"{refusal}; {remedy}")
     # The request's steering file is the authority the worker reads, so the
     # node is pointed at it in place of the brief the queue-time pointer
     # carried. A request whose authority is a plan section alone has no such
@@ -407,6 +416,24 @@ def _launch_queued(
             admitted_from=str(pointer["run_id"]),
             readiness_cache=readiness_cache,
         )
+    except CrewError as exc:
+        detail = str(exc)
+        if (
+            detail.startswith("worktree creation failed: ")
+            and " left commit " in detail
+            and ", beyond its base " in detail
+            and detail.endswith("; kept")
+        ):
+            tree = routing._launch_worktree_path(
+                Path(str(pointer["repo"])), str(pointer["session"]), node.id
+            )
+            raise _holds.PermanentLaunchRefusal(
+                f"project {pointer['project']!r}: {detail.removesuffix('; kept')}; "
+                "recover and integrate the kept "
+                f"commit, then remove the kept worktree at {tree}, or drop "
+                "the queued request"
+            ) from exc
+        raise
     finally:
         routing.ADMISSION_REVIEW_UNITS.reset(units_token)
     # The join resolves only for a record the launch check accepts: a dispatch
@@ -1059,6 +1086,9 @@ def _restore_queued(
         if _retain_launched_record(current, restored):
             restored = current
         _write_pointer(run_id, restored)
+    from ..lost_session_work import record_orphaned_refusal
+
+    record_orphaned_refusal(restored, moment=moment or _service._now())
 
 
 def _return_claim_refusal_to_queue(
@@ -1127,6 +1157,12 @@ def _record_queued_failure(
             restoration = f"restore {type(restore_error).__name__}: {restore_error}"
             return original_run_id, f"{annotation}; {restoration}"
         return original_run_id, None
+    from ..lost_session_work import record_orphaned_refusal
+
+    try:
+        record_orphaned_refusal(runs.read_pointer(original_run_id), moment=failed_at)
+    except Exception as exc:  # noqa: BLE001 - report the decision failure to admission.
+        return original_run_id, f"orphaned-refusal decision {type(exc).__name__}: {exc}"
     return original_run_id, None
 
 

@@ -1,0 +1,40 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T06:59:41Z",
+  "findings": [
+    {
+      "file": "reckon/hooks/coordinator_obligations.py",
+      "line": 1993,
+      "severity": "non-blocking",
+      "text": "The archive home is spelled as a literal home/\"archive\"/\"runs\" at reckon/hooks/coordinator_obligations.py:1993 whereas reckon/crew/runs.py:119 (run_dir) and reckon/crew/terminal_cleanup.py:14 (archive_dir) already own that resolution, so a third copy can drift; the end-to-end test at tests/test_a_duty_for_an_archived_run_leaves_the_list.py:160 fails if the two layouts disagree."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "reckon/hooks/coordinator_obligations.py:_prompt (recheck_worktree_held_rows at lines 1664, 1675, 1689, 1718), reckon/hooks/coordinator_obligations.py:_stop (lines 2204, 2211), and reckon/hooks/coordinator_obligations.py:recheck_worktree_held_rows -> _without_discarded_duties -> _discard_recorded (lines 2032, 2004, 1969 at the reviewed head)",
+    "diff": "Read commit by commit from aa8872007a9a6d48c5164a94bba7c015c25c2384 to 621722ad6aee257417c355873db115fbb240f562; two commits (fa8c30fa64 fix, 621722ad6a docs evidence), three files, +262/-3, all inside the declared write paths.",
+    "done_when": "The done_when names tests/test_a_duty_for_an_archived_run_leaves_the_list.py and four facts (discard then archive, the hook drops the duty; archive without a discard, the hook keeps it; at the base revision it carries the first run's duty); tests/test_a_duty_for_an_archived_run_leaves_the_list.py:132-167 and :170-210 assert exactly those, and the manifest records the gate at 60 passed.",
+    "goal": "The node's goal, read from node.json, is that a discarded run's blocked duty stops being carried by the stop hook's served answer once the run's directory has been archived; reckon/hooks/coordinator_obligations.py:1969-1998 (_discard_recorded) now also reads home/archive/runs/<run_id>/discard.json, which is the state the goal names.",
+    "manifest": "Read; it states the scoped gate at fa8c30fa records 60 passed in 43.49s against a base arm of 58 passed and an after arm of 60 passed, all EXIT=0, and names three log paths in the run directory, which the logs confirm.",
+    "write_paths": "The manifest declares seven paths; the diff touches three, reckon/hooks/coordinator_obligations.py, tests/test_a_duty_for_an_archived_run_leaves_the_list.py and docs/evidence/fragments/queued-work-needs-no-workaround/queued-work-needs-no-workaround-s85.html, all inside the declared set, and reckon/crew/promotion.py and reckon/crew/terminal_cleanup.py were correctly left unchanged because reckon/crew/runs.py:119 (run_dir) already resolves the archive home."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal, read from node.json, is that a discarded run's blocked duty stops being carried by the stop hook's served answer once the run's directory has been archived; reckon/hooks/coordinator_obligations.py:1969-1998 (_discard_recorded) now also reads home/archive/runs/<run_id>/discard.json, which is the state the goal names.\nVERDICT done_when: The done_when names tests/test_a_duty_for_an_archived_run_leaves_the_list.py and four facts (discard then archive, the hook drops the duty; archive without a discard, the hook keeps it; at the base revision it carries the first run's duty); tests/test_a_duty_for_an_archived_run_leaves_the_list.py:132-167 and :170-210 assert exactly those, and the manifest records the gate at 60 passed.\nVERDICT write_paths: The manifest declares seven paths; the diff touches three, reckon/hooks/coordinator_obligations.py, tests/test_a_duty_for_an_archived_run_leaves_the_list.py and docs/evidence/fragments/queued-work-needs-no-workaround/queued-work-needs-no-workaround-s85.html, all inside the declared set, and reckon/crew/promotion.py and reckon/crew/terminal_cleanup.py were correctly left unchanged because reckon/crew/runs.py:119 (run_dir) already resolves the archive home.\nVERDICT manifest: Read; it states the scoped gate at fa8c30fa records 60 passed in 43.49s against a base arm of 58 passed and an after arm of 60 passed, all EXIT=0, and names three log paths in the run directory, which the logs confirm.\nVERDICT diff: Read commit by commit from aa8872007a9a6d48c5164a94bba7c015c25c2384 to 621722ad6aee257417c355873db115fbb240f562; two commits (fa8c30fa64 fix, 621722ad6a docs evidence), three files, +262/-3, all inside the declared write paths.\nCALL_SITES: reckon/hooks/coordinator_obligations.py:_prompt (recheck_worktree_held_rows at lines 1664, 1675, 1689, 1718), reckon/hooks/coordinator_obligations.py:_stop (lines 2204, 2211), and reckon/hooks/coordinator_obligations.py:recheck_worktree_held_rows -> _without_discarded_duties -> _discard_recorded (lines 2032, 2004, 1969 at the reviewed head)\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/hooks/coordinator_obligations.py:1993 adds the archive home to the reader the goal names, and tests/test_a_duty_for_an_archived_run_leaves_the_list.py:163 proves the archived duty leaves the served payload.\nSCORE evidence: 18\nJUSTIFICATION evidence: negative-control-base-arm.log records F. 1 failed 1 passed EXIT=1 at aa887200 with the exact assertion failure the done_when predicts, and after_suite-1796107737734225520.log records 60 passed EXIT=0.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: all three changed paths are inside the manifest's declared write paths, and reckon/crew/promotion.py was left untouched because reckon/crew/runs.py:119 already resolves the archive.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_duty_for_an_archived_run_leaves_the_list.py:163 (assert DISCARDED_RUN not in served_ids) reddens when the archive entry at reckon/hooks/coordinator_obligations.py:1993 is removed, as the measured base arm shows.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/hooks/coordinator_obligations.py:1966 (_ARCHIVE_DIRNAME) follows the neighbouring _RUNS_DIRNAME and _DISCARD_SPOOL_DIRNAME naming, and tests/test_a_duty_for_an_archived_run_leaves_the_list.py follows the repository's test_a_* idiom.\nSCORE reuse: 12\nJUSTIFICATION reuse: the added archive literal at reckon/hooks/coordinator_obligations.py:1993 duplicates the layout owned by reckon/crew/runs.py:119 (run_dir) instead of extending it, mitigated by the end-to-end test at tests/test_a_duty_for_an_archived_run_leaves_the_list.py:160.\nFINDING reckon/hooks/coordinator_obligations.py:1993 non-blocking: the archive home is spelled as a literal home/\"archive\"/\"runs\" whereas reckon/crew/runs.py:160 (run_dir) and reckon/crew/terminal_cleanup.py:14 (archive_dir) already own that resolution, so a third copy can drift; the end-to-end test at tests/test_a_duty_for_an_archived_run_leaves_the_list.py:160 fails if the two layouts disagree.\n",
+  "review_run_id": "r-20261201T065742345103-review-of-queued-work-needs-no-workaround-s85-621722ad6aee",
+  "reviewed_base_sha": "aa8872007a9a6d48c5164a94bba7c015c25c2384",
+  "reviewed_head_sha": "621722ad6aee257417c355873db115fbb240f562",
+  "reviewed_run_id": "r-20261201T054645120182-queued-work-needs-no-workaround-s85",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 12,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T07:13:35.425045+00:00",
+  "total": 104
+}

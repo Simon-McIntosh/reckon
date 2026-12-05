@@ -1,0 +1,67 @@
+{
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1412 measure_run",
+    "reckon/crew/standing_suite.py:272 arm_observation"
+  ],
+  "call_sites_emission": "sites",
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T13:21:43Z",
+  "findings": [
+    {
+      "file": "tests/test_a_waived_review_is_reachable.py",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "non-blocking: the reviewed run's gate population is the 58 tests importing landing_measure; these four done_when-named tests import it not at all, so the recorded gate cannot assert the done_when's 'the four tests named above pass'. I ran them at 04eb08d0 and they pass (4 passed), so the outcome holds and only the recorded gate under-covers it."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 187,
+      "severity": "non-blocking",
+      "text": "non-blocking: _NO_TESTS_COLLECTED_STATUSES frozenset({4,5}) restates promotion_records.py:1146's _NOTHING_COLLECTED_EXITS (4,5); the two intentionally differ on usage errors, so a shared owner or a cross-reference would stop them drifting silently."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 1467,
+      "severity": "non-blocking",
+      "text": "non-blocking: the node's diff edits three source/test files wholly outside its declared write paths (evidence and figure fragments); the section's deliverable is source, so the declared scope should be corrected at dispatch rather than the node's judgment, and a merge reconciles the paths."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "measure_run is called from reckon/crew/queue_landing.py:1412 in the landing path and arm_observation from reckon/crew/standing_suite.py:272; both were read.",
+    "diff": "Read commit 04eb08d0 against 20d7df47: it adds collects_no_tests and the collected_nothing Arm field, threads empty_tree_is_nothing through the measurement arms, rewords the refusal to name an exit status, and adds the five-case test file.",
+    "done_when": "The done_when names four tests in test_a_waived_review_is_reachable.py and test_a_waived_review_lands_a_waived_run.py plus five cases in tests/test_a_suite_rerun_that_collects_nothing_lands.py; the recorded gate covers only the latter, and I ran the four named tests at the reviewed head (4 passed).",
+    "goal": "\u00a781 asks that a landing re-run collecting no test be read as nothing to measure rather than a refusal; reckon/crew/landing_measure.py:2132 returns no refusal for a collected-nothing arm when empty_tree_is_nothing is set, and the base/head/population arms set it at lines 2359, 2379, 2431 and 2454.",
+    "manifest": "The manifest records commit 04eb08d0, a base arm of 9 failed/496 passed and a head arm of 8 failed/497 passed over 58 importer tests, a focused run of 31 passed, and a negative control refusing at base with 'the base arm did not run'.",
+    "write_paths": "The declared write paths are docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s81.html and docs/figures/.../s81; the delivered diff touches three source and test files, none of them declared; no evidence or figure file was written."
+  },
+  "justifications": {
+    "durability": "tests/test_a_suite_rerun_that_collects_nothing_lands.py::test_a_clean_recorded_pair_lands_when_the_rerun_collects_nothing fails at the base revision with 'the base arm did not run', as negative-control.log shows.",
+    "evidence": "The base and head gate logs (gate-base.log/gate-head.log) each carry revision, literal command and a closing EXIT= line, and give 9 vs 8 failures; but the importer population omits the four tests the done_when names.",
+    "fit": "reckon/crew/landing_measure.py:196 defines collects_no_tests in the module's own idiom with mechanism-focused docstrings, introducing no plan, version or ticket name.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:2132 reads an arm that collected nothing as nothing to measure under empty_tree_is_nothing, so the landing falls back to the run's recorded pair exactly as \u00a781's deliverable states.",
+    "reuse": "reckon/crew/promotion_records.py:1146 already names the same no-test exit set (_NOTHING_COLLECTED_EXITS) and reads no-test summaries in reckon/crew/review.py, so landing_measure.py:187 restates rather than extends an owner.",
+    "scope_discipline": "Every path in commit 04eb08d0 (reckon/crew/landing_measure.py, tests/test_a_landing_measure_runs_on_its_partition aside) lies outside the node's declared write paths, which named evidence and figure fragments for a source-fix section."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: \u00a781 asks that a landing re-run collecting no test be read as nothing to measure rather than a refusal; reckon/crew/landing_measure.py:2132 returns no refusal for a collected-nothing arm when empty_tree_is_nothing is set, and the base/head/population arms set it at lines 2359, 2379, 2431 and 2454.\nVERDICT done_when: The done_when names four tests in test_a_waived_review_is_reachable.py and test_a_waived_review_lands_a_waived_run.py plus five cases in tests/test_a_suite_rerun_that_collects_nothing_lands.py; the recorded gate covers only the latter, and I ran the four named tests at the reviewed head (4 passed).\nVERDICT write_paths: The declared write paths are docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s81.html and docs/figures/.../s81; the delivered diff touches three source and test files, none of them declared; no evidence or figure file was written.\nVERDICT manifest: The manifest records commit 04eb08d0, a base arm of 9 failed/496 passed and a head arm of 8 failed/497 passed over 58 importer tests, a focused run of 31 passed, and a negative control refusing at base with 'the base arm did not run'.\nVERDICT diff: Read commit 04eb08d0 against 20d7df47: it adds collects_no_tests and the collected_nothing Arm field, threads empty_tree_is_nothing through the measurement arms, rewords the refusal to name an exit status, and adds the five-case test file.\nVERDICT call_sites: measure_run is called from reckon/crew/queue_landing.py:1412 in the landing path and arm_observation from reckon/crew/standing_suite.py:272; both were read.\nCALL_SITES: reckon/crew/queue_landing.py:1412 measure_run, reckon/crew/standing_suite.py:272 arm_observation\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:2132 reads an arm that collected nothing as nothing to measure under empty_tree_is_nothing, so the landing falls back to the run's recorded pair exactly as \u00a781's deliverable states.\nSCORE evidence: 14\nJUSTIFICATION evidence: The base and head gate logs (gate-base.log/gate-head.log) each carry revision, literal command and a closing EXIT= line, and give 9 vs 8 failures; but the importer population omits the four tests the done_when names.\nSCORE scope_discipline: 11\nJUSTIFICATION scope_discipline: Every path in commit 04eb08d0 (reckon/crew/landing_measure.py, tests/test_a_landing_measure_runs_on_its_partition aside) lies outside the node's declared write paths, which named evidence and figure fragments for a source-fix section.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_suite_rerun_that_collects_nothing_lands.py::test_a_clean_recorded_pair_lands_when_the_rerun_collects_nothing fails at the base revision with 'the base arm did not run', as negative-control.log shows.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/landing_measure.py:196 defines collects_no_tests in the module's own idiom with mechanism-focused docstrings, introducing no plan, version or ticket name.\nSCORE reuse: 16\nJUSTIFICATION reuse: reckon/crew/promotion_records.py:1146 already names the same no-test exit set (_NOTHING_COLLECTED_EXITS) and reads no-test summaries in reckon/crew/review.py, so landing_measure.py:187 restates rather than extends an owner.\nFINDING tests/test_a_waived_review_is_reachable.py:1 non-blocking: the reviewed run's gate population is the 58 tests importing landing_measure; these four done_when-named tests import it not at all, so the recorded gate cannot assert the done_when's 'the four tests named above pass'. I ran them at 04eb08d0 and they pass (4 passed), so the outcome holds and only the recorded gate under-covers it.\nFINDING reckon/crew/landing_measure.py:187 non-blocking: _NO_TESTS_COLLECTED_STATUSES frozenset({4,5}) restates promotion_records.py:1146's _NOTHING_COLLECTED_EXITS (4,5); the two intentionally differ on usage errors, so a shared owner or a cross-reference would stop them drifting silently.\nFINDING reckon/crew/landing_measure.py:1467 non-blocking: the node's diff edits three source/test files wholly outside its declared write paths (evidence and figure fragments); the section's deliverable is source, so the declared scope should be corrected at dispatch rather than the node's judgment, and a merge reconciles the paths.\n",
+  "review_run_id": "r-20261130T131712767830-review-of-delivered-work-lands-without-a-coordinator-s81-04eb08d0cc1a",
+  "reviewed_base_sha": "20d7df47a83f6f5a83cbb598b909e62d4c2913ae",
+  "reviewed_head_sha": "04eb08d0cc1add7516f6c53d5ff634f6ff66002a",
+  "reviewed_run_id": "r-20261130T110640430299-delivered-work-lands-without-a-coordinator-s81",
+  "scores": {
+    "durability": 17,
+    "evidence": 14,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 16,
+    "scope_discipline": 11
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T14:00:01.802376+00:00",
+  "total": 95
+}

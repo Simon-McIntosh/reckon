@@ -1,0 +1,51 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-queued-work-needs-no-workaround-s59-41e288f7cd88",
+      "recorded_at": "2026-11-30T23:56:37.734524+00:00"
+    }
+  },
+  "dispatched_at": "2026-11-30T22:44:11Z",
+  "findings": [
+    {
+      "file": "tests/test_obligations_never_ask_for_done_work.py",
+      "line": 226,
+      "severity": "non-blocking",
+      "text": "the working-run assertion passes at the base revision (negative-control-s59.log records F.F., 2 passed), so deleting the WORKING_RUN_PHASES branch leaves it green and the working settlement is unguarded."
+    },
+    {
+      "file": "reckon/hooks/coordinator_obligations.py",
+      "line": 1968,
+      "severity": "non-blocking",
+      "text": "_discard_recorded re-implements promotion.discard_recorded (reckon/crew/promotion.py:3754) with hardcoded runs/discards paths; the stdlib-only prompt-path constraint is real, but the shared owner (obligation_snapshot, already loaded by path) was not extended, so a change to promotion's marker layout diverges silently."
+    },
+    {
+      "file": "reckon/crew/promotion_requests.py",
+      "line": 1702,
+      "severity": "non-blocking",
+      "text": "a redundant function-local 'from pathlib import Path' shadows the module-level import at line 23."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that no obligation asks for work already done; reckon/crew/promotion_requests.py:1683 adds _run_moved_past_work and reckon/crew/obligations.py:2091 adds _without_discarded_runs, and the landed, working and discarded runs are listed nowhere.\nVERDICT done_when: the done_when names tests/test_obligations_never_ask_for_done_work.py with four settled/refused fixtures and a base negative control; the manifest names that file, scoped-gate-s59.log records 62 passed EXIT=0 at f6fa4ff194, after-suite-s59.log records 63 passed EXIT=0 at 41e288f7cd, and negative-control-s59.log records 2 failed at 660d81ef85.\nVERDICT write_paths: the plan declares obligations.py, reckon/hooks/coordinator_obligations.py, the new test and the s59 fragment; the diff adds reckon/crew/promotion_requests.py (+55 -3) outside that set (granted on the dispatch's orientation_write_paths) and now touches the hook the prior review found unfiltered.\nVERDICT manifest: read; status complete, both suite arms 0 failures at their fence revisions, the repair negative control at f6fa4ff194 records 1 failed EXIT=1 with the discarded duty present, and two pre-existing unrelated failures are filed under outside_scope.\nVERDICT diff: read commit by commit against 660d81ef85; f6fa4ff194 adds the pointer settlement and discard filter across 4 files, 41e288f7cd adds the hook-side drop, _counted_payload and the served-payload test across 4 files, all inside the granted set.\nCALL_SITES: reckon/crew/promotion_requests.py:1838, reckon/crew/obligations.py:6031, reckon/crew/obligations.py:5606, reckon/hooks/coordinator_obligations.py:1664, reckon/hooks/coordinator_obligations.py:1675, reckon/hooks/coordinator_obligations.py:1718, reckon/hooks/coordinator_obligations.py:2124\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/promotion_requests.py:1683 settles a refused run whose head is landed or whose worker is live, and reckon/hooks/coordinator_obligations.py:2057 drops a discarded run's duty from the served payload, so both surfaces stop listing work already done; only the unguarded working path keeps a point off.\nSCORE evidence: 16\nJUSTIFICATION evidence: scoped-gate-s59.log and after-suite-s59.log end EXIT=0 at their fence revisions and negative-control-s59.log and negative-control-repair-s59.log record the red arms (2 failed at 660d81ef85; 1 failed EXIT=1 at f6fa4ff194).\nSCORE scope_discipline: 13\nJUSTIFICATION scope_discipline: the plan's done_when names four write paths and the diff adds reckon/crew/promotion_requests.py (+55 -3) outside them, though the dispatch granted that path.\nSCORE durability: 11\nJUSTIFICATION durability: tests/test_obligations_never_ask_for_done_work.py:187, 264 and 317 each fail if their settlement or filter is reverted, but :226 passes at the base revision so the working-phase branch is unguarded.\nSCORE fit: 16\nJUSTIFICATION fit: _run_moved_past_work sits beside _settled_state at reckon/crew/promotion_requests.py:1683 and follows its return-code idiom, with a redundant local Path import at line 1702.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/hooks/coordinator_obligations.py:1968 duplicates promotion.discard_recorded at reckon/crew/promotion.py:3754 rather than extending a path-loadable owner, though the stdlib-only prompt-path constraint limits the options.\nFINDING tests/test_obligations_never_ask_for_done_work.py:226 non-blocking: the working-run assertion passes at the base revision, so deleting the WORKING_RUN_PHASES branch leaves it green and the working settlement is unguarded.\nFINDING reckon/hooks/coordinator_obligations.py:1968 non-blocking: _discard_recorded re-implements promotion.discard_recorded (reckon/crew/promotion.py:3754) with hardcoded paths, so a change to promotion's marker layout would diverge silently.\nFINDING reckon/crew/promotion_requests.py:1702 non-blocking: a redundant function-local Path import shadows the module-level import at line 23.\n",
+  "review_run_id": "r-20261130T184054997211-review-of-queued-work-needs-no-workaround-s59-41e288f7cd88",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "41e288f7cd88878bcff6a4b754e8273a6a058d02",
+  "reviewed_run_id": "r-20261130T131233157392-queued-work-needs-no-workaround-s59",
+  "scores": {
+    "durability": 11,
+    "evidence": 16,
+    "fit": 16,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T23:06:05.572109+00:00",
+  "total": 79
+}

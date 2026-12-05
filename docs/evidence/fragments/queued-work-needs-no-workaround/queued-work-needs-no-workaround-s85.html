@@ -1,0 +1,50 @@
+<section id="queued-work-needs-no-workaround-s85-landing">
+  <h2>A discarded run stays off the list after its directory is archived</h2>
+
+  <p id="queued-work-needs-no-workaround-s85-what">A discard records its
+  departure in the run's own directory, and the obligations read drops the
+  duty that run's leftover record still raises. The stop hook re-settles a
+  stored station answer against the fleet at read time for the same reason, but
+  it reads the markers itself rather than through the crew, because it runs on
+  the prompt path where no crew module is loaded. Its reader looked in the
+  live runs directory and the shared discards spool only. A discarded run's
+  directory is later retired into the archive by the terminal cleanup, and the
+  discard marker moves with it, so the reader found no departure and the duty
+  outlived the decision it asked for.</p>
+
+  <p id="queued-work-needs-no-workaround-s85-fix">The archive home is read as
+  well (<code>reckon/hooks/coordinator_obligations.py</code>,
+  <code>_discard_recorded</code>), so the departure stays recorded once the
+  directory moves. No crew-side reader needed the change: the crew's own
+  <code>reckon.crew.promotion.discard_recorded</code> already resolves the run
+  directory through <code>run_dir</code>, which falls back to the archive. The
+  two readers now agree on all three homes, and archiving without a discard
+  still hides nothing: a run nobody discarded has no marker and keeps its
+  duty.</p>
+
+  <p id="queued-work-needs-no-workaround-s85-measure">Measured by
+  <code>tests/test_a_duty_for_an_archived_run_leaves_the_list.py</code>. The
+  first case raises a blocked duty for a run, discards it through
+  <code>promotion.discard</code>, drives <code>archive_ended_run</code> so the
+  directory and its discard record sit under
+  <code>archive/runs/&lt;run&gt;</code>, asserts the crew reader still reports
+  the discard, and asserts the stop hook's answer from a stored payload that
+  carries that duty names the place no longer. The second case archives a
+  blocked run that was never discarded and asserts the same stored payload's
+  duty for it is still carried with the summary counting one row.</p>
+
+  <p id="queued-work-needs-no-workaround-s85-gate">The scoped gate at
+  fa8c30fa records <q>60 passed in 43.49s</q>. The after arm at the same head
+  records <q>60 passed in 41.95s</q> against the base arm at aa887200, whose
+  command drops the test file this node adds, which records <q>58 passed in
+  41.83s</q>. Both arms completed with zero failures.</p>
+
+  <p id="queued-work-needs-no-workaround-s85-control">Against the base revision
+  the first case fails as the section names: the discard record is under the
+  archive, <code>promotion.discard_recorded</code> answers
+  <code>True</code>, and the stop hook's answer still carries the run's blocked
+  duty. The failing run is logged to
+  <code>negative-control-base-arm.log</code> in this run's directory; the
+  second case passes at the base revision, which is the rule that makes the
+  first the defect rather than the archive move itself.</p>
+</section>

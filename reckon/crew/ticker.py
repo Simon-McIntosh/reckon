@@ -39,9 +39,20 @@ from typing import Any, NamedTuple
 
 from reckon._timestamps import parse_iso, parse_utc
 from reckon.crew import lane_document as _lane_document
+from reckon.crew.lane_login_watch import (
+    LANE_LOGIN_NODE,
+    LANE_LOGIN_STATES,
+    lane_login_clause,
+)
 from reckon.crew.recovery_vocabulary import (
     PLAN_REVIEW_NODE_PREFIX,
     REVIEW_NODE_PREFIX,
+)
+from reckon.crew.scratch_headroom_watch import (
+    SCRATCH_FLOOR_CROSSED,
+    SCRATCH_FLOOR_RECOVERED,
+    SCRATCH_STATES,
+    scratch_floor_clause,
 )
 
 CLOCK = 8
@@ -286,6 +297,11 @@ LIMIT_RESET = "limit-reset"
 LIFT_STATES = frozenset({LIFT_GRANTED, LIFT_IN_FORCE, LIFT_ENDED, LIMIT_RESET})
 LIFT_STAGE = "lift"
 LIMIT_STAGE = "limit"
+
+# The words a scratch-floor broadcast carries are the watch module's own
+# vocabulary, imported so a rename breaks this renderer rather than leaving it
+# drawing a state nothing publishes.
+SCRATCH_STAGE = "scratch"
 SUBMISSION_STAGE = "submitted"
 
 # The words a coordinator's own gate run occupies. Spelled here for the reason
@@ -434,6 +450,46 @@ IN_REVIEW_STATE = "in-review"
 # from any run.
 SEAT_MOVED_STATE = "seat-moved"
 
+# A plan review's row carries the number of findings it stored and left
+# unanswered. A plan review that stored none has nothing a coordinator must
+# read, so it draws no row at all; one that stored findings draws the single
+# row reporting they are ready. A row that carries no count is unknown, and an
+# unknown row keeps the pane's older behaviour rather than being suppressed on
+# a guess.
+PLAN_REVIEW_FINDINGS_FIELD = "open_findings"
+
+
+def reviews_a_run(event: Mapping[str, Any]) -> str:
+    """The run this event's node reviews, or "" when the node reviews none.
+
+    Only a run review's node carries the reviewed run, and only a run review's
+    life is drawn on the row of the run it reads. A plan review reviews a plan
+    rather than a run, so nothing is drawn on another run's row for it.
+    """
+    node = str(event.get("node") or "")
+    if not node.startswith(REVIEW_NODE_PREFIX):
+        return ""
+    if node.startswith(PLAN_REVIEW_NODE_PREFIX):
+        return ""
+    return str(event.get("reviewed_run_id") or "")
+
+
+def is_plan_review(event: Mapping[str, Any]) -> bool:
+    """Whether this row belongs to a review of a plan rather than a run."""
+    return str(event.get("node") or "").startswith(PLAN_REVIEW_NODE_PREFIX)
+
+
+def plan_review_unanswered(event: Mapping[str, Any]) -> int | None:
+    """The unanswered findings a plan review stored, or None when unstated."""
+    value = event.get(PLAN_REVIEW_FINDINGS_FIELD)
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return max(int(value), 0)
+    except (TypeError, ValueError):
+        return None
+
+
 # The sole state vocabulary printed by the pane. Recovery distinctions and
 # capacity-lift causes stay in the event's own facts.
 PANE_STATES = {
@@ -447,6 +503,8 @@ PANE_STATES = {
             "lift-granted",
             "lift-in-force",
             "limit-reset",
+            SCRATCH_FLOOR_CROSSED,
+            SCRATCH_FLOOR_RECOVERED,
             # A coordinator's own gate run occupies the session the same way a
             # lift does: the coordinator is present and working, and the row's
             # detail carries what the gate is and how it ended.
@@ -736,6 +794,13 @@ _HELP_CELL = "help"
 # so a reader sees the alarm beside the queue it belongs to.
 _STUCK_CELL = "stuck"
 _PROMOTION_CELL = "promotion queue"
+# The critical path's coverage, a figure beside the buckets rather than one of
+# them. It counts the live runs standing on the roadmap's critical path, which
+# can be zero while the fleet is full: work on plans the path does not run
+# through fills every bucket and advances nothing. The figure is the roadmap's
+# own derivation, carried on the transition event, and never a count this
+# renderer takes from the buckets beside it.
+_CRITICAL_PATH_CELL = "critical path"
 
 # The event still carries the historical count-field keys. The visible buckets
 # use pane words; a waiting count includes queued and externally waiting runs.
@@ -746,6 +811,7 @@ _COUNT_FIELD = {
     "waiting": "waiting",
     "stuck": "stuck",
     "promotion queue": "promotion_queued",
+    "critical path": "critical_path_coverage",
 }
 
 # Each counter is labelled with the lower-case initial of a pane word. The
@@ -763,6 +829,11 @@ STAT_LETTER = {
     "waiting": "q",
     "stuck": "s",
     "promotion queue": "p",
+    # Two characters, unlike every other label: ``c`` alone reads as a count of
+    # commits or of coordinators on a pane this pane already carries, while
+    # ``cp`` names the critical path and costs the row one column that
+    # :data:`STATS` accounts for.
+    "critical path": "cp",
 }
 
 # Each counter is its count right-aligned to a fixed digit width followed by the
@@ -777,18 +848,22 @@ STAT_LETTER = {
 # `10w 12r` is two tokens and `10w12r` is not a shape this block prints. A count
 # above the fixed width carries its extra digits and widens its own cell, and so
 # its row's block, rather than eliding the figure a reader came for.
-# Each label takes one character. The block's width includes the four spaces
-# between its five cells, leaving the reason on the same column on every row.
+# A label is its bucket's own letters, two for the critical path, so the block
+# measures itself from those labels rather than from a hand-counted constant and
+# the reason after it stays on the same column on every row.
 STAT_DIGITS = 2
-_MAX_CELLS = (*_CELLS, _WAIT_CELL, _PROMOTION_CELL, _STUCK_CELL)
+_MAX_CELLS = (*_CELLS, _WAIT_CELL, _PROMOTION_CELL, _STUCK_CELL, _CRITICAL_PATH_CELL)
 # The stuck cell's hue is the alarm the pane already paints a blocked word
 # in, read from the verdict palette so the two cannot drift apart. A count
 # of zero dims like every other empty counter; a count above zero is
 # painted in the alarm hue rather than left as text a busy pane scans past.
 STUCK_HUE = {theme: STATE_HUE[theme]["blocked"] for theme in STATE_HUE}
-STATS = sum(STAT_DIGITS + len(STAT_LETTER[label]) for label in _MAX_CELLS) + (
-    len(_MAX_CELLS) - 1
-) + 1 + STAT_DIGITS
+STATS = (
+    sum(STAT_DIGITS + len(STAT_LETTER[label]) for label in _MAX_CELLS)
+    + (len(_MAX_CELLS) - 1)
+    + 1
+    + STAT_DIGITS
+)
 
 # The fixed head every row carries: time, stage, job, transition, elapsed and
 # the five counters, each separated by the two-column gutter. A width below this
@@ -976,11 +1051,16 @@ def queue_pane_row(document: Mapping[str, Any]) -> str:
     fault = document.get("fault") or {}
     if isinstance(fault, Mapping) and fault:
         waits = int(fault.get("waits") or 0)
-        plans = ", ".join(str(name) for name in fault.get("upstream_plans") or ())
+        # The sections nobody is building, where the view knows them: a plan
+        # name alone leaves the reader opening the plan to find the work, and
+        # a reader told only the plans of every wait cannot tell which of them
+        # have landed.
+        sections = [str(name) for name in fault.get("unbuilt_sections") or ()]
+        named = sections or [str(name) for name in fault.get("upstream_plans") or ()]
         row += (
             f" | FAULT nothing is running and {waits} "
             f"wait{'s' if waits == 1 else ''} on work nobody is building: "
-            f"{plans or 'no upstream plan recorded'}"
+            f"{', '.join(named) or 'no upstream plan recorded'}"
         )
     return row
 
@@ -1710,7 +1790,7 @@ def stream_carries(event: Mapping[str, Any]) -> bool:
         # the rule cannot silence a delivery it did not itself complete.
         return False
     to_state = str(event.get("to_state") or "")
-    if to_state == LIMIT_RESET or to_state in LIFT_STATES:
+    if to_state == LIMIT_RESET or to_state in LIFT_STATES or to_state in SCRATCH_STATES:
         return True
     if to_state in GATE_STATES:
         # A coordinator's own gate run starting or ending. The session has no
@@ -1762,6 +1842,11 @@ class _NoLiftClaim:
 
 
 NO_LIFT_CLAIM = _NoLiftClaim()
+
+
+def session_owns_run(event: Mapping[str, Any], session: str | None) -> bool:
+    """Whether the named session dispatched the run this row describes."""
+    return bool(session) and str(event.get("session") or "") == session
 
 
 class RowPolicy:
@@ -1905,6 +1990,11 @@ class RowPolicy:
         # request under the id it already had, so one request's attempts and
         # re-queues share an id while two requests do not.
         self._refusals: dict[str, set[str]] = {}
+        # run id -> the states a plan review has reported before the row that
+        # carries its unanswered-findings count. A review's count is known only
+        # once it stores its record, so its live states are held here until its
+        # landing says whether it stored anything to report.
+        self._plan_states: dict[str, list[Mapping[str, Any]]] = {}
 
     @staticmethod
     def _pane_lift_claim(session: str) -> Callable[[str, str], bool] | None:
@@ -2009,9 +2099,7 @@ class RowPolicy:
         """
         if is_baseline(event):
             return False
-        if self._own_session is None:
-            return False
-        if str(event.get("session") or "") != self._own_session:
+        if not session_owns_run(event, self._own_session):
             return False
         return kind in START_KINDS
 
@@ -2027,9 +2115,7 @@ class RowPolicy:
         """
         if is_baseline(event):
             return False
-        if self._own_session is None:
-            return False
-        if str(event.get("session") or "") != self._own_session:
+        if not session_owns_run(event, self._own_session):
             return False
         return kind in START_KINDS or kind == ARRIVAL_KIND
 
@@ -2076,6 +2162,11 @@ class RowPolicy:
             return None
         reviewed = str(event.get("reviewed_run_id") or "")
         if reviewed:
+            if self._shown.get(reviewed) == _pane_word({"to_state": IN_REVIEW_STATE}):
+                # A second review opening on a run the pane already draws ``in
+                # review`` has no state change to show: the run is in review
+                # either way, and the reviews' progress belongs on the same row.
+                return None
             return {
                 **event,
                 "run_id": reviewed,
@@ -2315,6 +2406,14 @@ class RowPolicy:
         run_id = str(event.get("run_id") or "")
         if not run_id:
             return False
+        # A plan review that stored unanswered findings has news for the
+        # coordinator, and the review landing is the only row it draws. It is
+        # news whether or not a launch was shown, because nothing else about
+        # that review reaches the pane.
+        if is_plan_review(event):
+            unanswered = plan_review_unanswered(event)
+            if unanswered is not None and unanswered > 0:
+                return True
         if str(event.get("to_state") or "") == "withdrawn":
             # A queued request has no run behind it, so a withdrawal is the
             # admission pass taking an impossible launch back, never the work
@@ -2439,7 +2538,13 @@ class RowPolicy:
             self._reported[run_id] = str(event.get("to_state") or "")
         return out
 
-    def feed(self, event: Mapping[str, Any], *, now: float) -> list[Mapping[str, Any]]:
+    def feed(
+        self,
+        event: Mapping[str, Any],
+        *,
+        now: float,
+        _draw_review: bool = False,
+    ) -> list[Mapping[str, Any]]:
         """Take one delivered row and return the rows that should print for it.
 
         The pass decides how a row is held, and the last word is
@@ -2451,18 +2556,36 @@ class RowPolicy:
         ``_reported`` bookkeeping, which is what makes a later re-derivation of a
         withheld row silent.
         """
+        if (
+            event.get("run_id")
+            and self._own_session is not None
+            and not session_owns_run(event, self._own_session)
+            and not self._is_observed(event)
+        ):
+            return []
         if is_submission_row(event):
             # A submission row names no state, so no hold, departure or round
             # trip speaks to it, and recording a word for its run would put a
             # state the pane never drew into the memory the round-trip rule
             # reads. It reaches the pane as it stands, once.
             return [event]
-        out = self._mark_carried(self._feed(event, now=now))
+        out = self._mark_carried(self._feed(event, now=now, _draw_review=_draw_review))
         self._note_shown(out)
         return out
 
-    def _feed(self, event: Mapping[str, Any], *, now: float) -> list[Mapping[str, Any]]:
-        """The policy's own pass over one row; ``feed`` records what printed."""
+    def _feed(
+        self,
+        event: Mapping[str, Any],
+        *,
+        now: float,
+        _draw_review: bool = False,
+    ) -> list[Mapping[str, Any]]:
+        """The policy's own pass over one row; ``feed`` records what printed.
+
+        ``_draw_review`` releases a plan review row that was held for the count
+        its landing did not state, so a row following the decision is judged by
+        the rules every other row is judged by.
+        """
         out: list[Mapping[str, Any]] = []
         self._release_expired(now, out)
         # The rows this pass has already released are what the pane shows for
@@ -2474,6 +2597,58 @@ class RowPolicy:
         from_state = event.get("from_state")
         to_state = str(event.get("to_state") or "")
         kind = (from_state, to_state)
+
+        # A review's life is drawn as the review state of the run it reads, so
+        # the review run's own deliveries and landings add no rows: the review
+        # is still the same work the run was doing. Its one contribution is the
+        # row that opens it, drawn under the reviewed run as ``in review``.
+        reviewed = reviews_a_run(event)
+        if reviewed and run_id:
+            self._release_launch(out, event, kind, run_id, now)
+            self._reported[run_id] = to_state
+            return out
+
+        # A plan review draws a row only where it stored findings a coordinator
+        # must read. Its count is known only when it stores its record, so the
+        # states it reports before that row are held rather than drawn: a clean
+        # review then prints nothing at all, and one that stored findings
+        # prints the single row that says so. A review whose landing carries no
+        # count either (an image that does not state it, or a store this pane
+        # cannot read) is drawn as it was before, so no end of a review is lost
+        # to a count nobody supplied.
+        if is_plan_review(event) and run_id and not _draw_review:
+            unanswered = plan_review_unanswered(event)
+            if unanswered is None:
+                # The review's states are held unjudged, so the memory the
+                # generic rules read is the one the pane had before the review
+                # started: the landing that releases them replays each row
+                # exactly as it would have been judged on arrival.
+                pending = self._plan_states.setdefault(run_id, [])
+                pending.append(event)
+                if _pane_word(event) not in LANDING_PANE_WORDS:
+                    return out
+                self._plan_states.pop(run_id, None)
+                # The landing states no count either, so this review is drawn
+                # as it was before holding was introduced: every state it
+                # reported prints, in the order it reported them.
+                for held in pending:
+                    out.extend(self.feed(held, now=now, _draw_review=True))
+            self._plan_states.pop(run_id, None)
+            if unanswered == 0 or _pane_word(event) not in LANDING_PANE_WORDS:
+                self._reported[run_id] = to_state
+                return out
+
+        # A run's landing is the last state it has, so a help row about it
+        # reaches the stream only if the landing has not: a halt recorded
+        # before the landing but delivered after it would read as a new failure
+        # of work that has already finished.
+        if (
+            run_id
+            and _pane_word(event) == "help"
+            and self._printed.get(run_id) in LANDING_PANE_WORDS
+        ):
+            self._reported[run_id] = to_state
+            return out
 
         # A refused launch leaves the request queued, so the row that carries
         # the refusal is the request's own and not a move: no hold, no round
@@ -2680,6 +2855,13 @@ class RowPolicy:
             # lift watcher re-announcing a standing lift the pane already shows.
             return self._feed_lift(out, event, to_state=to_state)
 
+        if to_state in SCRATCH_STATES:
+            # Every project's station reads the one fleet-wide scratch filesystem,
+            # so each writes the crossing into its own stream. A pane following
+            # several projects therefore reads the same crossing once per
+            # project; the pane's shared claim lets one follower draw it.
+            return self._feed_scratch(out, event, to_state=to_state)
+
         cls = self._row_class(event, kind)
 
         # A row that takes a run away from the word the pane last showed for it
@@ -2830,6 +3012,37 @@ class RowPolicy:
         out.append(event)
         return out
 
+    def _feed_scratch(
+        self,
+        out: list[Mapping[str, Any]],
+        event: Mapping[str, Any],
+        *,
+        to_state: str,
+    ) -> list[Mapping[str, Any]]:
+        """Draw one scratch-floor crossing per pane, not once per project.
+
+        The scratch root is fleet-wide, so every project's station reads the same
+        crossing and writes it into its own stream. The pane's shared claim — the
+        same one the lift rows take, keyed on this pane — lets whichever follower
+        reaches the crossing first draw it and the others draw nothing. The row's
+        identity is the doubled floor and the tick's moment, identical in every
+        project's pass of one tick, so the followers of one pane collide on one
+        claim rather than one per project.
+
+        A crossing and its recovery each carry their own identity, so the
+        claim on one never suppresses the other, and a later crossing carries a
+        fresh one and draws again.
+        """
+        lift_id = str(event.get("lift_id") or "")
+        if (
+            self._lift_claim is not None
+            and lift_id
+            and not self._lift_claim(lift_id, to_state)
+        ):
+            return out
+        out.append(event)
+        return out
+
     def flush(self, *, now: float) -> list[Mapping[str, Any]]:
         """Print every opener still held whose window has closed by ``now``.
 
@@ -2839,6 +3052,12 @@ class RowPolicy:
         """
         out: list[Mapping[str, Any]] = []
         self._release_expired(now, out)
+        # Held rows are released together, and the holds they were under opened
+        # at different times, so the batch is put back into the order the
+        # events happened before it is judged: rows reach the stream in the
+        # order of the events they report, and a row with no stamp cannot be
+        # ordered so it keeps its place after the stamped ones.
+        out.sort(key=lambda row: _stamped_moment(row) or float("inf"))
         out = self._mark_carried(out)
         self._note_shown(out)
         return out
@@ -2868,12 +3087,14 @@ class PaneRowPath:
         show_observer: bool = False,
         own_session: str | None = None,
         observed_sessions: Iterable[str] = (),
+        run_owners: Mapping[str, str] | None = None,
         lift_groups: Iterable[str] = (),
         lift_claim: Callable[[str, str], bool] | None = None,
     ) -> None:
         self._selects = selects
         self._show_observer = bool(show_observer)
         self._own_session = str(own_session) if own_session else None
+        self._run_owners = dict(run_owners or {})
         self._observed_sessions = frozenset(
             str(name) for name in observed_sessions if name
         )
@@ -2895,6 +3116,10 @@ class PaneRowPath:
         # a row stamped before one already emitted for its run is a redraw of an
         # instant the pane has passed. This is the memory that drops it.
         self._emitted_moment: dict[str, float] = {}
+        # run_id -> the run's end has been drawn. A run has one landing or
+        # drop, and a help row about it that arrives afterwards reports a state
+        # the landing superseded, so it is not drawn.
+        self._emitted_terminal: set[str] = set()
         for run_id, state in self.reported.items():
             self._policy.seed(run_id, state)
 
@@ -2967,17 +3192,35 @@ class PaneRowPath:
         is a row whose run this path has not emitted anything for, because there
         is no later row for it to be older than.
         """
+        batch = list(rows)
+        # A run whose landing or drop is in this batch or already emitted has
+        # finished, so a help row about it is an older state delivered late:
+        # printing it would read as a new failure of work the reader has
+        # already seen finish.
+        finished = set(self._emitted_terminal)
+        finished.update(
+            str(row.get("run_id") or "")
+            for row in batch
+            if _pane_word(row) in LANDING_PANE_WORDS
+        )
         kept: list[Mapping[str, Any]] = []
-        for row in rows:
+        for row in batch:
             run_id = str(row.get("run_id") or "")
+            word = _pane_word(row)
+            if run_id and word == "help" and run_id in finished:
+                continue
             moment = _stamped_moment(row)
             if not run_id or moment <= 0.0:
+                if run_id and word in LANDING_PANE_WORDS:
+                    self._emitted_terminal.add(run_id)
                 kept.append(row)
                 continue
             emitted = self._emitted_moment.get(run_id, 0.0)
             if emitted and moment < emitted:
                 continue
             self._emitted_moment[run_id] = moment
+            if word in LANDING_PANE_WORDS:
+                self._emitted_terminal.add(run_id)
             kept.append(row)
         return kept
 
@@ -2987,6 +3230,13 @@ class PaneRowPath:
         """The rows the pane receives for one event this follower read."""
         if event is None:
             return []
+        if event.get("event") in {"obligation-nudge", "plan-review-unanswered"}:
+            return [event] if event.get("session") == self._own_session else []
+        # Compact replay rows can omit their owner. Explicit run selection
+        # supplies that context; an owner carried by the row always wins.
+        owner = self._run_owners.get(str(event.get("run_id") or ""))
+        if owner and not event.get("session"):
+            event = {**event, "session": owner}
         if self._selects is not None and not self._selects(event):
             return []
         return self._remember(self._in_order(self._policy.feed(event, now=now)))
@@ -3298,12 +3548,10 @@ class InFlightLine:
         composes the same text whatever order the pointers were read in, and a
         reordering alone never redraws the line.
         """
-        if not session:
-            return []
         found = [
             row
             for row in rows
-            if str(row.get("session") or "") == session
+            if session_owns_run(row, session)
             and _in_flight_word(row) in IN_FLIGHT_PHASES
         ]
         found.sort(key=lambda row: str(row.get("run_id") or ""))
@@ -3576,6 +3824,36 @@ class Ticker:
         cause before these optional cells. The row ends on its last cell with
         any trailing pad removed.
         """
+        if event.get("event") == "obligation-nudge":
+            counts = ", ".join(
+                f"{count} {kind}" for kind, count in event["counts"].items()
+            )
+            urgent = "; ".join(
+                f"{item['run_id']}: {item['reason']}; {item['next_command']}"
+                for item in event["urgent"]
+            )
+            reviews = ", ".join(
+                f"{item['run_id']} ({item['plan']})" for item in event.get("reviews", ())
+            )
+            text = (
+                f"owed {counts}; oldest {event['oldest_age_seconds']}s; "
+                f"{event['list_command']}"
+                + (f"; {urgent}" if urgent else "")
+                + (f"; reviews: {reviews}" if reviews else "")
+            )
+            return elide(" ".join(text.split()), self.width)
+        if event.get("event") == "plan-review-unanswered":
+            plan = str(event.get("plan") or "")
+            return self._clause_line(
+                event,
+                stage="review",
+                handle=plan,
+                hue_key=plan,
+                clause=(
+                    f"{plan_review_unanswered(event)} unanswered findings; "
+                    f"{event['held_count']} held requests"
+                ),
+            )
         if is_submission_row(event):
             return self._submission_line(event)
         if event.get(QUEUED_REFUSED_FIELD):
@@ -3594,6 +3872,16 @@ class Ticker:
         # as the fresh grant having landed.
         if raw_to_state in LIFT_STATES and event.get("lift_replaces"):
             return self._lift_line(event)
+        # A scratch-floor broadcast is drawn as its own clause rather than as a
+        # transition between run states: it names free space and the owners of
+        # what is left, which no pane word carries.
+        if raw_to_state in SCRATCH_STATES:
+            return self._scratch_floor_line(event)
+        # A lane-login broadcast is drawn as its own clause: it names the lane,
+        # when its login died, the runs it killed and the command that renews it,
+        # none of which a run-state word carries.
+        if raw_to_state in LANE_LOGIN_STATES:
+            return self._lane_login_line(event)
         # The compatibility lifecycle state may group several stops as blocked.
         # The row spells the cause-specific type when the producer supplied one.
         to_state = _pane_word(event) or _display_state(raw_to_state)
@@ -3891,6 +4179,40 @@ class Ticker:
             clause=submission_clause(event),
         )
 
+    def _lane_login_line(self, event: Mapping[str, Any]) -> str:
+        """One lane-login broadcast as a clause naming the lane and the fix.
+
+        The row is about a lane's credential rather than about a run, so it
+        carries no transition: its stage names the family, its job cell names the
+        lane, and the producer's clause names when the login died, the runs it
+        killed and the command that renews it. It is cut to the pane like any
+        other cell, so a long clause never wraps.
+        """
+        lane = str(event.get("lane") or "")
+        return self._clause_line(
+            event,
+            stage=LANE_LOGIN_NODE,
+            handle=lane or LANE_LOGIN_NODE,
+            hue_key=lane or LANE_LOGIN_NODE,
+            clause=lane_login_clause(event),
+        )
+
+    def _scratch_floor_line(self, event: Mapping[str, Any]) -> str:
+        """One scratch-floor broadcast as a clause naming free space and owners.
+
+        The row is about the node's disk rather than about a run, so it carries
+        no transition: its stage names the family, its job cell names the node,
+        and the producer's clause takes the room a transition would. It is cut
+        to the pane like every other cell, so a long owner list never wraps.
+        """
+        return self._clause_line(
+            event,
+            stage=SCRATCH_STAGE,
+            handle=str(event.get("node") or SCRATCH_STAGE),
+            hue_key=str(event.get("node") or SCRATCH_STAGE),
+            clause=scratch_floor_clause(event),
+        )
+
     def _lift_line(self, event: Mapping[str, Any]) -> str:
         """One grant that replaced another, as a clause naming both.
 
@@ -3939,6 +4261,28 @@ class Ticker:
             (f"{wall:>{WALL}}", wall_style),
         ]
 
+    def _coverage_cell(self, event: Mapping[str, Any]) -> tuple[str, Any]:
+        """The critical path's coverage, as the roadmap derived it.
+
+        The figure is the count of live runs standing on the project's critical
+        path, read from the roadmap's own coverage field. It is never taken from
+        the bucket counters beside it: the fleet's working count and the path's
+        coverage answer different questions, so a busy fleet whose work lies off
+        the path is exactly the case the cell exists to show.
+
+        An unmeasured reading is a dash and never a zero. A reading nobody took
+        would be restated as a measured "nobody stands on the path", which is
+        the one claim the cell must not fabricate. A measured zero is the figure
+        a reader has to act on — the fleet is working and the path is bare — so
+        it is painted in the alarm hue rather than dimmed like an empty bucket.
+        """
+        count = event.get("critical_path_coverage")
+        label = STAT_LETTER[_CRITICAL_PATH_CELL]
+        if isinstance(count, bool) or not isinstance(count, int):
+            return (f"{DIM_MARKER:>{STAT_DIGITS}}{label}", "dim")
+        style: Any = STUCK_HUE[self.theme] if not count else None
+        return (f"{count:>{STAT_DIGITS}}{label}", style)
+
     def _stats(self, event: Mapping[str, Any]) -> list[tuple[str, Any]]:
         """The fleet after this transition, as a grid whose digits line up.
 
@@ -3979,6 +4323,9 @@ class Ticker:
         for label in _MAX_CELLS:
             if cells:
                 cells.append((" ", None))
+            if label == _CRITICAL_PATH_CELL:
+                cells.append(self._coverage_cell(event))
+                continue
             count = int(event.get(_COUNT_FIELD.get(label, label)) or 0)
             if label == _STUCK_CELL and count:
                 # A stuck request is the one counter a reader must act on, so

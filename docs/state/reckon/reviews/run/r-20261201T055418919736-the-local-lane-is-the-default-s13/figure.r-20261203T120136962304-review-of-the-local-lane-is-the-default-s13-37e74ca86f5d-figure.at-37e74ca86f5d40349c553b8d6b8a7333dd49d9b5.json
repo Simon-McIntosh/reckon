@@ -1,0 +1,64 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "attachments_judged": [
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261203T120136962304-review-of-the-local-lane-is-the-default-s13-37e74ca86f5d-figure/image-0.png"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T12:02:05Z",
+  "figures": {
+    "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg": {
+      "contrast": "cannot be assessed for text \u2014 no text is rendered, so there is no glyph-versus-background contrast to measure; the absence is recorded under legibility. The shapes themselves are legible: the three top-row boxes are filled #f7f7f5, 1.07:1 against a white page, so each reads only as its grey outline, while the ten lower boxes' coloured borders sit at 5.1-7.5:1 against white and separate every box edge cleanly.",
+      "data_ink": "defect (non-blocking) \u2014 the only ink in the picture is twelve box fills, their 1 px borders and two small arrowheads. The words that carry the figure's information contribute no ink because none are drawn, so the visual weight rests on empty rectangles and encodes nothing a reader can decode without the labels recorded under legibility.",
+      "decoration": "pass \u2014 no gradient, drop shadow, background band, gridline or ornamental rule; the twelve pastel box fills are flat and encode the kind of step, so nothing distracts from the shapes.",
+      "label_collision": "no label is clipped, overlapping another label, or overlapping data, because no label is drawn anywhere: the canvas holds twelve empty boxes, their borders and two arrowheads. The defect is total absence rather than collision, and it is the blocking defect recorded under legibility.",
+      "legibility": "fail (blocking) \u2014 measured on the attached 1400x700 PNG, the figure carries no text at all. Every one of its twelve boxes is empty: across 357,600 interior pixels inset 4 px inside the borders (161,188 in the three near-white boxes, 85,312 in the two blue, 83,900 in the five green, 27,200 in the two pink) zero pixels are darker than luminance 200. No title, column heading, box label or value is visible, so a reader cannot tell what the three columns are, which box is which leg, or what the arrows mean.",
+      "table_form": "pass \u2014 the image shows a three-leg sequence as columns of boxes joined by arrows, which is a flow diagram rather than information that is naturally a table. Nothing in it is a table rendered into an image; the fragment carries the same material as prose and lists."
+    }
+  },
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-the-local-lane-is-the-default-s13-37e74ca86f5d",
+      "recorded_at": "2026-12-03T12:45:23.890736+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg",
+      "line": null,
+      "severity": "blocking",
+      "summary": "Every text element is absent from the attached PNG. The raster is 1400x700 and holds twelve boxes in three columns (three near-white top-row boxes, two blue, five green, two pink), their 1 px borders and two arrowheads; measured inside each box, inset 4 px from its border, zero of 357,600 interior pixels are darker than luminance 200. The read is not a blind instrument: the same scan found 8,764 pixels at luminance < 128, all of them lying on box borders or on the two arrowheads, so ink that is present is seen. The figure therefore has no title, no column heading, no box name and no value, and a reader cannot tell what the three columns are, which box is which leg of the sequence, or what the arrows denote. The fragment's alt text and caption promise exactly the missing labels ('the catalogue and its one resolver with the four dispatch spellings', 'the five-minute headroom document and the per-field preflight read', 'the follower draws one row on a change of state'), and the geometry matches that description, so the drawing is intact and only its text is lost \u2014 most likely the text was dropped by whatever rasterised the SVG rather than being absent from it. A previous figure review of another reckon figure recorded the same complete loss of text, so this is a repeat of one rendering failure and the renderer's font handling is the place to look. A figure with no labels at all cannot be read, so this holds the node."
+    },
+    {
+      "file": "docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "Colour is the only thing distinguishing boxes of the same row: the four dispatch-spelling boxes in column 1 are two green-bordered and two pink-bordered, and styles apart, nothing in the picture says what green and pink mean. Once the labels are restored the hue is redundant with each box's own text, but on its own green versus pink names no property, so the caption or a legend should say which of the two is the refusal if the colour is meant to carry that distinction."
+    }
+  ],
+  "notes": "Read-only figure review of the single rendered PNG named in this review (image-0.png, 1400x700). Only that PNG was opened, plus pixel measurements taken from it; no SVG and no other image was opened, read, listed, searched, rendered or shown, and no file was edited, created, moved, deleted, redrawn, relabelled or reformatted. The PNG carries an RGBA alpha channel and a fully transparent background, so it was composited onto white in memory before it was judged \u2014 that is what the reckon page places it on; a first look at the raw alpha would otherwise have misread the transparent field as black. The fragment's caption was read as text to check it for title repetition: it does not repeat the title, it states what each of the three legs shows, so no caption finding is recorded. The measurements quoted above were taken on the white-composited raster. No suite ran for this figure review; added_failure_count is 0 by construction.",
+  "project": "reckon",
+  "review_run_id": "r-20261203T120136962304-review-of-the-local-lane-is-the-default-s13-37e74ca86f5d-figure",
+  "reviewed_base_sha": "bc20a6fb76c5f8792c7bc1c2f5352abd6b6046f8",
+  "reviewed_head_sha": "37e74ca86f5d40349c553b8d6b8a7333dd49d9b5",
+  "reviewed_run_id": "r-20261201T055418919736-the-local-lane-is-the-default-s13",
+  "reviewer": {
+    "model": "deepseek-v4.1-flash",
+    "reviewed_at": "2026-12-03T12:13:11Z",
+    "reviewer_run_id": "r-20261203T120136962304-review-of-the-local-lane-is-the-default-s13-37e74ca86f5d-figure"
+  },
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "cannot be assessed for text \u2014 no text is rendered, so there is no glyph-versus-background contrast to measure; the absence is recorded under legibility. The shapes themselves are legible: the three top-row boxes are filled #f7f7f5, 1.07:1 against a white page, so each reads only as its grey outline, while the ten lower boxes' coloured borders sit at 5.1-7.5:1 against white and separate every box edge cleanly.",
+    "data_ink": "defect (non-blocking) \u2014 the only ink in the picture is twelve box fills, their 1 px borders and two small arrowheads. The words that carry the figure's information contribute no ink because none are drawn, so the visual weight rests on empty rectangles and encodes nothing a reader can decode without the words recorded under legibility.",
+    "decoration": "pass \u2014 no gradient, drop shadow, background band, gridline or ornamental rule; the twelve pastel box fills are flat and encode the kind of step, so nothing distracts from the shapes.",
+    "label_collision": "no label is clipped, overlapping another label, or overlapping data, because no label is drawn anywhere: the canvas holds twelve empty boxes, their borders and two arrowheads. The defect is total absence rather than collision, and it is the blocking defect recorded under legibility.",
+    "legibility": "fail (blocking) \u2014 measured on the attached 1400x700 PNG, the figure carries no text at all. Every one of its twelve boxes is empty: across 357,600 interior pixels inset 4 px inside the borders (161,188 in the three near-white boxes, 85,312 in the two blue, 83,900 in the five green, 27,200 in the two pink) zero pixels are darker than luminance 200. No title, column heading, box label or value is visible, so a reader cannot tell what the three columns are, which box is which leg, or what the arrows mean.",
+    "table_form": "pass \u2014 the image shows a three-leg sequence as columns of boxes joined by arrows, which is a flow diagram rather than information that is naturally a table. Nothing in it is a table rendered into an image; the fragment carries the same material as prose and lists."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T12:19:02.672405+00:00",
+  "total": null
+}

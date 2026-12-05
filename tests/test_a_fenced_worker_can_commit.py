@@ -47,6 +47,7 @@ from pathlib import Path
 import pytest
 
 from reckon import _backends, _worker_fence
+from reckon._worker_fence import fence_program
 
 DECLARED_MUTATION = (
     "leave the worktree git dir and object store out of the write roots as "
@@ -276,7 +277,7 @@ def test_a_fenced_worker_commits_in_its_own_worktree(tmp_path: Path) -> None:
     before = _rev(worktree)
 
     argv = _argv(worktree, repo, home)
-    assert argv[:4] == ["bwrap", "--dev-bind", "/", "/"]
+    assert argv[:4] == [fence_program(), "--ro-bind", "/", "/"]
     # The new roots are exactly the worktree's own git directory and the shared
     # object store — never the common directory that carries refs/heads and the
     # main index.

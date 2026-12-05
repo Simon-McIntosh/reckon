@@ -195,8 +195,10 @@ def _recorded_gate_passed(
     ``tests``, the log under ``test_logs`` and the ``EXIT=`` line the log
     carries — read through the same resolver a promotion fills its evidence
     from. A command with no exit status of zero, or no command at all, is not a
-    passing gate and acceptance stands down for it. The resolved check and the
-    commits the manifest names are returned together, so the caller can both
+    passing gate and acceptance stands down for it, unless the head arm adds no
+    failure to its base arm and the manifest lists the run's own passing gate
+    log beside those arms. The resolved check and the commits the manifest names
+    are returned together, so the caller can both
     re-run the same command at the merged head and require those commits to be
     on the branch that head names.
     """
@@ -208,8 +210,43 @@ def _recorded_gate_passed(
     if not str(gate_check.get("command") or "").strip():
         return None, ()
     if gate_check.get("exit_status") != 0:
-        return None, ()
+        gate_check = _gate_beside_red_suite_arms(record, gate_check)
+        if gate_check is None:
+            return None, ()
     return gate_check, tuple(commits)
+
+
+def _gate_beside_red_suite_arms(
+    record: Mapping[str, Any], gate_check: Mapping[str, Any]
+) -> dict[str, Any] | None:
+    """The run's own passing gate log when its suite arms carry inherited failures.
+
+    The gate a run records is read from its ``after_suite`` arm first, because
+    that arm is the run's statement of what it measured at its head. On a
+    primary branch that carries failures, every head arm exits non-zero on
+    failures the base arm already carries, so that log is never the passing
+    gate and acceptance stands down on a run that added nothing.
+
+    The pass is still in the manifest: the log the run's own gate command wrote,
+    listed under ``test_logs``. When the head arm adds no failure to its base
+    arm, that log is the gate acceptance re-runs, whatever the suite arms'
+    statuses. A head arm that adds a failure, an arm that never reached a count,
+    or a run with no passing log beside its arms is left to the ordinary
+    refusal.
+    """
+    from reckon.crew.promotion_checks import _fresh_manifest
+    from reckon.crew.promotion_records import _gate_log_beside_red_suite_arms
+
+    command = str(gate_check.get("command") or "").strip()
+    if not command:
+        return None
+    manifest = _fresh_manifest(record)
+    if manifest is None:
+        return None
+    passing = _gate_log_beside_red_suite_arms(record, manifest)
+    if not passing:
+        return None
+    return {"command": command, "log_path": passing, "exit_status": 0}
 
 
 #: The checkout has no branch checked out, so the branch a remote comparison
@@ -756,17 +793,18 @@ def accept_clean_review(
             integrated_revision="HEAD",
             worktree_roots=(worktree,) if worktree else (),
         )
-    if str(report.get("integrated_verdict")) != "passed":
+    # The landing pass and this acceptance read one verdict: a gate excused as
+    # measured elsewhere is accepted by both, and both name why. Applying the
+    # excuse here covers acceptance's own re-run branch, which reaches the gate
+    # through the promotion module rather than the landing measure.
+    report = review_landing.excuse_gate_report(pointer, report)
+    gate_refusal = review_landing.gate_report_refusal(report)
+    if gate_refusal:
         return refuse(
             {
                 "run_id": run_id,
                 "accepted": False,
-                "reason": str(
-                    report.get("reason")
-                    or report.get("finding")
-                    or report.get("reason")
-                    or "the integrated gate did not pass at the merged head"
-                ),
+                "reason": gate_refusal,
                 "gate_report": report,
             }
         )
@@ -1172,6 +1210,40 @@ def _plan_review_delivery(
     return promotion_checks._delivered_plan_review_for_run(project, plan_slug, run_id)
 
 
+def _current_attempt_exit_receipt(
+    pointer: Mapping[str, Any],
+) -> dict[str, Any] | None:
+    """The exit receipt recorded for the attempt the run is currently on.
+
+    A supervisor records an attempt's end twice: the immutable
+    ``attempt-N-exit.json`` receipt and the canonical ``exit.json`` it exposes
+    beside the current worker record. The canonical file is the one a later
+    writer can remove, and a finished run whose only remaining receipt is the
+    attempt's has recorded its end just the same. The attempt is the one the
+    run's own attempt record names, so a receipt left by an attempt the run has
+    moved past is not read as this attempt's ending, and the receipt must name
+    this run rather than another one sharing the directory.
+    """
+    attempt = _current_attempt_number(pointer)
+    if attempt is None:
+        recorded = pointer.get("attempt")
+        if isinstance(recorded, int) and not isinstance(recorded, bool):
+            attempt = recorded
+        elif isinstance(recorded, str) and recorded.isdigit():
+            attempt = int(recorded)
+    if attempt is None:
+        return None
+    receipt = _run_exit_record(
+        pointer, f"attempt-{attempt}-exit.json", require_run_id=True
+    )
+    if receipt is None:
+        return None
+    stamped = receipt.get("attempt")
+    if stamped is not None and stamped != attempt:
+        return None
+    return receipt
+
+
 def review_self_state(
     pointer: Mapping[str, Any],
 ) -> tuple[str, str, Path | None]:
@@ -1218,7 +1290,13 @@ def review_self_state(
         )
     # The supervisor records its exit in the run directory before it ends, so
     # its exit record is the run's receipt that both processes have stopped.
-    if _run_exit_record(pointer) is None:
+    # It writes the immutable attempt receipt first and exposes it as the
+    # canonical file, so a run whose canonical receipt has since been removed
+    # is still ended when its attempt's own receipt names it.
+    ended = _run_exit_record(pointer) is not None or (
+        _current_attempt_exit_receipt(pointer) is not None
+    )
+    if not ended:
         return (
             REVIEW_SELF_WAITING,
             (
@@ -1587,6 +1665,22 @@ def dispatch_awaiting_reviews(
 
     sweeping = session if session is not None else _sweeping_session(project)
     live = list_live(project=project) if pointers is None else pointers
+    # A review launch cut off before it spawned a worker leaves a pointer
+    # standing over the head it claimed, and nothing in the compose pass below
+    # ever reaches it as a run awaiting review. Retire those first, so the head
+    # they held is free for the review this sweep may compose and a reader finds
+    # why the pointer went. The pass reads the same snapshot the sweep holds.
+    withheld: list[dict[str, Any]] = []
+    if project:
+        from reckon.crew.recovery_review_dispatch import retire_withheld_reviews
+
+        withheld = retire_withheld_reviews(project, pointers=live)
+        retired_ids = {str(row.get("run_id") or "") for row in withheld}
+        live = [
+            pointer
+            for pointer in live
+            if str(pointer.get("run_id") or "") not in retired_ids
+        ]
     for pointer in runs._tick_pointers(live):
         if (
             str(pointer.get("project") or "")
@@ -1916,6 +2010,7 @@ def dispatch_awaiting_reviews(
         "repaired": repaired,
         "repair_held": repair_held,
         "promotion_requested": requested,
+        "reviews_withheld_retired": withheld,
     }
 
 
@@ -1923,6 +2018,7 @@ from .recovery_classification import (  # noqa: E402
     classify_pointer,
 )
 from .recovery_liveness import (  # noqa: E402
+    _current_attempt_number,
     _run_exit_record,
 )
 from .recovery_review_delivery import (  # noqa: E402

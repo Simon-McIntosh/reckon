@@ -1,0 +1,61 @@
+<section id="queued-work-needs-no-workaround-s69">
+  <h2>§69 — a pane reports a lost producer only when the producer has stopped, and once</h2>
+
+  <p><strong>What the section asked for.</strong> Through long station ticks of
+  ten to thirty minutes a pane drew <q>producer &lt;project&gt; lost: snapshot
+  age Ns exceeds 120s; re-arm with: reckon crew watch --ensure ...</q> every
+  120 s, with N rising from 619 s to 1803 s and about 120 such rows in one pane,
+  each ending in <q>producer &lt;project&gt; restored</q>. The station ran
+  inside its classify stage, its readings were rewritten every few seconds, the
+  producer seat holder was alive, and crew transitions kept reaching the
+  follower. Nothing needed re-arming, so both the row and its remedy were
+  wrong, and the repetition was the noise the lead asked to remove. The
+  obligations hook already told a slow producer apart from a dead one at the
+  same moments. The section asked the pane to agree: while the station or the
+  producer that publishes the snapshot is alive a stale snapshot draws no lost
+  row and no remedy, with at most one status record that the pane does not
+  print; a lost row with its remedy is drawn only when that process has
+  stopped, once per loss, with one restored row when the loss ends.</p>
+
+  <p><strong>What landed.</strong>
+  <code>reckon/crew/watch_unit.py</code>: <code>ProducerSnapshotNotices</code>
+  now reads the producer record of the snapshot it measures.
+  <code>_older_than_bound()</code> is the single decision point for an aged
+  publication and each notice passes through it. When the recorded pid is alive
+  on this host (or a live foreign seat names the owner, so a remote pid is not
+  read as absent), it emits one <code>producer-slow</code> status record marked
+  <code>pane_line: false</code> and repeats nothing for the rest of that stale
+  stretch. When the recorded process has stopped it emits one
+  <code>producer-lost</code> row with the re-arm remedy and no repeat until the
+  snapshot is fresh, which draws one <code>producer-restored</code> row and
+  clears the state. A publication that records no producer at all keeps the
+  old bound cadence, because its age is then the only evidence a reader has.
+  The fresh and alive-tick paths clear the new state so a later stale stretch
+  is news again.</p>
+
+  <p><strong>Evidence.</strong>
+  <code>tests/test_a_live_slow_producer_is_not_lost.py</code> drives the pane's
+  producer notices over twenty minutes of simulated time (120 samples at the
+  10 s identity interval) with no station answering the session and a snapshot
+  aged past the bound, in two cases told apart only by the snapshot's producer
+  record: the live process (this test's own pid and start time) and a pid no
+  process can hold. Each case first asserts the fixture it built &mdash; no
+  station answer, and the recorded producer reads alive or stopped &mdash; so a
+  misread fixture cannot pass for the behaviour claimed. In the alive case the
+  pane prints nothing, no <code>producer-lost</code> row appears, and the JSON
+  stream carries exactly one status record after the whole twenty minutes. In
+  the stopped case exactly one lost row appears (with the remedy in its line)
+  across the twenty minutes, and writing a current snapshot draws exactly one
+  restored row and then silence.</p>
+
+  <p><strong>Negative control.</strong> At the base revision
+  <code>9d4c71af</code> the same test, run in a scratch extraction of that
+  revision, fails both cases: the alive case prints ten lost rows over the
+  twenty minutes &mdash; one every 120 s &mdash; and the stopped case draws ten
+  where one is required (<code>2 failed</code>, <code>EXIT=1</code>). The
+  neighbouring producer and pane cases (47 tests) pass unchanged, including the
+  case that keeps the bound cadence for a publication naming no producer. The
+  declared suite passes at both arms: 58 passed at the base (the new test is
+  absent there) and 60 passed at the head, no failure in either, and the scoped
+  gate ran 60 tests green.</p>
+</section>

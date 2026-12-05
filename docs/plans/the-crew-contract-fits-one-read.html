@@ -22,13 +22,12 @@
   <meta name="plan-after" content="a-review-is-sized-to-its-risk,a-refusal-is-about-the-work,a-small-change-is-a-small-node">
   <meta name="plan-north-star" content="legible-to-human-and-agent">
   <meta name="plan-section-depends-on" content="{&quot;s3&quot;:[&quot;the-crew-contract-fits-one-read#s6&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;}">
   <title>The Crew Contract Fits One Read | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-impl" content="0.4">
-<meta name="plan-version" content="48">
-<meta name="plan-modified" content="2026-11-08">
+<meta name="plan-version" content="55">
+<meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
   <main class="plan-doc">
@@ -175,6 +174,15 @@
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261103T083620857948-inventory-binding-build-rules" data-who="reckon-build" data-when="2026-11-03T08:55:55.265Z">
     <div class="r-comment-body"><p>Landed the binding-rule inventory: 681 rows over 1917 prose sentences across twelve skill files, 21 rows marked enforced each citing a fired test log, 4 delete-as-obsolete, 656 keep.</p></div>
 </div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261123T212254391882-review-of-the-crew-contract-fits-one-read-s2-c8253ad5ce74" data-who="reckon-build" data-when="2026-11-24T08:23:07.294Z">
+    <div class="r-comment-body"><p>Reviewed the classification node at head c8253ad5ce7436f0561b076b5dd255a84c553794 (base bee04f7fb92b66ebdd1f107eeb8cbc466a98b5ae): the row-per-binding-sentence deliverable reproduces exactly (2049 sentences, 757 rows, per-file counts) and stays inside its declared scope, but two blocking defects remain — every §3 log citation names a path that resolves to no file, and one "delete as enforced" row cites a test that never drives its rule.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261124T090152595076-review-of-the-crew-contract-fits-one-read-s2-bdc67a949edd" data-who="reckon-build" data-when="2026-11-24T09:12:55.022Z">
+    <div class="r-comment-body"><p>Independent review of run r-20261123T165652287097 covering the commits gained since its c8253ad5ce review: parsed record scores goal_fidelity 18, evidence 15, scope_discipline 19, durability 16, fit 14, reuse 15 (97/120); the repair locators now point at the line each sentence starts on (spot-checked at worker-verification.md:140/144/151/152/155), each enforced row cites an arm log whose command ran its test node, and the status-reconciliation row cites tests/test_an_unnameable_wait_is_raised.py:209 which compares manifest_status to complete; four non-blocking findings (two re-exported unused imports adding ruff findings, a gate log header naming a revision that lacks the test, a second sentence walk beside its owner, and a page sentence overstating the log revisions), none blocking.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261123T165652287097-the-crew-contract-fits-one-read-s2" data-who="reckon-build" data-when="2026-11-24T08:57:46Z">
+    <div class="r-comment-body"><p>Repair 9c8bdd4029 answers all four review findings: row locators are attributed to the line each sentence starts on (all 2049 verified), the enforcement table cites the aggregate arm whose command ran each test node and the renderer refuses a row no arm ran, the status-reconciliation rule cites the test that checks a complete word against the run classification, and the scanner imports the binding vocabulary from the module that owns it; the page now has 883 rows over 2049 sentences (20 enforced across 10 tests, 3 obsolete, 13 merged, 847 keep) and a five-arm pytest module beside the scripts checks every claim.</p></div>
+</div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20260929T044605002380-review-of-crew-contract-token-baseline" data-who="reckon-build" data-when="2026-09-29T05:29:45.223Z">
     <div class="r-comment-body"><p>an independent review of r-20260929T041258061768-crew-contract-token-baseline is stored (status parsed; goal_fidelity 14, evidence 16, scope_discipline 20, durability 18, fit 19; total 87; all 6 checklist items answered; added_failure_count unmeasured because the reviewed manifest names no base or head gate log, added_failure_ids empty) — the record is stored at the revision-keyed path .at-9522a83338ffa67c6ab0199b946539a73faa9115.json with an identical legacy copy; on the dispatch's two questions: the reviewed node measured 3 of its 5 selected sessions (2 of the 4 sessions that loaded SKILL.md on 2026-09-26 are compaction-limited or session-start injections; its log prints "n sessions measured: 3"), and the median 6,231 does not reconcile with the 25,904 clean full SKILL.md load — the median is a mixed-population median whose sample carries two reference reads (5b2accfd 5,889, 6f6c5410 6,231) so it is not a skill-load figure (the instrument's own log prints "SKILL.md-only sessions: n 1 median 25904.0").</p></div>
 </div>
@@ -192,6 +200,15 @@
 </div>
 <div class="r-comment" data-section="s3" data-id="c-defer-s3-1010" data-who="reckon-build coordinator (health-review-1010)" data-when="2026-10-10T21:20:00Z">
     <div class="r-comment-body"><p>Before §3 is dispatched, apply the finding deferred from review <code>r-20261010T205641396413-plan-review-of-the-crew-contract-fits-one-read</code> (<code>reasoning-1</code>): §5 now hands §3 two outcomes §3's done-when does not measure — keeping <code>tests/test_cited_commands_exist.py</code> green over the rewrite, and replacing the stale command table in <code>references/coordinator-reference.md</code> with a pointer to <code>SKILL.md</code>. Add both to §3's measure.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261205T161654711510-review-of-the-crew-contract-fits-one-read-s4-89e6f1aa717a" data-who="reckon-build" data-when="2026-12-05T16:44:58.320Z">
+    <div class="r-comment-body"><p>Reviewed r-20261123T165655402301-the-crew-contract-fits-one-read-s4 at head 89e6f1aa717a against base bee04f7fb92b; the record scores all six dimensions (goal_fidelity 14, evidence 12, scope_discipline 7, durability 9, fit 12, reuse 18), records zero added failures (both arms 135 passed, one failing negative control), and files five non-blocking findings: SKILL.md rewritten outside the declared write paths and pre-empting section 3's deliverable, a malformed crew-views span, a mismatched handle-grammar quote, a summary example with HOW/WHEN emptied despite the manifest claiming it verbatim — corrected below.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261205T171118472228-review-of-the-crew-contract-fits-one-read-s4-420562dded8f-figure" data-who="reckon-build" data-when="2026-12-05T17:22:44.874Z">
+    <div class="r-comment-body"><p>none — no repository change to land</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261205T170935335348-review-of-the-crew-contract-fits-one-read-s4-420562dded8f" data-who="reckon-build" data-when="2026-12-05T17:25:16.461Z">
+    <div class="r-comment-body"><p>Reviewed run r-20261123T165655402301-the-crew-contract-fits-one-read-s4 at head 420562dded8f against base 89e6f1aa71, verified the evidence record, rendered and inspected word-budget.svg, and stored a parsed record scoring goal_fidelity 16, evidence 18, scope_discipline 16, durability 14, fit 18, reuse 20 with zero added failures and two non-blocking findings.</p></div>
 </div>
 <div class="r-comment" data-section="s5" data-id="c-close-s5" data-who="reckon-build" data-when="2026-10-10T22:25:00Z">
     <div class="r-comment-body"><p>§5 landed: every cited reckon command is checked against --help (290 citations, 0 problems; merged <code>4d14e208a</code>); review 105/120. It now guards §3's rewrite. <a href="/reckon/evidence/archive/the-crew-contract-fits-one-read-landed.html#s5">evidence</a></p></div>
@@ -215,7 +232,7 @@
     <div class="r-comment-body"><p>Reviewed the two commits r-20261108T005958061454-name-the-plan-status-in-the-closure-contract gained since its review at cf6ccc8837 — 80bd3ae414 repairs the terminal-status assertion and 8c3fd5069d records it — and stored a parsed record at head 8c3fd5069d scoring goal_fidelity 19, evidence 19, scope_discipline 20, durability 20, fit 19, reuse 19, with no findings; the repaired assertion reddens on the reinstated unqualified ban in both carriers (2 failed, EXIT=1) and the armed suite is 68 passed EXIT=0 at both the repair base cf6ccc8837 and its head 80bd3ae414, so added_failure_count is 0.</p></div>
 </div>
 <div class="r-comment" data-section="s6" data-id="c-run-r-20261108T005958061454-name-the-plan-status-in-the-closure-contract" data-who="reckon-build" data-when="2026-11-08T04:16:00Z">
-    <div class="r-comment-body"><p>The closure contract names what a worker may not close — its driving followup, the plan&#x27;s terminal status and its section&#x27;s declaration — and states that the manifest&#x27;s `status:` line is the worker&#x27;s own verdict written `complete`, `blocked` or `failed`; the check guarding it refuses the unqualified literal and reads each mention&#x27;s qualifier, so reverting the wording fails it in both carriers (2 failed, EXIT=1), against 68 passed at both the repair base cf6ccc8837 and its head 80bd3ae414.</p></div>
+    <div class="r-comment-body"><p>The closure contract names what a worker may not close — its driving followup, the plan's terminal status and its section's declaration — and states that the manifest's `status:` line is the worker's own verdict written `complete`, `blocked` or `failed`; the check guarding it refuses the unqualified literal and reads each mention's qualifier, so reverting the wording fails it in both carriers (2 failed, EXIT=1), against 68 passed at both the repair base cf6ccc8837 and its head 80bd3ae414.</p></div>
 </div>
 </section>
 </main>

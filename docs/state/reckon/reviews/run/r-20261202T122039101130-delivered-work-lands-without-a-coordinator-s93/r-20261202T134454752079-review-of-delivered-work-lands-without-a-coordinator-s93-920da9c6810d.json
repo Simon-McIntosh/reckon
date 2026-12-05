@@ -1,0 +1,68 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/admission/landing.py:50 land_once",
+    "reckon/crew/queue_landing.py:2413 land_once"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-02T13:48:49Z",
+  "findings": [
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "2539",
+      "severity": "non-blocking",
+      "text": "non-blocking: the race guard that re-reads a grouping candidate's head is exercised by no test, and the declared negative control (a group formed at the reviewed head then dissolved) was not reproduced, so its necessity rests on narrative rather than a red arm."
+    },
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "2851",
+      "severity": "non-blocking",
+      "text": "non-blocking: a standing head that neither equals nor descends from the delivered revision is still dropped by the bare continue with no verdict, which is the silent-drop class the fix's own docstring names."
+    },
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "2549",
+      "severity": "non-blocking",
+      "text": "non-blocking: entry[0] and entry[3] index a nine-element eligibility tuple positionally while the surrounding loop destructures the same tuple by name, so a reorder of that tuple would silently mis-read the guard's inputs."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 2 production call site(s)",
+    "diff": "read the four commits against 48e60641; c832dd5a5f is the whole code change (two added helpers and two call-site edits), ec71d5802b, e07bcc172e and 920da9c681 only author the evidence fragment, and no other path changed.",
+    "done_when": "tests/test_a_landing_group_forms_at_standing_heads.py carries both cases the done_when names, grouping at the reviewed heads and no group plus an awaiting-review hold at the moved head, and I re-ran that file at 920da9c681 and it reported 2 passed, EXIT=0.",
+    "goal": "plan section 93 asks the pass to group a run only at the head it stands at; reckon/crew/queue_landing.py:2851 admits a standing head that carries the delivered revision to the ordinary path and :2579 re-reads a candidate's head before filing a group, which is the stated deliverable.",
+    "manifest": "read; it records status complete, commits c832dd5a5f, ec71d5802c, e07bcc172e and 920da9c681, the gate pair (2 passed EXIT=0 at head, 1 failed/1 passed EXIT=1 at base) and matched arms of 10 failed and 472 passed at both revisions.",
+    "write_paths": "the declared paths are the s93 evidence fragment and its figures directory; the delivered diff is the fragment (+59) plus reckon/crew/queue_landing.py (+48/-1) and tests/test_a_landing_group_forms_at_standing_heads.py (+327), and the two source paths, though outside the declared list, are what the section's done_when requires."
+  },
+  "justifications": {
+    "durability": "tests/test_a_landing_group_forms_at_standing_heads.py:322 fails at 48e60641 on the moved run's empty hold record, so the primary guard is pinned, but reckon/crew/queue_landing.py:2539 has no assertion that reddens on it.",
+    "evidence": "gate-after.log records 2 passed EXIT=0 at c832dd5a5f and gate-base.log records 1 failed and 1 passed EXIT=1 at 48e60641, but the executed base failure is the silent-drop path, not the declared group-dissolve control.",
+    "fit": "names at reckon/crew/queue_landing.py:272 and :2539 are mechanism-named with no plan labels, but :2549 reads entry[0] and entry[3] positionally where the surrounding loop destructures the tuple by name.",
+    "goal_fidelity": "reckon/crew/queue_landing.py:2851 now sends a descended standing head down the ordinary path, and :2579 guards group formation, which is the deliverable the section states.",
+    "reuse": "reckon/crew/queue_landing.py:292 delegates ancestry to merge._is_ancestor and :2552 reuses recovery.same_revision, both existing owners, rather than re-implementing revision comparison.",
+    "scope_discipline": "the diff carries only reckon/crew/queue_landing.py, its test and the evidence fragment, all implied by plan section 93, though the two source paths were not in the declared write-path list."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: plan section 93 asks the pass to group a run only at the head it stands at; reckon/crew/queue_landing.py:2851 admits a standing head that carries the delivered revision to the ordinary path and :2579 re-reads a candidate's head before filing a group, which is the stated deliverable.\nVERDICT done_when: tests/test_a_landing_group_forms_at_standing_heads.py carries both cases the done_when names, grouping at the reviewed heads and no group plus an awaiting-review hold at the moved head, and I re-ran that file at 920da9c681 and it reported 2 passed, EXIT=0.\nVERDICT write_paths: the declared paths are the s93 evidence fragment and its figures directory; the delivered diff is the fragment (+59) plus reckon/crew/queue_landing.py (+48/-1) and tests/test_a_landing_group_forms_at_standing_heads.py (+327), and the two source paths, though outside the declared list, are what the section's done_when requires.\nVERDICT manifest: read; it records status complete, commits c832dd5a5f, ec71d5802c, e07bcc172e and 920da9c681, the gate pair (2 passed EXIT=0 at head, 1 failed/1 passed EXIT=1 at base) and matched arms of 10 failed and 472 passed at both revisions.\nVERDICT diff: read the four commits against 48e60641; c832dd5a5f is the whole code change (two added helpers and two call-site edits), ec71d5802b, e07bcc172e and 920da9c681 only author the evidence fragment, and no other path changed.\nVERDICT call_sites: reckon/crew/admission/landing.py:50 calls land_once, which reaches _land_deliveries and _queue_landing_groups, and no other production caller exists.\nCALL_SITES: reckon/crew/admission/landing.py:50 land_once, reckon/crew/queue_landing.py:2413 land_once\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:2851 now sends a descended standing head down the ordinary path, and :2579 guards group formation, which is the deliverable the section states.\nSCORE evidence: 15\nJUSTIFICATION evidence: gate-after.log records 2 passed EXIT=0 at c832dd5a5f and gate-base.log records 1 failed and 1 passed EXIT=1 at 48e60641, but the executed base failure is the silent-drop path, not the declared group-dissolve control.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the diff carries only reckon/crew/queue_landing.py, its test and the evidence fragment, all implied by plan section 93, though the two source paths were not in the declared write-path list.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_landing_group_forms_at_standing_heads.py:322 fails at 48e60641 on the moved run's empty hold record, so the primary guard is pinned, but reckon/crew/queue_landing.py:2539 has no assertion that reddens on it.\nSCORE fit: 15\nJUSTIFICATION fit: names at reckon/crew/queue_landing.py:272 and :2539 are mechanism-named with no plan labels, but :2549 reads entry[0] and entry[3] positionally where the surrounding loop destructures the tuple by name.\nSCORE reuse: 19\nJUSTIFICATION reuse: reckon/crew/queue_landing.py:292 delegates ancestry to merge._is_ancestor and :2552 reuses recovery.same_revision, both existing owners, rather than re-implementing revision comparison.\nFINDING reckon/crew/queue_landing.py:2539 non-blocking: the race guard that re-reads a grouping candidate's head is exercised by no test, and the declared negative control (a group formed at the reviewed head then dissolved) was not reproduced, so its necessity rests on narrative rather than a red arm.\nFINDING reckon/crew/queue_landing.py:2851 non-blocking: a standing head that neither equals nor descends from the delivered revision is still dropped by the bare continue with no verdict, which is the silent-drop class the fix's own docstring names.\nFINDING reckon/crew/queue_landing.py:2549 non-blocking: entry[0] and entry[3] index a nine-element eligibility tuple positionally while the surrounding loop destructures the same tuple by name, so a reorder of that tuple would silently mis-read the guard's inputs.",
+  "review_run_id": "r-20261202T134454752079-review-of-delivered-work-lands-without-a-coordinator-s93-920da9c6810d",
+  "reviewed_base_sha": "48e606413eb3273be33a81ad9c7f833b4b690a04",
+  "reviewed_head_sha": "920da9c6810db171ff5685d18bdb064b3ccc1c63",
+  "reviewed_run_id": "r-20261202T122039101130-delivered-work-lands-without-a-coordinator-s93",
+  "scores": {
+    "durability": 15,
+    "evidence": 15,
+    "fit": 15,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-02T14:13:42.893393+00:00",
+  "total": 99
+}

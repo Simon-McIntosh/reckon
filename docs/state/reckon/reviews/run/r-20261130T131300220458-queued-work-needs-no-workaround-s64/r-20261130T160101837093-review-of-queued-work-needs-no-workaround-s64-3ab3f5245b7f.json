@@ -1,0 +1,63 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 1,
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:_run_review"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T16:12:48Z",
+  "findings": [
+    {
+      "file": "reckon/crew_dispatch_commands.py",
+      "line": "147",
+      "severity": "non-blocking",
+      "text": "the guard was added outside the section's declared write paths and both declared modules, reckon/crew/review.py and reckon/crew/plan_review.py, are untouched; the landed change lives in the CLI command module instead, so the diff does not match the scope the section declared."
+    },
+    {
+      "file": "reckon/crew_dispatch_commands.py",
+      "line": "3515",
+      "severity": "non-blocking",
+      "text": "the answer check covers only the plan-review branch; the code-review branch at 3413 and the portfolio-review branch at 3424 still _emit their result unguarded, so a phantom run id reported by those review subjects would still reach a coordinator."
+    },
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s64.html",
+      "line": "55",
+      "severity": "non-blocking",
+      "text": "the fragment cites the head arm as 61 passed in 43.26s, but the head log it names now records 61 passed in 41.94s, so the recorded metric does not reconcile with the log it cites; the gate logs' revision/command headers and hard-coded EXIT=0 lines were also appended post hoc by a script rather than captured from the run, and the recorded gate omits tests/test_review_plan_command.py although the node modified it, a file that passed in a separate 92-test run."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "verified 1 production call site(s)",
+    "diff": "read commit by commit against 660d81ef85; one commit 3ab3f5245b changes four files: 78 lines in the CLI command module, the new 246-line test, a 17-line stub adjustment, and the 72-line evidence fragment.",
+    "done_when": "tests/test_a_section_review_creates_its_run_or_refuses.py runs crew review --section, asserts the printed run id has a pointer and directory, and asserts the failure condition refuses with nothing written; the manifest records that run at 61 passed and a base arm at 58 passed.",
+    "goal": "the node goal is that a section review reports a created run only where the run exists or refuses; reckon/crew_dispatch_commands.py:3515 now resolves the reported ids against disk before emitting them.",
+    "manifest": "read; it states the gate at 61 passed at head and 58 passed at base, names both gate logs and the negative-control log, and names the changed paths including the two outside the declared scope.",
+    "write_paths": "read the declared paths review.py, plan_review.py, the new test and the s64 fragment; the diff changes none of the two declared modules and instead changes reckon/crew_dispatch_commands.py and tests/test_review_plan_command.py."
+  },
+  "justifications": {
+    "durability": "the negative-control arm reruns the same two tests at the base revision and they fail at tests/test_a_section_review_creates_its_run_or_refuses.py:214 and :241, showing the guard reddens when the refusal is reverted.",
+    "evidence": "tests/test_a_section_review_creates_its_run_or_refuses.py asserts the printed run has a pointer and directory and that the failure condition refuses with nothing written, and the negative-control log records 2 failed at EXIT=1 at the base revision, though the gate logs' headers and EXIT lines were appended after the run by a script with a hard-coded status.",
+    "fit": "the three added helpers at reckon/crew_dispatch_commands.py:147 read the same pointers and directories every other reader uses, and the module's descriptive helper naming matches the surrounding functions.",
+    "goal_fidelity": "reckon/crew_dispatch_commands.py:3515 refuses when the plan-review answer names a run with no live pointer, run directory or report directory, which is the plan-section path the goal names; the code-review and portfolio branches at 3413 and 3424 still emit their answers unguarded.",
+    "reuse": "the guard composes existing owners runs.read_pointer, runs.run_dir and plan_review.review_report_directory rather than restating any of them; no duplicate store reader or directory derivation was introduced.",
+    "scope_discipline": "the declared write paths were reckon/crew/review.py, reckon/crew/plan_review.py, the new test and the s64 fragment, while the landed diff changes reckon/crew_dispatch_commands.py and tests/test_review_plan_command.py and leaves both declared modules untouched."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T160101837093-review-of-queued-work-needs-no-workaround-s64-3ab3f5245b7f",
+  "reviewed_base_sha": "660d81ef852fed73af8ca7ce0f1d99427eecf760",
+  "reviewed_head_sha": "3ab3f5245b7f32ffb7c7f53cadea90002e60af1c",
+  "reviewed_run_id": "r-20261130T131300220458-queued-work-needs-no-workaround-s64",
+  "scores": {
+    "durability": 19,
+    "evidence": 13,
+    "fit": 17,
+    "goal_fidelity": 17,
+    "reuse": 20,
+    "scope_discipline": 9
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T17:01:22.774681+00:00",
+  "total": 95
+}

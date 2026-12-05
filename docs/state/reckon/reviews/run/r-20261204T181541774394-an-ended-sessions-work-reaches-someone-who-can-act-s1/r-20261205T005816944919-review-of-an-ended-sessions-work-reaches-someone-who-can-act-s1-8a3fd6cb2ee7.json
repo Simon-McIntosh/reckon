@@ -1,0 +1,45 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T00:59:19Z",
+  "findings": [
+    {
+      "file": "reckon/crew/harness_sessions.py",
+      "line": 100,
+      "severity": "non-blocking",
+      "text": "the new ended() helper and its module lie outside the declared write paths, so the node's landed scope is wider than the plan declared even though the change is coherent."
+    },
+    {
+      "file": "reckon/crew/runs.py",
+      "line": 6559,
+      "severity": "non-blocking",
+      "text": "the watcher-sweep hunk that supplies follower_counts=not harness_ended has no assertion that reddens if only that hunk regresses; the new test drives lost_sessions.session_lost and forgotten_runs, not sweep_unfollowed_sessions."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read commit by commit against af958e3; 111be91e adds the code and test, 575f7c43 and 8a3fd6c add the evidence fragment, and every hunk but harness_sessions.py is inside the declared paths.",
+    "done_when": "the done_when names tests/test_a_proxy_follower_does_not_keep_a_session_alive.py; that file's two cases assert the ended session reads lost, its review is retired, its implement work is raised in the lead decision, and its finished run is forgotten, plus the live-harness control, and the manifest records the run.",
+    "goal": "the node goal is that a follower armed by another session does not keep an ended session alive; reckon/crew/harness_sessions.py:100 adds ended() and reckon/crew/lost_sessions.py:359 gates every follower reading on it, so an ended session is dated by its own work.",
+    "manifest": "read; it records the gate command, after_suite at 111be91e with 60 passed EXIT=0, and a base negative control at 1 failed, 1 passed, EXIT=1.",
+    "write_paths": "the declared paths are lost_sessions.py, forgotten_runs.py, runs.py, follower_registration.py and the new test file; the diff touches all but follower_registration.py and additionally reckon/crew/harness_sessions.py, which is outside the declared scope."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a follower armed by another session does not keep an ended session alive; reckon/crew/harness_sessions.py:100 adds ended() and reckon/crew/lost_sessions.py:359 gates every follower reading on it, so an ended session is dated by its own work.\nVERDICT done_when: the done_when names tests/test_a_proxy_follower_does_not_keep_a_session_alive.py; that file's two cases assert the ended session reads lost, its review is retired, its implement work is raised in the lead decision, and its finished run is forgotten, plus the live-harness control, and the manifest records the run.\nVERDICT write_paths: the declared paths are lost_sessions.py, forgotten_runs.py, runs.py, follower_registration.py and the new test file; the diff touches all but follower_registration.py and additionally reckon/crew/harness_sessions.py, which is outside the declared scope.\nVERDICT manifest: read; it records the gate command, after_suite at 111be91e with 60 passed EXIT=0, and a base negative control at 1 failed, 1 passed, EXIT=1.\nVERDICT diff: read commit by commit against af958e3; 111be91e adds the code and test, 575f7c43 and 8a3fd6c add the evidence fragment, and every hunk but harness_sessions.py is inside the declared paths.\nCALL_SITES: reckon/crew/admission/selection.py:180, reckon/crew/recovery_watch.py:4215, reckon/crew/runs.py:6622, reckon/mcp_views.py:4930\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/lost_sessions.py:359 and reckon/crew/runs.py:6559 both stop reading a follower when harness_sessions.ended() names the session, which is the goal exactly.\nSCORE evidence: 18\nJUSTIFICATION evidence: tests/test_a_proxy_follower_does_not_keep_a_session_alive.py asserts every clause of the done_when and the after_suite log records 60 passed at 111be91e.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: reckon/crew/harness_sessions.py:100 is added outside the declared write paths, and the declared reckon/crew/follower_registration.py is never touched.\nSCORE durability: 16\nJUSTIFICATION durability: the new file fails at af958e3 (negative-control-base.log:1 failed, 1 passed) and passes at head, but no assertion exercises the reckon/crew/runs.py:6559 watcher-sweep hunk on its own.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/harness_sessions.py:100 extends the module's existing harness_sessions.py:74 addresses() using its vocabulary of reachable/named, with no plan or ticket identifier in any name.\nSCORE reuse: 20\nJUSTIFICATION reuse: ended() wraps the existing harness_sessions.addresses() owner rather than re-reading records, and a search of reckon/ found no prior ended-session helper; the inline reachable-is-False uses in claims.py:411 are callers, not an owner.\nFINDING reckon/crew/harness_sessions.py:100 non-blocking: the new ended() helper and its module lie outside the declared write paths, so the node's landed scope is wider than the plan declared even though the change is coherent.\nFINDING reckon/crew/runs.py:6559 non-blocking: the watcher-sweep hunk that supplies follower_counts=not harness_ended has no assertion that reddens if only that hunk regresses; the new test drives lost_sessions.session_lost and forgotten_runs, not sweep_unfollowed_sessions.\n",
+  "review_run_id": "r-20261205T005816944919-review-of-an-ended-sessions-work-reaches-someone-who-can-act-s1-8a3fd6cb2ee7",
+  "reviewed_base_sha": "af958e389665c74a7d98a152ff029a5be3d1b9f2",
+  "reviewed_head_sha": "8a3fd6cb2ee7e676aa5b957f02875ee269673418",
+  "reviewed_run_id": "r-20261204T181541774394-an-ended-sessions-work-reaches-someone-who-can-act-s1",
+  "scores": {
+    "durability": 16,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:19:00.283954+00:00",
+  "total": 105
+}

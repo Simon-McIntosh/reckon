@@ -67,7 +67,11 @@ def _words(rows):
 
 
 def test_an_implement_run_and_its_review_print_each_state_change_once() -> None:
-    """The launch, delivery, in-review, review delivery and landing, in order."""
+    """The launch, delivery, in-review and landing, in order.
+
+    The review's own delivery and landing add no rows: a review's progress is
+    the review state of the run it reads, not a work item of its own.
+    """
     printed = _print(
         [
             (0.0, _row(IMPL, None, "dispatched")),
@@ -86,17 +90,15 @@ def test_an_implement_run_and_its_review_print_each_state_change_once() -> None:
         "working",
         "delivered",
         "in review",
-        "delivered",
         "landed",
     ], [(row.get("run_id"), ticker._pane_word(row)) for row in printed]
-    # The launch, the delivery and the landing belong to the implement run;
-    # the review's own launch is drawn as the implement run's in-review row and
-    # never under the review run's name.
+    # The launch, the delivery, the review and the landing belong to the
+    # implement run; the review's own launch is drawn as the implement run's
+    # in-review row and never under the review run's name.
     assert [row.get("run_id") for row in printed] == [
         IMPL,
         IMPL,
         IMPL,
-        REVIEW,
         IMPL,
     ], [row.get("run_id") for row in printed]
 

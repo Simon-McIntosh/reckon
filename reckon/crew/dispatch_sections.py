@@ -39,6 +39,27 @@ from reckon.crew.routing import (
 DONE_WHEN_PLAN_TEXT_SPAN_WORDS = 23
 
 
+def apply_section_defaults(
+    node: TaskNode, *, project: str, repo_root: str | Path
+) -> None:
+    """Keep the provenance of filled defaults until a queue record serialises it.
+
+    Defaults can be filled during dispatch planning before the queue writer
+    sees the node. Carry their digests on that same in-memory node so a second
+    default pass retains them, while explicitly supplied equal values remain
+    unmarked. The queue writes these marks beside its stored node fields.
+    """
+    from reckon.crew import dispatch_batch
+    from reckon.crew.plan_review import _digest
+
+    filled = dispatch_batch.apply_section_defaults(
+        node, project=project, repo_root=repo_root
+    )
+    marks = dict(getattr(node, "_section_derived", {}))
+    marks.update({name: _digest(getattr(node, name)) for name in filled})
+    node._section_derived = marks
+
+
 def project_mount_repository(project: str) -> Path | None:
     """Return the repository root registered for one project's docs mount.
 
@@ -270,8 +291,7 @@ def _dispatch_section_routing(
         return None
     try:
         resolved_authority = dict(
-            authority
-            or resolve_dispatch_authority(project, Path(str(repo)).resolve())
+            authority or resolve_dispatch_authority(project, Path(str(repo)).resolve())
         )
         docs_dir = Path(str(resolved_authority["plan"]["docs"])).resolve()
         resource = resolve_resource(

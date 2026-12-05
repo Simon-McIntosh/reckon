@@ -1,0 +1,70 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "4e9b9bc17825926131baedab4faca791adbc0e20",
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/obligations.py:1117 _delivered_review_promotion_command -> recovery_classification._promotion_command",
+    "reckon/crew/obligations.py:2169 _partition_acknowledged -> recovery_classification._promotion_command",
+    "reckon/crew/obligations.py:3464, 3567, 3721, 5789 -> recovery_classification._promotion_command",
+    "reckon/crew/promotion_checks.py:2519 _promotion_command (promotion-removal remedy)",
+    "reckon/crew/queue_landing.py:2601 _promotion_command (landing remedy)",
+    "reckon/crew_run_commands.py:1183 _promotion_command (complete-command remedy)",
+    "reckon/crew/obligation_snapshot.py:2396 failure_obligations -> promotion_requests._replay_command"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T06:36:43Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "composing the landing-refused duty through _completion_command needs a --land option the composer lacks; folding that is a later cleanup, and the advised command is accepted as written",
+      "recorded_at": "2026-11-30T07:03:01.160046+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "3330",
+      "severity": "non-blocking",
+      "text": "non-blocking: the landing-refused duty still composes 'reckon crew complete --run <id> --gate passed --land --wait' by hand rather than through the new _completion_command (reckon/crew/recovery_classification.py:4106), because _completion_command has no --land parameter; a future option the verb makes required would be added to two of the three composers and not this one."
+    }
+  ],
+  "head_log_revision": "9c2c23bea76af0cad38857f05991b2f132abb912",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified production call sites that reach the composer and the replay: the obligation derivation and its row projection, the promotion-removal remedy, the landing remedy, the complete-command remedy, and failure_obligations through the snapshot.",
+    "diff": "read all six commits fb47cfbcb5..fd2adcd062 commit by commit: 1876f5cc3b adds the shared composer and the outcome bound, and 9c2c23bea7, 0eeeee3235, 138f47645c, 3ca32eaf52 and fd2adcd062 re-state the evidence record with the re-run arms, the gate and control summaries, and the base revision.",
+    "done_when": "the done_when names tests/test_a_promotion_obligation_advises_a_runnable_command.py plus a base arm on all_debug; gate-node.log records '9 passed in 5.80s' EXIT=0, gate-base.log and gate-head.log record the arms with identical 29 failing identifiers, and I re-ran the named gate at the reviewed head to '9 passed in 9.55s'.",
+    "goal": "the node's goal is that a refused promotion's advice is accepted as written; reckon/crew/recovery_classification.py:4106-4141 composes the invocation once and :4139 bounds its outcome, and reckon/crew/promotion_requests.py:1750 routes the replayed request through the same composer.",
+    "manifest": "read; status complete, four changed_paths, the literal pytest command on the named test file, three gate logs plus the negative-control log, the arms' summary lines quoted in artifacts, and the base/head suite JSON blocks whose identifier sets I compared as identical.",
+    "write_paths": "the node was fenced to the evidence fragment and a figures directory; the diff also touches reckon/crew/promotion_requests.py, reckon/crew/recovery_classification.py and the test file, which the plan section's goal requires and a merge reconciles."
+  },
+  "justifications": {
+    "durability": "negative-control.log runs the base revision's source (4e9b9bc178) with the head test file and reddens 7 of 9 cases including test_a_replayed_failing_gate_carries_its_classification and test_a_long_landing_line_leaves_the_row_its_reason, so dropping the --failure-classification branch or the outcome bound fails the added assertions.",
+    "evidence": "gate-node.log carries '# revision: 9c2c23bea7' and '9 passed in 5.80s' with EXIT=0; re-running the named gate at the reviewed head fd2adcd062 produced '9 passed in 9.55s'; gate-base.log and gate-head.log each name their revision and command and close with EXIT=1, and their 29 failing identifiers are identical (ids-base.txt == ids-head.txt), so the recorded added_failure_count of 0 follows from the logs.",
+    "fit": "the added helpers at reckon/crew/recovery_classification.py:4106 and :4150 are named for what they produce and follow the surrounding private-helper style; the lazy import at reckon/crew/promotion_requests.py:1747 mirrors reckon/crew/obligations.py:1117's use of the classifier's private command builder.",
+    "goal_fidelity": "reckon/crew/recovery_classification.py:4106 _completion_command now composes every offered complete invocation and :4139 bounds the outcome, while reckon/crew/promotion_requests.py:1750 delegates to it, so a refused or failed promotion's advice still states the options the verb requires and the obligation row keeps its reason.",
+    "reuse": "the range folds the duplicate composer at reckon/crew/promotion_requests.py:1733 into the owner reckon/crew/recovery_classification.py:4106 rather than adding a second implementation; the only other hand-composed complete invocation left, reckon/crew/obligations.py:3330, carries --land, which the owner does not express.",
+    "scope_discipline": "the reviewed range fb47cfbcb5..fd2adcd062 changes the declared evidence fragment plus reckon/crew/promotion_requests.py, reckon/crew/recovery_classification.py and tests/test_a_promotion_obligation_advises_a_runnable_command.py, which are outside the two declared write paths and are the section's required source work; nothing else is touched."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T063419338771-review-of-delivered-work-lands-without-a-coordinator-s74-fd2adcd06253",
+  "reviewed_base_sha": "fb47cfbcb518ef95a6faf3556bd8704e77f06e37",
+  "reviewed_head_sha": "fd2adcd06253171eba3d3cc9f749d80e5ecf6554",
+  "reviewed_run_id": "r-20261130T032747383956-delivered-work-lands-without-a-coordinator-s74",
+  "reviewer_run_id": "r-20261130T063419338771-review-of-delivered-work-lands-without-a-coordinator-s74-fd2adcd06253",
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T06:53:29.642627+00:00",
+  "total": 108
+}

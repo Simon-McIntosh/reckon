@@ -1,0 +1,99 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "after_suite": {
+    "command": "PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/admission-service/the-local-lane-is-the-default-s2 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_dispatch_names_a_model.py tests/test_old_names_resolve.py",
+    "completed": true,
+    "exit_status": 0,
+    "failure_count": 0,
+    "failure_ids": [],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T055400205765-the-local-lane-is-the-default-s2/gate-model.log",
+    "revision": "7a0d056e3b9366351f77b12cbed2f0f79a4aeefd"
+  },
+  "baseline_suite": {
+    "command": "PYTHONPATH=/tmp/reckon-crew-scratch/r-20261201T055400205765-the-local-lane-is-the-default-s2/base-arm-x450ha /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q /tmp/reckon-crew-scratch/r-20261201T055400205765-the-local-lane-is-the-default-s2/base-arm-x450ha/tests/test_dispatch_names_a_model.py /tmp/reckon-crew-scratch/r-20261201T055400205765-the-local-lane-is-the-default-s2/base-arm-x450ha/tests/test_old_names_resolve.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 3,
+    "failure_ids": [
+      "tests/test_dispatch_names_a_model.py::test_unversioned_model_resolves_to_the_latest_implemented",
+      "tests/test_old_names_resolve.py::test_a_versionless_name_reaches_the_newest_declared_version",
+      "tests/test_old_names_resolve.py::test_a_versionless_family_name_needs_no_alias"
+    ],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T055400205765-the-local-lane-is-the-default-s2/negative-control.log",
+    "revision": "HEAD~1 resolver arm (base arm of the negative control)"
+  },
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:1894 crew dispatch --model narrowing",
+    "reckon/crew_dispatch_commands.py:2842 shadow dispatch model resolution",
+    "reckon/crew_dispatch_commands.py:1209 budget preflight model narrowing",
+    "reckon/crew/queue_edit.py:297 queued dispatch --model edit",
+    "reckon/crew/paid_lanes.py:1146 excluded-backend lane normalisation",
+    "reckon/crew/recovery_review_dispatch.py:2376 excluded-review-backend normalisation",
+    "reckon/ledger.py:419 normalize_identity run-row normalisation"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "scope_discipline": {
+      "kind": "folded",
+      "node": "repair-of-the-local-lane-is-the-default-s2-7a0d056e3b93",
+      "recorded_at": "2026-12-03T18:29:32.788254+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-03T11:05:20Z",
+  "findings": [
+    {
+      "file": "reckon/ledger.py",
+      "line": "316",
+      "severity": "non-blocking",
+      "summary": "non-blocking: _latest_version_matches takes one global newest version across every lane (`newest = max(best.values())`, reckon/ledger.py:316) and drops the older lane's pair before resolve_name's ambiguity check at reckon/ledger.py:358 runs, so a bare family name that two lanes declare at different releases resolves silently to whichever lane is newest instead of raising the 'ambiguous routing name' refusal the resolver's own docstring (reckon/ledger.py:271) promises and that lanes_declaring_model (reckon/ledger.py:309) relies on. Reproduced on a two-lane catalogue (alpha: claude-opus-5-5, beta: claude-opus-4-5): resolve_name('claude-opus') returned ('alpha','big') rather than raising. It is non-blocking today because the shipped catalogue declares each family in one lane, but a second lane serving an older release of a shared family would route a bare name by recency rather than refusing it."
+    },
+    {
+      "file": "reckon/ledger.py",
+      "line": "338",
+      "severity": "non-blocking",
+      "summary": "non-blocking: resolve_name reads the reckon catalogue layer alone (`catalogue = flight.read_layer_file(path)`, reckon/ledger.py:338) and never the merged flight config, so the versionless rule answers only models docs/state/reckon/model-catalogue.yaml declares; a model declared only in the host flight layer is not resolvable by a versionless or an exact name. Reproduced against the live layers: the host layer (~/.config/reckon/flight.yaml) declares lanes.claude.models.fable = claude-fable-5-1, and resolve_name('claude-fable'), resolve_name('claude-fable-5'), resolve_name('claude-fable-5-1') and resolve_name('fable') all return (None, None), so `crew dispatch --model claude-fable` refuses a model the operator's own config declares; resolve_name('claude-haiku-5') is likewise (None, None) while the host lane names claude-haiku-5-5. The plan's \u00a72 bullet says a versionless name 'resolves to the latest version implemented in the flight config', which is wider than the catalogue the change reads; the delivered tests write their newer release into the catalogue fixture (tests/test_dispatch_names_a_model.py:254, tests/test_old_names_resolve.py:69), so no test exercises a host-layer model. Non-blocking because the catalogue is the layer a model is meant to be promoted in and the fix is a source decision (declare fable in the catalogue, or resolve over the merged config), not a defect repair."
+    },
+    {
+      "file": "reckon/ledger.py",
+      "line": "267",
+      "severity": "non-blocking",
+      "summary": "non-blocking: the node's declared write paths are docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s2.html and docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s2, and every one of the five delivered paths (reckon/ledger.py, reckon/crew_dispatch_commands.py, reckon/schema/flight-defaults.yaml, tests/test_dispatch_names_a_model.py, tests/test_old_names_resolve.py) lies outside them, while the declared evidence fragment was never written. The code is the section's substantive scope, so the mismatch looks like a scaffolding declaration rather than drift, but the fence declaration could not constrain the work and the section still carries no evidence fragment."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "The resolver change is reached from dispatch's --model narrowing, the shadow dispatch, the budget preflight's model list, queued dispatch edits, paid-lane excluded-backend normalisation, review-dispatch excluded-backend normalisation and stored-run normalisation, all named on the CALL_SITES line.",
+    "diff": "Read the single commit 7a0d056e against bc20a6fb76: reckon/ledger.py adds _TRAILING_VERSION, _declared_version and _latest_version_matches plus a fallback in resolve_name; reckon/crew_dispatch_commands.py updates one function docstring and the --model help text; reckon/schema/flight-defaults.yaml adds a 13-line migration comment; the two test files add four tests and adapt two existing ones (the claude-opus alias-removal case moves to codex-terra and a new case asserts the family name resolves after the alias is deleted).",
+    "done_when": "The done_when is measured by tests/test_dispatch_names_a_model.py and tests/test_old_names_resolve.py; gate-model.log records 54 passed EXIT=0 at 7a0d056e3b and negative-control.log records 3 failed / 51 passed EXIT=1 on the reverted resolver, the three failures being exactly the new versionless assertions.",
+    "goal": "The node goal is the plan's \u00a72 done_when: a flight schema with backends carrying member models, crew dispatch accepting --model, an unversioned model resolving to the latest implemented version, and no per-model entries in the shipped and host layers with a migration note; reckon/ledger.py:355 delivers the versionless clause and reckon/schema/flight-defaults.yaml:21-33 carries the migration note, but the resolver reads only the catalogue layer (reckon/ledger.py:338), so a host-layer model does not resolve.",
+    "manifest": "Read; it records commit 7a0d056e3b, changed_paths matching the transaction, the gate command with 54 passed, the negative-control log with 3 failed/51 passed, the real-catalogue resolutions it observed, and no baseline_suite/after_suite pair because the suite was unarmed, so this record's delta is derived from gate-model.log (0 failed) against negative-control.log (3 failed).",
+    "write_paths": "Read the manifest's declared paths (the \u00a72 evidence fragment and its figure directory); none of the five delivered paths is inside them and the declared fragment was never written."
+  },
+  "justifications": {
+    "durability": "The negative control shows the three new tests redden on the HEAD~1 resolver and tests/test_old_names_resolve.py:92 pins the mid-id exclusion, so the rule is guarded in both directions; tests/test_dispatch_names_a_model.py:242 asserts only the default backend's declared model and would stay green if the versionless rule regressed.",
+    "evidence": "gate-model.log records the head arm at 7a0d056e3b as 54 passed EXIT=0 and negative-control.log records the reverted resolver as 3 failed / 51 passed EXIT=1 with exactly the new versionless ids, so the measure is recorded rather than claimed; the done_when's 'per-model entries gone from the shipped and host layers' clause is a manual check in the manifest's evidence_inputs, not a gate assertion.",
+    "fit": "The three new private names sit beside resolve_name in reckon/ledger.py:267-325, use the file's existing module-level regex idiom and lazy flight import, and a scan of the changed source and test paths found no plan, sprint, ticket or version identifier.",
+    "goal_fidelity": "The versionless rule is implemented at reckon/ledger.py:355 and exercised through the dispatch CLI (reckon/crew_dispatch_commands.py:1894), closing the clause the section's audit named as missing, but it answers only catalogue-declared models, so a host-layer model is not reachable by a versionless name (finding on reckon/ledger.py:338).",
+    "reuse": "resolve_name is the repository's one catalogue name resolver and the change extends it rather than adding a parallel path; a search over reckon/ for another version-family resolver found only reckon/crew/directory.py:97 _context_window, a longest-prefix context-window lookup with no version ordering, and reckon/crew/model_catalogue.py, which compares declared ids against published lists without ordering versions, so no other owner exists.",
+    "scope_discipline": "All five delivered paths sit outside the node's two declared write paths and the declared evidence fragment was not written (finding on reckon/ledger.py:267), although every delivered path is inside the section's substantive coding scope."
+  },
+  "notes": "Reviewed bc20a6fb76..7a0d056e3b commit by commit (one commit). The reviewed manifest records no baseline_suite/after_suite pair because the suite was unarmed, so added_failure_count 0 is derived from the two gate logs that exist: negative-control.log (base arm, reverted resolver, 3 failed / 51 passed, EXIT=1) and gate-model.log (head arm, 54 passed, EXIT=0). Every base-arm failure is one the head fixes, and the head adds no failing test. The two out-of-scope queue_verbs failures the manifest records were not part of either arm. Two resolver behaviours were probed read-only in a temporary catalogue to record the plausible defects rather than infer them; no file in the reviewed tree was modified.",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is the plan's \u00a72 done_when (flight schema with backends carrying member models, crew dispatch --model, an unversioned model resolving to the latest implemented version, no per-model entries in the shipped and host layers with a migration note); reckon/ledger.py:355 delivers the versionless clause and reckon/schema/flight-defaults.yaml:21-33 carries the migration note, but reckon/ledger.py:338 reads only the catalogue layer, so a host-layer model does not resolve.\nVERDICT done_when: the done_when is measured by tests/test_dispatch_names_a_model.py and tests/test_old_names_resolve.py; gate-model.log records 54 passed EXIT=0 at 7a0d056e3b and negative-control.log records 3 failed / 51 passed EXIT=1 on the reverted resolver, the three failures being exactly the new versionless assertions.\nVERDICT write_paths: read the manifest's declared paths (docs/evidence/fragments/the-local-lane-is-the-default/the-local-lane-is-the-default-s2.html and docs/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s2); none of the five delivered paths is inside them and the declared fragment was never written.\nVERDICT manifest: read; it records commit 7a0d056e3b, changed_paths matching the diff, the gate command with 54 passed, the negative-control log with 3 failed/51 passed, the real-catalogue resolutions it observed, and no baseline_suite/after_suite pair because the suite was unarmed, so this record's delta is derived from gate-model.log (0 failed) against negative-control.log (3 failed).\nVERDICT diff: read the single commit 7a0d056e against bc20a6fb76: reckon/ledger.py adds _TRAILING_VERSION, _declared_version and _latest_version_matches plus a fallback in resolve_name; reckon/crew_dispatch_commands.py updates one function docstring and the --model help text; reckon/schema/flight-defaults.yaml adds a 13-line migration comment; the two test files add four tests and adapt two existing ones.\nCALL_SITES: reckon/crew_dispatch_commands.py:1894 crew dispatch --model narrowing, reckon/crew_dispatch_commands.py:2842 shadow dispatch model resolution, reckon/crew_dispatch_commands.py:1209 budget preflight model narrowing, reckon/crew/queue_edit.py:297 queued dispatch --model edit, reckon/crew/paid_lanes.py:1146 excluded-backend lane normalisation, reckon/crew/recovery_review_dispatch.py:2376 excluded-review-backend normalisation, reckon/ledger.py:419 normalize_identity run-row normalisation\nSCORE goal_fidelity: 14\nJUSTIFICATION goal_fidelity: the versionless rule is implemented at reckon/ledger.py:355 and exercised through the dispatch CLI (reckon/crew_dispatch_commands.py:1894), closing the clause the section's audit named as missing, but it answers only catalogue-declared models, so a host-layer model is not reachable by a versionless name (finding on reckon/ledger.py:338).\nSCORE evidence: 16\nJUSTIFICATION evidence: gate-model.log records the head arm at 7a0d056e3b as 54 passed EXIT=0 and negative-control.log records the reverted resolver as 3 failed / 51 passed EXIT=1 with exactly the new versionless ids, so the measure is recorded rather than claimed; the done_when's 'per-model entries gone from the shipped and host layers' clause is a manual check in the manifest's evidence_inputs, not a gate assertion.\nSCORE scope_discipline: 9\nJUSTIFICATION scope_discipline: all five delivered paths sit outside the node's two declared write paths and the declared evidence fragment was not written (finding on reckon/ledger.py:267), although every delivered path is inside the section's substantive coding scope.\nSCORE durability: 17\nJUSTIFICATION durability: the negative control shows the three new tests redden on the HEAD~1 resolver and tests/test_old_names_resolve.py:92 pins the mid-id exclusion, so the rule is guarded in both directions; tests/test_dispatch_names_a_model.py:242 asserts only the default backend's declared model and would stay green if the versionless rule regressed.\nSCORE fit: 18\nJUSTIFICATION fit: the three new private names sit beside resolve_name in reckon/ledger.py:267-325, use the file's existing module-level regex idiom and lazy flight import, and a scan of the changed source and test paths found no plan, sprint, ticket or version identifier.\nSCORE reuse: 20\nJUSTIFICATION reuse: resolve_name is the repository's one catalogue name resolver and the change extends it rather than adding a parallel path; a search over reckon/ for another version-family resolver found only reckon/crew/directory.py:97 _context_window, a longest-prefix context-window lookup with no version ordering, and reckon/crew/model_catalogue.py, which compares declared ids against published lists without ordering versions.\nFINDING reckon/ledger.py:316 non-blocking: _latest_version_matches takes one global newest version across every lane and drops the older lane's pair before the ambiguity check at reckon/ledger.py:358, so a bare family name two lanes declare at different releases resolves silently to the newest lane instead of raising 'ambiguous routing name' as the resolver's docstring promises (reckon/ledger.py:271); reproduced on a two-lane catalogue, resolve_name('claude-opus') returned ('alpha','big') rather than raising.\nFINDING reckon/ledger.py:338 non-blocking: resolve_name reads the catalogue layer alone and never the merged flight config, so a model declared only in the host flight layer is unresolvable by versionless or exact name; against the live layers the host declares lanes.claude.models.fable = claude-fable-5-1 and resolve_name('claude-fable'), ('claude-fable-5'), ('claude-fable-5-1') and ('fable') all return (None, None), against the plan's 'latest version implemented in the flight config', and no test exercises a host-layer model.\nFINDING reckon/ledger.py:267 non-blocking: the node's declared write paths are the \u00a72 evidence fragment and its figure directory, and all five delivered paths lie outside them while the declared fragment was never written.\n",
+  "review_run_id": "r-20261203T110322197306-review-of-the-local-lane-is-the-default-s2-7a0d056e3b93",
+  "reviewed_base_sha": "bc20a6fb76c5f8792c7bc1c2f5352abd6b6046f8",
+  "reviewed_head_sha": "7a0d056e3b9366351f77b12cbed2f0f79a4aeefd",
+  "reviewed_run_id": "r-20261201T055400205765-the-local-lane-is-the-default-s2",
+  "scores": {
+    "durability": 17,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 14,
+    "reuse": 20,
+    "scope_discipline": 9
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T11:40:00+00:00",
+  "total": 94
+}

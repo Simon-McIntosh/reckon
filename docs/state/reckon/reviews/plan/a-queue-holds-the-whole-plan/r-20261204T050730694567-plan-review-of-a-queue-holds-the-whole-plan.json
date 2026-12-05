@@ -1,0 +1,189 @@
+{
+  "absent_items": [],
+  "accepted_edits": [
+    {
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "digests": {
+        "s58": "9ce93bb3985ee02591fdbffe8a1d0eaae94fbf86b6e7d2e85e10b866165c2d8e"
+      },
+      "reason": "the s58 edits answer the newest review's three findings: the lead-decision releaser, both held surfaces, and an ended owning session in the negative control",
+      "units": [
+        "s58"
+      ],
+      "when": "2026-12-04T05:27:38.592085+00:00"
+    }
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T05:10:09Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-queue-holds-the-whole-plan/r-20261204T050730694567-plan-review-of-a-queue-holds-the-whole-plan/plan.html:317",
+      "id": "reasoning-1",
+      "reason": "without the lead decision in the actor list, the node builds the wrong boundary and every request parked on a decision is mislabelled and mis-charged.",
+      "text": "the deliverable names three releasers (the admission service, a named live session, a run in flight), but `crew queue hold --awaiting lead --decision <id>` writes `phase: held` with `queue_hold.decision_id` (`reckon/crew/queue_edit.py:1048-1054` and `:1066-1075`), the queue view reports that request in its held part (`reckon/crew/queue_view.py:115` returns HELD for any `phase == held`, checked with a pointer carrying `decision_id`: `wait_part_of` returned `held`), and answering that decision releases every request bound to it (`reckon/crew/lead_decisions.py:265-287`). Such a request has a named releaser and would be reported as unreleased and charged an obligation it does not owe",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-queue-holds-the-whole-plan/r-20261204T050730694567-plan-review-of-a-queue-holds-the-whole-plan/plan.html:318",
+      "id": "done_when-1",
+      "reason": "the node cannot tell from the text whether it extends the held part or the per-row hold, and the two are different surfaces with different populations, so it spends a round on the ambiguity or fixes one and misses the other.",
+      "text": "\"a request held behind a run still in flight names that run\" is not a held request in the queue view's sense: `wait_part_of` puts a request in the held part only when `phase == held`, whereas a request held behind a live run keeps `phase: queued` and carries a recorded pass hold whose `holder`/`runs` name the run (`reckon/crew/admission/holds.py:1001-1012`, `reckon/crew/admission/verdicts.py:102-127`); the place that carries it is the row's `hold` field (`reckon/crew/queue_view.py:264-288`)",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-queue-holds-the-whole-plan/r-20261204T050730694567-plan-review-of-a-queue-holds-the-whole-plan/plan.html:319",
+      "id": "done_when-2",
+      "reason": "the control as stated can pass on the unfixed code, and the section's own obligation overlaps a duty kind the base already names, so the node must say which session the new row is charged to.",
+      "text": "the negative control says the unreleased case bears \"no obligation\" at base, but the base already raises a per-plan `plan-review-owed` duty from any held request whose `queue_hold.reason` is that the plan's review is owed, charged to the request's own session whenever that session is live (`reckon/crew/obligations.py:5766-5788` and `:6059-6102`; `held_plan_review_requests` returned `dict_keys([('reckon', 'x')])` for such a pointer) \u2014 so whether the control fails at base depends entirely on whether the fixture's owning session is live, which the section never fixes",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "3d660b89273676082c4ef9961c76c6cd517ffb7a",
+  "plan_fingerprint": "14b8bb6236e0727e786c8e758c1d7ee47d3f4c7eb1d88ef8e94e4d4909bd74dd",
+  "plan_slug": "a-queue-holds-the-whole-plan",
+  "plan_version": 430,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "227814bdc65b6788e24fb4ca47c88a4c6facf4be",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "the releaser list adds the lead through the decision a crew queue hold --awaiting lead names",
+      "reason": "",
+      "when": "2026-12-04T05:25:18.453318+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "227814bdc65b6788e24fb4ca47c88a4c6facf4be",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "s58 covers both surfaces: the queue view's held part and a queued row's hold field; the run-in-flight case is a queued row whose pass hold names the run",
+      "reason": "",
+      "when": "2026-12-04T05:25:22.798592+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "227814bdc65b6788e24fb4ca47c88a4c6facf4be",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "the unreleased case and its negative control fix the owning session as ended, so the base raises no plan-review-owed duty and the control fails there",
+      "reason": "",
+      "when": "2026-12-04T05:25:27.153751+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "227814bdc65b6788e24fb4ca47c88a4c6facf4be",
+      "commit_basis": "edit",
+      "note": "s58 covers both surfaces: the queue view's held part and a queued row's hold field; the run-in-flight case is a queued row whose pass hold names the run",
+      "reason": "",
+      "when": "2026-12-04T05:25:22.798592+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "227814bdc65b6788e24fb4ca47c88a4c6facf4be",
+      "commit_basis": "edit",
+      "note": "the unreleased case and its negative control fix the owning session as ended, so the base raises no plan-review-owed duty and the control fails there",
+      "reason": "",
+      "when": "2026-12-04T05:25:27.153751+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "227814bdc65b6788e24fb4ca47c88a4c6facf4be",
+      "commit_basis": "edit",
+      "note": "the releaser list adds the lead through the decision a crew queue hold --awaiting lead names",
+      "reason": "",
+      "when": "2026-12-04T05:25:18.453318+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/.config/reckon/crew/reviews/reckon/plan-a-queue-holds-the-whole-plan.v430.json",
+  "review_run_id": "r-20261204T050730694567-plan-review-of-a-queue-holds-the-whole-plan",
+  "reviewed_blob_sha": "78b0d8ceedc4888728fe6f851b8bfab70f0139fa",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the section's one path is the test it creates, and it carries no href that could resolve elsewhere.",
+    "done_when": "a finding \u2014 the done-when's \"run still in flight\" case and its negative control name states the base already reports, so two of its arms cannot fail as written.",
+    "evidence_paths": "pass \u2014 the test lives at `tests/test_a_held_request_names_its_releaser.py` and the matched arms' logs go under the run directory, both durable.",
+    "naming": "pass \u2014 \"unreleased\" is a mechanism word, not a plan label; the same word in `reckon/crew/resume.py` names a delivery hold on a run rather than a queue hold, so it does not collide in the code.",
+    "reasoning": "a finding \u2014 the deliverable's list of releasing actors omits the named lead decision, though a held request can carry one and be released by answering it.",
+    "single_goal": "pass \u2014 the section delivers one mechanism, naming a held request's releaser (and reporting the absence as unreleased), whose view row and obligation are two renderings of the same fact.",
+    "wiring": "pass \u2014 s58's `plan-section-depends-on` entry names s56 and s57, both of which exist and carry the review composition and answering paths its cases observe."
+  },
+  "section_digests": {
+    "_document": "91559221a068fd1cb91a0efdf757480131a9cc9c782fb5b88cf116ff7209e3a4",
+    "s1": "fb24c0e002fa9969e0ca173681e8f1dcea04b4f039e33a0fa1dd5ea373f593de",
+    "s10": "16609a44238dbb7645a90d45c150d317a07b1793b4cd9dfa9bb33f1b4e086a0c",
+    "s11": "5cf5ffce08aa5567c1bacc4682131c122ab49241a6b6867d3f8a859b9aeb336e",
+    "s12": "0d1d902926dbea2c5a6d51db22d9d538d2d1d08c571f68cfd85e7dfedbf2cf8e",
+    "s13": "b2f3a4dc4441527ebac138fcd2583e79959e677a2bb235937905ef5260c68abe",
+    "s14": "48fefdd9daf0a510f622d4efc2c33c5a3105e8f4dc9b719521fcd69460bd490a",
+    "s15": "088f32a17914862634f01581550d494a75aeccecd6f4b1ad7529c606614cd8f1",
+    "s16": "3baae65f9838c420131b091c23c8e0495b371ceb323b379111c27677117bfa36",
+    "s17": "e8d19190fe8ad7ac0ada9570da1e1403020d996fade35345888d232283a712f3",
+    "s18": "c41a5f40b44fad7c9170e75afe458887ecf383dfbdfbd87f44b1aba18db385ce",
+    "s19": "3bd989d1975e3410388984d6b187e73537eb6741a9325640197d88ec68579fac",
+    "s2": "6f40396130f7ded32c5a1af11477c8349c23419b986be7ea455def69278413e9",
+    "s20": "1650ed742b05d1b8454fbb0792d83df930c357b4929ce75b0b82b8574b007375",
+    "s21": "92ae2c978f0293fbe8f09066288ab258d7d810c4bedc3ce5fe964f064ca7310e",
+    "s22": "47e2cfd2937f003b333a5627f777e7bc72cb16eaf677da44f2683b7c2cbe138b",
+    "s23": "8b0cff55659bab7a4f30061f3adc4d4e822c8679c7c659a592a131c825a356a8",
+    "s24": "e41f5feee9ab0bd1cb7371a93fa8f654ccd277325b302e34421d3b0ea907d869",
+    "s25": "d156187078ac0ab4d87d1398fe13f74eee443a0f2e48ed45f963ef238d8737d9",
+    "s26": "abf23ffa47584798ae7c0303cda18d5e3ded7f690e2e692a13f35b2c021f2813",
+    "s27": "272f482e0766b56080b610bdbf7ac48bc9ddfa2ed1cfb8c8a85cd9ecd5b32d93",
+    "s28": "cd767c148ee02023bec11cd941361b5cc37e14d542a4c6a132a48261b3b2497b",
+    "s29": "e7851807f93e49d39fd9789aa3dd5638ecc35016f60f53bc0c4fe3413a6bcf20",
+    "s3": "afea9aff41cb2215f28079810dcc13a5df1c6eb744cbd74c37b09ed3114da92a",
+    "s30": "b3148b61a2b1805ec38f8705fedffdb786ccee3a47f4a8bebcd794ce6b0983cf",
+    "s31": "23ef7a8f162555218fc698e3569bcef26b43435845dbb6c5af88193a0e76166e",
+    "s32": "04cecab62796d354c65abbea09c54c3d37a9155ab0d83b7da53e5c481a8cf8c6",
+    "s33": "9db5479d0d5cb815819bdb4c45cebe9064b8b2b85c07514b9bd6689e07590ac3",
+    "s34": "28ec67c9ff9af2e77a8ceca28cfe58dda22acf33e78752ecdc0c93437ec47ddd",
+    "s35": "53659cabcb1f264ddcdacc4c1d9271f132812f7e63527176f2a850f9317197fb",
+    "s36": "3c14bcaafca65d0775675f39af63a2199a057de32633294444dc446aab5a1fba",
+    "s37": "6889a6da568c36055f4606baa4ab3e17b94fa4a9d1fd14faa24909c0fa9e3243",
+    "s38": "0c15038b408405c23aad25c08b3c665a64c029cc83dfe975274581f85a2359a7",
+    "s39": "2d4849df481c1704d8a10e424069f9a5fb6de9a853f0284cf2ba5bd7246d929e",
+    "s4": "903a94096df2ca117b8f5060f5de2c87e89549a4efa774b1fbbec134d7a46b63",
+    "s40": "b67e14fac669e26d4a727452d4e91d7ceae386acae6ecef50c9f87ec5fdce913",
+    "s41": "d081d0c388aaf2f0b8d28d3e6413bcb7713550c643c3a85d1f991f3c2e00d85f",
+    "s42": "5ed0d3d290e666aedba91c8eaee44250072f4612b690d2100a14c2f86579222d",
+    "s43": "99ab464f07ef1d60bf1996019b52210863d3b5563f25a28f9a606251e9276c68",
+    "s44": "fe0272c4e15c3f1eb814b3b08b38c1970e0fba23032a1ea8987a62f848311f65",
+    "s45": "ef6ab21ee159fce14a0dfa1dd2486e2ec8196cef5a364dcf6fe32fb7b61c3367",
+    "s46": "80dcefbded72c6e375e44eb501c94b226a687003af3e97b069e4230b4092afb4",
+    "s47": "7ca2d20eece7db4eb90cf352f56c8a66ef2c61c28022d3a3618a131af499a1ef",
+    "s48": "7b0e9a90d904a1337d8836657621170d9208df3b59cdcb3d362401862a417f7a",
+    "s49": "35a5034e8650fc619cb5bf1a7833d7240aa19e0c669bd4663958c2b0d8ab1321",
+    "s5": "a00c22d22d70c8a2ed3e7b08d58ef99957f2613d76b12181c91bcbb2a3517ade",
+    "s50": "2d47482b16df02ef1e009d5c0adc9f0248d71058af3be5ce59fb841a05318818",
+    "s51": "b1bb68317765cbe3248b105178106e1a4b5f824748221ed9245d842fac32622e",
+    "s52": "c8a90dbef87fa104e02152fed403a59d2c2ed23a1f76194d2ce5f031a7426392",
+    "s53": "dbada54f129acd386e3b4d032629923435bcb8601382fd999a0bf4af945912d1",
+    "s54": "be1aa04d57b61bc7ff9237e04f771e66e749ad34ff1927ba56c465195c46a205",
+    "s55": "4092b2bbe4140e8840c2fe93ba890f5ffee2756d7215a39d0017fdb1c4f88a28",
+    "s56": "7cc97bf589657bd215c0083bf60be574e3ffeb4375704d2e0da81d172b161f6b",
+    "s57": "ff2f612c725320b78cf63cf2d204d65bfac3eb98fa91b97a289b790e557097eb",
+    "s58": "2f8057e766106f4aedcb85efc7cf0ed43fccd32b8e46b9a9442ee6c6950793c3",
+    "s59": "6423b398538ce409f9b21522133b7dd2ad2fa960b29fd6ae4a8fb08f6ba99d07",
+    "s6": "a81480c94db3372e03fb8862f58fcb5017c6a0d5c4471ceecbf3c71a6850ce93",
+    "s7": "dbc7a6a07a37d3070088479d5385db177893a680c91d69feeea5aa537d0217d2",
+    "s8": "0baa02deb68c4c0f5702a20bc5b40684841e6b87295760a1f835f27d114094ef",
+    "s9": "4e5362394123fc5c53f2d2c0702fd5df85854d91227c9782171176d0fbe23314"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T05:19:49.230223+00:00",
+  "total": null
+}

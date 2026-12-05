@@ -34,7 +34,7 @@ from pathlib import Path
 import pytest
 
 from reckon import _plan_html, crew, ledger
-from reckon.crew import recovery, resumption, runs
+from reckon.crew import recovery, resumption, review, runs
 from reckon.crew.runs import _write_json, pointer_path, run_dir
 from tests.helpers.git import git as _git
 
@@ -46,7 +46,6 @@ PLAN = "plan-a"
 RUN_ID = "r-killed-worker-resumes"
 NODE_ID = "a-killed-worker-resumes-to-completion"
 
-REVIEW_WAIVER = "fixture: the run's end and its resume are the subject, not repository work"
 
 # The backend the resume launcher composes its plan from. The command is a stub
 # so the resumed attempt is a real supervised process that writes the manifest
@@ -317,6 +316,14 @@ def test_a_killed_worker_is_classified_resumed_and_completed(
     assert second["exit_code"] == 0
     assert manifest.is_file(), "the resumed worker did not write its manifest"
 
+    # 4b. An independent review of the revision this run lands. Promotion
+    #     refuses a run whose changes include runtime source until a parsed
+    #     record describing the landed head is stored, so the fixture stores
+    #     the review a review run would deliver: waiving the gate would skip
+    #     the step the sequence exists to reach.
+    stored_review = _store_independent_review(worktree)
+    assert review.read_review(PROJECT, RUN_ID) is not None, stored_review
+
     # 5. Promotion completes from that manifest, and the ledger is the proof:
     #    the row is read back from the committed store.
     crew.complete(
@@ -325,7 +332,6 @@ def test_a_killed_worker_is_classified_resumed_and_completed(
         outcome="a killed worker was classified, resumed and landed",
         root=repository,
         gate_check=_gate_check(tmp_path / "gate.log"),
-        review_waiver=REVIEW_WAIVER,
     )
     row_of_ledger = _committed_row(repository)
     assert row_of_ledger["node"] == NODE_ID
@@ -333,6 +339,32 @@ def test_a_killed_worker_is_classified_resumed_and_completed(
     # the killed attempt's record would name SIGTERM here, so this is the
     # assertion that says the work that landed is the work the resume did.
     assert row_of_ledger["worker_exit"]["exit_code"] == 0
+
+
+def _store_independent_review(worktree: Path) -> Path:
+    """Store a complete review of the revision the run lands on.
+
+    The record names the worktree's own base and head, so it is evidence about
+    the revision promotion reads rather than about the shared checkout, and it
+    is written through the store's own writer so the reader finds it by the
+    same path selection a delivered review takes.
+    """
+    head = _git(worktree, "rev-parse", "HEAD")
+    base = _git(worktree, "rev-parse", "HEAD~1")
+    scores = dict.fromkeys(review.REVIEW_DIMENSIONS, review.REVIEW_MAX_SCORE)
+    return review.store_review(
+        {
+            "status": "parsed",
+            "project": PROJECT,
+            "reviewed_run_id": RUN_ID,
+            "review_run_id": f"review-of-{RUN_ID}",
+            "reviewed_base_sha": base,
+            "reviewed_head_sha": head,
+            "scores": scores,
+            "total": sum(scores.values()),
+            "findings": [],
+        }
+    )
 
 
 def _wait_until_gone(pid: int, *, timeout: float = 15.0) -> None:
@@ -343,8 +375,6 @@ def _wait_until_gone(pid: int, *, timeout: float = 15.0) -> None:
             return
         time.sleep(0.05)
     raise AssertionError(f"the supervisor {pid} was still running after {timeout:g}s")
-
-
 
 
 def _gate_check(log: Path) -> dict:

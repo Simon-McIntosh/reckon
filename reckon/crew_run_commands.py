@@ -1,8 +1,9 @@
 import inspect
+import json
 import os
 import re
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -17,6 +18,7 @@ from reckon.crew_dispatch_commands import (
     _accept_a_matching_project,
     _budget_check_report,
     _crew_modules,
+    _emit_held_result,
     _holds_stdout_for_one_document,
     _lane_paused_detail,
     _resolved_flight,
@@ -142,10 +144,12 @@ def crew_census(apply, pretty) -> None:
     """List local processes whose recorded owner is dead, and duplicate followers.
 
     Ownership comes from follower registrations, producer leases, live run
-    pointers or explicit environment stamps. Unrecorded and live-owned
-    processes are spared. The first report names the signal targets and the
-    spared processes before --apply prints one result per target. Live run
-    pointers remain available for completion with a failure classification.
+    pointers or explicit environment stamps. Unrecorded and
+    live-owned processes are spared. The first report names the signal targets
+    and the spared processes before --apply prints one result per target. A
+    stopped process that was still holding a run completes that run with an
+    infrastructure failure classification, so the sweep records what ended the
+    run and never discards it.
     """
     from reckon.crew.census import apply_census, census
 
@@ -381,6 +385,24 @@ def _compose_run_review(pretty, run, **params):
     except CrewError as exc:
         refuse(str(exc))
         return
+    queued = report.get("queued")
+    if queued:
+        # A queued request is an acceptance, not a refusal: the lane stored the
+        # review and its pointer launches it later, so the answer names the
+        # queued run on the channel a held dispatch uses. Emitting the raw
+        # report would carry ``error: lane-paused`` and exit non-zero, which
+        # reads to a coordinator as a dispatch that wrote nothing while the
+        # queued pointer stands.
+        raise click.exceptions.Exit(
+            _emit_held_result(
+                queued,
+                reason=(queued or {}).get("reason") or report.get("reason"),
+                lane_gate=report.get("lane_gate"),
+                noun="run",
+                pretty=pretty,
+                report_run_id=str(report.get("run_id") or ""),
+            )
+        )
     _emit(report, pretty)
     if report.get("refused") or report.get("error"):
         raise click.exceptions.Exit(1)
@@ -553,6 +575,24 @@ def crew_merge(
     _accept_a_matching_project(run_id, project)
     try:
         repository = merge.project_repository(project)
+    except merge.MergeError as exc:
+        raise click.ClickException(str(exc)) from exc
+    # A run promoted with an owed merge has no live pointer for the promotion
+    # checks below to read, and the landing pass still owes it a merge. The
+    # command finishes the same record the pass does, so a coordinator who will
+    # not wait for the pass has the reckoning rather than plain git.
+    if run_id:
+        from reckon.crew import pending_landing
+
+        finished = pending_landing.finish_a_pending_landing(
+            run_id, head=head, repository=repository
+        )
+        if finished is not None:
+            _emit_crew_result(finished, pretty)
+            if not finished.get("ok"):
+                raise click.exceptions.Exit(1)
+            return
+    try:
         promotion_options = {
             "run_id": run_id,
             "gate": gate,
@@ -751,8 +791,14 @@ def crew_decision_record(record_file, pretty):
     help="The one session presenting the choices to the lead.",
 )
 @click.option("--project", default=None, help="Present one project's decisions.")
+@click.option(
+    "--ready",
+    "ready_only",
+    is_flag=True,
+    help="Offer and claim only decisions that hold work, not plan-block ones.",
+)
 @click.option("--pretty", is_flag=True, help="Indent the JSON for reading.")
-def crew_decision_present(session, project, pretty):
+def crew_decision_present(session, project, ready_only, pretty):
     """Hold every open decision for one session and return them as choices.
 
     Largest held work first, each with its repository, session, plan and
@@ -764,7 +810,10 @@ def crew_decision_present(session, project, pretty):
     from reckon.crew.lead_presentation import present
 
     try:
-        _emit(present(session=session, project=project), pretty)
+        _emit(
+            present(session=session, project=project, ready_only=ready_only),
+            pretty,
+        )
     except (OSError, ValueError, TypeError) as exc:
         _emit({"ok": False, "error": "presentation_error", "detail": str(exc)}, pretty)
         raise click.exceptions.Exit(1) from exc
@@ -2599,6 +2648,49 @@ def crew_suite_waive(project, reason, who, checkout_path, pretty):
     _emit_crew_result({"project": project, "waiver": str(path)}, pretty)
 
 
+@crew.command(name="persist")
+@click.argument("figure", type=click.Path(path_type=Path, exists=True))
+@click.option(
+    "--data",
+    "data_files",
+    multiple=True,
+    type=click.Path(path_type=Path, exists=True),
+    help="A data file behind the figure; repeat for several.",
+)
+@click.option("--project", required=True, help="Project the item belongs to.")
+@click.option("--plan", default=None, help="Plan the item is attributed to.")
+@click.option("--section", default=None, help="Plan section the item belongs to.")
+@click.option("--pretty", is_flag=True, help="Indent the JSON for reading.")
+def crew_persist(figure, data_files, project, plan, section, pretty):
+    """Persist one report item outside the crew home, figure only by default.
+
+    The figure, and any ``--data`` file named beside it, is copied into the
+    project's declared persist root, each copy is checked against its source,
+    and one record per copy is appended to the project's persisted-items
+    resource. A project with no persist root declared is refused and names the
+    setting.
+    """
+    from reckon.crew import persist as persist_module
+
+    try:
+        records = persist_module.persist_item(
+            figure,
+            data_files,
+            project=project,
+            plan=plan,
+            section=section,
+        )
+    except persist_module.PersistError as exc:
+        _emit_crew_result(
+            {"ok": False, "error": "persist_refused", "detail": str(exc)}, pretty
+        )
+        return
+    _emit_crew_result(
+        {"ok": True, "project": project, "records": records},
+        pretty,
+    )
+
+
 @crew.command(name="retention-sweep")
 @click.option(
     "--project",
@@ -2654,6 +2746,25 @@ def crew_retention_sweep(project, limit, apply, install_timer, pretty):
     settings = {} if limit is None else {"limit": limit}
     report = gc_module.retention_sweep(project=project, apply=apply, **settings)
     _emit_crew_result(report, pretty)
+
+
+def _staging_root_overrides(values: Sequence[str]) -> dict[str, str] | None:
+    """Parse ``PROJECT=PATH`` staging-root options into a mapping.
+
+    One malformed value refuses the whole pass rather than being dropped: a
+    measurement that silently judged a project against its unset config would
+    report moved folders as outside the permitted roots and read as a finding
+    about the store rather than about the command line.
+    """
+    roots: dict[str, str] = {}
+    for value in values:
+        project, separator, path = value.partition("=")
+        if not separator or not project.strip() or not path.strip():
+            raise click.ClickException(
+                f"--staging-root takes PROJECT=PATH, not {value!r}"
+            )
+        roots[project.strip()] = path.strip()
+    return roots or None
 
 
 @crew.command(name="gc")
@@ -2731,6 +2842,17 @@ def crew_retention_sweep(project, limit, apply, install_timer, pretty):
         "are recorded. This is the pass the schedule runs."
     ),
 )
+@click.option(
+    "--staging-root",
+    "staging_roots",
+    multiple=True,
+    metavar="PROJECT=PATH",
+    help=(
+        "Judge this project's moved items against PATH instead of the root its "
+        "flight config declares. Repeat once per project; it is for a one-off "
+        "measurement of a store whose project declarations follow."
+    ),
+)
 @click.option("--pretty", is_flag=True, help="Indent the JSON for reading.")
 def crew_gc(
     repo,
@@ -2743,6 +2865,7 @@ def crew_gc(
     run_id,
     pin_unique_commits,
     maintain,
+    staging_roots,
     pretty,
 ):
     """Report workspaces whose integrated state makes them disposable; remove on request."""
@@ -2781,6 +2904,7 @@ def crew_gc(
                 apply=apply,
                 pin_unique_commits=pin_unique_commits,
                 run_id=run_id,
+                staging_roots=_staging_root_overrides(staging_roots),
             )
     except crew_module.CrewError as exc:
         partial = getattr(exc, "partial", None)
@@ -4581,6 +4705,17 @@ def crew_complete(
     if driven and isinstance(result, dict):
         result["driven"] = True
     if land:
+        # The lander composes this command without gate flags, so the gate the
+        # promotion resolved from the run's own manifest is what a merged head
+        # can be measured against. It goes onto the pending record first, so a
+        # pass that finishes an interrupted landing checks the same gate, and it
+        # is passed to the merge, which re-runs it at the merged head before it
+        # lands the reviewed head.
+        from reckon.crew import pending_landing
+
+        landing_gate = _gate_the_recorded_run_passed(result, gate, no_impl_change)
+        if landing_gate is not None:
+            pending_landing.carry_the_recorded_gate(run_id, landing_gate)
         report, exit_code = _land_a_promoted_run(
             result,
             run_id=run_id,
@@ -4588,6 +4723,7 @@ def crew_complete(
             checkout_path=checkout_path,
             pointer=pointer,
             candidate=candidate,
+            gate_check=landing_gate,
         )
         _emit_crew_result(report, pretty)
         if exit_code:
@@ -4661,6 +4797,7 @@ def crew_declare_gate(
     than submitted as a job the scheduler would end mid-run.
     """
     from reckon.crew import landing_measure, queue_landing
+    from reckon.crew.node import CrewError, parse_duration
 
     duration_text = str(duration).strip()
     if not str(command).strip() and not str(partition).strip() and not duration_text:
@@ -4670,12 +4807,10 @@ def crew_declare_gate(
         )
     declared_seconds: float | None = None
     if duration_text:
-        declared_seconds = landing_measure.parse_gate_duration(duration_text)
-        if declared_seconds is None:
-            raise click.UsageError(
-                f"--duration {duration_text!r} is not a duration; write seconds "
-                "(4500), a clock (01:15:00) or a suffix (75m)"
-            )
+        try:
+            declared_seconds = float(parse_duration(duration_text))
+        except CrewError as exc:
+            raise click.UsageError(str(exc)) from None
     _accept_a_matching_project(run_id, project)
     from reckon.crew import runs as runs_module
     from reckon.crew.promotion_records import (
@@ -4791,6 +4926,35 @@ def crew_declare_gate(
     help="Ratify one deliberate companion path the run wrote.",
 )
 @click.option(
+    "--gate-command",
+    "gate_command",
+    default="",
+    help=(
+        "A gate this recording cites: the command that actually ran and "
+        "passed. Its arms are not re-read in this gate's place."
+    ),
+)
+@click.option(
+    "--gate-exit-status",
+    "gate_exit_status",
+    type=GateExitStatusType(),
+    default=None,
+    help="The cited gate's exit status; a leading integer is read, the rest is note.",
+)
+@click.option(
+    "--gate-log-path",
+    "gate_log_path",
+    default="",
+    help="Where the cited gate's log is kept, for a later reader.",
+)
+@click.option(
+    "--waive-suite-delta",
+    "waive_suite_delta",
+    default="",
+    metavar="REASON",
+    help="State why no suite delta is measured for this recording.",
+)
+@click.option(
     "--checkout-path",
     default=None,
     type=click.Path(path_type=Path),
@@ -4805,6 +4969,10 @@ def crew_record_merge(
     outcome: str,
     no_impl_change: str,
     accepted_paths,
+    gate_command: str,
+    gate_exit_status: int | None,
+    gate_log_path: str,
+    waive_suite_delta: str,
     checkout_path: Path | None,
     pretty: bool,
 ) -> None:
@@ -4815,18 +4983,44 @@ def crew_record_merge(
     pointer, worktree and claims stay held, the section it delivered stays
     blocked, and a pending landing record can resurrect the pointer. This
     records the run exactly as a landing would — the ledger row, the release
-    and the waiters the section releases — naming the merge that carried it,
-    and measures no suite delta because the branch already carries the change.
+    and the waiters the section releases — naming the merge that carried it.
+    A gate given on the command line is cited on the row and stands in for the
+    run's recorded suite arms; with no gate the arms are judged as any other
+    promotion judges them.
     """
     from reckon.crew import merge as merge_module
     from reckon.crew import pending_landing
     from reckon.crew import runs as runs_module
+    from reckon.crew.open_run_index import row_for_run
 
-    _accept_a_matching_project(run_id, project)
+    recorded_project = (
+        _accept_a_matching_project(run_id, project) or str(project or "").strip()
+    )
     crew_module, _ = _crew_modules()
     from reckon.crew.promotion_records import _read_pointer_or_rebuild
 
     pointer_exists = runs_module.pointer_path(run_id).exists()
+
+    # A run the ledger already holds has been recorded once. Where its row cites
+    # a revision other than the head its merge carried, the citation is
+    # corrected rather than the call refused, and the run is resolved from the
+    # stored row alone: a misattributed row outlives both the live pointer and
+    # the run directory it was written from.
+    if recorded_project:
+        recorded_row = row_for_run(recorded_project, run_id, checkout_path)
+        if recorded_row is not None:
+            _emit_crew_result(
+                _correct_a_cited_head(
+                    recorded_row,
+                    project=recorded_project,
+                    run_id=run_id,
+                    merge_sha=str(merge_sha),
+                    reason=str(reason),
+                    checkout_path=checkout_path,
+                ),
+                pretty,
+            )
+            return
     # A run whose live pointer was removed before any promotion or discard still
     # keeps its run directory, and that directory is enough to record the merge:
     # it names the repository, the worktree, the plan section the prompt
@@ -4842,7 +5036,6 @@ def crew_record_merge(
         )
     repo = Path(repository).expanduser()
     landing_project = str(pointer.get("project") or project or "").strip()
-    from reckon.crew.open_run_index import row_for_run
 
     if (
         landing_project
@@ -4884,6 +5077,29 @@ def crew_record_merge(
             f"merge {merge_revision} is not on the local primary branch; push "
             "or fetch it first"
         )
+    # A gate this recording cites is evidence in its own right: the row carries
+    # its command, exit status and log, and the run's recorded suite arms are
+    # not read in that gate's place. A declared gate carries no log or exit
+    # status, so it is never read here. Partial gate evidence is refused by the
+    # same precondition every promotion uses, before anything is written.
+    gate_check = None
+    gate_given = (
+        bool(str(gate_command).strip())
+        or gate_exit_status is not None
+        or bool(str(gate_log_path).strip())
+    )
+    if gate_given:
+        if gate_exit_status != 0:
+            raise click.ClickException(
+                "the cited gate must have exited zero; a gate that exited "
+                f"{gate_exit_status!r} is not evidence a recording can cite"
+            )
+        gate_check = {
+            "command": str(gate_command).strip(),
+            "exit_status": gate_exit_status,
+            "log_path": str(gate_log_path).strip(),
+            "log_digest": "",
+        }
     if pointer_exists:
         runs_module._mutate_pointer(
             run_id,
@@ -4910,7 +5126,9 @@ def crew_record_merge(
             no_impl_change=no_impl_change,
             accepted_paths=dict(accepted_paths),
             recorded_merge=merge_revision,
-            require_gate_check=False,
+            gate_check=gate_check,
+            require_gate_check=gate_check is not None,
+            suite_delta_waiver=str(waive_suite_delta).strip(),
         )
     except Exception as exc:
         raise click.ClickException(str(exc)) from exc
@@ -4919,6 +5137,158 @@ def crew_record_merge(
         {"run_id": run_id, "recorded_merge": merge_revision, **result},
         pretty,
     )
+
+
+def _correct_a_cited_head(
+    row: Mapping[str, Any],
+    *,
+    project: str,
+    run_id: str,
+    merge_sha: str,
+    reason: str,
+    checkout_path: Path | None,
+) -> dict[str, Any]:
+    """Replace a stored row's wrong commit citation with the head its merge carried.
+
+    A landing pass once recorded a delivery the primary branch already carried
+    against the branch tip at the time of the pass rather than against the run's
+    head, so a row can cite an unrelated promotion. That row is corrected here
+    instead of rewritten away: the citation is replaced and the citation it
+    superseded is kept beside it, because what a promotion believed when it
+    landed is evidence of its own and a later reader has to see what was wrong.
+
+    The head is read from the merge, which carries it as its second parent — a
+    ``--no-ff`` merge's first parent is the branch tip it was merged onto. A
+    commit with no second parent carries no head, so it refuses rather than
+    guessing one. A row already citing that head is left unchanged and writes
+    no superseded record, so running the verb twice cannot append a second
+    correction.
+    """
+    from reckon import ledger
+    from reckon.crew import merge as merge_module
+    from reckon.crew.promotion_scope import _commit_landing_writes
+    from reckon.crew.recovery_review_subject import _resolve_commit
+
+    explanation = str(reason or "").strip()
+    if not explanation:
+        raise click.ClickException(
+            "correcting a citation requires a non-empty --reason"
+        )
+    checkout = ledger.ledger_path(project, checkout_path).resolve().parents[2]
+    try:
+        merge_revision = merge_module._rev_parse(checkout, str(merge_sha))
+    except merge_module.MergeError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if not merge_module._is_ancestor(checkout, merge_revision, "HEAD"):
+        raise click.ClickException(
+            f"merge {merge_revision} is not on the local primary branch; push "
+            "or fetch it first"
+        )
+    try:
+        head = merge_module._rev_parse(checkout, f"{merge_revision}^2")
+    except merge_module.MergeError as exc:
+        raise click.ClickException(
+            f"merge {merge_revision} carries no second parent, so it names no "
+            "reviewed head this row's citation can be corrected to"
+        ) from exc
+    if not merge_module._is_ancestor(checkout, head, merge_revision):
+        raise click.ClickException(
+            f"merge {merge_revision} does not carry {head}; record the merge "
+            "that merged that head"
+        )
+    cited = _reviewed_head_of(row)
+    cited_commit = _resolve_commit(checkout, cited) if cited else ""
+    if cited_commit and cited_commit == head:
+        return {
+            "ok": True,
+            "run_id": run_id,
+            "project": project,
+            "corrected": False,
+            "head": head,
+            "recorded_merge": merge_revision,
+            "reason": (
+                f"run {run_id!r} already cites {head}, the head the merge "
+                "carried, so the row is left unchanged"
+            ),
+        }
+
+    superseded = {
+        "time": datetime.now(UTC).isoformat(),
+        "reason": explanation,
+        "commits": [str(commit) for commit in (row.get("commits") or ())],
+        "promoted_revision": str(row.get("promoted_revision") or ""),
+        "corrected_head": head,
+        "recorded_merge": merge_revision,
+    }
+    updated = dict(row)
+    updated["commits"] = [head]
+    updated["promoted_revision"] = head
+    updated["recorded_merge"] = merge_revision
+    updated["recorded_merge_reason"] = explanation
+    updated["citation_superseded"] = superseded
+    if not _write_corrected_row(project, updated, checkout_path):
+        raise click.ClickException(
+            f"run {run_id!r} is in the {project!r} store but neither owns a run "
+            "file nor sits in the project's aggregate ledger, so its citation "
+            "cannot be corrected in place"
+        )
+    source = ledger.run_path(project, run_id, checkout_path)
+    paths = [ledger.ledger_path(project, checkout_path)]
+    if source.is_file():
+        paths.append(source)
+    landing = _commit_landing_writes(
+        run_id=run_id,
+        verdict="superseded",
+        checkout=checkout,
+        paths=paths,
+        subject=f"record-merge({run_id}): correct a row's commit citation",
+        body=(
+            "Replace a committed run row's commit citation with the head the "
+            "merge carried, keeping the citation it superseded beside it, so "
+            "readers of the run's reviewed head read the revision the review "
+            "actually covered."
+        ),
+    )
+    return {
+        "ok": True,
+        "run_id": run_id,
+        "project": project,
+        "corrected": True,
+        "head": head,
+        "recorded_merge": merge_revision,
+        "superseded": superseded,
+        "landing": landing,
+    }
+
+
+def _write_corrected_row(
+    project: str, row: Mapping[str, Any], root: Path | None
+) -> bool:
+    """Persist a corrected row where it is held, file or aggregate as before.
+
+    A row that owns a file is amended there, through the one encoder every run
+    file write goes through; a row the aggregate still carries is patched in
+    place and the aggregate rewritten. The two are mutually exclusive: the
+    ledger refuses a row held in both places.
+
+    Answers whether the row was written, so a run the store alone holds is
+    reported rather than silently unchanged.
+    """
+    from reckon import ledger
+
+    run_id = str(row.get("run_id") or "")
+    source = ledger.run_path(project, run_id, root)
+    if source.is_file():
+        ledger.write_run_file(project, row, root, mode=None)
+        return True
+    aggregate, version = ledger.load_aggregate(project, root)
+    rows = aggregate["runs"]
+    for position, item in enumerate(rows):
+        if isinstance(item, Mapping) and str(item.get("run_id") or "") == run_id:
+            rows[position] = dict(row)
+            ledger.write(project, aggregate, version)
+            return True
+    return False
 
 
 def _refuse_a_landing_without_its_pointer(run_id: str) -> None:
@@ -5021,6 +5391,24 @@ def _refuse_a_plain_complete_off_the_branch(
     )
 
 
+def _promotion_verdict_refusal(error: BaseException) -> dict[str, Any] | None:
+    """The dry-run verdict a refusal carries, when the judgement made one.
+
+    A promotion dry run reports its verdict by exiting non-zero with the
+    judgement as JSON on the refusal, so a member that cannot land now is
+    distinguishable from the pass's own refusal -- a live worker, a busy store,
+    a missing run -- which is raised as plain text. Only the judgement is a
+    verdict about the member; the rest is retried on the next pass.
+    """
+    try:
+        detail = json.loads(str(error))
+    except ValueError:
+        return None
+    if isinstance(detail, dict) and detail.get("would_promote") is False:
+        return detail
+    return None
+
+
 def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
     """Complete every member, then use the ordinary publication callback once.
 
@@ -5054,10 +5442,17 @@ def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
         retired = pending_landing.retire_integrated_group_members(group)
         if retired is not None:
             return retired
-        publisher = next(iter(group["members"]))
         pending_landing.refresh_group_repairs(group)
         # Preflight all still-unpromoted members before the first write. This
         # is the same guard as each real completion, never a group exemption.
+        # A member that no longer stands at the head the group saved, or that is
+        # no longer eligible, is not a reason to refuse the group on every pass:
+        # the journal outlives the request that named it, so the refusal would
+        # make the member unlandable alone and unregroupable forever. The group
+        # is dissolved instead, before anything is promoted, and each member it
+        # has not promoted is judged again on its own from its current head.
+        promoted: dict[str, Any] = {}
+        moved: dict[str, str] = {}
         for run_id, member in group["members"].items():
             project = str(member["pointer"]["project"])
             row = pending_landing._promoted_row(project, run_id)
@@ -5073,17 +5468,68 @@ def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
                         f"group member {run_id} has no passing promotion"
                     )
                 member["promotion"] = {"project": project, "record": dict(row)}
+                promoted[run_id] = member
                 continue
-            current, _tree = queue_landing.recovery._review_head_and_tree(
-                member["pointer"]
-            )
+            try:
+                current, _tree = queue_landing.recovery._review_head_and_tree(
+                    member["pointer"]
+                )
+            except (runs.CrewError, OSError, ValueError) as exc:
+                moved[run_id] = f"its head could not be read: {exc}"
+                continue
             if current != member["head"]:
-                raise runs.CrewError(f"group member {run_id} changed its reviewed head")
-            dry = _execute_command(
-                {**member["options"], "dry_run": True, "land": False, "candidate": ""}
+                moved[run_id] = (
+                    f"it stands at {current or 'no head'}, not the reviewed head "
+                    f"the group was saved with"
+                )
+                continue
+            # A dry run that returns a verdict is a judgement the member cannot land
+            # now; any other refusal is the pass's own and propagates exactly as
+            # before, so a group held by a live worker or a transient condition
+            # is retried intact.
+            try:
+                dry = _execute_command(
+                    {
+                        **member["options"],
+                        "dry_run": True,
+                        "land": False,
+                        "candidate": "",
+                    }
+                )
+            except runs.CrewError as exc:
+                verdict = _promotion_verdict_refusal(exc)
+                if verdict is None:
+                    raise
+                moved[run_id] = "it is no longer eligible to land: " + str(
+                    verdict.get("refusals") or verdict.get("error") or verdict
+                )
+                continue
+            if "would_promote" not in dry:
+                raise runs.CrewError(
+                    f"group member {run_id} dry run returned no promotion verdict: "
+                    f"{dry}"
+                )
+            if dry["would_promote"] is False:
+                moved[run_id] = "it is no longer eligible to land: " + str(
+                    dry.get("error") or dry.get("reason") or dry
+                )
+        released_members: list[str] = []
+        if moved:
+            dissolved, released_members = pending_landing.dissolve_landing_group(
+                group, promoted=promoted, moved=moved
             )
-            if not dry.get("would_promote"):
-                raise runs.CrewError(f"group member {run_id} refused: {dry}")
+            if dissolved is not None:
+                return dissolved
+        if not group["members"]:
+            return {
+                "ok": False,
+                "dissolved": True,
+                "run_id": leader,
+                "members": list(released_members),
+                "released": list(released_members),
+                "error": "the landing group dissolved before its promotion ran",
+            }
+        publisher = next(iter(group["members"]))
         pending_landing.save_group(group)
         # A finished measurement is reusable only for this complete set and
         # the current product; publication records alone leave it unchanged.
@@ -5165,6 +5611,8 @@ def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
             ],
             "landing": report,
         }
+        if released_members:
+            outcome["released"] = list(released_members)
         runs._write_json(runs.run_dir(leader) / "landing-group.json", outcome)
         path.unlink()
         return outcome
@@ -5234,6 +5682,45 @@ def _refuse_a_landing_its_population_measure_refuses(
         pretty,
     )
     raise click.exceptions.Exit(1)
+
+
+def _LANDING_BEAT_REASON() -> str:
+    """The reason string the landing beat composes its own command with."""
+
+    from reckon.crew.queue_landing import LANDING_BEAT_REASON
+
+    return LANDING_BEAT_REASON
+
+
+def _gate_the_recorded_run_passed(
+    promoted: Mapping[str, Any], gate: str, no_impl_change: str
+) -> dict[str, Any] | None:
+    """The passing gate a lander-composed command leaves for the merged head.
+
+    ``crew complete --land`` accepts the run's verdict and its commits. A
+    lander composes that command with no gate flags at all, so the command that
+    measured the change is the one the run's own manifest records, which the
+    promotion fills its evidence from. That resolved check rides the receipt, so
+    a merged-head measurement has a command to run. Only a passing verdict has
+    one to re-run, and a non-passing verdict, a check naming no command, or a
+    check whose exit status is not zero leaves the merged head unmeasured.
+
+    A coordinator naming the gate itself is not this case: it states what the
+    merged head is to be measured with, and its own check is the one to use.
+    """
+    if str(no_impl_change or "") != _LANDING_BEAT_REASON():
+        return None
+    if str(gate or "").strip().lower() != "passed":
+        return None
+    record = promoted.get("record") if isinstance(promoted, Mapping) else None
+    check = record.get("gate_check") if isinstance(record, Mapping) else None
+    if not isinstance(check, Mapping):
+        return None
+    if not str(check.get("command") or "").strip():
+        return None
+    if check.get("exit_status") != 0:
+        return None
+    return dict(check)
 
 
 def _land_a_promoted_run(
@@ -5373,7 +5860,7 @@ def _land_a_promoted_run(
         return {"ok": True, "run_id": run_id, "group_pending": group["run_id"]}, 0
 
     def verify_gate(checkout, _base, _head, revision, objects=None):
-        from reckon.crew.review_landing import replay_candidate
+        from reckon.crew.review_landing import gate_report_refusal, replay_candidate
 
         merge_module.import_built_merge(
             checkout, revision, objects, parents=[_base, _head]
@@ -5390,8 +5877,9 @@ def _land_a_promoted_run(
             gate_check,
         )
         report["gate_report"] = checked
-        if not checked["ok"]:
-            raise merge_module.MergeError(checked["reason"])
+        refusal = gate_report_refusal(checked)
+        if refusal:
+            raise merge_module.MergeError(refusal)
 
     try:
         if candidate and not merge_module._is_ancestor(repository, head, "HEAD"):
@@ -5457,6 +5945,34 @@ def _land_a_promoted_run(
     report["merged"] = True
     report["pending_landing"] = ""
     pending_landing.clear_pending(run_id)
+    # The section is declared done here rather than at the promotion, because
+    # this is the step that puts its code on the primary branch: a promotion
+    # reads a head the merge has not carried yet, and a landing whose merge
+    # conflicts leaves the declaration as it was. The declaration and the
+    # release of the requests waiting on it are consequences of the merge, so a
+    # refusal here is reported and leaves the landed merge as it stands.
+    from reckon.crew import promotion as promotion_module
+    from reckon.crew.review_landing import finish_landing
+
+    declaration_pointer = pending_landing._landing_declaration_pointer(
+        {**record, **(pointer or {})}
+    )
+    refusal = ""
+    if declaration_pointer:
+        try:
+            refusal = finish_landing(declaration_pointer, run_id)
+        except Exception as exc:  # noqa: BLE001 - the merge has already landed
+            refusal = f"the landing declaration raised: {exc}"
+    report["steps"]["close"] = {"ok": not refusal, "refusal": refusal}
+    if declaration_pointer and not refusal:
+        try:
+            report["released"] = (
+                promotion_module._release_waiters_of_the_landed_section(
+                    declaration_pointer
+                )
+            )
+        except Exception as exc:  # noqa: BLE001 - the merge has already landed
+            report["released"] = {"error": f"the waiter release raised: {exc}"}
     # The release judges the worker's head against the commit this landing
     # wrote, in the checkout the merge advanced: a run whose record names a
     # checkout the merge did not move would otherwise have its tree withheld

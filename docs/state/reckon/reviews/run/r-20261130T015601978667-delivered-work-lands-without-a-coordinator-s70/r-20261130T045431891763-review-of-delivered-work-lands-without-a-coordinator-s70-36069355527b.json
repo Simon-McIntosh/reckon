@@ -1,0 +1,61 @@
+{
+  "added_failure_count": 3,
+  "added_failure_ids": [
+    "tests/test_bookkeeping_earns_no_review.py::test_metadata_sweep_over_every_live_plan_moves_only_excluded_keys",
+    "tests/test_the_admit_service_holds_bounded_memory.py::test_resident_memory_is_flat_across_fifty_passes",
+    "tests/test_the_pane_carries_counts_not_names.py::test_a_settle_with_outstanding_runs_prints_no_line_and_still_emits"
+  ],
+  "call_sites": [
+    "reckon/crew/admission/reviews.py:650",
+    "reckon/crew/plan_review.py:4766",
+    "reckon/crew/obligations.py:5592",
+    "reckon/mcp_views.py:4698",
+    "reckon/crew/obligation_snapshot.py:2057"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T04:55:12Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s70-36069355527b",
+      "recorded_at": "2026-11-30T06:43:32.860913+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70.html",
+      "line": 46,
+      "severity": "blocking",
+      "text": "The evidence fragment states the gate population is every test file whose imports reach a module the change touches, but 30 test files that import the changed modules through the parenthesised multi-line `from reckon.crew import (...)` form are absent from affected-files.txt and base-affected-files.txt, including tests/test_a_pass_computes_coverage_once.py and tests/test_a_queued_request_is_checked_once.py; the gate therefore does not run every test the done_when's population names."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": 5364,
+      "severity": "non-blocking",
+      "text": "The decorator fix in b854d0db00 adds no test of its own; the existing cases that would redden if @operational_read left obligations again (tests/test_fleet_state_reads_the_live_pointers_once.py, tests/test_an_obligation_sweep_lists_live_pointers_once.py) are both outside the gate population, so the delta's only guard is a test the recorded gate never ran."
+    },
+    {
+      "file": "tests/test_queue_admission_split_keeps_its_surface.py",
+      "line": 265,
+      "severity": "non-blocking",
+      "text": "tests/test_queue_admission_split_keeps_its_surface.py is red at both gate arms (three pre-existing contract constants and a 'queueing' module drift), so the node's added SURFACE entry held_on_plan_review is not confirmed green by any assertion in the recorded gate."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T045431891763-review-of-delivered-work-lands-without-a-coordinator-s70-36069355527b",
+  "reviewed_base_sha": "ca7d6b19213a45bbe435c096421587b80a4b9a2a",
+  "reviewed_head_sha": "36069355527bec423757c734daf55a10b9514d9f",
+  "reviewed_run_id": "r-20261130T015601978667-delivered-work-lands-without-a-coordinator-s70",
+  "scores": {
+    "durability": 14,
+    "evidence": 12,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T05:25:03.797884+00:00",
+  "total": 100
+}

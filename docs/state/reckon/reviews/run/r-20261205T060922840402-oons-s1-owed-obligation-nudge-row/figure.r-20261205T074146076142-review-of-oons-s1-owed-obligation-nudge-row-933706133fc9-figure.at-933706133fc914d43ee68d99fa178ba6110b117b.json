@@ -1,0 +1,44 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:42:36Z",
+  "findings": [
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s1-owed-obligation-nudge-row/scheduling.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two panels plot the same quantity, 'nudge rows [count]', at equal panel height but on different y ranges: 0-8 on the left and 0-5 on the right, over different x spans (0-300 min and 0-60 min). A plateau of 3 rows therefore renders at about 60 percent of the right panel's height against about 38 percent of the left panel's, so a reader comparing the panels at a glance reads the ten-second-change schedule as drawing more rows than the unchanged-set schedule at the same count. Sharing one y range, or stating each panel's range where the figure is captioned, removes the false comparison; the differing x spans are defensible (300 min is needed to show the backoff schedule) but should be stated for the same reason."
+    },
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s1-owed-obligation-nudge-row/scheduling.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "In the right panel the three rows drawn before the rolling-hour cap holds (about 1 to 3 minutes apart) fall inside the first few percent of a 60-minute x axis, pressed against the left spine, with the first marker effectively touching it. A reader can see the count reach 3 early and a fourth row arrive at 60 min, but cannot read when the first three arrived, which is the coalescing behaviour the panel exists to show. An inset or a note naming the early step times would make it readable without changing the axis."
+    },
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s1-owed-obligation-nudge-row/scheduling.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "No caption accompanies the figure anywhere in the reviewed diff, so the only description a reader receives is the two panel titles. Neither panel states what was simulated: the left measures the 10, 20, 40 and 80-minute backoff that then repeats every 2 hours, and the right measures one row per minute of change capped at 3 per rolling hour. A caption naming the two simulated schedules, and the differing time spans, is owed when the figure is embedded; the titles alone do not carry it."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T074146076142-review-of-oons-s1-owed-obligation-nudge-row-933706133fc9-figure",
+  "reviewed_base_sha": "6aac992a9a7fe0f6850a7e6c3f20e537334db135",
+  "reviewed_head_sha": "933706133fc914d43ee68d99fa178ba6110b117b",
+  "reviewed_run_id": "r-20261205T060922840402-oons-s1-owed-obligation-nudge-row",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Pass. Axis labels here are black on white; the panel titles are #2E6F9E, measured at about 5.4:1 against white, and the trace uses the same colour. All text clears the background.",
+    "data_ink": "Pass. The trace and its step markers carry the visual weight; there is no grid, no shading and no second series competing with it. The left panel reserves the top quarter of its 0-8 range above its highest point (6), which is the empty ink finding 1 is about.",
+    "decoration": "Pass. No gradient, background fill, band, drop shadow or theme; only left and bottom spines are drawn and there is no grid.",
+    "label_collision": "Pass. No label overlaps another label or the plotted data; the content of the 1399x720 PNG sits within the bounding box (48,42)-(1359,667), so nothing is clipped at a reader-visible edge.",
+    "legibility": "Pass. Both panels read at a glance from the rendered PNG: black tick and axis text, a #2E6F9E trace on white, panels titled 'unchanged owed set' and 'set changes every 10 seconds'. The left panel's six steps and the right panel's plateau at 3 with a fourth step at 60 min are visible without zooming. The only tight area is the right panel's first three steps, compressed against the left spine (finding 2).",
+    "table_form": "Pass. The image is a pair of cumulative step traces over elapsed time, not information that reads better as a table; each panel shows a schedule's shape rather than a set of values a reader would scan row by row."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:51:10.927108+00:00",
+  "total": null
+}

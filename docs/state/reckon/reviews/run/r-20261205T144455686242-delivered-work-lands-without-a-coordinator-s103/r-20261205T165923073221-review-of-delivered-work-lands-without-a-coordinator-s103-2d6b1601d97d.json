@@ -1,0 +1,44 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T17:10:44Z",
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": "696",
+      "severity": "non-blocking",
+      "text": "non-blocking: the added _cited_commit_ids imports promotion_scope._entry_commits and recovery_review_subject._review_tree itself, duplicating the promotion-side entry reader promotion_evidence._entry_commit_ids (promotion_evidence.py:646) and bypassing promotion_evidence._run_commit_directory for the run tree; the sibling release reader in this same run uses that helper, so the two promotion readers can drift."
+    },
+    {
+      "file": "reckon/crew/pending_landing.py",
+      "line": "1856",
+      "severity": "non-blocking",
+      "text": "non-blocking: the release-reader fix is reached by no pytest, only by the ad-hoc release_citation_check.py log, and the matched importer arms ran at c75daefa before c4f3213a changed this file, so a regression in landed_workspace_refusal would pass the node's gate unobserved."
+    },
+    {
+      "file": "docs/plans/delivered-work-lands-without-a-coordinator.html",
+      "line": "754",
+      "severity": "non-blocking",
+      "text": "non-blocking: the done_when requires the importer arms as an all_debug sbatch job, but both recorded arms ran in place for 201-210 s, and the head arm's own revision header names the base 8f195ce with only the tree and __file__ lines showing it read head content."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a commit cited with its subject is read by its sha; reckon/crew/promotion_records.py:692 reads a manifest commits entry through the citation grammar and reckon/crew/pending_landing.py:1856 does the same in the release refuser.\nVERDICT done_when: the done_when names tests/test_a_commit_cited_with_its_subject_is_read_by_its_sha.py; the manifest records baseline-suite.log (8f195ce, 1 failed) and after-suite.log (5ddcd04, 2 passed) each ending in EXIT, and importer-base.log and importer-head.log carry the same five failure ids.\nVERDICT write_paths: read the manifest orientation_write_paths and the brief's declared list; reckon/crew/pending_landing.py and the evidence fragment are inside them, while reckon/crew/promotion_records.py and the test file are outside that list yet named by the section deliverable (promotion) and its done_when (a test).\nVERDICT manifest: read; it records status complete, five commits, baseline and after suite JSON with exit status, the release negative-control logs, and a landing line naming the release refuser's base red and head clean result.\nVERDICT diff: read commit by commit against 8f195ce; c75daefa adds _cited_commit_ids to promotion_records and the 199-line test, 85a161b4 and 5ddcd04 and 2d6b1601 edit the fragment, c4f3213a edits pending_landing.py:1856; all four paths are the two readers, their test and the fragment.\nCALL_SITES: reckon/crew/recovery_review_acceptance.py:207, reckon/crew/promotion.py:1189, reckon/crew/promotion.py:1812, reckon/crew/queue_landing.py:929, reckon/crew/pending_landing.py:1585, reckon/crew/pending_landing.py:341, reckon/crew/recovery_classification.py:3923\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/promotion_records.py:692 resolves the abbreviated sha of a citation before the commit lookup, and reckon/crew/pending_landing.py:1856 does the same in the release refuser.\nSCORE evidence: 11\nJUSTIFICATION evidence: tests/test_a_commit_cited_with_its_subject_is_read_by_its_sha.py:186 asserts the ledger row carries the full head sha, but the matched arms predate the release fix at c4f3213a.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: every diff path is one of the two citation readers, their test, or the fragment, with changes at a total of four paths and no unrelated edit.\nSCORE durability: 13\nJUSTIFICATION durability: tests/test_a_commit_cited_with_its_subject_is_read_by_its_sha.py:186 fails if the citation is echoed whole, but no test reaches reckon/crew/pending_landing.py:1856.\nSCORE fit: 14\nJUSTIFICATION fit: reckon/crew/promotion_records.py:696 uses the review-side recovery_review_subject._review_tree inside a promotion module instead of the promotion-side tree reader.\nSCORE reuse: 10\nJUSTIFICATION reuse: reckon/crew/promotion_records.py:696 duplicates promotion_evidence._entry_commit_ids rather than extending it.\nFINDING reckon/crew/promotion_records.py:696 non-blocking: the added _cited_commit_ids re-reads the citation with promotion_scope._entry_commits and the tree with recovery_review_subject._review_tree, duplicating promotion_evidence._entry_commit_ids that the sibling release reader already uses.\nFINDING reckon/crew/pending_landing.py:1856 non-blocking: the release-reader fix is reached by no pytest, only by release_citation_check.py, and the matched importer arms ran at c75daefa before c4f3213a changed this file.\nFINDING docs/plans/delivered-work-lands-without-a-coordinator.html:754 non-blocking: the done_when requires the importer arms as an all_debug sbatch job, but both recorded arms ran in place for 201-210 s and the head arm's revision header names the base 8f195ce.",
+  "review_run_id": "r-20261205T165923073221-review-of-delivered-work-lands-without-a-coordinator-s103-2d6b1601d97d",
+  "reviewed_base_sha": "8f195ce752b118f68dde9f6009675aea070ffa71",
+  "reviewed_head_sha": "2d6b1601d97da54eeaf5c923212f76c89a25ffcd",
+  "reviewed_run_id": "r-20261205T144455686242-delivered-work-lands-without-a-coordinator-s103",
+  "scores": {
+    "durability": 13,
+    "evidence": 11,
+    "fit": 14,
+    "goal_fidelity": 18,
+    "reuse": 10,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T17:30:08.221315+00:00",
+  "total": 81
+}

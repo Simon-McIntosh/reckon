@@ -1,0 +1,92 @@
+{
+  "added_failure_count": 0,
+  "added_failure_derivation": "Both arms carry empty failure_ids: the reviewed manifest's baseline_suite (revision eb94f79ad2, two sibling test files, exit 0, 58 passed, completed) and after_suite (revision 417db01246, the same two files plus the new test, exit 0, 59 passed, completed) each record failure_count 0 and failure_ids []; the set difference is empty, so added_failure_count is 0 with no ids.",
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/recovery_review_delivery.py:_review_record_paths (line 80)",
+    "reckon/crew/recovery_review_delivery.py:_declared_record_directory (line 285)",
+    "reckon/crew/admission/holds.py:_stranded_review_subject (line 1107)",
+    "reckon/crew/recovery_review_acceptance.py:dispatch_awaiting_reviews",
+    "reckon/crew/promotion.py:file_review_records_into_store call (line 4193)",
+    "reckon/crew/dispatch_launch.py:file_review_records_into_store call (line 6086)"
+  ],
+  "commits_read": [
+    "eb94f79ad2db40cc370482cbc3162a80c95b7e1b",
+    "417db01246e3b17b2e4eb62269df1deef4d0f085",
+    "488baab6f5c26b92404d92a203161d887551d3b8"
+  ],
+  "completed_at": "",
+  "dimensions_reviewed": [
+    "goal_fidelity",
+    "evidence",
+    "scope_discipline",
+    "durability",
+    "fit",
+    "reuse"
+  ],
+  "dispatched_at": "2026-12-01T06:17:49Z",
+  "evidence_inputs": {
+    "gate_arms": "Scoped gate and after arm both ran at 417db01246 (59 passed); the reviewed head 488baab6f5 adds only the docs fragment, so the tested code is identical to the landed code.",
+    "negative_control": "logs/negative-control.log reinstates the base resolution rule (resolved = candidate) and the new test fails with EXIT=1 at self_promoted, confirming the assertion is independent of the value under test.",
+    "outside_scope": "The reviewed manifest records tests/test_a_report_run_is_promoted_from_its_record.py::test_a_red_implementation_gate_keeps_its_failing_test_ids failing at the base revision too; pre-existing and unrelated to this node.",
+    "reviewed_range": "eb94f79ad2db40cc370482cbc3162a80c95b7e1b..488baab6f5c26b92404d92a203161d887551d3b8 changes three files, all declared: the one-function delivery-reader fix, the new durability test, and the s89 evidence fragment."
+  },
+  "failure_attribution": {},
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s89.html",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The control paragraph states the failing run returns a 'stored no readable record for head aaaa\u2026' refusal, but the cited logs/negative-control.log shows the test failing at the self_promoted assertion with the report dict truncated by pytest's repr, so the quoted refusal text is not visible in the artefact the fragment points a reader to; the empty self_promoted is what the log actually establishes."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit: 417db01246 is the one-function fix plus the new test, 488baab6f5 adds only the 56-line evidence fragment. The code change is a single resolution inserted before the directory comparison, with the resolved path returned and the runs-root shape check preserved against the unresolved candidate.",
+    "done_when": "The plan's done-when names tests/test_a_review_of_a_landed_run_is_promoted.py finishing a review after its subject is archived, with the promotion succeeding, the record stored and the pointer gone. The test at tests/test_a_review_of_a_landed_run_is_promoted.py:174 asserts exactly those three facts plus the subject's archived copy surviving, and the worker's after-arm log records 59 passed.",
+    "goal": "The node goal is that a review whose subject run was promoted and archived while it ran is promoted from its stored record. It is met: reckon/crew/recovery_review_delivery.py:_delivered_record_location now resolves the declared record path through resolve_run_path before comparing it with the reviewed run's directory, and the new test drives the full self-promotion sweep to a landed ledger row.",
+    "manifest": "Read at the source run directory; it records commits 417db01246 and 488baab6f5, a scoped gate of 59 passed, base and after suite arms at 58/59 passed with empty failure_ids, a negative-control log, and a pre-existing unrelated failure acknowledged under outside_scope.",
+    "write_paths": "The declared scope names reckon/crew/recovery_review_acceptance.py, reckon/crew/recovery_review_delivery.py, tests/test_a_review_of_a_landed_run_is_promoted.py and the s89 evidence fragment/figures. The diff touches three of the six paths (recovery_review_delivery.py +16/-5, the new test +205, the fragment +56); nothing lands outside them, and recovery_review_acceptance.py and the figure path are simply unneeded."
+  },
+  "justifications": {
+    "durability": "tests/test_a_review_of_a_landed_run_is_promoted.py:192 asserts self_promoted == [REVIEW_RUN]; the recorded negative control at logs/negative-control.log reinstates the base resolution rule and the same assertion fails with EXIT=1, so the guard reddens on the regression it was added for.",
+    "evidence": "The done-when's measure is tests/test_a_review_of_a_landed_run_is_promoted.py; the worker's scoped-gate log at revision 417db01246 records '59 passed in 39.06s' and the after arm at the same revision '59 passed in 43.46s', while the reviewed head 488baab6f5 adds only the docs fragment.",
+    "fit": "The change reuses the existing runs.resolve_run_path helper and follows the surrounding docstring-and-refusal style at reckon/crew/recovery_review_delivery.py:230; ruff check on both changed Python paths reports 'All checks passed!'.",
+    "goal_fidelity": "reckon/crew/recovery_review_delivery.py:255 resolves the declared live path through resolve_run_path, which reckon/crew/runs.py:126 maps into the run's archived home, so the comparison with the archived run directory at line 257 now matches and the endpoint's self-promotion and pointer retirement follow.",
+    "reuse": "No new resolver was forking a capability: reckon/crew/runs.py:126 resolve_run_path already owns stored-artifact archival resolution and is imported at recovery_review_delivery.py:27, and an added test helper path (_declared_record_path) reads the existing review_module.run_review_record_paths rather than re-deriving the naming.",
+    "scope_discipline": "Every changed path in git diff eb94f79ad2..488baab6f5 sits inside the declared write paths: recovery_review_delivery.py, the new test, and docs/evidence/fragments/queued-work-needs-no-workaround/s89.html."
+  },
+  "plan": "queued-work-needs-no-workaround",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a review outliving its archived subject is promoted from its stored record; reckon/crew/recovery_review_delivery.py:255-268 resolves the declared path through runs.resolve_run_path and returns the archived copy, meeting it.\nVERDICT done_when: the done-when names tests/test_a_review_of_a_landed_run_is_promoted.py; the manifest and scoped-gate log record the run and its 59-passed result.\nVERDICT write_paths: read the declared scope and the diff; the three changed paths are all inside it and nothing lands outside.\nVERDICT manifest: read; it states the scoped gate and both suite arms with results, names the negative-control log, and records one pre-existing outside-scope failure.\nVERDICT diff: read commit by commit against eb94f79ad2; 417db01246 is the fix plus test, 488baab6f5 is the evidence fragment.\nCALL_SITES: reckon/crew/recovery_review_delivery.py:_review_record_paths, reckon/crew/recovery_review_delivery.py:_declared_record_directory, reckon/crew/admission/holds.py:_stranded_review_subject, reckon/crew/recovery_review_acceptance.py:dispatch_awaiting_reviews, reckon/crew/promotion.py:file_review_records_into_store, reckon/crew/dispatch_launch.py:file_review_records_into_store\nSCORE goal_fidelity: 19\nSCORE evidence: 18\nSCORE scope_discipline: 20\nSCORE durability: 19\nSCORE fit: 19\nSCORE reuse: 20\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/s89.html non-blocking: the control paragraph quotes a refusal string the cited negative-control log does not show, because the test fails first at the self_promoted assertion with the report repr truncated.\n",
+  "review_run_id": "r-20261201T061718474683-review-of-queued-work-needs-no-workaround-s89-488baab6f5c2",
+  "reviewed_base_sha": "eb94f79ad2db40cc370482cbc3162a80c95b7e1b",
+  "reviewed_head_sha": "488baab6f5c26b92404d92a203161d887551d3b8",
+  "reviewed_revision": "488baab6f5c26b92404d92a203161d887551d3b8",
+  "reviewed_run_id": "r-20261201T054706841458-queued-work-needs-no-workaround-s89",
+  "reviewer_node": "review-of-queued-work-needs-no-workaround-s89-488baab6f5c2",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "section": "\u00a789",
+  "status": "parsed",
+  "test_logs": [
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T054706841458-queued-work-needs-no-workaround-s89/scoped-gate-1796105429153460125.log",
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T054706841458-queued-work-needs-no-workaround-s89/baseline_suite-1796105513075421325.log",
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T054706841458-queued-work-needs-no-workaround-s89/after_suite-1796105587892689446.log",
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T054706841458-queued-work-needs-no-workaround-s89/logs/negative-control.log"
+  ],
+  "tests": [
+    {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_review_of_a_landed_run_is_promoted.py",
+      "result": "1 passed in 1.41s, re-run by this review in the reviewed node's own worktree at 488baab6f5"
+    }
+  ],
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T07:25:00+00:00",
+  "total": 115
+}

@@ -1,0 +1,63 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/session_host.py:1777",
+    "reckon/crew/session_host.py:927",
+    "reckon/crew/station.py:1654",
+    "reckon/crew/station.py:1049",
+    "reckon/crew/station.py:1083",
+    "reckon/crew/station.py:1088"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T02:13:33Z",
+  "findings": [
+    {
+      "file": "reckon/crew/station.py",
+      "id": "f1e9f2c8f43",
+      "line": 1049,
+      "severity": "non-blocking",
+      "text": "The gate ran the new test plus two unrelated files (test_staged_write_inventory, test_every_shared_home_lock_holds_across_nodes) and omitted tests/test_a_reload_lets_derivations_land.py and tests/test_a_session_host_reloads_onto_current_code.py, which cover the changed station and session-host seams; the reviewer read both and they remain compatible, so this is an evidence gap rather than a regression."
+    },
+    {
+      "file": "reckon/crew/session_host.py",
+      "id": "f7ee8af2478",
+      "line": 1441,
+      "severity": "non-blocking",
+      "text": "The follower reloader emits its deferral lines through crew_follow_commands._echo_follow_line, whose default stream is stdout (follower_reload.py:641-647), not the host's log, so a follower-process reload decision is not moved by this change; the node's done_when names only the host reloader, so this is outside its scope. Recorded as a boundary, not a regression."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read the three commits (7cc5530b, 476eee3e, ae4e4b505c) against the base; source, tests and the evidence fragment only, with no out-of-scope file.",
+    "done_when": "read the done_when and its four clauses; tests/test_a_session_monitor_carries_no_reload_noise.py:99-150 asserts each one, and negative-control.log shows both cases failing at the base revision.",
+    "goal": "read the node goal (plan queued-work-needs-no-workaround section 51 endpoint); the diff at reckon/crew/session_host.py:919-947 and reckon/crew/station.py:917-1088 moves reload decisions off the monitor stream and keeps one actionable failure there.",
+    "manifest": "read the reviewed manifest; it reports status complete, cites the scoped gate and both suite arms, and its quoted pass counts of 58 / 60 / 60 reconcile with baseline-suite.log 6, scoped-gate.log 6 and after-suite.log line 6.",
+    "write_paths": "read the declared write paths against the delivered diff; the four landed paths (station.py, session_host.py, the test, the per-node evidence fragment) are all inside the declared six."
+  },
+  "justifications": {
+    "durability": "tests/test_a_session_monitor_carries_no_reload_noise.py:121 fails if reckon/crew/station.py:_reload_note prints to standard error again, which negative-control.log shows failing 2/2 at the base revision.",
+    "evidence": "tests/test_a_session_monitor_carries_no_reload_noise.py:121-124 asserts the monitor holds no station-reload line while the log holds the deferral and re-execution; scoped-gate.log, baseline-suite.log and after-suite.log record both arms and the negative control with revisions and EXIT lines.",
+    "fit": "reckon/crew/station.py:917-935 adds an optional sink beside the existing _reload_note and reckon/crew/session_host.py:934 mirrors the neighbouring _log idiom; no plan, sprint or ticket identifier appears.",
+    "goal_fidelity": "reckon/crew/session_host.py:927-947 wires the host reloader's decisions to _append_log and reckon/crew/session_host.py:1457-1466 leaves exactly one actionable stderr line, matching the node's done_when.",
+    "reuse": "reckon/crew/station.py:985 extends the existing _reload_note through note_reload rather than forking it, and a search of reckon/** for an existing free-text log-line appender found only structured-row writers, so _append_log at reckon/crew/session_host.py:934 is not a duplicate.",
+    "scope_discipline": "The reviewer read the four landed paths against the six declared write paths and each one is inside them, with no out-of-scope source edit."
+  },
+  "notes": "Added failures derived from the reviewed run's own arms: baseline_suite 0 failures (58 passed) and after_suite 0 failures (60 passed), so the delta is empty.",
+  "project": "reckon",
+  "review_run_id": "r-20261130T021226976950-review-of-qwnw-a-session-monitor-carries-no-reload-noise-ae4e4b505cd2",
+  "reviewed_base_sha": "34b4c0f328b0cf066845f6393304e067707db56a",
+  "reviewed_head_sha": "ae4e4b505cd27947e3422f2034c490d1d1cee163",
+  "reviewed_run_id": "r-20261130T014207519672-qwnw-a-session-monitor-carries-no-reload-noise",
+  "scores": {
+    "durability": 18,
+    "evidence": 15,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 18,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T02:27:07.777269+00:00",
+  "total": 104
+}

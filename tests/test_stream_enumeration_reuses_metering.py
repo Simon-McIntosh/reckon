@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from reckon import ledger
-from reckon.crew import metering, promotion
+from reckon.crew import metering, promotion, recovery_wait
 
 
 def _build_tree(root: Path) -> None:
@@ -154,3 +154,33 @@ def test_callers_call_the_shared_helper_once(
     seen.clear()
     assert ledger._run_streams("run", tmp_path) == sentinel
     assert seen == [tmp_path / "run" / "stream.jsonl"]
+
+
+def test_the_newest_stream_reader_delegates(tmp_path: Path) -> None:
+    _build_tree(tmp_path)
+    laned = tmp_path / "laned"
+    # Every file the shared enumerator names carries a record, so the reader's
+    # non-empty filter keeps the whole list. Its order is by write time rather
+    # than attempt, so the sets are what must agree.
+    for path in metering.run_streams(laned / "stream.jsonl"):
+        path.write_text("{}\n")
+    assert sorted(recovery_wait.stream_paths_newest_first(laned)) == sorted(
+        metering.run_streams(laned / "stream.jsonl")
+    )
+
+
+def test_the_newest_stream_reader_calls_the_shared_helper_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sentinel = tmp_path / "sentinel.jsonl"
+    sentinel.write_text("{}\n")
+    seen: list[Path] = []
+
+    def recording(path: str | Path) -> list[Path]:
+        seen.append(Path(path))
+        return [sentinel]
+
+    monkeypatch.setattr(metering, "run_streams", recording)
+
+    assert recovery_wait.stream_paths_newest_first(tmp_path) == [sentinel]
+    assert seen == [tmp_path / "stream.jsonl"]

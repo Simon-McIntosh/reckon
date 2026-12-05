@@ -1,0 +1,58 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T08:32:51Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "an evidence figure tooling observation; the change itself is measured over the 410-file AST importer population with no added failure",
+      "recorded_at": "2026-11-30T08:45:23.962615+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "an evidence figure tooling observation; the change itself is measured over the 410-file AST importer population with no added failure",
+      "recorded_at": "2026-11-30T08:45:26.173030+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py",
+      "line": 55,
+      "severity": "non-blocking",
+      "text": "REVISION_LABELS still dates the head group to 36069355 although the 406 it labels is a live scan of the tree the script runs in and the fragment now quotes the head gate arm at c53943da1d; a reader comparing the figure against the fragment or the reviewed head 9b1ee890 meets a third sha that matches neither."
+    },
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py",
+      "line": 58,
+      "severity": "non-blocking",
+      "text": "load_figure_module is the same four-line spec_from_file_location helper that docs/figures/the-crew-contract-fits-one-read/classify-rules-in-the-other-references/render.py:67 defines as load(); there is no shared owner, so the duplication is generic importlib boilerplate rather than a forked capability, but a second copy exists."
+    }
+  ],
+  "justifications": {
+    "durability": "gate_population.py:96-116 is the guard, and I reproduced two of its arms: a fragment copy stating 405/404 exits 1 ('the scan finds 406') and a drawing copy defining load_guard exits 1 ('carries its own copy of the save-gate loader'); no automated test invokes the script, so a regression reddens only when a reader runs it.",
+    "evidence": "The arm logs carry revision, literal command, imported module, cwd and a closing EXIT line (suite-base.log 3 failed/1 passed EXIT=1, suite-head.log 4 passed EXIT=0, gate-base.log 61 failed/2920 passed EXIT=1, gate-head.log 60 failed/2925 passed EXIT=1), and I recomputed added failures as 0; the re-armed gate arms ran at c53943da1d rather than the reviewed head 9b1ee890, sound only because the two later commits are docs-only.",
+    "fit": "gate_population.py:41-53 and gate_population_by_revision.py:55-58 follow the surrounding figure idiom (module-level constants, a scan() defaulted to TREE, the data-ink save gate) and carry no plan, ticket or version label.",
+    "goal_fidelity": "gate_population.py:53 now imports importer_population from reckon.crew.landing_measure and gate_population_by_revision.py:136 takes load_guard from the lane figure, which are the two repairs the previous review's findings asked for; I ran the check and it reports 406 at head and 405 at base.",
+    "reuse": "gate_population.py:53 reads the population through reckon/crew/landing_measure.py:626 importer_population and gate_population_by_revision.py:136 loads the lane figure's load_guard, so both prior duplicates are gone; only the generic four-line module loader remains duplicated.",
+    "scope_discipline": "git diff --name-only c53943da1d..9b1ee890 lists seven paths, all inside the two declared write paths (the s70 evidence fragment and the s70 figure directory)."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T081647500366-review-of-delivered-work-lands-without-a-coordinator-s70-9b1ee890aec5",
+  "review_text": "VERDICT goal: the increment answers the previous review's two findings \u2014 read the gate population through the owner and stop carrying a copy of the save-gate loader; gate_population.py:53 imports importer_population from reckon.crew.landing_measure, gate_population_by_revision.py:136 calls the lane figure's load_guard, and the check reports 406 files at head and 405 at base.\nVERDICT done_when: the section's done_when names tests/test_a_held_plans_reason_survives_an_unweighed_pass.py; the reviewed run records suite-base.log at 3 failed, 1 passed, EXIT=1 and suite-head.log at 4 passed, EXIT=0, and the increment itself changes no source or test file.\nVERDICT write_paths: the two commits touch seven paths and all seven are inside the declared scope \u2014 the s70 evidence fragment and six files under docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/.\nVERDICT manifest: read; its checkpoint names 01183ad76a and 9b1ee890ae as the round that answered the reuse finding, and its reuse_control_note records three controls each exiting 1.\nVERDICT diff: read both commits against c53943da1d; 01183ad76a replaces the figure's own import scanner with importer_population and its own loader with the lane figure's, and 9b1ee890ae restates the fragment at 406/405 with the re-armed arm figures.\nCALL_SITES: none\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: gate_population.py:53 imports the repository's importer_population and gate_population_by_revision.py:136 takes the shared load_guard, exactly the two repairs the prior findings asked for.\nSCORE evidence: 16\nJUSTIFICATION evidence: every arm log carries its revision, command, module and EXIT line and I recomputed zero added failures, but the re-armed gate arms ran at c53943da1d rather than the reviewed head 9b1ee890.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: all seven paths in git diff --name-only c53943da1d..9b1ee890 lie inside the two declared write paths.\nSCORE durability: 15\nJUSTIFICATION durability: gate_population.py:96-116 reddens on both a drifted fragment (reproduced, exits 1) and a drawing carrying its own loader (reproduced, exits 1), but no test runs the script.\nSCORE fit: 18\nJUSTIFICATION fit: gate_population.py:41-53 and gate_population_by_revision.py:55-58 match the neighbouring figure idiom and add no plan or ticket label.\nSCORE reuse: 18\nJUSTIFICATION reuse: the population now comes from reckon/crew/landing_measure.py:626 and the save gate from the lane figure, leaving only the generic four-line loader at gate_population_by_revision.py:58 duplicated from another render script.\nFINDING docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py:55 non-blocking: REVISION_LABELS dates the head group to 36069355 while the 406 it labels is a live scan and the fragment quotes the head arm at c53943da1d, so the figure names a revision that matches neither the scan nor the fragment.\nFINDING docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py:58 non-blocking: load_figure_module repeats the four-line spec_from_file_location helper at docs/figures/the-crew-contract-fits-one-read/classify-rules-in-the-other-references/render.py:67 with no shared owner.",
+  "reviewed_base_sha": "c53943da1d53bb6db3d28269396994c4ff8d7013",
+  "reviewed_head_sha": "9b1ee890aec5dc0d65267e32d17c41644a9dd217",
+  "reviewed_run_id": "r-20261130T015601978667-delivered-work-lands-without-a-coordinator-s70",
+  "scores": {
+    "durability": 15,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T08:45:26.506571+00:00",
+  "total": 106
+}

@@ -23,6 +23,7 @@ import pytest
 from reckon import flight
 from reckon._backends import LaunchPlan
 from reckon.crew import placement
+from reckon.crew.node import CrewError
 
 dispatch_launch = importlib.import_module("reckon.crew.dispatch_launch")
 LaunchResolutionError = dispatch_launch.LaunchResolutionError
@@ -166,9 +167,9 @@ def test_a_job_of_its_own_states_a_limit_inside_the_debug_window() -> None:
         placement.debug_job_time_limit("01:00:00") == placement.DEBUG_JOB_TIME_CEILING
     )
     assert placement.debug_job_time_limit("30m") == "00:30:00"
-    assert (
-        placement.debug_job_time_limit("unreadable") == placement.DEBUG_JOB_TIME_CEILING
-    )
+    assert placement.debug_job_time_limit("4500") == placement.DEBUG_JOB_TIME_CEILING
+    with pytest.raises(CrewError):
+        placement.debug_job_time_limit("unreadable")
 
 
 def test_the_ceiling_is_reached_exactly_not_crossed_at_the_boundary() -> None:

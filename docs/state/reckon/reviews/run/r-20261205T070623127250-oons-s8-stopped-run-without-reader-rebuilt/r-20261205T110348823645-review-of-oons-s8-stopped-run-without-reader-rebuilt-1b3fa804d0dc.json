@@ -1,0 +1,98 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "answered_previous_findings": [
+    "Raw decision scan hides work after linked plan answer",
+    "Open-decision capability duplication"
+  ],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T110348823645-review-of-oons-s8-stopped-run-without-reader-rebuilt-1b3fa804d0dc/assertion-audit.md",
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/station.py:DutyBeat._run:725",
+    "reckon/crew/obligations.py:report_unread_stopped_runs:6333"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T11:04:41Z",
+  "evidence_limit": "Broad importer comparison belongs to prior reviewed head; the repair-head evidence is the focused 85-test gate.",
+  "failure_parser_positive_control": {
+    "failure_count": 3,
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt/repair-negative-1796468128021454677.log"
+  },
+  "findings": [],
+  "gate_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stopped_run_with_no_reader_is_reported.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt/repair-head-1796468111497039893.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "1b3fa804d0dc0df3768a8da85d192209f1c1c3eb"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt/source-proven-base-1796462930814975109.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "f76a04ade2ef871de9565acd1166aa03bf56b6c9"
+    }
+  },
+  "gate_summaries": {
+    "after_suite": "85 passed in 43.71s",
+    "baseline_suite": "58 passed in 41.39s"
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 2 production call site(s)",
+    "diff": "Read 9f9a97a7519e548479f9a115466ce59d501175d6, 809ea89ef353622fdab42725bebb77e0e1bb71f7 and 1b3fa804d0dc0df3768a8da85d192209f1c1c3eb against prior reviewed head 5897d6eb12de0c68ceb0adda36e084f5669c4488; the two-path repair replaces raw decision scanning with the authoritative view and adds three linked-plan regression cases.",
+    "done_when": "The source node.json requires the section's station/report gate; repair-head-1796468111497039893.log records 85 passes, while repair-negative-1796468128021454677.log records all three new cases failing with the answering source commit inverted.",
+    "goal": "The source dispatch-detail.json goal requires informational reporting of unread stopped runs; obligations.py:6333 now releases a decision reader when its linked plan is answered, repairing the prior review's hidden-run defect.",
+    "manifest": "The source manifest.md names all seven commits and completed canonical baseline/head receipts; the inspected logs confirm 58 and 85 passes with zero added failures and separately identify the 82-pass repair base.",
+    "write_paths": "The incremental diff changes only reckon/crew/obligations.py and tests/test_a_stopped_run_with_no_reader_is_reported.py, both inside the source dispatch-detail.json declared paths."
+  },
+  "justifications": {
+    "durability": "tests/test_a_stopped_run_with_no_reader_is_reported.py:447 independently requires the unread run to return to both session reports after a plan answer, and reinstating the raw scan fails all three parameter cases in the recorded inverse-source control.",
+    "evidence": "The source repair-head log proves 85 passes at 1b3fa804d0dc0df3768a8da85d192209f1c1c3eb and its inverse-source log proves three failures, while broad importer evidence remains the prior review's measurement at 5897d6eb12de0c68ceb0adda36e084f5669c4488 rather than a fresh repair-head run.",
+    "fit": "obligations.py:6333 calls an existing owner API, while tests/test_a_stopped_run_with_no_reader_is_reported.py:376 wraps the existing recorder with an isolated mounted project and mechanism-based helper names.",
+    "goal_fidelity": "obligations.py:6333 uses the decision owner's answered-plan filtering at lead_decisions.py:538, so an answered decision no longer conceals unread stopped work.",
+    "reuse": "Capability searches for decision recording and open-question selection identify lead_decisions.py:146 and :484 as owners; obligations.py:6333 consumes that owner, and the added test helpers wrap record_decision and _plan_html.write_state rather than duplicating their mechanisms.",
+    "scope_discipline": "The incremental diff touches only obligations.py and tests/test_a_stopped_run_with_no_reader_is_reported.py, directly addressing the previous review's decision-selection and reuse findings within declared source paths."
+  },
+  "previous_review": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt/review-records/r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt.at-5897d6eb12de0c68ceb0adda36e084f5669c4488.json",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source dispatch-detail.json goal requires informational reporting of unread stopped runs; obligations.py:6333 now releases a decision reader when its linked plan is answered, repairing the prior review's hidden-run defect.\nVERDICT done_when: The source node.json requires the section's station/report gate; repair-head-1796468111497039893.log records 85 passes, while repair-negative-1796468128021454677.log records all three new cases failing with the answering source commit inverted.\nVERDICT write_paths: The incremental diff changes only reckon/crew/obligations.py and tests/test_a_stopped_run_with_no_reader_is_reported.py, both inside the source dispatch-detail.json declared paths.\nVERDICT manifest: The source manifest.md names all seven commits and completed canonical baseline/head receipts; the inspected logs confirm 58 and 85 passes with zero added failures and separately identify the 82-pass repair base.\nVERDICT diff: Read 9f9a97a7519e548479f9a115466ce59d501175d6, 809ea89ef353622fdab42725bebb77e0e1bb71f7 and 1b3fa804d0dc0df3768a8da85d192209f1c1c3eb against prior reviewed head 5897d6eb12de0c68ceb0adda36e084f5669c4488; the two-path repair replaces raw decision scanning with the authoritative view and adds three linked-plan regression cases.\nCALL_SITES: reckon/crew/station.py:DutyBeat._run:725, reckon/crew/obligations.py:report_unread_stopped_runs:6333\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: obligations.py:6333 uses the decision owner's answered-plan filtering at lead_decisions.py:538, so an answered decision no longer conceals unread stopped work.\nSCORE evidence: 19\nJUSTIFICATION evidence: The source repair-head log proves 85 passes at 1b3fa804d0dc0df3768a8da85d192209f1c1c3eb and its inverse-source log proves three failures, while broad importer evidence remains the prior review's measurement at 5897d6eb12de0c68ceb0adda36e084f5669c4488 rather than a fresh repair-head run.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental diff touches only obligations.py and tests/test_a_stopped_run_with_no_reader_is_reported.py, directly addressing the previous review's decision-selection and reuse findings within declared source paths.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_stopped_run_with_no_reader_is_reported.py:447 independently requires the unread run to return to both session reports after a plan answer, and reinstating the raw scan fails all three parameter cases in the recorded inverse-source control.\nSCORE fit: 20\nJUSTIFICATION fit: obligations.py:6333 calls an existing owner API, while tests/test_a_stopped_run_with_no_reader_is_reported.py:376 wraps the existing recorder with an isolated mounted project and mechanism-based helper names.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for decision recording and open-question selection identify lead_decisions.py:146 and :484 as owners; obligations.py:6333 consumes that owner, and the added test helpers wrap record_decision and _plan_html.write_state rather than duplicating their mechanisms.\n",
+  "review_method": "Incremental read-only review of three new commits; source gate and inverse-source receipts read; no tests rerun.",
+  "review_run_id": "r-20261205T110348823645-review-of-oons-s8-stopped-run-without-reader-rebuilt-1b3fa804d0dc",
+  "reviewed_base_sha": "5897d6eb12de0c68ceb0adda36e084f5669c4488",
+  "reviewed_commits": [
+    "9f9a97a7519e548479f9a115466ce59d501175d6",
+    "809ea89ef353622fdab42725bebb77e0e1bb71f7",
+    "1b3fa804d0dc0df3768a8da85d192209f1c1c3eb"
+  ],
+  "reviewed_head_sha": "1b3fa804d0dc0df3768a8da85d192209f1c1c3eb",
+  "reviewed_run_id": "r-20261205T070623127250-oons-s8-stopped-run-without-reader-rebuilt",
+  "scores": {
+    "durability": 20,
+    "evidence": 19,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T11:10:38.021681+00:00",
+  "total": 119
+}

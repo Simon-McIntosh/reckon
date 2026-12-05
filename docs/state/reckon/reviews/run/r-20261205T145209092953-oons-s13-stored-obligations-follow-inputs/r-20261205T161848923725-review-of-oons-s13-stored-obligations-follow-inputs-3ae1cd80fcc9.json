@@ -1,0 +1,72 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T161848923725-review-of-oons-s13-stored-obligations-follow-inputs-3ae1cd80fcc9/assertion-audit.md",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/station.py:ReflexBeat.arm_once:835",
+    "reckon/crew/station.py:Station.__init__:1305",
+    "reckon/crew/station.py:Station._refresh_duties:1345",
+    "reckon/crew/station.py:DutyBeat._run:728",
+    "reckon/crew/station.py:Station._tick_work:1832"
+  ],
+  "completed_at": "",
+  "dispatch_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "dispatched_at": "2026-12-05T16:22:06Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read 1fa08738aa75946a7439ae761e3981e921a82153 and 3ae1cd80fcc90f5beb63ac367f8d4109ae5e605e individually against prior reviewed head dd66902c3c222825aa5c450524e542cd5541f422; the tests expose the blocked refresh and the source extends the existing worker with an independent wake and retained-answer startup filter.",
+    "done_when": "The live plan's one-minute answer/disposal measure is exercised by tests/test_stored_obligations_follow_their_inputs.py:413 and the existing before-sweep cases; retained_barrier_repair_after-1796486876731126750.log records 72 passed, the focused gate records 93 passed, and the answering-commit inversion records seven failures.",
+    "goal": "The source prompt's goal is to rewrite stored obligations when their inputs change; reckon/crew/station.py:625 and :1345 now let a retained answer refresh across the held tick barrier, including an already-waiting worker.",
+    "manifest": "The source manifest.md names both repair commits, the final head, baseline and after-suite receipts, the reproduced held-barrier defect and six inherited importer failures; the cited logs confirm its quantitative results.",
+    "write_paths": "The source manifest declares station.py and tests/test_stored_obligations_follow_their_inputs.py among its allowed paths; git diff dd66902c3c222825aa5c450524e542cd5541f422..3ae1cd80fcc90f5beb63ac367f8d4109ae5e605e changes only those two paths."
+  },
+  "justifications": {
+    "durability": "tests/test_stored_obligations_follow_their_inputs.py:455 fails if independent requests again wait on the tick barrier, :461 fails if the old queued observation time survives, and :486 fails if the independent beat starts the first derivation; the source-commit inversion records those regressions red.",
+    "evidence": "tests/test_stored_obligations_follow_their_inputs.py:413 has six held-barrier cases and the recorded all_debug logs show 72 scoped and 93 focused passes plus seven inversion failures, although the focused log also prints a caught fixture AttributeError after publication.",
+    "fit": "reckon/crew/station.py:655 uses the existing condition and per-project worker lock with the same lock order as :758, retains quiescing and one-worker ownership, and introduces mechanism-based names without forbidden labels.",
+    "goal_fidelity": "reckon/crew/station.py:655 wakes a project already queued behind the commit barrier and :632 carries the independent observation time into its refresh, answering the prior blocking finding.",
+    "reuse": "Capability searches for commit waiting, pending duty refreshes and retained snapshot lookup found their existing owners in reckon/crew/station.py:DutyBeat, reckon/crew/station_obligations.py:stored_document and reckon/crew/obligation_snapshot.py:snapshot_dir/station_snapshot_path, which this change extends or calls; the new _review_input helper extends this test module's existing review fixtures.",
+    "scope_discipline": "The incremental diff changes only reckon/crew/station.py and tests/test_stored_obligations_follow_their_inputs.py, both inside the source manifest's declared paths and directly serving the reviewed barrier repair."
+  },
+  "previous_finding_answered": "f303c38d583",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source prompt's goal is to rewrite stored obligations when their inputs change; reckon/crew/station.py:625 and :1345 now let a retained answer refresh across the held tick barrier, including an already-waiting worker.\nVERDICT done_when: The live plan's one-minute answer/disposal measure is exercised by tests/test_stored_obligations_follow_their_inputs.py:413 and the existing before-sweep cases; retained_barrier_repair_after-1796486876731126750.log records 72 passed, the focused gate records 93 passed, and the answering-commit inversion records seven failures.\nVERDICT write_paths: The source manifest declares station.py and tests/test_stored_obligations_follow_their_inputs.py among its allowed paths; git diff dd66902c3c222825aa5c450524e542cd5541f422..3ae1cd80fcc90f5beb63ac367f8d4109ae5e605e changes only those two paths.\nVERDICT manifest: The source manifest.md names both repair commits, the final head, baseline and after-suite receipts, the reproduced held-barrier defect and six inherited importer failures; the cited logs confirm its quantitative results.\nVERDICT diff: Read 1fa08738aa75946a7439ae761e3981e921a82153 and 3ae1cd80fcc90f5beb63ac367f8d4109ae5e605e individually against prior reviewed head dd66902c3c222825aa5c450524e542cd5541f422; the tests expose the blocked refresh and the source extends the existing worker with an independent wake and retained-answer startup filter.\nCALL_SITES: reckon/crew/station.py:ReflexBeat.arm_once:835, reckon/crew/station.py:Station.__init__:1305, reckon/crew/station.py:Station._refresh_duties:1345, reckon/crew/station.py:DutyBeat._run:728, reckon/crew/station.py:Station._tick_work:1832\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/station.py:655 wakes a project already queued behind the commit barrier and :632 carries the independent observation time into its refresh, answering the prior blocking finding.\nSCORE evidence: 19\nJUSTIFICATION evidence: tests/test_stored_obligations_follow_their_inputs.py:413 has six held-barrier cases and the recorded all_debug logs show 72 scoped and 93 focused passes plus seven inversion failures, although the focused log also prints a caught fixture AttributeError after publication.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental diff changes only reckon/crew/station.py and tests/test_stored_obligations_follow_their_inputs.py, both inside the source manifest's declared paths and directly serving the reviewed barrier repair.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_stored_obligations_follow_their_inputs.py:455 fails if independent requests again wait on the tick barrier, :461 fails if the old queued observation time survives, and :486 fails if the independent beat starts the first derivation; the source-commit inversion records those regressions red.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/station.py:655 uses the existing condition and per-project worker lock with the same lock order as :758, retains quiescing and one-worker ownership, and introduces mechanism-based names without forbidden labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for commit waiting, pending duty refreshes and retained snapshot lookup found their existing owners in reckon/crew/station.py:DutyBeat, reckon/crew/station_obligations.py:stored_document and reckon/crew/obligation_snapshot.py:snapshot_dir/station_snapshot_path, which this change extends or calls; the new _review_input helper extends this test module's existing review fixtures.\n",
+  "review_run_id": "r-20261205T161848923725-review-of-oons-s13-stored-obligations-follow-inputs-3ae1cd80fcc9",
+  "review_scope": "Only commits gained since previous review: 1fa08738aa75946a7439ae761e3981e921a82153 and 3ae1cd80fcc90f5beb63ac367f8d4109ae5e605e",
+  "reviewed_base_sha": "dd66902c3c222825aa5c450524e542cd5541f422",
+  "reviewed_head_sha": "3ae1cd80fcc90f5beb63ac367f8d4109ae5e605e",
+  "reviewed_run_id": "r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs",
+  "scores": {
+    "durability": 20,
+    "evidence": 19,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs/retained_barrier_repair_after-1796486876731126750.log",
+      "revision": "3ae1cd80fcc90f5beb63ac367f8d4109ae5e605e"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs/baseline_suite-1796482957778961591.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:28:33.825610+00:00",
+  "total": 119
+}

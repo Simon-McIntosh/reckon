@@ -17,9 +17,9 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from contextvars import Context, ContextVar
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -70,6 +70,14 @@ STORE_LOCKED_OBLIGATION = (
     "the run store was locked past its write bound; the service retries this "
     "promotion on its next pass, so no coordinator action is owed"
 )
+# A refusal whose cause clears without anyone acting is the service's to retry,
+# not a coordinator's to repair. Each attempt is separated by a back-off so a
+# condition that is not being written is re-read on a clock rather than in a
+# loop, and the attempts are bounded so a run that never becomes readable is
+# raised as a refusal instead of waiting for ever behind a hidden retry.
+TRANSIENT_REFUSAL_RETRY_SECONDS = 60.0
+TRANSIENT_REFUSAL_RETRY_CAP_SECONDS = 900.0
+TRANSIENT_REFUSAL_ATTEMPTS = 20
 
 # How long the drain waits for a wakeup before looking for requests another
 # process queued. A freed slot wakes it immediately, so this only bounds the
@@ -164,6 +172,23 @@ def _refusal_uses_replaced_code(request: Mapping[str, Any]) -> bool:
     )
 
 
+def _dissolved_group(request: Mapping[str, Any]) -> bool:
+    """Whether a stored request is a landing group that ended dissolved.
+
+    A group is stored under its leader's run id. Its dissolution releases every
+    unpromoted member, the leader included, so the stored refusal is a verdict
+    on the group and never a standing refusal of the leader's own landing.
+    """
+    from reckon.crew.pending_landing import DISSOLVED_GROUP_GUARD
+
+    if request.get("kind") != "landing-group" or request.get("phase") not in ERRORS:
+        return False
+    result = request.get("result")
+    if isinstance(result, Mapping) and result.get("dissolved") is True:
+        return True
+    return str(request.get("error") or "").startswith(DISSOLVED_GROUP_GUARD)
+
+
 def _store_lock_outlasted_the_bound(exc: BaseException) -> bool:
     """Whether the run store declined a write because its lock outlasted it.
 
@@ -199,8 +224,468 @@ def _retry_owed_by_service(request: Mapping[str, Any]) -> bool:
     )
 
 
+def _verdict_pointer(request: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The run's live pointer as the verdict inputs read it, or an empty map."""
+    run_id = str(request.get("run_id") or "")
+    if not run_id:
+        return {}
+    try:
+        return runs.read_pointer(run_id)
+    except CrewError:
+        return {}
+
+
+def _tree_head(tree: Any) -> str:
+    """The revision a checkout names, from git's own files where they hold it.
+
+    The refill tick reads this for every standing verdict, so the ordinary case
+    is answered by two small file reads — git's ``HEAD`` and the ref it names —
+    rather than a subprocess per request per tick. A ref held only in
+    ``packed-refs`` resolves no file and is asked of git instead.
+    """
+    from reckon.crew import recovery_memo
+
+    if not tree:
+        return ""
+    path = Path(str(tree)).expanduser()
+    try:
+        head = recovery_memo._worktree_head_revision(path)
+    except (OSError, ValueError):
+        head = ""
+    if head:
+        return head
+    from reckon.crew import merge
+
+    try:
+        return str(merge._rev_parse(path, "HEAD") or "")
+    except (OSError, ValueError, merge.MergeError):
+        return ""
+
+
+def _verdict_head(request: Mapping[str, Any]) -> str:
+    """The committed head of the tree the run worked in, or "" when unreadable.
+
+    A head that moves is a delivery the standing verdict never saw, so the
+    verdict must be taken again. The worktree's own ``HEAD`` is the answer
+    while the tree exists; once it has gone the pointer's recorded head is the
+    only reading left.
+    """
+    pointer = _verdict_pointer(request)
+    head = _tree_head(pointer.get("worktree"))
+    if head:
+        return head
+    return str(pointer.get("head") or "").strip()
+
+
+def _verdict_manifest(request: Mapping[str, Any]) -> str:
+    """The identity of the manifest the promotion was judged on.
+
+    Keyed on the file's bytes, so a worker that rewrites its manifest while the
+    head stands changes the identity and the verdict is taken again.
+    """
+    run_id = str(request.get("run_id") or "")
+    if not run_id:
+        return ""
+    pointer = _verdict_pointer(request)
+    candidates: list[Path] = []
+    named = str(pointer.get("manifest_path") or "").strip()
+    if named:
+        candidates.append(Path(named).expanduser())
+    candidates.append(runs.run_dir(run_id) / runs.DEFAULT_MANIFEST_NAME)
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        try:
+            return file_memo.content_digest(candidate)
+        except OSError:
+            return ""
+    return ""
+
+
+def _verdict_review(request: Mapping[str, Any]) -> str:
+    """The identity of the review record the judgement read, or "".
+
+    A reviewer who answers a finding or corrects a score rewrites the record,
+    and the refusal it licensed must then be taken again against the record as
+    it now stands. A store that cannot be read yields no identity, which the
+    comparison treats as an unknown rather than as a change.
+    """
+    project = str(request.get("project") or "")
+    run_id = str(request.get("run_id") or "")
+    if not project or not run_id:
+        return ""
+    try:
+        from reckon.crew import review_records
+
+        _path, record = review_records.stored_record(project, run_id)
+    except Exception:  # noqa: BLE001 - an unreadable store is no identity
+        return ""
+    if not isinstance(record, Mapping):
+        return ""
+    from reckon.crew.plan_review import _digest
+
+    try:
+        return _digest(dict(record))
+    except (TypeError, ValueError):
+        return ""
+
+
+def _verdict_primary(request: Mapping[str, Any]) -> str:
+    """The primary branch's revision, as a conflict refusal read it."""
+    pointer = _verdict_pointer(request)
+    for key in ("repo", "worktree"):
+        revision = _tree_head(pointer.get(key))
+        if revision:
+            return revision
+    return ""
+
+
+def _conflict_primary(result: Mapping[str, Any] | None, exc: BaseException | None):
+    """The primary revision a merge-conflict refusal met, or None.
+
+    A conflict verdict is only about the branch it met, so the branch moving is
+    a new input and the run is judged again. The conflict is read from a report
+    the landing returned and from the refusal the command path raised, which
+    carries the same report as its detail.
+    """
+    from reckon.crew import merge
+
+    if isinstance(exc, merge.MergeConflictError):
+        return str(exc.base or "")
+    candidates: list[Mapping[str, Any]] = []
+    if isinstance(result, Mapping):
+        candidates.append(result)
+    if exc is not None:
+        try:
+            detail = json.loads(str(exc))
+        except (TypeError, ValueError):
+            detail = None
+        if isinstance(detail, Mapping):
+            candidates.append(detail)
+    for candidate in candidates:
+        steps = candidate.get("steps")
+        if not isinstance(steps, Mapping):
+            continue
+        land = steps.get("land")
+        if isinstance(land, Mapping) and land.get("outcome") == "merge-conflict":
+            return str(land.get("main_revision") or "")
+    return None
+
+
+def _verdict_inputs(
+    request: Mapping[str, Any],
+    *,
+    primary: str | None = None,
+    include_primary: bool = False,
+) -> dict[str, Any]:
+    """The inputs a promotion verdict was judged on.
+
+    A refusal or a deferral is put back in the drain only when one of these has
+    moved, so a verdict whose inputs are all unchanged stands rather than being
+    taken again every pass. A conflict verdict adds the primary branch it met.
+    """
+    inputs: dict[str, Any] = {
+        "head": _verdict_head(request),
+        "manifest": _verdict_manifest(request),
+        "review": _verdict_review(request),
+        "code": _JUDGING_CODE_REVISION,
+    }
+    if include_primary:
+        inputs["primary"] = (
+            primary if primary is not None else _verdict_primary(request)
+        )
+    return inputs
+
+
+def _judged_inputs_moved(request: Mapping[str, Any]) -> bool:
+    """Whether a standing refusal or failure was judged on inputs now gone.
+
+    A record written before the inputs were kept carries none, so it says
+    nothing about what it read and is left to the code-identity retry that
+    already exists rather than re-judged on every pass.
+    """
+    recorded = request.get("judged_inputs")
+    if not isinstance(recorded, Mapping) or not recorded:
+        return False
+    if request.get("phase") not in ERRORS:
+        return False
+    run_id = str(request.get("run_id") or "")
+    if not run_id or not runs.pointer_path(run_id).exists():
+        return False
+    fresh = _verdict_inputs(request, include_primary="primary" in recorded)
+    return dict(recorded) != fresh
+
+
+def _deferred_review_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
+    """Whether this run still waits on a review request that has not settled.
+
+    A run refused only for a review that is itself queued is waiting on the
+    queue, not on a coordinator. It stays parked while that review's request is
+    queued and is released to be judged once more when it settles.
+    """
+    deferred = request.get("deferred_to_review")
+    if not isinstance(deferred, Mapping):
+        return False, ""
+    review_run = str(deferred.get("run_id") or "").strip()
+    if not review_run:
+        return False, ""
+    try:
+        review_request = _request_record(_request_path(review_run))
+    except (CrewError, OSError, ValueError):
+        return False, ""
+    phase = str(review_request.get("phase") or "")
+    if phase in QUEUED:
+        return True, f"the review of this run is still queued as {phase}"
+    return False, ""
+
+
+def _transient_backoff(attempts: int) -> float:
+    """Seconds before the next attempt at a refusal that is still clearing."""
+    seconds = TRANSIENT_REFUSAL_RETRY_SECONDS * (2 ** max(attempts - 1, 0))
+    return min(seconds, TRANSIENT_REFUSAL_RETRY_CAP_SECONDS)
+
+
+def _figure_review_is_absent(request: Mapping[str, Any]) -> bool:
+    """Whether this run's figure review is simply not stored yet.
+
+    The figure guard refuses a run whose stored record rejects its head and a
+    run carrying no figure record alike, so the refusal alone does not say
+    which. Only the absence waits on the reflex: a record that is present and
+    does not pass its rubric states a finding the run must repair.
+    """
+    from reckon.crew import promotion_checks
+
+    run_id = str(request.get("run_id") or "")
+    project = str(request.get("project") or "")
+    try:
+        return promotion_checks._newest_figure_review(project, run_id) is None
+    except (OSError, ValueError):
+        return False
+
+
+def _awaited_refusal(
+    request: Mapping[str, Any],
+    reason: str,
+    result: Mapping[str, Any] | None = None,
+) -> tuple[str, int, int] | None:
+    """The condition a refusal waits on, with its attempts spent and its bound.
+
+    ``None`` means nothing ends this refusal but an actor, so it stays the
+    coordinator's. A verdict that already counted its own attempts carries the
+    budget it is spending, so one run is not counted twice for one judgement.
+    """
+    from reckon.crew import queue_landing
+
+    spent = 0
+    limit = TRANSIENT_REFUSAL_ATTEMPTS
+    counted_by_verdict = False
+    record = request.get("transient_refusal")
+    if isinstance(record, Mapping):
+        spent = int(record.get("attempts") or 0)
+        limit = int(record.get("attempt_limit") or limit)
+    if isinstance(result, Mapping):
+        if result.get("attempts") is not None:
+            # The verdict's own count already includes the attempt it just
+            # made, so counting it again here would spend one twice.
+            spent = int(result["attempts"] or 0)
+            counted_by_verdict = True
+        if result.get("attempt_limit") is not None:
+            limit = int(result["attempt_limit"])
+    cause = queue_landing.transient_refusal_cause(reason)
+    if (
+        not cause
+        and queue_landing.refusal_waits_on_a_figure_review(reason)
+        and _figure_review_is_absent(request)
+    ):
+        cause = queue_landing.AWAITED_FIGURE_REVIEW_CAUSE
+    if not cause:
+        return None
+    attempts = spent if counted_by_verdict else spent + 1
+    return cause, attempts, limit
+
+
+def _transient_refusal_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
+    """Whether a parked refusal is still short of its next attempt."""
+    record = request.get("transient_refusal")
+    if not isinstance(record, Mapping):
+        return False, ""
+    reason = str(record.get("reason") or request.get("waiting_reason") or "")
+    retry_at = parse_utc(str(record.get("retry_at") or ""))
+    if retry_at is None:
+        # An unreadable clock never retried is a parked run the obligations
+        # reader raises; retrying without one is a loop with no bound.
+        return True, reason
+    return datetime.now(UTC) < retry_at, reason
+
+
+def _request_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
+    """Whether this request waits on a condition, and what the condition is."""
+    waiting, reason = _review_self_waits(request)
+    if waiting:
+        return waiting, reason
+    waiting, reason = _deferred_review_waits(request)
+    if waiting:
+        return waiting, reason
+    return _transient_refusal_waits(request)
+
+
+def _park_awaited_refusal(
+    request: Mapping[str, Any],
+    reason: str,
+    *,
+    cause: str,
+    attempts: int,
+    limit: int,
+    result: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Park a refusal the service owes a retry, showing the condition it awaits.
+
+    The request stays in the store between attempts rather than being written
+    as a receipt: a receipt is a terminal outcome, and writing one here would
+    make the run read as refused for a condition that is still clearing. The
+    parked phase is the one a review still being written already uses, so the
+    pane draws the run as waiting rather than failed and no promotion slot is
+    spent on it.
+    """
+    run_id = str(request["run_id"])
+    retry_at = datetime.now(UTC) + timedelta(seconds=_transient_backoff(attempts))
+    parked = {
+        **dict(request),
+        # The verdict this attempt produced, so a reader of the parked record
+        # sees the same budget and movement the receipt carries.
+        **({"result": dict(result)} if isinstance(result, Mapping) else {}),
+        "phase": WAITING,
+        # The waiting reason names the condition rather than the refusal, so
+        # the pane and the obligations reader say what the run waits on rather
+        # than repeating a sentence that describes a state now past.
+        "waiting_reason": cause,
+        "checked_at": _now(),
+        "transient_refusal": {
+            "cause": cause,
+            "reason": reason,
+            "attempts": attempts,
+            "attempt_limit": limit,
+            "retry_at": retry_at.isoformat(),
+        },
+    }
+    with runs._pointer_lock(f"promotion-request-{run_id}"):
+        current = _read(_request_path(run_id))
+        if current.get("request_id") == request.get("request_id"):
+            runs._write_json(_request_path(run_id), parked)
+            _mark_pointer(parked, WAITING, readiness_checked=True)
+    _forget_request_scans()
+    stage_receipts.note_promotion_outcome(request, WAITING, {"reason": reason})
+    return parked
+
+
+def _raise_or_park(
+    request: Mapping[str, Any],
+    reason: str,
+    result: Mapping[str, Any] | None = None,
+) -> bool:
+    """Park a refusal the service owes a retry; ``False`` when it does not."""
+    awaited = _awaited_refusal(request, reason, result)
+    if awaited is None:
+        return False
+    cause, attempts, limit = awaited
+    if attempts >= limit:
+        # The service has spent every attempt it owes this condition and it has
+        # not cleared. A refusal that outlives its retries is no longer one that
+        # clears, so it is raised with what was tried rather than parked. The
+        # condition is named alongside the count so the coordinator is told what
+        # kept the run out of the queue.
+        error = (
+            f"{reason} (the service tried this {attempts} time(s) on "
+            f"{cause} and it did not clear)"
+        )
+        if result is None:
+            _finish(request, REFUSED, ok=False, error=error)
+        else:
+            _finish(request, REFUSED, ok=False, error=error, result=result)
+        return True
+    _park_awaited_refusal(
+        request,
+        reason,
+        cause=cause,
+        attempts=attempts,
+        limit=limit,
+        result=result,
+    )
+    return True
+
+
 def _requests_dir() -> Path:
     return runs.crew_home() / "promotion-requests"
+
+
+# The requests directory keeps every request it has ever served, so its file
+# count is the fleet's history rather than its queue: the queue report read it
+# once per session reading a fleet, and each read stat'ed and decoded every
+# settled request to find the few that are queued. A pass that asks for the
+# queue several times opens :func:`one_request_reading`, and every question
+# inside it is answered from the one reading while the pass's own settlements
+# clear it.
+_PINNED_READINGS: ContextVar[
+    list[dict[Path, list[tuple[Path, dict[str, Any]]]]] | None
+] = ContextVar("reckon_pinned_request_readings", default=None)
+
+
+@contextmanager
+def one_request_reading() -> Iterator[None]:
+    """One reading of the requests directory serves every reader in the block.
+
+    A fleet's delivery summary asks for the queued requests once for the whole
+    fleet and once per owning session, and each ask listed the directory and
+    judged every settled request in it. The queue is the same queue for all of
+    them, so the first ask of the block reads it and the rest are answered from
+    that reading; a settlement this process writes inside the block clears it,
+    so a later ask of the same pass sees what the pass just recorded.
+
+    The pin belongs to the calling context and is never shared between two
+    passes running at once. A nested block joins the one already open.
+    """
+    enclosing = _PINNED_READINGS.get()
+    if enclosing is not None:
+        yield None
+        return
+    pin: list[dict[Path, list[tuple[Path, dict[str, Any]]]]] = [{}]
+    token = _PINNED_READINGS.set(pin)
+    try:
+        yield None
+    finally:
+        _PINNED_READINGS.reset(token)
+
+
+def _queued_request_records() -> list[tuple[Path, dict[str, Any]]]:
+    """The requests whose phase is queued, decoded once per reading.
+
+    The directory holds every settled request alongside the queued ones, so
+    deciding which are queued costs one stat and one decode per file. Every
+    reader inside a :func:`one_request_reading` block shares that cost, and
+    each answer is a fresh copy so a caller's own override cannot reach
+    another's.
+    """
+    directory = _requests_dir()
+    pin = _PINNED_READINGS.get()
+    if pin is not None:
+        held = pin[0].get(directory)
+        if held is not None:
+            return [(path, dict(record)) for path, record in held]
+    found: list[tuple[Path, dict[str, Any]]] = []
+    for path in directory.glob("*.json"):
+        record = _request_record(path)
+        if record.get("phase") in QUEUED:
+            found.append((path, record))
+    if pin is not None:
+        pin[0][directory] = found
+    return [(path, dict(record)) for path, record in found]
+
+
+def _forget_request_scans() -> None:
+    """Drop the block's reading after a phase this module wrote itself."""
+    pin = _PINNED_READINGS.get()
+    if pin is not None:
+        pin[0].clear()
 
 
 def _request_path(run_id: str) -> Path:
@@ -477,7 +962,7 @@ def _mark_pointer(
     request: Mapping[str, Any], phase: str, *, readiness_checked: bool = False
 ) -> None:
     run_id = str(request["run_id"])
-    if phase == REQUESTED and not readiness_checked and _review_self_waits(request)[0]:
+    if phase == REQUESTED and not readiness_checked and _request_waits(request)[0]:
         phase = WAITING
     try:
         with runs._pointer_lock(run_id, blocking=False):
@@ -526,9 +1011,15 @@ def request_promotion(
     path = _request_path(run_id)
     with runs._pointer_lock(f"promotion-request-{run_id}"):
         existing = read_promotion(run_id)
+        if _dissolved_group(existing):
+            # The refusal judged the group, which released this run to be judged
+            # on its own. Answering a later request with it would record the
+            # group's refusal on the run every pass, and replaying its saved
+            # members would dissolve the same group again at the same head.
+            existing = {}
         replaced_code = _refusal_uses_replaced_code(existing)
         if existing.get("phase") == WAITING:
-            waiting, reason = _review_self_waits(existing)
+            waiting, reason = _request_waits(existing)
             existing = {
                 **existing,
                 "phase": WAITING if waiting else REQUESTED,
@@ -719,7 +1210,116 @@ def _carried_delivery_settlement(
     }
 
 
+def _recorded_promotion(request: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The promotion the run store holds for a run whose pointer has gone.
+
+    Promotion removes the run's live pointer after recording the run's row in
+    the run store, which keeps the row hot and moves it into the store's
+    archive when a retention pass retires it. The committed ledger file rows
+    were once written to is no longer where a promotion is kept, so a replay
+    that finds no pointer reads the store first, archived rows included, and
+    falls back to the legacy file for a project that still keeps one.
+
+    The revision itself is read through the store's landing index, which is
+    kept apart from the row because retention can remove every copy of the row
+    and still hold the landing. A run whose row is gone therefore settles as
+    promoted naming the landing revision, with the row supplying the fuller
+    record where one survives. A promotion that neither a landing nor a row
+    records is not a promotion, and answers None so the caller reports the run
+    as unknown rather than as promoted.
+    """
+    from reckon import ledger, run_store
+    from reckon.crew import merge
+
+    run_id = str(request["run_id"])
+    project = str(request["project"])
+    rows = run_store.stored_run_rows(project, run_ids=[run_id]) or ()
+    row: Mapping[str, Any] | None = None
+    for stored in rows:
+        if isinstance(stored, Mapping) and str(stored.get("run_id") or "") == run_id:
+            row = stored
+            break
+    if row is None:
+        path = ledger.run_path(project, run_id, merge.project_repository(project))
+        row = _read(path) or None
+        if row is not None and row.get("run_id") != run_id:
+            raise CrewError(f"ledger row names a different run: {path}") from None
+    landed = run_store.promoted_revision(project, run_id) or ""
+    if row is None:
+        if not landed:
+            return None
+        # Every copy of the row is gone; the landing index is the whole record.
+        row = {"run_id": run_id, "project": project, "promoted_revision": landed}
+    promoted_revision = str(row.get("promoted_revision") or "").strip() or landed
+    if not promoted_revision and not str(row.get("promoted_by") or "").strip():
+        return None
+    return {
+        "run_id": run_id,
+        "project": project,
+        "promoted": True,
+        "already_promoted": True,
+        "promoted_revision": promoted_revision,
+        "record": dict(row),
+        "ledger": {"path": str(run_store.store_path())},
+    }
+
+
+def _refuse_a_head_the_request_does_not_name(request: Mapping[str, Any]) -> str:
+    """Refuse a completion request whose named commits miss the run's head.
+
+    A promotion resolves the revision it asserts from the commits it is
+    presented, preferring them over the worktree's ``HEAD`` because a cited
+    commit is the diff the promotion already measured. That preference is wrong
+    for a request filed before the run's worktree advanced: the request still
+    names the old commit, so the promotion and its landing carry a revision the
+    run has since moved past. The head that stands when the request is driven is
+    the run's own worktree ``HEAD``, so a request that names commits without
+    including it is refused, naming both the commits it named and that head.
+
+    A request naming no commit presents nothing to compare — a declared
+    commitless run, or a landing group's members — and is left to the
+    promotion's own guards. A run whose worktree has gone names no head, so the
+    check has nothing to hold the request against and steps aside.
+    """
+    if request.get("kind") not in SETTLEABLE_KINDS:
+        return ""
+    options = request.get("options") or {}
+    named = [
+        str(commit).strip()
+        for commit in (options.get("commits") or ())
+        if str(commit).strip()
+    ]
+    if not named:
+        return ""
+    from reckon.crew import promotion_evidence, promotion_release, promotion_scope
+
+    try:
+        pointer = runs.read_pointer(str(request["run_id"]))
+    except CrewError:
+        return ""
+    tree = promotion_release._record_worktree(pointer)
+    if tree is None:
+        return ""
+    head = promotion_evidence._commit_canonical_id(tree, "HEAD")
+    if not head:
+        return ""
+    presenting: set[str] = set()
+    for entry in named:
+        presenting.update(promotion_scope._entry_commits(tree, entry))
+    if head in presenting:
+        return ""
+    return (
+        f"the completion request names commits {', '.join(named)} but the run's "
+        f"head is {head} as it stands now; a completion request lands and "
+        "promotes only the run's current head, so re-file it naming "
+        f"{head}"
+    )
+
+
 def _execute(request: Mapping[str, Any]) -> dict[str, Any] | None:
+    stale_head = _refuse_a_head_the_request_does_not_name(request)
+    if stale_head:
+        raise CrewError(stale_head)
     run_id = str(request["run_id"])
     options = request.get("options") or {}
     if request["kind"] in SETTLEABLE_KINDS:
@@ -748,26 +1348,16 @@ def _execute(request: Mapping[str, Any]) -> dict[str, Any] | None:
     except CrewError:
         if runs.pointer_path(run_id).exists():
             raise
-        from reckon import ledger
-        from reckon.crew import merge
-
-        project = str(request["project"])
-        path = ledger.run_path(project, run_id, merge.project_repository(project))
-        row = _read(path)
-        if not row:
-            raise
-        if row.get("run_id") != run_id:
-            raise CrewError(f"ledger row names a different run: {path}") from None
-        # Promotion removes its pointer after persisting this row. A service
-        # receipt can be interrupted afterwards, so recover from that row
-        # without repeating the completed review operation.
-        return {
-            "run_id": run_id,
-            "promoted": True,
-            "already_promoted": True,
-            "record": row,
-            "ledger": {"path": str(path)},
-        }
+        # Promotion removes its pointer after recording the run, and a service
+        # receipt can be interrupted afterwards. Recover from that record
+        # without repeating the completed review operation; a run with no
+        # recorded promotion is still refused, naming the run.
+        recorded = _recorded_promotion(request)
+        if recorded is not None:
+            return recorded
+        raise CrewError(
+            f"no live run {run_id!r} and no recorded promotion for it"
+        ) from None
     operation = (
         acceptance.accept_clean_review
         if request["kind"] == "acceptance"
@@ -809,9 +1399,13 @@ def _finish(request: Mapping[str, Any], phase: str, **result: Any) -> dict[str, 
         else:
             path.unlink(missing_ok=True)
     _record_drained(receipt)
+    # A member the group released from its journal was judged on its own, not
+    # promoted with the group: a receipt naming it would tell every reader it
+    # landed and stamp the run's pointer with a promotion it never had.
+    released = {str(member) for member in (result or {}).get("released") or ()}
     for member in (request.get("options") or {}).get("members") or ():
         member_id = str(member["pointer"]["run_id"])
-        if member_id != run_id:
+        if member_id != run_id and member_id not in released:
             member_receipt = {
                 **receipt,
                 "run_id": member_id,
@@ -902,6 +1496,22 @@ def _reviewed_request_runs(
         )
 
 
+def _request_config(request: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The request's resolved project config, for its critical level.
+
+    The promotion order honours the same ``queue.critical_priority`` the
+    admission pass reads, so the level is resolved from the request's own
+    project rather than defaulted. A config that cannot be resolved falls back
+    to the shipped default rather than ending the ordering.
+    """
+    try:
+        from reckon.crew.queue_admission import _resolve_lane_config
+
+        return _resolve_lane_config(request, select_local=False)
+    except Exception:  # noqa: BLE001 - an unreadable config keeps the shipped level
+        return {}
+
+
 def _pending_requests(
     *,
     now: datetime | None = None,
@@ -920,22 +1530,19 @@ def _pending_requests(
     """
     moment = now or parse_utc(_now()) or datetime.now(UTC)
     pending = []
-    for path in _requests_dir().glob("*.json"):
-        # The report shares ``_request_record``'s decode, so a directory read
-        # once per tick costs one decode per request rather than one per call,
-        # and a request unchanged since the previous tick decodes not at all.
-        # The copy is this call's own: the loop below writes an override onto
-        # it, which a read-only region's view of the memo would refuse.
-        request = dict(_request_record(path))
-        if request.get("phase") in QUEUED:
-            if "priority_override" not in request:
-                # Requests written without a priority snapshot still inherit
-                # the run's priority while its pointer is available.
-                with suppress(CrewError):
-                    request["priority_override"] = _override(
-                        runs.read_pointer(str(request["run_id"]))
-                    )
-            pending.append(request)
+    # The reading is shared across the callers of one pass rather than one per
+    # session: a fleet of sessions asks for the queue S times and the answer is
+    # the same queue. Each record is this caller's own copy, because the loop
+    # below writes an override onto it.
+    for _path, request in _queued_request_records():
+        if "priority_override" not in request:
+            # Requests written without a priority snapshot still inherit
+            # the run's priority while its pointer is available.
+            with suppress(CrewError):
+                request["priority_override"] = _override(
+                    runs.read_pointer(str(request["run_id"]))
+                )
+        pending.append(request)
     waiting = {str(request.get("run_id") or "") for request in pending}
     review_first = {
         str(request.get("run_id") or "")
@@ -961,6 +1568,7 @@ def _pending_requests(
             is_review=lambda request: str(request.get("run_id") or "") in review_first,
             served=served,
             consumes_turn=lambda request: request.get("phase") == REQUESTED,
+            config_for=_request_config,
         )
     ]
 
@@ -972,9 +1580,11 @@ def _defer_to_a_queued_review(
 
     The refusal is true when it is written and wrong a minute later: the review
     the run needs is in this same queue, so the promotion is waiting on the
-    queue rather than on the coordinator. Writing the request back as waiting
-    keeps it in the drain, where the pass after the review promotes it without
-    anyone re-requesting it. A run refused for anything else, or one
+    queue rather than on the coordinator. Writing the request back as requested
+    — with the review it waits on recorded, and the inputs the verdict was taken
+    on — keeps it in the drain, where the pass after the review promotes it
+    without anyone re-requesting it, and never takes the verdict a second time
+    while that review is still queued. A run refused for anything else, or one
     whose review is neither queued nor stored, is refused exactly as before.
 
     The refusal itself is passed rather than its text: an aggregated refusal
@@ -987,32 +1597,49 @@ def _defer_to_a_queued_review(
     if not refusal_awaits_a_review(refusal):
         return False
     run_id = str(request["run_id"])
-    if not any(
-        reviewed == run_id
-        for _other, reviewed in _reviewed_request_runs(
-            request
-            for request in map(_request_record, _requests_dir().glob("*.json"))
-            if request.get("phase") in QUEUED
-        )
-    ):
+    queued_review = next(
+        (
+            other
+            for other, reviewed in _reviewed_request_runs(
+                request
+                for request in map(_request_record, _requests_dir().glob("*.json"))
+                if request.get("phase") in QUEUED
+            )
+            if reviewed == run_id
+        ),
+        None,
+    )
+    if queued_review is None:
         return False
+    review_run = str(queued_review.get("run_id") or "")
+    review_phase = str(queued_review.get("phase") or "")
     with runs._pointer_lock(f"promotion-request-{run_id}"):
         current = _read(_request_path(run_id))
         if current.get("request_id") != request["request_id"]:
             # A newer request owns the run now; it decides for itself.
             return True
-        requeued = {
+        parked = {
             **current,
+            # The verdict was not terminal, so the request stays in the drain as
+            # requested; the readiness rule parks it on the next pass without
+            # launching it, because the review it waits on is still queued.
             "phase": REQUESTED,
+            "waiting_reason": f"the review of this run is still queued as {review_phase}",
+            "deferred_to_review": {
+                "run_id": review_run,
+                "request_id": queued_review.get("request_id"),
+                "phase": review_phase,
+            },
             "deferred_at": _now(),
             "deferred_reason": str(refusal),
+            "judged_inputs": _verdict_inputs(current),
         }
-        requeued.pop("started_at", None)
-        runs._write_json(_request_path(run_id), requeued)
+        parked.pop("started_at", None)
+        runs._write_json(_request_path(run_id), parked)
         stage_receipts.note_promotion_outcome(
             request, DEFERRED, {"reason": str(refusal)}
         )
-        _mark_pointer(requeued, REQUESTED)
+        _mark_pointer(parked, REQUESTED)
     return True
 
 
@@ -1275,18 +1902,43 @@ class PromotionService:
         # the requests owed a retry are collected and retried after it closes.
         rejudge: list[str] = []
         retry: list[Path] = []
+        moved: list[Path] = []
         with file_memo.read_only_region():
             for path in _requests_dir().glob("*.json"):
                 request = _request_record(path)
+                if _dissolved_group(request):
+                    # A dissolved group already released every member to be
+                    # judged alone, and the lander files each member's own
+                    # request. Re-judging the group's record would replace it
+                    # with a bare request carrying neither the member's kind
+                    # nor its options, which no promotion path can execute.
+                    continue
                 if _refusal_uses_replaced_code(request):
                     rejudge.append(str(request["run_id"]))
                 elif _retry_owed_by_service(request):
                     retry.append(path)
+                elif request.get("judged_inputs"):
+                    moved.append(path)
         for run_id in rejudge:
             try:
                 request_promotion(run_id)
             except CrewError as exc:
                 _LOGGER.warning("could not rejudge promotion: %s", exc)
+        rejudged = set(rejudge)
+        for path in moved:
+            request = _request_record(path)
+            run_id = str(request.get("run_id") or "")
+            if not run_id or run_id in rejudged or not _judged_inputs_moved(request):
+                continue
+            try:
+                request_promotion(
+                    run_id,
+                    kind=str(request.get("kind") or "complete"),
+                    options=request.get("options") or {},
+                    retry=True,
+                )
+            except CrewError as exc:
+                _LOGGER.warning("could not rejudge a verdict on moved inputs: %s", exc)
         for path in retry:
             request = _request_record(path)
             try:
@@ -1301,7 +1953,7 @@ class PromotionService:
         pending = _pending_requests()
         parked = [request for request in pending if request.get("phase") == WAITING]
         for request in parked:
-            waiting, reason = _review_self_waits(request)
+            waiting, reason = _request_waits(request)
             _mark_readiness(request, waiting=waiting, reason=reason)
         if parked:
             # Newly ready requests consume fair session turns before admission.
@@ -1310,7 +1962,7 @@ class PromotionService:
         for request in pending:
             if request.get("phase") == WAITING:
                 continue
-            waiting, reason = _review_self_waits(request)
+            waiting, reason = _request_waits(request)
             if waiting:
                 # Nothing is owed here yet, so this request takes no slot and
                 # the loop carries on to the ones behind it.
@@ -1403,6 +2055,7 @@ class PromotionService:
                     and receipt.get("phase") == PROMOTED
                 ):
                     _request_path(run_id).unlink(missing_ok=True)
+                    _forget_request_scans()
                     return
                 if (
                     current.get("request_id") != request["request_id"]
@@ -1456,12 +2109,20 @@ class PromotionService:
                 )
                 if _defer_to_a_queued_review(request, reason):
                     return
+                if _raise_or_park(request, reason, result):
+                    return
+                primary = _conflict_primary(result, None)
                 _finish(
                     request,
                     REFUSED,
                     ok=False,
                     error=reason,
                     result=result,
+                    judged_inputs=_verdict_inputs(
+                        request,
+                        primary=primary,
+                        include_primary=primary is not None,
+                    ),
                 )
                 return
             committed = _promoted_commits(request, result)
@@ -1472,6 +2133,7 @@ class PromotionService:
                 # The promotion's outcome is durable already, so a fault while
                 # the request is closed cannot change what it recorded.
                 _request_path(str(request["run_id"])).unlink(missing_ok=True)
+                _forget_request_scans()
                 return
             mark_stage("failed")
             phase = REFUSED if isinstance(exc, CrewError) else FAILED
@@ -1488,7 +2150,20 @@ class PromotionService:
                     retry_owed=STORE_LOCKED_RETRY,
                 )
                 return
-            _finish(request, phase, ok=False, error=_failure_text(exc))
+            if _raise_or_park(request, _failure_text(exc)):
+                return
+            primary = _conflict_primary(None, exc)
+            _finish(
+                request,
+                phase,
+                ok=False,
+                error=_failure_text(exc),
+                judged_inputs=_verdict_inputs(
+                    request,
+                    primary=primary,
+                    include_primary=primary is not None,
+                ),
+            )
         finally:
             PREPARATION_DONE.reset(token)
             PROMOTION_STAGE.reset(stage_token)
@@ -1497,6 +2172,12 @@ class PromotionService:
                     continue
                 renewers[index].stop()
                 self._release(leases[index])
+            # A promotion commits on the project's primary branch, so the pass
+            # that made the commit publishes it before it ends. This runs on
+            # every outcome — a pass that refused after committing owes the
+            # same push — and also retries what an earlier pass could not send.
+            with suppress(Exception):
+                publish_primary(str(request.get("project") or ""))
             # The slot that just freed takes the next waiting request now,
             # not when the admission pass next comes round.
             self.wake()
@@ -1528,6 +2209,56 @@ def _landing_checkout(project: str) -> str:
         return ""
 
 
+#: The phases in which a run's worker is alive and producing, so a refusal
+#: recorded against an earlier attempt no longer names work anyone owes.
+WORKING_RUN_PHASES = frozenset({"starting", "working"})
+
+
+def _run_moved_past_work(run_id: str, project: str) -> str:
+    """Why a refused run has moved past the refusal, read from its pointer.
+
+    Two facts an earlier refusal cannot outlive are read here, because the
+    ledger row that would answer them is exactly what the caller found absent.
+    A run whose delivered head the primary branch reaches has landed, whatever
+    the request still says, and a run whose worker is live is working again, so
+    the refusal belongs to an attempt the run has left. The head is resolved the
+    way promotion resolves it, so a run and its promotion cannot disagree about
+    which revision landed.
+
+    Both readings fail closed: a head no checkout can be asked about, or a
+    liveness probe answering "unknown", settles nothing and the refusal stands
+    for the coordinator.
+    """
+    try:
+        pointer = runs.read_pointer(run_id)
+    except (CrewError, OSError, ValueError):
+        return ""
+    if not isinstance(pointer, Mapping) or not pointer:
+        return ""
+    if (
+        str(pointer.get("phase") or "") in WORKING_RUN_PHASES
+        and runs.record_process_alive(pointer) is True
+    ):
+        return "working"
+    head = ""
+    try:
+        from reckon.crew.promotion_records import _run_head
+
+        head = str(_run_head(pointer) or "").strip()
+    except (OSError, ValueError, CrewError):
+        head = ""
+    checkout = _landing_checkout(project)
+    if not head or not checkout:
+        return ""
+    from pathlib import Path
+
+    from reckon.crew.recovery_classification import _head_on_primary_branch
+
+    if _head_on_primary_branch(Path(checkout), head, time.time()) is True:
+        return "landed"
+    return ""
+
+
 def _settled_state(request: Mapping[str, Any]) -> str:
     """Why a request's run no longer needs the duty, or "" while it does.
 
@@ -1537,8 +2268,10 @@ def _settled_state(request: Mapping[str, Any]) -> str:
     longer be promoted at all, so in each of those cases the next command the
     duty carries can only fail. The discard marker is read first because it is
     written before the pointer goes, then the ledger row, because a run that
-    landed and whose pointer has since gone has still landed; only a run with
-    neither a discard record nor a ledger row and no pointer is gone.
+    landed and whose pointer has since gone has still landed; a run that kept
+    its pointer is then read from that pointer, so a head the primary branch
+    already carries and a worker still producing both settle the refusal; only a
+    run with none of these and no pointer is gone.
     """
     run_id = str(request.get("run_id") or "")
     if not run_id:
@@ -1572,7 +2305,7 @@ def _settled_state(request: Mapping[str, Any]) -> str:
         )
     if not runs.pointer_path(run_id).exists():
         return "gone"
-    return ""
+    return _run_moved_past_work(run_id, str(request.get("project") or ""))
 
 
 def _settle(request: Mapping[str, Any], reason: str) -> dict[str, Any]:
@@ -1599,6 +2332,7 @@ def _settle(request: Mapping[str, Any], reason: str) -> dict[str, Any]:
         if current.get("request_id") != request.get("request_id"):
             return {}
         runs._write_json(_request_path(run_id), settled)
+    _forget_request_scans()
     stage_receipts.record_stage(
         run_id, "promotion_settled", at=settled["settled_at"], outcome=reason
     )
@@ -1674,7 +2408,14 @@ def failure_obligations(
                     "age_seconds": int(age),
                     "checked_at": checked_at,
                     "reason": f"{request.get('waiting_reason') or 'promotion is waiting'}; last checked {checked_at}",
-                    "next_command": f"reckon crew complete --run {request['run_id']} --gate {((request.get('options') or {}).get('gate') or 'not-run')}",
+                    "next_command": _replay_command(
+                        request,
+                        default_gate="not-run",
+                        outcome=str(
+                            request.get("waiting_reason")
+                            or "the promotion is still waiting"
+                        ),
+                    ),
                 }
             )
             continue
@@ -1696,7 +2437,200 @@ def failure_obligations(
                 "reason": STORE_LOCKED_OBLIGATION
                 if retry_owed
                 else str(request.get("error") or "promotion refused"),
-                "next_command": f"reckon crew complete --run {request['run_id']} --gate {((request.get('options') or {}).get('gate') or 'passed')}",
+                "next_command": _replay_command(
+                    request,
+                    default_gate="passed",
+                    outcome=str(request.get("error") or "promotion refused"),
+                ),
             }
         )
     return items
+
+
+UNPUBLISHED_COMMITS_KIND = "service-commit-unpushed"
+_UNPUBLISHED_DIR = "unpublished-commits"
+_PUBLISH_LOCK = threading.Lock()
+
+
+def _unpublished_path(project: str) -> Path:
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", project)
+    return runs.crew_home() / _UNPUBLISHED_DIR / f"{safe}.json"
+
+
+def unpublished_record(project: str) -> dict[str, Any]:
+    """The commits one project's last publication could not push, if any."""
+    if not project:
+        return {}
+    try:
+        document = json.loads(_unpublished_path(project).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return document if isinstance(document, dict) else {}
+
+
+def _commits_ahead(checkout: Path, branch: str, head: str) -> list[str]:
+    """The commits ``head`` carries that the checkout's ``origin/<branch>`` lacks.
+
+    The remote-tracking ref is the last head a fetch or push recorded, so this
+    reads a local ref and needs no network — which is what makes it usable in
+    the pass that has just failed to reach the remote. An empty list means the
+    checkout already carries the remote's branch, so a pass with nothing owed
+    spends no push on it. A checkout whose remote branch was never recorded
+    names the head alone, because what is owed is the head rather than a
+    guessed range.
+    """
+    from reckon.crew import merge
+
+    remote_head = merge._run(
+        checkout, "rev-parse", "--verify", "--quiet", f"origin/{branch}"
+    ).stdout.strip()
+    if not remote_head:
+        return [head]
+    if remote_head == head:
+        return []
+    listing = merge._run(checkout, "rev-list", f"{remote_head}..{head}")
+    return [line.strip() for line in listing.stdout.splitlines() if line.strip()]
+
+
+def publish_primary(
+    project: str, *, checkout: Path | None = None, now: datetime | None = None
+) -> dict[str, Any]:
+    """Push the project's primary branch, recording what could not be published.
+
+    A reckon service commits on the project's primary branch so every other
+    clone reads what it recorded; a commit held only in one checkout is
+    invisible to each of them. Called at the end of every promotion pass, so a
+    commit this pass made and one an earlier pass could not publish are both
+    offered to the remote in the same pass. A push that fails leaves a record
+    naming the commits and the error, which the next pass clears once a push
+    succeeds. Never raises: publication cannot change a promotion's outcome.
+    """
+    from reckon.crew import merge
+
+    moment = now or datetime.now(UTC)
+    try:
+        repository = (
+            Path(checkout)
+            if checkout is not None
+            else merge.project_repository(project)
+        )
+        branch = merge._current_branch(repository)
+        head = merge._rev_parse(repository, branch)
+        remotes = merge._run(repository, "remote").stdout.split()
+    except (merge.MergeError, CrewError, OSError):
+        # A project another checkout publishes, or one whose checkout is
+        # detached, has no branch here for this pass to move.
+        return {"project": project, "pushed": False, "reason": "no checkout"}
+    if "origin" not in remotes:
+        # A checkout with no remote has nowhere to publish, and raising a duty
+        # for it would ask an operator to push to a remote the project does
+        # not have.
+        return {"project": project, "pushed": False, "reason": "no origin"}
+    with _PUBLISH_LOCK:
+        commits = [head]
+        try:
+            commits = _commits_ahead(repository, branch, head)
+            remote_head = merge._push_and_confirm(repository, "origin", head, branch)
+        except (merge.MergeError, merge._PushError, OSError) as exc:
+            detail = getattr(exc, "detail", None) or str(exc)
+            record = {
+                "project": project,
+                "checkout": str(repository),
+                "branch": branch,
+                "remote": "origin",
+                "head": head,
+                "commits": commits,
+                "error": detail,
+                "at": moment.isoformat(),
+            }
+            runs._write_json(_unpublished_path(project), record)
+            return {"project": project, "pushed": False, **record}
+        _unpublished_path(project).unlink(missing_ok=True)
+        return {
+            "project": project,
+            "pushed": True,
+            "head": remote_head,
+            "commits": commits,
+        }
+
+
+def unpublished_obligations(
+    project: str, *, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """The project's duties for service commits a push has not carried yet.
+
+    The record is the project's, not a run's: the commits it names were made on
+    the primary branch, so every session working the project is shown the same
+    row. It stays until a pass pushes the commits, which clears the record.
+    """
+    import shlex
+
+    record = unpublished_record(project)
+    if not record:
+        return []
+    moment = now or datetime.now(UTC)
+    commits = [str(commit) for commit in record.get("commits") or () if commit]
+    head = str(record.get("head") or (commits[0] if commits else ""))
+    branch = str(record.get("branch") or "")
+    remote = str(record.get("remote") or "origin")
+    checkout = str(record.get("checkout") or "")
+    error = str(record.get("error") or "the push did not run")
+    age = max(
+        0, int((moment - (parse_utc(record.get("at")) or moment)).total_seconds())
+    )
+    named = ", ".join(commit[:12] for commit in commits) or "no commit was recorded"
+    return [
+        {
+            "kind": UNPUBLISHED_COMMITS_KIND,
+            "project": project,
+            "run_id": "",
+            "age_seconds": age,
+            "commits": commits,
+            "head": head,
+            "branch": branch,
+            "remote": remote,
+            "checkout": checkout,
+            "reason": (
+                f"{remote}'s {branch} does not carry the {len(commits)} commit(s) "
+                f"reckon made there ({named}): {error}"
+            ),
+            # The same push the promotion pass retries, stated so a coordinator
+            # can publish the commits without waiting for the next pass.
+            "next_command": shlex.join(
+                ["git", "-C", checkout, "push", remote, f"{head}:refs/heads/{branch}"]
+            )
+            if checkout and head and branch
+            else "",
+        }
+    ]
+
+
+def _replay_command(
+    request: Mapping[str, Any], *, default_gate: str, outcome: str
+) -> str:
+    """The ``complete`` invocation a persisted promotion request is replayed by.
+
+    A non-passing gate is refused without a summary, so the replay carries the
+    request's own recorded reason as its outcome; without it the coordinator's
+    replay is refused for a missing option before the promotion ever runs. A
+    failing gate also needs its classification, which the request recorded when
+    the run was first promoted. The composition itself belongs to
+    ``recovery_classification._completion_command``, so the options this verb
+    requires cannot drift between the request surface and the classifier's own
+    offer.
+    """
+    from .recovery_classification import _completion_command
+
+    options = request.get("options") or {}
+    command = _completion_command(
+        str(request["run_id"]),
+        gate=str(options.get("gate") or default_gate),
+        outcome=str(outcome).strip() or "promotion refused",
+        failure_classification=str(options.get("failure_classification") or ""),
+        wait=False,
+    )
+    # A request that asked to land is replayed as a landing: without --land the
+    # same completion promotes the run and merges none of it.
+    if options.get("land") is True:
+        command += " --land"
+    return command

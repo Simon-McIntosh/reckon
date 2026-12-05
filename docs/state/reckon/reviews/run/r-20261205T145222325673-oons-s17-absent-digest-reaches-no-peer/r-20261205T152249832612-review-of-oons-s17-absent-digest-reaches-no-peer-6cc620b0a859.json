@@ -1,0 +1,124 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "condition_for_failure": "Either harness PID is read as ended or the absent follower is read as live; these establish the fixture input, not routing.",
+      "lines": "35-36"
+    },
+    {
+      "condition_for_failure": "The scheduler stores the wrong session or urgent run; expectations derive from independently supplied fixture session and timestamp.",
+      "lines": "59-60"
+    },
+    {
+      "condition_for_failure": "The dead-PID record is not ended, the live PID is ended, or the absent follower is live.",
+      "lines": "86-89"
+    },
+    {
+      "condition_for_failure": "An absent digest passes the filter, or the own digest is dropped; replacing the owner-filtered return with return [event] emits three rows and is observed to fail all four cases.",
+      "lines": "114"
+    },
+    {
+      "condition_for_failure": "Transport substitutes a foreign row or alters/removes an own-row field; the expected own object is also transport input, so this is payload preservation, not an independent scheduler oracle; ownership is independently asserted at lines 114,117,118.",
+      "lines": "115"
+    },
+    {
+      "condition_for_failure": "Rendering omits the independently fixed LIVE identity or its helper-validated urgent run; removing those renderer fields would redden it.",
+      "lines": "117"
+    },
+    {
+      "condition_for_failure": "A rendered row contains independently fixed ABSENT; owner-filter removal also violates this condition, though line 114 fails first.",
+      "lines": "118"
+    },
+    {
+      "condition_for_failure": "Poll returns no own nudge, multiple nudges, a foreign nudge or a changed own payload; equality uses the scheduled row as a transport oracle, complemented by persistent-effect assertions.",
+      "lines": "129"
+    },
+    {
+      "condition_for_failure": "Poll does not persist the delivered ID for LIVE or persists the wrong one; removing claim_obligation_nudge would redden this receipt assertion.",
+      "lines": "131-134"
+    },
+    {
+      "condition_for_failure": "Poll claims the absent nudge and delivered_nudge_id appears in the independently read absent state.",
+      "lines": "135"
+    },
+    {
+      "condition_for_failure": "Poll removes or rewrites the absent pending nudge; this separate read verifies preservation of the known-present scheduled fixture row.",
+      "lines": "136"
+    }
+  ],
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew_follow_commands.py:_follow_watch_lines:1824",
+    "reckon/crew_follow_commands.py:_follow_watch_lines:2212",
+    "reckon/crew_follow_commands.py:_ObligationNudges.poll:1368",
+    "reckon/crew/station_subscriber.py:StationSubscriber.__init__:560",
+    "reckon/crew/station_subscriber.py:StationSubscriber.poll:831",
+    "reckon/crew/ticker.py:PaneRowPath.feed:3233"
+  ],
+  "caveats": [
+    "The historical base leak did not reproduce: base-behavior-writer.log reads '5 passed in 0.73s', EXIT=0; the red control explicitly mutates the guard.",
+    "The head suite measured 4cc7421ed6c3041862edc0b3854398f89d9909d8; git diff confirms reckon/ and tests/ are identical at reviewed head.",
+    "The source manifest retains adjudication language, but status-repair.json explicitly records the coordinator disposition at 2026-12-05T15:18:33Z."
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T15:26:20Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 6 production call site(s)",
+    "diff": "inspected bd8168b6b9b97cebd0b0597df9b1af4ea447cb78, 4cc7421ed6c3041862edc0b3854398f89d9909d8 and 6cc620b0a859ed79466697ad139aff539e19ab04 individually; the aggregate adds 136 test lines and 66 evidence lines, and the final documentation commit leaves measured reckon/ and tests/ trees identical.",
+    "done_when": "docs/plans/an-owed-obligation-nudges-its-session.html:155 requires own-only pane output in unreachable and ended states; the five-case base log passes, and negative-control.log records four failures when the existing owner comparison is removed, explicitly distinguishing the unconfirmed historical base-leak premise.",
+    "goal": "dispatch-detail.json names keeping absent-session digests off peer panes; tests/test_an_absent_sessions_digest_reaches_no_peer.py:65 drives both absent states through existing production routing without changing working source.",
+    "manifest": "manifest.md names all three delivered commits and completed 58/63-pass suite arms; status-repair.json records the coordinator disposition of its counted development retries, so retained adjudication language does not indicate a pending hold.",
+    "write_paths": "the six declared paths in the review brief and source manifest contain both delivered files, the regression test and its evidence fragment, with no production or plan-state changes."
+  },
+  "justifications": {
+    "durability": "removing the owner equality at reckon/crew/ticker.py:3234 produces three drawn rows instead of one and fails all four routing cases at tests/test_an_absent_sessions_digest_reaches_no_peer.py:114, while lines 131-136 separately inspect delivery receipts.",
+    "evidence": "docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s17-absent-digest-reaches-no-peer.html:41 accurately records 5 base passes, 4 mutation failures and 58/63 suite passes, while explicitly leaving the plan's original base-leak claim unconfirmed.",
+    "fit": "tests/test_an_absent_sessions_digest_reaches_no_peer.py:21 uses the isolated home fixture, a fixed injected clock, independent SQLite writer and explicit cleanup, with mechanism-based names consistent with tests/test_an_owed_obligation_nudges_its_session.py:28.",
+    "goal_fidelity": "tests/test_an_absent_sessions_digest_reaches_no_peer.py:83 exercises unreachable and ended peers through stream and station delivery, while lines 114-118 require one own row and no absent identity.",
+    "reuse": "capability searches found existing scheduling and delivery owners in reckon/crew/obligations.py, reckon/crew/ticker.py:3066 and reckon/crew_follow_commands.py:1350 plus basic routing coverage in tests/test_an_owed_obligation_nudges_its_session.py:72; the added fixture and helper call those owners and extend coverage rather than duplicate their logic.",
+    "scope_discipline": "the committed diff changes only tests/test_an_absent_sessions_digest_reaches_no_peer.py and the declared evidence fragment, leaving all three permitted production modules unchanged."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json names keeping absent-session digests off peer panes; tests/test_an_absent_sessions_digest_reaches_no_peer.py:65 drives both absent states through existing production routing without changing working source.\nVERDICT done_when: docs/plans/an-owed-obligation-nudges-its-session.html:155 requires own-only pane output in unreachable and ended states; the five-case base log passes, and negative-control.log records four failures when the existing owner comparison is removed, explicitly distinguishing the unconfirmed historical base-leak premise.\nVERDICT write_paths: the six declared paths in the review brief and source manifest contain both delivered files, the regression test and its evidence fragment, with no production or plan-state changes.\nVERDICT manifest: manifest.md names all three delivered commits and completed 58/63-pass suite arms; status-repair.json records the coordinator disposition of its counted development retries, so retained adjudication language does not indicate a pending hold.\nVERDICT diff: inspected bd8168b6b9b97cebd0b0597df9b1af4ea447cb78, 4cc7421ed6c3041862edc0b3854398f89d9909d8 and 6cc620b0a859ed79466697ad139aff539e19ab04 individually; the aggregate adds 136 test lines and 66 evidence lines, and the final documentation commit leaves measured reckon/ and tests/ trees identical.\nCALL_SITES: reckon/crew_follow_commands.py:_follow_watch_lines:1824, reckon/crew_follow_commands.py:_follow_watch_lines:2212, reckon/crew_follow_commands.py:_ObligationNudges.poll:1368, reckon/crew/station_subscriber.py:StationSubscriber.__init__:560, reckon/crew/station_subscriber.py:StationSubscriber.poll:831, reckon/crew/ticker.py:PaneRowPath.feed:3233\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: tests/test_an_absent_sessions_digest_reaches_no_peer.py:83 exercises unreachable and ended peers through stream and station delivery, while lines 114-118 require one own row and no absent identity.\nSCORE evidence: 19\nJUSTIFICATION evidence: docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s17-absent-digest-reaches-no-peer.html:41 accurately records 5 base passes, 4 mutation failures and 58/63 suite passes, while explicitly leaving the plan's original base-leak claim unconfirmed.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the committed diff changes only tests/test_an_absent_sessions_digest_reaches_no_peer.py and the declared evidence fragment, leaving all three permitted production modules unchanged.\nSCORE durability: 20\nJUSTIFICATION durability: removing the owner equality at reckon/crew/ticker.py:3234 produces three drawn rows instead of one and fails all four routing cases at tests/test_an_absent_sessions_digest_reaches_no_peer.py:114, while lines 131-136 separately inspect delivery receipts.\nSCORE fit: 20\nJUSTIFICATION fit: tests/test_an_absent_sessions_digest_reaches_no_peer.py:21 uses the isolated home fixture, a fixed injected clock, independent SQLite writer and explicit cleanup, with mechanism-based names consistent with tests/test_an_owed_obligation_nudges_its_session.py:28.\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches found existing scheduling and delivery owners in reckon/crew/obligations.py, reckon/crew/ticker.py:3066 and reckon/crew_follow_commands.py:1350 plus basic routing coverage in tests/test_an_owed_obligation_nudges_its_session.py:72; the added fixture and helper call those owners and extend coverage rather than duplicate their logic.\n",
+  "review_run_id": "r-20261205T152249832612-review-of-oons-s17-absent-digest-reaches-no-peer-6cc620b0a859",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "6cc620b0a859ed79466697ad139aff539e19ab04",
+  "reviewed_run_id": "r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer",
+  "scores": {
+    "durability": 20,
+    "evidence": 19,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": [
+    {
+      "arm": "baseline_suite",
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer/baseline_suite-1796483119988621165.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+      "summary": "58 passed in 42.22s"
+    },
+    {
+      "arm": "after_suite",
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer/after_suite-1796483195251793239.log",
+      "revision": "4cc7421ed6c3041862edc0b3854398f89d9909d8",
+      "summary": "63 passed in 43.45s"
+    }
+  ],
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T15:38:24.007908+00:00",
+  "total": 119
+}

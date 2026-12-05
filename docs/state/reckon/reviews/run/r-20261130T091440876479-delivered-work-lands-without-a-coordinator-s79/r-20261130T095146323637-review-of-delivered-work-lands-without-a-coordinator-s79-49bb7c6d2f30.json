@@ -1,0 +1,78 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "derived from the reviewed run's own arm logs on disk: gate-base.log at faebf733 records 1 failed, 20 passed EXIT=1 with the single FAILED id tests/test_an_abandoned_review_claim_is_retaken.py::test_an_old_live_claim_naming_no_review_is_taken, and gate-head.log at 49bb7c6d2f records 21 passed EXIT=0 with no FAILED line, so the after arm adds no failure and the set difference is empty (0).",
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:3418",
+    "reckon/crew/review.py:5176",
+    "reckon/crew/recovery_watch.py:4560",
+    "reckon/crew/recovery_review_acceptance.py:1758",
+    "reckon/crew/plan_review.py:5495",
+    "reckon/crew/pending_landing.py:1328"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T09:52:15Z",
+  "findings": [
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": "4600",
+      "severity": "non-blocking",
+      "text": "non-blocking: the helper re-imports STRANDED_LAUNCH_BOUND_SECONDS inside the function although the module already binds it at recovery_review_dispatch.py:5759, so the constant has two import sites that can drift and the local import reads as a cycle workaround the module does not need, since :985 and :3202 read the same global directly."
+    },
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": "4586",
+      "severity": "non-blocking",
+      "text": "non-blocking: now_seconds is accepted but no caller or test supplies it, so the seam is speculative generality; the tests set the claim's age instead, and the parameter is dead surface until something needs it."
+    },
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": "4606",
+      "severity": "non-blocking",
+      "text": "non-blocking: the branch taken when created_at is missing or unparseable ages the claim by the claim file's mtime and no test exercises it, so a claim whose record carries no timestamp is judged abandoned by an untested path."
+    }
+  ],
+  "item_aggregate": 5,
+  "item_verdicts": {
+    "diff": "read commit 49bb7c6d2f against faebf733: two files, +40/-3 in the dispatcher and a new 372-line test module; the source hunk is one helper plus a three-clause guard in _take_review_head_claim, and the test module is the four cases the done_when names.",
+    "done_when": "the done_when names tests/test_an_abandoned_review_claim_is_retaken.py with four cases; the file at head carries exactly those four (lines 267, 285, 300, 358), and gate-head.log records 21 passed EXIT=0 over the gate command the manifest names, so the gate asserts the stated measure.",
+    "goal": "the node goal is that a review claim its holder abandoned does not block the review; reckon/crew/recovery_review_dispatch.py:4585 adds _review_claim_is_abandoned and its guard at 4805-4808 frees a live holder's claim that names no review once it is past the launch bound, so the next dispatch takes the head.",
+    "manifest": "read; it reports status complete, a head gate of 21 passed and a base arm of 1 failed and 20 passed, names both logs, the imported module path and the base-arm cwd, and every one of those matches the log files I opened.",
+    "write_paths": "the declared paths are the s79 evidence fragment and figures directory; the diff writes neither, and lands reckon/crew/recovery_review_dispatch.py and tests/test_an_abandoned_review_claim_is_retaken.py instead, which the section's deliverable and done_when require and the merge ruling permits, though the dispatcher file is also declared by peer section a-review-can-see-the-figure-s20."
+  },
+  "justifications": {
+    "durability": "tests/test_an_abandoned_review_claim_is_retaken.py:275 reddens when the new guard is removed, which gate-base.log demonstrates at the base revision, and :371 guards that a claim naming its review is never aged out; the mtime fallback at recovery_review_dispatch.py:4606 has no test.",
+    "evidence": "gate-head.log records revision 49bb7c6d2f, the literal command and 21 passed EXIT=0, and gate-base.log records faebf733 with 1 failed 20 passed EXIT=1 whose only FAILED id is the negative-control case, but neither log records a host or partition, so the done_when's all_debug clause is unverified.",
+    "fit": "the helper follows the surrounding docstring idiom of reckon/crew/recovery_review_dispatch.py:4727 and names the review claim by mechanism, but its local import at :4600 departs from the module's own use of the same global at :985 and :3202.",
+    "goal_fidelity": "reckon/crew/recovery_review_dispatch.py:4602 returns False for a claim naming its review and :4613 ages every other claim against the bound, which is the deliverable exactly; the one deduction is that the freed claim is re-judged only on the next dispatch, never by the abandoned holder's own exit path.",
+    "reuse": "no owner of review-claim abandonment exists: a search of reckon/crew/dispatch_claims.py (_empty_claim_is_stale, _claim_holder_is_alive), reckon/crew/recovery_liveness.py (_stranded_launch, _resumed_launch_is_stranded) and reckon/crew/process_liveness.py found the capability only for run pointers, and the helper reuses those owners rather than copying them.",
+    "scope_discipline": "the two paths in the diff are the section's own deliverable and test, but both sit outside the declared evidence-fragment and figures paths, and reckon/crew/recovery_review_dispatch.py is a file peer section a-review-can-see-the-figure-s20 declares."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a review claim its holder abandoned does not block the review; reckon/crew/recovery_review_dispatch.py:4585 adds _review_claim_is_abandoned and its guard at 4805-4808 frees a live holder's claim that names no review once it is past the launch bound, so the next dispatch takes the head.\nVERDICT done_when: the done_when names tests/test_an_abandoned_review_claim_is_retaken.py with four cases; the file at head carries exactly those four (lines 267, 285, 300, 358), and gate-head.log records 21 passed EXIT=0 over the gate command the manifest names, so the gate asserts the stated measure.\nVERDICT write_paths: the declared paths are the s79 evidence fragment and figures directory; the diff writes neither, and lands reckon/crew/recovery_review_dispatch.py and tests/test_an_abandoned_review_claim_is_retaken.py instead, which the section's deliverable and done_when require and the merge ruling permits, though the dispatcher file is also declared by peer section a-review-can-see-the-figure-s20.\nVERDICT manifest: read; it reports status complete, a head gate of 21 passed and a base arm of 1 failed and 20 passed, names both logs, the imported module path and the base-arm cwd, and every one of those matches the log files I opened.\nVERDICT diff: read commit 49bb7c6d2f against faebf733: two files, +40/-3 in the dispatcher and a new 372-line test module; the source hunk is one helper plus a three-clause guard in _take_review_head_claim, and the test module is the four cases the done_when names.\nCALL_SITES: reckon/crew_dispatch_commands.py:3418, reckon/crew/review.py:5176, reckon/crew/recovery_watch.py:4560, reckon/crew/recovery_review_acceptance.py:1758, reckon/crew/plan_review.py:5495, reckon/crew/pending_landing.py:1328\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/recovery_review_dispatch.py:4602 returns False for a claim naming its review and :4613 ages every other claim against the bound, which is the deliverable exactly; the one deduction is that the freed claim is re-judged only on the next dispatch, never by the abandoned holder's own exit path.\nSCORE evidence: 17\nJUSTIFICATION evidence: gate-head.log records revision 49bb7c6d2f, the literal command and 21 passed EXIT=0, and gate-base.log records faebf733 with 1 failed 20 passed EXIT=1 whose only FAILED id is the negative-control case, but neither log records a host or partition, so the done_when's all_debug clause is unverified.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: the two paths in the diff are the section's own deliverable and test, but both sit outside the declared evidence-fragment and figures paths, and reckon/crew/recovery_review_dispatch.py is a file peer section a-review-can-see-the-figure-s20 declares.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_an_abandoned_review_claim_is_retaken.py:275 reddens when the new guard is removed, which gate-base.log demonstrates at the base revision, and :371 guards that a claim naming its review is never aged out; the mtime fallback at recovery_review_dispatch.py:4606 has no test.\nSCORE fit: 16\nJUSTIFICATION fit: the helper follows the surrounding docstring idiom of reckon/crew/recovery_review_dispatch.py:4727 and names the review claim by mechanism, but its local import at :4600 departs from the module's own use of the same global at :985 and :3202.\nSCORE reuse: 20\nJUSTIFICATION reuse: no owner of review-claim abandonment exists: a search of reckon/crew/dispatch_claims.py (_empty_claim_is_stale, _claim_holder_is_alive), reckon/crew/recovery_liveness.py (_stranded_launch, _resumed_launch_is_stranded) and reckon/crew/process_liveness.py found the capability only for run pointers, and the helper reuses those owners rather than copying them.\nFINDING reckon/crew/recovery_review_dispatch.py:4600 non-blocking: the helper re-imports STRANDED_LAUNCH_BOUND_SECONDS inside the function although the module already binds it at recovery_review_dispatch.py:5759, so the constant has two import sites that can drift and the local import reads as a cycle workaround the module does not need, since :985 and :3202 read the same global directly.\nFINDING reckon/crew/recovery_review_dispatch.py:4586 non-blocking: now_seconds is accepted but no caller or test supplies it, so the seam is speculative generality; the tests set the claim's age instead, and the parameter is dead surface until something needs it.\nFINDING reckon/crew/recovery_review_dispatch.py:4606 non-blocking: the branch taken when created_at is missing or unparseable ages the claim by the claim file's mtime and no test exercises it, so a claim whose record carries no timestamp is judged abandoned by an untested path.\n",
+  "review_node": "review-of-delivered-work-lands-without-a-coordinator-s79-49bb7c6d2f30",
+  "review_run_id": "r-20261130T095146323637-review-of-delivered-work-lands-without-a-coordinator-s79-49bb7c6d2f30",
+  "reviewed_base_sha": "faebf7338597ec295e2db7963d1387bc882371e7",
+  "reviewed_head_sha": "49bb7c6d2f308b00ae5a7b10e4b1dd8638376cb8",
+  "reviewed_run_id": "r-20261130T091440876479-delivered-work-lands-without-a-coordinator-s79",
+  "reviewer": {
+    "backend": "clive",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261130T095146323637-review-of-delivered-work-lands-without-a-coordinator-s79-49bb7c6d2f30"
+  },
+  "scores": {
+    "durability": 17,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T10:00:28.255572+00:00",
+  "total": 105
+}

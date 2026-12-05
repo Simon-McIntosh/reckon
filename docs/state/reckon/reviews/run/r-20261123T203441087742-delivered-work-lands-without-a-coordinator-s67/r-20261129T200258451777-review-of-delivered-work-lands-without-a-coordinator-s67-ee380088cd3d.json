@@ -1,0 +1,100 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1319",
+    "reckon/crew/queue_landing.py:801",
+    "reckon/crew/queue_landing.py:823",
+    "reckon/crew/promotion_records.py:1381",
+    "reckon/crew/landing_measure.py:2234"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s67-ee380088cd3d",
+      "recorded_at": "2026-11-29T20:25:59.441889+00:00"
+    }
+  },
+  "dispatched_at": "2026-11-29T20:03:27Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s72",
+      "recorded_at": "2026-11-29T20:19:26.061172+00:00"
+    },
+    "1": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s71",
+      "recorded_at": "2026-11-29T20:19:29.744213+00:00"
+    },
+    "2": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s72",
+      "recorded_at": "2026-11-29T20:19:33.764267+00:00"
+    },
+    "3": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s72",
+      "recorded_at": "2026-11-29T20:19:37.425558+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 588,
+      "severity": "non-blocking",
+      "summary": "arm_node duplicates a capability this module already owns: _arm_host at reckon/crew/landing_measure.py:1552 reads the node from the arm log's own header through _ARM_HEADER at :140, and arm_node parses the same '# host:' line again with a second pattern _ARM_HOST at :134. The merge at 9390dbe211 brought _ARM_HEADER in and kept both. The addition neither extends nor wraps the owner; arm_node could be `_arm_host(output) or socket.gethostname()` and _ARM_HOST would go. Two readers of one header field will drift, and only one of them is exercised through a test."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 123,
+      "severity": "non-blocking",
+      "summary": "_STORAGE_FAILURE matches 'no space left on device', 'disk quota exceeded', 'ENOSPC' and the numbered-dir phrase case-insensitively against every line of an arm's output, so a genuine test failure whose own message names one of them is read as the node's storage and its real failing ids are discarded before the retry. The phrase is reachable in this repository's own arms: tests/test_ledger_write_keeps_run_files.py raises OSError(errno.ENOSPC, 'No space left on device'). The plan already records this repair in delivered-work-lands-without-a-coordinator \u00a771; carried from the prior review's finding 1, which the coordinator folded."
+    },
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": 607,
+      "severity": "non-blocking",
+      "summary": "The environmental branch that treats a guard containing ' arm could not run on ' as retryable, and the matching branch at reckon/crew/landing_measure.py:2440 in armed_observations, have no test anywhere under tests/ (grep for 'could not run on' in tests/ hits only the new fixture's comment at tests/test_a_full_disk_is_not_a_test_failure.py:159). A regression that deleted either would leave the suite green and a storage refusal would be held as a finding about the code rather than retried elsewhere. Carried from the prior review's finding 1 on durability, which the coordinator folded into a repair node."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s67.html",
+      "line": 42,
+      "severity": "non-blocking",
+      "summary": "The live-reproduction paragraph says 'The first two gate submissions are kept under the run directory' and quotes the second submission's arm readings ('the head arm reported 9 failures and 36 errors'), but no retained file supports them: logs/sbatch-gate3.log is 319 bytes of df and tree-removal lines with no pytest output, logs/sbatch-gate2.log is 3.1 MB of tar 'No space left on device' lines only, and the reviewed run's own manifest calls these the 'arms lost to full compute-node /tmp'. Cite the receipts that exist, or say the arm logs died on the node; a reader comparing the fragment with the logs it names finds the figure nowhere."
+    }
+  ],
+  "justifications": {
+    "durability": "The retry, exclusion and no-ids assertions at tests/test_a_full_disk_is_not_a_test_failure.py:162-194 redden if the storage branch, the --exclude emission or the id suppression is reverted, but the environmental judgement at reckon/crew/queue_landing.py:607 and its sibling at reckon/crew/landing_measure.py:2440 carry no test at all.",
+    "evidence": "logs/gate-population-main2.log (9 failed, 431 passed at bf4010a572) and logs/gate-population-head2.log (9 failed, 435 passed at 1f7e3575c5) carry identical FAILED/ERROR id sets, logs/gate-suite-base2.log (56 passed, 2 errors) and logs/gate-suite-head2.log (60 passed, 2 errors) carry the same two error ids, and the head suite arm runs the node's own test file.",
+    "fit": "ruff check on the changed files reports the same 9 findings at d7f54a14 and at ee380088cd (all pre-existing import-sorting and noqa notices), and the added names storage_failure, arm_node, storage_node, storage_retry and exclude_nodes describe mechanism with no plan, sprint or ticket label.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:1274 records no failing id from an arm whose log carries a storage error and :2131 names the node in the refusal, so the node's 18 setup errors no longer settle a delivery unlanded.",
+    "reuse": "arm_node at reckon/crew/landing_measure.py:588 re-implements the host read that _arm_host at :1552 already owns through _ARM_HEADER at :140, rather than wrapping it, and the two arrived side by side at the first merge of main.",
+    "scope_discipline": "The node's own commits touch only reckon/crew/landing_measure.py, reckon/crew/queue_landing.py, tests/test_a_full_disk_is_not_a_test_failure.py and its evidence fragment, every one a declared write path, and the remaining paths in the range come from two merges of main."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261129T200258451777-review-of-delivered-work-lands-without-a-coordinator-s67-ee380088cd3d",
+  "reviewed_base_sha": "d7f54a14d1dcf7ae8054acd61fbf1a2e20d0425e",
+  "reviewed_head_sha": "ee380088cd3df47c0eeda59cef707e875731be5f",
+  "reviewed_run_id": "r-20261123T203441087742-delivered-work-lands-without-a-coordinator-s67",
+  "scores": {
+    "durability": 16,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-29T20:15:18.703985+00:00",
+  "total": 97,
+  "verdicts": {
+    "diff": "Read commit by commit against d7f54a14: 4d42346e22 adds _STORAGE_FAILURE, storage_failure, arm_node, Arm.node/storage_failure, Measurement.storage_node/storage_retry, exclude_nodes through partition_submission/_partition_runner/measure_run/armed_observations and the one-shot retry; 5b013e015a names eighteen distinct files in the fixture; 12936c291a, 996de76011, 46697fb72f and ee380088cd are evidence-fragment edits; 9390dbe211 and 1f7e3575c5 are merges of main that keep both header readers and thread the exclusion through the new script-file submission.",
+    "done_when": "The done_when names tests/test_a_full_disk_is_not_a_test_failure.py with three cases; all four cases exist at head, the file is in the gate command recorded in logs/gate-suite-head2.log (60 passed, 2 errors), I re-ran it here at ee380088cd (4 passed in 2.70s), and logs/gate-negative-control.log records 4 failed in 0.45s at base d7f54a14, with logs/negative-control-counted-at-base.log showing the 18 ids the base parser reads from the same log.",
+    "goal": "The node's goal is \u00a767, that a full disk on an arm's node is not a test failure; reckon/crew/landing_measure.py:573 classifies the storage line, :1274 drops the arm's failing ids when one is found, :2131 breaks the judged-arm loop naming the node, and :2233 re-measures a partitioned arm with that node excluded, which is the goal verbatim.",
+    "manifest": "Read; it records status complete, the eight commits, base/head arms with identical failing ids, the negative-control log, and baseline_suite/after_suite at 2 errors each with identical ids, while its artifacts line still cites logs/head-newtest.log as '4 passed in 1.73s locally' where that file reads '1 failed in 2.45s'.",
+    "write_paths": "The manifest declares five paths (the evidence fragment, its figure directory, reckon/crew/landing_measure.py, reckon/crew/queue_landing.py, tests/test_a_full_disk_is_not_a_test_failure.py); the node's own six non-merge commits touch only the fragment, the two modules and the test, and the other paths in d7f54a14..ee380088cd arrive through two merges of the primary branch."
+  }
+}

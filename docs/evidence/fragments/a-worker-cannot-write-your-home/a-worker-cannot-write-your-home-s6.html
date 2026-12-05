@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-worker-cannot-write-your-home">
+  <meta name="plan-title" content="The harness-home carry reaches what the harness loads">
+  <meta name="plan-summary" content="The declared harness-home carry is merged and ships the claude and codex file tables; a fenced clive run loads the operator's global memory and runs its declared hooks; a controlled fenced codex launch reaches AGENTS.md in its first request with its own CODEX_HOME; the PreToolUse git guard refuses a literal foreign target and does not refuse a variable-spelled one.">
+  <meta name="plan-evidence-for" content="reckon:a-worker-cannot-write-your-home">
+  <meta name="plan-verifies" content="reckon:a-worker-cannot-write-your-home#s6">
+  <meta name="plan-recorded-at" content="2026-11-23">
+  <meta name="plan-verdict" content="partial">
+  <meta name="plan-tags" content="crew,fence,harness-home,clive,codex,git-guard">
+  <title>The harness-home carry reaches what the harness loads — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" data-node="a-worker-cannot-write-your-home-s6" data-reckon="evidence" data-when="2026-11-23">
+  <h2>The harness-home carry, measured on each dialect</h2>
+  <p>This node measured the mechanism the section asks about rather than reimplementing
+  it: the carry is already on <code>main</code>, so the work was to show it reaches
+  each harness, and to find where the guard that fences a worker does not.</p>
+
+  <section id="a-worker-cannot-write-your-home-s6-carry">
+    <h3>The carry is merged and ships both tables</h3>
+    <p><code>reckon/schema/flight-defaults.yaml</code> at the node's base
+  <code>4fa07b80a8d5335def32b0297d595958115ae7e4</code> declares:</p>
+    <pre><code>harness_home_files:
+  claude:
+    - path: settings.json
+      keys: [hooks, attribution, includeCoAuthoredBy]
+    - path: CLAUDE.md
+  codex:
+    - path: AGENTS.md
+    - path: config.toml
+    - path: rules
+harness_home_adjacent_files:
+  claude:
+    - path: .claude.json
+      keys: [mcpServers]</code></pre>
+    <p>The resolved flight a worker sees reports
+    <code>harness_home_files.claude</code> and <code>harness_home_files.codex</code>
+    with provenance <code>shipped</code>, and <code>harness_home_files</code> is a
+    flight key stripped before schema validation rather than a model-facing
+    setting. A lane that reaches the claude harness through a lane that declares
+    no files of its own (clive) resolves the claude declaration, which is why the
+    table is keyed by dialect rather than by backend name.</p>
+  </section>
+
+  <section id="a-worker-cannot-write-your-home-s6-clive">
+    <h3>A fenced clive worker loads the operator's global memory</h3>
+    <p>The measurement is this run itself. Its harness home is its own directory,
+    and it carries the declared files:</p>
+    <ul>
+      <li><code>&lt;run&gt;/harness/CLAUDE.md</code> is 21 bytes: the literal line
+      <code>@~/.agents/AGENTS.md</code>.</li>
+      <li><code>&lt;run&gt;/harness/settings.json</code> is 3022 bytes and lists the
+      run's hooks: <code>PostToolUse</code> (worker inbox),
+      <code>PreToolUse</code> for <code>Bash</code> (shell-recursion guard, git
+      guard, walk guard), <code>PreToolUse</code> for <code>Agent</code> and
+      <code>SendMessage</code>, <code>SessionStart</code>, <code>Stop</code>,
+      <code>UserPromptSubmit</code>. Its attribution block is blank, so a commit
+      the worker makes carries no tool credit.</li>
+    </ul>
+    <p>The harness transcript records what the harness actually loaded. Record 12
+    is an <code>instructions</code> attachment whose <code>files</code> list
+    begins:</p>
+    <pre><code>{'path': '&lt;run&gt;/harness/CLAUDE.md', 'type': 'User',
+ 'content': '@~/.agents/AGENTS.md'},
+{'path': '~/.agents/AGENTS.md', 'type': 'User',
+ 'content': '# Agent Guidelines — User Space (Simon McIntosh) ...'}</code></pre>
+    <p>The same file is present inside the fence at that path with the operator's
+    content. The run's first assistant record carries
+    <code>usage.input_tokens = 65133</code> — the size of the first request,
+    for a lane whose declared model is <code>deepseek-v4.1-flash</code>.</p>
+    <p>The global-memory marker for this lane is therefore the operator's
+    <code>~/.agents/AGENTS.md</code> content appearing in the attachment the run's
+    first request is built from, reached through the run's own
+    <code>CLAUDE.md</code> — not through a bind of the operator's home. The
+    <code>SessionStart</code> hook did fire: the stream records its
+    <code>hook_started</code>/<code>hook_response</code> pairs with outcome
+    success. The Stop-hook marker of the qualification was <strong>not
+    observed</strong> in this run — the stream carries no record naming
+    <code>Stop</code> at all, and a <code>SessionStart</code> hook is not a Stop
+    hook. What this run does show is the PreToolUse marker: the git guard's
+    refusal, quoted below.</p>
+  </section>
+
+  <section id="a-worker-cannot-write-your-home-s6-codex">
+    <h3>One controlled fenced codex launch reaches AGENTS.md in its first request</h3>
+    <p>The launch was composed from reckon's own owners, not by hand:
+    <code>seed_harness_home</code> wrote the codex declaration into
+    <code>&lt;run&gt;/codex-home</code> (<code>AGENTS.md</code>,
+    <code>config.toml</code>, <code>rules/default.rules</code>), and
+    <code>fence_argv</code> composed the same protected set and writable roots a
+    dispatched worker gets, with <code>CODEX_HOME</code> set to that directory and
+    the operator login bound read-write at
+    <code>&lt;run&gt;/codex-home/auth.json</code>.</p>
+    <ul>
+      <li>The launch exited 0 and replied <code>ready</code>.</li>
+      <li>Rollout <code>rollout-2026-11-23T21-32-40-01a20a1c-5822-7371-bc00-3e2f6e51feff.jsonl</code>
+      (kept beside the record as <code>codex-rollout.jsonl</code> in the run
+      directory), the first <code>user</code> record — row 8 of the file, its
+      lines counted from 1 — carries
+      <code># AGENTS.md instructions</code> followed by the operator's
+      <code>Agent Guidelines — User Space</code> content. That is the marker: the
+      file named <code>AGENTS.md</code> in the run's own codex home is what codex
+      reads, and it reaches the first request, not a later turn. The turn's
+      <code>turn_context</code> names model <code>gpt-6.1-sol</code>.</li>
+      <li>Token usage for the turn: <code>input_tokens 46526</code>,
+      <code>output_tokens 5</code>, <code>total_tokens 46531</code>.</li>
+      <li>The login bind is real, not an empty placeholder: a second run of the
+      identical composition that reads the file inside the fence prints
+      <code>sha256 139e041798c7912864f15792339baf3d229dd47169b69e978f706c420e83ea3d
+      (4253 bytes)</code>, equal to the operator's
+      <code>~/.codex/auth.json</code>.</li>
+    </ul>
+    <p>Inside a fenced worker <code>launch_plan</code>'s codex path cannot complete
+    the inbox-hook trust handshake, because that handshake asks a
+    <code>codex app-server</code> driven against the operator's own
+    <code>~/.codex</code>, which the fence mounts read-only
+    (<code>--ro-bind ~/.codex</code>). That is scaffolding belonging to the
+    dispatcher, which composes before the fence, so the measurement composes the
+    same argv and fence directly. It does not weaken what is shown: the seeded
+    home, the fence and the login bind are the ones a dispatched codex run gets.</p>
+  </section>
+
+  <section id="a-worker-cannot-write-your-home-s6-guard">
+    <h3>The PreToolUse git guard refuses a literal target and admits a variable-spelled one</h3>
+    <p>The guard's marker is a refusal, so the guarded thing was made to happen.
+    A mutating verb aimed at a throwaway repository under the run's own scratch,
+    spelled with an absolute path, is refused by the live hook:</p>
+    <pre><code>PreToolUse:Bash hook error: mutating git refused: crew run
+r-20261123T164448755028-a-worker-cannot-write-your-home-s6 may run a mutating git
+verb only against its own worktree
+(&lt;worktree&gt;), and this command runs `git commit` against
+/tmp/reckon-crew-scratch/r-20261123T164448755028-a-worker-cannot-write-your-home-s6/git-guard-live.
+A mutating git verb aimed at another checkout can destroy work its author did
+not commit; run it in your own worktree instead.</code></pre>
+    <p>The same verb with the same target spelled through a shell assignment in
+    the same command is <em>not</em> refused:</p>
+    <pre><code>P=/tmp/x; git -C "$P" commit -m probe    # no hook output: allowed</code></pre>
+    <p>and the live tool was allowed to commit into a repository outside the
+    worktree when the target was passed as <code>"$P"</code> (a literal-path
+    repetition of the same command was then refused, which is what isolates the
+    cause). The guard's <code>_split_assignments</code> reads a leading
+    <code>NAME=value</code> only to find <code>GIT_DIR</code>/<code>GIT_WORK_TREE</code> for
+    its own segment; a <code>-C</code> argument that names a variable is passed to
+    <code>_resolve</code> as text and resolved relative to the working directory,
+    so it lands inside the worktree and passes. This is the lineage the
+    workstation's own rules describe — an instrument that reads command text
+    cannot see what the shell will substitute — and it is recorded here as a
+    finding rather than repaired, because the guard's source is outside this
+    node's write scope.</p>
+  </section>
+
+  <section id="a-worker-cannot-write-your-home-s6-checks">
+    <h3>The node's own checks</h3>
+    <p>The node adds no code, so the checks that cover the change are the
+    project's own fragment tests, run as a pair over the two revisions:</p>
+    <ul>
+      <li>At base revision <code>4fa07b80a8d5335def32b0297d595958115ae7e4</code>,
+      over a tree extracted from that revision, the command
+      <code>pytest -q tests/test_fragment_ids_are_checked.py
+      tests/test_an_evidence_only_node_lands_on_its_declared_check.py</code>
+      reported <strong>8 passed in 1.53s</strong> (EXIT=0).</li>
+      <li>At head revision <code>0ee53ae44c8ebad86947c3fe60ee816f5da9905f</code>,
+      over the node's worktree, the same command reported
+      <strong>8 passed in 2.33s</strong> (EXIT=0).</li>
+    </ul>
+    <p>The fragment's own parse check at that head reported
+    <em>parse ok; 6 ids, all prefixed; no banned labels</em> (EXIT=0). The count
+    measurements above are the qualification, not a suite result. Any later
+    commit in this record changes only prose, and the run made at the delivered
+    head is recorded in the manifest beside the log it wrote.</p>
+  </section>
+
+  <section id="a-worker-cannot-write-your-home-s6-remaining">
+    <h3>What this node could not do</h3>
+    <ul>
+      <li>The qualification the section names is owned by imas-ambix. This node
+      qualified the mechanism from a fenced run in reckon; running the same
+      qualification in imas-ambix is a dispatch on that project, not work a
+      reckon worker can do inside its own fence.</li>
+      <li>Lifting the codex pause means removing the <code>codex</code> entry from
+      <code>review_excluded_backends</code> in the host flight
+      (<code>~/.config/reckon/flight.yaml</code>, provenance <code>host</code>;
+      it currently reads <code>['claude', 'codex', 'native']</code>). That file is
+      <code>--ro-bind</code> inside this fence, so the edit is a coordinator's,
+      not a worker's. The host file was read inside the fence and the value
+      quoted above is its state at 2026-11-23.</li>
+    </ul>
+  </section>
+</article>
+</body>
+</html>

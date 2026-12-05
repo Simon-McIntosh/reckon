@@ -1,0 +1,99 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T06:44:55Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:93",
+      "id": "done_when-1",
+      "reason": "adding a stopped-phase run with no reader to the fixture, and requiring it named, is the only assertion that can prove the fourth stopped state is classified.",
+      "text": "\u00a78's fixture gives refused, blocked and failed runs that must be named, but no run in the `stopped` phase held by no reader, although the endpoint names \"stopped by a session\" as one of the four stopped states; `stopped` is a distinct terminal run phase (`reckon/crew/node.py:36-38`), so an implementation whose classifier omits it is never falsified",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:93",
+      "id": "done_when-2",
+      "reason": "a second live session that carries none of the fixture's runs makes the broadcast assertion able to fail.",
+      "text": "\u00a78's endpoint requires the item be shown to \"every live session of the project\", but the fixture names only one live session (the one carrying a refused run) and asserts \"every live session\" against a population of one, so an implementation that publishes to only the session that carries some run passes every asserted case",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "d158690a27a8b2c45fe9eb5ae930ebe03fbb0c5d",
+  "plan_fingerprint": "daa30030652434d37e7f53c94b15f30d812ed00605ae7ae92f32d5b6e3924752",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 32,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "0ef8e8b4e2097bcc4bf902e3ce1082e5e32bc506",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a78's fixture now adds a run in the stopped phase, stopped by a session, carried by no reader, which must be named",
+      "reason": "",
+      "when": "2026-12-05T07:16:57.473745+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "0ef8e8b4e2097bcc4bf902e3ce1082e5e32bc506",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "\u00a78's fixture now adds a second live session carrying none of the fixture's runs, which must also be shown the item",
+      "reason": "",
+      "when": "2026-12-05T07:17:02.427852+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "0ef8e8b4e2097bcc4bf902e3ce1082e5e32bc506",
+      "commit_basis": "edit",
+      "note": "\u00a78's fixture now adds a run in the stopped phase, stopped by a session, carried by no reader, which must be named",
+      "reason": "",
+      "when": "2026-12-05T07:16:57.473745+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "0ef8e8b4e2097bcc4bf902e3ce1082e5e32bc506",
+      "commit_basis": "edit",
+      "note": "\u00a78's fixture now adds a second live session carrying none of the fixture's runs, which must also be shown the item",
+      "reason": "",
+      "when": "2026-12-05T07:17:02.427852+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261205T063737988567-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261205T063737988567-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "15d1242dd7cf4a0cfce85e6858b15306d6700f19",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 \u00a78's write paths resolve (`reckon/crew/obligations.py`, `reckon/crew/station.py`), and the test path is the new file the section creates.",
+    "done_when": "a finding \u2014 the endpoint names four stopped states (blocked, failed, refused, stopped by a session) but the fixture drives only refused, blocked and failed, so a classifier that never treats a `stopped`-phase run as stopped passes every asserted case.",
+    "evidence_paths": "pass \u2014 the new test lives under `tests/` and the plan names no scratch or node-local path.",
+    "naming": "pass \u2014 `test_a_stopped_run_with_no_reader_is_reported.py` and the section prose name the mechanism, with no plan label, ticket number or version tag.",
+    "reasoning": "pass \u2014 the stated root cause (silent cases were stopped runs no session's obligations carried) matches the evidence table's two silent cases, both stopped states; the endpoint's counts are obtainable from run phase and live-session obligations; and the section prescribes no code path, step sequence or function.",
+    "single_goal": "pass \u2014 \u00a78 has one deliverable: report stopped runs that no reader holds.",
+    "wiring": "pass \u2014 \u00a78 declares no new dependency and the plan's only declared section wait (`s2` on `s1`) does not involve \u00a78; its write paths (`reckon/crew/obligations.py`, `reckon/crew/station.py`) exist in the tree."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "6ac73d2dca8a63503708715611be686744c470369acc21f0edbc057f07207e8a",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T06:51:20.264429+00:00",
+  "total": null
+}

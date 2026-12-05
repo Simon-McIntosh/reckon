@@ -200,6 +200,9 @@ def _store_figure_review(base: str, head: str, *, findings: list | None = None) 
         "reviewed_head_sha": head,
         "rubric": review_module.FIGURE_REVIEW_RUBRIC,
         "status": "parsed",
+        "rubric_items": dict.fromkeys(
+            review_module.FIGURE_REVIEW_ITEMS, "the rendered figure passes"
+        ),
         "findings": list(findings or []),
         "added_failure_count": 0,
         "added_failure_ids": [],

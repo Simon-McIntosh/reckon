@@ -1,0 +1,59 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/dispatch_launch.py:387",
+    "reckon/crew/dispatch_sessions.py:335",
+    "reckon/crew/station.py:1548",
+    "reckon/crew/ticker.py:3623"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T03:44:58Z",
+  "findings": [
+    {
+      "file": "reckon/crew/lane_login_watch.py",
+      "line": "412",
+      "severity": "non-blocking",
+      "text": "non-blocking: `_append_rows` is a byte-for-byte copy of reckon/crew/scratch_headroom_watch.py:220, and `lane_login_clause` at line 340 duplicates `scratch_floor_clause`; both wrap runs._append_watch_lines / event['detail'] and should live in one shared owner so a fix to the watch-stream writer reaches every broadcast."
+    },
+    {
+      "file": "reckon/crew/lane_login_watch.py",
+      "line": "192",
+      "severity": "non-blocking",
+      "text": "non-blocking: `mark_login_dead` carries `dead_since` and `killed_runs` from the prior record without checking whether its credential fingerprint changed, so if the operator signs in again and the lane fails once more before any read clears the record, the restore is never announced and the second episode's row reports the first failure's start and killed runs."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit: fc6c915297 adds the fold, row builder and renderer clause; d4cb9a20a0 writes the planned evidence fragment; 4b067ea08d corrects its cited arm figures; no file outside the declared scope moved.",
+    "done_when": "The node's done_when asks for one row naming lane, failure time, killed runs and sign-in command, none on a second tick, and one restored row; tests/test_a_dead_lane_login_is_announced.py:467-535 asserts each and the manifest's gate logs record the passing runs.",
+    "goal": "The node goal is the announcement half of plan section 44; reckon/crew/lane_login_watch.py:305 and reckon/crew/station.py:1343 fold the durable lane-logins record into fleet-wide rows, and the landed change does exactly that.",
+    "manifest": "Read; it records status complete, the three commits, base 67 passed, after 69 passed, a scoped gate of 69 passed, and a negative-control log with 2 failed 9 passed EXIT=1.",
+    "write_paths": "Read the node's declared write paths against the diff: reckon/crew/lane_login_watch.py, reckon/crew/station.py, reckon/crew/ticker.py, tests/test_a_dead_lane_login_is_announced.py and docs/evidence/fragments/queued-work-needs-no-workaround/qwnw-s44-every-session-sees-a-dead-login.html are all inside them."
+  },
+  "justifications": {
+    "durability": "tests/test_a_dead_lane_login_is_announced.py:511-512 assert one row on the first tick and none on the second, and the negative-control log shows both announcement tests red at base with `no attribute '_dead_row'`.",
+    "evidence": "baseline_suite-1796009677283000962.log:12 records `67 passed` at a94a14cd3c and after_suite-1796009752770592297.log:12 `69 passed` at d4cb9a20a0, both EXIT=0, so added_failure_count 0 is read from the logs rather than claimed.",
+    "fit": "reckon/crew/lane_login_watch.py:305 follows the seen/append/crossing idiom of reckon/crew/scratch_headroom_watch.py:73 and renders through the existing ticker._clause_line at reckon/crew/ticker.py:3922.",
+    "goal_fidelity": "reckon/crew/lane_login_watch.py:353 composes the lane, dead_since, killed runs and the `codex login` remedy into the row detail, and reckon/crew/station.py:1548 publishes it fleet-wide with audience '*'.",
+    "reuse": "the row is built through reckon/crew/lift_watch.py:321 `_transition_row` and appended through `runs._append_watch_lines`, though reckon/crew/lane_login_watch.py:412 duplicates scratch_headroom_watch's own local wrapper rather than sharing it.",
+    "scope_discipline": "all five paths in a94a14cd3c..4b067ea08d are inside the node's declared write paths: the three crew modules, the announcement test file and the planned evidence fragment."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is the announcement half of plan section 44; reckon/crew/station.py:1343 folds lane_login_watch.announce into published rows and reckon/crew/ticker.py:3922 renders them, which is what the landed change does.\nVERDICT done_when: node.json done_when asks for one row naming lane, failure time, killed runs and sign-in command, none on a second tick, and one restored row; tests/test_a_dead_lane_login_is_announced.py:467-535 asserts each and the manifest records the passing gate logs.\nVERDICT write_paths: read the node's declared paths against the diff, and all five changed paths (three crew modules, the announcement test file, the planned evidence fragment) are inside them.\nVERDICT manifest: read; it records status complete, the three commits, base 67 passed, after 69 passed, scoped gate 69 passed, and a negative-control log with 2 failed 9 passed EXIT=1.\nVERDICT diff: read commit by commit against a94a14cd3c; fc6c915297 adds the fold, row builder and renderer clause, d4cb9a20a0 writes the evidence fragment and 4b067ea08d corrects its cited figures, with nothing outside the declared scope.\nCALL_SITES: reckon/crew/dispatch_launch.py:387, reckon/crew/dispatch_sessions.py:335, reckon/crew/station.py:1548, reckon/crew/ticker.py:3623\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/lane_login_watch.py:353 composes the lane, dead_since, killed runs and `codex login` remedy into the row detail that reckon/crew/station.py:1548 publishes fleet-wide.\nSCORE evidence: 18\nJUSTIFICATION evidence: baseline_suite-1796009677283000962.log:12 records 67 passed at a94a14cd3c and after_suite-1796009752770592297.log:12 69 passed at d4cb9a20a0, both EXIT=0.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: every path in a94a14cd3c..4b067ea08d is inside the node's declared write paths.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_dead_lane_login_is_announced.py:511-512 assert one row then none across two ticks, and the negative-control log shows those tests red at base.\nSCORE fit: 17\nJUSTIFICATION fit: reckon/crew/lane_login_watch.py:305 follows the crossing idiom of reckon/crew/scratch_headroom_watch.py:73 and renders through ticker._clause_line at reckon/crew/ticker.py:3922.\nSCORE reuse: 15\nJUSTIFICATION reuse: lane_login_watch.py:379 reuses lift_watch._transition_row, but lane_login_watch.py:412 duplicates scratch_headroom_watch.py:220's wrapper instead of sharing it.\nFINDING reckon/crew/lane_login_watch.py:412 non-blocking: `_append_rows` copies reckon/crew/scratch_headroom_watch.py:220 and `lane_login_clause` duplicates `scratch_floor_clause`; both should share one owner.\nFINDING reckon/crew/lane_login_watch.py:192 non-blocking: the prior record's `dead_since` and `killed_runs` are reused without a credential-fingerprint check, so a re-failure before any read clears the record hides the restore and merges two episodes.\n",
+  "review_run_id": "r-20261130T034358534748-review-of-qwnw-s44-every-session-sees-a-dead-login-4b067ea08d4b",
+  "reviewed_base_sha": "a94a14cd3c274458127f6019da2ac9486906fa4c",
+  "reviewed_head_sha": "4b067ea08d4b826e07a262608c7401ccb870d78d",
+  "reviewed_run_id": "r-20261123T052904128033-qwnw-s44-every-session-sees-a-dead-login",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 15,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T03:54:01.722022+00:00",
+  "total": 107
+}

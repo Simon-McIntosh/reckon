@@ -29,7 +29,12 @@ from pathlib import Path
 
 import pytest
 
-from reckon import _backends
+from reckon import _backends, _worker_fence
+
+# The fence's head is the program this host resolved, because a worker's PATH
+# drops the directories carrying scheduler binaries and the fence program
+# commonly lives in one of them.
+FENCE_PROGRAM = _worker_fence.fence_program() or _backends.FENCE_BINARY
 
 NEGATIVE_CONTROL_MUTATION = (
     "remove the claude branch from _harness_credential_binds and observe the "
@@ -148,6 +153,6 @@ def test_an_absent_login_composes_no_bind_and_the_fence_still_builds(
 
     harness = fixture.run / "harness"
     destination = str(harness / ".credentials.json")
-    assert plan.argv[0] == _backends.FENCE_BINARY
+    assert plan.argv[0] == FENCE_PROGRAM
     assert str(fixture.credential) not in plan.argv
     assert all(pair[1] != destination for pair in _bind_pairs(plan.argv, "--bind"))

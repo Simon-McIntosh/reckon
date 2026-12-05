@@ -1,0 +1,169 @@
+<section id="qwnw-a-station-refresh-finishes-in-its-bound-on-main-landing">
+  <h2>A station refresh names its overrun, and stops proving the store per record</h2>
+
+  <p><strong>What changed.</strong> The station's per-project refresh is the
+  stage the night's slow ticks stood in. Two things in it are addressed here.
+  Its review-store reads proved the store indexable once per record they judged,
+  and each proof resolved the config home and <em>realpath</em>'d both the root
+  and the store directory. The index now keeps the staging root resolved per
+  configured source, answers a directory already spelled under it lexically, and
+  returns a document already read for that store this tick from the tick cache
+  before proving anything.</p>
+
+  <p>And a stage that outlives its bound now says what it is doing. The refresh
+  is armed with a sixty-second bound and, past it, publishes the project whose
+  work it is in and the read it has not finished &mdash;
+  <code>recorded-fleet</code>, <code>fleet-transitions</code>,
+  <code>record-tick</code>, <code>publish-duties</code>. The watch writes from
+  its own thread and its own store handle, the pattern the sweep thread already
+  uses, and stops with its stage and in the tick's own <code>finally</code>. A
+  reader of <code>read_station_tick</code> or <code>read_station_answer</code>
+  now receives <code>tick_progress</code> while an overrun is being reported, so
+  a station blocked on one read says which project and which read rather than
+  going silent.</p>
+
+  <p><strong>And the readings the stage took once per item.</strong> Two more
+  costs were paid once per run or per session where one reading serves the whole
+  pass. Every promotion-request file was read once for each run and each session
+  asking about the queue &mdash; the station's own memo record for one published
+  tick counts 18,276 promotion-request reads against a directory holding 1,942
+  files. And each pointer's row lookup took the run store's change stamp again,
+  though the stamp is the same for every lookup in a pass. Both are now held open
+  as a region: <code>promotion_requests.one_request_reading()</code> scans the
+  queue once and hands every later asker the same records, and
+  <code>run_store.one_store_stamp()</code> takes the store's stamp once. The
+  station opens the pair around its whole tick; a project's derivation runs on a
+  worker thread of its own, where a thread does not inherit the tick's context,
+  so it opens its own pair around its own pass, and a tick that derives inline
+  joins the block it already holds. A write that settles or retires a request
+  drops the pinned reading, so a later ask sees the directory the write made.</p>
+
+  <figure>
+    <img src="/reckon/figures/queued-work-needs-no-workaround/qwnw-a-station-refresh-finishes-in-its-bound-on-main/refresh-cost-and-bound.svg"
+         alt="Left: one indexability probe of the live review store, base 93.8 microseconds and head 8.5. Right: the live per-project refresh at three sampled base ticks, 188 s, 242 s and 126 s, against a 60 s bound." />
+    <figcaption>Left: the cost of one indexability probe against the live review
+    store, base 93.8&nbsp;µs and head 8.5&nbsp;µs (2000 timed probes each).
+    Right: the per-project-refresh stage the station itself published at the
+    three distinct ticks a read-only sample observed, against the bound the
+    refresh is now armed with.</figcaption>
+  </figure>
+
+  <h3 id="qwnw-a-station-refresh-finishes-in-its-bound-on-main-measured">Measured</h3>
+
+  <p>The probe was timed against the store the live station indexes, over 2000
+  probes per arm: base costs 93.8&nbsp;µs (median 93.5, p95 107)&nbsp;µs and head
+  8.5&nbsp;µs (median 8.0, p95 10.6), on 18,822 files the store held at the time
+  of measurement. The ticks are the station's own published
+  <code>last_tick</code> records, sampled read-only every thirty seconds for
+  seventeen minutes: three distinct ticks appeared, and for the last ten of
+  those minutes the published tick did not move at all.</p>
+
+  <table id="qwnw-a-station-refresh-finishes-in-its-bound-on-main-arms">
+    <caption>Each arm is a log whose last line reads <code>EXIT=&lt;code&gt;</code>.
+    The base arm is a complete extraction of the declared base revision, so the
+    same test ids are exercised on both arms. Both suite arms ran on
+    <code>all_debug</code>, excluding the three nodes carrying peer work.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>the declared cases, head</td>
+        <td><code>7967b6bc47</code></td>
+        <td><code>64 passed in 52.19s</code>, <code>EXIT=0</code></td></tr>
+      <tr><td>the declared cases, final head</td>
+        <td><code>7ae8c28b59</code></td>
+        <td><code>64 passed in 38.85s</code>, <code>EXIT=0</code></td></tr>
+      <tr><td>the declared cases, base</td>
+        <td><code>5239ef27d3</code></td>
+        <td><code>2 failed, 56 passed in 22.37s</code>, <code>EXIT=1</code></td></tr>
+      <tr><td>every test file importing a changed module, head</td>
+        <td><code>7967b6bc47</code></td>
+        <td><code>18 failed, 1990 passed, 2 warnings in 618.70s</code>,
+        234&nbsp;files, <code>EXIT=1</code></td></tr>
+      <tr><td>the same set, base</td>
+        <td><code>5239ef27d3</code></td>
+        <td><code>20 failed, 1982 passed, 2 warnings, 1 error in 539.12s</code>,
+        233&nbsp;files, <code>EXIT=1</code></td></tr>
+      <tr><td>one indexability probe, live store</td>
+        <td><code>5239ef27d3</code> and <code>074d06d27d</code></td>
+        <td>93.8&nbsp;µs against 8.5&nbsp;µs, 11.0&times;</td></tr>
+      <tr><td>the per-project refresh, live station</td>
+        <td><code>5239ef27d3</code>, published ticks</td>
+        <td>187.8&nbsp;s at 05:52Z, 241.9&nbsp;s at 05:56Z and 126.2&nbsp;s at
+        05:58Z, against a 60&nbsp;s bound</td></tr>
+      <tr><td>one refresh pass, three timed runs an arm</td>
+        <td><code>5239ef27d3</code> and <code>7967b6bc47</code></td>
+        <td>refresh 4.64&ndash;5.07&nbsp;s at base and 4.48&ndash;4.80&nbsp;s at
+        head; classify 3.99&ndash;4.49&nbsp;s at base and
+        3.77&ndash;4.24&nbsp;s at head</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>What the suite arms say by delta.</strong> No test that fails at
+  the head passes at the base: every one of the eighteen head failures is also a
+  base failure, and they are the repository's own open failures (a
+  <code>/tmp</code> collision in <code>test_a_slow_station_still_reads_as_alive</code>,
+  the review-store listing count in
+  <code>test_a_refresh_lists_each_review_store_once</code>, and the like), and
+  the same ids fail at the base revision in the same run. Five ids fail at the
+  base only: the node's two staging-write cases, which the head passes, and
+  three
+  that need repository state a bare extraction does not carry
+  (<code>test_no_ledger_document_is_tracked</code> and the head census read no
+  <code>.git</code>; one parallel-worker error). The first base arm was run over
+  a partial tree that lacked <code>skills/</code> and was not at the declared
+  revision, and it was discarded and re-run from a <code>git archive</code> of
+  the base commit; the numbers above are the complete arm.</p>
+
+  <p><strong>What the stage's own timing says.</strong> The per-project refresh
+  and the classification were run against a copy of the live crew home on a
+  compute node, three timed passes an arm, every write redirected into a scratch
+  directory and the run store opened read-only. Refresh is 4.64, 4.84 and
+  5.07&nbsp;s at the base and 4.80, 4.62 and 4.48&nbsp;s at the head;
+  classification is 4.32, 3.99 and 4.49&nbsp;s at the base and 4.24, 3.86 and
+  3.77&nbsp;s at the head. All three classification pairs favour the head (by
+  0.07, 0.13 and 0.72&nbsp;s) and two of the three refresh pairs do (by
+  0.22&nbsp;s at the median). The spread within one arm is as wide as the
+  difference between arms, so this arm measures &ldquo;no slower, and slightly
+  faster&rdquo;, not a wall-clock win.</p>
+
+  <p><strong>What this does not yet do.</strong> The probe saving is
+  18,822&nbsp;&times;&nbsp;85.3&nbsp;µs, about 1.6&nbsp;s of a stage that runs
+  188&ndash;242&nbsp;s, and the per-pass readings save a fraction of a second at
+  the population the harness could copy. The station's own ticks put the
+  per-project refresh between 17.5&nbsp;s and 241.9&nbsp;s across the sampled
+  ticks, and its classification between 11.5&nbsp;s and 256.4&nbsp;s, so no
+  arithmetic from one pass at a copied population settles the bound. What is
+  settled is the mechanism: the queue is read once per pass instead of once per
+  asking run and session (the live tick's memo record counts 18,276 reads
+  against 1,942 files), the store's stamp is taken once per pass instead of once
+  per pointer, and an overrun names its project and read. The bound itself needs
+  the change merged and running on the fleet station, which this node cannot
+  do.</p>
+
+  <h3 id="qwnw-a-station-refresh-finishes-in-its-bound-on-main-logs">Logs cited</h3>
+  <table>
+    <thead><tr><th>log</th><th>revision header</th><th>summary</th></tr></thead>
+    <tbody>
+      <tr><td><code>suite-base-full.log</code></td>
+        <td><code># revision: 5239ef27d3b97d0f129f3b93f6a1a93358f22952</code></td>
+        <td><code>2 failed, 56 passed in 22.37s</code>, then
+        <code>20 failed, 1982 passed, 2 warnings, 1 error in 539.12s (0:08:59)</code></td></tr>
+      <tr><td><code>suite-head.log</code></td>
+        <td><code># revision: 7ae8c28b59e905aa05cb49bce2f73e6728889618</code></td>
+        <td><code>64 passed in 38.85s</code>, <code>EXIT=0</code></td></tr>
+      <tr><td><code>suite-arms.log</code></td>
+        <td><code># revision: 7967b6bc472d42fc408aaf66642247352a6dc483</code></td>
+        <td><code>64 passed in 52.19s</code>, then
+        <code>18 failed, 1990 passed, 2 warnings in 618.70s (0:10:18)</code></td></tr>
+      <tr><td><code>refresh-arms-gpfs.log</code></td>
+        <td><code># revision: 7967b6bc472d42fc408aaf66642247352a6dc483</code> and
+        <code># revision: 5239ef27d3b97d0f129f3b93f6a1a93358f22952</code>, after
+        the scheduler's notice on its first line</td>
+        <td>one JSON record per pass, each arm's last line
+        <code>EXIT=0</code></td></tr>
+      <tr><td><code>tick-samples.log</code></td>
+        <td>the live station's own published <code>last_tick</code>, read-only</td>
+        <td>three ticks, <code>per-project-refresh</code> 187.8&nbsp;s,
+        241.9&nbsp;s and 126.2&nbsp;s</td></tr>
+    </tbody>
+  </table>
+</section>

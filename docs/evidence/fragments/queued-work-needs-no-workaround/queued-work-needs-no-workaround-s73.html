@@ -1,0 +1,48 @@
+<section id="queued-work-needs-no-workaround-s73-landing">
+  <h2>A section added after a plan was queued is queued too</h2>
+
+  <p id="queued-work-needs-no-workaround-s73-what">A plan's request is filed
+  against the text it was read at. A section declared afterwards had no
+  request, so a request waiting on that section waited on work nothing would
+  start — the pulsed-busbar design report gained s6, s7 and s8 after its s5
+  request was queued with waits on them.</p>
+
+  <p id="queued-work-needs-no-workaround-s73-why-left-out">Filing already ran
+  per plan whenever the plan file moved, so a newly declared section was not
+  left out by the identity check. It was left out one step earlier: the fill
+  asked the read whether a section may be queued, and the read reads the
+  plan-review gate. Under an enforced gate a section whose review is owed is
+  answered "review owed", which the dispatcher treats as a refusal, so the
+  fill stored nothing. Nothing could undo it either, because the admission
+  pass only holds and releases requests that already exist: a section filed
+  after its review landed never appeared in the queue at all, and a plan
+  returned by a review needed a coordinator to dispatch it by hand.</p>
+
+  <p id="queued-work-needs-no-workaround-s73-fix">The fill now reads each
+  project's configuration with the gate in its reporting mode
+  (<code>reckon/crew/admission/queueing.py</code>,
+  <code>_queueing_config</code>) and files the section. The admission pass
+  judges the stored request against the gate itself and holds it for the
+  review (<code>held-on-plan-review</code>), which is the state the sweep can
+  release without a coordinator's turn once a stored review covers it. The
+  request's own configuration is untouched: only the mode the fill reads its
+  answer under changes, so the section is filed rather than waived.</p>
+
+  <p id="queued-work-needs-no-workaround-s73-measure">Measured by
+  <code>tests/test_a_section_added_after_queueing_is_queued.py</code>. Two
+  cases: the plan gains s2 after s1 was queued waiting on it, and one further
+  admission pass files s2 under the plan's coordinating session; and with the
+  gate enforced and no stored review, that pass files s2 as a held request
+  whose hold reason is the plan review, launching nothing.</p>
+
+  <p id="queued-work-needs-no-workaround-s73-figures">The scoped gate at
+  b80c06df5475 records <q>60 passed in 40.77s</q>, and the after arm at the
+  same head b80c06df5475 records <q>60 passed in 41.97s</q> against the base
+  arm at 07a9b9b22c33, whose command drops the test file this node adds, which
+  records <q>58 passed in 40.66s</q>.</p>
+
+  <p id="queued-work-needs-no-workaround-s73-control">Against a queue fill that
+  passes the project's own configuration straight through, as the base revision
+  does, the second case fails with s2 absent from the live requests while s1 is
+  present — the section left out of the queue.</p>
+</section>

@@ -27,7 +27,7 @@ from reckon import (
     _backends,
     _store,
 )
-from reckon.crew import host_heartbeat, oom_priority
+from reckon.crew import host_heartbeat, lane_login_watch, oom_priority
 from reckon.crew.dispatch_claims import (
     CLAIM_GRACE_OBSERVATIONS_NAME,
     CLAIM_GRACE_OBSERVATION_LIMIT,
@@ -102,6 +102,14 @@ _LAUNCHED_WORKERS: set[int] = set()
 # the run it belongs to. A pid is only ever in both this map and the set above
 # together; the map is popped with the pid.
 _LAUNCHED_WORKER_RUNS: dict[int, dict[str, Any]] = {}
+# The Popen handle for each launched pid, held until the reap collects it. A
+# Popen dropped while its child is still running is reaped by the object's own
+# finaliser, so a worker that exits the instant it starts can have its status
+# taken before the reaper asks, leaving the reaper an ECHILD and the run with
+# no record of why it ended. Holding the handle keeps the status for the wait
+# that was always meant to collect it. Popped with the pid, in the same lock
+# block as the two maps above.
+_LAUNCHED_WORKER_PROCESSES: dict[int, subprocess.Popen] = {}
 _LAUNCHED_WORKERS_LOCK = threading.Lock()
 _LAUNCHED_WORKERS_WAKE = threading.Event()
 # The reaper thread, once started, behind the same lock as the set it guards.
@@ -115,6 +123,12 @@ _LAUNCHED_WORKER_REAPER: dict[str, threading.Thread | None] = {"thread": None}
 # to wait for and no session to reuse, and the run is stopped rather than
 # retried. Named as a phase so every reader of the pointer sees the same thing.
 LAUNCH_FAILED_PHASE = "launch-failed"
+
+#: The failure kind for a launch the harness killed because the lane's login was
+#: rejected. Distinct from ``launch-failed`` because the remedy is the lane's
+#: credential, not the node's command, and it is a property of the lane rather
+#: than of this run.
+LANE_LOGIN_FAILURE_KIND = lane_login_watch.LANE_LOGIN_FAILURE_KIND
 
 # How much of the failed launch's stderr is kept on the run. Enough for a
 # traceback or an exec diagnostic, bounded so a chatty backend cannot grow a
@@ -140,6 +154,7 @@ def _launched_worker_record(
         "stderr_path": str(stderr_path),
         "argv": list(plan.argv),
         "backend": plan.backend,
+        "dialect": plan.dialect,
     }
 
 
@@ -248,17 +263,24 @@ def _launch_failure_record(
         stderr_tail = ""
     state = _placement_job_state(placement, job_id)
     reason = scheduler_job_reason(placement, job_id)
-    kind = scheduler_kill_class(state, reason) or "launch-failed"
+    refusal = lane_login_watch.login_refusal(stderr_tail)
+    kind = (
+        scheduler_kill_class(state, reason)
+        or (LANE_LOGIN_FAILURE_KIND if refusal else LAUNCH_FAILED_PHASE)
+    )
     record = {
         "recorded_at": _utc_now(),
         "kind": kind,
         "backend": str(launched.get("backend") or ""),
+        "dialect": str(launched.get("dialect") or ""),
         "exit_status": exit_status,
         "argv": list(launched.get("argv") or ()),
         "stderr_tail": stderr_tail,
         "stream_path": str(launched.get("stream_path") or ""),
         **_wait_status_record(exit_status),
     }
+    if refusal:
+        record["lane_login_refusal"] = refusal
     if placement:
         record["scheduler_state"] = state
         record["scheduler_reason"] = reason
@@ -289,14 +311,18 @@ def _empty_stream_launch_failure(
     tail = raw[-_LAUNCH_FAILURE_STDERR_BYTES:].decode("utf-8", "replace").strip()
     if not tail:
         return None
+    refusal = lane_login_watch.login_refusal(tail)
     entry: dict[str, Any] = {
         "recorded_at": _utc_now(),
-        "kind": LAUNCH_FAILED_PHASE,
+        "kind": LANE_LOGIN_FAILURE_KIND if refusal else LAUNCH_FAILED_PHASE,
         "backend": str(record.get("backend") or ""),
+        "dialect": str(record.get("dialect") or ""),
         "argv": list(dispatch_field(record, "argv") or ()),
         "stderr_tail": tail,
         "stream_path": str(stream),
     }
+    if refusal:
+        entry["lane_login_refusal"] = refusal
     exit_status = data.get("exit_status")
     if isinstance(exit_status, int) and not isinstance(exit_status, bool):
         entry["exit_status"] = exit_status
@@ -353,6 +379,21 @@ def _record_launch_failure(launched: Mapping[str, Any], *, exit_status: int) -> 
             job_id=job_id,
         )
     )
+    backend = str(launched.get("backend") or "")
+    if failure is not None and failure.get("kind") == LANE_LOGIN_FAILURE_KIND:
+        # One refusal is enough to say the lane cannot serve: record it where
+        # dispatch, admission and the picker all read it, keyed by the lane and
+        # carrying the run it killed.
+        lane_login_watch.mark_login_dead(
+            backend,
+            refusal=str(failure.get("lane_login_refusal") or ""),
+            run_id=run_id,
+            dialect=str(launched.get("dialect") or ""),
+        )
+    elif began:
+        # A launch on the lane wrote its first turn, so whatever refused the
+        # login before now works.
+        lane_login_watch.record_launch_reached_a_turn(backend)
 
     def mutation(pointer: dict[str, Any]) -> dict[str, Any]:
         phase = str(pointer.get("phase") or "")
@@ -392,12 +433,15 @@ def _reap_launched_workers() -> None:
         except ChildProcessError:
             with _LAUNCHED_WORKERS_LOCK:
                 _LAUNCHED_WORKERS.discard(pid)
+                _LAUNCHED_WORKER_PROCESSES.pop(pid, None)
+                _LAUNCHED_WORKER_RUNS.pop(pid, None)
             continue
         except OSError:
             continue
         if got:
             with _LAUNCHED_WORKERS_LOCK:
                 _LAUNCHED_WORKERS.discard(pid)
+                _LAUNCHED_WORKER_PROCESSES.pop(pid, None)
                 launched = _LAUNCHED_WORKER_RUNS.pop(pid, None)
             if launched is not None:
                 _record_launch_failure(
@@ -1008,23 +1052,44 @@ def reclaimable_scratch_by_owner(
     return owners
 
 
-def require_worker_scratch_headroom(config: Mapping[str, Any]) -> dict[str, int]:
-    """Check the filesystem that will hold run scratch before worktree creation."""
-    root = worker_scratch_root()
-    probe = root
+def worker_scratch_headroom(
+    config: Mapping[str, Any] | None = None,
+    *,
+    root: Path | None = None,
+    statvfs: Callable[[Path], Any] | None = None,
+) -> dict[str, int]:
+    """The scratch filesystem's free bytes and the floor a dispatch refuses on.
+
+    One measure serves two callers: the refusal this module raises and the
+    fleet-wide announcement the station draws *before* free space reaches the
+    floor. Both must read the same figure, so the floor is computed here once
+    rather than restated by whoever watches the disk.
+    """
+    probe = worker_scratch_root() if root is None else Path(root)
     while not probe.exists() and probe != probe.parent:
         probe = probe.parent
-    stat = os.statvfs(probe)
+    stat = (statvfs or os.statvfs)(probe)
     free = stat.f_bavail * stat.f_frsize
     total = stat.f_blocks * stat.f_frsize
-    worktree = config.get("worktree") or {}
+    worktree = (config or {}).get("worktree") or {}
     floor = max(
         int(worktree.get("scratch_min_free_bytes", 5 * 1024**3)),
         total * int(worktree.get("scratch_min_free_pct", 10)) // 100,
     )
-    if free < floor:
-        raise TmpHeadroomError(free, floor, reclaimable_scratch_by_owner(root))
     return {"free_bytes": free, "floor_bytes": floor}
+
+
+def require_worker_scratch_headroom(config: Mapping[str, Any]) -> dict[str, int]:
+    """Check the filesystem that will hold run scratch before worktree creation."""
+    root = worker_scratch_root()
+    reading = worker_scratch_headroom(config, root=root)
+    if reading["free_bytes"] < reading["floor_bytes"]:
+        raise TmpHeadroomError(
+            reading["free_bytes"],
+            reading["floor_bytes"],
+            reclaimable_scratch_by_owner(root),
+        )
+    return reading
 
 
 def worker_scratch_root() -> Path:
@@ -1042,6 +1107,16 @@ def worker_scratch_root() -> Path:
     override = os.environ.get(WORKER_SCRATCH_ROOT_ENV)
     if override:
         return Path(override)
+    return worker_scratch_root_default()
+
+
+def worker_scratch_root_default() -> Path:
+    """The host-wide scratch root, whatever the environment overrides.
+
+    A pass that settles a node's copies on behalf of every run names this root
+    rather than reading the override, which a job may have pointed at a private
+    directory of its own.
+    """
     return Path(WORKER_SCRATCH_ROOT_DEFAULT) / WORKER_SCRATCH_ROOT_NAME
 
 
@@ -1559,7 +1634,9 @@ _STEP_TASK_WRAPPER = (
     + shlex.quote(
         "from reckon.crew.gc import settle_run_scratch; settle_run_scratch(apply=True)"
     )
-    + " >/dev/null 2>&1 || true) && "
+    # Its report goes to the step's stderr, never to stdout, which carries the
+    # worker's own stream; a failure is then on record instead of discarded.
+    + " 1>&2 || true) && "
     'exec "$@"'
 )
 
@@ -2243,6 +2320,7 @@ def _spawn_detached_worker(
     _release_in_flight_dispatch(log_path)
     with _LAUNCHED_WORKERS_LOCK:
         _LAUNCHED_WORKERS.add(process.pid)
+        _LAUNCHED_WORKER_PROCESSES[process.pid] = process
         if launched is not None:
             _LAUNCHED_WORKER_RUNS[process.pid] = launched
     _LAUNCHED_WORKERS_WAKE.set()
@@ -3459,6 +3537,15 @@ def _prepare_attempt_records(
     holder by the arm that found it, so a worker reached by its session is
     named by its session rather than by a recorded pid the table no longer
     holds.
+
+    A canonical record is removed only once its content is filed, because it is
+    the only copy the run's readers answer the run's end from. The account a
+    canonical record carries can be the newer one: a stop that observed the
+    same attempt's end writes the canonical record afresh while the attempt's
+    own receipt keeps the supervisor's earlier sighting. Filing that under the
+    attempt's own name would overwrite the elder account, and filing it at a
+    free attempt number would name a second attempt that never happened, so it
+    takes a name beside the attempt's receipt instead.
     """
     from reckon.crew.recovery_liveness import live_worker_reading
 
@@ -3501,17 +3588,59 @@ def _prepare_attempt_records(
             except (TypeError, ValueError):
                 recorded_attempt = max(1, attempt - 1)
             archived["attempt"] = recorded_attempt
-            archived_path = _attempt_artifact_path(
-                run_directory, name, recorded_attempt
-            )
             # An immutable receipt already at this number is that attempt's own
             # account of itself, written when it ended. The canonical record
             # being retired here is a copy of it, so overwriting would replace
             # the elder account with a younger copy of the same content and, if
             # the numbers arrive out of order, with a different attempt's.
-            if not archived_path.exists():
-                _supervisor_write(archived_path, archived)
-        current.unlink(missing_ok=True)
+            if _file_retired_record(
+                run_directory, name, archived, attempt=recorded_attempt
+            ):
+                current.unlink(missing_ok=True)
+            # Otherwise nothing was filed, so this record is the only copy of
+            # what it holds and removing it would destroy that account.
+        else:
+            current.unlink(missing_ok=True)
+
+
+def _file_retired_record(
+    run_directory: Path,
+    name: str,
+    record: Mapping[str, Any],
+    *,
+    attempt: int,
+) -> bool:
+    """File a canonical record so its content survives before it is removed.
+
+    Returns whether the content now lives in the run directory under an
+    attempt's own name. An attempt's receipt is never overwritten, and a second
+    account of one attempt is never filed as another attempt: it takes its own
+    name beside the receipt, which no reader of the attempt's receipt picks up.
+    """
+    archived_path = _attempt_artifact_path(run_directory, name, attempt)
+    if not archived_path.exists():
+        return _supervisor_write(archived_path, record)
+    if _filed_record_holds(archived_path, record):
+        return True
+    stem = Path(name).stem
+    number = 0
+    while True:
+        number += 1
+        suffix = "" if number == 1 else f"-{number}"
+        retired_path = run_directory / f"attempt-{attempt}-{stem}-retired{suffix}.json"
+        if not retired_path.exists():
+            return _supervisor_write(retired_path, record)
+        if _filed_record_holds(retired_path, record):
+            return True
+
+
+def _filed_record_holds(path: Path, record: Mapping[str, Any]) -> bool:
+    """Whether the file already carries exactly this record."""
+    try:
+        filed = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(filed, Mapping) and dict(filed) == dict(record)
 
 
 def _attempt_is_current(run_directory: Path, attempt: int) -> bool:

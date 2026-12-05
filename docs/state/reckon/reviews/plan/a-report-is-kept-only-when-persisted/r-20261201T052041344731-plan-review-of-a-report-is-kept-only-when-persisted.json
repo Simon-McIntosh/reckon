@@ -1,0 +1,69 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T05:21:22Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-report-is-kept-only-when-persisted.html:157",
+      "id": "done_when-1",
+      "reason": "without the test in the done-when the section's guard is declared and unproven, which is the exact defect the prior review round raised against this control, and it costs one added line naming the test file and its mutation.",
+      "text": "\u00a712's negative control (\"a test fixture \u2026 with the already-gone check removed \u2026 the test fails\") is the only evidence that the newly required already-gone reporting fires, but the deliverable is the real-store dry run only: neither the deliverable (line 155) nor the done-when (line 156) requires that fixture test to be written or run, so the node can close every done-when bullet while no mutation of the already-gone check is ever executed",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "fd58d6d5e0916b09b1bcaa0cfa65b6de23955bb8",
+  "plan_fingerprint": "3e10fab85cabf5aeeb3bbe3813887d2c32d11543104c44371e72e37655bce31a",
+  "plan_slug": "a-report-is-kept-only-when-persisted",
+  "plan_version": 50,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "done_when-1",
+      "reason": "the negative-control paragraph is part of s12's done-when and is met only by a test whose fixture is a cited moved item with a missing target and which fails with the already-gone check removed; the coordinator checks the delivery carries that test and its mutation result before landing",
+      "when": "2026-12-01T05:50:42.733596+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "the negative-control paragraph is part of s12's done-when and is met only by a test whose fixture is a cited moved item with a missing target and which fails with the already-gone check removed; the coordinator checks the delivery carries that test and its mutation result before landing",
+      "when": "2026-12-01T05:50:42.733596+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-report-is-kept-only-when-persisted/r-20261201T052041344731-plan-review-of-a-report-is-kept-only-when-persisted.json",
+  "review_run_id": "r-20261201T052041344731-plan-review-of-a-report-is-kept-only-when-persisted",
+  "reviewed_blob_sha": "3afc33923666d43ba2844560d2485e51051b641d",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the evidence path is correctly absent (its creation is \u00a712's point), and the cited review r-20261124T065958793160 resolves under crew/reports/reckon/plan-review/a-report-is-kept-only-when-persisted/, whose report states exactly the \u00a74 condition \u00a712 quotes.",
+    "done_when": "a finding \u2014 \u00a712's negative control names a fixture test that neither its deliverable nor its done-when requires anyone to write or run (docs/plans/a-report-is-kept-only-when-persisted.html:157).",
+    "evidence_paths": "pass \u2014 the record sits at docs/evidence/fragments/a-report-is-kept-only-when-persisted/an-unpersisted-report-expires.html and the job log under the node's run directory, both durable paths under versioned or crew evidence roots, not a scratchpad.",
+    "naming": "pass \u2014 \"already gone\", \"kept\" and \"expiring\" are mechanism vocabulary of the report, and \u00a712 introduces no plan label, ticket number or version tag into a symbol or comment.",
+    "reasoning": "pass \u2014 the stated gap is the one the cited review records (the real-store dry-run record does not exist while \u00a74 reads done), the endpoint is reachable (the dry run walks the real store as a bounded all_debug job), and the changed text states what the output reports rather than a code path, formula or function to extend.",
+    "single_goal": "pass \u2014 \u00a712 has one goal, the real store measured once and recorded; the coordinator's staging-root declarations are a stated prerequisite owned by a named party, not a second deliverable for the node.",
+    "wiring": "pass \u2014 \u00a712's `plan-section-depends-on` entry declares waits on s2, s4 and s6, each of which it consumes, and no other section consumes \u00a712."
+  },
+  "section_digests": {
+    "_document": "a219d1c99f856f2ba43eb0a82b4a08f38f3486408e704645514a5b494b27d7ce",
+    "s1": "ee47fe5018715e3fb4b9e9312fa9f5edd9cb7704d33128b5fb7faff903354379",
+    "s10": "953d845dafa553e1f724807b4badf9e918feff8bd24b01f1be6fa99144f586e2",
+    "s11": "a48e55f0ae007044196b2f075f2c1ad39a41a9ad86520a90ab9b265cbf229bcf",
+    "s12": "c7b2f407a726887f19a73fa44f74d95056e5291f449dc9866f2990b88f85323c",
+    "s2": "9396d7300c138b3407fc2803876606122442333cef7e2724797bf8da6d1fe47c",
+    "s3": "c87823744a63909821eae7b0be527c1d07f3add90ec9aaaec1ed327978197387",
+    "s4": "0135c54654765e34c225b2005ed6c7260ffcd2724f3222ebf808142a3e452e49",
+    "s5": "ea0c5f9bc3e471e0925d285043420f83f16fd469b2f4c95e1f12610224366cef",
+    "s6": "6c471b14972a42e0101dac6f6557f756abdebee752fe914375756de57c03b742",
+    "s7": "038663d5d93759e7305e472f2bc3eba15c8afb4b27c9b27b5f1c48201758c8ff",
+    "s8": "2f83ef1d6d95623619a92a03b54e49558ccb9be404f7eefa8206c9180fdade49",
+    "s9": "f48cb23f1968981b30bcc5b2250e01a93b777cd3fdef279dd04dc3a8623710d4"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T05:33:14.426587+00:00",
+  "total": null
+}

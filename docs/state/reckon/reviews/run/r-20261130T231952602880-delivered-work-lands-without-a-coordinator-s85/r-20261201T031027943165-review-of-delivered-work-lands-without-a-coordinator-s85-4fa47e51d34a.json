@@ -1,0 +1,63 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/pending_landing.py:finish_landing_groups",
+    "reckon/crew/promotion_requests.py:_complete_landing_group",
+    "reckon/crew_run_commands.py:crew_complete"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T03:17:17Z",
+  "findings": [
+    {
+      "file": "reckon/crew_run_commands.py",
+      "line": "5343",
+      "severity": "non-blocking",
+      "text": "non-blocking: the JSON refusal branch added for a dry-run verdict is exercised by no test \u2014 both doubles return the verdict dict directly (tests/test_a_landing_group_follows_its_members.py:91) while production raises CrewError(json.dumps(detail)) at reckon/crew/promotion_requests.py:915, so the rule that decides whether an ineligible member dissolves a group or a transient refusal re-raises it is unpinned, and the fragment's claim that a transient refusal is retried intact has no test."
+    },
+    {
+      "file": "reckon/crew/pending_landing.py",
+      "line": "168",
+      "severity": "non-blocking",
+      "text": "non-blocking: the repair changes three production modules and two test files that the node's declared write paths (the evidence fragment and a figures directory) do not list; the section's deliverable requires the code, but the undeclared production paths should have been declared."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read commit by commit against base 3d1923ee92; 4d3fb554eb and b3f54ef767 add the dissolution and verdict-refusal paths in the three crew modules plus the 253-line test file, 744474660f and 4fa47e51d3 add the 74-line evidence fragment, and tests/test_concurrent_edits_land_unattended.py retargets its pinned refusal from the raised group refusal to the dissolution.",
+    "done_when": "the done_when names tests/test_a_landing_group_follows_its_members.py and its three cases; the manifest's gate-head.log runs that file with two neighbours and records 24 passed in 7.45s with EXIT=0, and gate-base.log records the same three cases failing at the pinned base with EXIT=1, each log carrying its revision, literal command and closing EXIT line.",
+    "goal": "the node's goal is that a landing group whose member has moved or is no longer eligible is dissolved before anything is promoted, and each released member is left to be judged on its own from its current head; reckon/crew_run_commands.py:5389-5461 replaces the old every-pass refusal at a stale head with a per-member preflight that records moved members and calls pending_landing.dissolve_landing_group at :5457.",
+    "manifest": "read; it records the three code commits plus the docs commit, the focused gate at tests/test_a_landing_group_follows_its_members.py with 24 passed, the base negative control 3 failed with EXIT=1, and the population arms at 21 then 17 failures with no added failing id.",
+    "write_paths": "the node's declared paths name only the evidence fragment and a figures directory, while the diff also changes reckon/crew/pending_landing.py, reckon/crew/promotion_requests.py, reckon/crew_run_commands.py and two test files, which the section's deliverable requires but the declared paths do not list."
+  },
+  "justifications": {
+    "durability": "the three new cases and the retargeted refusal redden at the pinned base as gate-base.log shows, but the raised-JSON refusal branch at reckon/crew_run_commands.py:5343 is exercised by no test.",
+    "evidence": "gate-head.log and gate-base.log sit under the run directory with revision, literal command and closing EXIT line, and the population arms report 21 then 17 failures with zero added ids.",
+    "fit": "the new helpers at reckon/crew/pending_landing.py:168 and :184 follow the module's docstring and local-import idiom and carry no plan, ticket or stage label.",
+    "goal_fidelity": "the three cases report pass at head and failure at base, and reckon/crew_run_commands.py:5389-5461 replaces the every-pass refusal with a per-member preflight and a dissolution before any promotion.",
+    "reuse": "pending_landing.py already owns the group journal (save_group at :146 and group_path), and the dissolution extends that owner rather than forking a second group store; a search of reckon/crew for an existing verdict-refusal parser found none.",
+    "scope_discipline": "reckon/crew/pending_landing.py:168 and the two other changed modules lie outside the declared paths of the evidence fragment and figures directory, though the plan's deliverable implies them and no unrelated file is touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a landing group whose member has moved or is no longer eligible is dissolved before anything is promoted, and each released member is left to be judged on its own from its current head; reckon/crew_run_commands.py:5389-5461 replaces the old every-pass refusal at a stale head with a per-member preflight that records moved members and calls pending_landing.dissolve_landing_group at :5457.\nVERDICT done_when: the done_when names tests/test_a_landing_group_follows_its_members.py and its three cases; the manifest's gate-head.log runs that file with two neighbours and records 24 passed in 7.45s with EXIT=0, and gate-base.log records the same three cases failing at the pinned base with EXIT=1, each log carrying its revision, literal command and closing EXIT line.\nVERDICT write_paths: the node's declared paths name only the evidence fragment and a figures directory, while the diff also changes reckon/crew/pending_landing.py, reckon/crew/promotion_requests.py, reckon/crew_run_commands.py and two test files, which the section's deliverable requires but the declared paths do not list.\nVERDICT manifest: read; it records the three code commits plus the docs commit, the focused gate at tests/test_a_landing_group_follows_its_members.py with 24 passed, the base negative control 3 failed with EXIT=1, and the population arms at 21 then 17 failures with no added failing id.\nVERDICT diff: read commit by commit against base 3d1923ee92; 4d3fb554eb and b3f54ef767 add the dissolution and verdict-refusal paths in the three crew modules plus the 253-line test file, 744474660f and 4fa47e51d3 add the 74-line evidence fragment, and tests/test_concurrent_edits_land_unattended.py retargets its pinned refusal from the raised group refusal to the dissolution.\nCALL_SITES: reckon/crew/pending_landing.py:finish_landing_groups, reckon/crew/promotion_requests.py:_complete_landing_group, reckon/crew_run_commands.py:crew_complete\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: the three cases report pass at head and failure at base, and reckon/crew_run_commands.py:5389-5461 replaces the every-pass refusal with a per-member preflight and a dissolution before any promotion.\nSCORE evidence: 18\nJUSTIFICATION evidence: gate-head.log and gate-base.log sit under the run directory with revision, literal command and closing EXIT line, and the population arms report 21 then 17 failures with zero added ids.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: reckon/crew/pending_landing.py:168 and the two other changed modules lie outside the declared paths of the evidence fragment and figures directory, though the plan's deliverable implies them and no unrelated file is touched.\nSCORE durability: 15\nJUSTIFICATION durability: the three new cases and the retargeted refusal redden at the pinned base as gate-base.log shows, but the raised-JSON refusal branch at reckon/crew_run_commands.py:5343 is exercised by no test.\nSCORE fit: 18\nJUSTIFICATION fit: the new helpers at reckon/crew/pending_landing.py:168 and :184 follow the module's docstring and local-import idiom and carry no plan, ticket or stage label.\nSCORE reuse: 19\nJUSTIFICATION reuse: pending_landing.py already owns the group journal (save_group at :146 and group_path), and the dissolution extends that owner rather than forking a second group store; a search of reckon/crew for an existing verdict-refusal parser found none.\nFINDING reckon/crew_run_commands.py:5343 non-blocking: the JSON refusal branch added for a dry-run verdict is exercised by no test \u2014 both doubles return the verdict dict directly (tests/test_a_landing_group_follows_its_members.py:91) while production raises CrewError(json.dumps(detail)) at reckon/crew/promotion_requests.py:915, so the rule that decides whether an ineligible member dissolves a group or a transient refusal re-raises it is unpinned, and the fragment's claim that a transient refusal is retried intact has no test.\nFINDING reckon/crew/pending_landing.py:168 non-blocking: the repair changes three production modules and two test files that the node's declared write paths (the evidence fragment and a figures directory) do not list; the section's deliverable requires the code, but the undeclared production paths should have been declared.",
+  "review_run_id": "r-20261201T031027943165-review-of-delivered-work-lands-without-a-coordinator-s85-4fa47e51d34a",
+  "reviewed_base_sha": "3d1923ee92e849ededb9be1dd44bd0e6eb7c4d16",
+  "reviewed_head_sha": "4fa47e51d34ad752b64d897f87dce81d62af44c2",
+  "reviewed_run_id": "r-20261130T231952602880-delivered-work-lands-without-a-coordinator-s85",
+  "scores": {
+    "durability": 15,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T03:40:53.483590+00:00",
+  "total": 103
+}

@@ -1517,6 +1517,7 @@ def complete(
                 waiver_reason=suite_delta_waiver,
                 gate_verdict=verdict,
                 dry_run=dry_run,
+                gate_cited=not ledger.gate_check_missing_fields(gate_check),
             )
             if dry_run:
                 return _dry_run_report(
@@ -3565,6 +3566,23 @@ def _complete_locked(
             )
         )
 
+        # The landing's own plan write is committed, so a section whose last
+        # node this run is records done. It is recorded here rather than inside
+        # that write: a refused landing never reaches this step and so records
+        # no declaration, and a declaration a coordinator wrote while the
+        # landing was in flight is not rolled back with the landing's comment.
+        from reckon.crew.promotion_scope import _close_a_landed_section
+
+        section_closure = _close_a_landed_section(
+            project=project,
+            plan=str(node.get("plan") or ""),
+            section=str(node.get("section") or ""),
+            run_id=run_id,
+            checkout=checkout,
+            verdict=str(gate).strip().lower(),
+            head=promoted_revision,
+        )
+
         # Return capture metadata while the pointer still exists. Session
         # ownership has already been copied onto the committed ledger row.
         _stop_at_stage_boundary("the release")
@@ -3622,6 +3640,7 @@ def _complete_locked(
             "already_promoted": already_promoted,
             "stacked_descendants": stacked_descendants_still_live(record),
             "session_capture": capture,
+            "plan_closure": section_closure,
             "plan_comment": comment,
             "release": release,
             "store": store_outcome,
@@ -3994,9 +4013,19 @@ def sweep_promoted_revisions(
     happens later, or happens and then drops the content. This sweep answers
     both questions per promoted run:
 
-    * is the recorded revision an ancestor of ``target_head``; and
+    * is the recorded revision an ancestor of ``target_head`` — and, where the
+      row carries the run's own citations, how many of them are; and
     * does a marker the change introduced survive in ``target_head`` — or, for a
       change whose purpose was a removal, is the removed marker still gone?
+
+    The ancestry half reads every commit the row cites, not only the tip, because
+    a merge can carry some of a run's commits and leave the rest behind. A run
+    whose first commit is on the branch and whose second is not has had its work
+    half carried across, and reporting that as ``not-an-ancestor`` — the same
+    answer as a run nothing has been merged from. The two need different
+    repairs, so the sweep names them separately and lists the commits still
+    missing. A row promoted before citations were recorded has none, and its
+    recorded revision is the only claim to test.
 
     ``markers`` carries what only a caller can know about a change: the literal
     that proves the content landed and whether its passing answer is presence or
@@ -4068,9 +4097,29 @@ def sweep_promoted_revisions(
             "node": str(record.get("node") or ""),
             "promoted_revision": revision,
             "reasons": [],
+            "missing_commits": [],
             "markers": [],
         }
-        if not _commit_resolves_in(checkout, revision):
+        presented = [
+            str(commit).strip()
+            for commit in (record.get("commits") or ())
+            if str(commit).strip()
+        ]
+        if presented:
+            missing, unreadable = _commits_not_in_head(checkout, target, presented)
+            finding["missing_commits"] = missing
+            if unreadable:
+                finding["reasons"].append("unresolvable-revision")
+            readable = len(presented) - len(unreadable)
+            if missing:
+                # Every readable cited commit absent is a run nothing merged;
+                # some present and some absent is work half carried across.
+                finding["reasons"].append(
+                    "not-an-ancestor"
+                    if len(missing) == readable
+                    else "partially-merged"
+                )
+        elif not _commit_resolves_in(checkout, revision):
             finding["reasons"].append("unresolvable-revision")
         elif not _revision_is_ancestor(checkout, revision, target):
             finding["reasons"].append("not-an-ancestor")
@@ -4105,6 +4154,28 @@ def sweep_promoted_revisions(
         "findings": findings,
         "unresolved_markers": unresolved,
     }
+
+
+def _commits_not_in_head(
+    checkout: Path, target: str, commits: Sequence[str]
+) -> tuple[list[str], list[str]]:
+    """Split a run's cited commits into those missing from ``target`` and unreadable.
+
+    A commit the checkout cannot resolve and a commit it can resolve but the
+    target head does not carry are different facts with different repairs: one
+    names a citation that does not belong to this repository, the other work
+    that was not merged. Both are reported rather than folded into a single
+    absent answer, because a broken citation read as unmerged work sends a
+    coordinator looking for a merge that could never have carried it.
+    """
+    missing: list[str] = []
+    unreadable: list[str] = []
+    for commit in commits:
+        if not _commit_resolves_in(checkout, commit):
+            unreadable.append(commit)
+        elif not _revision_is_ancestor(checkout, commit, target):
+            missing.append(commit)
+    return missing, unreadable
 
 
 def _marker_present_in(

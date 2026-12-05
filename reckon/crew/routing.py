@@ -1890,34 +1890,50 @@ PLAN_REVIEW_RAW_REPORT_REASON = (
 )
 
 
-def _newest_mtime(item: Path) -> datetime | None:
-    """The newest write time of an item, following a symlink to its target.
+def _item_measure(item: Path) -> tuple[datetime | None, int]:
+    """One walk of an item: its newest write time and its total file bytes.
 
-    An item is a report item: a folder, a file directly in a reports
-    directory, or a symlink to a folder moved off the crew home. A symlink is
-    judged by its target, because the link's own timestamp says when it was
-    made rather than when anything inside it was last written. ``None`` means
-    no readable file carries a write time, which keeps the item rather than
-    expiring it on a zero.
+    An item is a folder, a file directly in a reports directory, or a symlink
+    to a folder moved off the crew home. A symlink is judged by its target,
+    because the link's own timestamp says when it was made rather than when
+    anything inside it was last written. ``None`` for the write time means no
+    readable file carries one, which keeps the item rather than expiring it on
+    a zero. A link whose target is gone measures ``(None, 0)``: it has no
+    content at all.
+
+    The size is summed in the same walk that finds the newest write, so a
+    store-wide listing of every item costs one traversal per item rather than
+    two.
     """
     if item.is_symlink():
+        if not item.exists():
+            return None, 0
         item = item.resolve()
     newest: float | None = None
+    size = 0
     try:
         if item.is_file():
-            newest = item.stat().st_mtime
-        elif item.is_dir():
+            stat = item.stat()
+            return datetime.fromtimestamp(stat.st_mtime, tz=UTC), stat.st_size
+        if item.is_dir():
             for child in item.rglob("*"):
                 try:
-                    stamp = child.stat().st_mtime
+                    stat = child.stat()
                 except OSError:
                     continue
-                newest = stamp if newest is None else max(newest, stamp)
+                newest = stat.st_mtime if newest is None else max(newest, stat.st_mtime)
+                if not child.is_symlink():
+                    size += stat.st_size
     except OSError:
-        return None
+        return None, size
     if newest is None:
-        return None
-    return datetime.fromtimestamp(newest, tz=UTC)
+        return None, size
+    return datetime.fromtimestamp(newest, tz=UTC), size
+
+
+def _newest_mtime(item: Path) -> datetime | None:
+    """The newest write time of an item, following a symlink to its target."""
+    return _item_measure(item)[0]
 
 
 def _live_run_ids() -> set[str]:
@@ -1941,6 +1957,36 @@ def _run_has_live_pointer(
     return run_id in live_ids
 
 
+def _skipped_report_project(project_dir: Path, name: str) -> dict[str, Any]:
+    """One reports directory no mounted docs tree can judge, measured anyway.
+
+    A store-wide total that silently omits a project's bytes is a partial
+    figure read as a whole one, so a directory the classification pass skips is
+    named with its item count and size rather than dropped from the report.
+    Its items are not judged: nothing here could read what they cite.
+    """
+    from reckon.crew import report_retention
+
+    items = report_retention.report_items(project_dir)
+    bytes_total = 0
+    gone = 0
+    for item in items:
+        if report_retention.target_missing(item):
+            gone += 1
+            continue
+        bytes_total += _item_measure(item)[1]
+    return {
+        "project": name,
+        "items": len(items),
+        "bytes": bytes_total,
+        "already_gone": gone,
+        "reason": (
+            "no mounted docs tree names this reports directory, so nothing "
+            "could read what its items cite; its items are left unjudged"
+        ),
+    }
+
+
 def _run_report_trees(
     *,
     repo_root: Path | None = None,
@@ -1951,6 +1997,9 @@ def _run_report_trees(
     live_ids: set[str],
     ledgered: set[str],
     retention_days: int,
+    verdict_rows: list[dict[str, Any]] | None = None,
+    skipped_projects: list[dict[str, Any]] | None = None,
+    staging_roots: Mapping[str, str | Path] | None = None,
 ) -> list[dict[str, Any]]:
     """Every report item of a project, judged by the retention classifier.
 
@@ -1966,10 +2015,19 @@ def _run_report_trees(
     because its raw text keeps its own rule. A pass confined with ``--run``
     owns the named run's tree, so that run's own live pointer withholds it
     from a whole sweep and not from the confined pass.
+
+    ``verdict_rows``, when supplied, collects a row for every item walked — a
+    kept item with its reason, an expiring one, or a moved item whose target
+    is already gone — so a dry run can account for every item in a store
+    rather than only the ones it would remove. ``skipped_projects`` collects
+    the project directories the pass cannot judge because no mounted docs tree
+    names what their items cite. ``staging_roots`` supplies a moved item's
+    ``staging_root`` for one project, so a measurement can judge folders whose
+    project flight declaration is not yet deployed; without it each project
+    uses its own flight setting.
     """
 
     from reckon.crew import report_retention
-    from reckon.crew.dispatch import tree_size_bytes
     from reckon.crew.runs import reports_dir
 
     reports_root = reports_dir()
@@ -1994,6 +2052,8 @@ def _run_report_trees(
             if (own_docs / "state" / name).is_dir():
                 docs_dir = own_docs
         if docs_dir is None:
+            if skipped_projects is not None:
+                skipped_projects.append(_skipped_report_project(project_dir, name))
             continue
         context = report_retention.build_context(
             project=name,
@@ -2002,29 +2062,49 @@ def _run_report_trees(
             now=current,
             confined_to=run_id,
         )
+        if staging_roots and name in staging_roots:
+            context.staging_root = Path(staging_roots[name]).expanduser()
         for item in report_retention.report_items(project_dir):
             if run_id and item.name != run_id:
                 continue
-            modified = _newest_mtime(item)
+            modified, size = _item_measure(item)
             verdict = report_retention.classify_item(
                 context, item, newest_write=modified
             )
-            if verdict.expires is None or verdict.expires > current:
-                continue
-            size = tree_size_bytes(item) if item.is_dir() else item.stat().st_size
             entry = {
                 "family": "report-item",
                 "project": name,
                 "run_id": item.name,
+                "item": item.name,
                 "path": str(item),
                 "tree": str(item),
                 "size": size,
                 "age_days": (current - modified).days if modified else None,
                 "class": verdict.cls,
+                "verdict": "kept",
                 "reason": verdict.reason,
-                "action": "prune",
+                "action": "keep",
                 "removed": False,
             }
+            if report_retention.target_missing(item):
+                # A moved item whose copy is gone has nothing left to judge: it
+                # is reported as already gone whatever else would have kept it,
+                # a citation or a live pointer included. The link itself stays,
+                # because nothing in this pass removes a link with no target.
+                entry["verdict"] = report_retention.ALREADY_GONE
+                entry["class"] = report_retention.ALREADY_GONE
+                entry["reason"] = (
+                    "the folder it points at no longer exists; already gone"
+                )
+                if verdict_rows is not None:
+                    verdict_rows.append(entry)
+                continue
+            if verdict.expires is None or verdict.expires > current:
+                if verdict_rows is not None:
+                    verdict_rows.append(entry)
+                continue
+            entry["verdict"] = "expiring"
+            entry["action"] = "prune"
             if item.is_symlink():
                 target = item.resolve()
                 permitted = context.staging_root is not None and (
@@ -2032,11 +2112,14 @@ def _run_report_trees(
                 )
                 if not permitted:
                     entry["action"] = "keep"
+                    entry["verdict"] = "kept"
                     entry["reason"] = (
                         f"symlink target {target} lies outside the permitted "
                         "roots; left alone"
                     )
                     entries.append(entry)
+                    if verdict_rows is not None:
+                        verdict_rows.append(entry)
                     continue
             if apply:
                 if item.is_symlink():
@@ -2048,6 +2131,8 @@ def _run_report_trees(
                     item.unlink()
                 entry["removed"] = True
             entries.append(entry)
+            if verdict_rows is not None:
+                verdict_rows.append(entry)
     return entries
 
 
@@ -3258,10 +3343,12 @@ def require_plan_reviewed(
     ):
         hot.append(design)
     unanswered: list[str] = []
+    by_review: list[str] = []
     for source in hot:
         blocked = plan_review.unanswered_findings_by_unit(
             source, plan_path=resource.path
         )
+        raised: list[str] = []
         for unit, ids in blocked.items():
             # A finding blocks only the section it is about, plus the document
             # unit, which is about the plan as a whole and so blocks every
@@ -3275,13 +3362,19 @@ def require_plan_reviewed(
             ):
                 continue
             for finding in ids:
+                if finding not in raised:
+                    raised.append(finding)
                 if finding not in unanswered:
                     unanswered.append(finding)
+        if raised:
+            by_review.append(
+                f"{plan_review.review_name(source)}: {', '.join(raised)}"
+            )
     if unanswered:
         return _plan_review_verdict(
             enforce,
             f"the review of plan {node.plan!r} leaves {len(unanswered)} "
-            f"finding(s) unanswered: {', '.join(unanswered)}; answer each by "
+            f"finding(s) unanswered: {'; '.join(by_review)}; answer each by "
             "acting on it or declining it with a reason, as in "
             f"`{plan_review.answer_invocation(project, node.plan, unanswered[0])}`",
         )

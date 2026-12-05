@@ -1,0 +1,129 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T05:03:47Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-report-is-kept-only-when-persisted.html:155",
+      "id": "reasoning-1",
+      "reason": "either the precedence must name dangling-target detection before citation/pointer retention, or \u00a712 must carve out a cited dangling item, and the next worker cannot tell which the plan means.",
+      "text": "\u00a712 requires \"the count of moved items per project whose target no longer exists, each reported by the dry run itself as already gone, never kept silently, counted as expiring or reported compliant\", but \u00a74's classifier returns persisted, cited and live-pointer verdicts before it ever examines write times or the link target (`reckon/crew/report_retention.py`: `classify_item` checks `context.persisted`, `context.citations` and `context.live` first and returns `kept`), so a moved item whose target is gone but whose home or target path a plan document cites is reported as CITED and kept silently; \u00a74's own done-when even accepts such an item as one \"kept with a citation\" (plan snapshot s4). \u00a712 then forbids exactly that state for missing-target items, and it assigns no write path to reorder the classifier's precedence, so the gate cannot be met without changing a section the plan marks done",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-report-is-kept-only-when-persisted.html:155",
+      "id": "reasoning-2",
+      "reason": "a worker dispatched on \u00a712 will find the gate's required figures unobtainable from the named dry run and must either stop or write unplanned reporting code, so the section has to state that the record is composed from a per-item verdict walk (its endpoint) or narrow the figures it asks for.",
+      "text": "\u00a712's exit record must carry \"the store's total size and item count, how many items the classifier would keep and why\", but the dry run of the expiry classifier prints only items that expire: `reckon/crew/routing.py:_run_report_trees` skips every item whose `verdict.expires` is None or is in the future (`if verdict.expires is None or verdict.expires > current: continue`), and `reckon/crew/gc.py`'s `report_trees` rows are built from those expiring entries only, so store totals and kept-item counts and reasons are absent from the run \u00a712 names; no code change or write path is assigned to produce them",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-report-is-kept-only-when-persisted.html:156",
+      "id": "done_when-1",
+      "reason": "one added control clause, naming a moved item whose target is missing that the record must report as already gone, is what makes the revision's new requirement observable.",
+      "text": "\u00a712's negative control (\"the record's expire count is not zero, or \u2026 names an item the classifier keeps only because it is cited\") is satisfied by ordinary expiring backlog and exercises nothing about the reporting this revision adds, so a dry run that silently keeps a dangling moved item still passes the gate",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "7d9f24dd6f0a920e0615fa26ff8323e9e0c68227",
+  "plan_fingerprint": "80a963c6b081438e77264a1f77c13e161eabc5768d4c1ade5d36009f68f4f28d",
+  "plan_slug": "a-report-is-kept-only-when-persisted",
+  "plan_version": 49,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "7d9f24dd6f0a920e0615fa26ff8323e9e0c68227",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "s12 now states that a moved item whose target is missing is reported already gone whatever else would keep it, ahead of citation and live-pointer retention",
+      "reason": "",
+      "when": "2026-12-01T05:18:05.654807+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "7d9f24dd6f0a920e0615fa26ff8323e9e0c68227",
+      "commit_basis": "edit",
+      "finding": "reasoning-2",
+      "note": "s12's deliverable now has the node make the dry run report a verdict for every item (kept with its reason, expiring, already gone) with store totals, and the record is composed from that per-item output",
+      "reason": "",
+      "when": "2026-12-01T05:18:09.622911+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "7d9f24dd6f0a920e0615fa26ff8323e9e0c68227",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "s12's negative control now names a moved item whose target is missing, which the record must report as already gone; a run that keeps it silently fails",
+      "reason": "",
+      "when": "2026-12-01T05:18:13.937556+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "7d9f24dd6f0a920e0615fa26ff8323e9e0c68227",
+      "commit_basis": "edit",
+      "note": "s12's negative control now names a moved item whose target is missing, which the record must report as already gone; a run that keeps it silently fails",
+      "reason": "",
+      "when": "2026-12-01T05:18:13.937556+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "7d9f24dd6f0a920e0615fa26ff8323e9e0c68227",
+      "commit_basis": "edit",
+      "note": "s12 now states that a moved item whose target is missing is reported already gone whatever else would keep it, ahead of citation and live-pointer retention",
+      "reason": "",
+      "when": "2026-12-01T05:18:05.654807+00:00"
+    },
+    "reasoning-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "7d9f24dd6f0a920e0615fa26ff8323e9e0c68227",
+      "commit_basis": "edit",
+      "note": "s12's deliverable now has the node make the dry run report a verdict for every item (kept with its reason, expiring, already gone) with store totals, and the record is composed from that per-item output",
+      "reason": "",
+      "when": "2026-12-01T05:18:09.622911+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-report-is-kept-only-when-persisted/r-20261201T050307269932-plan-review-of-a-report-is-kept-only-when-persisted.json",
+  "review_run_id": "r-20261201T050307269932-plan-review-of-a-report-is-kept-only-when-persisted",
+  "reviewed_blob_sha": "5e0fe67b9fc4cf140d988cbff316d79b5c67cc44",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited review `r-20261124T065958793160` resolves under `crew/reports/reckon/plan-review/a-report-is-kept-only-when-persisted/`, and the absent record is the premise the section states, not a broken citation.",
+    "done_when": "a finding \u2014 \u00a712's negative control exercises only the expire count and a cited item, so nothing shows the newly required already-gone reporting fires.",
+    "evidence_paths": "pass \u2014 the record lands under `docs/evidence/fragments/a-report-is-kept-only-when-persisted/` (that directory exists), and the job log under the run directory; both survive the run.",
+    "naming": "pass \u2014 no plan labels, ticket numbers or version tags reach code; the review run id appears only as an evidence reference.",
+    "reasoning": "a finding \u2014 \u00a712 forbids reporting a dangling moved item as \"compliant\", which directly contradicts \u00a74's accepted kept-with-a-citation state and the order in which \u00a74's classifier returns verdicts.",
+    "single_goal": "pass \u2014 \u00a712 names one deliverable, the recorded dry run, and assigns the staging-root declarations to the coordinator rather than the node.",
+    "wiring": "pass \u2014 \u00a712's declared waits on \u00a74, \u00a72 and \u00a76 are declared in `plan-section-depends-on` and each named section exists."
+  },
+  "section_digests": {
+    "_document": "a219d1c99f856f2ba43eb0a82b4a08f38f3486408e704645514a5b494b27d7ce",
+    "s1": "ee47fe5018715e3fb4b9e9312fa9f5edd9cb7704d33128b5fb7faff903354379",
+    "s10": "953d845dafa553e1f724807b4badf9e918feff8bd24b01f1be6fa99144f586e2",
+    "s11": "a48e55f0ae007044196b2f075f2c1ad39a41a9ad86520a90ab9b265cbf229bcf",
+    "s12": "d03a559339f745bfe1be0480b8260e4140c1e5b408b0f9939f60c2fcb44df5d9",
+    "s2": "9396d7300c138b3407fc2803876606122442333cef7e2724797bf8da6d1fe47c",
+    "s3": "c87823744a63909821eae7b0be527c1d07f3add90ec9aaaec1ed327978197387",
+    "s4": "0135c54654765e34c225b2005ed6c7260ffcd2724f3222ebf808142a3e452e49",
+    "s5": "ea0c5f9bc3e471e0925d285043420f83f16fd469b2f4c95e1f12610224366cef",
+    "s6": "6c471b14972a42e0101dac6f6557f756abdebee752fe914375756de57c03b742",
+    "s7": "038663d5d93759e7305e472f2bc3eba15c8afb4b27c9b27b5f1c48201758c8ff",
+    "s8": "2f83ef1d6d95623619a92a03b54e49558ccb9be404f7eefa8206c9180fdade49",
+    "s9": "f48cb23f1968981b30bcc5b2250e01a93b777cd3fdef279dd04dc3a8623710d4"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T05:14:44.482739+00:00",
+  "total": null
+}

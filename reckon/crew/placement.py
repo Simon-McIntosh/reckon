@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from reckon._store import write_json_atomically
+from reckon.crew.node import parse_duration
 from reckon.crew.refusals import format_refusal
 from reckon.crew.runs import CrewError
 from reckon.node_exclusive_lock import exclusive_lock
@@ -598,32 +599,14 @@ def debug_job_time_limit(
     rather than bounding it. A declared budget is honoured up to that window and
     stated as the window when it asks for more, because asking for more on such
     a partition pends the submission instead of shortening the fence. A budget
-    that cannot be read is treated as the window rather than as no limit.
+    that cannot be read is refused rather than read as no limit at all.
     """
-    ceiling_seconds = _duration_seconds(ceiling)
-    stated = _duration_seconds(time_budget) if time_budget else None
+    ceiling_seconds = parse_duration(ceiling)
+    stated = parse_duration(time_budget) if time_budget else None
     seconds = ceiling_seconds if stated is None else min(stated, ceiling_seconds)
     hours, remainder = divmod(seconds, 3600)
     minutes, secs = divmod(remainder, 60)
     return f"{hours:02d}:{minutes:02d}:{secs:02d}"
-
-
-def _duration_seconds(value: str) -> int | None:
-    """A budget written as an ``h/m/s`` suffix pair, in seconds, or None.
-
-    The scheduler states its own limits as ``HH:MM:SS``; a budget may also be
-    written as the number-and-suffix form a dispatch declares. Both are read so
-    the smaller of the two can be taken, and anything else is None.
-    """
-    text = str(value).strip()
-    clock = re.fullmatch(r"(\d+):([0-5]\d)(?::([0-5]\d))?", text)
-    if clock:
-        hours, minutes, secs = clock.group(1), clock.group(2), clock.group(3) or "0"
-        return int(hours) * 3600 + int(minutes) * 60 + int(secs)
-    suffix = re.fullmatch(r"(\d+)([hms])", text, re.IGNORECASE)
-    if not suffix:
-        return None
-    return int(suffix.group(1)) * {"h": 3600, "m": 60, "s": 1}[suffix.group(2).lower()]
 
 
 def without_slurm_job_identity(

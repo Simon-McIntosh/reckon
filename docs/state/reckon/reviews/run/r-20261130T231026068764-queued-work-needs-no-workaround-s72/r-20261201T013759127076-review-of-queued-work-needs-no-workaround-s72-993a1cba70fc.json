@@ -1,0 +1,115 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Derived from the reviewed run's own arms: baseline-repair-s72.log records 58 passed EXIT=0 at 7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc and after-repair-s72.log records 63 passed EXIT=0 at 993a1cba70fc801d8c6a5da5a7ae16e6fe1aa1a5; neither arm records a failing id, so the delta carries none.",
+  "assertion_analysis": [
+    "tests/test_a_stalled_wait_reaches_its_session.py:233-243 reddens if the obligations view stops raising the wait-unbuilt item, names a landed section, or raises it for a session other than the owner.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:251-257 reddens if announce_unbuilt_wait fires per pass rather than once at the condition's start, or names a landed section.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:264-273 reddens if the queue-view fault or pane reverts to naming plans rather than the recorded unbuilt sections.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:293-296 reddens if the recorded upstream_unbuilt set is not cleared once the sections are live.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:322-324 reddens if the release trigger regains a private section-ref parser."
+  ],
+  "assertion_independence_note": "No added assertion compares a value against the same variable the test passed in: every expectation is a plan declaration (s1/s2 done, s3/s4 held) or a literal section identity, and the code derives the reported set from the plan and the pointer record. The reverted-head control (negative-control-repair-s72.log) shows the parser assertion failing at f5c5da5f81, and negative-control-s72.log shows the four feature assertions failing at 7e70bee1.",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/admission/release.py:_advance_waiting_requests",
+    "reckon/crew/obligations.py:_obligations_view",
+    "reckon/crew/queue_view.py:_unbuilt_of",
+    "reckon/crew/queue_view.py:queue_view",
+    "reckon/crew/ticker.py:queue_pane_row"
+  ],
+  "commits_reviewed": [
+    "f5c5da5f8157b5d2331bf0e97a9b525a34cae2ca",
+    "993a1cba70fc801d8c6a5da5a7ae16e6fe1aa1a5"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-queued-work-needs-no-workaround-s72-993a1cba70fc",
+      "recorded_at": "2026-12-01T02:03:48.993352+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-01T01:38:31Z",
+  "findings": [
+    {
+      "file": "reckon/crew/stranded_wait.py",
+      "line": 148,
+      "severity": "non-blocking",
+      "text": "section_key duplicates the section-ref projection that reckon/crew/admission/readiness.py:534 (_section_ref) already owns \u2014 both delegate to parse_plan_ref and normalize_section but apply different prefix and @ guards \u2014 so the ref-identity rule still has two owners and the readers can diverge on the forms each refuses; make one delegate to the other."
+    },
+    {
+      "file": "reckon/crew/ticker.py",
+      "line": 1001,
+      "severity": "non-blocking",
+      "text": "queue_pane_row's fault rendering now reads unbuilt_sections, a change the done_when requires because reckon/crew/queue_view.py:516 renders the pane through this function, but the file is a declared path of peer sections and the manifest neither lists it in changed_paths nor in outside_scope, so the coordinator has no signal to ratify it."
+    },
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s72.html",
+      "line": 36,
+      "severity": "non-blocking",
+      "text": "the fragment records 62 tests at the head while after-repair-s72.log records 63 passed at 993a1cba70; 62 was the earlier f5c5da5f81 arm, so the evidence states a count the delivered head does not support."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T231026068764-queued-work-needs-no-workaround-s72/manifest.md",
+      "line": 21,
+      "severity": "non-blocking",
+      "text": "negative_control_log cites negative-control-repair-s72.log, which reverts the parser commit, rather than the node's declared base-revision mutation; that control exists at negative-control-s72.log (4 failed, EXIT=1 at 7e70bee1) but the manifest never names it, so the recorded control does not match the declared one."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read commit by commit; the two commits implement the feature and consolidate the parser without behaviour change.",
+    "done_when": "the named test file asserts every clause of the done_when; the head gate records 63 passed EXIT=0 and the base control 4 failed EXIT=1.",
+    "goal": "the wait reaches all three surfaces, naming exactly the unbuilt sections, with the clearing half verified.",
+    "manifest": "complete and accurate on the arms, but omits ticker.py from changed_paths and cites the repair control rather than the declared base control.",
+    "write_paths": "five declared paths used; three extra paths are the required reuse repair and declared; ticker.py is changed and undeclared."
+  },
+  "justifications": {
+    "durability": "tests/test_a_stalled_wait_reaches_its_session.py:233-273 redden if the duty, the single row or the fault's sections regress, and negative-control-s72.log shows all four feature tests failing at 7e70bee1 while the delivered head passes them.",
+    "evidence": "the gate named by the done_when records 63 passed EXIT=0 in after-repair-s72.log at 993a1cba70 against 58 passed EXIT=0 at the base arm, but the manifest cites the repair negative control rather than the declared one and docs/evidence/fragments/queued-work-needs-no-workaround/s72.html:36 records 62.",
+    "fit": "the duty row at reckon/crew/obligations.py:5735 follows the shape of the neighbouring wait-idle row at :5780 and the names are mechanism-based, with the only strain the cross-module use of private helpers in reckon/crew/stranded_wait.py:281-291.",
+    "goal_fidelity": "reckon/crew/stranded_wait.py:229 derives the unbuilt set from the plan the pass already reads and drops landed sections, and reckon/crew/obligations.py:5717-5753 raises exactly one duty naming them while reckon/crew/queue_view.py:488 carries the same set into the fault.",
+    "reuse": "reckon/crew/stranded_wait.py:148 re-implements the section-ref projection already owned by reckon/crew/admission/readiness.py:534, applying different guards over the same reckon._schema.parse_plan_ref, so the ref-identity rule still lives in two places.",
+    "scope_discipline": "every declared path is used and the three extra production/test paths are the reuse repair the prior review required, but reckon/crew/ticker.py:994-1004 is changed and recorded in neither changed_paths nor outside_scope."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal is that a stalled wait reaches the session that owns the request, naming the unbuilt sections on three surfaces; reckon/crew/admission/release.py:794 records `upstream_unbuilt` on the waiting pointer and :802 announces it once, reckon/crew/obligations.py:5717 raises the wait-unbuilt duty, and reckon/crew/queue_view.py:145 carries the set into the fault and pane.\nVERDICT done_when: done_when names tests/test_a_stalled_wait_reaches_its_session.py, and that file's five tests assert one obligations item naming exactly plan-a#s3/s4, one watch-stream row, the fault and pane naming the same two, and the pane and recorded set clearing once the sections are taken; the recorded head gate reads 63 passed EXIT=0.\nVERDICT write_paths: the node declared five paths; the diff touches all of them and four more \u2014 reckon/crew/admission/release.py, reckon/crew/queue_admission.py and tests/test_queue_admission_split_keeps_its_surface.py are the reuse repair's necessary mechanics and are named in the manifest's outside_scope and evidence_inputs, while reckon/crew/ticker.py:994-1004 is changed with no declaration at all.\nVERDICT manifest: read; it records status complete, commits f5c5da5f81 and 993a1cba70, the three gate logs and two suite arms, but its changed_paths line (line 12) omits ticker.py and its negative_control_log (line 21) cites the repair control rather than the declared base-revision control at negative-control-s72.log.\nVERDICT diff: read both commits against 7e70bee1; f5c5da5f81 adds the unbuilt reading and the three surfaces and 993a1cba70 consolidates the ref parser, corrects the docstring and delivers the fragment \u2014 9 files, +709/-34, and the parser consolidation is behaviour-preserving against the deleted private copy.\nVERDICT call_sites: reckon/crew/admission/release.py:_advance_waiting_requests calls unbuilt_sections, announce_unbuilt_wait and section_key; reckon/crew/obligations.py:_obligations_view and reckon/crew/queue_view.py:_unbuilt_of call sections_still_unbuilt; reckon/crew/ticker.py:queue_pane_row reads fault[\"unbuilt_sections\"].\nCALL_SITES: reckon/crew/admission/release.py:_advance_waiting_requests, reckon/crew/obligations.py:_obligations_view, reckon/crew/queue_view.py:_unbuilt_of, reckon/crew/queue_view.py:queue_view, reckon/crew/ticker.py:queue_pane_row\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/stranded_wait.py:229 derives the unbuilt set from the plan the pass already reads and drops landed sections, and reckon/crew/obligations.py:5717-5753 raises exactly one duty naming them while reckon/crew/queue_view.py:488 carries the same set into the fault.\nSCORE evidence: 16\nJUSTIFICATION evidence: the gate named by the done_when records 63 passed EXIT=0 in after-repair-s72.log at 993a1cba70 against 58 passed EXIT=0 at the base arm, but the manifest cites the repair negative control rather than the declared one and docs/evidence/fragments/queued-work-needs-no-workaround/s72.html:36 records 62.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: every declared path is used and the three extra production/test paths are the reuse repair the prior review required, but reckon/crew/ticker.py:994-1004 is changed and recorded in neither changed_paths nor outside_scope.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_stalled_wait_reaches_its_session.py:233-273 redden if the duty, the single row or the fault's sections regress, and negative-control-s72.log shows all four feature tests failing at 7e70bee1 while the delivered head passes them.\nSCORE fit: 16\nJUSTIFICATION fit: the duty row at reckon/crew/obligations.py:5735 follows the shape of the neighbouring wait-idle row at :5780 and the names are mechanism-based, with the only strain the cross-module use of private helpers in reckon/crew/stranded_wait.py:281-291.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/stranded_wait.py:148 re-implements the section-ref projection already owned by reckon/crew/admission/readiness.py:534, applying different guards over the same reckon._schema.parse_plan_ref, so the ref-identity rule still lives in two places.\nFINDING reckon/crew/stranded_wait.py:148 non-blocking: section_key duplicates the section-ref projection that reckon/crew/admission/readiness.py:534 (_section_ref) already owns \u2014 both delegate to parse_plan_ref and normalize_section but apply different prefix and @ guards \u2014 so the ref-identity rule still has two owners and the readers can diverge on the forms each refuses; make one delegate to the other.\nFINDING reckon/crew/ticker.py:1001 non-blocking: queue_pane_row's fault rendering now reads unbuilt_sections, a change the done_when requires because reckon/crew/queue_view.py:516 renders the pane through this function, but the file is a declared path of peer sections and the manifest neither lists it in changed_paths nor in outside_scope, so the coordinator has no signal to ratify it.\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/s72.html:36 non-blocking: the fragment records 62 tests at the head while after-repair-s72.log records 63 passed at 993a1cba70; 62 was the earlier f5c5da5f81 arm, so the evidence states a count the delivered head does not support.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T231026068764-queued-work-needs-no-workaround-s72/manifest.md:21 non-blocking: negative_control_log cites negative-control-repair-s72.log, which reverts the parser commit, rather than the node's declared base-revision mutation; that control exists at negative-control-s72.log (4 failed, EXIT=1 at 7e70bee1) but the manifest never names it, so the recorded control does not match the declared one.\n",
+  "review_checks": [],
+  "review_run_id": "r-20261201T013759127076-review-of-queued-work-needs-no-workaround-s72-993a1cba70fc",
+  "review_text": "VERDICT goal: the goal is that a stalled wait reaches the session that owns the request, naming the unbuilt sections on three surfaces; reckon/crew/admission/release.py:794 records `upstream_unbuilt` on the waiting pointer and :802 announces it once, reckon/crew/obligations.py:5717 raises the wait-unbuilt duty, and reckon/crew/queue_view.py:145 carries the set into the fault and pane.\nVERDICT done_when: done_when names tests/test_a_stalled_wait_reaches_its_session.py, and that file's five tests assert one obligations item naming exactly plan-a#s3/s4, one watch-stream row, the fault and pane naming the same two, and the pane and recorded set clearing once the sections are taken; the recorded head gate reads 63 passed EXIT=0.\nVERDICT write_paths: the node declared five paths; the diff touches all of them and four more \u2014 reckon/crew/admission/release.py, reckon/crew/queue_admission.py and tests/test_queue_admission_split_keeps_its_surface.py are the reuse repair's necessary mechanics and are named in the manifest's outside_scope and evidence_inputs, while reckon/crew/ticker.py:994-1004 is changed with no declaration at all.\nVERDICT manifest: read; it records status complete, commits f5c5da5f81 and 993a1cba70, the three gate logs and two suite arms, but its changed_paths line (line 12) omits ticker.py and its negative_control_log (line 21) cites the repair control rather than the declared base-revision control at negative-control-s72.log.\nVERDICT diff: read both commits against 7e70bee1; f5c5da5f81 adds the unbuilt reading and the three surfaces and 993a1cba70 consolidates the ref parser, corrects the docstring and delivers the fragment \u2014 9 files, +709/-34, and the parser consolidation is behaviour-preserving against the deleted private copy.\nVERDICT call_sites: reckon/crew/admission/release.py:_advance_waiting_requests calls unbuilt_sections, announce_unbuilt_wait and section_key; reckon/crew/obligations.py:_obligations_view and reckon/crew/queue_view.py:_unbuilt_of call sections_still_unbuilt; reckon/crew/ticker.py:queue_pane_row reads fault[\"unbuilt_sections\"].\nCALL_SITES: reckon/crew/admission/release.py:_advance_waiting_requests, reckon/crew/obligations.py:_obligations_view, reckon/crew/queue_view.py:_unbuilt_of, reckon/crew/queue_view.py:queue_view, reckon/crew/ticker.py:queue_pane_row\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/stranded_wait.py:229 derives the unbuilt set from the plan the pass already reads and drops landed sections, and reckon/crew/obligations.py:5717-5753 raises exactly one duty naming them while reckon/crew/queue_view.py:488 carries the same set into the fault.\nSCORE evidence: 16\nJUSTIFICATION evidence: the gate named by the done_when records 63 passed EXIT=0 in after-repair-s72.log at 993a1cba70 against 58 passed EXIT=0 at the base arm, but the manifest cites the repair negative control rather than the declared one and docs/evidence/fragments/queued-work-needs-no-workaround/s72.html:36 records 62.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: every declared path is used and the three extra production/test paths are the reuse repair the prior review required, but reckon/crew/ticker.py:994-1004 is changed and recorded in neither changed_paths nor outside_scope.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_stalled_wait_reaches_its_session.py:233-273 redden if the duty, the single row or the fault's sections regress, and negative-control-s72.log shows all four feature tests failing at 7e70bee1 while the delivered head passes them.\nSCORE fit: 16\nJUSTIFICATION fit: the duty row at reckon/crew/obligations.py:5735 follows the shape of the neighbouring wait-idle row at :5780 and the names are mechanism-based, with the only strain the cross-module use of private helpers in reckon/crew/stranded_wait.py:281-291.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/stranded_wait.py:148 re-implements the section-ref projection already owned by reckon/crew/admission/readiness.py:534, applying different guards over the same reckon._schema.parse_plan_ref, so the ref-identity rule still lives in two places.\nFINDING reckon/crew/stranded_wait.py:148 non-blocking: section_key duplicates the section-ref projection that reckon/crew/admission/readiness.py:534 (_section_ref) already owns \u2014 both delegate to parse_plan_ref and normalize_section but apply different prefix and @ guards \u2014 so the ref-identity rule still has two owners and the readers can diverge on the forms each refuses; make one delegate to the other.\nFINDING reckon/crew/ticker.py:1001 non-blocking: queue_pane_row's fault rendering now reads unbuilt_sections, a change the done_when requires because reckon/crew/queue_view.py:516 renders the pane through this function, but the file is a declared path of peer sections and the manifest neither lists it in changed_paths nor in outside_scope, so the coordinator has no signal to ratify it.\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/s72.html:36 non-blocking: the fragment records 62 tests at the head while after-repair-s72.log records 63 passed at 993a1cba70; 62 was the earlier f5c5da5f81 arm, so the evidence states a count the delivered head does not support.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T231026068764-queued-work-needs-no-workaround-s72/manifest.md:21 non-blocking: negative_control_log cites negative-control-repair-s72.log, which reverts the parser commit, rather than the node's declared base-revision mutation; that control exists at negative-control-s72.log (4 failed, EXIT=1 at 7e70bee1) but the manifest never names it, so the recorded control does not match the declared one.\n",
+  "reviewed_base_sha": "7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc",
+  "reviewed_head_sha": "993a1cba70fc801d8c6a5da5a7ae16e6fe1aa1a5",
+  "reviewed_run_id": "r-20261130T231026068764-queued-work-needs-no-workaround-s72",
+  "scores": {
+    "durability": 19,
+    "evidence": 16,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stalled_wait_reaches_its_session.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T231026068764-queued-work-needs-no-workaround-s72/after-repair-s72.log",
+      "revision": "993a1cba70fc801d8c6a5da5a7ae16e6fe1aa1a5"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T231026068764-queued-work-needs-no-workaround-s72/baseline-repair-s72.log",
+      "revision": "7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T01:51:04.000544+00:00",
+  "total": 89
+}

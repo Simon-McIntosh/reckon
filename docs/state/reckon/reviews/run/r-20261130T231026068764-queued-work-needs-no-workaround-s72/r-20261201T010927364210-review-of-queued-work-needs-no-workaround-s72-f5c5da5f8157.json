@@ -1,0 +1,107 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Derived by reading the reviewed run's recorded arms: baseline-s72.log records 58 passed EXIT=0 at 7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc and after_suite-s72.log records 62 passed EXIT=0 at f5c5da5f8157b5d2331bf0e97a9b525a34cae2ca; neither arm records a failing id, so the delta carries none.",
+  "assertion_analysis": [
+    "tests/test_a_stalled_wait_reaches_its_session.py:243-251 fails if obligations stops raising the wait-unbuilt item or starts naming a landed section.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:254-274 fails if the condition announces once per pass rather than once at its start.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:277-292 fails if the queue-view fault or pane reverts to naming plans rather than the unbuilt sections.",
+    "tests/test_a_stalled_wait_reaches_its_session.py:295-296 fails if the recorded upstream_unbuilt set is not cleared once the sections are taken."
+  ],
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/admission/release.py:_advance_waiting_requests",
+    "reckon/crew/obligations.py:_obligations_view",
+    "reckon/crew/queue_view.py:queue_view",
+    "reckon/mcp_views.py:4937",
+    "reckon/mcp_views.py:4712"
+  ],
+  "commits_reviewed": [
+    "f5c5da5f8157b5d2331bf0e97a9b525a34cae2ca"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-queued-work-needs-no-workaround-s72-f5c5da5f8157",
+      "recorded_at": "2026-12-01T01:38:46.536235+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-01T01:10:40Z",
+  "findings": [
+    {
+      "file": "reckon/crew/stranded_wait.py",
+      "line": 144,
+      "severity": "non-blocking",
+      "text": "section_key duplicates _release_section_key in reckon/crew/admission/release.py:333 almost verbatim, so the ref-parsing rule now lives in two places and will drift when either is edited; move the parser to a shared owner and have both call it."
+    },
+    {
+      "file": "reckon/crew/stranded_wait.py",
+      "line": 11,
+      "severity": "non-blocking",
+      "text": "the module docstring still claims 'Nothing in this module writes', but announce_unbuilt_wait (line 314) writes to the project watch stream, so the docstring misdirects a reader looking for the writer of upstream_unbuilt announcements."
+    },
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s72.html",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "the declared evidence fragment path was not delivered, leaving the section's landing recorded only on the manifest landing line rather than in the evidence tree the node declared."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "read the single commit f5c5da5f8157b5d2331bf0e97a9b525a34cae2ca against 7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc; six files, +619/-10, all inside the repository with the two production files outside the declared write paths.",
+    "done_when": "done_when names tests/test_a_stalled_wait_reaches_its_session.py; the manifest records that run (scoped-gate-s72.log, 62 passed) and the base-revision arm (negative-control-s72.log, 4 failed, EXIT=1), and the tests assert the obligations item, the single watch-stream row, the queue-view fault and the clearing half.",
+    "goal": "the node goal is that a stalled wait reaches the session whose request waits, naming the unbuilt sections; reckon/crew/admission/release.py:800-820 records upstream_unbuilt on the waiting pointer, and reckon/crew/obligations.py:5717-5748 raises a duty naming exactly that set.",
+    "manifest": "read; status complete, tests line names the scoped gate, test_logs name the scoped gate and after-suite captures, negative_control_log is the base-revision red log, both suite arms are recorded with their commands, and evidence_inputs names the two out-of-declaration files.",
+    "write_paths": "the manifest declares the tests, fragment and figure paths plus the three production modules; the diff touches every declared production path and two outside them (reckon/crew/admission/release.py, reckon/crew/ticker.py), while the declared docs/evidence/fragments/queued-work-needs-no-workaround/s72.html is absent."
+  },
+  "justifications": {
+    "durability": "tests/test_a_stalled_wait_reaches_its_session.py:243-296 fails if the announcement repeats per pass, if a landed section is named, or if the recorded set is not cleared, and the base-revision arm shows all four reddening controls.",
+    "evidence": "the four tests assert obligations, one watch row, the fault and the clearing, and negative-control-s72.log records 4 failed EXIT=1 at 7e70bee1 with the same ids passing at f5c5da5f81 in scoped-gate-s72.log.",
+    "fit": "the new names are mechanism-based, but reckon/crew/stranded_wait.py:11 still states 'Nothing in this module writes' while announce_unbuilt_wait at line 314 appends to the watch stream.",
+    "goal_fidelity": "reckon/crew/obligations.py:5717-5748 names the surviving unbuilt sections on the owner's duty and reckon/crew/queue_view.py:156-175 feeds the fault from the recorded set, though the queue view can still name a section that landed until the next pass re-reads the plan (reckon/crew/stranded_wait.py:200-210).",
+    "reuse": "reckon/crew/stranded_wait.py:144-169 re-implements the ref-to-(project, plan, section) parse that reckon/crew/admission/release.py:333-347 already owns, including the same parse_plan_ref guards and normalize_section, rather than extending or importing the owner.",
+    "scope_discipline": "the diff stays inside the repository but writes reckon/crew/admission/release.py and reckon/crew/ticker.py, neither a declared write path, and omits the declared docs/evidence/fragments/queued-work-needs-no-workaround/s72.html."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a stalled wait reaches the session whose request waits, naming the unbuilt sections; reckon/crew/admission/release.py:800-820 records `upstream_unbuilt` on the waiting pointer, and reckon/crew/obligations.py:5717-5748 raises a duty naming exactly that set.\nVERDICT done_when: done_when names tests/test_a_stalled_wait_reaches_its_session.py; the manifest records that run (scoped-gate-s72.log, 62 passed) and the negative control a base-revision arm (negative-control-s72.log, 4 failed, EXIT=1), and the tests assert the obligations item, the single watch-stream row, the queue-view fault and the clearing half.\nVERDICT write_paths: the manifest declares the tests, the fragment and figure paths, plus the three production modules; the diff touches every declared production path and two outside them (reckon/crew/admission/release.py, reckon/crew/ticker.py), while the declared docs/evidence/fragments/queued-work-needs-no-workaround/s72.html is absent from the landed diff.\nVERDICT manifest: read; status complete, tests line names the scoped gate, test_logs name the scoped gate and after-suite captures, negative_control_log is the base-revision red log, both suite arms are recorded with their commands, and evidence_inputs names the two out-of-declaration files.\nVERDICT diff: read the single commit f5c5da5f8157b5d2331bf0e97a9b525a34cae2ca against 7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc; six files, +619/-10, all inside the repository with the two production files outside the declared write paths.\nCALL_SITES: reckon/crew/admission/release.py:_advance_waiting_requests, reckon/crew/obligations.py:_obligations_view, reckon/crew/queue_view.py:queue_view, reckon/mcp_views.py:4937, reckon/mcp_views.py:4712\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:5717-5748 names the surviving unbuilt sections on the owner's duty and reckons/crew/queue_view.py:156-175 feeds the fault from the recorded set, though the queue view can still name a section that landed until the next pass re-reads the plan (reckon/crew/stranded_wait.py:200-210).\nSCORE evidence: 19\nJUSTIFICATION evidence: the four tests assert obligations, one watch row, the fault and the clearing, and negative-control-s72.log records 4 failed EXIT=1 at 7e70bee1 with the same ids passing at f5c5da5f81 in scoped-gate-s72.log.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: the diff stays inside the repository but writes reckon/crew/admission/release.py and reckon/crew/ticker.py, neither a declared write path, and omits the declared docs/evidence/fragments/queued-work-needs-no-workaround/s72.html.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_stalled_wait_reaches_its_session.py:243-296 fails if the announcement repeats per pass, if a landed section is named, or if the recorded set is not cleared, and the base-revision arm shows all four reddening controls.\nSCORE fit: 15\nJUSTIFICATION fit: the new names are mechanism-based, but reckon/crew/stranded_wait.py:11 still states \"Nothing in this module writes\" while announce_unbuilt_wait at line 314 appends to the watch stream.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/stranded_wait.py:144-169 re-implements the ref-to-(project, plan, section) parse that reckon/crew/admission/release.py:333-347 already owns, including the same parse_plan_ref guards and normalize_section, rather than extending or importing the owner.\nFINDING reckon/crew/stranded_wait.py:144 non-blocking: section_key duplicates _release_section_key in reckon/crew/admission/release.py:333 almost verbatim, so the ref-parsing rule now lives in two places and will drift when either is edited; move the parser to a shared owner and have both call it.\nFINDING reckon/crew/stranded_wait.py:11 non-blocking: the module docstring still claims \"Nothing in this module writes\", but announce_unbuilt_wait (line 314) writes to the project watch stream, so the docstring misdirects a reader looking for the writer of upstream_unbuilt announcements.\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/s72.html:1 non-blocking: the declared evidence fragment path was not delivered, leaving the section's landing recorded only on the manifest landing line rather than in the evidence tree the node declared.\n",
+  "review_checks": [],
+  "review_run_id": "r-20261201T010927364210-review-of-queued-work-needs-no-workaround-s72-f5c5da5f8157",
+  "review_text": "VERDICT goal: the node goal is that a stalled wait reaches the session whose request waits, naming the unbuilt sections; reckon/crew/admission/release.py:800-820 records `upstream_unbuilt` on the waiting pointer, and reckon/crew/obligations.py:5717-5748 raises a duty naming exactly that set.\nVERDICT done_when: done_when names tests/test_a_stalled_wait_reaches_its_session.py; the manifest records that run (scoped-gate-s72.log, 62 passed) and the negative control a base-revision arm (negative-control-s72.log, 4 failed, EXIT=1), and the tests assert the obligations item, the single watch-stream row, the queue-view fault and the clearing half.\nVERDICT write_paths: the manifest declares the tests, the fragment and figure paths, plus the three production modules; the diff touches every declared production path and two outside them (reckon/crew/admission/release.py, reckon/crew/ticker.py), while the declared docs/evidence/fragments/queued-work-needs-no-workaround/s72.html is absent from the landed diff.\nVERDICT manifest: read; status complete, tests line names the scoped gate, test_logs name the scoped gate and after-suite captures, negative_control_log is the base-revision red log, both suite arms are recorded with their commands, and evidence_inputs names the two out-of-declaration files.\nVERDICT diff: read the single commit f5c5da5f8157b5d2331bf0e97a9b525a34cae2ca against 7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc; six files, +619/-10, all inside the repository with the two production files outside the declared write paths.\nCALL_SITES: reckon/crew/admission/release.py:_advance_waiting_requests, reckon/crew/obligations.py:_obligations_view, reckon/crew/queue_view.py:queue_view, reckon/mcp_views.py:4937, reckon/mcp_views.py:4712\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:5717-5748 names the surviving unbuilt sections on the owner's duty and reckons/crew/queue_view.py:156-175 feeds the fault from the recorded set, though the queue view can still name a section that landed until the next pass re-reads the plan (reckon/crew/stranded_wait.py:200-210).\nSCORE evidence: 19\nJUSTIFICATION evidence: the four tests assert obligations, one watch row, the fault and the clearing, and negative-control-s72.log records 4 failed EXIT=1 at 7e70bee1 with the same ids passing at f5c5da5f81 in scoped-gate-s72.log.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: the diff stays inside the repository but writes reckon/crew/admission/release.py and reckon/crew/ticker.py, neither a declared write path, and omits the declared docs/evidence/fragments/queued-work-needs-no-workaround/s72.html.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_stalled_wait_reaches_its_session.py:243-296 fails if the announcement repeats per pass, if a landed section is named, or if the recorded set is not cleared, and the base-revision arm shows all four reddening controls.\nSCORE fit: 15\nJUSTIFICATION fit: the new names are mechanism-based, but reckon/crew/stranded_wait.py:11 still states \"Nothing in this module writes\" while announce_unbuilt_wait at line 314 appends to the watch stream.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/stranded_wait.py:144-169 re-implements the ref-to-(project, plan, section) parse that reckon/crew/admission/release.py:333-347 already owns, including the same parse_plan_ref guards and normalize_section, rather than extending or importing the owner.\nFINDING reckon/crew/stranded_wait.py:144 non-blocking: section_key duplicates _release_section_key in reckon/crew/admission/release.py:333 almost verbatim, so the ref-parsing rule now lives in two places and will drift when either is edited; move the parser to a shared owner and have both call it.\nFINDING reckon/crew/stranded_wait.py:11 non-blocking: the module docstring still claims \"Nothing in this module writes\", but announce_unbuilt_wait (line 314) writes to the project watch stream, so the docstring misdirects a reader looking for the writer of upstream_unbuilt announcements.\nFINDING docs/evidence/fragments/queued-work-needs-no-workaround/s72.html:1 non-blocking: the declared evidence fragment path was not delivered, leaving the section's landing recorded only on the manifest landing line rather than in the evidence tree the node declared.\n",
+  "reviewed_base_sha": "7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc",
+  "reviewed_head_sha": "f5c5da5f8157b5d2331bf0e97a9b525a34cae2ca",
+  "reviewed_run_id": "r-20261130T231026068764-queued-work-needs-no-workaround-s72",
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 15,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "env -C /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/8e41a6d3-d0e0-4927-afd1-771942ebfe6a/queued-work-needs-no-workaround-s72 PYTHONPATH=. .venv/bin/python -m pytest -q tests/test_a_stalled_wait_reaches_its_session.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T231026068764-queued-work-needs-no-workaround-s72/after_suite-s72.log",
+      "revision": "f5c5da5f8157b5d2331bf0e97a9b525a34cae2ca"
+    },
+    "baseline_suite": {
+      "command": "env -C /tmp/reckon-crew-scratch/r-20261130T231026068764-queued-work-needs-no-workaround-s72/base-tests72-6U1L6V PYTHONPATH=/tmp/reckon-crew-scratch/r-20261130T231026068764-queued-work-needs-no-workaround-s72/base-tests72-6U1L6V /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261130T231026068764-queued-work-needs-no-workaround-s72/baseline-s72.log",
+      "revision": "7e70bee1d4dd0b4b8807cdd2f28327f857e34bdc"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T01:24:35.269199+00:00",
+  "total": 90
+}

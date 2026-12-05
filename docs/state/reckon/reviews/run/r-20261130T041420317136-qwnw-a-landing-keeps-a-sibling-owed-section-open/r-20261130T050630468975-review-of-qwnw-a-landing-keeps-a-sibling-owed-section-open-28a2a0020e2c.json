@@ -1,0 +1,62 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T05:07:02Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-11-30T05:38:16.502081+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261130T041420317136-qwnw-a-landing-keeps-a-sibling-owed-section-open",
+      "section": "\u00a756"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-11-30T05:38:16.502081+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261130T041420317136-qwnw-a-landing-keeps-a-sibling-owed-section-open",
+      "section": "\u00a756"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_scope.py",
+      "line": 1739,
+      "severity": "non-blocking",
+      "summary": "_partial_delivery_comment hardcodes the c-partial- comment-id prefix and rebuilds the append-comments op that section_obligations.py:29 owns as PARTIAL_DELIVERY_COMMENT_PREFIX and queue_landing.py:1867-1890 builds; if the two spellings drift, section_obligations.py:212's existence check misses this comment and appends a duplicate."
+    },
+    {
+      "file": "reckon/crew/promotion_scope.py",
+      "line": 1818,
+      "severity": "non-blocking",
+      "summary": "The _edit_plan return is discarded, so a duplicate-id refusal on a retry after a failed commit is swallowed and the partial comment is recorded only by the earlier attempt's on-disk file rather than by this call."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "pass - reckon/crew/promotion.py:3574 is the only production caller.",
+    "diff": "pass - four commits: one code change and its test and evidence, all within the declared paths.",
+    "done_when": "pass - tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py:139 dispatches the sibling mid-flight and :174/:176 assert the open section and the sibling-naming comment.",
+    "goal": "pass - promotion_scope.py:1799 asks nodes_awaiting_landing at write time and :1801-1809 records a partial delivery instead of setting the declaration done.",
+    "manifest": "pass - status complete, the literal gate command, both suite arms and the negative control log are recorded and resolve.",
+    "write_paths": "pass - the diff touches only declared paths; pending_landing.py and s56.html were declared and left untouched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: pass - the goal is a landing that closes its section only when no sibling node is still owed; reckon/crew/promotion_scope.py:1799 asks nodes_awaiting_landing at write time and :1801-1809 records a partial delivery instead of setting the declaration done.\nVERDICT done_when: pass - the test's _dispatch_while_landing_closes (tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py:139) writes the sibling pointer while _close_a_landed_section's read_plan runs, and :174/:176 assert the section stays implementable and the comment names the sibling.\nVERDICT write_paths: pass - the diff touches only reckon/crew/promotion_scope.py, the new test and the node evidence fragment, all inside the declared write paths; pending_landing.py and s56.html were declared and left untouched.\nVERDICT manifest: pass - it reports status complete, the cited scoped-gate, baseline and after-suite logs read 60/58/60 passed with a bare EXIT=0 at their stated revisions.\nVERDICT diff: pass - four commits from e8624be9 to 28a2a0020: one code change and its test and evidence, all within the declared paths.\nCALL_SITES: reckon/crew/promotion.py:3574\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: promotion_scope.py:1799-1809 asks nodes_awaiting_landing after reading the plan and before writing, closing the read-then-write window the plan's incident describes.\nSCORE evidence: 19\nJUSTIFICATION evidence: scoped-gate-1796013427003698898-cited.log records 60 passed EXIT=0 at c9dc33b and negative_control-c9dc33b3027e.log records `assert 'done' == 'implementable'` failing at base e8624be.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: every path in the diff (promotion_scope.py, tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py, the qwnw evidence fragment) is inside the declared write paths.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_landing_does_not_close_a_section_a_sibling_owes.py:174 asserts implementable and :176 asserts the comment names the sibling, and the negative control log shows :174 reddens when the base closure runs.\nSCORE fit: 16\nJUSTIFICATION fit: the helpers are module-private with docstrings in the surrounding promotion_scope.py style; _partial_delivery_comment adds a local `from datetime import UTC, datetime` although the module imports UTC at line 19.\nSCORE reuse: 5\nJUSTIFICATION reuse: promotion_scope.py:1718-1744 re-implements the partial-delivery comment that queue_landing.py:1730 _landing_beat and section_obligations.py:29 PARTIAL_DELIVERY_COMMENT_PREFIX already own.\nFINDING reckon/crew/promotion_scope.py:1739 non-blocking: _partial_delivery_comment hardcodes the `c-partial-` comment-id prefix and rebuilds the append-comments op that section_obligations.py:29 owns as PARTIAL_DELIVERY_COMMENT_PREFIX and queue_landing.py:1867-1890 builds; if either spelling drifts, section_obligations' existence check at section_obligations.py:212 misses the comment this writes and appends a duplicate.\nFINDING reckon/crew/promotion_scope.py:1818 non-blocking: the _edit_plan result is discarded, so on a retry after a failed landing commit the duplicate-id refusal is swallowed and the partial comment is recorded only by the earlier attempt's on-disk file, not by this call.\n",
+  "review_run_id": "r-20261130T050630468975-review-of-qwnw-a-landing-keeps-a-sibling-owed-section-open-28a2a0020e2c",
+  "reviewed_base_sha": "e8624be9d744502acc1411dd4721cc6dea753a3b",
+  "reviewed_head_sha": "28a2a0020e2ce2b47189e01db46b0b8b329e53b6",
+  "reviewed_run_id": "r-20261130T041420317136-qwnw-a-landing-keeps-a-sibling-owed-section-open",
+  "scores": {
+    "durability": 17,
+    "evidence": 19,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T05:24:46.484499+00:00",
+  "total": 95
+}

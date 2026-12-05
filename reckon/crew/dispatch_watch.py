@@ -914,11 +914,22 @@ def _ask_session_host_for_follower(project: str, session: str | None) -> bool:
     of an ask this host did not serve. Without a host, or when it does not
     attach within the caller's bound, this reports False and the caller admits
     exactly as it does today.
+
+    The host publishes the child's pid the instant it spawns it, while the
+    follower registers itself only once its interpreter has started, so the
+    census alone answers before the session can hear anything. Reading only the
+    census therefore refuses a session's first dispatch for want of a
+    registration the host it just asked is about to create. The answer is the
+    session's live registration: that is the fact the delivery guard reads, so
+    the ask and the guard cannot disagree about whether the run reaches the
+    pane.
     """
+    from reckon.crew.runs import follower_state
+
     return _ask_session_host(
         project,
         session,
-        lambda: _session_host_child_pid(project, session) is not None,
+        lambda: bool(follower_state(project, session).get("live")),
     )
 
 
@@ -1387,7 +1398,15 @@ def _watcher_delivery_admission(
     Raises :class:`WatcherRequired` for a session that would not hear the run,
     whatever the launch kind, and for any launch kind with no live producer.
     """
-    if launch_kind != "cli":
+    from reckon.crew.dispatch_batch import ADMISSION_SERVICE_SESSION
+
+    if launch_kind != "cli" or session == ADMISSION_SERVICE_SESSION:
+        # A request the admission service filed for a plan no live session
+        # coordinates belongs to no session that could ever arm a follower, so
+        # requiring one refuses it on every pass. Its run is heard the way an
+        # unattended run is: the station's sweep reviews what it delivers and
+        # the lander lands it, both reading the project's producer, which is
+        # the one condition still required here.
         # A launch that is not a session delivery — an in-harness node preparing
         # a directive — has no follower of its own to judge, so the conditions
         # below do not apply to it. The producer does apply: every launch kind

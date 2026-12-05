@@ -1,0 +1,59 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 9,
+  "call_sites": [
+    "reckon/crew/recovery_watch.py:_fleet_counts",
+    "reckon/crew/ticker.py:_bucket_of",
+    "reckon/serve.py:1044",
+    "reckon/roadmap.py:3253",
+    "reckon/mcp_views.py:2058",
+    "reckon/crew/forgotten_runs.py:111",
+    "reckon/crew/resumption.py:3006",
+    "reckon/crew/station_subscriber.py:144",
+    "reckon/crew/directory.py:343"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T22:44:02Z",
+  "findings": [
+    {
+      "file": "tests/test_help_equals_the_obligations_list.py",
+      "line": "173",
+      "severity": "non-blocking",
+      "text": "the new arm routes plan, code and portfolio reviews through review_record_delivered as well, but the only fixture planted here is a run review, so a plan or code review whose manifest is caught mid-write has no test standing behind the new arm; the behaviour is shared and likely correct, but only the run-review branch is shown to work."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "classified through the production sites listed below; none of the node's own test files counts as a call site.",
+    "diff": "read both commits against 4a330d92; aca9a856a2 adds a 49-line predicate wrapper and classification arm to recovery_classification.py, a6432d5bb5 adds the new commit and the 33-line s58 evidence fragment, and the test file is 310 lines.",
+    "done_when": "tests/test_help_equals_the_obligations_list.py builds the four declared runs and asserts only the blocked run is help plus the pane/obligations count parity; the manifest records the head gate at 59 passed EXIT=0 and a base negative control.",
+    "goal": "the node goal is that a run reads help only when the obligations list carries an action for it; the landed change at reckon/crew/recovery_classification.py:1842 recognises a store-filed review record and withholds the halted readings that drew the false help row.",
+    "manifest": "read; it states status complete, names commits aca9a856a2 and a6432d5bb5, records baseline_suite and after_suite both EXIT=0 with zero failures, and names the negative_control.log and gate logs.",
+    "write_paths": "read the declared paths reckon/crew/ticker.py, reckon/crew/recovery_classification.py, tests/test_help_equals_the_obligations_list.py and the s58 fragment; the diff changes the latter three and leaves ticker.py untouched, all inside the declared scope."
+  },
+  "justifications": {
+    "durability": "removing the stored_review_record arm reinstates the base behaviour the negative control records, where reckon/crew/recovery.py classifies the mid-write review 'unreadable' and tests/test_help_equals_the_obligations_list.py:290 reddens; the assertions compare code output against literal expected sets, not against a value the test passed in.",
+    "evidence": "tests/test_help_equals_the_obligations_list.py:306 asserts the pane's help set is the blocked run alone and :307 its count equals the obligations list; the head suite log records 59 passed EXIT=0 at a6432d5bb53b and negative_control.log records the base arm failing at :290 with 'unreadable' != 'unreadable'.",
+    "fit": "the new helper and arm mirror the existing filed_review arm at reckon/crew/recovery_classification.py:2466 with the same promotable classification and action shape, and the descriptive name _stored_review_record_delivered carries no plan label.",
+    "goal_fidelity": "reckon/crew/recovery_classification.py:1842 recognises a store-filed review record for an ended review-role run and the new arm at :2484 classifies it promotable before any halted reading, so a mid-write reviewer manifest no longer draws help -- the endpoint section 58 names.",
+    "reuse": "the helper at reckon/crew/recovery_classification.py:556 delegates to reckon/crew/recovery_review_delivery.py:443 review_record_delivered, the promotion gate's own delivery predicate, wrapping it rather than re-implementing the store lookup.",
+    "scope_discipline": "the diff against 4a330d92 changes exactly the three declared paths -- reckon/crew/recovery_classification.py, tests/test_help_equals_the_obligations_list.py and docs/evidence/fragments/queued-work-needs-no-workaround/s58.html -- and touches nothing else."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T164621587176-review-of-queued-work-needs-no-workaround-s58-a6432d5bb53b",
+  "reviewed_base_sha": "4a330d92efe798d9bfe45daa22a3c7679500badf",
+  "reviewed_head_sha": "a6432d5bb53b76a8013a19710d4266e974d4cd5b",
+  "reviewed_run_id": "r-20261130T142541717944-queued-work-needs-no-workaround-s58",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T23:14:32.575106+00:00",
+  "total": 114
+}

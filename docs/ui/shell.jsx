@@ -31,6 +31,7 @@ function ArtifactSurface({
   const SharedIndex = window.ReckonShell.plans.ArtifactIndex;
   const ListCol = window.ReckonShell.plans.ListCol;
   const selected = route.slug || null;
+  const [showArchived] = window.ReckonShell.plans.useShowArchived();
 
   return (
     <div className={`r-canvas-view ${kind === "plan" ? "r-plans-view" : `r-${kind}-view`} ${kind === "plan" && filtersHidden ? "filters-collapsed" : ""} ${readingMode ? "reading-mode" : ""}`} data-artifact-kind={kind} data-artifact-selection={selected || ""}>
@@ -66,7 +67,7 @@ function ArtifactSurface({
               <window.Plan
                 slug={selected}
                 onNav={nav}
-                attachmentGroups={attachmentGroups(state, selected)}
+                attachmentGroups={attachmentGroups(state, selected, showArchived)}
                 focusMode={readingMode}
                 onToggleFocus={onToggleReadingMode}
                 focusPosition={{ current: readPosition + 1, total: readQueue.length }}
@@ -122,7 +123,6 @@ function App() {
     collapsed: `reckon:${PROJECT}:filtersCollapsed`,
     groupBy:   `reckon:${PROJECT}:groupBy`,
     sortDirs:  `reckon:${PROJECT}:sortDirs`,
-    archived:  `reckon:${PROJECT}:showArchived`,
     graphHidden: `reckon:${PROJECT}:planGraphHidden`,
   };
   const [filters, setFilters] = useState(() => {
@@ -161,12 +161,8 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem(SK.graphHidden, graphHidden ? "1" : "0"); } catch {}
   }, [graphHidden]);
-  const [showArchived, setShowArchived] = useState(() => {
-    try { return localStorage.getItem(SK.archived) === "1"; } catch { return false; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem(SK.archived, showArchived ? "1" : "0"); } catch {}
-  }, [showArchived]);
+  // Shared with every other listing, so the toggle in any of them moves all.
+  const [showArchived] = window.ReckonShell.plans.useShowArchived();
   // Inventory revision — bumped whenever a plan is mutated locally so memoised
   // views (filter list, graph) recompute against the updated inventory record.
   const [invRev, setInvRev] = useState(0);
@@ -443,10 +439,10 @@ function App() {
   }, [M, filters, showArchived, invRev]);
 
   const readQueue = useMemo(
-    () => window.ReckonShell.plans.readingQueue(M, items, groupBy, sortDir),
-    [M, items, groupBy, sortDir]
+    () => window.ReckonShell.plans.readingQueue(M, items, groupBy, sortDir, showArchived),
+    [M, items, groupBy, sortDir, showArchived]
   );
-  const searchItems = useMemo(() => window.ReckonShell.plans.paletteItems(M, projects), [M, projects]);
+  const searchItems = useMemo(() => window.ReckonShell.plans.paletteItems(M, projects, showArchived), [M, projects, showArchived]);
   const shownProjects = useMemo(() => window.ReckonShell.topbar.visibleProjectRows(projects, hiddenProjects), [projects, hiddenProjects]);
   const shownProjectNames = useMemo(() => shownProjects.map(project => project.project), [shownProjects]);
   const readPosition = Math.max(0, readQueue.indexOf(route.slug));

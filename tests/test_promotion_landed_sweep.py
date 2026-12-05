@@ -209,6 +209,81 @@ def test_sweep_reports_a_removal_whose_marker_is_still_present(
     assert finding["markers"][0]["present"] is True
 
 
+def _promote_two_commits(
+    repository: Path, tmp_path: Path, run_id: str
+) -> tuple[dict[str, object], str, str]:
+    """Promote a run that made two commits and return both of them."""
+    base = _git(repository, "rev-parse", "HEAD")
+    run_tree = _detached_tree(repository, tmp_path / f"{run_id}-tree")
+    _pointer(repository, run_tree, run_id, base)
+    (run_tree / FILE).write_text(f"{MARKER}\nseed\n", encoding="utf-8")
+    _git(run_tree, "add", FILE)
+    _git(run_tree, "commit", "-q", "-m", "test: first change")
+    first = _git(run_tree, "rev-parse", "HEAD")
+    (run_tree / "second.txt").write_text("second\n", encoding="utf-8")
+    _git(run_tree, "add", "second.txt")
+    _git(run_tree, "commit", "-q", "-m", "test: second change")
+    second = _git(run_tree, "rev-parse", "HEAD")
+    stored = crew.complete(
+        run_id, gate="passed", commits=[first, second], root=repository
+    )
+    return stored["record"], first, second
+
+
+def test_sweep_classifies_a_partial_merge_beside_no_merge(
+    repository: Path, tmp_path: Path
+) -> None:
+    """A merge carrying one of two commits is not the same outcome as none.
+
+    Both land a finding, and the repair a coordinator needs differs: a run
+    whose commits were never merged is in the wrong branch or has not been
+    merged yet, while a run whose first commit is on the branch and whose
+    second is not had part of its work carried across. Reading both as
+    "not-an-ancestor" sends the coordinator to re-merge work that is already
+    half in.
+    """
+    _record, first, second = _promote_two_commits(
+        repository, tmp_path, "r-partial-merge"
+    )
+    _git(repository, "merge", "-q", "--no-ff", first, "-m", "Merge the first commit")
+    assert _is_ancestor(repository, first, "HEAD")
+    assert not _is_ancestor(repository, second, "HEAD")
+
+    report = promotion.sweep_promoted_revisions(PROJECT, root=repository)
+
+    finding = report["findings"][0]
+    assert finding["reasons"] == ["partially-merged"]
+    assert finding["missing_commits"] == [second]
+
+
+def test_sweep_reads_a_never_merged_run_as_not_an_ancestor(
+    repository: Path, tmp_path: Path
+) -> None:
+    _record, first, second = _promote_two_commits(
+        repository, tmp_path, "r-never-merged-two"
+    )
+
+    report = promotion.sweep_promoted_revisions(PROJECT, root=repository)
+
+    finding = report["findings"][0]
+    assert finding["reasons"] == ["not-an-ancestor"]
+    assert finding["missing_commits"] == [first, second]
+
+
+def test_sweep_reads_a_run_whose_every_commit_merged_as_intact(
+    repository: Path, tmp_path: Path
+) -> None:
+    _record, first, second = _promote_two_commits(repository, tmp_path, "r-all-merged")
+    _git(repository, "merge", "-q", "--no-ff", second, "-m", "Merge both commits")
+    assert _is_ancestor(repository, first, "HEAD")
+    assert _is_ancestor(repository, second, "HEAD")
+
+    report = promotion.sweep_promoted_revisions(PROJECT, root=repository)
+
+    assert report["findings"] == []
+    assert report["checked"] == 1
+
+
 def test_sweep_reports_nothing_when_the_work_landed_intact(
     repository: Path, tmp_path: Path
 ) -> None:

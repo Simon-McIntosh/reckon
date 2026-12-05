@@ -1,0 +1,50 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/dispatch_launch.py:_record_launch_failure",
+    "reckon/crew/dispatch_launch.py:_empty_stream_launch_failure",
+    "reckon/crew/dispatch_sessions.py:observe",
+    "reckon/crew/dispatch.py:208"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T01:59:44Z",
+  "findings": [
+    {
+      "file": "reckon/crew/dispatch_sessions.py",
+      "line": 335,
+      "severity": "non-blocking",
+      "text": "the node edits a file outside its declared write paths, mirroring the lane-login marking in observe(); the recovered-orphan path needs the classification, but the declared scope and the change disagree."
+    },
+    {
+      "file": "tests/test_a_dead_lane_login_is_announced.py",
+      "line": 195,
+      "severity": "non-blocking",
+      "text": "the no-node-failure assertions read gate and outcome fields the fixture never populates and a classification that already reads launch-failed at the base revision, so the case passes under the revoked refusal check rather than catching it."
+    },
+    {
+      "file": "reckon/crew/dispatch_launch.py",
+      "line": 364,
+      "severity": "non-blocking",
+      "text": "a placed launch that writes its first turn returns before the record_launch_reached_a_turn clear at line 393, so the first-turn release of a dead lane works only for unplaced launches."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is its classification half, a launch killed by an authentication refusal recorded launch-failed with a lane-login kind and the refusal text and the lane marked login-dead in a durable record that clears on a credential change or a launch that reaches its first turn; reckon/crew/dispatch_launch.py:266 and :387 implement that, with reckon/crew/lane_login_watch.py:150 storing the record.\nVERDICT done_when: the classification, the record and both clearing paths are asserted in tests/test_a_dead_lane_login_is_announced.py against the real spawn-and-reap path for both refusal texts and the declared negative control is a genuine red (3 failed, EXIT=1), but the second quantitative clause, base and head arms for every tests/ file importing the changed modules, is only partly met: 95 test files import reckon/crew/dispatch_launch.py and 58 import reckon/crew/dispatch_sessions.py while the after_suite arm runs three files.\nVERDICT write_paths: the declared paths are reckon/crew/dispatch_launch.py, reckon/_backends.py, reckon/crew/lane_login_watch.py, tests/test_a_dead_lane_login_is_announced.py and the evidence fragment with its figure directory; the diff touches the first three plus reckon/crew/dispatch_sessions.py, which is outside them, while reckon/_backends.py and the docs fragment are not touched at all.\nVERDICT manifest: read; it records status complete, both commits (799942a1ef, 56f9e488d722), the after_suite arm at 63 passed with failure_count 0 on all_debug, and a negative_control_log that exists and reddens three cases.\nVERDICT diff: read both commits against eecc2136cc772fa1af451f3e4fb1e18b8c5ff1e3; 799942a1ef adds reckon/crew/lane_login_watch.py, the refusal branch in _record_launch_failure and _empty_stream_launch_failure, the dispatch_sessions.observe mirror and the reaper's held Popen handles together with the test file, and 56f9e488d722 replaces a hand-rolled temp-and-replace with reckon/_store.write_atomically.\nCALL_SITES: reckon/crew/dispatch_launch.py:_record_launch_failure, reckon/crew/dispatch_launch.py:_empty_stream_launch_failure, reckon/crew/dispatch_sessions.py:observe, reckon/crew/dispatch.py:208\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_launch.py:387 marks the lane dead on a lane-login failure, reckon/crew/lane_login_watch.py:150 keys the durable record by backend and clears it on a credential change, covering the goal's classification, counting and both release triggers.\nSCORE evidence: 14\nJUSTIFICATION evidence: negative-control.log is a real red at 3 failed with EXIT=1 and the after_suite arm records 63 passed at 56f9e488d722, but 95 tests import reckon/crew/dispatch_launch.py and 58 import reckon/crew/dispatch_sessions.py while the arms run only the new test plus two unrelated files.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: reckon/crew/dispatch_sessions.py:335 is edited though it is not among the node's declared write paths, and reckon/_backends.py, declared, is never touched.\nSCORE durability: 17\nJUSTIFICATION durability: negative-control.log shows tests/test_a_dead_lane_login_is_announced.py:137 reddening when login_refusal returns None, but the counting case at tests/test_a_dead_lane_login_is_announced.py:181 passes at that same mutation and therefore guards nothing.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/lane_login_watch.py:70 writes through reckon/_store.write_atomically and :131 locks through reckon/node_exclusive_lock.exclusive_lock, matching the shared-home idiom tests/test_every_shared_home_lock_holds_across_nodes.py enforces.\nSCORE reuse: 20\nJUSTIFICATION reuse: a search of reckon/crew found no owner of a durable per-lane dead-login record, and the change reuses _backends.codex_auth_source, _backends.claude_credential_source and the shared atomic writer rather than forking any of them.\nFINDING reckon/crew/dispatch_sessions.py:335 non-blocking: the node edits a file outside its declared write paths, mirroring the lane-login marking in observe(); the recovered-orphan path needs the classification, but the declared scope and the change disagree.\nFINDING tests/test_a_dead_lane_login_is_announced.py:195 non-blocking: the no-node-failure assertions read gate and outcome fields the fixture never populates and a classification that already reads launch-failed at the base revision, so the case passes under the declared mutation (the third dot in negative-control.log's FF.F. result line) and guards none of the new behaviour.\nFINDING reckon/crew/dispatch_launch.py:364 non-blocking: a placed launch that writes its first turn returns before the record_launch_reached_a_turn clear at :393, so the first-turn release of a dead lane works only for unplaced launches.\n",
+  "review_run_id": "r-20261130T015850208421-review-of-qwnw-s44-a-login-refusal-marks-its-lane-56f9e488d722",
+  "reviewed_base_sha": "eecc2136cc772fa1af451f3e4fb1e18b8c5ff1e3",
+  "reviewed_head_sha": "56f9e488d722e5e4ebf920898088c0180f95fac0",
+  "reviewed_run_id": "r-20261123T052811840008-qwnw-s44-a-login-refusal-marks-its-lane",
+  "scores": {
+    "durability": 17,
+    "evidence": 14,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T02:13:06.143501+00:00",
+  "total": 103
+}

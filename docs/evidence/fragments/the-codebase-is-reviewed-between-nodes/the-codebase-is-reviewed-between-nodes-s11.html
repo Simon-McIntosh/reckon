@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="the-codebase-is-reviewed-between-nodes">
+  <meta name="plan-evidence-for" content="reckon:the-codebase-is-reviewed-between-nodes">
+  <meta name="plan-verifies" content="reckon:the-codebase-is-reviewed-between-nodes#s11">
+  <meta name="plan-recorded-at" content="2026-12-04">
+  <meta name="plan-verdict" content="passed">
+  <title>The promotion family's treatment lands | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="the-codebase-is-reviewed-between-nodes-s11-landing" data-node="the-codebase-is-reviewed-between-nodes-s11" data-reckon="landed" data-when="2026-12-03">
+  <h2 id="the-codebase-is-reviewed-between-nodes-s11-summary">The promotion family's stored treatment lands</h2>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-review">The code-mode review of the
+  promotion family was delivered on 2026-11-03 and is stored
+  (<code>code-16d8dbaf3cd2.json</code>, review run
+  <code>r-20261103T083309069188-review-and-treat-the-promotion-code-family</code>);
+  §3's reader serves its rows, and
+  <code>reckon crew view findings --project reckon --path reckon/crew/promotion_scope.py</code>
+  lists 50 rows over 36 distinct reviews, this review's rows among them. Its
+  <code>TREATMENT</code> was still unimplemented at this node's base
+  (<code>a1400d2297</code>): <code>reckon/crew/promotion_scope.py</code> defined
+  <code>_revision_blob</code> at :2956 and called it twice, at :3013 and :3041,
+  beside <code>merge._blob_id</code> which owns the same capability.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-treatment">The treatment is landed as
+  commit <code>ff284d65b9</code>: <code>_revision_blob</code> is deleted and both call
+  sites read through <code>merge._blob_id</code>, imported in the module's existing
+  late <code>reckon.crew.merge</code> block. The two readers differed in strictness —
+  the owner passes <code>--verify --quiet</code>, so an absent or ambiguous path
+  resolves to nothing, while the copy leaned on a bare <code>rev-parse</code>'s return
+  code — so the deletion also fixes an inconsistency rather than only removing a copy.
+  Diff: 3 insertions, 10 deletions, a net <strong>−7 product lines</strong>, matching
+  the treatment's stated <code>EXPECTED_DELTA: -7</code>.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-gate">Gate, at the treatment commit:
+  <code>tests/test_a_landing_reads_binary_files.py</code> and
+  <code>tests/test_a_landing_checks_what_it_left.py</code> — the two files that exercise
+  both call sites — ran <strong>12 passed in 134.79s (0:02:14)</strong>,
+  <code>EXIT=0</code> (<code>s11-treatment-gate.log</code>). Declared negative control: renaming
+  <code>merge._blob_id</code> out of the namespace reddens the treatment's named test
+  <code>test_a_head_adding_a_binary_file_lands_and_is_judged_by_blob_identity</code>
+  with <code>ImportError: cannot import name '_blob_id' from 'reckon.crew.merge'</code>,
+  <code>EXIT=4</code> (<code>s11-treatment-negative-control.log</code>). That control
+  proves an import edge rather than behaviour; the behavioural control measured over a
+  scratch tree is recorded below.</p>
+
+  <figure id="the-codebase-is-reviewed-between-nodes-s11-census-figure">
+    <img src="/reckon/figures/the-codebase-is-reviewed-between-nodes/the-codebase-is-reviewed-between-nodes-s11/clone-census-by-corpus.svg"
+         alt="Clone pairs over the three promotion modules, grouped by the corpus a changed function may match, at the plan's baseline commit and at the integrated head">
+    <figcaption id="the-codebase-is-reviewed-between-nodes-s11-census-caption">
+      <code>reckon.clones.clone_matches</code> over
+      <code>promotion_scope.py</code>, <code>promotion_gate.py</code> and
+      <code>promotion_checks.py</code> as every changed path, at the plan's baseline
+      <code>646bbacf5</code> and the integrated head <code>a1400d2297</code>, as the
+      corpus a changed function may match against widens. The <code>reckon/</code>
+      bars reproduce the plan's quoted 107 exactly at its baseline; the same corpus
+      gives 255 at the integrated head.
+    </figcaption>
+  </figure>
+
+  <table id="the-codebase-is-reviewed-between-nodes-s11-census-table">
+    <caption id="the-codebase-is-reviewed-between-nodes-s11-census-table-caption">Clone pairs, same invocations at both revisions</caption>
+    <thead><tr><th>Corpus a changed function may match</th><th>646bbacf5</th><th>a1400d2297</th></tr></thead>
+    <tbody>
+      <tr><td>the three modules alone</td><td>26</td><td>36</td></tr>
+      <tr><td>the promotion family beside them</td><td>39</td><td>74</td></tr>
+      <tr><td><code>reckon/crew</code></td><td>67</td><td>170</td></tr>
+      <tr><td><code>reckon/</code> — the plan's corpus</td><td><strong>107</strong></td><td><strong>255</strong></td></tr>
+      <tr><td>the detector's default corpus (<code>reckon/</code> and <code>tests/</code>)</td><td>787</td><td>1851</td></tr>
+      <tr><td>every tracked Python file</td><td>833</td><td>1944</td></tr>
+    </tbody>
+  </table>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-instrument">The 107 is reproduced
+  exactly, by the corpus the plan measured over: <code>clone_matches</code> with
+  <code>corpus_prefixes=('reckon/',)</code> gives <strong>107</strong> at
+  <code>646bbacf5</code>, and the split matches the plan's own account as well —
+  60 of the 107 pairs run from <code>promotion_scope.py</code>, 30 from
+  <code>promotion_gate.py</code> and 17 from <code>promotion_checks.py</code>. An
+  earlier round of this fragment ran the narrower corpora only, mislabelled the
+  detector's default corpus as the whole tree, and so reported the figure as
+  unreproducible; that was a corpus error in this record, not a disagreement
+  between the plan and the detector. At the integrated head <code>a1400d2297</code>
+  the same corpus gives 255, and the per-module split moves with it (123, 42, 90).</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-suite-pair">The promotion suite
+  the project arms as
+  <code>PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q</code> over
+  the 34 test files the change reaches was run twice, each arm resolved over its
+  own revision's tree. At the base <code>a1400d2297</code> the arm reported
+  <strong>2 failed, 410 passed, 6 errors in 1285.99s (0:21:25)</strong>,
+  <code>EXIT=1</code>; at the delivered head <code>4fdd300b9c</code> the arm
+  reported <strong>1 failed, 411 passed, 6 errors in 1300.63s (0:21:40)</strong>,
+  <code>EXIT=1</code>. The after arm adds no failure the base did not already
+  carry, one base failure is cleared at the head, and the six errors and the
+  remaining failure are identical in both arms.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-durability">The control this record
+  first carried renamed <code>merge._blob_id</code> out of the namespace, so it
+  reddened by <code>ImportError</code> at collection and proved an import edge
+  rather than the behaviour the treatment moved. A behavioural control was measured
+  over a scratch tree at this head: leaving the delivered code in place but making
+  <code>merge._blob_id</code> return a wrong, well-formed id reddened
+  <code>test_a_staged_reversal_of_an_earlier_landing_is_reported</code> (the parent
+  read inside <code>_staged_reversals</code>) and
+  <code>test_a_path_changed_after_the_commit_is_reported</code> (the <code>HEAD</code>
+  read inside <code>_landing_path_mismatches</code>) — <strong>2 failed, 10
+  passed</strong>. The same two files also ran over a tree with
+  <code>ff284d65b9</code> undone, and gave <strong>12 passed</strong>: restoring an
+  identical second reader changes no behaviour, so the revert is invisible to the
+  suite. That is the nature of a de-duplication — the suite protects the surviving
+  owner's behaviour, which both tests above exercise, not the existence of a copy
+  that behaved the same.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-one-reader">Because the suite cannot
+  see the revert, this record carries a check that can:
+  <code>check_one_blob_reader.py</code> beside the census asserts that
+  <code>promotion_scope._blob_id</code> <em>is</em> <code>merge._blob_id</code> and that
+  no <code>_revision_blob</code> survives in the module. It passes on the delivered
+  tree (<code>EXIT=0</code>, <code>one-owner-head.log</code>) and fails on a tree with
+  <code>ff284d65b9</code> undone — <code>FAIL: promotion_scope defines its own
+  _revision_blob reader</code>, <code>FAIL: promotion_scope imports no _blob_id</code>,
+  <code>EXIT=1</code> (<code>one-owner-reverted.log</code>). Both readings resolve
+  <code>reckon</code> from the scratch tree they ran in. The check lives beside the
+  figure rather than in <code>tests/</code> because this round's write grant is these
+  two directories; moving it into the suite is the durable home.</p>
+
+  <p id="the-codebase-is-reviewed-between-nodes-s11-dispositions">All seven findings
+  of the stored review now carry a disposition. Findings 0, 1 and 2 are
+  <code>exempted</code> because the rows they name were repaired before the review
+  or describe a reader already changed; findings 4 and 5 are <code>exempted</code>
+  because a review proposes one treatment and this one was the duplicate blob
+  reader; finding 6 is <code>exempted</code> as a measurement note rather than a
+  code defect; and finding 3 is <code>folded</code> into this node, whose treatment
+  it names. The reader agrees: <code>undisposed_finding_indexes</code> returns an
+  empty tuple for the record.</p>
+</article>
+</body>
+</html>

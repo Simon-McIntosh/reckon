@@ -1,0 +1,17 @@
+<section id="qwnw-s44-a-dead-login-lane-takes-no-work-routing">
+<h2>A lane recorded login-dead takes no new work</h2>
+<p>The routing half of the section, after the login-dead record itself landed. While a lane is recorded login-dead, the picker's candidate scan excludes it and names the dead login in the candidate's reasons, so an automatic dispatch is routed to a lane that can authenticate. The admission pass asks the same question through the one durable record and holds a queued request on the dead lane with the dead login named (<code>held-on-dead-login</code>), instead of releasing it into a launch that exits before its first turn.</p>
+<p>The hold is re-asked on every pass and is not durable state: when the lane's credential file changes, the record reads itself cleared, the pass records no hold, and the queued request launches. The run the refusal killed is written back as a queued request by the existing launch-failure requeue path, and is held on the dead lane until that clearance.</p>
+<p><strong>Measured.</strong> Scoped gate at head <code>5c5a459274</code> on all_debug (98dci4-clu-3141): <code>67 passed in 41.84s</code>, EXIT=0, over <code>tests/test_a_dead_lane_login_is_announced.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py</code>. Suite arms: baseline at <code>319ef2f5e6</code> reported <code>63 passed in 40.43s</code>, and the after arm at <code>e2b476414b11</code> reported <code>67 passed in 41.57s</code>, each EXIT=0 with no failure id at head the base does not show.</p>
+<p><strong>Negative control.</strong> The four routing tests run against the base archive at <code>319ef2f5e6</code> with the head test file copied in: 4 failed, 1 passed, EXIT=1. At the base revision the second dispatch launches on the dead lane (<code>assert result["launched"] == []</code> fails), the request the picker scans for the dead lane carries no reason, and the killed run is not held on the dead login. The same four pass at head, and the head suite arm fails nothing.</p>
+<pre># command: PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q \
+#   tests/test_a_dead_lane_login_is_announced.py -k \
+#   'dispatch_to_a_dead_lane or replacing_the_credential or killed_run or picker_routes'
+
+FAILED tests/test_a_dead_lane_login_is_announced.py::test_a_dispatch_to_a_dead_lane_is_held_with_the_dead_login_named
+FAILED tests/test_a_dead_lane_login_is_announced.py::test_replacing_the_credential_releases_the_held_request
+FAILED tests/test_a_dead_lane_login_is_announced.py::test_the_killed_run_is_requeued_after_the_credential_is_replaced
+FAILED tests/test_a_dead_lane_login_is_announced.py::test_the_picker_routes_away_from_a_dead_login_lane
+4 failed, 1 passed, 4 deselected in 3.72s
+EXIT=1</pre>
+</section>

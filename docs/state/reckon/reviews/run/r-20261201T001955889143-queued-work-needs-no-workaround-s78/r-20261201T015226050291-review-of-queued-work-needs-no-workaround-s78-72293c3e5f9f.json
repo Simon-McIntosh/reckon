@@ -1,0 +1,51 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T01:53:06Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T02:45:22.207086+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T001955889143-queued-work-needs-no-workaround-s78",
+      "section": "\u00a778"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T02:45:22.207086+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T001955889143-queued-work-needs-no-workaround-s78",
+      "section": "\u00a778"
+    },
+    "2": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T02:45:22.207086+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T001955889143-queued-work-needs-no-workaround-s78",
+      "section": "\u00a778"
+    }
+  },
+  "findings": [
+    "non-blocking: reckon/crew/admission/release.py:752 the new retirement gates only on phase and omits the two guards _retirable (reckon/crew/admission/release.py:987) applies to the sibling retirement - a coordinator's queue_hold, and pid/launched_at - so a review a coordinator is holding, or one whose worker is live while its pointer still reads queued (the state reckon/crew/obligations.py's _launch_worker_alive documents as real), is discarded out from under it; discarding a live pointer orphans a running worker, so the guard should be matched to _retirable, and this belongs in a follow-up node rather than blocking this one because the review's declared write path is gone the same way the plan's field case describes.",
+    "non-blocking: docs/evidence/fragments/queued-work-needs-no-workaround/s78.html:39 the fragment states the test asserts that the departure marker records the landed subject, but tests/test_a_review_of_a_promoted_run_is_retired.py asserts only promotion.discard_recorded(REVIEW_RUN) (a file-exists check); nothing in the suite reads the marker's landed_subject field (release.py:776), so dropping that field would leave every assertion green and the evidence claims coverage the test does not give.",
+    "non-blocking: reckon/crew/admission/release.py:708 _review_subject_run re-derives the subject-extraction half of holds._review_record_refusal_subject (reckon/crew/admission/holds.py:1092-1101) - the REVIEW_ROLE test plus recovery_review_delivery._declared_record_directory(pointer).name - rather than sharing it, so a change to what counts as a review's subject must now be made in two places; factoring the shared prefix out of the existing helper would leave one owner."
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261201T015226050291-review-of-queued-work-needs-no-workaround-s78-72293c3e5f9f",
+  "reviewed_base_sha": "3e9ae99d97dacb23dda9bf6054b6e61739166903",
+  "reviewed_head_sha": "72293c3e5f9f927bf853ca7dca3c2c1f6f9620fb",
+  "reviewed_run_id": "r-20261201T001955889143-queued-work-needs-no-workaround-s78",
+  "scores": {
+    "durability": 17,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 14,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T02:05:45.042823+00:00",
+  "total": 102
+}

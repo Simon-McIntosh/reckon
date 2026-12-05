@@ -1,0 +1,32 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T07:16:00Z",
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s70/gate_population_by_revision.py",
+      "line": 49,
+      "severity": "non-blocking",
+      "summary": "The head group's x label renders as 'head (36069355)', which is the revision the measure's arms actually ran at, not the node's reviewed head c53943da. A reader who compares the figure directly against the run finds a short sha that is not the head the run landed at. The evidence fragment states both the measured head 36069355 and the two later docs commits, so the display is honest, but the figure alone does not carry that context."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261130T071541077119-review-of-delivered-work-lands-without-a-coordinator-s70-c53943da1d53-figure",
+  "reviewed_base_sha": "ca7d6b19213a45bbe435c096421587b80a4b9a2a",
+  "reviewed_head_sha": "c53943da1d53bb6db3d28269396994c4ff8d7013",
+  "reviewed_run_id": "r-20261130T015601978667-delivered-work-lands-without-a-coordinator-s70",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Pass \u2014 axis, tick and value text is near-black on white and clearly legible; the grey reference bars (#929292) and the blue subject bars (#2f6f8f) both read against the white page and are not confused with each other.",
+    "data_ink": "Pass \u2014 four solid bars and four value labels are the only plotted marks; the near-equal bar heights are the figure's message (the first gate was almost the right size), and the surplus above them goes to the legend rather than to ornament.",
+    "decoration": "Pass \u2014 plain white background, no gridlines, no bands, no gradients, no shadows; only the left and bottom spines that carry the two scales are drawn.",
+    "label_collision": "Pass \u2014 no value label touches another label, its neighbour bar or the bar it labels; the two-entry legend sits in clear space above the plot; the y-axis label and both x tick labels sit fully inside the canvas with nothing clipped at any edge.",
+    "legibility": "Pass \u2014 the rendered PNG (1400x800) reads at a glance: both revision groups are named on the x axis (base (ca7d6b19), head (36069355)), the count axis is ticked 0/100/200/300/400 under a 'test files [count]' label, and each bar carries its own value above it (387, 404 (+17), 388, 405 (+17)).",
+    "table_form": "Pass \u2014 the image compares a reference population against a named population at two revisions; the bar pairs put each revision's two counts side by side, which is a comparison rather than a table rendered as a picture."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T07:21:31.951434+00:00",
+  "total": null
+}

@@ -1,0 +1,82 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": [
+    {
+      "fails_if": "The after arm's exit status is judged instead of the added ids, or the accepted delivery does not land; the negative-control log shows this case red at the base revision.",
+      "lines": "86-87"
+    },
+    {
+      "fails_if": "The added-id guard is removed or the refusal stops naming the added id; the id is test-supplied, but the accepted case at line 86 independently rules out a guard that names every head failure.",
+      "lines": "108-109"
+    },
+    {
+      "fails_if": "An absent baseline is read as an empty baseline instead of refused for no completed observation.",
+      "lines": "125-126"
+    },
+    {
+      "fails_if": "A baseline carrying completed: false is trusted for its ids instead of refused as no completed observation.",
+      "lines": "147-148"
+    },
+    {
+      "fails_if": "A refused case promotes without removing its own guard, so each refusal is shown to be its guard's doing.",
+      "lines": "648-720"
+    }
+  ],
+  "assertion_independence": "No tautological input-versus-echo assertion controls the verdict. Line 109 and tests/test_the_lander_leaves_a_red_run_to_its_coordinator.py:387 echo NEW_FAILURE, but the accepted case at line 86 independently requires a delivered pair red at both arms with no added id to promote, which a guard naming every head failure could not do. Line 395 reads the stored duty's reason rather than the guard variable.",
+  "call_sites": [
+    "reckon/crew/queue_landing.py:3246 (_land_deliveries -> _red_suite_guard)",
+    "reckon/crew/queue_landing.py:2170 (_red_suite_guard -> _manifest_suite_guard)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T16:04:38Z",
+  "findings": [
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "2014",
+      "severity": "non-blocking",
+      "text": "This module and the three test files were changed outside the node's declared write paths, which named only the evidence fragment and the figure directory; the plan section's deliverable requires the code change, so the dispatch declaration understates the scope rather than the worker exceeding it."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 2 production call site(s)",
+    "diff": "Read the four commits 7d8f248f, 6f2658b6, b6439664 and da8aafd0 against 8f195ce7; 7d8f248f replaces _after_suite_exit_guard with _baseline_suite_arm and rewires _manifest_suite_guard, adds the four-case test and updates two existing tests, and the three later commits are evidence-fragment-only.",
+    "done_when": "tests/test_a_red_primary_is_not_a_failed_gate.py:70-148 carries the four cases the done_when names; the head-gate log records 35 passed/EXIT=0 and the negative-control log records the same four cases failing at base (4 failed, EXIT=1) for the old exit-status refusal.",
+    "goal": "The node's goal is that a delivery is judged by the failures its head arm adds to a completed baseline, not by either arm's exit status; reckon/crew/queue_landing.py:2071-2091 implements exactly that, and the four done-when cases pass at head.",
+    "manifest": "Read; it records the four commits, the head gate 35 passed, the base arm 10 failed/520 passed in 771.82s and the head arm 10 failed/520 passed in 737.48s, with 0 added failure ids.",
+    "write_paths": "The manifest declares docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s101.html and docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s101 only, while the delivered diff also changes reckon/crew/queue_landing.py and three test files; the code paths are required by the section but are outside the declared scope."
+  },
+  "justifications": {
+    "durability": "The negative-control log shows all four added cases failing at 8f195ce (4 failed, EXIT=1), and the parametrized harness at tests/test_the_lander_leaves_a_red_run_to_its_coordinator.py:648-720 promotes each refused case once its own guard is removed; line 109 of the new test echoes NEW_FAILURE, which the test supplies, but the independent accepted case at line 86 rules out a guard that names every head failure.",
+    "evidence": "The head-gate log records 35 passed/EXIT=0 at 7d8f248f and the matched arms record 10 failed/520 passed in both base and head with 0 added ids, derived from logs/head-arm-base.log and logs/head-arm-after.log.",
+    "fit": "The new _baseline_suite_arm at reckon/crew/queue_landing.py:2014 mirrors _after_suite_arm, delegates to reports.suite_observation, and introduces no plan, version or ticket name.",
+    "goal_fidelity": "reckon/crew/queue_landing.py:2085-2091 now judges the pair by added ids against a completed baseline and no longer reads the head arm's exit status.",
+    "reuse": "Parsing is delegated to reports.suite_observation, but the completed-baseline predicate partly restates promotion_checks.py:2598's _baseline_suite_failure_ids while deliberately differing on an absent baseline, so it neither forks a whole mechanism nor extends that owner.",
+    "scope_discipline": "Every changed path serves the section's goal, but the code and test paths in the diff lie outside the two evidence and figure paths the node declared."
+  },
+  "negative_control_evidence": {
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T144442008436-delivered-work-lands-without-a-coordinator-s101/logs/negative-control-base.log",
+    "reproduction": "tests/test_a_red_primary_is_not_a_failed_gate.py:146: AssertionError: assert 'no completed baseline observation' in \"red-suite: the manifest's after_suite exit status is 1, so the run's own gate did not pass\"",
+    "summary": "4 failed in 1.13s"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal is that a delivery is judged by the failures its head arm adds to a completed baseline, not by either arm's exit status; reckon/crew/queue_landing.py:2071-2091 implements exactly that, and the four done-when cases pass at head.\nVERDICT done_when: tests/test_a_red_primary_is_not_a_failed_gate.py:70-148 carries the four cases the done_when names; the head-gate log records 35 passed/EXIT=0 and the negative-control log records the same four cases failing at base (4 failed, EXIT=1) for the old exit-status refusal.\nVERDICT write_paths: The manifest declares docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s101.html and docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s101 only, while the delivered diff also changes reckon/crew/queue_landing.py and three test files; the code paths are required by the section but are outside the declared scope.\nVERDICT manifest: Read; it records the four commits, the head gate 35 passed, the base arm 10 failed/520 passed in 771.82s and the head arm 10 failed/520 passed in 737.48s, with 0 added failure ids.\nVERDICT diff: Read the four commits 7d8f248f, 6f2658b6, b6439664 and da8aafd0 against 8f195ce7; 7d8f248f replaces _after_suite_exit_guard with _baseline_suite_arm and rewires _manifest_suite_guard, adds the four-case test and updates two existing tests, and the three later commits are evidence-fragment-only.\nCALL_SITES: reckon/crew/queue_landing.py:3246 (_land_deliveries -> _red_suite_guard), reckon/crew/queue_landing.py:2170 (_red_suite_guard -> _manifest_suite_guard)\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:2085-2091 now judges the pair by added ids against a completed baseline and no longer reads the head arm's exit status.\nSCORE evidence: 19\nJUSTIFICATION evidence: The head-gate log records 35 passed/EXIT=0 at 7d8f248f and the matched arms record 10 failed/520 passed in both base and head with 0 added ids, derived from logs/head-arm-base.log and logs/head-arm-after.log.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: Every changed path serves the section's goal, but the code and test paths in the diff lie outside the two evidence and figure paths the node declared.\nSCORE durability: 19\nJUSTIFICATION durability: The negative-control log shows all four added cases failing at 8f195ce (4 failed, EXIT=1), and the parametrized harness at tests/test_the_lander_leaves_a_red_run_to_its_coordinator.py:648-720 promotes each refused case once its own guard is removed; line 109 of the new test echoes NEW_FAILURE, which the test supplies, but the independent accepted case at line 86 rules out a guard that names every head failure.\nSCORE fit: 18\nJUSTIFICATION fit: The new _baseline_suite_arm at reckon/crew/queue_landing.py:2014 mirrors _after_suite_arm, delegates to reports.suite_observation, and introduces no plan, version or ticket name.\nSCORE reuse: 15\nJUSTIFICATION reuse: Parsing is delegated to reports.suite_observation, but the completed-baseline predicate partly restates promotion_checks.py:2598's _baseline_suite_failure_ids while deliberately differing on an absent baseline, so it neither forks a whole mechanism nor extends that owner.\nFINDING reckon/crew/queue_landing.py:2014 non-blocking: This module and the three test files were changed outside the node's declared write paths, which named only the evidence fragment and the figure directory; the plan section's deliverable requires the code change, so the dispatch declaration understates the scope rather than the worker exceeding it.\n",
+  "review_limits": "Read-only review of the four source commits, the executed gate and arm logs, and two production call sites; no test was rerun, no mutation applied, and no source or figure was delivered.",
+  "review_run_id": "r-20261205T155911377483-review-of-delivered-work-lands-without-a-coordinator-s101-da8aafd0fc77",
+  "reviewed_base_sha": "8f195ce752b118f68dde9f6009675aea070ffa71",
+  "reviewed_head_sha": "da8aafd0fc7787e11dc67b077a8f2d8717acec4b",
+  "reviewed_run_id": "r-20261205T144442008436-delivered-work-lands-without-a-coordinator-s101",
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 15,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:32:03.242700+00:00",
+  "total": 104
+}

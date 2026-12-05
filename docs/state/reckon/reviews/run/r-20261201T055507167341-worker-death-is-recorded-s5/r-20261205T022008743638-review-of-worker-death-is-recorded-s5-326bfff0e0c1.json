@@ -1,0 +1,48 @@
+{
+  "added_failure_count": "waived",
+  "added_failure_ids": [],
+  "added_failure_waiver": "The reviewed run's suite delta is declared waived by the dispatch: its own gate passes at 326bfff0e0 with one test deselected, test_a_manifest_directory_that_is_not_a_live_run_gets_no_harness_home, which fails at the run's base 226ca41523 too (harness-home-test-at-base.log), and the lander measures the merged head before landing; neither baseline_suite nor after_suite carries a diffable pytest summary pair, so there is no count to file and 0 would be indistinguishable from a measured clean pair.",
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T02:20:55Z",
+  "findings": [
+    {
+      "file": "reckon/crew/resume.py",
+      "line": "59",
+      "severity": "non-blocking",
+      "summary": "calling_session hardcodes the two session variable names (RECKON_SESSION_ID, RECKON_CREW_SESSION at lines 68-69 where SESSION_ID_ENVS already names them in reckon/nested_launch.py:77, and reckon/crew/census.py:138 reads the same pair inline, so a rename or a third spelling drifts silently between the four readers.",
+      "text": "calling_session hardcodes the two session variable names (RECKON_SESSION_ID, RECKON_CREW_SESSION at lines 68-69 where SESSION_ID_ENVS already names them in reckon/nested_launch.py:77, and reckon/crew/census.py:138 reads the same pair inline, so a rename or a third spelling drifts silently between the four readers."
+    },
+    {
+      "file": "reckon/mcp_views.py",
+      "line": "2078",
+      "severity": "non-blocking",
+      "summary": "the propagation process_alive=classified.get(\"process_alive\") is not asserted by any test: the only partition-row assertions on process_alive are the None expectations in tests/test_mcp_views.py:367 and tests/test_partition_live_runs_recorded.py:76, which also hold with the argument removed, so a regression dropping the line would leave roadmap.path_coverage (reckon/roadmap.py:3630) reading every run as not alive and reporting bare paths with no test reddening.",
+      "text": "the propagation process_alive=classified.get(\"process_alive\") is not asserted by any test: the only partition-row assertions on process_alive are the None expectations in tests/test_mcp_views.py:367 and tests/test_partition_live_runs_recorded.py:76, which also hold with the argument removed, so a regression dropping the line would leave roadmap.path_coverage (reckon/roadmap.py:3630) reading every run as not alive and reporting bare paths with no test reddening."
+    },
+    {
+      "file": "tests/test_a_hold_is_charged_to_its_holder.py",
+      "line": "52",
+      "severity": "non-blocking",
+      "summary": "the fixture deletes RECKON_SESSION_ID and RECKON_CREW_SESSION and the only CLI case passes --session explicitly (line 212), so calling_session()'s default path, which is the production behaviour of a coordinator taking a hold without naming a session, is never exercised; a regression making calling_session always return \"\" would pass all five cases.",
+      "text": "the fixture deletes RECKON_SESSION_ID and RECKON_CREW_SESSION and the only CLI case passes --session explicitly (line 212), so calling_session()'s default path, which is the production behaviour of a coordinator taking a hold without naming a session, is never exercised; a regression making calling_session always return \"\" would pass all five cases."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the source node's goal is \u00a75 of docs/plans/worker-death-is-recorded.html, the end-to-end killed-and-resumed measure; the commits gained since the prior review at 1cabe30d deliver origin/main's hold-charging and pane-coverage work integrated by merge commit 326bfff0e0, preserving the node's own consolidations rather than adding \u00a75 behaviour.\nVERDICT done_when: the done_when is \u00a75's killed-and-resumed sequence passing as a test; the manifest records own-gate-killed-worker-serial.log (1 passed, EXIT=0) and logs/merge-gate-head.log (109 passed, 5 skipped, EXIT=0 at 326bfff0e0), and the two gained files' own tests are not in any arm the manifest records.\nVERDICT write_paths: the manifest declares only the evidence fragment and figures directory; the since-review delta touches only reckon/crew/resume.py and reckon/mcp_views.py as the goal names, while the merge's second-parent delta reaches 306 origin/main paths recorded in the manifest's scope_note.\nVERDICT manifest: read; it names ten commits to 326bfff0e0 with the seven-file merge gate pair (base 107 passed/5 skipped/2 errors EXIT=1, head 109 passed/5 skipped EXIT=0), the mcp-views population (988 passed, 6 failed, all shown to reproduce) and a fence-program negative-control log.\nVERDICT diff: read commit by commit from 1cabe30d; the two files gain +89/-14 entirely from origin/main's 9477cf17d7 (hold charged to its placer) and 681e1cd695 (process_alive on the pane row), the merge resolved no conflict in either, and the node's two changes survive \u2014 reckon/mcp_views.py holds no interrupted_by_plan and reckon/crew/resume.py:473 uses runs.record_process_alive.\nCALL_SITES: reckon/crew/obligations.py:6122 (_obligations_view duty charge), reckon/crew/obligation_snapshot.py:2333 (_payload_for_state duty charge), reckon/crew/resume.py:553 (guard_resume_command prepare_resume), reckon/crew/resume.py:619 (crew_hold hold_delivery), reckon/roadmap.py:3630 (path_coverage reads row process_alive), reckon/mcp_views.py:2104 (in_flight_by_plan delegates to partition_live_runs)\nSCORE goal_fidelity: 14\nJUSTIFICATION goal_fidelity: the delta's content is origin/main's unrelated hold and coverage work; it integrates cleanly and keeps the node's changes (reckon/mcp_views.py has no interrupted_by_plan at 326bfff0e0), but it delivers no \u00a75 behaviour itself.\nSCORE evidence: 15\nJUSTIFICATION evidence: logs/merge-gate-head.log records 109 passed, 5 skipped, EXIT=0 at 326bfff0e0 and the mcp-views population's six failures are each attributed to reproductions and named files, so the result is recorded rather than claimed.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: the since-review delta is confined to the two files the goal names (reckon/crew/resume.py, reckon/mcp_views.py); the broad 306-path list is the merge's origin/main second parent, which the manifest records in its scope_note.\nSCORE durability: 13\nJUSTIFICATION durability: tests/test_a_hold_is_charged_to_its_holder.py:158 reddens if the duty charge reverts to the dispatcher, but reckon/mcp_views.py:2078's process_alive propagation has no test that fails when it is removed, and reckon/crew/resume.py:59's default environment read is never exercised.\nSCORE fit: 18\nJUSTIFICATION fit: the added HOLD_SESSION_FIELD constant, hold_session and duty_charge_session follow the module idioms at reckon/crew/resume.py:52 and carry no plan, release or ticket label.\nSCORE reuse: 14\nJUSTIFICATION reuse: reckon/crew/resume.py:59 re-derives the session-environment read that reckon/nested_launch.py:77 (SESSION_ID_ENVS) and reckon/crew/census.py:138 already spell, rather than extending an owner; the row-row and hold-charge helpers otherwise extend existing owners.\nFINDING reckon/crew/resume.py:59 non-blocking: calling_session hardcodes the two session variable names already owned as SESSION_ID_ENVS at reckon/nested_launch.py:77, so a rename drifts between four readers.\nFINDING reckon/mcp_views.py:2078 non-blocking: the process_alive propagation is unguarded \u2014 the only partition-row assertions expect None, which also holds with the line removed, so a regression silently zeroes roadmap coverage at reckon/roadmap.py:3630.\nFINDING tests/test_a_hold_is_charged_to_its_holder.py:52 non-blocking: the fixture deletes the session environment and the CLI case passes --session explicitly, so calling_session's default path is never exercised.",
+  "review_run_id": "r-20261205T022008743638-review-of-worker-death-is-recorded-s5-326bfff0e0c1",
+  "reviewed_base_sha": "1cabe30d3339f5cf8ccbb835bed6e92b2cf97f1c",
+  "reviewed_head_sha": "326bfff0e0c1054228f01ddf34235d0a67ea7858",
+  "reviewed_run_id": "r-20261201T055507167341-worker-death-is-recorded-s5",
+  "scores": {
+    "durability": 13,
+    "evidence": 15,
+    "fit": 18,
+    "goal_fidelity": 14,
+    "reuse": 14,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T02:45:13.246053+00:00",
+  "total": 90
+}

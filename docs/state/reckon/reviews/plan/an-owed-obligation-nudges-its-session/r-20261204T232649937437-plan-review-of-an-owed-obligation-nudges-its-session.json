@@ -1,0 +1,152 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T23:28:48Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:46",
+      "id": "reasoning-1",
+      "reason": "the two sections would be implemented into a collision, and whichever reading the worker picks, the \u00a73 done-when (\"that session's pane draws one row for each, naming the run\") and the \u00a71 done-when (\"one nudge row ... counting the set\") cannot both pass.",
+      "text": "\u00a71's endpoint says the follow pane draws \"one nudge row for the whole set of obligations the session can act on, never one row per item\", while \u00a73 (line 58) requires that \"the pane of the session that owns the run draws one row at that moment, naming the run, the refusal or block, and its remedy\" for a refused landing \u2014 the same refused landing that \u00a71 puts in its aggregate set with no grace. A worker cannot satisfy both: either the refusal produces a second, named row (contradicting \"never one row per item\") or \u00a73's named row is suppressed by \u00a71's backoff and rate cap.",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:36",
+      "id": "anchors_resolve-1",
+      "reason": "a later reader cannot open the reproduction for the plan's lead evidence row or for \u00a76's \"Why\", which is the only justification the section has.",
+      "text": "the evidence table's first row cites run `r-20261204T143439841366-deep-box-prototype-frame`, which does not exist under `/home/ITER/mcintos/.config/reckon/crew/runs/` (the deep-box run present there is `r-20261204T143557868957-deep-box-prototype-tile-fixing`), and \u00a76 (line 76) cites `r-20261203T190253798978-disruption-floor-loads-s1`, which likewise does not exist (the disruption-floor run present is `...190257206847-disruption-floor-loads-s3`). The other three cited ids (`r-20261204T191500903770-...`, `r-20261203T190237458057-...`) do resolve, so the nearest sibling differs in both timestamp and section suffix; whether pruned or mistyped, the cited record is not openable from the plan.",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:85",
+      "id": "single_goal-1",
+      "reason": "splitting the dedup from the no-waiving-command from the wait-exclusion gives each its own gate; as one node the review cannot attribute a partial failure or a partial landing.",
+      "text": "\u00a77 bundles three independently checkable deliverables into one node: one item per run-and-cause, a command that never clears the raising guard, and waits excluded from the outstanding count. Its single done-when asserts all three, so no single verdict tells a coordinator which of them landed and a partially passing node cannot be reviewed or closed honestly.",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:83",
+      "id": "reasoning-2",
+      "reason": "the author must make \u00a77's negative control demonstrate that a red-suite refusal at base still offers a gate verdict other than the refusal's (rather than reimplementing the existing rewrite); if it does not, the section's scope shrinks to the dedup and the wait exclusion, which is the whole of the \u00a77 finding above.",
+      "text": "\u00a77's \"Why\" states that a red-suite refusal's command was `crew complete \u2026 --gate not-run`, and its endpoint assumes the base revision offers that command unguarded. But `reckon/crew/obligations.py:2240-2257` already rewrites an offered `--gate <verdict>` to `--gate passed` whenever the shared composer yields a passing completion offer, and `_landing_for_a_passing_head` (line 2257) further rewrites the landing form against the run's head. The plan does not show that the failing-suite path escapes that rewrite, so the section may be repairing a guard that already fires.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+  "plan_fingerprint": "ae31cc806a5b0d21127383ca59d72f0460208327446996510b7ab12bef0d7e46",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 1,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a73 is removed as a separate row: \u00a71's row for a refused landing names the run, cause and remedy, under \u00a71's schedule and cap",
+      "reason": "",
+      "when": "2026-12-05T00:50:17.758809+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "finding": "anchors_resolve-1",
+      "note": "the two ids that do not resolve are dropped; the evidence cites the reports and the ids that do resolve",
+      "reason": "",
+      "when": "2026-12-05T00:50:23.238085+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "finding": "single_goal-1",
+      "note": "\u00a77 is split: one item per fact is now \u00a73, no command past the guard stays \u00a77, and waits out of the count is a new \u00a79",
+      "reason": "",
+      "when": "2026-12-05T00:50:28.000992+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "finding": "reasoning-2",
+      "note": "\u00a77 now requires the worker to reproduce the guard-bypassing command at base before changing it, and to record a negative result if the existing rewrite already prevents it",
+      "reason": "",
+      "when": "2026-12-05T00:50:32.627134+00:00"
+    }
+  ],
+  "responses": {
+    "anchors_resolve-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "note": "the two ids that do not resolve are dropped; the evidence cites the reports and the ids that do resolve",
+      "reason": "",
+      "when": "2026-12-05T00:50:23.238085+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "note": "\u00a73 is removed as a separate row: \u00a71's row for a refused landing names the run, cause and remedy, under \u00a71's schedule and cap",
+      "reason": "",
+      "when": "2026-12-05T00:50:17.758809+00:00"
+    },
+    "reasoning-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "note": "\u00a77 now requires the worker to reproduce the guard-bypassing command at base before changing it, and to record a negative result if the existing rewrite already prevents it",
+      "reason": "",
+      "when": "2026-12-05T00:50:32.627134+00:00"
+    },
+    "single_goal-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "80967c9cbe92d9d041562c48eee1e7e7814c61ab",
+      "commit_basis": "edit",
+      "note": "\u00a77 is split: one item per fact is now \u00a73, no command past the guard stays \u00a77, and waits out of the count is a new \u00a79",
+      "reason": "",
+      "when": "2026-12-05T00:50:28.000992+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261204T232649937437-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261204T232649937437-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "c3218dfd5b8ceb355b5a07b6fe57e34a004c168c",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 two of the five cited run ids do not exist under the crew run store, while their sibling runs exist under different ids/timestamps; every module in every Write-panel resolves.",
+    "done_when": "pass \u2014 each of the eight sections names a negative control that would fail at the base revision (s1 \"no nudge row is drawn for a refused landing\", s7 \"listed more than once, or its command completes the run past the gate\", and so on); no section's gate is a suite that would pass on unfixed code.",
+    "evidence_paths": "pass \u2014 every section's evidence is a test file under `tests/` and the cited write paths are repository modules; nothing is written to a scratchpad or a node-local temporary path.",
+    "naming": "pass \u2014 the new test filenames and section prose name the behaviour (\"a silent session is escalated once\", \"an obligation is one row per fact\"), not a plan stage, ticket or version; no changelog prose or ticket reference reaches a symbol or comment.",
+    "reasoning": "a finding \u2014 \u00a71 states the pane \"never [draws] one row per item\" while \u00a73's endpoint draws a per-run row for the very refused landing \u00a71 also counts in its set, so the two sections describe one fact in two incompatible ways; and \u00a77's claimed root cause is partly already guarded at the base revision.",
+    "single_goal": "a finding \u2014 \u00a77's done-when tests three separate properties (single-row dedup, no guard-waiving command, waits excluded from the count) under one verdict, so a node can pass on dedup while still offering a command that completes past the red gate.",
+    "wiring": "pass \u2014 the only declared relationship, s2 depends-on s1, is correct (s2 escalates on the nudge count s1 produces); s6/s8 consume the existing lead-decision store (`reckon/crew/lead_decisions.py`) rather than another section's output, so no needed dependency is missing."
+  },
+  "section_digests": {
+    "_document": "76a6e48455a2a3d3871022b0dfcdb2282af2e65f57db521e42da27229c565263",
+    "s1": "f28d5ade769bcefd8102e0332fe13b9b3a8af197ce3cc1b5ef7c1e37cfa1f699",
+    "s2": "812e5db2335df533fe3b09ffed0518961c9de12658cf46586720ddb35c66d3c4",
+    "s3": "940e9c82db5d9e2e175c063a966e413c1a8fd2e187c204e660a9a0f21d34bf64",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "548e98041e92de32ebc26205909256ec636822e8211671cc26647740eb124496",
+    "s6": "1ee831e5a3b8620db8180a049c784c893de44322d88df27bc927a0db0a5f674b",
+    "s7": "a25c1389a19b75f3b36ce75984922488595109fe6d2b34f7d5b2b114ba9c2959",
+    "s8": "d0e473f5f7dd943d24e02b75f91a5f574a218d24e1c9ec700d154eb369db0517"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T23:51:56.210126+00:00",
+  "total": null
+}

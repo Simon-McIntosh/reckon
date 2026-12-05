@@ -1,0 +1,77 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/promotion.py:_close_a_landed_section",
+    "reckon/crew/queue_landing.py:_landing_beat",
+    "reckon/crew/review_landing.py:_landing_beat"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-queued-work-needs-no-workaround-s80-cebbc53dc445",
+      "recorded_at": "2026-12-01T03:43:20.028402+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-01T02:53:13Z",
+  "findings": [
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "2068",
+      "severity": "non-blocking",
+      "text": "non-blocking: the landing-pass change lies outside the node's declared write paths (promotion_scope.py, the test and the evidence fragment) and the manifest's scope rubric calls the change confined; the plan's Endpoint covers landings, so the edit is goal-implied but should have been declared."
+    },
+    {
+      "file": "reckon/crew/promotion_scope.py",
+      "line": "1747",
+      "severity": "non-blocking",
+      "text": "non-blocking: the helper duplicates the partial-delivery predicate already implemented inline at reckon/crew/section_obligations.py:211-220 and duplicates the comment-scan idiom also present at reckon/_plan_html.py:1236; it should be extracted into the prefix's owning module and called from both sites."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T020039542077-queued-work-needs-no-workaround-s80/negative-control.log",
+      "line": "3",
+      "severity": "non-blocking",
+      "text": "non-blocking: the log's header command elides the test path to tests/test...py, so the control cannot be re-run verbatim from its own record even though its outcome (2 failed, 1 passed, EXIT=1) is legible."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read both commits against base ceee2c59ccd1; e166a5b79e0b adds the predicate and the closing-step early return in promotion_scope.py (43 lines) plus the landing-pass rule in queue_landing.py (15 lines) and a 206-line test file, and cebbc53dc4 adds the 57-line evidence fragment.",
+    "done_when": "the done_when names tests/test_a_partial_landing_leaves_its_section_open.py; the manifest records that run at head (61 passed, EXIT=0) and the base arm (58 passed, EXIT=0), and the negative-control log shows the same test file failing at base on the section reading done.",
+    "goal": "the node goal is that a promotion or landing never declares a section done when the plan carries a partial-delivery comment for that run; reckon/crew/promotion_scope.py:1833 and reckon/crew/queue_landing.py:2068 both read that record before writing the declaration and leave it untouched.",
+    "manifest": "read; it states the case file 3 passed at head, the base arm 58 passed and the head arm 61 passed with EXIT=0, and names every log path.",
+    "write_paths": "read the manifest's declared paths and the plan's \u00a780; the diff touches promotion_scope.py, the test and the evidence fragment inside them, and also reckon/crew/queue_landing.py, which the plan's Endpoint implies but its Write paths do not list."
+  },
+  "justifications": {
+    "durability": "reverting the early return at reckon/crew/promotion_scope.py:1833 reddens tests/test_a_partial_landing_leaves_its_section_open.py:167 and :185, as the base-arm negative control shows, and the no-comment case at :191 fails if the close path stops closing.",
+    "evidence": "the recorded gate runs the named test file at head and base (58 then 61 passed, EXIT=0), and negative-control.log records 2 failed and 1 passed with EXIT=1 on the base code for the same file.",
+    "fit": "the new helper at reckon/crew/promotion_scope.py:1747 follows the module's local-import style, but reckon/crew/queue_landing.py:2066 imports it as a private name across modules rather than reaching an owner's public predicate.",
+    "goal_fidelity": "reckon/crew/promotion_scope.py:1833 returns the landing as partial without writing a declaration, and the test at tests/test_a_partial_landing_leaves_its_section_open.py:167 proves the section still reads implementable while the c-run landing comment survives.",
+    "reuse": "reckon/crew/promotion_scope.py:1747 re-implements the partial-delivery comment scan that already exists inline at reckon/crew/section_obligations.py:211-220 rather than extracting that owner's predicate and calling it from both sites.",
+    "scope_discipline": "reckon/crew/queue_landing.py:2068 is outside the declared write paths of promotion_scope.py, the test and the fragment, though the plan's Endpoint sentence covers landings as well as promotions."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a promotion or landing never declares a section done when the plan carries a partial-delivery comment for that run; reckon/crew/promotion_scope.py:1833 and reckon/crew/queue_landing.py:2068 both read that record before writing the declaration and leave it untouched.\nVERDICT done_when: the done_when names tests/test_a_partial_landing_leaves_its_section_open.py; the manifest records that run at head (61 passed, EXIT=0) and the base arm (58 passed, EXIT=0), and the negative-control log shows the same test file failing at base on the section reading done.\nVERDICT write_paths: read the manifest's declared paths and the plan's \u00a780; the diff touches promotion_scope.py, the test and the evidence fragment inside them, and also reckon/crew/queue_landing.py, which the plan's Endpoint implies but its Write paths do not list.\nVERDICT manifest: read; it states the case file 3 passed at head, the base arm 58 passed and the head arm 61 passed with EXIT=0, and names every log path.\nVERDICT diff: read both commits against base ceee2c59ccd1; e166a5b79e0b adds the predicate and the closing-step early return in promotion_scope.py (43 lines) plus the landing-pass rule in queue_landing.py (15 lines) and a 206-line test file, and cebbc53dc4 adds the 57-line evidence fragment.\nCALL_SITES: reckon/crew/promotion.py:_close_a_landed_section, reckon/crew/queue_landing.py:_landing_beat, reckon/crew/review_landing.py:_landing_beat\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/promotion_scope.py:1833 returns the landing as partial without writing a declaration, and the test at tests/test_a_partial_landing_leaves_its_section_open.py:167 proves the section still reads implementable while the c-run landing comment survives.\nSCORE evidence: 18\nJUSTIFICATION evidence: the recorded gate runs the named test file at head and base (58 then 61 passed, EXIT=0), and negative-control.log records 2 failed and 1 passed with EXIT=1 on the base code for the same file.\nSCORE scope_discipline: 12\nJUSTIFICATION scope_discipline: reckon/crew/queue_landing.py:2068 is outside the declared write paths of promotion_scope.py, the test and the fragment, though the plan's Endpoint sentence covers landings as well as promotions.\nSCORE durability: 18\nJUSTIFICATION durability: reverting the early return at reckon/crew/promotion_scope.py:1833 reddens tests/test_a_partial_landing_leaves_its_section_open.py:167 and :185, as the base-arm negative control shows, and the no-comment case at :191 fails if the close path stops closing.\nSCORE fit: 16\nJUSTIFICATION fit: the new helper at reckon/crew/promotion_scope.py:1747 follows the module's local-import style, but reckon/crew/queue_landing.py:2066 imports it as a private name across modules rather than reaching an owner's public predicate.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/promotion_scope.py:1747 re-implements the partial-delivery comment scan that already exists inline at reckon/crew/section_obligations.py:211-220 rather than extracting that owner's predicate and calling it from both sites.\nFINDING reckon/crew/queue_landing.py:2068 non-blocking: the landing-pass change lies outside the node's declared write paths (promotion_scope.py, the test and the evidence fragment) and the manifest's scope rubric calls the change confined; the plan's Endpoint covers landings, so the edit is goal-implied but should have been declared.\nFINDING reckon/crew/promotion_scope.py:1747 non-blocking: the helper duplicates the partial-delivery predicate already implemented inline at reckon/crew/section_obligations.py:211-220 and duplicates the comment-scan idiom also present at reckon/_plan_html.py:1236; it should be extracted into the prefix's owning module and called from both sites.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T020039542077-queued-work-needs-no-workaround-s80/negative-control.log:3 non-blocking: the log's header command elides the test path to tests/test...py, so the control cannot be re-run verbatim from its own record even though its outcome (2 failed, 1 passed, EXIT=1) is legible.",
+  "review_run_id": "r-20261201T025058438255-review-of-queued-work-needs-no-workaround-s80-cebbc53dc445",
+  "reviewed_base_sha": "ceee2c59ccd15094e59c39efda7f2c8b7379cb26",
+  "reviewed_head_sha": "cebbc53dc445fc1a7f5a4971bbed82a438fe916a",
+  "reviewed_run_id": "r-20261201T020039542077-queued-work-needs-no-workaround-s80",
+  "rubric": "dimensions",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 16,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 12
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T03:17:47.709930+00:00",
+  "total": 87
+}

@@ -1,0 +1,66 @@
+<section id="delivered-work-lands-without-a-coordinator-s63-landing">
+  <h2>A partitioned arm unpacks only what its tests need, and a setup failure is named</h2>
+
+  <p>Each partitioned landing arm unpacks its whole revision into the compute
+  each job runs on. Nova's revision is about 1.3 GB and mostly
+  <code>docs/figures</code>, which its tests never open. On 23 November a node
+  filled and run <code>r-20261123T124549906648-icm-brick-evaluator-scale</code>
+  ended mid-extraction with <code>tar: ...: Cannot write: No space left on
+  device</code> and <code>EXIT=2</code>, and the landing refused it as
+  <em>the base arm did not run</em> — the same sentence a job that never
+  started produces.</p>
+
+  <p><strong>What changed.</strong> A project declares the paths its tests
+  never read at <code>landing.arm_excluded_paths</code> in its flight layer.
+  The arm's archive step carries each declaration as a git exclude pathspec,
+  so the write never happens: the tree is unpacked without the declared paths
+  and the tests run in it unchanged. A project that declares nothing gets the
+  archive step every arm has always run. <code>reckon/flight.py</code> refuses
+  an absolute path or one climbing out of the tree, because either would make
+  the exclusion depend on where the arm runs.</p>
+
+  <p><strong>A setup failure is quoted.</strong> The arm's header is now
+  written before the tree is built, so a job that fails in its own setup still
+  reports the node it ran on; the command header is written only once the tree
+  exists. An arm with a non-zero receipt and no command header is recorded as
+  <code>setup_failed</code>, with the setup's own error text
+  (<code>No space left on device</code>) and the node, and the refusal reads
+  <em>the base arm failed in its setup on node 98dci4-clu-3142 before its test
+  command ran: tar: docs/figures/figure.png: Cannot write: No space left on
+  device</em>.</p>
+
+  <p><strong>The gate.</strong> At <code>9683d8b1d9</code> the three cases pass:
+  <code>3 passed in 1.60s</code>, <code>EXIT=0</code>. At the base revision
+  <code>bf5ff985a74a</code> the run reads <code>2 failed, 1 passed in 0.54s</code>,
+  <code>EXIT=1</code>: the second case fails reading <em>the base arm did not
+  run</em>, and the first fails on the undeclared config key.</p>
+
+  <p><strong>The merge with main.</strong> Main had meanwhile given the arm one
+  header naming the revision, the node and the tree, and a sweep that clears a
+  tree its job left behind. This branch prints that same three-line header
+  before the archive step and the command header after it, so main's header
+  parse and sweep both read it while a setup failure is still told from a suite
+  that exited non-zero. Every arm below runs from a node-local archive of its
+  own revision on <code>all_debug</code>, one tree on the node at a time. The
+  merged head <code>929954a504</code> passes <code>61 passed in 38.00s</code> on
+  this node's suite arm and <code>25 passed in 7.43s</code> on the focused arm
+  covering the sweep and the header cases, against
+  <code>58 passed in 37.94s</code> at <code>bf5ff985a74a</code>. The importer
+  population adds no id over <code>4bd2beb1dc</code>: 20 failed, 1303 passed, 2
+  skipped in 204.08s at the head against 20 failed, 1300 passed, 2 skipped in
+  203.09s at the base, on <code>98dci4-clu-3144</code>, where the importer logs
+  record 19 GB free before the base arm and 17 GB before the head arm, and the
+  two suite arms record 18 GB and 17 GB; each log states its own figure beside
+  its results.</p>
+
+  <p><strong>One removal loop.</strong> The base-tree sweep and the arm-tree
+  sweep had each written the same loop — walk the scratch root by name prefix,
+  keep any tree a live process holds, size it, remove it, print it — and a
+  third helper wrapped one of them without a caller. They now share
+  <code>_sweep_unheld_trees</code>, which takes the directory, the prefix and
+  an optional age bound, so the rule that decides a removal exists once and the
+  unused helper is gone. A test asserts each of the three places a job script
+  carries the sweep in — the measurement job, the per-arm script and the
+  delayed sweep — because the functions were tested but no test read the
+  scripts they are inserted into.</p>
+</section>

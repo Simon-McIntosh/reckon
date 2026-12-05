@@ -1,0 +1,71 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/dispatch_claims.py:1569"
+  ],
+  "call_sites_count": 1,
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T00:31:00Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-a-report-is-kept-only-when-persisted-s11-3e04feabb23e",
+      "recorded_at": "2026-12-03T01:06:58.540922+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html",
+      "line": 58,
+      "severity": "blocking",
+      "text": "the all_debug arms (jobs 1355056/1355057, s11-base-arm-partition.sh and s11-head-arm-partition.sh) run only tests/test_a_measure_in_any_form_asks_for_a_figure.py, so the done-when's clause that the tests that import the changed modules add no failure against a figure gate on all_debug is still carried only by the in-place fleet-node run s11-head-arm.log/s11-base-arm.log (395/387, no partition in either header), and no all_debug arm ever ran the 41 test files that import reckon/crew/prompts.py."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11/manifest.md",
+      "line": 33,
+      "severity": "non-blocking",
+      "text": "rubric.tests claims the 41 importing tests pass at head and at base with 0 added failures, but that claim rests on s11-head-arm.log/s11-base-arm.log, which ran in place and whose headers name no partition; the re-run logs it also cites cover only the single gate file."
+    },
+    {
+      "file": "docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html",
+      "line": 59,
+      "severity": "non-blocking",
+      "text": "the negative-control row quotes 5 failed, 3 passed in 0.47s from s11-negative-control-base.log, whose tree /tmp/39486-fleet-1319168/s11/base names no partition, while the all_debug base log records 0.40s at job 1355056; the row cites the superseded in-place run."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "verified 1 production call site(s)",
+    "diff": "read commit by commit against 88ae78f38e; two files change, both only arm rows in the evidence fragment, replacing the in-place figures with the all_debug ones.",
+    "done_when": "the done-when names tests/test_a_measure_in_any_form_asks_for_a_figure.py; the manifest records 8 passed at head and 5 failed 3 passed at base, and both logs name a partition, but the arms run only that one file so the importing-tests clause is unmeasured on all_debug.",
+    "goal": "the node goal is that a measure stated as a count or in words still asks for a figure and that every prompt names one figure directory; reckon/crew/prompts.py:271-285 extends MEASURE_PATTERN and prompts.py:1024-1033 resolves one directory.",
+    "manifest": "read; it records status complete, the all_debug arms 1355056/1355057 with 8 passed and 5 failed 3 passed, and rubric.tests claims the 41 importing tests pass at head and base with 0 added failures.",
+    "write_paths": "the manifest declares the evidence fragment and the figure directory; the diff also edits reckon/crew/prompts.py and two test files, which are the section's expected deliverable but lie outside the declared write paths."
+  },
+  "justifications": {
+    "durability": "tests/test_a_measure_in_any_form_asks_for_a_figure.py:98-115 assert independent clause literals and redden 5-of-8 at the base revision, so reinstating the regression fails the test.",
+    "evidence": "s11-base-arm-all_debug.log and s11-head-arm-all_debug.log name the partition and the 8-passed/5-failed results, but their command runs only tests/test_a_measure_in_any_form_asks_for_a_figure.py, so the importing-tests clause is unmeasured on all_debug.",
+    "fit": "reckon/crew/prompts.py:271-285 keeps MEASURE_PATTERN one compiled pattern extended in place and adds no plan or ticket identifier.",
+    "goal_fidelity": "reckon/crew/prompts.py:271-285 extends MEASURE_PATTERN and prompts.py:1024-1033 resolves one figure_directory that feeds both sentences.",
+    "reuse": "MEASURE_PATTERN is extended in place and one resolved figure_directory at prompts.py:1024 feeds both sentences; reckon/capability.py:39 is a separate owner for a different question.",
+    "scope_discipline": "both gained commits edit only the evidence fragment inside the declared set, but the run's code edits to reckon/crew/prompts.py and tests/ lie outside the declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a measure stated as a count or in words still asks for a figure, in one figure directory; the commits gained since the prior review update only docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html, and the deliverable they describe lives at reckon/crew/prompts.py:271-285.\nVERDICT done_when: the done-when names tests/test_a_measure_in_any_form_asks_for_a_figure.py, which the manifest records 8 passed at head and 5 failed 3 passed at base, but the all_debug arms recorded at docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html:58 run only that one file, so the clause that the tests importing the changed modules add no failure against a base arm run on all_debug is met by no all_debug run.\nVERDICT write_paths: the source node declared the evidence fragment and the figure directory, and the two gained commits edit only docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html inside that set, while the run's earlier commits edited reckon/crew/prompts.py and two test files outside it.\nVERDICT manifest: read; it records status complete, both all_debug arms (jobs 1355056/1355057) and the narrow 8-passed/5-failed results, and its rubric.tests line claims the 41 importing tests pass at head and base with 0 added failures.\nVERDICT diff: read 88ae78f38ea04175775549bf47ec7fee16834ba8..3e04feabb23e76b358e5c1e9c701ae44fc422645 commit by commit: two commits, both editing only the fragment's head, base and negative-control arm rows, replacing the in-place 395/387 figures with the all_debug narrow-arm figures.\nCALL_SITES: reckon/crew/dispatch_claims.py:1569\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/prompts.py:271-285 extends MEASURE_PATTERN and prompts.py:1024-1033 resolves one figure_directory feeding both the location sentence and the manifest's figures line, which is what the fragment states landed.\nSCORE evidence: 11\nJUSTIFICATION evidence: s11-base-arm-all_debug.log and s11-head-arm-all_debug.log name the partition and the 8-passed/5-failed results, but their command runs only tests/test_a_measure_in_any_form_asks_for_a_figure.py, so the done-when's importing-tests clause is unmeasured on all_debug.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: both gained commits edit only docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html inside the declared set, but the run's code edits to reckon/crew/prompts.py and tests/ lie outside the declared write paths.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_measure_in_any_form_asks_for_a_figure.py:98-115 assert clause literals written in the test rather than read from the composer's constants, and the base arm reddens 5 of 8, so reinstating the old pattern fails them.\nSCORE fit: 17\nJUSTIFICATION fit: reckon/crew/prompts.py:271-285 keeps MEASURE_PATTERN a single compiled pattern extended in place and adds no plan, stage or ticket identifier.\nSCORE reuse: 20\nJUSTIFICATION reuse: MEASURE_PATTERN is extended in place and one resolved figure_directory at reckon/crew/prompts.py:1024 feeds both sentences; the search over reckon/ found reckon/capability.py:39 _EXECUTION_MEASURE_PATTERNS as a separate owner answering a different question, so nothing is forked.\nFINDING docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html:58 blocking: the all_debug arms run only tests/test_a_measure_in_any_form_asks_for_a_figure.py, so the done-when clause that the tests importing the changed modules add no failure is still carried only by the in-place fleet-node run (s11-head-arm.log names no partition), and the 41 importing tests never ran on all_debug.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11/manifest.md:33 non-blocking: rubric.tests claims the 41 importing tests pass at head and at base with 0 added failures, but that rests on s11-head-arm.log/s11-base-arm.log, which ran in place and name no partition.\nFINDING docs/evidence/fragments/a-report-is-kept-only-when-persisted/a-report-is-kept-only-when-persisted-s11.html:59 non-blocking: the negative-control row quotes 5 failed, 3 passed in 0.47s from s11-negative-control-base.log, whose tree /tmp/39486-fleet-1319168/s11/base names no partition, while the all_debug base log records 0.40s at job 1355056, so the row cites the superseded in-place run.",
+  "review_run_id": "r-20261203T003031324333-review-of-a-report-is-kept-only-when-persisted-s11-3e04feabb23e",
+  "reviewed_base_sha": "88ae78f38ea04175775549bf47ec7fee16834ba8",
+  "reviewed_head_sha": "3e04feabb23e76b358e5c1e9c701ae44fc422645",
+  "reviewed_run_id": "r-20261124T072304253265-a-report-is-kept-only-when-persisted-s11",
+  "scores": {
+    "durability": 19,
+    "evidence": 11,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T00:49:46.917470+00:00",
+  "total": 100
+}

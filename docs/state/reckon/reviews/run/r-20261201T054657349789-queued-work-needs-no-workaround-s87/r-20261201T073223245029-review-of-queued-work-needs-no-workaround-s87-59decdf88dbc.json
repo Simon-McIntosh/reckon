@@ -1,0 +1,76 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew_run_commands.py:582 crew_merge",
+    "reckon/crew/pending_landing.py:2275 finish_pending_landings",
+    "reckon/crew/queue_landing.py:2447 the landing pass"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T07:33:35Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T07:52:48.989998+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T054657349789-queued-work-needs-no-workaround-s87",
+      "section": "\u00a787"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T07:52:48.989998+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T054657349789-queued-work-needs-no-workaround-s87",
+      "section": "\u00a787"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/pending_landing.py",
+      "line": "2768",
+      "severity": "non-blocking",
+      "text": "non-blocking: the report's \"merged\" field is set here and at line 2772 but no assertion in tests/test_a_pending_landing_is_merged_or_named.py names it, so a regression that left \"merged\" false while \"ok\" stayed true would pass the gate a coordinator reads it by."
+    },
+    {
+      "file": "reckon/crew_run_commands.py",
+      "line": "582",
+      "severity": "non-blocking",
+      "text": "non-blocking: the early-finish branch runs before promotion_options is built, so `crew merge --run --gate failed` still merges a pointerless run's pending landing instead of refusing it as the gate word asks."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "Read commit by commit; it adds finish_a_pending_landing (105 lines) in reckon/crew/pending_landing.py:2687, an 18-line early branch in reckon/crew_run_commands.py:578-594, and a 244-line test file, with no unrelated change.",
+    "done_when": "The done_when names tests/test_a_pending_landing_is_merged_or_named.py:175, which asserts the four facts (head an ancestor of local and origin main, section declared done, record cleared, a later pass finding nothing), and the gate log records \"61 passed\" with EXIT=0 at 59decdf88d.",
+    "goal": "The goal is that a coordinator can land a promoted run whose live pointer is gone through reckon; reckon/crew_run_commands.py:582-594 routes `crew merge --run` into pending_landing.finish_a_pending_landing, which finishes the record the landing pass already owns.",
+    "manifest": "It reads status complete with three commits (9c799964cc, 20ffa88c24, 59decdf88d), the gate and log paths, and a negative control of \"3 failed, EXIT=1\" at fb689dd8 on the \"no live run\" refusal.",
+    "write_paths": "The manifest's declared paths cover all three delivered files \u2014 reckon/crew/pending_landing.py, reckon/crew_run_commands.py and tests/test_a_pending_landing_is_merged_or_named.py \u2014 and nothing in the diff falls outside them."
+  },
+  "justifications": {
+    "durability": "tests/test_a_pending_landing_is_merged_or_named.py:239 reddens if the cited-head check at reckon/crew/pending_landing.py:2733 is removed, because the run would then merge and exit 0, but no assertion names the report's \"merged\" field set at reckon/crew/pending_landing.py:2768.",
+    "evidence": "the gate log scoped-gate-1796109900921919333.log ends EXIT=0 with \"61 passed\" at 59decdf88d and negative-control-base.log shows \"3 failed\" EXIT=1 at fb689dd8 quoting \"no live run\".",
+    "fit": "the new function sits beside finish_pending_landings at reckon/crew/pending_landing.py:2687, reuses the module's _read/_cited_head/_record_path helpers and the _emit_crew_result/Exit refusal shape of reckon/crew_run_commands.py:590.",
+    "goal_fidelity": "reckon/crew_run_commands.py:585 hands the run to finish_a_pending_landing, and tests/test_a_pending_landing_is_merged_or_named.py:201 runs the command end to end on a promoted pointerless run.",
+    "reuse": "the added definition wraps the existing owner reckon/crew/pending_landing.py:2275 finish_pending_landings(only_run=...) rather than forking a second lander; a search of reckon/crew for another single-record landing finisher found only that pass and its crew complete caller.",
+    "scope_discipline": "every path in the diff (reckon/crew/pending_landing.py, reckon/crew_run_commands.py, tests/test_a_pending_landing_is_merged_or_named.py) is inside the manifest's declared write paths, and no plan file is touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal is that a coordinator can land a promoted run whose live pointer is gone through reckon; reckon/crew_run_commands.py:582-594 routes `crew merge --run` into pending_landing.finish_a_pending_landing, which finishes the record the landing pass already owns.\nVERDICT done_when: The done_when names tests/test_a_pending_landing_is_merged_or_named.py:175, which asserts the four facts (head an ancestor of local and origin main, section declared done, record cleared, a later pass finding nothing), and the gate log records \"61 passed\" with EXIT=0 at 59decdf88d.\nVERDICT write_paths: The manifest's declared paths cover all three delivered files \u2014 reckon/crew/pending_landing.py, reckon/crew_run_commands.py and tests/test_a_pending_landing_is_merged_or_named.py \u2014 and nothing in the diff falls outside them.\nVERDICT manifest: It reads status complete with three commits (9c799964cc, 20ffa88c24, 59decdf88d), the gate and log paths, and a negative control of \"3 failed, EXIT=1\" at fb689dd8 on the \"no live run\" refusal.\nVERDICT diff: Read commit by commit; it adds finish_a_pending_landing (105 lines) in reckon/crew/pending_landing.py:2687, an 18-line early branch in reckon/crew_run_commands.py:578-594, and a 244-line test file, with no unrelated change.\nCALL_SITES: reckon/crew_run_commands.py:582 crew_merge, reckon/crew/pending_landing.py:2275 finish_pending_landings, reckon/crew/queue_landing.py:2447 the landing pass\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew_run_commands.py:585 hands the run to finish_a_pending_landing, and tests/test_a_pending_landing_is_merged_or_named.py:201 runs the command end to end on a promoted pointerless run.\nSCORE evidence: 19\nJUSTIFICATION evidence: the gate log scoped-gate-1796109900921919333.log ends EXIT=0 with \"61 passed\" at 59decdf88d and negative-control-base.log shows \"3 failed\" EXIT=1 at fb689dd8 quoting \"no live run\".\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: every path in the diff (reckon/crew/pending_landing.py, reckon/crew_run_commands.py, tests/test_a_pending_landing_is_merged_or_named.py) is inside the manifest's declared write paths, and no plan file is touched.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_pending_landing_is_merged_or_named.py:239 reddens if the cited-head check at reckon/crew/pending_landing.py:2733 is removed, because the run would then merge and exit 0, but no assertion names the report's \"merged\" field set at reckon/crew/pending_landing.py:2768.\nSCORE fit: 19\nJUSTIFICATION fit: the new function sits beside finish_pending_landings at reckon/crew/pending_landing.py:2687, reuses the module's _read/_cited_head/_record_path helpers and the _emit_crew_result/Exit refusal shape of reckon/crew_run_commands.py:590.\nSCORE reuse: 20\nJUSTIFICATION reuse: the added definition wraps the existing owner reckon/crew/pending_landing.py:2275 finish_pending_landings(only_run=...) rather than forking a second lander; a search of reckon/crew for another single-record landing finisher found only that pass and its crew complete caller.\nFINDING reckon/crew/pending_landing.py:2768 non-blocking: the report's \"merged\" field is set here and at line 2772 but no assertion in tests/test_a_pending_landing_is_merged_or_named.py names it, so a regression that left \"merged\" false while \"ok\" stayed true would pass the gate a coordinator reads it by.\nFINDING reckon/crew_run_commands.py:582 non-blocking: the early-finish branch runs before promotion_options is built, so `crew merge --run --gate failed` still merges a pointerless run's pending landing instead of refusing it as the gate word asks.",
+  "review_run_id": "r-20261201T073223245029-review-of-queued-work-needs-no-workaround-s87-59decdf88dbc",
+  "reviewed_base_sha": "fb689dd8a1bb20ac974b4108d8b3f2e97dafb148",
+  "reviewed_head_sha": "59decdf88dbc2d58be08ba1f980eaa53360ae7a5",
+  "reviewed_run_id": "r-20261201T054657349789-queued-work-needs-no-workaround-s87",
+  "scores": {
+    "durability": 17,
+    "evidence": 19,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T07:42:44.550983+00:00",
+  "total": 114
+}

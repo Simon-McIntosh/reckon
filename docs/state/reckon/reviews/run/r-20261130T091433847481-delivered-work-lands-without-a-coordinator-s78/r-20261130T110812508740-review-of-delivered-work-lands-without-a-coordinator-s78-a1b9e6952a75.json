@@ -1,0 +1,52 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1412 landing_measure.measure_run",
+    "reckon/crew/landing_measure.py:2463 measure_run storage-retry path"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T11:09:08Z",
+  "findings": [],
+  "justifications": {
+    "durability": "tests/test_an_arm_runs_with_its_revisions_dependencies.py asserts the synced target's parent is the arm's own tree and that the .venv link is restored, and its Recorder stand-in inspects the resolved site-packages rather than any value the code hands back, so reverting the sync reddens it.",
+    "evidence": "gate-head.log carries revision 438d5da01f, partition all_debug, job 1350847 (sacct-confirmed COMPLETED) and a closing EXIT=0 for 8 passed, but base-arm.log and head-arm.log carry no partition or job header, so the done_when's base arm run on all_debug condition is unread rather than met.",
+    "fit": "the additions in reckon/crew/landing_measure.py:1050-1412 follow the module's dataclass and docstring idiom and use mechanism names with no plan labels.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:1399 prepare_measured_tree returns an unbuilt arm environment when the primary environment covers the tree's declarations and syncs one only when needs_synced_environment is true, which is the deliverable's rule.",
+    "reuse": "the change extends reckon/crew/fleet_supervisor.py:313 resolved_environment rather than duplicating it, and reckon/project_maintenance_commands.py:1018 _project_environment_drift reports lock drift rather than building an arm environment, so no owned capability is forked.",
+    "scope_discipline": "the diff touches landing_measure.py, tests/test_an_arm_runs_with_its_revisions_dependencies.py and the evidence fragment, and nothing the section does not imply."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T110812508740-review-of-delivered-work-lands-without-a-coordinator-s78-a1b9e6952a75",
+  "reviewed_base_sha": "faebf7338597ec295e2db7963d1387bc882371e7",
+  "reviewed_checks": {
+    "call_sites": "answered",
+    "diff": "answered",
+    "done_when": "answered",
+    "goal": "answered",
+    "manifest": "answered",
+    "write_paths": "answered"
+  },
+  "reviewed_head_sha": "a1b9e6952a75ddaba1f93990dc74f5e3ee03fc95",
+  "reviewed_run_id": "r-20261130T091433847481-delivered-work-lands-without-a-coordinator-s78",
+  "rubric": "landed",
+  "scores": {
+    "durability": 17,
+    "evidence": 13,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 18,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T11:29:26.837185+00:00",
+  "total": 101,
+  "verdicts": {
+    "diff": "Read commit by commit from faebf73385 to a1b9e6952a: seven commits, of which a1b9e6952a is the only one gained since the prior review at 438d5da01f and adds a single evidence paragraph recording the gate; the earlier six carry the 410-line landing_measure.py change, the 384-line test file and the evidence fragment.",
+    "done_when": "The done_when names tests/test_an_arm_runs_with_its_revisions_dependencies.py covering five cases; the file carries eight, and I independently re-ran it at the reviewed head a1b9e6952a in an extracted tree (8 passed in 0.97s, EXIT=0). Its arms condition adds no failure against a base arm run on all_debug is only partly evidenced: gate-head.log is a real all_debug job (sacct 1350847 COMPLETED, 4 CPUs), but base-arm.log and head-arm.log carry no scheduler or partition header and ran in a local /tmp tree.",
+    "goal": "The node goal is that an arm runs in an environment holding its revision's dependencies; reckon/crew/landing_measure.py:1103 needs_synced_environment and :1399 prepare_measured_tree choose between the primary environment and a revision-synced one, and the partitioned arm's generated step at :2135 _environment_step emits a link or a uv sync per revision.",
+    "manifest": "Read; it states 8 passed for the node's test file, base arm 9 failed and 485 passed, head arm 9 failed and 493 passed with the same nine ids, and a negative control of 4 failed and 4 passed, and it names gate-head.log, base-arm.log, head-arm.log and negative-control.log.",
+    "write_paths": "The manifest declares landing_measure.py, the test file and the evidence fragment; the delivered diff touches exactly those three. The source and test paths lie outside the two evidence-only paths this node was fenced to, but they are the expected scope of a source node and the manifest declares them."
+  }
+}

@@ -14,7 +14,7 @@ from reckon.crew.node import INTERRUPTED_RUN_PHASE
 from reckon.crew.recovery import classify_pointer
 from reckon.mcp_views import (
     in_flight_by_plan,
-    interrupted_by_plan,
+    partition_live_runs,
     sprint_state_view,
 )
 from reckon.roadmap import build_roadmap
@@ -82,8 +82,8 @@ def test_in_flight_by_plan_counts_only_the_running_pointer():
     assert [run["run_id"] for run in grouped["alpha"]] == ["run-live"]
 
 
-def test_interrupted_by_plan_lists_the_run_with_its_reason_and_next_action():
-    interrupted = interrupted_by_plan(
+def test_the_partition_lists_the_interrupted_run_with_its_reason_and_next_action():
+    _live, interrupted = partition_live_runs(
         PROJECT, [_running_pointer(), _interrupted_pointer()]
     )
 

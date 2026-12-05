@@ -1,0 +1,63 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failure_note": "The reviewed node's suite pair was unarmed (its prompt states no test file lay in the declared scope). Derived from its gate logs: base-arm-new-test.log (base tree) fails 8/8 by absence of `_transcripts`; head-arm-new-test.log passes 8/8 and focused-tests-head.log passes 95; the head arm has no failing id, so no failure is added by this change.",
+  "call_sites": [
+    "reckon/project_maintenance_commands.py:_echo_mcp_census",
+    "reckon/project_maintenance_commands.py:1230",
+    "reckon/mcp_census.py:census"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-the-mcp-answers-the-question-asked-s8-53762546294c",
+      "recorded_at": "2026-12-04T05:30:25.741886+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-04T04:22:39Z",
+  "findings": [
+    {
+      "file": "reckon/mcp_census.py",
+      "line": 267,
+      "severity": "non-blocking",
+      "text": "`_transcripts` duplicates the transcript walk owned by `transcript_tool_blocks` at reckon/velocity.py:1796 (the open/json.loads/sidechain/window/content-list loop the same module already calls at reckon/mcp_census.py:193); the only new need is blocks outside the window for pairing, a parameter the owner could take, so this duplicates rather than extends the owner."
+    },
+    {
+      "file": "reckon/mcp_census.py",
+      "line": 564,
+      "severity": "non-blocking",
+      "text": "the `transcripts` block wired into `census()` and the new doctor print at reckon/project_maintenance_commands.py:1089 are unguarded: the 8 added tests call `_transcripts` directly, so deleting the wiring leaves them all green while the census stops reporting the measure."
+    },
+    {
+      "file": "measure/measure_windows.py",
+      "line": 120,
+      "severity": "non-blocking",
+      "text": "the gate prints the three controls but folds only the two bars and the >=10 session-days test into `met`, so the done_when's third control (non-zero reckon MCP calls and Bash commands in every session-day) can fail without the gate reporting it; the after window does fail its call half on 6 of 37 days."
+    },
+    {
+      "file": "reckon/mcp_census.py",
+      "line": 271,
+      "severity": "non-blocking",
+      "text": "the `_transcripts` docstring says \"the plan's measure\", a plan reference in source that the repository naming rule keeps out of code."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is '\u00a78 \u2014 The surface is re-measured from the transcripts'; reckon/mcp_census.py:267-476 adds a `_transcripts` reader and reckon/mcp_census.py:564 wires it into `census()`, so the surface is re-measured from the transcripts and the result recorded as a shortfall.\nVERDICT done_when: the done_when requires two windows each >=10 session-days, pointer+plan-HTML down >=50%, roadmap not-ok <5%, and three controls; logs/gate-two-windows.log records 13 and 37 session-days, 98.77->60.24 (39.0%) and 4/11->2/14 (14.3%), a measured shortfall, with the third control's call half failing on 6 of 37 days and disclosed in the record.\nVERDICT write_paths: the declared paths are the evidence fragment, the record directory, and the census/DI print/test files; every path in the delivered diff (docs/evidence/.../s8.html, reckon/mcp_census.py, reckon/project_maintenance_commands.py, tests/test_the_census_counts_the_transcripts_it_reads.py) is inside that set.\nVERDICT manifest: read; it reports status complete, commits f89e235585/8926384a0e/5376254629, gate-two-windows.log EXIT=1 VERDICT shortfall, synthetic-control PASSED, and negative_control_log mutation-arm-new-test.log 1 failed 7 passed.\nVERDICT diff: read commit by commit against bee04f7; three commits add the transcript census reader (mcp_census.py +259), its doctor print (+23), 8 tests (+296) and the evidence fragment (+189), with no plan or index edit.\nCALL_SITES: reckon/project_maintenance_commands.py:_echo_mcp_census, reckon/project_maintenance_commands.py:1230 (mcp_census.census call), reckon/mcp_census.py:census\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/mcp_census.py:564 returns the transcripts block from census() and the record cites the two windows, so the section's re-measurement from transcripts is delivered.\nSCORE evidence: 14\nJUSTIFICATION evidence: logs/gate-two-windows.log records revision/command/module/EXIT=1 and both bars, but measure_windows.py:120 computes `met` from the bars and session-days only, so the done_when's third control is printed and not asserted.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: every diff path (reckon/mcp_census.py, reckon/project_maintenance_commands.py, tests/test_the_census_counts_the_transcripts_it_reads.py, docs/evidence/fragments/the-mcp-answers-the-question-asked/the-mcp-answers-the-question-asked-s8.html) is inside the declared write paths, and nothing else changed.\nSCORE durability: 14\nJUSTIFICATION durability: tests/test_the_census_counts_the_transcripts_it_reads.py fails 8/8 on the base arm and its mutation reddens test_a_session_day_missing_one_side_is_listed, but no test asserts that census() at reckon/mcp_census.py:564 or the doctor print at reckon/project_maintenance_commands.py:1089 emits the transcripts block.\nSCORE fit: 17\nJUSTIFICATION fit: the constants and helpers follow the module's existing style (reckon/mcp_census.py:105 mirrors the module-level tables) and carry no version or stage labels, though reckon/mcp_census.py:271 says 'the plan's measure' in a docstring.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/mcp_census.py:267 re-implements the per-transcript tool_use/tool_result walk that reckon/velocity.py:1796 `transcript_tool_blocks` owns and that reckon/mcp_census.py:193 already uses, instead of extending that owner.\nFINDING reckon/mcp_census.py:267 non-blocking: `_transcripts` duplicates the transcript walk owned by `transcript_tool_blocks` at reckon/velocity.py:1796 (the open/json.loads/sidechain/window/content-list loop the same module already calls at reckon/mcp_census.py:193); the only new need is blocks outside the window for pairing, a parameter the owner could take, so this duplicates rather than extends it.\nFINDING reckon/mcp_census.py:564 non-blocking: the `transcripts` block wired into `census()` and the new doctor print at reckon/project_maintenance_commands.py:1089 are unguarded, because the 8 added tests call `_transcripts` directly, so deleting the wiring leaves them all green while the census silently stops reporting the measure.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T165758589398-the-mcp-answers-the-question-asked-s8/measure/measure_windows.py:120 non-blocking: the gate prints the three controls but folds only the two bars and the >=10 session-days test into `met`, so the done_when's third control (non-zero reckon MCP calls and Bash commands in every session-day) can fail without the gate reporting it; the after window does fail its call half on 6 of 37 days.\nFINDING reckon/mcp_census.py:271 non-blocking: the `_transcripts` docstring says 'the plan's measure', a plan reference in source that the repo naming rule keeps out of code.\n",
+  "review_run_id": "r-20261204T041922639916-review-of-the-mcp-answers-the-question-asked-s8-53762546294c",
+  "reviewed_base_sha": "bee04f7fb92b66ebdd1f107eeb8cbc466a98b5ae",
+  "reviewed_head_sha": "53762546294cd3a6fa037e8b7126c52d3d3c4cf1",
+  "reviewed_run_id": "r-20261123T165758589398-the-mcp-answers-the-question-asked-s8",
+  "scores": {
+    "durability": 14,
+    "evidence": 14,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T04:50:12.087690+00:00",
+  "total": 87
+}

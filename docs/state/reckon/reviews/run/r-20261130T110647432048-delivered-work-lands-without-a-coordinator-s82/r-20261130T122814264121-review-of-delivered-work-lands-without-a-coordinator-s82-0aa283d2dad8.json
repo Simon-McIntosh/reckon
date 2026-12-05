@@ -1,0 +1,85 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/pending_landing.py:2492 (finish_pending_landings -> gate_report_refusal)",
+    "reckon/crew/recovery_review_acceptance.py:763-764 (accept_clean_review -> excuse_gate_report, gate_report_refusal)",
+    "reckon/crew_run_commands.py:5740 (_land_a_promoted_run.verify_gate -> gate_report_refusal)",
+    "reckon/crew/review_landing.py:62 (prepare_landing -> replay_candidate)"
+  ],
+  "completed_at": "",
+  "delivered_base_sha": "0ad148fbd17236cfdc5a8ad937016dfd8a8f99df",
+  "dispatched_at": "2026-11-30T12:37:34Z",
+  "findings": [
+    {
+      "carried_from": "d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd",
+      "file": "reckon/crew/review_landing.py",
+      "line": "62",
+      "severity": "non-blocking",
+      "text": "non-blocking: carried unchanged from the review at d3e5fd7b. excuse_gate_report builds its result by spreading the report it was handed (reckon/crew/review_landing.py:62-68) and overwrites integrated_verdict, measured_elsewhere, reason and ok, but leaves the report's finding intact. A report produced by reckon/crew/promotion_gate.py:1515 for a non-passed verdict carries a finding that reads as a merge divergence, and the excuse produced by replay_candidate instead sets finding to None (reckon/crew/review_landing.py:216-218). Both paths accept, so nothing lands wrongly, but review acceptance's stored gate_report reports an accepted run whose finding describes the gate as unconfirmed \u2014 the disagreement the goal exists to remove, left in one field."
+    },
+    {
+      "carried_from": "d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd",
+      "file": "tests/test_an_excused_gate_reads_alike_on_every_path.py",
+      "line": "6",
+      "severity": "non-blocking",
+      "text": "non-blocking: carried unchanged from the review at d3e5fd7b. The module docstring cites the plan section label \"\u00a771\" as the origin of the excuse mechanism. The repository's pre-stage naming check greps for a section reference and bans plan/section references in source and docstrings, and the label rots when the plan's numbering moves; the same sentence already describes the mechanism without it."
+    }
+  ],
+  "gate_evidence": {
+    "base_suite": "0ad148fbd17236cfdc5a8ad937016dfd8a8f99df: 2 failed, 82 passed in 61.53s, EXIT=1 (suite-base.log)",
+    "head_gate_alone": "d3e5fd7b: 4 passed in 2.19s, EXIT=0 (gate-head.log)",
+    "head_suite": "d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd: 2 failed, 86 passed in 63.15s, EXIT=1 (suite-head.log)",
+    "negative_control": "0ad148fb with the head's test file copied in: 3 failed, 1 passed in 1.69s, EXIT=1 (negative-control-base.log)",
+    "shared_failures": [
+      "tests/test_review_acceptance_promotes.py::test_a_gate_failing_at_the_merged_head_does_not_promote",
+      "tests/test_an_acceptance_check_holds_no_lease.py::test_missing_commits_reaching_primary_rejudges_the_same_head"
+    ]
+  },
+  "item_verdicts": {
+    "diff": "read commit by commit over d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd..0aa283d2dad859cde876abd3a2b1ee4076249a00; dd6418496a and 0aa283d2da change one HTML section (+19 -14 against d3e5fd7b) and nothing else, quoting the all_debug arms and the negative control in place of the earlier in-allocation arms.",
+    "done_when": "the done_when names tests/test_an_excused_gate_reads_alike_on_every_path.py, an all_debug base arm adding no failure, and logs carrying revision, literal command and EXIT=; suite-base.log (0ad148fb, 2 failed/82 passed, EXIT=1), suite-head.log (d3e5fd7b, 2 failed/86 passed, EXIT=1), gate-head.log (4 passed, EXIT=0) and negative-control-base.log (3 failed/1 passed, EXIT=1) satisfy every clause, and the fragment now quotes them.",
+    "goal": "the node's goal is that a merged-head gate excused for another environment is accepted on every landing path; the reviewed increment (d3e5fd7b..0aa283d2da) lands no code, but it brings the evidence fragment docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s82.html into line with that goal's all_debug measure, and reckon/crew/review_landing.py:39-70 still holds the excuse the goal names, unchanged.",
+    "manifest": "read at status complete; it states the head arm 2 failed/86 passed at d3e5fd7b and the base arm 2 failed/82 passed at 0ad148fb with the same two failure ids, names negative-control-base.log, and every log path it names exists under the run directory and ends in a bare EXIT= line.",
+    "write_paths": "the increment touches only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s82.html, which is inside the node's declared write paths; the four runtime modules and the test in the earlier delivered diff sit outside those declared paths and are unchanged by this increment."
+  },
+  "justifications": {
+    "durability": "tests/test_an_excused_gate_reads_alike_on_every_path.py reddens at the base revision with the excused acceptance case refused (negative-control-base.log, EXIT=1), and each of its four assertions names an independent fact; the increment adds no assertion and removes none, and the timed-out branch of excuse_gate_report stays uncovered.",
+    "evidence": "suite-base.log:1 names 0ad148fb on all_debug and closes EXIT=1 while suite-head.log:1 names d3e5fd7b and closes EXIT=1 with the same two failure ids, so the head adds no failure; one point withheld because the base arm holds 11 files and the head 12, so the pair compares populations that are not identical.",
+    "fit": "the fragment follows the section-per-node evidence-fragment shape of its siblings, but docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s82.html quotes no plan label the naming rules forbid, while tests/test_an_excused_gate_reads_alike_on_every_path.py:6, unchanged by this increment, still cites the section label \"\u00a771\".",
+    "goal_fidelity": "the excuse is recorded at reckon/crew/review_landing.py:23-70 and read by every landing path at reckon/crew/pending_landing.py:2492, reckon/crew/recovery_review_acceptance.py:764 and reckon/crew_run_commands.py:5740, and the increment only corrects the evidence cited for it.",
+    "reuse": "the increment adds no definition; it restates the existing measure against the existing logs, and the earlier code reuses _declared_elsewhere at reckon/crew/review_landing.py:259 rather than re-deriving which paths a tree holds.",
+    "scope_discipline": "the increment is one file inside the declared write path, but the delivered change as a whole still reaches four runtime modules outside the declared evidence-only scope (reckon/crew/review_landing.py, reckon/crew/recovery_review_acceptance.py, reckon/crew/pending_landing.py, reckon/crew_run_commands.py)."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a merged-head gate excused for another environment is accepted on every landing path; the reviewed increment (d3e5fd7b..0aa283d2da) lands no code, but it brings the evidence fragment docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s82.html into line with that goal's all_debug measure, and reckon/crew/review_landing.py:39-70 still holds the excuse the goal names, unchanged.\nVERDICT done_when: the done_when names tests/test_an_excused_gate_reads_alike_on_every_path.py, an all_debug base arm adding no failure, and logs carrying revision, literal command and EXIT=; suite-base.log (0ad148fb, 2 failed/82 passed, EXIT=1), suite-head.log (d3e5fd7b, 2 failed/86 passed, EXIT=1), gate-head.log (4 passed, EXIT=0) and negative-control-base.log (3 failed/1 passed, EXIT=1) satisfy every clause, and the fragment now quotes them.\nVERDICT write_paths: the increment touches only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s82.html, which is inside the node's declared write paths; the four runtime modules and the test in the earlier delivered diff sit outside those declared paths and are unchanged by this increment.\nVERDICT manifest: read at status complete; it states the head arm 2 failed/86 passed at d3e5fd7b and the base arm 2 failed/82 passed at 0ad148fb with the same two failure ids, names negative-control-base.log, and every log path it names exists under the run directory and ends in a bare EXIT= line.\nVERDICT diff: read commit by commit over d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd..0aa283d2dad859cde876abd3a2b1ee4076249a00; dd6418496a and 0aa283d2da change one HTML section (+19 -14 against d3e5fd7b) and nothing else, quoting the all_debug arms and the negative control in place of the earlier in-allocation arms.\nCALL_SITES: reckon/crew/pending_landing.py:2492, reckon/crew/recovery_review_acceptance.py:763, reckon/crew_run_commands.py:5740, reckon/crew/review_landing.py:62\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: the excuse is recorded at reckon/crew/review_landing.py:23-70 and read by every landing path at reckon/crew/pending_landing.py:2492, reckon/crew/recovery_review_acceptance.py:764 and reckon/crew_run_commands.py:5740, and the increment only corrects the evidence cited for it.\nSCORE evidence: 19\nJUSTIFICATION evidence: suite-base.log:1 names 0ad148fb on all_debug and closes EXIT=1 while suite-head.log:1 names d3e5fd7b and closes EXIT=1 with the same two failure ids, so the head adds no failure; one point withheld because the base arm holds 11 files and the head 12, so the pair compares populations that are not identical.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: the increment is one file inside the declared write path, but the delivered change as a whole still reaches four runtime modules outside the declared evidence-only scope (reckon/crew/review_landing.py, reckon/crew/recovery_review_acceptance.py, reckon/crew/pending_landing.py, reckon/crew_run_commands.py).\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_an_excused_gate_reads_alike_on_every_path.py reddens at the base revision with the excused acceptance case refused (negative-control-base.log, EXIT=1), and each of its four assertions names an independent fact; the increment adds no assertion and removes none, and the timed-out branch of excuse_gate_report stays uncovered.\nSCORE fit: 15\nJUSTIFICATION fit: the fragment follows the section-per-node evidence-fragment shape of its siblings, but docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s82.html quotes no plan label the naming rules forbid, while tests/test_an_excused_gate_reads_alike_on_every_path.py:6, unchanged by this increment, still cites the section label \"\u00a771\".\nSCORE reuse: 16\nJUSTIFICATION reuse: the increment adds no definition; it restates the existing measure against the existing logs, and the earlier code reuses _declared_elsewhere at reckon/crew/review_landing.py:259 rather than re-deriving which paths a tree holds.\nFINDING reckon/crew/review_landing.py:62 non-blocking: non-blocking: carried unchanged from the review at d3e5fd7b. excuse_gate_report builds its result by spreading the report it was handed (reckon/crew/review_landing.py:62-68) and overwrites integrated_verdict, measured_elsewhere, reason and ok, but leaves the report's finding intact. A report produced by reckon/crew/promotion_gate.py:1515 for a non-passed verdict carries a finding that reads as a merge divergence, and the excuse produced by replay_candidate instead sets finding to None (reckon/crew/review_landing.py:216-218). Both paths accept, so nothing lands wrongly, but review acceptance's stored gate_report reports an accepted run whose finding describes the gate as unconfirmed \u2014 the disagreement the goal exists to remove, left in one field.\nFINDING tests/test_an_excused_gate_reads_alike_on_every_path.py:6 non-blocking: non-blocking: carried unchanged from the review at d3e5fd7b. The module docstring cites the plan section label \"\u00a771\" as the origin of the excuse mechanism. The repository's pre-stage naming check greps for a section reference and bans plan/section references in source and docstrings, and the label rots when the plan's numbering moves; the same sentence already describes the mechanism without it.",
+  "reproduction_quote": "E       AssertionError: assert 'not-run' == 'excused'\nE         \nE         - excused\nE         + not-run\nE       AttributeError: module 'reckon.crew.review_landing' has no attribute 'gate_report_refusal'\nE       AssertionError: {'reports': [{'run_id': 'r-20261130T110000000000-excused-gate', 'accepted': False, 'reason': \"the gate command names t...evision': 'e6629dac0819c62bef183d1e5131f206f0a59163', ...}, ...}], 'failed': [], 'vanished': [], 'dispatched': [], ...}\nEXIT=1",
+  "reuse_search": [
+    "searched reckon/crew for an existing owner of 'which merged-gate verdicts permit landing': promotion_gate.py:1535 (ok = integrated_verdict == \"passed\") and _merged_gate_finding at :830 are the only other expressions of the policy; neither is extended, which is why the excuse has to be applied around them",
+    "searched for an existing refusal helper: landing_measure.arm_refusal reads an Arm rather than a report, so gate_report_refusal does not duplicate it",
+    "searched for the excuse mechanism itself: _declared_elsewhere at reckon/crew/review_landing.py:259 already existed and is reused by both readers rather than copied",
+    "this increment adds no definition at all: dd6418496a and 0aa283d2da change one HTML evidence section and introduce no code"
+  ],
+  "review_run_id": "r-20261130T122814264121-review-of-delivered-work-lands-without-a-coordinator-s82-0aa283d2dad8",
+  "review_scope": "commits gained since the review at d3e5fd7b",
+  "reviewed_base_sha": "d3e5fd7b83ea8e9ef68d6c9caab52ef66d6354fd",
+  "reviewed_commits": [
+    "dd6418496a8fb3e33adf3f5653f3583c69c4746f",
+    "0aa283d2dad859cde876abd3a2b1ee4076249a00"
+  ],
+  "reviewed_head_sha": "0aa283d2dad859cde876abd3a2b1ee4076249a00",
+  "reviewed_run_id": "r-20261130T110647432048-delivered-work-lands-without-a-coordinator-s82",
+  "scores": {
+    "durability": 16,
+    "evidence": 19,
+    "fit": 15,
+    "goal_fidelity": 18,
+    "reuse": 16,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T13:02:24.629051+00:00",
+  "total": 100
+}

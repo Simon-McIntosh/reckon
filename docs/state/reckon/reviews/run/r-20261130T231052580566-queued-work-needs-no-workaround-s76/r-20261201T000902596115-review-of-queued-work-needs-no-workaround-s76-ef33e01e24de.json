@@ -1,0 +1,57 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "07a9b9b22c3398dfd3a9f530e52e07188c0cc303",
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/paid_lanes.py:1430 main --install-timer -> install_timer -> render_service_unit",
+    "reckon/crew/paid_lanes.py:1454 main -> publish_document (timer's --once path)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T00:17:30Z",
+  "findings": [
+    {
+      "file": "reckon/crew/paid_lanes.py",
+      "line": "140",
+      "severity": "non-blocking",
+      "text": "non-blocking: LAUNCH_FAILURE_PREFIX matches every \"account-limit read failed to run\" detail, which _backends.py:3496 also emits when read_account_surface raises OSError/subprocess/ValueError, so a probe that launched and failed at the surface step is retried every five minutes instead of waiting out the staleness horizon the guard exists to protect; the endpoint names tool-launch failures only."
+    }
+  ],
+  "head_log_revision": "ef33e01e24de060cc7def9378cc87f325abbfdfa",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified two production call sites: reckon/crew/paid_lanes.py:1430 main --install-timer -> install_timer -> render_service_unit, and :1454 main -> publish_document (the --once path the timer runs as python -m reckon.crew.paid_lanes --once).",
+    "diff": "read commit ef33e01e against base 07a9b9b2: paid_lanes.py adds PATH_ENV, LAUNCH_FAILURE_PREFIX, probe_failed_to_launch, _recent_attempt_suppresses and the setdefault that forwards PATH, and rewrites the recent-attempt guard to use the helper; the new 204-line test file drives both behaviours without launching a provider.",
+    "done_when": "the done_when names tests/test_the_paid_lanes_probe_finds_its_tools.py: it generates the unit from a PATH holding a stub codex and asserts that path (:84), resolves the stub through it (:106), and drives a probe recorded as failed to launch two minutes earlier (:163); the manifest records 64 passed at head and the negative control 5 failed EXIT=1 at base where the unit carries no path.",
+    "goal": "the node goal is that the paid-lanes probe runs with the tools its lanes need; reckon/crew/paid_lanes.py:1381 sets PATH (or os.defpath) into the unit's environment and :577-586 exempts a launch failure from the staleness guard, delivering both halves of the endpoint.",
+    "manifest": "read; status complete, commits ef33e01e, changed_paths the two landed files, tests the three-file pytest gate, test_logs naming gate-head, gate-base and negative-control-base, baseline_suite (07a9b9b2, 0 failures, EXIT=0) and after_suite (ef33e01e, 0 failures, EXIT=0); negative_control EXIT=1 with 5 failed.",
+    "write_paths": "the node fence was reckon/crew/paid_lanes.py, tests/test_the_paid_lanes_probe_finds_its_tools.py, the evidence fragment and a figures directory; the diff 07a9b9b2..ef33e01e touches exactly the two source/test paths."
+  },
+  "justifications": {
+    "durability": "tests/test_the_paid_lanes_probe_finds_its_tools.py:84 and :106 fail if PATH forwarding is removed and the tests at :163 and :183 fail if the launch-failure retry is removed, as the base-run red log shows for the created helpers.",
+    "evidence": "the gate logs baseline_suite (07a9b9b2, 58 passed, EXIT=0) and after_suite (ef33e01e, 64 passed, EXIT=0) both ran to their summary line, and negative-control-base.log reads 5 failed EXIT=1 at the base revision.",
+    "fit": "the added names PATH_ENV and LAUNCH_FAILURE_PREFIX at reckon/crew/paid_lanes.py:134,140 describe what they carry and the comments state the mechanism with no plan, sprint or ticket identifier.",
+    "goal_fidelity": "reckon/crew/paid_lanes.py:1381 forwards the invoking PATH into the account probe's unit and reckon/crew/paid_lanes.py:577-586 retries a probe recorded as failed to launch, matching the plan's two-part endpoint.",
+    "reuse": "the renderer reckon/service.py:render_periodic_service_unit is the existing owner of unit environment lines and the change extends it by populating its environment mapping rather than writing a second renderer.",
+    "scope_discipline": "git diff --stat 07a9b9b2..ef33e01e touches only reckon/crew/paid_lanes.py and tests/test_the_paid_lanes_probe_finds_its_tools.py, both inside the node's declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that the paid-lanes probe runs with the tools its lanes need; reckon/crew/paid_lanes.py:1381 forwards PATH into the unit and :577-586 exempts a launch failure from the staleness guard, delivering both halves.\nVERDICT done_when: the done_when names tests/test_the_paid_lanes_probe_finds_its_tools.py; it generates the unit from a PATH holding a stub codex and asserts that path (:84), resolves the stub through it (:106), and drives a two-minute-old launch failure (:163); the manifest records 64 passed at head and 5 failed EXIT=1 at base where the unit carries no path.\nVERDICT write_paths: the node fence listed paid_lanes.py, the new test file, the evidence fragment and a figures directory; git diff 07a9b9b2..ef33e01e touches exactly the two source/test paths.\nVERDICT manifest: read; status complete, commits ef33e01e, tests the three-file pytest gate, test_logs naming gate-head, gate-base and negative-control-base, baseline_suite 07a9b9b2 0 failures EXIT=0, after_suite ef33e01e 0 failures EXIT=0, negative control EXIT=1 with 5 failed.\nVERDICT diff: read commit ef33e01e against 07a9b9b2: paid_lanes.py adds PATH_ENV, LAUNCH_FAILURE_PREFIX, probe_failed_to_launch and _recent_attempt_suppresses, forwards PATH, and rewrites the recent-attempt guard; the new 204-line test file drives both behaviours without launching a provider.\nCALL_SITES: reckon/crew/paid_lanes.py:1430 main --install-timer -> install_timer -> render_service_unit, reckon/crew/paid_lanes.py:1454 main -> publish_document (timer's --once path)\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/paid_lanes.py:1381 forwards the invoking PATH and :577-586 retries a launch failure, matching the plan's two-part endpoint, with the classifier slightly broader than the endpoint names.\nSCORE evidence: 19\nJUSTIFICATION evidence: baseline_suite (07a9b9b2, 58 passed, EXIT=0) and after_suite (ef33e01e, 64 passed, EXIT=0) both completed to their summary line and negative-control-base.log reads 5 failed EXIT=1.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff 07a9b9b2..ef33e01e touches only reckon/crew/paid_lanes.py and tests/test_the_paid_lanes_probe_finds_its_tools.py, both declared.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_the_paid_lanes_probe_finds_its_tools.py:84 and :106 fail if PATH forwarding is removed and :163/:183 fail if the launch-failure retry is removed.\nSCORE fit: 18\nJUSTIFICATION fit: PATH_ENV and LAUNCH_FAILURE_PREFIX at reckon/paid_lanes.py:134,140 describe what they carry and the comments state the mechanism without plan, sprint or ticket identifiers.\nSCORE reuse: 18\nJUSTIFICATION reuse: reckon/service.py:render_periodic_service_unit owns the unit environment lines and the change extends it by populating its mapping rather than writing a second renderer.\nFINDING reckon/crew/paid_lanes.py:140 non-blocking: LAUNCH_FAILURE_PREFIX matches every \"account-limit read failed to run\" detail, which _backends.py:3496 also emits when read_account_surface raises, so a probe that launched but failed at the surface step is retried every five minutes rather than waiting out the staleness horizon the guard protects.",
+  "review_run_id": "r-20261201T000902596115-review-of-queued-work-needs-no-workaround-s76-ef33e01e24de",
+  "reviewed_base_sha": "07a9b9b22c3398dfd3a9f530e52e07188c0cc303",
+  "reviewed_head_sha": "ef33e01e24de060cc7def9378cc87f325abbfdfa",
+  "reviewed_run_id": "r-20261130T231052580566-queued-work-needs-no-workaround-s76",
+  "reviewer_run_id": "r-20261201T000902596115-review-of-queued-work-needs-no-workaround-s76-ef33e01e24de",
+  "scores": {
+    "durability": 18,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 18,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T00:36:14.745019+00:00",
+  "total": 111
+}

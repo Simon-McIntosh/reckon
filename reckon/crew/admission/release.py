@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
+from collections.abc import Iterator
+from contextvars import ContextVar
+
 from .. import stranded_wait as _stranded_wait
 from . import launching as _launching
 from . import readiness as _readiness
@@ -22,6 +26,7 @@ from .shared import (
     RELEASE_FAILURE_KEY,
     RELEASE_TICK_SECONDS,
     REQUEST_REF_PREFIX,
+    REVIEW_ROLE,
     SATISFIED,
     WAITING_UPSTREAM_PHASES,
     Any,
@@ -126,7 +131,7 @@ def _live_runs_on(
             if named:
                 wanted_runs.add(named)
             continue
-        key = _release_section_key(str(ref), project)
+        key = _stranded_wait.section_key(str(ref), project)
         if key is not None:
             wanted.add((key[1], key[2]))
     if not wanted and not wanted_runs:
@@ -261,7 +266,7 @@ def resolve_waits(
             if reason:
                 stranded_reasons.append(reason)
                 continue
-            key = _release_section_key(ref, owner_project)
+            key = _stranded_wait.section_key(ref, owner_project)
             if key is not None:
                 unlanded.append(f"{key[1]}#{key[2]}")
         wait_class, wait_detail = _stranded_wait.classify(
@@ -330,21 +335,6 @@ def _record_release_failure(run_id: str, detail: str) -> bool:
     return True
 
 
-def _release_section_key(ref: str, project: str) -> tuple[str, str, str] | None:
-    """Identify a section wait by project, plan, and normalized section."""
-    from reckon._schema import parse_plan_ref
-
-    if ref.startswith((GATE_REF_PREFIX, REQUEST_REF_PREFIX, "readiness:")):
-        return None
-    plan_ref, separator, section = ref.partition("#")
-    if not separator or not section or "#" in section or "@" in section:
-        return None
-    parsed = parse_plan_ref(plan_ref)
-    if parsed is None or parsed.stage or parsed.followup:
-        return None
-    return parsed.project or project, parsed.slug, normalize_section(section)
-
-
 def _release_waiters(
     refs: Iterable[str],
     *,
@@ -375,14 +365,14 @@ def _release_waiters(
             "failed": {},
         }
     section_keys = (
-        {key for ref in landed if (key := _release_section_key(ref, project))}
+        {key for ref in landed if (key := _stranded_wait.section_key(ref, project))}
         if project
         else set()
     )
     exact_refs = {
         ref
         for ref in landed
-        if not project or _release_section_key(ref, project) is None
+        if not project or _stranded_wait.section_key(ref, project) is None
     }
     # A listing hands out the memo's read-only view, and this pass derives a
     # phase and two obligation fields onto each candidate it releases, so the
@@ -404,7 +394,7 @@ def _release_waiters(
         waiter_project = str(pointer.get("project") or "").strip()
         if not any(
             ref in exact_refs
-            or _release_section_key(ref, waiter_project) in section_keys
+            or _stranded_wait.section_key(ref, waiter_project) in section_keys
             for ref in waits
         ):
             continue
@@ -600,7 +590,7 @@ def _file_idle_upstreams(
     docs = Path(repo_root) / "docs"
     wanted: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for ref in refs:
-        key = _release_section_key(ref, project)
+        key = _stranded_wait.section_key(ref, project)
         if key is None:
             continue
         wanted.setdefault((key[0], key[1]), []).append((ref, key[2]))
@@ -652,6 +642,7 @@ def _file_idle_upstreams(
                     repo_root=target_root,
                     queued_by=queued_by,
                     ownership=owners[waited_project],
+                    automatic=True,
                 )
             except Exception:  # noqa: BLE001, S112 - one unreadable plan ends nothing
                 continue
@@ -680,6 +671,38 @@ def _file_idle_upstreams(
     return filed, unqueued
 
 
+#: The reads one admission pass shares across its waits stages, or None outside
+#: a pass. A pass advances waiting requests twice — at its release tick and again
+#: in selection — and each advance read every waited plan's readiness, its
+#: derived waits and its queue answer afresh, so a pass paid for them twice.
+_PASS_READS: ContextVar[dict[str, dict[Any, Any]] | None] = ContextVar(
+    "admission_pass_reads", default=None
+)
+
+
+@contextlib.contextmanager
+def shared_pass_reads() -> Iterator[None]:
+    """Share the waits stages' reads across one admission pass.
+
+    Inside the block every advance of waiting requests reuses the readiness
+    reads, the derived waits and the record of what the idle-wait filing has
+    read and filed, so a plan filed by the first advance is not queued again by
+    the second and neither reads it twice. The reads close with the block, so
+    the next pass reads afresh and sees whatever landed in between.
+    """
+    token = _PASS_READS.set({"cache": {}, "derived": {}, "filing": {}})
+    try:
+        yield
+    finally:
+        _PASS_READS.reset(token)
+
+
+def _pass_read(name: str) -> dict[Any, Any]:
+    """The pass's shared read named ``name``, or a fresh one outside a pass."""
+    shared = _PASS_READS.get()
+    return {} if shared is None else shared[name]
+
+
 def advance_waiting_requests(
     live: list[dict[str, Any]],
     *,
@@ -704,21 +727,109 @@ def advance_waiting_requests(
         return _advance_waiting_requests(live, config_for=config_for)
 
 
+def _review_subject_run(pointer: Mapping[str, Any]) -> str:
+    """The run a queued review writes its record under, or empty.
+
+    A run review delivers its record inside the reviewed run's
+    ``review-records`` directory, so that declaration names the run the review
+    is about. The run directory is read through the review module's own rules,
+    so a change to what counts as a review's record path reaches this
+    retirement too.
+    """
+    from reckon.crew import recovery_review_delivery
+
+    node = pointer.get("node") or {}
+    if str(node.get("role") or "") != REVIEW_ROLE:
+        return ""
+    run_directory = recovery_review_delivery._declared_record_directory(pointer)
+    return run_directory.name if run_directory is not None else ""
+
+
+def _retire_reviews_of_promoted_runs(live: list[dict[str, Any]]) -> list[str]:
+    """Retire queued reviews whose subject run has already been promoted.
+
+    A review whose subject is promoted is undispatchable whatever its lane: the
+    only path it may write is under a run directory the promotion removed. The
+    refusal, and the discard that follows it a pass later, arrive after a
+    launch attempt, so a review held for allowance across a promotion is
+    attempted, refused and only then dropped — and the drop is recorded where a
+    session does not look. Retiring it here, before any candidate is selected
+    for launch, records the departure where every discard is read and leaves no
+    refused obligation for the session to acknowledge.
+
+    Only a run the ledger records as promoted counts. A subject that merely
+    left the fleet may be resumed or repaired, and retiring its review would
+    discard work with somewhere still to go. The retired run ids are returned
+    as bare strings: a mapping would be read as an upstream retirement and raise
+    a duty, and this departure is the session's to see on its stream rather than
+    a duty to answer.
+    """
+    from reckon.crew import recovery_review_dispatch
+
+    from . import holds as _holds
+
+    retired: list[str] = []
+    for row in live:
+        phase = str(row.get("phase") or "")
+        if phase not in (*WAITING_UPSTREAM_PHASES, QUEUED_PHASE):
+            continue
+        run_id = str(row.get("run_id") or "")
+        subject = _review_subject_run(row)
+        if not run_id or not subject or subject == run_id:
+            continue
+        if any(str(other.get("run_id") or "") == subject for other in live):
+            continue
+        project = str(row.get("project") or "") or None
+        if not runs._promoted_record_project(subject, project):
+            continue
+        if _holds._landed_review_subject(row, live=live):
+            # A review already refused on its record path keeps the retirement
+            # that names a duty to dispose of what it would have carried: the
+            # session has already been told about that refusal. Only a review
+            # no launch has touched is retired silently here.
+            continue
+        reason = (
+            f"retired without launching: its subject {subject!r} was promoted "
+            f"before the review was admitted, so the reviewed run is no longer "
+            f"in the fleet and the record path the review writes has gone "
+            f"with it"
+        )
+        recovery_review_dispatch._discard_stranded_review(
+            run_id, reason=reason, fields={"landed_subject": subject}
+        )
+        if runs.pointer_path(run_id).is_file():
+            # The discard refused; the request keeps its place and the next
+            # pass tries again rather than reporting a retirement that never
+            # happened.
+            continue
+        row["phase"] = "retired"
+        retired.append(run_id)
+    return retired
+
+
 def _advance_waiting_requests(
     live: list[dict[str, Any]],
     *,
     config_for: Callable[[str, Path], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    retired_reviews = _retire_reviews_of_promoted_runs(live)
     candidates = [
         (row, dict(row))
         for row in live
         if str(row.get("phase") or "") in (*WAITING_UPSTREAM_PHASES, QUEUED_PHASE)
     ]
     if not candidates:
-        return {"promoted": [], "blocked": [], "obligations": [], "retired": []}
-    cache: dict[str, Any] = {}
+        return {
+            "promoted": [],
+            "blocked": [],
+            "obligations": [],
+            "retired": retired_reviews,
+        }
+    cache: dict[str, Any] = _pass_read("cache")
     # One plan read per pass, shared by every request it derives for.
-    derived_cache: dict[tuple[str, str, str, tuple[str, ...], bool], list[str]] = {}
+    derived_cache: dict[tuple[str, str, str, tuple[str, ...], bool], list[str]] = (
+        _pass_read("derived")
+    )
     # One mount-registry read per pass, shared by every ref it resolves.
     mount = _wait_refs._mount_view()
     for _row, pointer in candidates:
@@ -738,7 +849,7 @@ def _advance_waiting_requests(
     # the pass wrote the row itself. The copy is what keeps the record a
     # listing handed out — the memo's view — out of every write here.
     # One record per pass of what the idle-wait filing has read and filed.
-    filing: dict[str, Any] = {}
+    filing: dict[str, Any] = _pass_read("filing")
     for _round in range(len(candidates) + 1):
         dead = _dead_sections(live)
         changed = False
@@ -801,6 +912,21 @@ def _advance_waiting_requests(
                     wait_class = str(pointer.get("wait_class") or "")
                     wait_detail = str(pointer.get("wait_detail") or "")
             pointer["upstream_unqueued"] = unqueued
+            # The section waits nobody has taken, read after the filing above
+            # so a section this pass just queued is somebody's work. What is
+            # left is work the queue read refused or never saw: a request that
+            # waits on it cannot move until something takes it, and only its
+            # owner can.
+            unbuilt = _stranded_wait.unbuilt_sections(pointer, live=live, cache=cache)
+            previously_unbuilt = [
+                str(ref) for ref in pointer.get("upstream_unbuilt") or ()
+            ]
+            if unbuilt and not previously_unbuilt:
+                # The condition starts here, so its owner is told once. A pass
+                # that finds it still holding draws nothing further; a pass
+                # that clears it clears the record below.
+                _stranded_wait.announce_unbuilt_wait(pointer, unbuilt)
+            pointer["upstream_unbuilt"] = unbuilt
             if (
                 waiting
                 and wait_class == _stranded_wait.STRANDED
@@ -836,6 +962,7 @@ def _advance_waiting_requests(
                 or working != previous_live
                 or wait_class != previous_class
                 or unqueued != previous_unqueued
+                or unbuilt != previously_unbuilt
             ):
 
                 def record_issues(
@@ -845,12 +972,14 @@ def _advance_waiting_requests(
                     class_value: str = wait_class,
                     detail_value: str = wait_detail,
                     unqueued_value: list[dict[str, Any]] = unqueued,
+                    unbuilt_value: list[str] = unbuilt,
                 ) -> dict[str, Any]:
                     current["upstream_obligations"] = recorded
                     current["upstream_live"] = live_runs
                     current["wait_class"] = class_value
                     current["wait_detail"] = detail_value
                     current["upstream_unqueued"] = unqueued_value
+                    current["upstream_unbuilt"] = unbuilt_value
                     return current
 
                 runs._mutate_pointer(run_id, record_issues)
@@ -860,6 +989,7 @@ def _advance_waiting_requests(
             row["wait_class"] = wait_class
             row["wait_detail"] = wait_detail
             row["upstream_unqueued"] = unqueued
+            row["upstream_unbuilt"] = unbuilt
             if target == phase:
                 # The request holds the phase its waits justify: either they
                 # still wait, or the move could not be written and is retried
@@ -875,7 +1005,7 @@ def _advance_waiting_requests(
     return {
         "promoted": promoted,
         "blocked": blocked,
-        "retired": retired,
+        "retired": [*retired_reviews, *retired],
         "obligations": [
             {"run_id": run_id, "detail": detail}
             for run_id, detail in obligations.items()

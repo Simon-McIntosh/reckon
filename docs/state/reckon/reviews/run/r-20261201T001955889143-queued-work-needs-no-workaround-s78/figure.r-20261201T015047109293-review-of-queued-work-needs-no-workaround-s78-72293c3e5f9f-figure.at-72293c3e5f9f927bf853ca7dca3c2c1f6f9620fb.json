@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "attachments_judged": [
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T015047109293-review-of-queued-work-needs-no-workaround-s78-72293c3e5f9f-figure/image-0.png"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T01:51:41Z",
+  "findings": [
+    {
+      "file": "docs/figures/queued-work-needs-no-workaround/queued-work-needs-no-workaround-s78/review-lifecycle.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two rows are labelled Now and After, but the subtitle beneath the title names the same pair Before and after. The same state is therefore given two different names in one image: a reader must work out for themselves that the row called Now is the row the subtitle calls Before. Non-blocking because the pairing is still readable, but aligning the row label with the subtitle (Now/After or Before/After) would remove the small re-reading step."
+    },
+    {
+      "file": "docs/figures/queued-work-needs-no-workaround/queued-work-needs-no-workaround-s78/review-lifecycle.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two rows are structurally identical \u2014 the same five boxes in the same order with identical connectors \u2014 so the entire difference the figure exists to show rests on border colour: the Now row's review box is outlined red and the After row's review and exited boxes are outlined green. Nothing on the figure states what red or green mean; a reader who has not also read the alt text must infer that red marks the stuck/refused state and green the retired one. Compounding this, the Now row still draws its connector from review through to exited, so its structure reads as a completed lifecycle even though the subtitle says the request never closes. A short inline key or a differing connector (for example a broken or dashed review-to-exited link in the Now row) would make the distinction structural rather than colour-only. Non-blocking: the figure remains readable and the subtitle carries the intent."
+    }
+  ],
+  "notes": "Read-only figure review of the single rendered PNG attached to this node (image-0.png, 1400x720 RGBA). Only that PNG was opened and looked at; no SVG and no other image was opened, read, listed, searched, rendered or shown by git show, and no file was edited, created, moved, deleted, redrawn, relabelled or reformatted. The evidence fragment s78.html and plan section s78 were read as text to establish the figure's intent, and every verdict above is anchored in what the PNG actually renders. The fragment's alt text describes the before/after behaviour rather than repeating the figure title, so no caption finding is recorded. No suite ran for this figure review, so added_failure_count is 0 by construction. The figure source is an SVG at docs/figures/queued-work-needs-no-workaround/queued-work-needs-no-workaround-s78/review-lifecycle.svg; findings are anchored to that path with line null because no drawing script is in the reviewed diff to cite.",
+  "project": "reckon",
+  "review_run_id": "r-20261201T015047109293-review-of-queued-work-needs-no-workaround-s78-72293c3e5f9f-figure",
+  "reviewed_base_sha": "3e9ae99d97dacb23dda9bf6054b6e61739166903",
+  "reviewed_head_sha": "72293c3e5f9f927bf853ca7dca3c2c1f6f9620fb",
+  "reviewed_run_id": "r-20261201T001955889143-queued-work-needs-no-workaround-s78",
+  "reviewer": {
+    "model": "deepseek-v4.1-flash",
+    "reviewed_at": "2026-12-01T02:00:00Z",
+    "reviewer_run_id": "r-20261201T015047109293-review-of-queued-work-needs-no-workaround-s78-72293c3e5f9f-figure"
+  },
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass \u2014 all text is black on white and clears the contrast of its background; the red and green box borders also read clearly against white.",
+    "data_ink": "pass \u2014 the content carries the ink: five rounded stage boxes, four connectors and the stage words drawn in black or grey on a plain white field. There is no chart magnitude to weigh and nothing decorative competes with the content.",
+    "decoration": "pass \u2014 white background, thin grey rounded rectangles, thin grey connectors and plain text; no gradient, no background fill, no drop shadow, no shading and no gridline.",
+    "label_collision": "pass \u2014 every stage label sits centred within its box, no label is clipped at the canvas edge (the rightmost box ends about 55 px short of the 1400 px edge), and no label overlaps another label, a connector or the subtitle.",
+    "legibility": "pass \u2014 at the rendered 1400x720 size the five stage labels of each row (request, launch, running, review, exited) are set in black, centred inside their boxes, and read at a glance; the two row labels (Now, After) and the subtitle are clear. The label-naming inconsistency between the rows and the subtitle is recorded as a non-blocking finding rather than as a legibility failure, because the text remains readable.",
+    "table_form": "pass \u2014 a five-stage lifecycle drawn as two connected flows is a flow diagram, not information that is naturally a table; no tabular content is depicted as an image."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T02:31:07.688200+00:00",
+  "total": null
+}

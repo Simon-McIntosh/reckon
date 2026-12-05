@@ -1,0 +1,103 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T152647786642-review-of-oons-s2-silent-session-escalated-once-28095b08402b/assertion-audit.txt",
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:sweep:2827",
+    "reckon/crew/station_obligations.py:refresh:550",
+    "reckon/crew/station_obligations.py:export_snapshot:715",
+    "reckon/crew/directory.py:directory:880",
+    "reckon/fleet_index.py:compute_project_row:262",
+    "reckon/crew/obligations.py:schedule_obligation_nudge:898"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T15:27:23Z",
+  "figure_inspection": {
+    "render": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T152647786642-review-of-oons-s2-silent-session-escalated-once-28095b08402b/reviewed-escalation.png",
+    "source": "docs/figures/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once/escalation.svg",
+    "verdict": "Readable labels and markers; three silent nudges at 0/10/30 min, silent record at70 min and unreachable record at30 min, no clipping or collisions."
+  },
+  "findings": [],
+  "item_verdicts": {
+    "diff": "read the scoped incremental diff 0324954aaaf754e5a98d1dfe06008073c77edeec..28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f and its eleven first-parent commits; final code removes transient routing and retains station recording, shared counters and readable figure timing.",
+    "done_when": "live plan s2 requires exactly three changed-content nudges, a 1800-second unreachable boundary, both stalled surfaces and no lead decision; the final focused log records 151 passed and the base-control log records the five expected failures.",
+    "goal": "dispatch-detail.json admit_request.node.goal still says lead escalation, but the live plan s2 explicitly supersedes it with station-only recording; obligations.py:896-923 and lost_session_work.py:417-451 implement that current authority.",
+    "manifest": "source manifest.md names head 28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f and completed base/head receipts; the opened logs confirm 66/89 passes with the same terminal-wait failure and zero added IDs.",
+    "write_paths": "the original four source/test paths and figure grant were read; snapshot, station export and the neighbouring backoff test are necessary integrations for the amended endpoint, while unrelated net-diff additions arrived through merge ac49673bad581aba4d338f121bb742557d040d7a."
+  },
+  "justifications": {
+    "durability": "tests/test_a_silent_session_is_escalated_once.py:240-247 rejects reset-on-digest, :445-450 rejects counting unchanged retries, :453-461 rejects shrink/empty resets, and the backoff test at :212-215 rejects the former early row.",
+    "evidence": "content-count-reproduction-1796482120888101086.log records four red counter cases, the final focused log records 151 passed, and the two opened suite logs retain the same single failure ID.",
+    "fit": "lost_session_work.py:417-451 follows the existing exclusive_lock and atomic JSON-store idiom, and obligations.py:817-848 extends the existing command activity boundary with capability-based names.",
+    "goal_fidelity": "reckon/crew/obligations.py:696-741 retains unanswered content counts until explicit action, and lost_session_work.py:417-451 records the capped set without changing ownership.",
+    "reuse": "capability searches for unanswered records, nudge state and session dispatch owners identify obligations.py:612/666, lost_session_work.py:404/417 and directory.py:551/575 as the owners extended; station_obligations.py:715 consumes the same record reader.",
+    "scope_discipline": "the surviving edits in obligation_snapshot.py:2499, station_obligations.py:715 and test_an_owed_obligation_nudges_its_session.py:205 directly integrate the amended station-only endpoint; peer changes in the merge are not worker scope drift."
+  },
+  "limitations": "No product tests rerun; source logs and controls read. The separate unchanged-set two-hour endpoint belongs to live plan s14. Review does not certify later merged revisions.",
+  "project": "reckon",
+  "raw_text": "reviewed_base_sha: 0324954aaaf754e5a98d1dfe06008073c77edeec\nreviewed_head_sha: 28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f\nVERDICT goal: dispatch-detail.json admit_request.node.goal still says lead escalation, but the live plan s2 explicitly supersedes it with station-only recording; obligations.py:896-923 and lost_session_work.py:417-451 implement that current authority.\nVERDICT done_when: live plan s2 requires exactly three changed-content nudges, a 1800-second unreachable boundary, both stalled surfaces and no lead decision; the final focused log records 151 passed and the base-control log records the five expected failures.\nVERDICT write_paths: the original four source/test paths and figure grant were read; snapshot, station export and the neighbouring backoff test are necessary integrations for the amended endpoint, while unrelated net-diff additions arrived through merge ac49673bad581aba4d338f121bb742557d040d7a.\nVERDICT manifest: source manifest.md names head 28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f and completed base/head receipts; the opened logs confirm 66/89 passes with the same terminal-wait failure and zero added IDs.\nVERDICT diff: read the scoped incremental diff 0324954aaaf754e5a98d1dfe06008073c77edeec..28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f and its eleven first-parent commits; final code removes transient routing and retains station recording, shared counters and readable figure timing.\nCALL_SITES: reckon/crew/obligation_snapshot.py:sweep:2827, reckon/crew/station_obligations.py:refresh:550, reckon/crew/station_obligations.py:export_snapshot:715, reckon/crew/directory.py:directory:880, reckon/fleet_index.py:compute_project_row:262, reckon/crew/obligations.py:schedule_obligation_nudge:898\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:696-741 retains unanswered content counts until explicit action, and lost_session_work.py:417-451 records the capped set without changing ownership.\nSCORE evidence: 20\nJUSTIFICATION evidence: content-count-reproduction-1796482120888101086.log records four red counter cases, the final focused log records 151 passed, and the two opened suite logs retain the same single failure ID.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the surviving edits in obligation_snapshot.py:2499, station_obligations.py:715 and test_an_owed_obligation_nudges_its_session.py:205 directly integrate the amended station-only endpoint; peer changes in the merge are not worker scope drift.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_silent_session_is_escalated_once.py:240-247 rejects reset-on-digest, :445-450 rejects counting unchanged retries, :453-461 rejects shrink/empty resets, and the backoff test at :212-215 rejects the former early row.\nSCORE fit: 20\nJUSTIFICATION fit: lost_session_work.py:417-451 follows the existing exclusive_lock and atomic JSON-store idiom, and obligations.py:817-848 extends the existing command activity boundary with capability-based names.\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches for unanswered records, nudge state and session dispatch owners identify obligations.py:612/666, lost_session_work.py:404/417 and directory.py:551/575 as the owners extended; station_obligations.py:715 consumes the same record reader.\n",
+  "reproduction_quote": "CHANGED_SET nudges=4 unanswered=1 stalled=False",
+  "review_run_id": "r-20261205T152647786642-review-of-oons-s2-silent-session-escalated-once-28095b08402b",
+  "review_scope": "Incremental review of the nine requested paths only; all code judgements use explicit git objects at reviewed_head_sha, not the newer orientation worktree HEAD.",
+  "reviewed_base_sha": "0324954aaaf754e5a98d1dfe06008073c77edeec",
+  "reviewed_commits": [
+    "ac49673bad581aba4d338f121bb742557d040d7a",
+    "14b49022118e9ea1bc026ad42e302b2b567eec7d",
+    "41094911aa086aaaf7ac3cdf596abc8f3843bfb4",
+    "5401bbdfa04d5c1c2f0780145ba5fa96a2e68e49",
+    "564034e70e0717c727109c73104a752690219788",
+    "4d0b6ec2ff867895d2517ae321e603bae974ff4f",
+    "12be61e4a8d38d09e3665c59ce243d1d7ea10e2d",
+    "bf81b9ad5c7a6c058bfd57aa801b25453335350e",
+    "bf131224abea46bdfee7e256c9c228a4e7bc4e86",
+    "26a89b97b2fc6ffaa36fd9b7269336ce4aa11f31",
+    "28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f"
+  ],
+  "reviewed_head_sha": "28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/content-count-final-after-suite-1796483378609762021.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "28095b08402bb26d2f6aa2c3f9141b1b6ef38e1f"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/baseline_suite-1796463163924820201.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "44391b79cc7ed78454433853677bdc0b1445304d"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T15:38:06.896327+00:00",
+  "total": 120,
+  "treatment": "none \u2014 the final change already narrows the endpoint to recording and visibility."
+}

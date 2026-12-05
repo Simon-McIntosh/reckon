@@ -1,0 +1,145 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T11:48:10Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-dispatch-returns-without-its-worker.html:1086",
+      "id": "wiring-1",
+      "reason": "without the declaration the queue orders \u00a734 independently and a node can be admitted before the release and fence it builds on are in effect.",
+      "text": "\u00a734 is not declared to wait on \u00a733 in `plan-section-depends-on`, yet its deliverable consumes \u00a733's release (\"released for redispatch as \u00a733's are\") and its fence (\"\u00a733's fence keeps a released launch \u2026 from starting a worker\")",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-dispatch-returns-without-its-worker.html:1086",
+      "id": "done_when-1",
+      "reason": "the declared negative control is only reproducible if the fixture synthesises the holder's start epoch, which the done-when does not say, so a node may build the obvious fixture and find its base arm releases instead of keeping.",
+      "text": "the 61-minute case requires \"the holder a live process started before the claim was registered\", but a claim 61 minutes old can only be backdated, so a real process started at test time does not predate it (`_launch_claim_holder_is_alive` compares the process start to `launched_at`, recovery_liveness.py:737), and at base such a holder reads as not owning the claim and the launch is released at the stranded bound rather than reading `starting`",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-dispatch-returns-without-its-worker.html:1086",
+      "id": "reasoning-1",
+      "reason": "\u00a733 is marked done, so the plan records two outcomes for one input and \u00a733's gate rests on a case \u00a734 itself says was never exercised.",
+      "text": "\u00a734 says \"Inside that ceiling the rule is unchanged: past STRANDED_LAUNCH_BOUND_SECONDS a \u2026 live local holder that predates the claim keeps it\", which is the opposite of \u00a733's done-when at :1083 (\"With a live holder whose claim is older than the bound, it reads the same [unreached]\")",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "d8f0c921d502e456c6cd0e38384c440cea9bcee3",
+  "plan_fingerprint": "e3232f0a88020d6c73ffbb8c0180891b1ae70b04afa1a9c5da998fef12ad4beb",
+  "plan_slug": "a-dispatch-returns-without-its-worker",
+  "plan_version": 266,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "wiring-1",
+      "reason": "section 33 is declared done and its release and pre-reservation fence are on main (57d91db2ce), so a declared wait on it would be satisfied already and orders nothing",
+      "when": "2026-12-01T12:04:20.874462+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "d8f0c921d502e456c6cd0e38384c440cea9bcee3",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "s34's done-when will say the fixture records a holder whose process start precedes the backdated claim, so the base arm keeps the launch",
+      "reason": "",
+      "when": "2026-12-01T12:04:26.589906+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "d8f0c921d502e456c6cd0e38384c440cea9bcee3",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "s34 will state that it settles the case section 33's done-when names but its test never built (a live holder that predates the claim, past the bound): kept up to the one-hour ceiling, released after it",
+      "reason": "",
+      "when": "2026-12-01T12:04:32.670300+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "d8f0c921d502e456c6cd0e38384c440cea9bcee3",
+      "commit_basis": "edit",
+      "note": "s34's done-when will say the fixture records a holder whose process start precedes the backdated claim, so the base arm keeps the launch",
+      "reason": "",
+      "when": "2026-12-01T12:04:26.589906+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "d8f0c921d502e456c6cd0e38384c440cea9bcee3",
+      "commit_basis": "edit",
+      "note": "s34 will state that it settles the case section 33's done-when names but its test never built (a live holder that predates the claim, past the bound): kept up to the one-hour ceiling, released after it",
+      "reason": "",
+      "when": "2026-12-01T12:04:32.670300+00:00"
+    },
+    "wiring-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "section 33 is declared done and its release and pre-reservation fence are on main (57d91db2ce), so a declared wait on it would be satisfied already and orders nothing",
+      "when": "2026-12-01T12:04:20.874462+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-dispatch-returns-without-its-worker/r-20261201T114731662357-plan-review-of-a-dispatch-returns-without-its-worker.json",
+  "review_run_id": "r-20261201T114731662357-plan-review-of-a-dispatch-returns-without-its-worker",
+  "reviewed_blob_sha": "d9aef508f8ae06a593098cc556887d7fbe3d44ed",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `tests/test_a_live_launch_holder_is_not_stranded.py`, `tests/test_a_launch_stopped_at_its_claim_is_redispatched.py`, `STRANDED_LAUNCH_BOUND_SECONDS` and \u00a733 all resolve.",
+    "done_when": "a finding \u2014 the 61-minute case cannot be built with a real holder that predates a backdated claim without synthesising its start, so the declared negative control is unreproducible as worded.",
+    "evidence_paths": "pass \u2014 gate logs sit under the run directory, a durable crew path, not a scratchpad.",
+    "naming": "pass \u2014 \u00a734 carries no plan labels, stage names or ticket numbers into code, and its test filename names the behaviour.",
+    "reasoning": "a finding \u2014 \u00a734's \"the rule is unchanged\" keeps a live predating holder past the bound, directly contradicting \u00a733's recorded done-when which \u00a733 is marked done against.",
+    "single_goal": "pass \u2014 \u00a734 names one deliverable: a one-hour ceiling on a claim-published launch.",
+    "wiring": "a finding \u2014 \u00a734 is absent from `plan-section-depends-on` although it consumes \u00a733's release and fence."
+  },
+  "section_digests": {
+    "_document": "88e7cca2bcdd46e2958f5eebbf7cae4fdfbeb898d86893f0a0c04dd54bd016e9",
+    "s1": "e28838b990406106b728a03b1ce4d69905073033be3fbe16e2adec3322ccb41c",
+    "s10": "e0dad3fb234ab0708520137693f2171fd162f14f568d4b2869b4c71edc0efac0",
+    "s11": "c6b91fa66c01d6a9c4559aab10c088c049ede69554509210d53e1320ff55e7fd",
+    "s12": "06d045128a1a1f7a3d660e692c5d22b6d99cc3f1d9900b353c62ac8bfd3d60d7",
+    "s13": "ef8cd63a45cd947493184ee0e6449ec77593c6d63b58e49bc53238a950b5eaee",
+    "s14": "defc27c7ad0a511d1d46f705963f70f7e81c3191dd1c6d99c5a17c443abf908a",
+    "s15": "69ab8a4cf40c7cd5f8d8bc43e78f0e061d4659cd2a47f435f049183d9514fee6",
+    "s16": "1336f961b97041db0650d8602be3a96c2c59934a8d4873beb798369d9c5f927f",
+    "s17": "88d9571bb685887322a3326dcc28b4564790835781000548808ff28a2f4a41c4",
+    "s18": "74bce0c984fecfcbfa0463cb56ac1208fa8643d81d778787e2426ea1659e6c59",
+    "s19": "795e59e9c05c23a6a1ac9bb6442c5f6bcf5053cab2e3c3751412c914d3bc3971",
+    "s2": "4a27b5dea20b1d3354fb4c55104e868cf43416f93c5e221d90a6f07f7dd74114",
+    "s20": "49fa75b158c7050846bac6d83dd9130a6d2e79c5994e1d1a1cd53fe02871a56a",
+    "s21": "13c716b3c1bbbc8942518f34eb913c0cfdd8f50eddd2c354cd750826cd589d41",
+    "s22": "11e4ea82910dbc44c680b335b3492b480dede92aefca198a5f77d5afa94f580d",
+    "s23": "c91ce6a0b316e854ceafb7addbfc7bc53cbde49e623fd1f2f794b2f612e60332",
+    "s24": "2bf6e7c384b7a13336594083c1dbadbffefb7c5d52142917063db4e951331526",
+    "s25": "cc23505f11a53b6805235d1291e66a2c125b10d71645b70b50b7c29a9e2de0ee",
+    "s26": "ca859de70832b19bd595ec082b963a83ad8cda76b0f083eeb7178ddb47771957",
+    "s27": "eac4a3e04958e98f59e51c91d4bc2a9b689284ffd6b314309af2e6ec6b206808",
+    "s28": "d8ae29323972b12bcdfe13dc0c83467f079a5c2ac64bfb3a8d684bbce498e7df",
+    "s29": "9e5f8cbbe7799f02f10a6a4857dff226a334655f7b9a2e40e31a6629deaf33f1",
+    "s3": "825a19937c51e9c0642eb9f634ccf4d61bdbd31335debd0a28807c04739fc31a",
+    "s30": "96abac85c2a075d88d30c38a2f817dda8f9e5fd2c0d8985a75f4012f74768c99",
+    "s31": "35cfb5425b6a12a44fe3cbcfe5d11d4c5d6703db443dfe832ba6b2bb0245a247",
+    "s32": "b2023f87d9b106511071b1982ca59e394dcbeb5589b4be69e356827bfce140dc",
+    "s33": "0e44e6d1431aadaa877dc028310aba32d67fac411382290abee5872474ecf4ae",
+    "s34": "283fd96bad5e926351774dfb768ce9699f5a522ccd4eeaa07aa02966cdc365f5",
+    "s4": "3c9553df00b4b52978a7b856a781f44cfbc9040b5369476acbfbd26c1401d109",
+    "s5": "902423914229fd3034527b5d329e757e05b7e2e5368f41a9832f90bee29f1e43",
+    "s6": "bf0a39b8c4fdfbb05246451d1868e014a84296c86dfe7d6090e7343db3dbd70b",
+    "s7": "3016609b879a9d7722cbebc8bff660b9e141e11eb02b98d195da3851f2340144",
+    "s8": "c93baadf650a2e67225cfb81b756692522c1ada3166037ba4f460feec98bc021",
+    "s9": "466c5aea5f624160543c791b665d76df99dcc43842ea4d5ea64071eed7aa0e00"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T12:00:49.083885+00:00",
+  "total": null
+}

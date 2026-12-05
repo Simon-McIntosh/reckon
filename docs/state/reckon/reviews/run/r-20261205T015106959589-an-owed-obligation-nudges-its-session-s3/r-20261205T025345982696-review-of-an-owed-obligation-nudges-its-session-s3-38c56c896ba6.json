@@ -1,0 +1,46 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T03:32:58Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligation_snapshot.py",
+      "line": "2594",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fold is applied in a file outside the node's two declared write paths; it is required so the published slice equals the derivation and the manifest names it in evidence_inputs, but the coordinator should ratify the path."
+    },
+    {
+      "file": "tests/test_an_obligation_is_one_item_per_fact.py",
+      "line": "4",
+      "severity": "non-blocking",
+      "text": "non-blocking: the module docstring reads 'the lander writes admission_landing on the promotion request records the same attempt as failed', which drops the run pointer and the conjunction and so misstates the two records the test exercises."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_an_obligation_is_one_item_per_fact.py:175 and :226 fail if the fold is removed, as the base-revision log shows, and :189 fails if a lone promotion reading is dropped.",
+    "evidence": "the negative-control log records 2 failed at ec3525ce with landing-refused, promotion-failed and sweep-failed all present, and the scoped gate (61 passed) and baseline/after suites (58 and 61 passed) each end EXIT=0 at their logs' named revisions.",
+    "fit": "the helper follows the Sequence[Mapping] idiom of reckon/crew/obligations.py:2134 and names no plan or ticket label, though the test module docstring at line 4 is garbled.",
+    "goal_fidelity": "reckon/crew/obligations.py:2182 folds landing-refused and promotion-failed to one row per run while leaving sweep-failed out of the set, and obligation_snapshot.py:2594 applies the same fold so the published slice agrees.",
+    "reuse": "a search over reckon/ for an existing per-run fold (_without_discarded_runs, _partition_acknowledged, measured_remedy_items) found none, and obligation_snapshot.py:2594 calls the new owner rather than copying it.",
+    "scope_discipline": "every changed path is inside the section's expected scope, but reckon/crew/obligation_snapshot.py:2594 is outside the two declared source/test write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: read the s3 endpoint in docs/plans/an-owed-obligation-nudges-its-session.html and found it asks one item per run and cause for a refused landing plus a separate station sweep item; reckon/crew/obligations.py:2173 _one_item_per_run_and_cause implements exactly that.\nVERDICT done_when: read tests/test_an_obligation_is_one_item_per_fact.py:166-228 against the manifest arms; the negative-control log shows the base run listed as landing-refused, promotion-failed and sweep-failed, and the head gate keeps one landing-refused plus the sweep-failed row.\nVERDICT write_paths: the node declared reckon/crew/obligations.py and the new test; the diff also changes reckon/crew/obligation_snapshot.py:2594 to apply the same fold, which is parity-required but outside the declared paths and named in the manifest's evidence_inputs.\nVERDICT manifest: read; status complete, commits 17e0749fe7/2bdb5b5cb1/38c56c896b, scoped gate 61 passed at 17e0749f, baseline 58 passed at ec3525ce, after 61 passed at 17e0749f, each log ending EXIT=0.\nVERDICT diff: read commits 17e0749f, 2bdb5b5c and 38c56c89 against ec3525ce: 329 insertions across four paths, being the fold helper, its two applications, the new test, and the evidence fragment.\nCALL_SITES: reckon/mcp_views.py:4722, reckon/hooks/coordinator_obligations.py:_obligations_view, reckon/crew/obligation_snapshot.py:payload_for, reckon/crew/station_obligations.py:537, reckon/crew/station_obligations.py:625\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:2182 folds landing-refused and promotion-failed to one row per run while leaving sweep-failed out of the set, and obligation_snapshot.py:2594 applies the same fold so the published slice agrees.\nSCORE evidence: 19\nJUSTIFICATION evidence: the negative-control log records 2 failed at ec3525ce with landing-refused, promotion-failed and sweep-failed all present, and the gate and suite arms each end EXIT=0 at their logs' named revisions.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: every changed path is inside the section's expected scope, but reckon/crew/obligation_snapshot.py:2594 is outside the two declared source/test write paths.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_an_obligation_is_one_item_per_fact.py:175 and :226 fail if the fold is removed, as the base-revision log shows, and :189 fails if a lone promotion reading is dropped.\nSCORE fit: 18\nJUSTIFICATION fit: the helper follows the Sequence[Mapping] idiom of reckon/crew/obligations.py:2134 and names no plan or ticket label, though the test module docstring at line 4 is garbled.\nSCORE reuse: 20\nJUSTIFICATION reuse: a search over reckon/ for an existing per-run fold (_without_discarded_runs, _partition_acknowledged, measured_remedy_items) found none, and obligation_snapshot.py:2594 calls the new owner rather than copying it.\nFINDING reckon/crew/obligation_snapshot.py:2594 non-blocking: the fold is applied in a file outside the node's two declared write paths; it is required so the published slice equals the derivation and the manifest names it in evidence_inputs, but the coordinator should ratify the path.\nFINDING tests/test_an_obligation_is_one_item_per_fact.py:4 non-blocking: the module docstring reads 'the lander writes admission_landing on the promotion request records the same attempt as failed', which drops the run pointer and the conjunction and so misstates the two records the test exercises.\n",
+  "review_run_id": "r-20261205T025345982696-review-of-an-owed-obligation-nudges-its-session-s3-38c56c896ba6",
+  "reviewed_base_sha": "ec3525ced2be48e3228d40c9a5eaed8cda178af9",
+  "reviewed_head_sha": "38c56c896ba684baa676633aad012483febd4003",
+  "reviewed_run_id": "r-20261205T015106959589-an-owed-obligation-nudges-its-session-s3",
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T03:46:50.088310+00:00",
+  "total": 111
+}

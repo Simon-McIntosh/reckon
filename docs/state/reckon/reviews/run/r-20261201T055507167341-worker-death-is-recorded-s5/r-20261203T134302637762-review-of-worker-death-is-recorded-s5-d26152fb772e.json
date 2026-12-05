@@ -1,0 +1,59 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T13:43:37Z",
+  "findings": [
+    {
+      "file": "tests/test_producer_shares_the_classifier_verdict.py",
+      "line": "263",
+      "severity": "non-blocking",
+      "summary": "the line repeats the identical assertion made at :259 on the same local 'interrupted' object and says nothing about the in_flight_by_plan call it sits beside, so it is a vacuous second check; the real guard is the classifier-call count at :264.",
+      "text": "the line repeats the identical assertion made at :259 on the same local 'interrupted' object and says nothing about the in_flight_by_plan call it sits beside, so it is a vacuous second check; the real guard is the classifier-call count at :264."
+    },
+    {
+      "file": "tests/test_stream_enumeration_reuses_metering.py",
+      "line": "178",
+      "severity": "non-blocking",
+      "summary": "both sides of the assertion are produced by metering.run_streams on the same directory, so a regression inside the shared enumerator leaves it true; the delegation is guarded only by the sibling test at :183.",
+      "text": "both sides of the assertion are produced by metering.run_streams on the same directory, so a regression inside the shared enumerator leaves it true; the delegation is guarded only by the sibling test at :183."
+    },
+    {
+      "file": "docs/figures/worker-death-is-recorded/interrupted_run_readers.py",
+      "line": "121",
+      "severity": "non-blocking",
+      "summary": "the figure's box still reads 'interrupted_by_plan groups it', a public accessor commit b87a38499e deletes from reckon/mcp_views.py, so the rendered SVG now asserts a name that no longer exists.",
+      "text": "the figure's box still reads 'interrupted_by_plan groups it', a public accessor commit b87a38499e deletes from reckon/mcp_views.py, so the rendered SVG now asserts a name that no longer exists."
+    },
+    {
+      "file": "docs/plans/worker-death-is-recorded.html",
+      "line": "260",
+      "severity": "non-blocking",
+      "summary": "\u00a75.5's landing text states that interrupted_by_plan groups the interrupted runs, which stopped being true at b87a38499e; the coordinator's writeback should record that partition_live_runs' second return is the only route now.",
+      "text": "\u00a75.5's landing text states that interrupted_by_plan groups the interrupted runs, which stopped being true at b87a38499e; the coordinator's writeback should record that partition_live_runs' second return is the only route now."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that the killed-worker sequence passes as a test; tests/test_a_killed_worker_resumes_to_completion.py:324 drives dispatch, SIGTERM, classify_pointer, resume and promotion end to end and it fails at the base and passes at the head.\nVERDICT done_when: the done_when names that sequence; the head gate logs/final-gate-head.log (revision b87a38499e) records 83 passed, 2 failed and logs/final-gate-base.log (revision 226ca41523) records 80 passed, 3 failed, the retired failure being tests/test_a_killed_worker_resumes_to_completion.py::test_a_killed_worker_is_classified_resumed_and_completed; the two remaining failures are identical at both arms.\nVERDICT write_paths: read the manifest's two declared paths (the s5 evidence fragment and the s5 figure directory); the diff's docs path is inside them, and the 14 source/test paths are outside the declared list but inside the whole-worktree writability the reviewed prompt grants at prompt.txt:92, all of them \u00a75 subject matter.\nVERDICT manifest: read; it states status complete, five commits headed d26152fb77, the literal thirteen-file gate command, the base/head log paths, the negative-control log, and the two environmental shim failures attributed to the base.\nVERDICT diff: read commit by commit against 226ca41523; 3853cdfebc resolves the fence program for argv[0], 58584aab7b drops a review waiver promotion cannot owe, e59474f2fa delegates stream enumeration to metering.run_streams, b87a38499e deletes two thin wrappers, d26152fb77 adds the evidence fragment; five files of production code, eight test files, one doc.\nCALL_SITES: reckon/_backends.py:3404 fence_argv, reckon/crew/recovery_wait.py:1675 newest_stream, reckon/crew/resumption.py:1107 resolve_session, reckon/crew/dispatch_launch.py:4872 stream age, reckon/mcp_views.py:3498 in_flight_by_plan, reckon/crew/admission/holds.py:643 claim_disposition, reckon/crew/resume.py:596 release_scope\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: tests/test_a_killed_worker_resumes_to_completion.py:324 now passes at d26152fb77 and fails at 226ca41523, and reckon/_worker_fence.py:2520 carries the resolved program in argv[0] so the launch step no longer dies on 'bwrap'; docked because commit b87a38499e deletes reckon/mcp_views.py:2098 interrupted_by_plan and leaves plan \u00a75.5 and the figure script still describing it.\nSCORE evidence: 18\nJUSTIFICATION evidence: the base arm (logs/final-gate-base.log:1 revision 226ca41523, 3 failed / 80 passed) and head arm (logs/final-gate-head.log:1 revision b87a38499e, 2 failed / 83 passed) run the identical thirteen-file selection and both end with an EXIT= line, and the negative control (logs/negative-control-fence-program.log:1) restores the bare name and reddens the e2e case with EXIT=1; docked only because the gate runs at b87a38499e rather than the docs-only head.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: every changed path is \u00a75 subject matter and mergeable, but the node declared only docs/evidence/fragments/worker-death-is-recorded/worker-death-is-recorded-s5.html and the s5 figure directory and then rewrote six production modules (reckon/_worker_fence.py, reckon/crew/node.py, reckon/crew/recovery.py, reckon/crew/recovery_wait.py, reckon/crew/resume.py, reckon/mcp_views.py), so a coordinator reading the declaration could not have predicted the surface.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_fenced_worker_can_commit.py:280 and tests/test_the_fence_fails_closed.py:303 fail if argv[0] reverts to the bare name (the negative control reproduces exactly that, EXIT=1), and tests/test_stream_enumeration_reuses_metering.py:194 fails if the reader stops delegating, but tests/test_stream_enumeration_reuses_metering.py:178 compares the reader against metering.run_streams on the same directory so it cannot catch a regression inside the shared enumerator.\nSCORE fit: 18\nJUSTIFICATION fit: the edits follow the surrounding module idiom (recovery_wait.py:1589 docstring names the delegation it makes, node.py:13 imports the owner at module top with no import cycle) and add no ruff finding at either revision (6 findings on the six touched source files at both 226ca41523 and d26152fb77), but reckon/mcp_views.py:2258 now documents in_flight_by_plan as the partition's half while its sibling accessor is gone.\nSCORE reuse: 20\nJUSTIFICATION reuse: the change removes five names rather than adding capability \u2014 _claim_process_alive, _run_stream_names, _RUN_STREAM_NAMES, RUN_STREAM_GLOBS and interrupted_by_plan \u2014 and every remaining definition extends an owner that already existed (reckon/crew/metering.py:554 run_streams, reckon/crew/process_liveness.py:454 record_process_alive, reckon/_worker_fence.py:157 fence_program); a search over reckon/crew for stream enumeration, liveness and program resolution found no new owner forked.\nFINDING tests/test_producer_shares_the_classifier_verdict.py:263 non-blocking: the line repeats the identical assertion made at :259 on the same local 'interrupted' object and says nothing about the in_flight_by_plan call it sits beside, so it is a vacuous second check; the real guard is the classifier-call count at :264.\nFINDING tests/test_stream_enumeration_reuses_metering.py:178 non-blocking: both sides of the assertion are produced by metering.run_streams on the same directory, so a regression inside the shared enumerator leaves it true; the delegation is guarded only by the sibling test at :183, and the assertion should compare against an independently written expected set.\nFINDING docs/figures/worker-death-is-recorded/interrupted_run_readers.py:121 non-blocking: the figure's box still reads 'interrupted_by_plan groups it', a public accessor commit b87a38499e deletes from reckon/mcp_views.py, so the rendered SVG now asserts a name that no longer exists.\nFINDING docs/plans/worker-death-is-recorded.html:260 non-blocking: \u00a75.5's landing text states that interrupted_by_plan groups the interrupted runs, which stopped being true at b87a38499e; the coordinator's writeback should record that partition_live_runs' second return is the only route now.\n",
+  "review_run_id": "r-20261203T134302637762-review-of-worker-death-is-recorded-s5-d26152fb772e",
+  "reviewed_base_sha": "226ca41523285a49e690d8bd246e42454e6a0e07",
+  "reviewed_head_sha": "d26152fb772e8792f6b1470cfa70181e2a79e0e8",
+  "reviewed_run_id": "r-20261201T055507167341-worker-death-is-recorded-s5",
+  "reviewer": {
+    "backend": "deepseek",
+    "effort": "medium",
+    "model": "deepseek-v4.1-flash"
+  },
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 17,
+    "reuse": 20,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T13:53:33.852467+00:00",
+  "total": 106
+}

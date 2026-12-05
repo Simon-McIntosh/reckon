@@ -27,11 +27,20 @@ how long a dispatch still speaks for a plan. A dispatch older than it is
 history: the ledger keeps the row, and the plan's coordinator reverts to the
 most recent dispatch still inside the window, or to unowned when there is none.
 Only rows that name a session are consulted, because a run nobody's session
-dispatched can name no coordinator.
+dispatched can name no coordinator. A row the admission service filed is not
+consulted either: the service files a plan's requests and owed reviews on the
+plan's behalf and never answers for one, so counting its dispatch would make it
+the plan's newest dispatcher the moment it queued anything, and every refusal,
+block and unanswered review the plan raised from then on would be routed to a
+session no person reads. The plan keeps the session that last dispatched it
+itself.
 
 The answer carries both facts the plan records — the ``plan-owner`` person and
-the coordinator session by its id — and says whether that session is live, so an
-ended session reads as ended. No surface resolves a session to a peer name
+the coordinator session by its id — and says whether that session is live (still
+dispatching) and active (still holding any run pointer at all), so a session
+whose work has left the fleet reads as ended. A caller deciding whether the
+coordinator still holds the plan reads ``active``; a caller asking whether it is
+working right now reads ``live``. No surface resolves a session to a peer name
 today, so none is claimed here.
 """
 
@@ -47,7 +56,7 @@ from reckon._plan_html import _parse_meta_head
 from reckon._store import _docs_dir_for_project
 from reckon._timestamps import parse_utc
 from reckon.crew import directory, runs
-from reckon.crew.dispatch_sessions import _reviewed_run_id
+from reckon.crew.dispatch_sessions import _reviewed_run_index
 from reckon.crew.node import parse_duration
 from reckon.crew.recovery_vocabulary import (
     PLAN_REVIEW_NODE_PREFIX,
@@ -102,7 +111,10 @@ def _node_id(row: Mapping[str, Any]) -> str:
 
 
 def _plan_of_run(
-    row: Mapping[str, Any], *, rows: Mapping[str, Mapping[str, Any]]
+    row: Mapping[str, Any],
+    *,
+    rows: Mapping[str, Mapping[str, Any]],
+    review_index: Mapping[str, str],
 ) -> tuple[str, str]:
     """The plan a run belongs to, and the field that named it.
 
@@ -116,14 +128,17 @@ def _plan_of_run(
             if plan:
                 return plan, field
             continue
-        plan = _plan_from_node(row, rows=rows)
+        plan = _plan_from_node(row, rows=rows, review_index=review_index)
         if plan:
             return plan, field
     return "", ""
 
 
 def _reviewed_run(
-    row: Mapping[str, Any], *, rows: Mapping[str, Mapping[str, Any]]
+    row: Mapping[str, Any],
+    *,
+    rows: Mapping[str, Mapping[str, Any]],
+    review_index: Mapping[str, str],
 ) -> Mapping[str, Any] | None:
     """The run a review row reviews, or ``None`` when its node id names none.
 
@@ -137,11 +152,14 @@ def _reviewed_run(
     source = round_node_source(_node_id(row), REVIEW_NODE_PREFIX)
     if not source:
         return None
-    return rows.get(_reviewed_run_id(source, list(rows.values())))
+    return rows.get(review_index.get(source, source))
 
 
 def _plan_from_node(
-    row: Mapping[str, Any], *, rows: Mapping[str, Mapping[str, Any]]
+    row: Mapping[str, Any],
+    *,
+    rows: Mapping[str, Mapping[str, Any]],
+    review_index: Mapping[str, str],
 ) -> str:
     """The plan a run's node id names, or ``""`` for one that names no plan.
 
@@ -154,8 +172,10 @@ def _plan_from_node(
     if node_id.startswith(PLAN_REVIEW_NODE_PREFIX):
         return round_node_source(node_id, PLAN_REVIEW_NODE_PREFIX)
     if node_id.startswith(REVIEW_NODE_PREFIX):
-        subject = _reviewed_run(row, rows=rows)
-        return _plan_of_run(subject, rows=rows)[0] if subject else ""
+        subject = _reviewed_run(row, rows=rows, review_index=review_index)
+        if subject is None:
+            return ""
+        return _plan_of_run(subject, rows=rows, review_index=review_index)[0]
     return ""
 
 
@@ -218,26 +238,58 @@ def _plans_and_owners(docs_dir: Path | None) -> dict[str, str]:
     return owners
 
 
-def _live_sessions(project: str, pointers: Iterable[Mapping[str, Any]]) -> set[str]:
-    """The sessions the coordinator directory reads as still dispatching.
+def _session_states(
+    project: str, pointers: Iterable[Mapping[str, Any]]
+) -> dict[str, str]:
+    """Every session holding a live run pointer, with the state it reads.
 
-    A session whose runs have all reached a terminal phase is not live, so an
-    ended coordinator reads as ended rather than as one that never existed. The
-    verdict comes from the directory's own grouping, which is the one place the
-    fleet already decides what a dispatching session is.
-
-    Queue places are not read: liveness does not depend on them, and reading
-    them runs plan discovery from inside the discovery lock a roadmap build
-    already holds when it reaches this resolver.
+    A pointer is still held: a request waiting in the router and a worker
+    between turns both leave one, and both belong to a session that has not
+    gone away. Only a session with no pointer left has ended, which is the
+    state a plan whose work landed and whose dispatcher left is in.
     """
     view = directory.directory(
         project=project, pointers=list(pointers), queue_places=False
     )
-    return {
-        str(row["session"])
-        for row in view["coordinators"]
-        if row.get("state") == "dispatching" and row.get("session")
-    }
+    states: dict[str, str] = {}
+    for row in view["coordinators"]:
+        session = str(row.get("session") or "")
+        if session:
+            states[session] = str(row.get("state") or "")
+    return states
+
+
+def _live_sessions(project: str, pointers: Iterable[Mapping[str, Any]]) -> set[str]:
+    """The sessions dispatching right now: working, or waiting on admission."""
+    states = _session_states(project, pointers)
+    return {session for session, state in states.items() if state == "dispatching"}
+
+
+def _active_sessions(project: str, pointers: Iterable[Mapping[str, Any]]) -> set[str]:
+    """The sessions that still hold any run pointer at all.
+
+    This is the weaker, wider reading: a session whose requests all sit in the
+    router queues nothing right now but has not ended, so it still holds the
+    plans it coordinates.
+    """
+    return set(_session_states(project, pointers))
+
+
+def coordinator_in_force(row: Mapping[str, Any] | None) -> str:
+    """The session that holds a plan's queue, or ``""`` when none does.
+
+    A plan's coordinator holds its sections while that session still has a run
+    in the fleet — dispatching, waiting on admission, or between turns. A
+    session with no run pointer left has ended, so the plan reads as having no
+    coordinator — the state a plan nobody has taken is in — and the rule that
+    decides which other session may take an unowned plan decides this one too.
+    The resolver keeps naming the ended session, because a reader still needs
+    to say who coordinated the plan before the call; this answers only who
+    holds it now.
+    """
+    if not row or not row.get("active"):
+        return ""
+    return str(row.get("coordinator") or "")
 
 
 def _supersedes(
@@ -274,6 +326,8 @@ def resolve_plan_coordinators(
     checkout, which is what lets a caller read a project's history from the
     checkout it names rather than from the registered one.
     """
+    from reckon.crew.dispatch_batch import ADMISSION_SERVICE_SESSION
+
     moment = now or datetime.now(UTC)
     horizon = moment - timedelta(seconds=parse_duration(window))
     live_pointers = (
@@ -288,19 +342,28 @@ def resolve_plan_coordinators(
         modified_since=(horizon - DOCUMENT_AGE_MARGIN).timestamp(),
     )
     live_sessions = _live_sessions(project, live_pointers)
+    active_sessions = _active_sessions(project, live_pointers)
+    # The review-subject rule is applied once over the whole set rather than
+    # once per row: a listing holds many reviews, and resolving each one by
+    # scanning the rows makes one read quadratic in the rows.
+    review_index = _reviewed_run_index(rows.values())
 
     winners: dict[str, tuple[datetime, str, Mapping[str, Any], str]] = {}
     for run_id, row in rows.items():
         session = str(row.get("session") or "").strip()
-        if not session:
-            # A run nobody's session dispatched names no coordinator; it is not a
-            # weaker match for the plan, it is no match at all.
-            continue
-        plan, matched_by = _plan_of_run(row, rows=rows)
-        if not plan:
+        if not session or session == ADMISSION_SERVICE_SESSION:
+            # A run nobody's session dispatched names no coordinator, and one the
+            # admission service filed was filed for the plan rather than by
+            # anyone answering for it; neither is a weaker match, both are none.
             continue
         instant = _dispatch_instant(row)
         if instant is None or instant < horizon or instant > moment:
+            # The window is checked before the plan is resolved: a row it
+            # discards cannot change any plan's answer, and resolving a review's
+            # subject reads the whole row set.
+            continue
+        plan, matched_by = _plan_of_run(row, rows=rows, review_index=review_index)
+        if not plan:
             continue
         held = winners.get(plan)
         if held is not None and not _supersedes((instant, run_id), (held[0], held[1])):
@@ -318,6 +381,7 @@ def resolve_plan_coordinators(
             "coordinator": session or None,
             "tier": TIER_COORDINATOR if session else TIER_UNOWNED,
             "live": bool(session) and session in live_sessions,
+            "active": bool(session) and session in active_sessions,
             "run_id": winner[1] if winner else None,
             "matched_by": winner[3] if winner else "",
             "dispatched_at": (

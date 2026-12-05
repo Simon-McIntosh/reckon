@@ -245,6 +245,15 @@ def admit_once(
                 moment=moment,
             )
             result["lost_session_decision"] = raised
+            result["verdicts"].extend(
+                {
+                    **error,
+                    "allowance": None,
+                    "allowance_source": "lost-session",
+                    "verdict": "lost-session-decision-failed",
+                }
+                for error in raised.get("errors") or ()
+            )
             if raised.get("retired"):
                 live = runs.list_live()
                 queued = [
@@ -597,6 +606,28 @@ def admit_once(
                         )
                     )
                     continue
+                login_hold = _holds._lane_login_hold(pointer)
+                if login_hold is not None:
+                    # The lane's stored login refused a launch, so the next one
+                    # would exit before its first turn too. Hold the request with
+                    # the dead login named rather than releasing it into a launch
+                    # that cannot reach a model; the hold lifts by itself when the
+                    # lane's credential changes and this pass records nothing.
+                    result["held"].append(str(pointer["run_id"]))
+                    result.setdefault("hold_detail", {})[str(pointer["run_id"])] = (
+                        login_hold
+                    )
+                    record_hold(pointer, "held-on-dead-login", login_hold)
+                    verdicts.append(
+                        _verdicts._verdict_row(
+                            pointer,
+                            allowance=allowance,
+                            allowance_source=allowance_source,
+                            verdict="held-on-dead-login",
+                            detail=login_hold,
+                        )
+                    )
+                    continue
                 shared_key = (
                     str(pointer.get("project") or ""),
                     str(pointer.get("repo") or ""),
@@ -783,6 +814,19 @@ def admit_once(
         ranks = {str(pointer["run_id"]): index for index, pointer in enumerate(order)}
         result["launched"].sort(key=lambda identity: ranks.get(identity, len(order)))
         verdicts.sort(key=lambda row: ranks.get(str(row["run_id"]), len(order)))
+        # A service-filed request held on its plan's review waits on a review
+        # no session owns, so the service composes it. The stage reads this
+        # pass's own listing, holds written by the loop above included, and
+        # leaves a plan a live session coordinates to that session.
+        from . import review_compose as _review_compose
+
+        result["composed_unowned_reviews"] = (
+            _review_compose.compose_unowned_plan_reviews(
+                live,
+                config_for=config_for,
+                launcher=launcher,
+            )
+        )
         result["launch_budget_seconds"] = budget
         result["launch_budget_exhausted"] = budget_spent
         # What each role got from this pass and the oldest it left waiting, so a

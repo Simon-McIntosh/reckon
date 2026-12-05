@@ -1,0 +1,93 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/recovery_review_dispatch.py:4205 review_dispatch_refusal -> _coordinator_hold_refusal(dry_run=True)",
+    "reckon/crew/recovery_review_dispatch.py:4291 dispatch_review_for_run -> _coordinator_hold_refusal(dry_run=dry_run)",
+    "reckon/crew/obligations.py:1604 _review_dispatch_refusal -> review_dispatch_refusal",
+    "reckon/crew/resumption.py:2121 sweep -> dispatch_review_for_run (the reflex pass the test drives)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-01T06:27:08Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T06:57:03.394789+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T054701286308-queued-work-needs-no-workaround-s88",
+      "section": "\u00a788"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T06:57:03.394789+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T054701286308-queued-work-needs-no-workaround-s88",
+      "section": "\u00a788"
+    },
+    "2": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-01T06:57:03.394789+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261201T054701286308-queued-work-needs-no-workaround-s88",
+      "section": "\u00a788"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": "4187",
+      "severity": "non-blocking",
+      "text": "non-blocking: the 'a head that cannot be read keeps the refusal' branch is stated only in the inline comment and no test exercises it; simplifying `if head and not resume_module.covers_delivery(...)` to `if named_head:` would silently start reviewing a held run whose head is unreadable, and nothing reddens. A case with an unresolvable head would pin it."
+    },
+    {
+      "file": "reckon/crew/resume.py",
+      "line": "135",
+      "severity": "non-blocking",
+      "text": "non-blocking: resume.station_hold_reason ends a head-naming hold when the head cannot be read (hold_reason -> covers_delivery with an empty revision returns False), while the new guard at recovery_review_dispatch.py:4186 keeps the refusal for that same input; the two readers of one hold now disagree when the head is unreadable, so a station pass may act where the review reflex withholds."
+    },
+    {
+      "file": "docs/evidence/fragments/queued-work-needs-no-workaround/s88.html",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the plan lists docs/evidence/fragments/queued-work-needs-no-workaround/s88.html among the section's write paths and no fragment was written, so the plan's evidence surface has no page for this section; the section's done_when does not require one, and the base-revision red log is preserved in the run's directory."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "verified the production callers of _coordinator_hold_refusal: review_dispatch_refusal (read-only twin) and dispatch_review_for_run (the reflex's compose path), plus obligations._review_dispatch_refusal which reads the twin.",
+    "diff": "read the single commit afbfb6f3b4 against eb94f79ad2: recovery_review_dispatch.py adds a named-head guard that calls resume.covers_delivery before deferring, and the new 318-line test file delivers five runs of one session through resumption.sweep and pins the covering-hold case.",
+    "done_when": "the done_when names tests/test_every_delivered_run_gets_its_review.py delivering five runs of one session with the reflex's own passes, each reviewed within the bound and none raising review-missing; the test asserts status 'dispatched', the review pointer's existence, the 120 s request lag and the absence of a review-missing duty, and the manifest records that run green at the head.",
+    "goal": "the node's goal is that every delivered run of a session with a live follower gets its head reviewed by the reflex within the bound; reckon/crew/recovery_review_dispatch.py:4186-4191 lets a resumed run's delivered head be reviewed once its hold stops covering that head, which is the cause three of the five archived 1 December misses record.",
+    "manifest": "read; status complete, commits afbfb6f3b4, changed_paths the two code paths, tests the two-file gate 60 passed EXIT=0, baseline_suite (eb94f79ad2, 0 failures, 58 passed) and after_suite (afbfb6f3b4, 0 failures, 60 passed), negative_control_log naming the base-revision red log.",
+    "write_paths": "the node declared reckon/crew/recovery_review_dispatch.py, tests/test_every_delivered_run_gets_its_review.py and docs/evidence/fragments/queued-work-needs-no-workaround/s88.html; the diff touches the first two only, and the third is not written."
+  },
+  "justifications": {
+    "durability": "negative-control-base.log reddens test_five_delivered_runs_in_a_row_each_get_their_review at the first run (status 'held'), and tests/test_every_delivered_run_gets_its_review.py:318 reddens if the guard is widened to end every head-naming hold; the unreadable-head branch at recovery_review_dispatch.py:4187 has no test.",
+    "evidence": "the manifest's gate log scoped-gate-1796105737907290032.log reads '60 passed' EXIT=0 at afbfb6f3b4 including tests/test_every_delivered_run_gets_its_review.py, and negative-control-base.log reads '1 failed, 1 passed' EXIT=1 with the held-refusal assertion; the archived refusal itself was re-read at r-20261201T021649003922-design-checks-s3/end.json (attempt 2, resume, hold head 3c5a8436 equal to resume_superseded_head, review_dispatch.status held).",
+    "fit": "the added comment at reckon/crew/recovery_review_dispatch.py:4174-4185 states the mechanism and names resume.covers_delivery through its module, with no plan, sprint, ticket or author identifier, matching the surrounding docstring idiom of the same function.",
+    "goal_fidelity": "reckon/crew/recovery_review_dispatch.py:4174-4191 ends the hold refusal only when the hold names a head that resume_module.covers_delivery no longer covers, which is the head the reflex would review, so a resumed run's new delivery is reviewed while a hand-taken hold still defers.",
+    "reuse": "the fix asks resume.covers_delivery (reckon/crew/resume.py:70) the question it already owns and resolves the head with the existing _run_head_for_review (reckon/crew/recovery_review_dispatch.py:1534) rather than re-deriving revision equality, although it restates the named-head precondition of resume.station_hold_reason (reckon/crew/resume.py:128-135).",
+    "scope_discipline": "git diff --stat eb94f79ad2..afbfb6f3b4 touches only reckon/crew/recovery_review_dispatch.py and tests/test_every_delivered_run_gets_its_review.py, both inside the declared write paths, and carries no plan, index or sprint state."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261201T062533051624-review-of-queued-work-needs-no-workaround-s88-afbfb6f3b4ea",
+  "reviewed_base_sha": "eb94f79ad2db40cc370482cbc3162a80c95b7e1b",
+  "reviewed_head_sha": "afbfb6f3b4ea3352a9bfeb9c88242ba520d148df",
+  "reviewed_run_id": "r-20261201T054701286308-queued-work-needs-no-workaround-s88",
+  "reviewer": {
+    "node": "review-of-queued-work-needs-no-workaround-s88-afbfb6f3b4ea",
+    "role": "review"
+  },
+  "reviewer_run_id": "r-20261201T062533051624-review-of-queued-work-needs-no-workaround-s88-afbfb6f3b4ea",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 17,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-01T06:42:05.072607+00:00",
+  "total": 108
+}

@@ -169,7 +169,7 @@ def test_investigation_delivers_to_a_temporary_reports_directory(
     # The launch is fenced, so the fence's own rule decides which roots the
     # dialect may be told writable: the reports root is sealed read-only, and a
     # fenced codex launch is handed only the roots the fence keeps writable.
-    assert plan.argv[0] == _worker_fence.FENCE_BINARY
+    assert plan.argv[0] == (_worker_fence.fence_program() or _worker_fence.FENCE_BINARY)
     assert str(crew.reports_dir()) not in add_dirs
     assert str(crew.reports_dir()) in record["sandbox_write_roots"]
     assert str(crew.run_dir(record["run_id"])) in record["sandbox_write_roots"]

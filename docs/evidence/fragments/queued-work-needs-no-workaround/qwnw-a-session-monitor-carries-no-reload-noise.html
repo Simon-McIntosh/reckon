@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="artifact-kind" content="evidence">
+  <meta name="plan-slug" content="queued-work-needs-no-workaround">
+  <meta name="plan-title" content="Queued Work Needs No Workaround">
+  <meta name="plan-evidence-for" content="reckon:queued-work-needs-no-workaround#s51">
+  <meta name="evidence-verdict" content="pass">
+  <meta name="evidence-date" content="2026-11-30">
+  <title>A session monitor carries no reload noise | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" data-node="qwnw-a-session-monitor-carries-no-reload-noise" data-reckon="landed" data-when="2026-11-30">
+  <h2 id="qwnw-a-session-monitor-carries-no-reload-noise-title">A session monitor carries no reload noise</h2>
+
+  <p id="qwnw-a-session-monitor-carries-no-reload-noise-change"><strong>What changed.</strong>
+  The station's reload note takes an optional sink. A standing station keeps
+  writing each decision to its own standard error; a session host supplies a
+  sink that appends to the log file it already keeps for its children's stderr,
+  so a hold, a deferral and a re-execution land in the log rather than in the
+  stream the session reads as a monitor. The host's own deferral and its routine
+  dropped-follower diagnostic follow the same rule. The one failure the session
+  must act on -- a follower that will not start -- writes exactly one line to
+  standard error, naming the fix and the log path to read.</p>
+
+  <p id="qwnw-a-session-monitor-carries-no-reload-noise-tests"><strong>The measure, both arms.</strong>
+  <code>tests/test_a_session_monitor_carries_no_reload_noise.py</code> drives a
+  real <code>SessionHost</code> and a real <code>_HostReloader</code> through
+  one deferred reload, while the image is unproved, then a second pass that
+  proves it and re-executes onto it. It asserts the reloader reached the exec,
+  that neither standard output nor standard error holds a
+  <code>station-reload:</code> line, and that the host's log file holds both the
+  deferral and the re-execution. A second case drives an unstartable follower
+  and asserts exactly one line on standard error names the fix and the log
+  path.</p>
+
+  <table>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">base tree, new test copied in</th><td><code>34b4c0f328</code></td><td><strong>2 failed</strong> — stderr carried the reload lines</td></tr>
+      <tr><th scope="row">head, new test</th><td><code>7cc5530b42</code></td><td><strong>2 passed</strong></td></tr>
+      <tr><th scope="row">scoped gate, head</th><td><code>7cc5530b42</code></td><td><strong>0 failed</strong>, exit 0 — <code>60 passed in 38.06s</code></td></tr>
+      <tr><th scope="row">declared suite, base</th><td><code>34b4c0f328</code></td><td><strong>0 failed</strong>, exit 0 — <code>58 passed in 37.52s</code></td></tr>
+      <tr><th scope="row">declared suite, head</th><td><code>7cc5530b42</code></td><td><strong>0 failed</strong>, exit 0 — <code>60 passed in 38.84s</code></td></tr>
+    </tbody>
+    <caption>Suite arms ran on <code>all_debug</code>, each resolved over its own
+    tree. The base arm omits the new test file, which that tree does not carry.</caption>
+  </table>
+
+  <p id="qwnw-a-session-monitor-carries-no-reload-noise-negative"><strong>Negative control — the unchanged base revision.</strong>
+  Extracted <code>34b4c0f328</code> to a scratch tree, copied the new test in,
+  and ran it there. Both cases failed: the reload case because the host's
+  standard error held <code>station-reload: deferred …</code> and
+  <code>station-reload: re-executing …</code>, and the follower case because the
+  old line read <code>[session-host] follower for alpha/sess failed: …</code>
+  rather than naming the action. That is the defect this node removes, reproduced
+  against the revision that carried it. The log is the run's
+  <code>negative-control.log</code>.</p>
+</article>
+</body>
+</html>

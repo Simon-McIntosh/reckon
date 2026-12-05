@@ -25,6 +25,7 @@ from .shared import (
     contextmanager,
     datetime,
     hashlib,
+    held_on_plan_review,
     json,
     parse_utc,
     plan_review_units,
@@ -85,7 +86,9 @@ def _hold_pointer(
         current["waits"] = list(refs)
         current["wait_projects"] = dict(projects)
         current["phase"] = AWAITING_UPSTREAM_PHASE
-        current["waits_at"] = _service._utc_now()
+        now = _service._utc_now()
+        current["waits_at"] = now
+        current["waiting_since"] = now
         return current
 
     try:
@@ -197,11 +200,31 @@ def _move_pointer(run_id: str, phase: str) -> bool:
     A pointer that cannot be written stays where it is and is attempted again
     on the next pass; the pass never treats an unwritten move as done, so a
     request is not launched from a phase the store never recorded.
+
+    A move out of a waiting phase into the queue ends a hold: the span the
+    request spent waiting is not launchable time, so it is excluded from the
+    ageing clock before the new stamp is written. Every route that releases a
+    wait — a landing, a discarded upstream, the release tick, a dispatch's own
+    queue-time check — reaches this one writer, so the queue cannot order a
+    released request by time it spent unable to launch.
+
+    Only entry into a waiting phase from a non-waiting one records its start.
+    A move between waiting phases — awaiting-upstream to blocked-upstream and
+    back — is one continuous hold, so it keeps the start it already has; taking
+    the later stamp would count only the tail of the wait as launchable.
     """
+    from .. import queue_order
 
     def move(current: dict[str, Any]) -> dict[str, Any]:
+        prior = str(current.get("phase") or "")
+        now = _service._now()
+        if phase == QUEUED_PHASE and prior in WAITING_UPSTREAM_PHASES:
+            queue_order.exclude_waiting_from_age(current, released_at=now)
+            current.pop("waiting_since", None)
+        elif phase in WAITING_UPSTREAM_PHASES and prior not in WAITING_UPSTREAM_PHASES:
+            current["waiting_since"] = now.isoformat()
         current["phase"] = phase
-        current["waits_at"] = _service._utc_now()
+        current["waits_at"] = now.isoformat()
         return current
 
     try:
@@ -487,20 +510,23 @@ def _hold_for_plan_review(pointer: Mapping[str, Any], detail: str) -> bool:
     """
     run_id = str(pointer.get("run_id") or "")
     started = _service._utc_now()
+    recorded: dict[str, Any] | None = None
 
     def hold(current: dict[str, Any]) -> dict[str, Any]:
+        nonlocal recorded
         if str(current.get("phase") or "") not in (
             QUEUED_PHASE,
             *WAITING_UPSTREAM_PHASES,
         ):
             raise _PointerNotHoldableError(run_id)
-        current["queue_hold"] = {
+        recorded = {
             "prior_phase": str(current.get("phase") or QUEUED_PHASE),
             "started_at": started,
             "reason": PLAN_REVIEW_HELD_REASON,
             "detail": detail,
             "automatic": True,
         }
+        current["queue_hold"] = dict(recorded)
         current["phase"] = HELD_PHASE
         return current
 
@@ -511,6 +537,11 @@ def _hold_for_plan_review(pointer: Mapping[str, Any], detail: str) -> bool:
     except Exception:  # noqa: BLE001 - an unwritable pointer stays where it is
         return False
     if isinstance(pointer, dict):
+        # The pass launches and composes from its own listing, so the hold it
+        # wrote is reflected there: a reader of this pass's records finds the
+        # request it just held rather than only the phase it moved to.
+        if recorded is not None:
+            pointer["queue_hold"] = dict(recorded)
         pointer["phase"] = HELD_PHASE
     return True
 
@@ -646,13 +677,9 @@ def _release_plan_review_holds(
     """
     released: list[str] = []
     for pointer in live:
-        if str(pointer.get("phase") or "") != HELD_PHASE:
+        if not held_on_plan_review(pointer):
             continue
         hold = pointer.get("queue_hold")
-        if not isinstance(hold, Mapping) or not hold.get("automatic"):
-            continue
-        if str(hold.get("reason") or "") != PLAN_REVIEW_HELD_REASON:
-            continue
         if _plan_review_owed(pointer, config_for=config_for) is not None:
             continue
         prior = str(hold.get("prior_phase") or "")
@@ -666,6 +693,8 @@ def _release_plan_review_holds(
             prior_phase: str = prior,
             released_at: datetime = ended,
         ) -> dict[str, Any]:
+            from .. import queue_order
+
             # The hold was taken because the section moved; the release launches
             # against the text it moved to, so the fields it supplied are
             # re-derived here and the launched node is the current contract
@@ -681,9 +710,15 @@ def _release_plan_review_holds(
                 # failure here holds this request and records why.
                 raise _RederivationRefusedError(f"{type(exc).__name__}: {exc}") from exc
             started = parse_utc((current.get("queue_hold") or {}).get("started_at"))
-            queued_at = parse_utc(current.get("queued_at"))
-            if started is not None and queued_at is not None:
-                current["queued_at"] = (queued_at + (released_at - started)).isoformat()
+            # A hold taken while the request was launchable is its own span,
+            # excluded here through the writer, naming the start the hold
+            # recorded. One taken while it was already waiting on an upstream
+            # is inside that wait, which the release from the wait excludes
+            # whole; excluding here as well would count the review span twice.
+            if prior_phase == QUEUED_PHASE and started is not None:
+                queue_order.exclude_waiting_from_age(
+                    current, released_at=released_at, since=started
+                )
             if rederived:
                 _apply_section_rederivation(current, rederived, digests)
             current["phase"] = prior_phase

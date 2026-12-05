@@ -27,7 +27,10 @@ from tests.helpers.landing_repository import (
 from tests.helpers.landing_repository import (
     PROJECT as LANDING_PROJECT,
 )
-from tests.helpers.landing_repository import _write_origin_and_checkout
+from tests.helpers.landing_repository import (
+    _write_origin_and_checkout,
+    install_in_place_scheduler,
+)
 
 PROJECT = "landing-fixture"
 SESSION = "owner"
@@ -465,6 +468,12 @@ def promotable_delivery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict
         }
     )
     review_module.store_review(review)
+
+    # A lander-composed landing re-runs the run's recorded gate at the merged
+    # head, and that measurement is submitted to the project's partition. The
+    # delivery records ``true`` as its gate, so the transport runs the
+    # submission here rather than reaching a real scheduler client.
+    install_in_place_scheduler(monkeypatch)
 
     receipts = []
 

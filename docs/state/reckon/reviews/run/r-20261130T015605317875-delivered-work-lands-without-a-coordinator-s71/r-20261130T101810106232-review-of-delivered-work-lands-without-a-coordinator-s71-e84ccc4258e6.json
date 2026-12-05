@@ -1,0 +1,73 @@
+{
+  "added_failure_count": "waived",
+  "added_failure_ids": [],
+  "added_failure_waiver": "the reviewed run's manifest carries no baseline_suite/after_suite pair to difference: it records its gate under tests/test_logs/artifacts (arm.base.log 34 passed, arm.head.log 48 passed, arm.related.log 1 failed 96 passed) and no suite-delta pair, and the run's suite command is scoped to node test files one of which does not exist at its base, so no hand-run pair matches it",
+  "call_site_count": 9,
+  "call_sites": [
+    "reckon/crew/review_landing.py:prepare_landing",
+    "reckon/crew_run_commands.py:_land_a_promoted_run.verify_gate",
+    "reckon/crew/pending_landing.py:finish_pending_landings.verify_gate",
+    "reckon/crew/recovery_review_acceptance.py:accept_clean_review",
+    "reckon/crew/landing_measure.py:measure_run",
+    "reckon/crew/landing_measure.py:armed_observations",
+    "reckon/crew/landing_measure.py:control_mutation_observation",
+    "reckon/crew/delivery_scope.py:importer_population caller",
+    "reckon/crew/queue_landing.py:1400"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T10:18:48Z",
+  "findings": [
+    {
+      "file": "reckon/crew/review_landing.py",
+      "line": 151,
+      "severity": "blocking",
+      "text": "the replay marks report[\"integrated_verdict\"] \"not-run\" at :140 while setting \"ok\" true for a gate excused as declared elsewhere, and reckon/crew/recovery_review_acceptance.py:759 accepts only integrated_verdict == \"passed\"; the same delivery therefore lands through the landing pass (crew_run_commands.py:5682 and pending_landing.py:2461 test ok) and is refused by accept_clean_review's automatic door, which is the door the section exists to open"
+    },
+    {
+      "file": "reckon/crew/review_landing.py",
+      "line": 187,
+      "severity": "non-blocking",
+      "text": "_gate_paths restates the leading NAME=value skip owned by reckon/crew/promotion_records.py:661 _is_environment_assignment instead of calling it, though the same module's _command_words and _paths_present_in_tree are imported two lines away"
+    },
+    {
+      "file": "tests/test_a_completion_waiver_reaches_the_landing.py",
+      "line": 9,
+      "severity": "non-blocking",
+      "text": "the module docstring narrates the pre-fix defect (\"It composed the command without the waiver, so its second reading ... refused ... and the coordinator had to land the run by hand\"), a changelog rather than a statement of the mechanism the file holds"
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read the five named files between 8cab57ef and e84ccc4258: e84ccc is the only commit's own change (review_landing.py:126-235 plus the two test files, 156 insertions), and the merge e36b1839fb contributes landing_measure.py and crew_run_commands.py from main's earlier nodes 9d9ae7ed8a, c6ba23da0a, bfd9026683 and d178c7f49a.",
+    "done_when": "the done_when names tests/test_a_landing_measure_judges_its_arms_correctly.py; the gate recorded in the manifest ran that file at e84ccc4258 and recorded '48 passed' EXIT=0, the base arm at ca7d6b19 recorded '34 passed' EXIT=0, and negative-control.base.log shows the declared first case red at base with EXIT=1.",
+    "goal": "the node goal is 'a landing measure judges storage, cleanup and its own gate correctly'; the reviewed delta implements the own-gate clause at reckon/crew/review_landing.py:196 _declared_elsewhere, which excuses a declared-elsewhere gate when neither the merged revision nor the run's base holds the paths its command names.",
+    "manifest": "read: status complete, checkpoint records the merged head gate at 48 passed EXIT=0, the base arm at 34 passed EXIT=0, the related arm at 1 failed 96 passed with the failure attributed to main's own faebf73385 through bisect.primary.log, and the merge-repair negative control red.",
+    "write_paths": "the run's declared write paths were the evidence fragment and the figures directory for section s71; the diff instead changes reckon/crew/review_landing.py, reckon/crew/landing_measure.py, reckon/crew_run_commands.py and two test files."
+  },
+  "justifications": {
+    "durability": "tests/test_a_landing_measure_judges_its_arms_correctly.py:319-334 fail if _declared_elsewhere stops excusing an absent path or starts excusing a path the base holds, but no assertion covers the acceptance door at recovery_review_acceptance.py:759.",
+    "evidence": "the manifest records arm.head.log at e84ccc4258 with '48 passed in 34.16s' and EXIT=0 and negative-control.merge-repair.log red at EXIT=1 for the new rule, each log carrying its revision, literal command and closing EXIT= line.",
+    "fit": "reckon/crew/review_landing.py:196-235 states each rule as mechanism in the module's own modules-private idiom with no plan, sprint or ticket identifier, though tests/test_a_completion_waiver_reaches_the_landing.py:9 narrates the pre-fix defect.",
+    "goal_fidelity": "reckon/crew/review_landing.py:151 marks the replay ok while integrated_verdict at :140 stays \"not-run\", so reckon/crew/recovery_review_acceptance.py:759 still refuses the same delivery on the verdict, leaving the own-gate clause only half applied.",
+    "reuse": "reckon/crew/review_landing.py:213-227 reuses promotion_records._paths_present_in_tree and :180-193 reuses its _command_words, but the assignment-skip at :187 restates promotion_records.py:661 _is_environment_assignment.",
+    "scope_discipline": "the node's own commit touches three files that serve the section, but the reviewed delta also carries main's merged work in reckon/crew/landing_measure.py and reckon/crew_run_commands.py that this node did not author, and no path is inside the declared docs write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is 'a landing measure judges storage, cleanup and its own gate correctly'; the reviewed delta implements the own-gate clause at reckon/crew/review_landing.py:196 _declared_elsewhere, which excuses a declared-elsewhere gate when neither the merged revision nor the run's base holds the paths its command names.\nVERDICT done_when: the done_when names tests/test_a_landing_measure_judges_its_arms_correctly.py; the gate recorded in the manifest ran that file at e84ccc4258 and recorded '48 passed' EXIT=0, the base arm at ca7d6b19 recorded '34 passed' EXIT=0, and negative-control.base.log shows the declared first case red at base with EXIT=1.\nVERDICT write_paths: the run's declared write paths were the evidence fragment and the figures directory for section s71; the diff instead changes reckon/crew/review_landing.py, reckon/crew/landing_measure.py, reckon/crew_run_commands.py and two test files.\nVERDICT manifest: read: status complete, checkpoint records the merged head gate at 48 passed EXIT=0, the base arm at 34 passed EXIT=0, the related arm at 1 failed 96 passed with the failure attributed to main's own faebf73385 through bisect.primary.log, and the merge-repair negative control red.\nVERDICT diff: read the five named files between 8cab57ef and e84ccc4258: e84ccc is the only commit's own change (review_landing.py:126-235 plus the two test files, 156 insertions), and the merge e36b1839fb contributes landing_measure.py and crew_run_commands.py from main's earlier nodes 9d9ae7ed8a, c6ba23da0a, bfd9026683 and d178c7f49a.\nCALL_SITES: reckon/crew/review_landing.py:prepare_landing, reckon/crew_run_commands.py:_land_a_promoted_run.verify_gate, reckon/crew/pending_landing.py:finish_pending_landings.verify_gate, reckon/crew/recovery_review_acceptance.py:accept_clean_review, reckon/crew/landing_measure.py:measure_run, reckon/crew/landing_measure.py:armed_observations, reckon/crew/landing_measure.py:control_mutation_observation, reckon/crew/delivery_scope.py:importer_population caller, reckon/crew/queue_landing.py:1400\nSCORE goal_fidelity: 13\nJUSTIFICATION goal_fidelity: reckon/crew/review_landing.py:151 marks the replay ok while integrated_verdict at :140 stays \"not-run\", so reckon/crew/recovery_review_acceptance.py:759 still refuses the same delivery on the verdict, leaving the own-gate clause only half applied.\nSCORE evidence: 17\nJUSTIFICATION evidence: the manifest records arm.head.log at e84ccc4258 with '48 passed in 34.16s' and EXIT=0 and negative-control.merge-repair.log red at EXIT=1 for the new rule, each log carrying its revision, literal command and closing EXIT= line.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: the node's own commit touches three files that serve the section, but the reviewed delta also carries main's merged work in reckon/crew/landing_measure.py and reckon/crew_run_commands.py that this node did not author, and no path is inside the declared docs write paths.\nSCORE durability: 14\nJUSTIFICATION durability: tests/test_a_landing_measure_judges_its_arms_correctly.py:319-334 fail if _declared_elsewhere stops excusing an absent path or starts excusing a path the base holds, but no assertion covers the acceptance door at recovery_review_acceptance.py:759.\nSCORE fit: 16\nJUSTIFICATION fit: reckon/crew/review_landing.py:196-235 states each rule as mechanism in the module's own modules-private idiom with no plan, sprint or ticket identifier, though tests/test_a_completion_waiver_reaches_the_landing.py:9 narrates the pre-fix defect.\nSCORE reuse: 16\nJUSTIFICATION reuse: reckon/crew/review_landing.py:213-227 reuses promotion_records._paths_present_in_tree and :180-193 reuses its _command_words, but the assignment-skip at :187 restates promotion_records.py:661 _is_environment_assignment.\nFINDING reckon/crew/review_landing.py:151 blocking: the replay marks report[\"integrated_verdict\"] \"not-run\" at :140 while setting \"ok\" true for a gate excused as declared elsewhere, and reckon/crew/recovery_review_acceptance.py:759 accepts only integrated_verdict == \"passed\"; the same delivery therefore lands through the landing pass (crew_run_commands.py:5682 and pending_landing.py:2461 test ok) and is refused by accept_clean_review's automatic door, which is the door the section exists to open\nFINDING reckon/crew/review_landing.py:187 non-blocking: _gate_paths restates the leading NAME=value skip owned by reckon/crew/promotion_records.py:661 _is_environment_assignment instead of calling it, though the same module's _command_words and _paths_present_in_tree are imported two lines away\nFINDING tests/test_a_completion_waiver_reaches_the_landing.py:9 non-blocking: the module docstring narrates the pre-fix defect (\"It composed the command without the waiver, so its second reading ... refused ... and the coordinator had to land the run by hand\"), a changelog rather than a statement of the mechanism the file holds\n",
+  "review_run_id": "r-20261130T101810106232-review-of-delivered-work-lands-without-a-coordinator-s71-e84ccc4258e6",
+  "reviewed_base_sha": "8cab57ef2bbebf91faccc8350babeb9b9f022dfa",
+  "reviewed_head_sha": "e84ccc4258e6cc4cc11415b55e6b4f93cb1c47b3",
+  "reviewed_run_id": "r-20261130T015605317875-delivered-work-lands-without-a-coordinator-s71",
+  "reviewer_run_id": "r-20261130T101810106232-review-of-delivered-work-lands-without-a-coordinator-s71-e84ccc4258e6",
+  "scores": {
+    "durability": 14,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 13,
+    "reuse": 16,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T10:37:35.734613+00:00",
+  "total": 90
+}

@@ -1,0 +1,61 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1319",
+    "reckon/crew/queue_landing.py:1585",
+    "reckon/crew/queue_landing.py:606",
+    "reckon/crew/promotion_records.py:1404",
+    "reckon/crew/promotion_records.py:2015"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-11-30T05:28:31Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s73",
+      "recorded_at": "2026-11-30T05:48:42.060586+00:00"
+    },
+    "1": {
+      "kind": "folded",
+      "node": "delivered-work-lands-without-a-coordinator-s73",
+      "recorded_at": "2026-11-30T05:48:46.014004+00:00"
+    }
+  },
+  "findings": [
+    "reckon/crew/promotion_records.py:2015 non-blocking: the new reclassification of an unreadable landing measure as an environmental `landing measure unreadable: ... arm could not run on ...` refusal has no assertion that fails if it is removed. No test hands _evaluate_suite_delta measured arms carrying that text (grep over tests/ for `arm could not run on` returns nothing; the only unreadable fixture in test_a_dry_run_reports_what_the_real_call_refuses.py:293 reads `the armed command could not be read here`, which the branch skips), so a regression would leave the suite green while a full disk again held a delivery against its code. The s72 fragment itself says the landing-level retry is the full-disk section's subject and `not claimed here`, so this behaviour change is both untested and outside the section the evidence says it implements.",
+    "reckon/crew/landing_measure.py:1993 non-blocking: the `detail` parameter added to arm_refusal and used only by armed_observations has no assertion on the detail branch \u2014 tests/test_a_measured_arm_reads_its_receipt_past_scheduler_lines.py:304 asserts only that `baseline` appears in the refusal, so dropping `if detail and arm.unreadable_reason` and falling through to `did not run` would leave every test green while the armed pair again lost the reason the arm recorded."
+  ],
+  "items": {
+    "diff": "Read commit by commit from 4d8af33b54 to 21c651ed. Nine commits: da0df3a5ee adds the stop rule and the storage reclassification; a01df78590 and d178c7f49a refine it; 502b29386e and 8fa6b9edf4 touch the advised-completion files and net to zero (git diff --stat over promotion_requests.py and recovery_classification.py is empty), so the dispatch's advice half \u2014 now plan \u00a774 \u2014 is not carried; bb60752864 and df030ed3b6 write the s67 and s72 evidence; 542f25bb18 replaces the old test file with the eight cases; 21c651eda3 re-records the fragment. The three commits since the prior review at df030ed3b6 answer that review's three findings: the missing early-stop cases, the advice outcome override, and the self-referential assertion.",
+    "done_when": "The plan \u00a772 done_when names tests/test_a_lost_measurement_attempt_stops_measuring.py and its eight cases; the file tests all eight (three timeouts, a non-storage tree-build failure, a submission that never reaches the scheduler, an unreadable status, the storage retry, and all-four-reading), gate/negative-control.log records `7 failed, 1 passed ... EXIT=1` at base 4d8af33b54b0b680cab2d96e1a45f60952018235, gate/newtest-head.log records `8 passed ... EXIT=0` at head 542f25bb18, and the three all_debug shard pairs show 21 base failing ids and 14 head ids with no head-only id. The dispatched done_when (and the review goal line) still name tests/test_a_lost_landing_attempt_stops_measuring.py, a file that does not exist at the reviewed head because :542f25bb18 replaced it with the measurement file the plan names.",
+    "goal": "The plan's \u00a772 deliverable is that a measurement attempt whose arm is unreadable for a reason other than node storage submits no further arm and names the arm that decided it, while a storage refusal is measured again on another node; reckon/crew/landing_measure.py:2045 measure_run reads each arm before submitting the next, :1978 arm_refusal states the refusal and the storage node, and :980 _unsubmitted_arm records an arm that was never asked to run.",
+    "manifest": "Read; it records status complete, eight commits, the literal gate command, the six shard logs, the negative-control log and an evidence_inputs block. I re-derived from its baseline_suite and after_suite blocks that the head failing ids are a strict subset of the base's (21 base, 14 head, 0 added). Every log it names exists and each opens with its revision line and closes with a bare EXIT= line.",
+    "write_paths": "The declared write paths are the s72 evidence fragment and its figures directory; the diff also changes reckon/crew/landing_measure.py, reckon/crew/promotion_records.py, one new and two existing test files and the s67 fragment. The source and test edits are the section's subject, and the s67 rewrite is required by the dispatched done_when ('\u00a767's fragment cites a retained log for every arm reading it quotes'); the six logs it cites are present under the run's logs/ directory. The promotion_records.py hunk is the one change neither the plan's \u00a772 nor that delivered scope implies."
+  },
+  "justifications": {
+    "durability": "The eight delivered cases genuinely redden at the base revision (measured, not inferred) and the assertions read the measurement's own refusal rather than a string the test supplied, but reckon/crew/promotion_records.py:2015 and the detail branch at reckon/crew/landing_measure.py:1993 have no test that would fail if they were removed.",
+    "evidence": "The gate is real and recorded: gate/negative-control.log shows 7 of the 8 cases failing at base and gate/newtest-head.log shows 8 passing at 542f25bb18, and the shard pairs show no head-only failing id, all under the run's gate directory; the deduction is for the declared done_when naming a file that does not exist at the head.",
+    "fit": "reckon/crew/landing_measure.py:1978-2016 follows the module's private-helper and refusal-wording idiom, and no added name, path, comment or commit subject carries a plan label, ticket reference or version suffix.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:2045-2200 takes each arm in turn and skips every later arm once arm_refusal returns a non-storage reason, which is exactly the plan \u00a772 deliverable; the advice half of the stale dispatch goal is plan \u00a774's and was reverted to net zero.",
+    "reuse": "arm_refusal at reckon/crew/landing_measure.py:1978 replaces the refusal block that measure_run and armed_observations each carried, so the change removes a duplicate rather than adding a second reader; no owner for an 'arm never submitted' arm existed before _unsubmitted_arm.",
+    "scope_discipline": "reckon/crew/promotion_records.py:2006-2015 changes the landing-level handling of an unreadable measure, which the s72 fragment explicitly assigns to another section, while every other changed path follows from the plan's \u00a772 or the dispatched done_when's \u00a767 citation requirement."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261130T052800543114-review-of-delivered-work-lands-without-a-coordinator-s72-21c651eda30e",
+  "reviewed_base_sha": "4d8af33b54b0b680cab2d96e1a45f60952018235",
+  "reviewed_head_sha": "21c651eda30e5704f07a6005b1ed8ffab10dc116",
+  "reviewed_run_id": "r-20261130T015609690314-delivered-work-lands-without-a-coordinator-s72",
+  "scores": {
+    "durability": 15,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-11-30T05:46:54.392132+00:00",
+  "total": 105
+}

@@ -1,0 +1,66 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/review_landing.py:prepare_landing",
+    "reckon/crew/queue_landing.py:_review_for_tier",
+    "reckon/crew/queue_landing.py:_review_tier_is_complete",
+    "reckon/crew/queue_landing.py:_land_deliveries",
+    "reckon/crew/pending_landing.py:_repair_review_wait"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:09:45Z",
+  "evidence": {
+    "after_failure_count": 0,
+    "after_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99/head-suite.log",
+    "baseline_failure_count": 5,
+    "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99/base-suite.log",
+    "done_when_matched_arms": {
+      "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99/base-arm.log",
+      "baseline_summary": "11 failed, 282 passed in 35.94s",
+      "head_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99/head-arm.log",
+      "head_summary": "6 failed, 287 passed in 29.99s"
+    },
+    "removed_failure_ids": [
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_an_absent_figure_review_says_none_is_stored",
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_a_figure_review_of_an_older_head_names_both_heads",
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_a_figure_record_missing_a_rubric_field_names_the_record_and_field",
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_the_three_refusals_are_distinct",
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_the_figure_tier_reports_the_head_its_record_covers"
+    ]
+  },
+  "findings": [],
+  "justifications": {
+    "durability": "tests/test_a_figure_refusal_names_its_record_and_field.py:145 drives review_landing.prepare_landing and would redden if figure_review_refusal reverted to the generic sentence, but the automatic-lander call inside reckon/crew/queue_landing.py:_land_deliveries has no assertion, so reverting that call site leaves every test green.",
+    "evidence": "tests/test_a_figure_refusal_names_its_record_and_field.py:104 proves the three refusals are distinct and its five new checks fail at d51ebcb, while docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html:51 now records the importing-file arms whose logs open with revision and literal command and end EXIT=1, and the head arm's six failures are a strict subset of the base arm's eleven.",
+    "fit": "the added table at docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html:56 follows the fragment's existing structure and its id is node-prefixed, though reckon/crew/queue_landing.py:452's docstring narrates prior behaviour rather than the mechanism.",
+    "goal_fidelity": "reckon/crew/queue_landing.py:447 figure_review_refusal names the stored record path or its absence, the head that record covers beside the delivered head, and each unanswered rubric field, and both the lander and review_landing.py:108 raise it.",
+    "reuse": "figure_review_refusal composes review.stored_record, promotion_checks._newest_figure_review and recovery_review_subject._review_missing_measures, the existing owners of record selection and completeness, and the gained commits add no definition at all.",
+    "scope_discipline": "the gained commits touch only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html, but the run's diff at reckon/crew/queue_landing.py:447 and the three test files lies outside its declared doc-only paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a figure-review refusal names which record, which head and what failed; the two commits gained since the last review (53be547, 85bd8e96) only complete the evidence, while reckon/crew/queue_landing.py:447 figure_review_refusal is what composes the record path, both heads and each missing field.\nVERDICT done_when: the done_when names tests/test_a_figure_refusal_names_its_record_and_field.py plus matched arms over the 44 importing files; base-suite.log (5 failed, 1 passed at d51ebcb) and head-suite.log (6 passed at 53be547) record the node arms, base-arm.log (11 failed, 282 passed) and head-arm.log (6 failed, 287 passed) record the importing-file arms, and docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html:51 now records both.\nVERDICT write_paths: the declared paths are the evidence fragment and a figures directory; the two gained commits touch only the fragment, but the run's diff also changes reckon/crew/queue_landing.py, reckon/crew/review_landing.py and three test files, all outside them.\nVERDICT manifest: read; status complete, the tests line is the literal gate command, baseline_suite records 5 failures at d51ebcb and after_suite 0 at 53be547, and it names base-suite.log, head-suite.log, base-arm.log and head-arm.log.\nVERDICT diff: read commit by commit from d51ebcb; the gained commits 53be547 and 85bd8e96 change only the declared fragment, adding the importing-arm table (11 failed/282 passed at d51ebcb versus 6 failed/287 passed at 8c507dd3, zero added failures) and moving the after row to 53be547, with no code or test change.\nCALL_SITES: reckon/crew/review_landing.py:prepare_landing, reckon/crew/queue_landing.py:_review_for_tier, reckon/crew/queue_landing.py:_review_tier_is_complete, reckon/crew/queue_landing.py:_land_deliveries, reckon/crew/pending_landing.py:_repair_review_wait\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:447 figure_review_refusal names the stored record path or its absence, the head that record covers beside the delivered head, and each unanswered rubric field, and both the lander and review_landing.py:108 raise it.\nSCORE evidence: 17\nJUSTIFICATION evidence: tests/test_a_figure_refusal_names_its_record_and_field.py:104 proves the three refusals are distinct and its five new checks fail at d51ebcb, while docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html:51 now records the importing-file arms whose logs open with revision and literal command and end EXIT=1, and the head arm's six failures are a strict subset of the base arm's eleven.\nSCORE scope_discipline: 14\nJUSTIFICATION scope_discipline: the gained commits touch only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html, but the run's diff at reckon/crew/queue_landing.py:447 and the three test files lies outside its declared doc-only paths.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_figure_refusal_names_its_record_and_field.py:145 drives review_landing.prepare_landing and would redden if figure_review_refusal reverted to the generic sentence, but the automatic-lander call inside reckon/crew/queue_landing.py:_land_deliveries has no assertion, so reverting that call site leaves every test green.\nSCORE fit: 17\nJUSTIFICATION fit: the added table at docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html:56 follows the fragment's existing structure and its id is node-prefixed, though reckon/crew/queue_landing.py:452's docstring narrates prior behaviour rather than the mechanism.\nSCORE reuse: 19\nJUSTIFICATION reuse: figure_review_refusal composes review.stored_record, promotion_checks._newest_figure_review and recovery_review_subject._review_missing_measures, the existing owners of record selection and completeness, and the gained commits add no definition at all.\n",
+  "review_run_id": "r-20261205T044115161694-review-of-delivered-work-lands-without-a-coordinator-s99-85bd8e96d341",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "85bd8e96d3415ddccc54b26584579110241849cd",
+  "reviewed_run_id": "r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99",
+  "scores": {
+    "durability": 15,
+    "evidence": 17,
+    "fit": 17,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:30:06.003726+00:00",
+  "total": 101,
+  "verdicts": {
+    "diff": "read commit by commit from d51ebcb; the gained commits 53be547 and 85bd8e96 change only the declared fragment, adding the importing-arm table (11 failed/282 passed at d51ebcb versus 6 failed/287 passed at 8c507dd3, zero added failures) and moving the after row to 53be547, with no code or test change.",
+    "done_when": "the done_when names tests/test_a_figure_refusal_names_its_record_and_field.py plus matched arms over the 44 importing files; base-suite.log (5 failed, 1 passed at d51ebcb) and head-suite.log (6 passed at 53be547) record the node arms, base-arm.log (11 failed, 282 passed) and head-arm.log (6 failed, 287 passed) record the importing-file arms, and docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html:51 now records both.",
+    "goal": "the node goal is that a figure-review refusal names which record, which head and what failed; the two commits gained since the last review (53be547, 85bd8e96) only complete the evidence, while reckon/crew/queue_landing.py:447 figure_review_refusal is what composes the record path, both heads and each missing field.",
+    "manifest": "read; status complete, the tests line is the literal gate command, baseline_suite records 5 failures at d51ebcb and after_suite 0 at 53be547, and it names base-suite.log, head-suite.log, base-arm.log and head-arm.log.",
+    "write_paths": "the declared paths are the evidence fragment and a figures directory; the two gained commits touch only the fragment, but the run's diff also changes reckon/crew/queue_landing.py, reckon/crew/review_landing.py and three test files, all outside them."
+  }
+}

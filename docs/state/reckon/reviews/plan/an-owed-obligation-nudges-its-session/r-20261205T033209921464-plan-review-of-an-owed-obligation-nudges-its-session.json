@@ -1,0 +1,153 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:07:13Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:46",
+      "id": "reasoning-1",
+      "reason": "an s8 worker reading \u00a71 will either suppress the item for refused runs, restoring the silence the plan exists to end, or ship two panes whose rules disagree, and only the author can say which governs.",
+      "text": "\u00a71's \"No other row is drawn for that refusal, and no other session's pane draws it\" contradicts \u00a78's \"every live session of the project is shown one item naming each such run\" for exactly the case \u00a78 exists for (a refused landing no session's obligations carry, so there is no acting session whose pane \u00a71 permits)",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:92",
+      "id": "reasoning-2",
+      "reason": "unless the endpoint excludes the item itself from the reader set, the mechanism is self-defeating and flaps; the done-when would not catch it because it gains a reader only through a synthetic obligation.",
+      "text": "\u00a78 defines a reader as \"a live session's obligations carry it\", but the \u00a78 item is itself an obligation-shaped item shown in every live session of the project, so on the next tick the run it names reads as carried and the item clears, then re-raises the tick after",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:47",
+      "id": "done_when-1",
+      "reason": "an implementation with no grace and no 60-second coalescing passes every asserted case, emitting three rows in the first half-minute of a flapping set, which is the noise the endpoint's schedule exists to prevent.",
+      "text": "\u00a71's done-when never gives a session an item younger than its kind's 5- or 10-minute grace and never changes a set twice inside 60 seconds, while the one hourly case asserts only \"at most 3 rows\", which the 3-rows-an-hour cap guarantees on its own",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:93",
+      "id": "done_when-2",
+      "reason": "an implementation that ignores the lead-decision arm passes the gate and renames every stalled run of a dead session to every live session of the project on every tick.",
+      "text": "\u00a78's reader definition has three arms (a live session's obligations, a lead decision, a review or landing in flight) but the done-when drives only the obligations arm and the not-stopped states, so a run held solely by a lead decision (the case a lost session leaves) is never measured",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "fd017bf8e452d46092bc0387e325849883106c4b",
+  "plan_fingerprint": "a230a7eb39d2d4f5cd0b592c5c611f75478ce91d1f4e4fe804e08063e319acf2",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 21,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "c54fe49d8f70b85e5a84c7a4564c7b5c8fdaffd0",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a71 now governs only the session's own nudge row and states that \u00a78's report, raised only when no session carries the run, is separate",
+      "reason": "",
+      "when": "2026-12-05T05:44:23.630647+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "c54fe49d8f70b85e5a84c7a4564c7b5c8fdaffd0",
+      "commit_basis": "edit",
+      "finding": "reasoning-2",
+      "note": "\u00a78 now excludes its own item from the reader set",
+      "reason": "",
+      "when": "2026-12-05T05:44:28.406871+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "c54fe49d8f70b85e5a84c7a4564c7b5c8fdaffd0",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a71's done-when now drives an item inside its grace, which gives no row, and two changes inside 60 seconds, which give one row",
+      "reason": "",
+      "when": "2026-12-05T05:44:34.268220+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "c54fe49d8f70b85e5a84c7a4564c7b5c8fdaffd0",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "\u00a78's done-when now adds a stopped run held only by a lead decision, which is never named",
+      "reason": "",
+      "when": "2026-12-05T05:44:39.160031+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "c54fe49d8f70b85e5a84c7a4564c7b5c8fdaffd0",
+      "commit_basis": "edit",
+      "note": "\u00a71's done-when now drives an item inside its grace, which gives no row, and two changes inside 60 seconds, which give one row",
+      "reason": "",
+      "when": "2026-12-05T05:44:34.268220+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "c54fe49d8f70b85e5a84c7a4564c7b5c8fdaffd0",
+      "commit_basis": "edit",
+      "note": "\u00a78's done-when now adds a stopped run held only by a lead decision, which is never named",
+      "reason": "",
+      "when": "2026-12-05T05:44:39.160031+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "c54fe49d8f70b85e5a84c7a4564c7b5c8fdaffd0",
+      "commit_basis": "edit",
+      "note": "\u00a71 now governs only the session's own nudge row and states that \u00a78's report, raised only when no session carries the run, is separate",
+      "reason": "",
+      "when": "2026-12-05T05:44:23.630647+00:00"
+    },
+    "reasoning-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "c54fe49d8f70b85e5a84c7a4564c7b5c8fdaffd0",
+      "commit_basis": "edit",
+      "note": "\u00a78 now excludes its own item from the reader set",
+      "reason": "",
+      "when": "2026-12-05T05:44:28.406871+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261205T033209921464-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261205T033209921464-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "fae87e4aa2cc17d9f0f18828d978db675542cfd5",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every file the two nodes' write paths name exists in this tree, and each evidence-archive anchor the plan links resolves.",
+    "done_when": "a finding \u2014 \u00a71's done-when asserts the backoff and the 3-rows-an-hour cap but never a fresh item inside a 5- or 10-minute grace nor a change inside the 60-second window, and \u00a78's done-when never exercises the lead-decision reader.",
+    "evidence_paths": "pass \u2014 both nodes' only on-disk deliverables are new test files under `tests/`, and no gate log is directed at a scratchpad or a node-local temporary path.",
+    "naming": "pass \u2014 no plan label, stage name, ticket number or changelog prose reaches a symbol, file or comment the two nodes describe.",
+    "reasoning": "a finding \u2014 \u00a71 forbids any pane but the acting session's from drawing a refused landing, while \u00a78 requires every live session of the project to be shown an item naming each such run when none reads it; and \u00a78's reader test (\"a live session's obligations carry it\") admits the very item \u00a78 publishes, so the item marks its own run as read.",
+    "single_goal": "pass \u2014 each node names one deliverable: \u00a71 the single backed-off nudge row, \u00a78 the station's report of stopped runs no session reads.",
+    "wiring": "pass \u2014 s2's declared wait on s1 is correct and the only declared relationship; s8 needs no declared wait because the station tick and the obligation-item surface it extends are present at base."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "3c85baf63511daef99648d7ff0bc8914697684a8ab6a37f0407e3f5b42211f72",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "00782feb99f0ecc08d018a4808152f678b811c03468b442315de3a896f10eb54",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:28:27.649532+00:00",
+  "total": null
+}
