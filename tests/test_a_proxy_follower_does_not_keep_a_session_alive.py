@@ -173,3 +173,24 @@ def test_the_forgotten_sweep_finds_only_the_ended_sessions_run(proxy_fleet):
     rows = forgotten_runs.forgotten_runs(PROJECT)
     assert [row["run_id"] for row in rows] == [f"finished-{ENDED}"]
     assert rows[0]["unattended_seconds"] >= AGE_SECONDS - 60
+
+
+def test_a_process_carrying_another_session_does_not_attend_this_one(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("RECKON_HARNESS_SESSIONS_DIR", str(tmp_path / "harness"))
+    monkeypatch.setattr(
+        lost_sessions, "live_process_sessions", lambda _sessions: {ACTIVE}
+    )
+    monkeypatch.setattr(lost_sessions, "live_census_pairs", set)
+    assert lost_sessions.session_attended(PROJECT, ACTIVE) is True
+    assert lost_sessions.session_attended(PROJECT, ENDED) is None
+    old = datetime.fromtimestamp(time.time() - AGE_SECONDS, UTC).isoformat()
+    answer = lost_sessions.session_lost(
+        PROJECT,
+        ENDED,
+        pointers=[{"created_at": old}],
+        live_sessions={ACTIVE},
+        census_pairs=set(),
+    )
+    assert answer["lost"] is True

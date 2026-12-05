@@ -162,7 +162,7 @@ def session_attended(
     carries = (
         session in live_sessions
         if live_sessions is not None
-        else bool(live_process_sessions([session]))
+        else session in live_process_sessions([session])
     )
     return True if carries else None
 
