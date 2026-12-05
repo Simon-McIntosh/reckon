@@ -3801,6 +3801,9 @@ def duty_charge_session(
     plan = str(row.get("plan") or (pointer or {}).get("plan") or "")
     if not plan:
         plan = str(((pointer or {}).get("node") or {}).get("plan") or "")
+    # Keep the dispatcher responsible when no plan can supply a replacement.
+    if not plan and owner != ADMISSION_SERVICE_SESSION:
+        return owner
     cache = _VIEW_ADMISSION_COORDINATORS.get()
     if cache is None:
         cache = {}
