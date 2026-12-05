@@ -1,0 +1,57 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T08:09:32Z",
+  "findings": [
+    {
+      "anchor": "plan.html:92",
+      "id": "reasoning-1",
+      "reason": "",
+      "text": "\u2014 the endpoint's defining predicate does not exist in the classifier: `reckon/crew/recovery_vocabulary.py` records a remedy verb per classification (`RECOVERY_VERBS`) but no terminal-class set, while the only terminal vocabulary is `_TERMINAL_RUN_PHASES = {complete, failed, stopped, interrupted}` (`reckon/crew/node.py:34-37`), a set of run phases rather than classification words. Read \"terminal\" as phase membership and `blocked`, `refused-at-admission`, `abandoned` and `exited-unfinished` are dropped \u2014 the very states this section was written to catch; read \"remedy asks someone to act\" as the actionable set and `scoring` (a delivered run awaiting review), `held`, `ready`, `unwritten`, `blocked-upstream` and `lane-event` are included, several of which the endpoint's next sentence itself excludes and one of which (`lane-event`) is not a run at all. WOULD_CHANGE_THE_PLAN: yes \u2014 REASON: without a set the plan's own vocabulary records, each implementer invents the stopped set, and the two natural readings differ from each other and from the section's intent, so the item would silently omit blocked and refused runs or name delivered ones.",
+      "type": "reasoning",
+      "would_change": null
+    },
+    {
+      "anchor": "plan.html:93",
+      "id": "done_when-1",
+      "reason": "",
+      "text": "\u2014 the done-when asks for \"one run for every terminal class in the classifier's vocabulary\" and asserts \"the test is parametrised over the classifier's vocabulary, so a class added to it later is covered without editing the test\", but that vocabulary is not a set of constructible run states: it carries `lane-event` (a fleet event, not a run), the wait/observe classes (`queued`, `awaiting-upstream`, `running`), and each actionable class is produced by a distinct fixture state \u2014 a refusal at admission needs a backend refusal, `blocked-upstream` needs a closed upstream section, `wait-aged` needs an overdue wait. Parametrising over class names cannot synthesise those states, so a class added later still needs fixture support, and the stated done-when cannot be met as written. WOULD_CHANGE_THE_PLAN: yes \u2014 REASON: the node would either fail its own done-when or silently narrow the parametrisation to the classes its fixture builder can already produce, leaving the \"covered without editing the test\" guarantee unproven and future classes unreported.",
+      "type": "done_when",
+      "would_change": null
+    }
+  ],
+  "plan_commit": "e393ab1f4dfc23f4983ced7f5494162ee2d4950a",
+  "plan_fingerprint": "ad8c971eef7a8a77ca1e9a880d4712b32cf97c2ecce5f2bca7c6a242637b2258",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 41,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T080854105976-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "08339034321da18c68b949c6e2bfcf554c5d91e3",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/obligations.py` and `reckon/crew/station.py` exist at the base revision, and the test path is a file the node creates, which is the house convention for a new test.",
+    "done_when": "a finding \u2014 the case \"one run for every terminal class in the classifier's vocabulary whose remedy asks someone to act\" names a domain the vocabulary cannot supply, and the claim that a class added later is covered without editing the test does not hold.",
+    "evidence_paths": "pass \u2014 \u00a78 names `tests/test_a_stopped_run_with_no_reader_is_reported.py` and the two source paths under `reckon/crew/`, all durable repository paths; no scratchpad or temporary directory is named.",
+    "naming": "pass \u2014 the unit carries no plan labels, stage names, ticket numbers or version tags, and its new test filename names the behaviour.",
+    "reasoning": "a finding \u2014 \u00a78's endpoint defines a stopped run as one \"the run classifier places in a terminal class whose recorded remedy asks someone to act\", but the classifier records no terminal-class set, so the definition has two contradictory readings and neither yields the set the section exists to catch.",
+    "single_goal": "pass \u2014 \u00a78 delivers one thing: a per-project item naming each stopped run that no reader carries, with its own fixture and negative control.",
+    "wiring": "pass \u2014 \u00a78's rewrite adds and drops no relationship; the section carries `data-links=\"\"`, so there is no depends-on, informs or gates edge in it to resolve, and the node table is unchanged by this unit."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "bfbbfcf345a20e3f498845ad02fd9191e154af4ea754025394bbfd91d4562704",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T08:12:51.180537+00:00",
+  "total": null
+}
