@@ -6469,19 +6469,22 @@ def _unattended_seconds(
     session whose follower registered long ago or was released is not swept
     within seconds. ``None`` means nothing dates the session at all.
     """
-    from .lost_sessions import session_attended
+    from .lost_sessions import _oldest_record_instant, session_attended
 
     attended = session_attended(project, session)
     if attended is True:
         return 0.0
+    if attended is False:
+        # Worker output and a sweeper's pointer writes cannot hear the owner.
+        oldest = _oldest_record_instant(pointers)
+        return None if oldest is None else max(0.0, now_seconds - oldest)
     ages: list[float] = []
-    if attended is not False:
-        lock_path = follower_lock_path(project, session)
-        lease = _follower_lease_renewed_at(lock_path)
-        if lease is not None:
-            ages.append(now_seconds - lease)
-        with suppress(OSError):
-            ages.append(now_seconds - lock_path.stat().st_mtime)
+    lock_path = follower_lock_path(project, session)
+    lease = _follower_lease_renewed_at(lock_path)
+    if lease is not None:
+        ages.append(now_seconds - lease)
+    with suppress(OSError):
+        ages.append(now_seconds - lock_path.stat().st_mtime)
     ages.extend(
         float(_stream_quiet_seconds(pointer, now_seconds=now_seconds))
         for pointer in pointers
