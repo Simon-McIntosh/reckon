@@ -381,6 +381,43 @@ def payload_identity(payload: Mapping[str, Any]) -> str:
     ).hexdigest()
 
 
+def _with_unanswered_records(
+    payload: Mapping[str, Any], records: Iterable[Mapping[str, Any]], *, now: datetime
+) -> dict[str, Any]:
+    """Publish a session's station records as visible, non-blocking information."""
+    rows = [
+        row
+        for row in payload.get("obligations") or ()
+        if row.get("kind") != "unanswered-obligations"
+    ]
+    for record in records:
+        if (record.get("project"), record.get("session")) != (
+            payload.get("project"),
+            payload.get("session"),
+        ):
+            continue
+        recorded = parse_utc(record.get("recorded_at")) or now
+        rows.append(
+            {
+                "kind": "unanswered-obligations",
+                "informational": True,
+                "owed": False,
+                "run_ids": sorted(
+                    {
+                        str(item["run_id"])
+                        for item in record.get("obligations") or ()
+                        if item.get("run_id")
+                    }
+                ),
+                "age_seconds": max(0, int((now - recorded).total_seconds())),
+                "age_since": recorded.isoformat(),
+                "reason": f"Unanswered obligations recorded at {recorded.isoformat()}",
+                "record": dict(record),
+            }
+        )
+    return {**payload, "obligations": rows}
+
+
 def stored_document(row: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
     """The document inside one stored row's payload wrapper, if it carries one."""
     if not isinstance(row, Mapping):
@@ -534,6 +571,7 @@ def refresh(
         state = obligation_snapshot.fleet_state(project, now=instant)
         producer = _station_producer(store)
         written: list[str] = []
+        payloads = {}
         for session in sessions:
             payload = _with_sweep_failures(
                 obligation_snapshot.payload_for(state, session),
@@ -542,6 +580,12 @@ def refresh(
             from reckon.crew.obligations import schedule_obligation_nudge
 
             schedule_obligation_nudge(payload, now=instant)
+            payloads[session] = payload
+        from .lost_session_work import stalled_work
+
+        unanswered = stalled_work(project)
+        for session, duties in payloads.items():
+            payload = _with_unanswered_records(duties, unanswered, now=instant)
             identity = payload_identity(payload)
             stored = store.read_obligation(session)
             document = stored_document(stored) or {}
@@ -694,6 +738,9 @@ def export_snapshot(
     ):
         return None
 
+    from .lost_session_work import stalled_work
+
+    unanswered = stalled_work(project)
     documents: dict[str, Any] = {}
     for row in store.obligation_rows():
         document = stored_document(row)
@@ -701,10 +748,9 @@ def export_snapshot(
             continue
         if str(document.get("project") or "") != project:
             continue
-        documents[str(row.get("session") or "")] = dict(document)
-    from .lost_session_work import stalled_work
-
-    unanswered = stalled_work(project)
+        documents[str(row.get("session") or "")] = _with_unanswered_records(
+            document, unanswered, now=instant
+        )
     identity = hashlib.sha256(
         json.dumps([documents, unanswered], sort_keys=True, default=str).encode("utf-8")
     ).hexdigest()

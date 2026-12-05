@@ -7,7 +7,9 @@ from types import SimpleNamespace
 import pytest
 
 from reckon import crew_follow_commands as follow
-from reckon.crew import obligations, station_obligations
+from reckon.crew import obligation_snapshot as snapshot
+from reckon.crew import obligations, runs, station_obligations, station_store
+from reckon.mcp_views import serve_crew_view
 
 PROJECT = "changed-content-fixture"
 SESSION = "owing-session"
@@ -24,15 +26,62 @@ def duty(run="refused-run", age=0):
     }
 
 
-@pytest.fixture
-def world(isolated_reckon_home):
+@pytest.fixture(params=["station", "snapshot"])
+def world(request, isolated_reckon_home, monkeypatch, tmp_path):
     current = {"time": 0, "duties": [duty()]}
     notices = follow._ObligationNudges(PROJECT, SESSION, clock=lambda: current["time"])
+    runtime = tmp_path / "runtime"
+    monkeypatch.setenv(
+        "XDG_RUNTIME_DIR",
+        str(runtime if request.param == "station" else tmp_path / "absent"),
+    )
+    monkeypatch.setattr(
+        snapshot, "_utc_now", lambda: ORIGIN + timedelta(seconds=current["time"])
+    )
+    monkeypatch.setattr(
+        snapshot, "fleet_state", lambda *a, **k: SimpleNamespace(findings=[])
+    )
+    monkeypatch.setattr(
+        snapshot,
+        "payload_for",
+        lambda state, session: {
+            "project": PROJECT,
+            "session": session,
+            "obligations": current["duties"] if session == SESSION else [],
+            "acknowledged": [],
+            "summary": {
+                "count": obligations.owed_count(current["duties"])
+                if session == SESSION
+                else 0
+            },
+        },
+    )
+    monkeypatch.setattr(station_obligations, "follower_rows", lambda project: [])
+    monkeypatch.setattr(
+        station_obligations,
+        "live_host_sessions",
+        lambda project: {SESSION, "other-session"},
+    )
+    monkeypatch.setattr(station_obligations, "_station_producer", lambda store: {})
+    store = station_store.StationStore(runtime)
 
     def tick(seconds, duties=None):
         current["time"] = seconds
         if duties is not None:
             current["duties"] = duties
+        for item in current["duties"]:
+            path = runs.pointer_path(item["run_id"])
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps(
+                    {
+                        "run_id": item["run_id"],
+                        "project": PROJECT,
+                        "session": SESSION,
+                        "phase": "blocked",
+                    }
+                )
+            )
         obligations.schedule_obligation_nudge(
             {"project": PROJECT, "session": SESSION, "obligations": current["duties"]},
             now=ORIGIN + timedelta(seconds=seconds),
@@ -40,19 +89,41 @@ def world(isolated_reckon_home):
         return notices.poll()
 
     def station(seconds):
-        store = SimpleNamespace(
-            obligation_rows=list, station_value=lambda key: ORIGIN.isoformat()
+        current["time"] = seconds
+        now = ORIGIN + timedelta(seconds=seconds)
+        station_obligations.refresh(
+            store, project=PROJECT, changed=True, now=now, inputs={}
         )
-        path = station_obligations.export_snapshot(
+        store.heartbeat(now=now)
+        station_obligations.export_snapshot(
             store,
             project=PROJECT,
-            home=isolated_reckon_home,
-            now=ORIGIN + timedelta(seconds=seconds),
+            home=obligations.crew_home(),
+            now=now,
             force=True,
         )
-        return json.loads(path.read_text()).get("unanswered_obligations", [])
+        answer = snapshot.read_station_answer(PROJECT, SESSION, now=now)
+        assert answer is not None and answer["source"] == request.param
+        assert answer["payload"]["project"] == PROJECT
+        view = serve_crew_view("obligations", project=PROJECT, session=SESSION)
+        assert view["ok"], view
+        records = [
+            row
+            for row in view["obligations"]
+            if row["kind"] == "unanswered-obligations"
+        ]
+        assert all(row["informational"] and row["owed"] is False for row in records)
+        assert all(not obligations.duty_is_owed(row) for row in records)
+        assert view["summary"]["count"] == obligations.owed_count(current["duties"])
+        assert obligations._nudge_items({"obligations": records}) == []
+        other = serve_crew_view("obligations", project=PROJECT, session="other-session")
+        assert other["ok"] and other["obligations"] == [], other
+        return [row["record"] for row in records]
 
-    return SimpleNamespace(tick=tick, station=station, home=isolated_reckon_home)
+    try:
+        yield SimpleNamespace(tick=tick, station=station, home=isolated_reckon_home)
+    finally:
+        store.close()
 
 
 def test_unchanged_set_draws_once_in_three_hours_then_new_content_draws(world):
