@@ -6272,6 +6272,146 @@ def obligations(
         return _obligations_view(project, session, fields=fields)
 
 
+def report_unread_stopped_runs(store: Any, project: str, *, now: datetime) -> bool:
+    """Publish unread stopped work after the project's ordinary duties settle.
+
+    The station's serial duty worker owns publication, so the report reads one
+    committed fleet and cannot race an ordinary refresh. Its own informational
+    row never supplies a reader or a debt: only an ordinary duty, an open lead
+    decision, or work already in flight carries a stopped run.
+    """
+    from reckon.crew import lead_decisions, promotion, station_obligations
+
+    stopped_classifications = {
+        "blocked",
+        "blocked-upstream",
+        "needs-help",
+        "abandoned",
+        "failed",
+        "interrupted",
+        "exited-unfinished",
+        "unreadable",
+        "cut-off",
+        "ended-without-manifest",
+        "launch-failed",
+        "refused-at-admission",
+        "unwritten",
+        "stalled",
+        "stopped",
+    }
+    fleet = store.recorded_fleet(project)
+    stopped = {
+        run_id
+        for run_id, row in fleet.items()
+        if (row.get("recovery_classification") or row.get("state"))
+        in stopped_classifications
+        and not promotion.discard_recorded(run_id)
+    }
+    kind = "stopped-runs-without-reader"
+    sessions = station_obligations.live_host_sessions(project) | {
+        str(row["session"])
+        for row in station_obligations.follower_rows(project)
+        if row.get("live") and row.get("session")
+    }
+    if not sessions:
+        return False
+    documents = {
+        session: station_obligations.stored_document(store.read_obligation(session))
+        for session in sessions
+    }
+    readers: set[str] = set()
+    for document in documents.values():
+        if not document or document.get("project") != project:
+            continue
+        for field in ("obligations", "acknowledged"):
+            for item in document.get(field) or ():
+                if item.get("kind") == kind:
+                    continue
+                readers.add(str(item.get("run_id") or ""))
+                readers.update(item.get("run_ids") or ())
+    if stopped - readers:
+        decisions = lead_decisions.read_decisions(project)
+        for bucket in ("decisions", "pending", "taken_and_reversible", "plan_block"):
+            for decision in decisions[bucket]:
+                readers.update(decision.get("held_runs") or ())
+                readers.update(decision.get("held_requests") or ())
+        pointers = [
+            row
+            for row in store.pointer_fields().values()
+            if row.get("project") == project
+        ]
+        for pointer in pointers:
+            run_id = str(pointer.get("run_id") or "")
+            if run_id not in stopped - readers:
+                continue
+            if (
+                recovery_classification._review_run_in_flight(
+                    pointer, pointers=pointers, now_seconds=now.timestamp()
+                )[0]
+                or _repair_round_in_flight(
+                    pointer, process_alive=recovery.local_liveness(pointer)[0]
+                )
+                or promotion.promotion_in_flight(run_id)
+            ):
+                readers.add(run_id)
+    unread = sorted(stopped - readers)
+    changed = False
+    for session, published in documents.items():
+        original = (
+            published if published and published.get("project") == project else None
+        )
+        if original is None:
+            if not unread:
+                continue
+            original = obligation_snapshot.document_for(
+                {
+                    "project": project,
+                    "session": session,
+                    "obligations": [],
+                    "acknowledged": [],
+                    "summary": {"count": 0},
+                },
+                computed_at=now,
+                stream_offset=0,
+                producer=station_obligations._station_producer(store),
+                findings=[],
+            )
+        before = list(original.get("obligations") or ())
+        items = [item for item in before if item.get("kind") != kind]
+        if unread:
+            previous = next((item for item in before if item.get("kind") == kind), {})
+            command = f"reckon crew view live --project {shlex.quote(project)}"
+            items.append(
+                {
+                    "kind": kind,
+                    "run_id": unread[0],
+                    "run_ids": unread,
+                    "age_since": previous.get("age_since") or now.isoformat(),
+                    "detail": f"{len(unread)} stopped runs have no live reader: {', '.join(unread)}",
+                    "next_command": command,
+                    "informational": True,
+                    "owed": False,
+                }
+            )
+        if items == before:
+            continue
+        document = {
+            **original,
+            "obligations": items,
+            "summary": {**(original.get("summary") or {}), "count": owed_count(items)},
+        }
+        store.write_obligation(
+            session,
+            {
+                "identity": station_obligations.payload_identity(document),
+                "document": document,
+            },
+            changed_at=now,
+        )
+        changed = True
+    return changed
+
+
 def _obligations_view(
     project: str, session: str, *, fields: Iterable[str] | None = None
 ) -> dict[str, Any]:
