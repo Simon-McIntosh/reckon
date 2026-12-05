@@ -1135,11 +1135,9 @@ class StationReloader:
 class _StageProgressWatch:
     """Name the project and read a running stage is inside once it overruns.
 
-    A stage that outlives its bound used to be visible only as a stage name and
-    an age, so a reader learned the station was in ``per-project-refresh`` and
-    nothing about whose project it had reached or what it was waiting on. This
-    watch writes that detail beside the stage while the stage runs, so a
-    station blocked on one read says which read rather than going silent.
+    The watch records the active project and read beside the stage while it
+    runs. A station held beyond its bound therefore names the input it is
+    waiting on, together with the elapsed time.
 
     The tick thread keeps its own store handle; this watch opens its own, the
     same way the sweep thread does, so the record is written without sharing a
