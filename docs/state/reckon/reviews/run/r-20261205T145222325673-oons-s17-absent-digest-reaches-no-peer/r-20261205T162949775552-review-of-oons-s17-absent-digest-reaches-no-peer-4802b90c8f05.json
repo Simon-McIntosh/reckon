@@ -1,0 +1,98 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "condition_for_failure": "The scheduler returns a foreign owner, an event of another kind, or an empty urgent set; the new event literal and truthiness check are independent of scheduler freshness, so retaining run-0 after termination remains permitted.",
+      "lines": "59-61"
+    },
+    {
+      "condition_for_failure": "The transport emits any row owned by another session, the renderer omits LIVE, or rendered output names ABSENT; replacing ticker.py:3234 with return [event] emits three rows and fails the retained count guard at line 115 in all four cases.",
+      "lines": "118-120"
+    },
+    {
+      "condition_for_failure": "Transport alters or substitutes the scheduled own payload; this equality uses the object supplied to transport and therefore proves preservation only, while lines 115,118,120 independently assert the routing endpoint.",
+      "lines": "116 (unchanged)"
+    }
+  ],
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew_follow_commands.py:follower_row_path:1212",
+    "reckon/crew_follow_commands.py:_follow_watch_lines:1824",
+    "reckon/crew_follow_commands.py:_follow_watch_lines:1834",
+    "reckon/crew_follow_commands.py:_ObligationNudges.poll:1368",
+    "reckon/crew/station_subscriber.py:StationSubscriber.__init__:560",
+    "reckon/crew/station_subscriber.py:StationSubscriber.poll:831",
+    "reckon/crew/ticker.py:PaneRowPath.feed:3234"
+  ],
+  "caveats": [
+    "Incremental review starts at the previous reviewed head 6cc620b0a859ed79466697ad139aff539e19ab04, not the original dispatch base 54801fbfdcef9510416c7931a12fe4ee3510233c.",
+    "The requested baseline_suite/after_suite delta is zero; after_suite is intentionally the pre-repair head, and repaired_head_suite separately records 63 passed in 41.15s at 1bca5ceac7d30b272415273938f7f4d743686e72.",
+    "No test rerun was needed; source gate receipts and explicit red owner-filter control were read.",
+    "No new definitions were introduced by the incremental diff; existing basic routing coverage in tests/test_an_owed_obligation_nudges_its_session.py:72-78 was opened and the existing production delivery owners were verified."
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T16:33:14Z",
+  "findings": [],
+  "incremental_commits": [
+    "1bca5ceac7d30b272415273938f7f4d743686e72",
+    "4802b90c8f05e9d23029c664451cebf25f55856a"
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 7 production call site(s)",
+    "diff": "inspected 1bca5ceac7d30b272415273938f7f4d743686e72 and 4802b90c8f05e9d23029c664451cebf25f55856a individually; the incremental diff has 39 additions and 2 deletions across the test and evidence fragment, and the final documentation commit leaves reckon/ and tests/ identical to the measured repair.",
+    "done_when": "docs/plans/an-owed-obligation-nudges-its-session.html:155 names own-only output in both absent states; the repaired test's four routing cases retain this measure and resume-negative-control.log records four failures when the owner comparison is removed, although the original base-leak premise remains unconfirmed.",
+    "goal": "dispatch-detail.json:34 requires that no peer pane draw an unreachable or ended session's digest; tests/test_an_absent_sessions_digest_reaches_no_peer.py:115-120 preserves that endpoint while removing an unrelated scheduler-refresh assumption.",
+    "manifest": "manifest.md records the pre-repair after_suite at 6cc620b0a859 separately from repaired_head_suite at 1bca5ceac7d3, and their logs confirm 63 passes each with no failing test IDs.",
+    "write_paths": "the source manifest's declared paths contain both files changed by 6cc620b0a859..4802b90c8f05, with no production modules or shared plan state changed."
+  },
+  "justifications": {
+    "durability": "tests/test_an_absent_sessions_digest_reaches_no_peer.py:115,118,120 fails if ticker.py:3234 accepts foreign owners, and resume-negative-control.log confirms all four routing cases fail with that comparison removed after the test repair.",
+    "evidence": "docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s17-absent-digest-reaches-no-peer.html:64-98 records the reproduced scheduler assertion failure, repaired 63/74-pass gates and four owner-filter mutation failures, while the historical leak at the original base remains unconfirmed.",
+    "fit": "tests/test_an_absent_sessions_digest_reaches_no_peer.py:59-61 validates a real nonempty nudge without demanding refresh after the owner ends, and lines 118-120 state ownership using fixed independent session identities.",
+    "goal_fidelity": "tests/test_an_absent_sessions_digest_reaches_no_peer.py:115-120 still requires exactly one own digest and no absent identity through stream and broadcast station paths in unreachable and ended states.",
+    "reuse": "the incremental diff adds no function, class or module and continues to exercise the existing PaneRowPath owner in reckon/crew/ticker.py:3066 and StationSubscriber path at reckon/crew/station_subscriber.py:560 rather than implementing a second delivery mechanism.",
+    "scope_discipline": "commit 1bca5ceac7d3 edits only tests/test_an_absent_sessions_digest_reaches_no_peer.py and commit 4802b90c8f05 only the declared evidence fragment, with no unrelated behavior changes."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json:34 requires that no peer pane draw an unreachable or ended session's digest; tests/test_an_absent_sessions_digest_reaches_no_peer.py:115-120 preserves that endpoint while removing an unrelated scheduler-refresh assumption.\nVERDICT done_when: docs/plans/an-owed-obligation-nudges-its-session.html:155 names own-only output in both absent states; the repaired test's four routing cases retain this measure and resume-negative-control.log records four failures when the owner comparison is removed, although the original base-leak premise remains unconfirmed.\nVERDICT write_paths: the source manifest's declared paths contain both files changed by 6cc620b0a859..4802b90c8f05, with no production modules or shared plan state changed.\nVERDICT manifest: manifest.md records the pre-repair after_suite at 6cc620b0a859 separately from repaired_head_suite at 1bca5ceac7d3, and their logs confirm 63 passes each with no failing test IDs.\nVERDICT diff: inspected 1bca5ceac7d30b272415273938f7f4d743686e72 and 4802b90c8f05e9d23029c664451cebf25f55856a individually; the incremental diff has 39 additions and 2 deletions across the test and evidence fragment, and the final documentation commit leaves reckon/ and tests/ identical to the measured repair.\nCALL_SITES: reckon/crew_follow_commands.py:follower_row_path:1212, reckon/crew_follow_commands.py:_follow_watch_lines:1824, reckon/crew_follow_commands.py:_follow_watch_lines:1834, reckon/crew_follow_commands.py:_ObligationNudges.poll:1368, reckon/crew/station_subscriber.py:StationSubscriber.__init__:560, reckon/crew/station_subscriber.py:StationSubscriber.poll:831, reckon/crew/ticker.py:PaneRowPath.feed:3234\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: tests/test_an_absent_sessions_digest_reaches_no_peer.py:115-120 still requires exactly one own digest and no absent identity through stream and broadcast station paths in unreachable and ended states.\nSCORE evidence: 19\nJUSTIFICATION evidence: docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s17-absent-digest-reaches-no-peer.html:64-98 records the reproduced scheduler assertion failure, repaired 63/74-pass gates and four owner-filter mutation failures, while the historical leak at the original base remains unconfirmed.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: commit 1bca5ceac7d3 edits only tests/test_an_absent_sessions_digest_reaches_no_peer.py and commit 4802b90c8f05 only the declared evidence fragment, with no unrelated behavior changes.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_an_absent_sessions_digest_reaches_no_peer.py:115,118,120 fails if ticker.py:3234 accepts foreign owners, and resume-negative-control.log confirms all four routing cases fail with that comparison removed after the test repair.\nSCORE fit: 20\nJUSTIFICATION fit: tests/test_an_absent_sessions_digest_reaches_no_peer.py:59-61 validates a real nonempty nudge without demanding refresh after the owner ends, and lines 118-120 state ownership using fixed independent session identities.\nSCORE reuse: 20\nJUSTIFICATION reuse: the incremental diff adds no function, class or module and continues to exercise the existing PaneRowPath owner in reckon/crew/ticker.py:3066 and StationSubscriber path at reckon/crew/station_subscriber.py:560 rather than implementing a second delivery mechanism.\n",
+  "review_run_id": "r-20261205T162949775552-review-of-oons-s17-absent-digest-reaches-no-peer-4802b90c8f05",
+  "reviewed_base_sha": "6cc620b0a859ed79466697ad139aff539e19ab04",
+  "reviewed_head_sha": "4802b90c8f05e9d23029c664451cebf25f55856a",
+  "reviewed_run_id": "r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer",
+  "scores": {
+    "durability": 20,
+    "evidence": 19,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": [
+    {
+      "arm": "baseline_suite",
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer/baseline_suite-1796483119988621165.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+      "summary": "58 passed in 42.22s"
+    },
+    {
+      "arm": "after_suite",
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145222325673-oons-s17-absent-digest-reaches-no-peer/resume-requested-after-suite-1796487811542183858.log",
+      "revision": "6cc620b0a859ed79466697ad139aff539e19ab04",
+      "summary": "63 passed in 40.78s"
+    }
+  ],
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:40:40.485663+00:00",
+  "total": 119
+}
