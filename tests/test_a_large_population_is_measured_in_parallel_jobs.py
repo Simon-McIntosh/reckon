@@ -219,6 +219,10 @@ def test_both_arms_are_split_over_the_same_file_sets(delivery, monkeypatch, tmp_
     assert len(base_jobs) > 1
     # Splitting only the head arm would give it a job whose file set the base
     # arm never read, so the added-failure comparison would be over a different
-    # population. Both arms partition the same files the same way.
-    assert [sorted(job) for job in base_jobs] == [sorted(job) for job in head_jobs]
+    # population. Both arms partition the same files the same way. The shares
+    # are submitted together, so the order they reach the scheduler is not part
+    # of the contract; the set of file sets is.
+    assert sorted(sorted(job) for job in base_jobs) == sorted(
+        sorted(job) for job in head_jobs
+    )
     assert sorted(name for job in base_jobs for name in job) == sorted(IMPORTERS)

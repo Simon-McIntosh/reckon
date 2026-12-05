@@ -2454,11 +2454,11 @@ def _population_arm(
             variables,
             file_count=len(names),
         )
-    arms: list[Arm] = []
-    for index, share in enumerate(shares):
+
+    def run_share(index: int, share: Sequence[str]) -> Arm:
         command = [*armed_argv, *share, "-n", str(POPULATION_WORKERS)]
         share_log = log_path.with_name(f"{log_path.stem}.{index}{log_path.suffix}")
-        arm = _arm(
+        return _arm(
             command,
             tree,
             share_log,
@@ -2467,11 +2467,20 @@ def _population_arm(
             variables,
             file_count=len(share),
         )
-        arms.append(arm)
-        if arm.timed_out or (not arm.readable and not arm.collected_nothing):
-            # No later share can make an unreadable arm readable, so stop
-            # before submitting another job for a question already lost.
-            break
+
+    # Each share is its own scheduler job and the submit blocks until that job
+    # ends, so the shares are submitted together: run one after another, a
+    # three-share base arm and its head arm took about seventy minutes, longer
+    # than the admission service stays up between reloads.
+    from concurrent.futures import ThreadPoolExecutor
+    from contextvars import copy_context
+
+    with ThreadPoolExecutor(max_workers=len(shares)) as pool:
+        futures = [
+            pool.submit(copy_context().run, run_share, index, share)
+            for index, share in enumerate(shares)
+        ]
+        arms = [future.result() for future in futures]
     whole = [*armed_argv, *names, "-n", str(POPULATION_WORKERS)]
     return _combine_share_arms(arms, whole)
 
