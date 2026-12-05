@@ -25,7 +25,7 @@
   <title>A Reviewed Plan Is Queued At Full Width | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="52">
+<meta name="plan-version" content="53">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -204,7 +204,10 @@
     <div class="r-comment-body"><p>Figure review of whole-plan-queue-decision.svg at head b3207820; the rendered PNG is legible, contrast passes on measurement (#3a3a3a 11.4:1, #6f6f6f and #2e7d5b 5.0:1), no label is clipped or overlapping; three non-blocking findings: the matrix is a truth table rendered as an image, the 'declared done' row gives no reason where the 'declared implementable' row does, and 28% of the canvas height is blank below the content.</p></div>
 </div>
 <div class="r-comment" data-section="s16" data-id="c-run-r-20261205T003157743431-review-of-a-reviewed-plan-is-queued-at-full-width-s16-b3207820609f" data-who="reckon-build" data-when="2026-12-05T00:58:14.803Z">
-    <div class="r-comment-body"><p>Reviewed r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16 at head b3207820609f against the delta gained since its prior review (436494f928..b320782060: the 0e444753c7 merge bringing coordinator-in-force ownership into queue_plan, then e29bcbb275, c96d02b18d and b320782060 rewriting the evidence fragment&#x27;s gate and dry-run quotes); six dimensions scored goal_fidelity 19, evidence 17, scope_discipline 16, durability 17, fit 17, reuse 20; added_failure_count 0 derived from the run&#x27;s own baseline arm (62 passed, EXIT=0) and after arm (61 passed, EXIT=0); four non-blocking findings and no blocking finding, so the node&#x27;s code may land.</p></div>
+    <div class="r-comment-body"><p>Reviewed r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16 at head b3207820609f against the delta gained since its prior review (436494f928..b320782060: the 0e444753c7 merge bringing coordinator-in-force ownership into queue_plan, then e29bcbb275, c96d02b18d and b320782060 rewriting the evidence fragment's gate and dry-run quotes); six dimensions scored goal_fidelity 19, evidence 17, scope_discipline 16, durability 17, fit 17, reuse 20; added_failure_count 0 derived from the run's own baseline arm (62 passed, EXIT=0) and after arm (61 passed, EXIT=0); four non-blocking findings and no blocking finding, so the node's code may land.</p></div>
+</div>
+<div class="r-comment" data-section="s16" data-id="c-run-r-20261201T053846247592-a-reviewed-plan-is-queued-at-full-width-s16" data-who="reckon-build" data-when="2026-12-05T00:31:17Z">
+    <div class="r-comment-body"><p>A whole-plan dispatch now treats a section declared implementable as open work: a landed run no longer covers a section still declared implementable, so the section queues again and the row names that landed run, while a run still in flight covers its section and a section declared done is skipped; the merge with main keeps the coordinating-session check ahead of that rule, so a plan whose coordinator has ended reads as unowned and the dispatching session can take it on, while a live coordinator still holds it and every row names it. On nova&#x27;s forward-solve-api sections 2, 3 and 5 read would-queue at both the branch head before the merge and the merged head. Every test naming the queue entry points adds no failure against the base arm (5 failed/181 passed at the merged head against 6 failed/172 passed at base).</p></div>
 </div>
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261203T231254670673-review-of-a-reviewed-plan-is-queued-at-full-width-s17-7ccd5b7226a2" data-who="reckon-build" data-when="2026-12-03T23:27:15.217Z">
     <div class="r-comment-body"><p>Reviewed run r-20261123T164319857913-a-reviewed-plan-is-queued-at-full-width-s17 at head 7ccd5b7226a2eea841d97867a961414dc79e4df7 (base db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99); scores goal_fidelity 19, evidence 19, scope_discipline 16, durability 19, fit 18, reuse 19; two non-blocking findings.</p></div>
