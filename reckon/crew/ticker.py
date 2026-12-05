@@ -3835,12 +3835,13 @@ class Ticker:
             reviews = ", ".join(
                 f"{item['run_id']} ({item['plan']})" for item in event.get("reviews", ())
             )
-            return (
+            text = (
                 f"owed {counts}; oldest {event['oldest_age_seconds']}s; "
                 f"{event['list_command']}"
                 + (f"; {urgent}" if urgent else "")
                 + (f"; reviews: {reviews}" if reviews else "")
             )
+            return elide(" ".join(text.split()), self.width)
         if event.get("event") == "plan-review-unanswered":
             plan = str(event.get("plan") or "")
             return self._clause_line(
