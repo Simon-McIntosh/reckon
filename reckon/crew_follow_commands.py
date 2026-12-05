@@ -12,6 +12,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import suppress
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -1250,6 +1251,10 @@ def _with_stored_findings_count(event: Mapping[str, Any]) -> Mapping[str, Any]:
     plan review, a record not yet stored, and a store that cannot be read all
     leave the row as it stands: a count nobody supplied is unknown, never zero.
     """
+    if event.get("kind") == "plan-review-unanswered":
+        from reckon.crew.ticker import PLAN_REVIEW_FINDINGS_FIELD
+
+        return {**event, PLAN_REVIEW_FINDINGS_FIELD: event["unanswered_count"]}
     node = str(event.get("node") or "")
     run_id = str(event.get("run_id") or "")
     if not node or not run_id:
@@ -1280,6 +1285,88 @@ def _with_stored_findings_count(event: Mapping[str, Any]) -> Mapping[str, Any]:
             ),
         }
     return event
+
+
+PLAN_REVIEW_NOTICE_POLL_SECONDS = 30.0
+PLAN_REVIEW_NOTICE_REPEAT_SECONDS = 300.0
+
+
+class _PlanReviewNotices:
+    """Publish the session's stored review duties without deriving them again."""
+
+    def __init__(self, project: str, session: str | None, *, clock):
+        self.project = project
+        self.session = session
+        self.clock = clock
+        self.sampled_at: float | None = None
+        self.shown: dict[tuple[str, int], tuple[float, tuple]] = {}
+
+    def poll(self) -> list[dict[str, Any]]:
+        if self.session is None:
+            return []
+        moment = self.clock()
+        if (
+            self.sampled_at is not None
+            and moment - self.sampled_at < PLAN_REVIEW_NOTICE_POLL_SECONDS
+        ):
+            return []
+        self.sampled_at = moment
+        answer = _SNAPSHOT_READER.read_station_answer(self.project, self.session)
+        if answer is None:
+            document = _SNAPSHOT_READER.read_snapshot(self.project, self.session)
+            if document is None:
+                return []
+            payload = _SNAPSHOT_READER.live_payload(document)
+        else:
+            payload = answer["payload"]
+        # An answer recorded since the station's last tick clears the notice at
+        # this read, through the same filter the obligations hook applies.
+        payload = _SNAPSHOT_READER.without_departed_run_duties(payload)
+        duties = payload.get("obligations") or ()
+        held = {
+            str(item.get("plan") or ""): int(item.get("held_count") or 0)
+            for item in duties
+            if item.get("kind") == "plan-review-owed"
+        }
+        rows = []
+        present = set()
+        for item in duties:
+            if item.get("kind") != "plan-review-unanswered":
+                continue
+            plan = str(item.get("plan") or "")
+            key = (plan, int(item.get("plan_version") or 0))
+            present.add(key)
+            count = held.get(plan, 0)
+            signature = (tuple(item.get("finding_ids") or ()), count)
+            previous = self.shown.get(key)
+            if (
+                previous is not None
+                and previous[1] == signature
+                and (
+                    count == 0
+                    or moment - previous[0] < PLAN_REVIEW_NOTICE_REPEAT_SECONDS
+                )
+            ):
+                continue
+            self.shown[key] = (moment, signature)
+            rows.append(
+                dict(
+                    _with_stored_findings_count(
+                        {
+                            **item,
+                            "event": "plan-review-unanswered",
+                            "project": self.project,
+                            "session": self.session,
+                            "node": plan,
+                            "held_count": count,
+                            "noticed_at": moment,
+                            "observed_at": datetime.now(tz=UTC).isoformat(),
+                        }
+                    )
+                )
+            )
+        self.shown = {key: value for key, value in self.shown.items() if key in present}
+        return rows
 
 
 def _follow_boundary(stream_path: Path) -> int:
@@ -1739,6 +1826,7 @@ def _follow_watch_lines(
     )
 
     producer_notices = ProducerSnapshotNotices(project, session, clock=clock)
+    review_notices = _PlanReviewNotices(project, session, clock=clock)
     pending_notices: list[dict[str, Any]] = []
     backlog = [True]
     started_at = clock()
@@ -2115,8 +2203,8 @@ def _follow_watch_lines(
             # judgement that gates its producer-stop lines below. A run's own
             # transitions travel the row path rather than this one, so a run's
             # last rows are delivered whatever its population reads then.
-            return []
-        return rows
+            rows = []
+        return [*rows, *review_notices.poll()]
 
     # The follower prints no standing summary line, and no closing row that
     # names runs either. Under the session host every printed line is a
