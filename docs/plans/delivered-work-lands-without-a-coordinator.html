@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="390">
+<meta name="plan-version" content="391">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -816,6 +816,9 @@
     <section data-reckon="comments" id="comments" class="r-comments">
 <div class="r-comment" data-section="_top" data-id="c-landing-evidence-defects" data-who="reckon-build" data-when="">
     <div class="r-comment-body"><p><strong>Defects to sections: three ways the lander discards or refuses good evidence.</strong> Measured 2026-12-04. Each held a delivered run outside main until the coordinator re-filed it by hand.</p><ul><li><strong>A finished arm read as timed out.</strong> The population head arm of crew-runtime-positive-controls §66 printed its summary (206 failed, 8163 passed in 7562 s). The scheduler then cancelled the step 23 s past its 7539 s bound, and the landing was refused as unreadable. That discarded a complete result whose failure ids matched its completed base arm, except for 12 ids that pass alone at base and at head.</li><li><strong>Prose gate and suite fields accepted at write, refused at landing.</strong> A <code>gate_command</code> written as prose is replayed through <code>sh -c</code>: nova's cached-point-program was refused twice with exit 2, a syntax error. Prose <code>baseline_suite</code> and <code>after_suite</code> pass the manifest check and are refused hours later (§88, §92: <em>missing baseline_suite, after_suite</em>).</li><li><strong>A run with no recorded passing gate is refused, not measured.</strong> a-reviewed-plan-is-queued-at-full-width §16 and a-read-costs-what-changed §39 were refused with <em>the run records no passing gate to re-run at the merged head</em>. Their own gate files passed at head when run.</li></ul><p>Endpoints for the sections, each with a negative control:</p><ul><li>An arm whose own summary line was written is read as that result.</li><li>A manifest whose gate or suite field is neither a command nor an inline JSON observation is refused when it is checked.</li><li>A run whose gate is unrecorded is measured with its manifest's test files rather than refused.</li></ul></div>
+</div>
+<div class="r-comment" data-section="_top" data-id="c-s100-testless-node" data-who="reckon-build" data-when="">
+    <div class="r-comment-body"><p>A second instance, measured 5 December: reckon's <code>an-orchestrator-can-discharge-a-refusal-s8</code> adds a census script, its evidence page and a figure, and no test. Its landing was refused "the armed command measures the node's own test files, and the node names none: its done-when names no test file this tree holds, and no test file imports a module the change touched", even after <code>crew declare-gate</code> recorded the project's census tests as its gate. The declaration reached the promotion's suite check but not the landing measure, so a node whose change no test imports cannot land through the measure at all. It waits for this section.</p></div>
 </div>
 <div class="r-comment" data-section="s10" data-id="c-run-r-20261122T082809861676-review-of-delivered-work-lands-without-a-coordinator-s10-faae0fd3bcda-figure" data-who="reckon-build" data-when="2026-11-22T08:37:31.601Z">
     <div class="r-comment-body"><p>figure review of r-20261122T072113001497-delivered-work-lands-without-a-coordinator-s10 at head faae0fd3bc gave a parsed verdict with all six rubric items passing and no findings; the rendered PNG is clean.</p></div>
