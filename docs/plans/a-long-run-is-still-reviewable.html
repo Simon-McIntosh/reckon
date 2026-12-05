@@ -19,17 +19,17 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A defect in how a worker&#x27;s sandbox fence is passed to its launch; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;}">
   <title>A Long Run Is Still Reviewable | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="3">
+<meta name="plan-version" content="4">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
   <main class="plan-doc">
     <h2 id="s1">§1 — A worker's fence stays within the launch argument limit</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p><strong>Why.</strong> On 5 December 2026 two reviews of <code>r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness</code> failed to launch with <q>OSError: [Errno 7] Argument list too long</q> on the srun shim, at 05:57Z and 07:02Z, so the run could not be re-reviewed or land. The worker's sandbox fence is passed as one base64 argument, <code>RECKON_WORKER_FENCE</code>, of 144,672 bytes, above the 128 KiB limit Linux places on a single argument. The fence held 289 read-only binds, one for each file in the reviewed run's directory, which had grown through repair rounds and measurement logs.</p>
     <p><strong>Endpoint.</strong> A worker whose fence must make a run's directory readable launches however many files that directory holds: the launch's arguments do not grow with the number of files in that directory, no single launch argument exceeds the 128 KiB limit, and the worker can read every file of that directory and write none of them.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_a_worker_fence_does_not_grow_with_run_files.py</code>, builds the review worker's launch for a reviewed run whose directory holds 20 files and again for one holding 2,000: the two launches have the same total argument length, the longest single argument is under 128 KiB, and inside the fence the worker reads a file of that directory and fails to write one. Negative control: at the base revision the 2,000-file launch is longer than the 20-file one and carries an argument over 128 KiB.</p>
@@ -49,6 +49,9 @@
 </div>
 <div class="r-comment" data-section="s1" data-id="c-run-r-20261205T093353996630-lrsr-s1-worker-fence-does-not-grow-with-run-files" data-who="reckon-build" data-when="2026-12-05T10:21:48Z">
     <div class="r-comment-body"><p>Deferred directory seal expansion keeps worker launch size at 42308 bytes and scheduler task size at 30095 bytes for both 20 and 2000 fixture files, with longest argument 10975 bytes; every fixture file plus review-brief.md is readable and all 2001 write attempts are refused. Focused lifecycle checks pass (4), composed scoped gate passes (60), and armed base/head suites pass (58/60).</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-05T10:42:48.986030+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T093353996630-lrsr-s1-worker-fence-does-not-grow-with-run-files on the measured suite pair; <a href="/reckon/evidence/archive/a-long-run-is-still-reviewable-landed.html#lrsr-s1-worker-fence-does-not-grow-with-run-files">evidence</a></p></div>
 </div>
 </section>
 </main>
