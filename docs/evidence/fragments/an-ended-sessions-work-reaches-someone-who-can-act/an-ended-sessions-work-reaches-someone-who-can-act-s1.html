@@ -1,0 +1,67 @@
+<section id="an-ended-sessions-work-reaches-someone-who-can-act-s1-landing">
+  <h2>A session's own harness ends before a follower armed in its name stops counting</h2>
+
+  <p><strong>What changed.</strong> The lost-session derivation treated any
+  follower that renewed a session's lease as evidence the session was heard.
+  A session id outlives its harness process and nothing removes the harness
+  record it leaves, so another session can arm
+  <code>crew follow --session &lt;gone&gt;</code> in the gone session's name;
+  that follower renews the follower lease on every wait pass, and the lease was
+  read as attendance. The gone session's queued review was never retired, its
+  implement work was never raised as one decision for the lead, and its
+  finished runs were never listed as forgotten.</p>
+
+  <p><code>harness_sessions.ended()</code> now reads the sessions whose own
+  harness record names a process the host can no longer see, and distinguishes
+  a dead record from a session the harness keeps no record for (unknown, not
+  ended). Where that holds, <code>session_lost</code> stops counting the
+  follower registration, the renewed lease, and a process that merely carries
+  the session id as a <code>--session</code> argument; it dates the session by
+  its own work instead. <code>runs._unattended_seconds</code> takes a
+  <code>follower_counts</code> local so the forgotten-run report and the
+  watcher's sweep read the same clock; <code>forgotten_runs</code> and
+  <code>sweep_unfollowed_sessions</code> both read the ended set once per pass.
+  A session whose harness is alive is unchanged, whatever its follower's
+  delivery mode &mdash; a live session that follows into a file is still
+  attended.</p>
+
+  <h3 id="an-ended-sessions-work-reaches-someone-who-can-act-s1-reproduced">Reproduced at the base revision</h3>
+
+  <p>The base tree reads the ended session attended:
+  <code>lost: False</code>, <code>last_heard_at</code> at the proxy follower's
+  lease renewal a moment before the read. The declared negative control is
+  that same reading: run against the base revision, the new file fails its
+  ended-session case while the live-session case passes, because the base
+  leaves the gone session's review queued and raises no decision.</p>
+
+  <table id="an-ended-sessions-work-reaches-someone-who-can-act-s1-arms">
+    <caption>Every arm is a log whose first line names its revision, tree and
+    command and whose last line reads <code>EXIT=&lt;code&gt;</code>.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>baseline suite (node's files resolved at base)</td>
+        <td><code>af958e3</code></td>
+        <td>0 failed, <code>EXIT=0</code></td></tr>
+      <tr><td>after suite (node's files resolved at head)</td>
+        <td><code>111be91e</code></td>
+        <td>0 failed, <code>EXIT=0</code></tr>
+      <tr><td>scoped gate (head)</td>
+        <td><code>111be91e</code></td>
+        <td>0 failed, <code>EXIT=0</code></tr>
+      <tr><td>negative control: the new file at the base revision</td>
+        <td><code>af958e3</code> + the new test</td>
+        <td><strong>1 failed, 1 passed</strong>, <code>EXIT=1</code> &mdash;
+        <code>test_a_proxy_follower_does_not_keep_an_ended_session_alive</code>
+        reads a live lease for the gone session and no retirement</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>What the new file measures in one pass.</strong> A session with a
+  dead harness record, a proxy follower renewing its lease from a different
+  session's process, a queued review request, a queued implement request and a
+  finished run it never promoted: after one admission pass the review is
+  retired, one open decision lists the implement request, the ended session's
+  last-heard instant is its own work, and the forgotten-run report lists the
+  finished run. A second session with a live harness and a file-delivering
+  follower keeps its review queued and reads attended.</p>
+</section>
