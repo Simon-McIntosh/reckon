@@ -74,6 +74,8 @@ def test_the_row_names_how_to_acknowledge_its_item(owners):
     assert "reckon crew ack" in line, line
     assert "crew view obligations" in line, line
     assert len(line) <= 240
+    row.pop("ack_command")
+    assert "reckon crew ack" in ticker.Ticker(width=240, color=False).render(row)
 
 
 @pytest.mark.parametrize("owner", ["unknown-owner", "ended-coordinator", ""])
