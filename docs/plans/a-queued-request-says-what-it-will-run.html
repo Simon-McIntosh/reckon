@@ -23,7 +23,7 @@
   <title>A Queued Request Says What It Will Run | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="11">
+<meta name="plan-version" content="12">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -47,8 +47,8 @@
     <h2 id="s3">§3 — A section already queued by a session is not stored twice</h2>
 <section data-reckon="section" data-id="s3" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
 <p><strong>Why.</strong> temporary-divertor-f6 reported on 5 December 2026 that a single dispatch of <code>design-budgets-and-loads</code> §1 followed by a whole-sprint batch stored two requests for that section, under different node ids. The queue keys a request by plan, section and node id, so a second node id for the same section is a second request.</p>
-<p><strong>Endpoint.</strong> A batch or single dispatch of an implement request for a section the same session already has waiting returns the existing request rather than storing a second, whatever node id it names. A review request, which carries no plan or section, keeps its identity as before.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_a_queued_section_is_not_stored_twice.py</code>, dispatches one section as a single request and then a batch naming the same section under a different node id: one request is stored, and the batch reports the existing one. Two review requests of the same project, both with no plan or section, are both stored. Negative control: at the base revision the second dispatch stores a second request for the section.</p>
+<p><strong>Endpoint.</strong> A batch or single dispatch of an implement request whose plan, section and write paths match a request already waiting returns that request rather than storing a second, whatever node id it names. A request for the same section with different write paths is a separate node and is stored, so a section split into parallel nodes keeps each of them. A review request, which carries no plan or section, keeps its identity as before.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_queued_section_is_not_stored_twice.py</code>, dispatches one section as a single request and then a batch naming the same section and the same write paths under a different node id: one request is stored, and the batch reports the existing one. A second node for that section with disjoint write paths is stored as its own request. Two review requests of the same project, both with no plan or section, are both stored. Negative control: at the base revision the second dispatch stores a second request for the section.</p>
 <p>Write paths: <code>reckon/crew/runs.py</code>, <code>reckon/crew/dispatching/requests.py</code>, <code>reckon/crew/dispatch_batch.py</code>, <code>tests/test_a_queued_section_is_not_stored_twice.py</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
