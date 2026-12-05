@@ -82,7 +82,14 @@ def _queued_request_record(
     replaces, so the fold reads one request still waiting rather than a
     withdrawal and a new arrival.
     """
+    from reckon.crew.recovery import _resolve_commit
+
+    stored_node = node.as_dict()
+    marks = dict(getattr(node, "_section_derived", {}))
+    if marks:
+        stored_node["section_derived"] = marks
     record = {
+        "plan_revision": _resolve_commit(repo_root, "HEAD") or None,
         "run_id": run_id,
         "project": project,
         "plan": node.plan,
@@ -90,7 +97,7 @@ def _queued_request_record(
         "repo": str(repo_root),
         "session": session,
         "priority": _priority_of(dispatch_options),
-        "node": node.as_dict(),
+        "node": stored_node,
         "due": (dispatch_options or {}).get("due"),
         "urgency": (dispatch_options or {}).get("urgency"),
         "backend": backend_name,
@@ -235,7 +242,7 @@ def queue_requests(
         # left unsaid from the section is what makes a section-only request
         # dispatchable on any path, so it runs here, where the single dispatch
         # and the batch both arrive before the contract is judged.
-        from reckon.crew.dispatch_batch import apply_section_defaults
+        from reckon.crew.dispatch_sections import apply_section_defaults
 
         apply_section_defaults(node, project=project, repo_root=repo_root)
         node.manifest_path = node.manifest_path or str(
