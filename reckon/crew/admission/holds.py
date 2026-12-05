@@ -432,7 +432,7 @@ _REMOVED_SECTION_REFUSAL = "no longer exists in plan"
 
 
 class PermanentLaunchRefusal(CrewError):  # noqa: N818 - named as the refusal states it
-    """A launch a plan fact refuses, which only a plan or coordinator change clears."""
+    """A launch refused until its plan or kept worktree changes."""
 
 
 def _is_permanent_launch_refusal(failure: Any) -> bool:
@@ -678,7 +678,31 @@ def _dependency_guard(
         "host-config": _file_stamp(host_config),
         "project-config": _file_stamp(project_config),
         "code": _service._admit_code_stamp(),
+        "worktree": _launch_worktree_stamp(pointer),
     }
+
+
+def _launch_worktree_stamp(pointer: Mapping[str, Any]) -> str:
+    """Observe the launch path's presence and the commit a kept tree holds."""
+    from reckon.crew import routing
+
+    node = pointer.get("node") or {}
+    repo = str(pointer.get("repo") or "")
+    session = str(pointer.get("session") or "")
+    worker = str(node.get("id") or "")
+    if not repo or not session or not worker:
+        return "none"
+    tree = routing._launch_worktree_path(Path(repo), session, worker)
+    stamp = _file_stamp(str(tree))
+    if stamp == "absent":
+        return stamp
+    head = subprocess.run(
+        ["git", "-C", str(tree), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return f"{tree}:{stamp}:{head.stdout.strip() if head.returncode == 0 else 'unreadable'}"
 
 
 def _report_queued_failure(pointer: Mapping[str, Any]) -> None:
@@ -1546,6 +1570,11 @@ def _until_changed_hold(
         return None
     if guard != _dependency_guard(pointer, config_for):
         return None
+    if _is_permanent_launch_refusal(failure):
+        return (
+            f"last attempt was refused: {_failure_text(failure)}; "
+            "not retried until its plan, brief, route, code or kept worktree changes"
+        )
     return (
         "last attempt was refused by the node's own size or contract; "
         "not retried until its plan, brief, route or code changes"
@@ -1781,7 +1810,10 @@ def _stamp_failure(
     # report marker is set once and never moved by a later attempt.
     record.setdefault("failure_reported_at", moment.isoformat())
     record["failure_attempts"] = attempts
-    record["retry_at"] = (moment + _retry_delay(attempts)).isoformat()
+    if _is_permanent_launch_refusal(failure):
+        record.pop("retry_at", None)
+    else:
+        record["retry_at"] = (moment + _retry_delay(attempts)).isoformat()
     if guard is not None:
         record["failure_guard"] = dict(guard)
     if _is_plan_visibility_refusal(failure):
