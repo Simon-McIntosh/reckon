@@ -4298,6 +4298,18 @@ def _record_suite_delta_waiver(
     ),
 )
 @click.option(
+    "--regenerated-path",
+    "regenerated_paths",
+    multiple=True,
+    metavar="PATH",
+    help=(
+        "Name a changed path the delivery regenerates rather than edits. With "
+        "--land, a run whose head the primary branch already carries is settled "
+        "as carried even where a merge rewrote that path; repeat for each path. "
+        "A path the node declared as regenerated needs no flag here."
+    ),
+)
+@click.option(
     "--no-impl-change",
     callback=_refuse_a_flag_as_a_reason,
     default="",
@@ -4412,6 +4424,7 @@ def crew_complete(
     waive_unreviewed_promotion,
     waive_negative_control,
     accepted_paths,
+    regenerated_paths,
     no_impl_change,
     waive_live_run,
     waive_domain_check,
@@ -4632,6 +4645,16 @@ def crew_complete(
         ) as exc:
             raise click.ClickException(str(exc)) from exc
     if land:
+        carried = _settle_a_carried_landing(
+            run_id,
+            pointer,
+            commits=commits,
+            regenerated_paths=regenerated_paths,
+            candidate=candidate,
+        )
+        if carried is not None:
+            _emit_crew_result(carried, pretty)
+            return
         _refuse_a_landing_its_population_measure_refuses(
             run_id,
             pointer,
@@ -5618,6 +5641,77 @@ def _complete_landing_group(request: Mapping[str, Any]) -> dict[str, Any]:
         return outcome
     finally:
         lock.__exit__(None, None, None)
+
+
+def _settle_a_carried_landing(
+    run_id: str,
+    pointer: Mapping[str, Any] | None,
+    *,
+    commits: Sequence[str] = (),
+    regenerated_paths: Sequence[str] = (),
+    candidate: str = "",
+) -> dict[str, Any] | None:
+    """Settle a ``--land`` whose delivery the primary branch already carries.
+
+    A run merged by hand reaches ``--land`` with its head already an ancestor of
+    the primary branch. Its change against that branch is then empty, so a
+    merge would add nothing and a landing measure would find no test files; the
+    delivery is recorded as carried instead, through the same release path an
+    automatic landing uses.
+
+    Returns None when the delivery is not proved carried, so the caller takes
+    the ordinary promotion-and-merge path. A head the branch carries while an
+    ordinary changed path no longer survived is refused here, naming the path,
+    rather than merging a change the branch does not hold.
+    """
+    from reckon.crew import pending_landing, promotion_release, queue_landing
+    from reckon.crew.node import CrewError
+
+    if not pointer or candidate or pending_landing.LANDING_GROUP.get() is not None:
+        return None
+    cited = [str(commit) for commit in commits or () if str(commit).strip()]
+    if not cited:
+        stored = pointer.get("commits")
+        if isinstance(stored, Sequence) and not isinstance(stored, (str, bytes)):
+            cited = [str(commit) for commit in stored if str(commit).strip()]
+    try:
+        head = promotion_release._run_promoted_revision(pointer, cited)
+    except (OSError, ValueError, CrewError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    primary = queue_landing._primary_revision(pointer)
+    carried, detail = queue_landing._primary_carries_the_delivery(
+        pointer,
+        head,
+        primary,
+        regenerated_paths=tuple(str(path) for path in regenerated_paths or ()),
+    )
+    if carried == "removed":
+        raise click.ClickException(
+            "the primary branch carries this run's head but not its change: "
+            + detail
+        )
+    if carried != "carried":
+        return None
+    try:
+        row = queue_landing._ledger_row(pointer, run_id)
+    except CrewError:
+        row = None
+    status, refusal = queue_landing.settle_a_carried_delivery(pointer, row)
+    if status != queue_landing.CARRIED_SETTLED:
+        raise click.ClickException(
+            "the primary branch already carried this run's delivery, but its "
+            f"workspace could not be released: {refusal}"
+        )
+    return {
+        "ok": True,
+        "run_id": run_id,
+        "project": str(pointer.get("project") or ""),
+        "merged": False,
+        "carried": True,
+        "settled": "landed-elsewhere",
+        "head": head,
+        "steps": {"land": {"ok": True, "carried": True}},
+    }
 
 
 def _refuse_a_landing_its_population_measure_refuses(

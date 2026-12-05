@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -73,8 +74,42 @@ def _promoted_row_head(pointer: Mapping[str, Any], run_id: str) -> str:
     return str(row.get("promoted_revision") or "").strip()
 
 
+def _regenerated_delivery_paths(
+    pointer: Mapping[str, Any], extra: Sequence[str] = ()
+) -> set[str]:
+    """Repository paths whose content the delivery does not claim to preserve.
+
+    A path a node declared as regenerated, or one a coordinator named when the
+    run was completed, is written wholesale by whatever produces it, so a
+    landing judges every other changed path but leaves these out of the
+    line-survival comparison. They are still read from both the project's node
+    definition and the completion's own record: the declaration made at
+    dispatch and the one made at completion are the same claim, and a landing
+    that honoured only one would refuse the delivery it was asked to settle.
+    """
+    declared: list[str] = []
+    values = pointer.get("completion_regenerated_paths")
+    if isinstance(values, Sequence) and not isinstance(values, (str, bytes)):
+        declared.extend(str(value) for value in values)
+    try:
+        node = runs.node_definition(pointer)
+    except CrewError:
+        node = {}
+    declared.extend(str(value) for value in node.get("regenerate_paths") or ())
+    declared.extend(str(value) for value in extra)
+    return {
+        posixpath.normpath(value.strip())
+        for value in declared
+        if value and str(value).strip()
+    }
+
+
 def _primary_carries_the_delivery(
-    pointer: Mapping[str, Any], head: str, primary: str
+    pointer: Mapping[str, Any],
+    head: str,
+    primary: str,
+    *,
+    regenerated_paths: Sequence[str] = (),
 ) -> tuple[str, str]:
     """Whether the primary branch already carries what this run delivered.
 
@@ -86,6 +121,11 @@ def _primary_carries_the_delivery(
     that is not an ancestor, an unreadable repository, branch or comparison —
     is ``("not-carried", reason)`` or ``("unverified", reason)``, and neither
     settles anything: a run is only settled on a positive reading.
+
+    A path the run regenerates rather than edits is left out of the survival
+    comparison: its content belongs to the merge that produced it, so the
+    branch's copy differing from the head's is the expected outcome, not a
+    dropped change.
 
     The ancestry is the pointer classification's own reading, so the lander and
     every other surface answer one question one way. The changed paths are
@@ -117,7 +157,6 @@ def _primary_carries_the_delivery(
         return "unverified", "the run records no base revision"
     try:
         markers = merge.change_markers(repo, base_sha, head)
-        refusals = merge.surviving_change_refusals(repo, primary, markers)
     except (OSError, merge.MergeError, landing_measure.BaseCheckoutError) as exc:
         return "unverified", f"the run's changed paths could not be read: {exc}"
     if not markers:
@@ -125,6 +164,14 @@ def _primary_carries_the_delivery(
         # base — is an ancestor of the primary for a reason other than a landed
         # delivery, so it keeps the ordinary path.
         return "not-carried", "the run delivered no change of its own"
+    regenerated = _regenerated_delivery_paths(pointer, regenerated_paths)
+    for path in list(markers):
+        if posixpath.normpath(path) in regenerated:
+            markers.pop(path)
+    try:
+        refusals = merge.surviving_change_refusals(repo, primary, markers)
+    except (OSError, merge.MergeError, landing_measure.BaseCheckoutError) as exc:
+        return "unverified", f"the run's changed paths could not be read: {exc}"
     if refusals:
         return "removed", "; ".join(refusals)
     return "carried", ""

@@ -972,8 +972,15 @@ def _carried_delivery_settlement(
     head = queue_landing._promoted_row_head(pointer, run_id)
     if not head:
         return {}
+    options = request.get("options") or {}
+    named = options.get("regenerated_paths") or ()
+    if isinstance(named, str):
+        named = (named,)
     carried, _detail = queue_landing._primary_carries_the_delivery(
-        pointer, head, queue_landing._primary_revision(pointer)
+        pointer,
+        head,
+        queue_landing._primary_revision(pointer),
+        regenerated_paths=tuple(str(path) for path in named),
     )
     if carried != "carried":
         return {}
