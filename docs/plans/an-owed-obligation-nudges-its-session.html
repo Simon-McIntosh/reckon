@@ -24,7 +24,7 @@
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="81">
+<meta name="plan-version" content="82">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -205,6 +205,9 @@
 </div>
 <div class="r-comment" data-section="s13" data-id="c-run-r-20261205T161848923725-review-of-oons-s13-stored-obligations-follow-inputs-3ae1cd80fcc9" data-who="reckon-build" data-when="2026-12-05T16:30:15Z">
     <div class="r-comment-body"><p>Independently reviewed only the two commits gained since dd66902c3c222825aa5c450524e542cd5541f422; parsed six-dimension review at 3ae1cd80fcc90f5beb63ac367f8d4109ae5e605e has no findings and 0 added failures; prior barrier finding is answered; coordinator owns integration.</p></div>
+</div>
+<div class="r-comment" data-section="s13" data-id="c-run-r-20261205T145209092953-oons-s13-stored-obligations-follow-inputs" data-who="reckon-build" data-when="2026-12-05T16:16:27Z">
+    <div class="r-comment-body"><p>Independent input refreshes now cross a held tick commit barrier and wake an already-waiting project worker with the latest observation time, preserving one derivation per project and commit ordering for tick-origin work. All six held-barrier plan-answer/finding/dimension-disposal cases pass while the barrier remains held across two simulated minutes; reversing the answering source commit fails all six plus the startup control. First derivations remain with the tick; the independent path refreshes retained local or published answers. Focused transition/reload/derivation/lease gate: 93 passed; repair-base/head scoped suites: 65/72 passed; dispatch-base scoped suite: 58 passed; importer failures: 6/6, 0 added (all_debug).</p></div>
 </div>
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261205T152249832612-review-of-oons-s17-absent-digest-reaches-no-peer-6cc620b0a859" data-who="reckon-build" data-when="2026-12-05T15:34:19Z">
     <div class="r-comment-body"><p>Independent review of 54801fbfdcef9510416c7931a12fe4ee3510233c..6cc620b0a859ed79466697ad139aff539e19ab04 stores a parsed six-dimension record (20,19,20,20,20,20), no findings and zero added failures; historical base leak unconfirmed, existing guard mutation fails four cases.</p></div>
