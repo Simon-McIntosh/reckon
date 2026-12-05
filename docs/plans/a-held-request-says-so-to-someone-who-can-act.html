@@ -19,11 +19,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="Two defects in how admission and the follow pane report held work; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;}">
   <title>A Held Request Says So To Someone Who Can Act | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="7">
+<meta name="plan-version" content="8">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -38,7 +38,7 @@
     <p>Write paths: <code>reckon/crew/admission/selection.py</code>, <code>reckon/crew/obligations.py</code>, <code>tests/test_a_permanent_refusal_is_raised_once.py</code>.</p>
 
     <h2 id="s2">§2 — A stored review that holds a session's requests reaches its pane</h2>
-<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Why.</strong> Session <code>6b201041</code> (imas-ambix) queued sections 25 to 29 of serving-record-warehouse at 15:47Z on 4 December. Its content review was stored at 15:52Z with five findings, and three of the queued requests were held as plan-review-owed. The session's follow pane, alive throughout, drew no row from 15:48:59Z to 22:30:14Z, so the session learned of the review only when the lead typed and the prompt hook ran at 22:24Z. The requests waited six and a half hours on an answer nobody was asked for.</p>
     <p><strong>Endpoint.</strong> Reckon already raises a plan-review-unanswered duty for the session that owes the answers; it reached session <code>6b201041</code> only through its prompt hook. When a plan review with unanswered findings is stored, the follow pane of the session that owes the answers draws one row from that duty, naming the plan, the number of unanswered findings and the number of that session's requests the review holds. While those requests stay held, the row is drawn again at a bounded interval, and drawing stops once every finding is answered.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_a_stored_review_reaches_its_sessions_pane.py</code>, queues two requests of one session's plan, stores a content review of that plan with three unanswered findings that holds both requests, and replays the follower: the pane draws one row naming the plan, three findings and two held requests. With the requests still held past the repeat interval, the row is drawn again. After every finding is answered, no further row is drawn. Another session's pane draws no row for the review. Negative control: at the base revision the pane draws no row when the review is stored.</p>
@@ -67,6 +67,9 @@
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261205T005348516480-hrss-s2-stored-review-reaches-its-pane" data-who="reckon-build" data-when="2026-12-05T01:58:02Z">
     <div class="r-comment-body"><p>Stored review duties now notify only their owning pane with three unanswered findings and two held requests, repeat after 300 seconds while held, and stop after answers; regression 5/5 vs base 2/5, scoped gate 63 passed, importer delta 0 added failure ids (46 baseline, 45 head).</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-05T02:34:13.753299+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T005348516480-hrss-s2-stored-review-reaches-its-pane on the measured suite pair; <a href="/reckon/evidence/archive/a-held-request-says-so-to-someone-who-can-act-landed.html#hrss-s2-stored-review-reaches-its-pane">evidence</a></p></div>
 </div>
 </section>
 </main>
