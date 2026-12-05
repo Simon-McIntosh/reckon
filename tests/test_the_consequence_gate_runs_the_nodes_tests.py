@@ -27,6 +27,7 @@ from reckon.crew import review as review_module
 from reckon.crew.promotion_records import _node_test_files, _scoped_suite_command
 from reckon.crew.recovery_repair_dispatch import _reviewed_run_suite_command
 from reckon.crew.runs import _write_json, pointer_path
+from tests.helpers.review import with_positive_control
 
 PROJECT = "proj"
 PLAN = "plan-a"
@@ -184,8 +185,10 @@ def _write_manifest(
 
 
 def _stored_review(run_id: str) -> None:
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

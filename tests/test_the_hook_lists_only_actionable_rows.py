@@ -28,6 +28,7 @@ from reckon.crew import runs
 from reckon.crew.query import project_run_rows
 from reckon.hooks.coordinator_obligations import _blocking_items, format_checklist
 from tests.helpers.git import git as _git
+from tests.helpers.review import with_positive_control
 
 obligations_module = importlib.import_module("reckon.crew.obligations")
 
@@ -226,8 +227,10 @@ def _earlier_review_with_a_blocking_finding(
     the revision the run now carries.
     """
     reviewed = _git(repository, "rev-parse", "HEAD")
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

@@ -31,6 +31,7 @@ from tests.helpers.landing_repository import (
     _write_origin_and_checkout,
     install_in_place_scheduler,
 )
+from tests.helpers.review import with_positive_control
 
 PROJECT = "landing-fixture"
 SESSION = "owner"
@@ -142,13 +143,15 @@ def delivery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str |
 
 def _review(*, base: str, head: str, score: int = 20, finding: str = "") -> None:
     parsed = review_module.parse_review(
-        "\n".join(
-            (
-                *((f"FINDING tests/test_alpha.py:3 {finding}",) if finding else ()),
-                *(
-                    f"SCORE {dimension}: {score}"
-                    for dimension in review_module.REVIEW_DIMENSIONS
-                ),
+        with_positive_control(
+            "\n".join(
+                (
+                    *((f"FINDING tests/test_alpha.py:3 {finding}",) if finding else ()),
+                    *(
+                        f"SCORE {dimension}: {score}"
+                        for dimension in review_module.REVIEW_DIMENSIONS
+                    ),
+                )
             )
         )
     )
@@ -454,8 +457,11 @@ def promotable_delivery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict
         },
     )
     review = review_module.parse_review(
-        "\n".join(
-            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        with_positive_control(
+            "\n".join(
+                f"SCORE {dimension}: 20"
+                for dimension in review_module.REVIEW_DIMENSIONS
+            )
         )
     )
     review.update(

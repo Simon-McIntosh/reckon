@@ -31,6 +31,7 @@ from reckon.crew.runs import _write_json, pointer_path
 from reckon.flight import SuiteDeclaration
 from tests.conftest import EXECUTABLE_GATE_COMMAND
 from tests.helpers.git import git as _git
+from tests.helpers.review import with_positive_control
 
 PROJECT = "proj"
 PLAN = "plan-a"
@@ -162,8 +163,10 @@ def _write_pointer(
 
 
 def _store_review(run_id: str, *, head: str) -> None:
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     review = review_module.parse_review(emitted)
     review.update(

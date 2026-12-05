@@ -149,7 +149,15 @@ def _write_complete_pointer(
 
 def _store_complete_review(run_id: str) -> None:
     emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        [
+            *(
+                f"SCORE {dimension}: 20"
+                for dimension in review_module.REVIEW_DIMENSIONS
+            ),
+            "REDERIVED: the manifest's gate count, re-derived as 1 passed from its log",
+            "GATE_RERUN: the recorded gate at the reviewed head: passed",
+            "CONTROL_CHECK: the declared mutation: reddened 1 test, as declared",
+        ]
     )
     review = review_module.parse_review(emitted)
     review.update(

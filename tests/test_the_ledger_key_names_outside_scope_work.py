@@ -18,6 +18,7 @@ import pytest
 from reckon import _plan_html, crew, ledger, run_record, run_store
 from reckon.crew import review as review_module
 from reckon.crew.runs import _write_json, pointer_path
+from tests.helpers.review import with_positive_control
 
 PROJECT = "proj"
 PLAN = "plan-a"
@@ -126,8 +127,10 @@ def _promote_with_manifest(repository: Path, run_id: str, manifest_text: str) ->
 
 def _stored_review(run_id: str) -> None:
     """Attach a complete review so the promotion records the row it measures."""
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

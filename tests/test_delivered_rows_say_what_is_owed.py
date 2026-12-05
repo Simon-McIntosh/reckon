@@ -24,6 +24,7 @@ from reckon.crew import review as review_module
 from reckon.crew.ticker import Ticker
 from tests.conftest import EXECUTABLE_GATE_COMMAND
 from tests.helpers.git import git
+from tests.helpers.review import with_positive_control
 from tests.test_review_promotion_waits_for_its_record import (
     PLAN,
     PROJECT,
@@ -56,7 +57,9 @@ def project_identity(request, monkeypatch):
 
 def _review(run_id: str, base: str, head: str) -> None:
     record = review_module.parse_review(
-        "\n".join(f"SCORE {name}: 20" for name in review_module.REVIEW_DIMENSIONS)
+        with_positive_control(
+            "\n".join(f"SCORE {name}: 20" for name in review_module.REVIEW_DIMENSIONS)
+        )
     )
     record.update(
         project=PROJECT,

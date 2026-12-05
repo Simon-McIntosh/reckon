@@ -34,6 +34,7 @@ from reckon.crew import recovery_review_subject as review_subject
 from reckon.crew import review as review_module
 from reckon.crew.runs import _write_json, pointer_path
 from tests.conftest import real_store_home, real_store_is_not_a_fixture_target
+from tests.helpers.review import with_positive_control
 from tests.real_home_traces import traces_naming
 
 PROJECT = "citation"
@@ -153,8 +154,10 @@ def _pointer(
 
 
 def _store_review(run_id: str, *, base: str, head: str) -> Path:
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

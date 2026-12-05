@@ -38,6 +38,7 @@ from tests.helpers.landing_repository import (
     _write_origin_and_checkout,
     install_in_place_scheduler,
 )
+from tests.helpers.review import with_positive_control
 
 RUN_ID = "r-20261109T120000000000-reflex-acceptance"
 GATE_COMMAND = "sh gate.sh"
@@ -107,8 +108,10 @@ def _gate_log(tmp_path: Path) -> Path:
 
 def _store_review(*, base: str, head: str) -> None:
     """Store a clean review keyed to the exact revision it read."""
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

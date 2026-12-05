@@ -26,6 +26,7 @@ import pytest
 from reckon.crew import review as review_module
 from reckon.crew import runs
 from tests.helpers.git import git as _git
+from tests.helpers.review import with_positive_control
 
 obligations_module = importlib.import_module("reckon.crew.obligations")
 dispatch_module = importlib.import_module("reckon.crew.recovery_review_dispatch")
@@ -72,8 +73,10 @@ def _store_review(
     run_id: str, *, head: str, findings: list[dict] | None = None
 ) -> None:
     """Store a complete review of ``run_id`` at the revision it read."""
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

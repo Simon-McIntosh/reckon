@@ -22,6 +22,7 @@ from reckon.crew import review as review_module
 from reckon.crew.runs import _write_json, pointer_path
 from tests.conftest import EXECUTABLE_GATE_COMMAND
 from tests.helpers.git import git as _git
+from tests.helpers.review import with_positive_control
 
 PROJECT = "matching-project"
 # Runtime source: a run changing it owes a review, which is the gate these
@@ -99,8 +100,11 @@ def _detached_tree(repository: Path, path: Path) -> Path:
 
 def _store_complete_review(run_id: str, *, base: str, head: str, score: int) -> Path:
     """Store a parsed review that records reading ``base``..``head``."""
-    emitted = "\n".join(
-        f"SCORE {dimension}: {score}" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: {score}"
+            for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(
@@ -220,8 +224,8 @@ def test_two_partial_records_of_one_run_are_both_kept_readable(
     monkeypatch.setenv("RECKON_HOME", str(config_home))
     run_id = "r-partial-run"
     shared_reviewer = "r-shared-review"
-    first = review_module.parse_review("SCORE goal_fidelity: 11")
-    second = review_module.parse_review("SCORE goal_fidelity: 7")
+    first = review_module.parse_review(with_positive_control("SCORE goal_fidelity: 11"))
+    second = review_module.parse_review(with_positive_control("SCORE goal_fidelity: 7"))
     first.update(
         {
             "project": PROJECT,

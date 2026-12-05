@@ -67,7 +67,7 @@ import hashlib
 import json
 import os
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -110,6 +110,28 @@ REVIEW_ITEMS: tuple[str, ...] = (
     "manifest",
     "diff",
     "call_sites",
+)
+
+# ── The positive-control elements a gating review must carry ────────────────
+# A review that reads a diff and says "fine" is not evidence that the node's
+# claims are true, so a promotion gated on a review also requires the review to
+# have exercised the run's own evidence: re-derived one number the node claims
+# from the committed receipt, re-run the node's gate at the head the review
+# read, and confirmed that the negative control the node declared is the
+# mutation that was applied and that it reddens for the claimed reason. The
+# three are recorded under their own keys, the promotion refuses a record that
+# lacks any of them, and the refusal names the missing one. Each element must
+# carry the substance its name states — a digit for the re-derived number, a
+# gate result for the re-run, a reddening for the control — because an element
+# present only as a word is a formality in a field, which is what this rule
+# exists to refuse.
+REDERIVED_NUMBER_KEY = "rederived_number"
+GATE_RERUN_KEY = "gate_rerun"
+CONTROL_CHECK_KEY = "control_check"
+POSITIVE_CONTROL_ELEMENTS: tuple[tuple[str, str], ...] = (
+    (REDERIVED_NUMBER_KEY, "a re-derived number"),
+    (GATE_RERUN_KEY, "a merged-head gate re-run"),
+    (CONTROL_CHECK_KEY, "a control check"),
 )
 
 # ── The declared review checks a repository adds to the checklist ───────────
@@ -1125,6 +1147,15 @@ _CLAIM_SUMMARY_RE = re.compile(
     r"^CLAIM_SUMMARY\s*:\s*([A-Za-z][A-Za-z-]*)\s*:\s*(.+)$", re.IGNORECASE
 )
 _FIND_RE = re.compile(r"^FINDING\s+(\S+)\s*(.*)$", re.IGNORECASE)
+# The positive-control lines a gating review emits:
+#     REDERIVED: <the number, its re-derived value, and the receipt it was read from>
+#     GATE_RERUN: <command> at <revision>: <passed|failed> — <what it reported>
+#     CONTROL_CHECK: <the declared mutation>: <reddened|did not redden> — <failure ids or why>
+# The text after the label is kept verbatim, so a later reader can check the
+# emitted sentence against the record it cites rather than trusting a word.
+_REDERIVED_RE = re.compile(r"^REDERIVED\s*:\s*(.*)$", re.IGNORECASE)
+_GATE_RERUN_RE = re.compile(r"^GATE_RERUN\s*:\s*(.*)$", re.IGNORECASE)
+_CONTROL_CHECK_RE = re.compile(r"^CONTROL_CHECK\s*:\s*(.*)$", re.IGNORECASE)
 _REVISION_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$")
 
 
@@ -1612,6 +1643,9 @@ def parse_review(
     base_sha: str | None = None
     head_carried = False
     head_sha: str | None = None
+    rederived_number = ""
+    gate_rerun = ""
+    control_check = ""
     declared_checks = tuple(str(check) for check in review_checks if str(check).strip())
     declared_by_folded = {check.lower(): check for check in declared_checks}
     for line in _review_text_lines(text):
@@ -1716,6 +1750,18 @@ def parse_review(
                     finding["severity"] = severity
                 findings.append(finding)
             continue
+        match = _REDERIVED_RE.match(line)
+        if match:
+            rederived_number = match.group(1).strip()
+            continue
+        match = _GATE_RERUN_RE.match(line)
+        if match:
+            gate_rerun = match.group(1).strip()
+            continue
+        match = _CONTROL_CHECK_RE.match(line)
+        if match:
+            control_check = match.group(1).strip()
+            continue
     absent = [dim for dim in REVIEW_DIMENSIONS if dim not in scores]
     absent_items = [item for item in REVIEW_ITEMS if item not in item_verdicts]
     absent_checks = [check for check in declared_checks if check not in item_verdicts]
@@ -1740,6 +1786,17 @@ def parse_review(
         "total": total,
         "raw_text": text,
     }
+    # The positive-control lines a gating review emits. Each is carried only
+    # when the reviewer stated it, so an omitted line stays absent: a defaulted
+    # empty string would be indistinguishable from a control the reviewer
+    # checked and found nothing to report, and the refusal below names the
+    # element it could not find.
+    if rederived_number:
+        record[REDERIVED_NUMBER_KEY] = rederived_number
+    if gate_rerun:
+        record[GATE_RERUN_KEY] = gate_rerun
+    if control_check:
+        record[CONTROL_CHECK_KEY] = control_check
     if call_sites_seen:
         record["call_sites"] = call_sites
         record["call_site_count"] = len(call_sites)
@@ -1774,6 +1831,120 @@ def parse_review(
     if absent_checks and record["status"] == "parsed":
         record["status"] = "incomplete"
     return record
+
+
+# ── The positive control a gating review must state ────────────────────────
+# The completeness predicate a reader uses to decide whether a review exists
+# (:func:`reckon.crew.recovery_review_subject._review_missing_measures`) is
+# deliberately left alone: records stored before these lines existed carry none
+# of them, and folding them into that predicate would mark every one of them
+# incomplete. The positive control is instead a condition on a promotion that
+# consumes a review, so a record stored before the rule keeps its meaning and a
+# review presented as the evidence for a gated promotion is held to it.
+
+
+def _positive_control_text(record: Mapping[str, Any], key: str) -> str:
+    return str(record.get(key) or "").strip()
+
+
+def _rederived_states_a_number(text: str) -> bool:
+    """Whether a re-derived element names a value, or states only that it looked."""
+    return bool(re.search(r"\d", text))
+
+
+def _gate_rerun_states_a_result(text: str) -> bool:
+    """Whether a gate re-run states the result it reached.
+
+    The element is a claim about a run that happened, so a line naming the
+    command without saying whether it passed is not the element: the reader
+    cannot tell it from an intention.
+    """
+    return bool(re.search(r"\b(passed|failed)\b", text, re.IGNORECASE))
+
+
+def _control_check_states_a_reddening(text: str) -> bool:
+    """Whether a control check states whether the declared mutation reddened."""
+    return bool(re.search(r"\bredden", text, re.IGNORECASE))
+
+
+#: The tests each element's text must pass, in the order the refusal lists
+#: them. An element that is present but states none of its substance is absent
+#: for the same reason a missing one is: the promotion needs the measurement,
+#: not the field.
+_POSITIVE_CONTROL_TESTS: dict[str, Callable[[str], bool]] = {
+    REDERIVED_NUMBER_KEY: _rederived_states_a_number,
+    GATE_RERUN_KEY: _gate_rerun_states_a_result,
+    CONTROL_CHECK_KEY: _control_check_states_a_reddening,
+}
+
+
+def positive_control_shortfall(record: Mapping[str, Any] | None) -> list[str]:
+    """The positive-control elements a gating review lacks, in declared order.
+
+    Only a landed-node text review is under the rule: the figure, claims,
+    health and plan rubrics judge different artefacts (see
+    :data:`ITEM_VERDICT_RUBRICS`) and carry their own evidence forms, so
+    requiring a merged-head gate re-run of a rendered figure or a read-only
+    investigation would refuse exactly the records those rubrics ask for. An
+    empty list means the record states all three elements with their substance.
+    The names are the refusal's payload, so a coordinator learns which element
+    is missing rather than that the review is unacceptable.
+    """
+    if record is None:
+        return [label for _key, label in POSITIVE_CONTROL_ELEMENTS]
+    if str(record.get("status") or "") != "parsed":
+        return [label for _key, label in POSITIVE_CONTROL_ELEMENTS]
+    if _review_record_rubric(record) in ITEM_VERDICT_RUBRICS:
+        return []
+    missing: list[str] = []
+    for key, label in POSITIVE_CONTROL_ELEMENTS:
+        text = _positive_control_text(record, key)
+        if not text or not _POSITIVE_CONTROL_TESTS[key](text):
+            missing.append(label)
+    return missing
+
+
+def first_gated_promotions(
+    project: str,
+    root: str | Path | None = None,
+    *,
+    limit: int = 10,
+) -> list[dict[str, Any]]:
+    """The first gated promotions landed under the positive-control rule.
+
+    A row is under the rule when the review it promoted on carries all three
+    elements, which is the same test the promotion applied, so a run promoted
+    on a hollow review cannot appear here. The row's own review block is
+    returned with its scores and total. Rows are in ledger order, which is the
+    order they landed, so the first ten are the first ten, up to ``limit``.
+    """
+    from reckon import ledger
+
+    data, _version = ledger.load(project, root)
+    rows: list[dict[str, Any]] = []
+    for row in data.get("runs") or ():
+        if not isinstance(row, Mapping):
+            continue
+        block = row.get("review")
+        if not isinstance(block, Mapping):
+            continue
+        if not all(
+            _positive_control_text(block, key)
+            for key, _label in POSITIVE_CONTROL_ELEMENTS
+        ):
+            continue
+        if positive_control_shortfall(block) != []:
+            continue
+        rows.append(
+            {
+                "run_id": row.get("run_id"),
+                "node": row.get("node"),
+                "review": dict(block),
+            }
+        )
+        if len(rows) >= limit:
+            break
+    return rows
 
 
 # ── The plan-report grammar ─────────────────────────────────────────────────
@@ -5084,6 +5255,21 @@ def ledger_block(record: dict[str, Any] | None) -> dict[str, Any] | None:
         block[REVIEWED_BASE_KEY] = base_sha
     if head_carried:
         block[REVIEWED_HEAD_KEY] = head_sha
+    # The rubric the record was judged under travels with the block: it is what
+    # tells a reader whether the positive control applies, so a block that
+    # dropped it would make a figure or claims record look like a text review
+    # that failed to state its controls.
+    rubric = _review_record_rubric(record)
+    if rubric:
+        block["rubric"] = rubric
+    # The positive-control elements are the evidence a gated promotion rests
+    # on, and the durable row is where a reader after the fact can check that
+    # the review exercised the run rather than merely approving it. Only the
+    # elements the record states are carried, so an absent one stays absent.
+    for key, _label in POSITIVE_CONTROL_ELEMENTS:
+        value = _positive_control_text(record, key)
+        if value:
+            block[key] = value
     # A waived count is the one added-failure reading the block carries: it is
     # not a figure, so it has no place among the scores, and the reason it rests
     # on is the whole of its evidence. The row therefore keeps both, so a reader

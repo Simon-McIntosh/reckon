@@ -103,7 +103,15 @@ def delivery(tmp_path, isolated_reckon_home, monkeypatch):
     )
     record = review_module.parse_review(
         "\n".join(
-            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+            [
+                *(
+                    f"SCORE {dimension}: 20"
+                    for dimension in review_module.REVIEW_DIMENSIONS
+                ),
+                "REDERIVED: the manifest's gate count, re-derived as 1 passed from its log",
+                "GATE_RERUN: the recorded gate at the reviewed head: passed",
+                "CONTROL_CHECK: the declared mutation: reddened 1 test, as declared",
+            ]
         )
     )
     record.update(

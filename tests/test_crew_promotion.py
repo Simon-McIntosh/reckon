@@ -16,6 +16,7 @@ from reckon.crew import review as review_module
 from reckon.crew.runs import _write_json, pointer_path
 from tests.conftest import EXECUTABLE_GATE_COMMAND
 from tests.helpers.git import git as _git
+from tests.helpers.review import with_positive_control
 
 PROJECT = "proj"
 PLAN = "plan-a"
@@ -213,9 +214,11 @@ def test_promotion_splits_narrative_from_run_measurements(repository: Path) -> N
 
 
 def _stored_review(run_id: str, values: dict[str, int]) -> None:
-    emitted = "\n".join(
-        f"SCORE {dimension}: {values[dimension]}"
-        for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: {values[dimension]}"
+            for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(
@@ -284,6 +287,9 @@ def test_a_reviewed_run_carries_its_dimensions_on_the_ledger_row(
         },
         "absent": [],
         "total": 105,
+        "rederived_number": "the manifest's gate result, re-derived as 1 passed from its log",
+        "gate_rerun": "the recorded gate at the reviewed head: passed",
+        "control_check": "the declared mutation: reddened 1 test, as declared",
     }
 
 
@@ -309,6 +315,9 @@ def test_a_run_promoted_without_a_review_is_distinguishable_from_a_zero_scored_o
         "scores": dict.fromkeys(review_module.REVIEW_DIMENSIONS, 0),
         "absent": [],
         "total": 0,
+        "rederived_number": "the manifest's gate result, re-derived as 1 passed from its log",
+        "gate_rerun": "the recorded gate at the reviewed head: passed",
+        "control_check": "the declared mutation: reddened 1 test, as declared",
     }
     assert plain["review"] != zero["review"]
 
