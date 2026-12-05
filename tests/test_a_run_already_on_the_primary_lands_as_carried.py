@@ -149,7 +149,6 @@ def _measure_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     def measure(run_id, pointer=None):
         asked.append(str(run_id))
-        return None
 
     monkeypatch.setattr(queue_landing, "measure_a_coordinator_landing", measure)
     return asked
