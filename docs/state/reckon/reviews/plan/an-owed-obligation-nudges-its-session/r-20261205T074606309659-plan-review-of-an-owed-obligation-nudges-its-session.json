@@ -1,0 +1,49 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:46:44Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:92",
+      "id": "reasoning-1",
+      "reason": "the enumeration reads exhaustive, so it silently narrows the guard to four states and leaves the other terminated classes unreported unless the plan states the boundary or names them.",
+      "text": "the endpoint names four stopped states but the run-classification vocabulary keeps `interrupted`, `cut-off` and `abandoned` as terminated classes outside blocked/failed/stopped (`reckon/crew/node.py:34-37`, `reckon/crew/recovery_vocabulary.py:145`), and `cut-off` is deliberately surfaced as its own fleet reading rather than folded into blocked (`reckon/crew/recovery_watch.py:1336-1342`), so a node that implements the enumeration as written never reports a cut-off run held by no reader \u2014 the exact silent case \u00a78 exists to end \u2014 and the fixture drives none of them.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "6d84e906de6925280f7a0c41daa29cd35e79c747",
+  "plan_fingerprint": "a240c6be5fd5cba41eff1cef9a0be3f7b4bee2655e9b9bd74aa4538c32c4430f",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 35,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T074606309659-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "d4dfa22bbf522af2f9cf97062207356db35968eb",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/obligations.py`, `reckon/crew/station.py` exist, and the new test path is the one the node is to create.",
+    "done_when": "pass \u2014 the fixture drives each of the four named states, the three reader arms, the two not-stopped states, and asserts a raise, a partial clear and a full clear, with a negative control at base.",
+    "evidence_paths": "pass \u2014 the measure is the named test's own log; \u00a78 names no scratchpad, node-local temp or non-durable evidence path.",
+    "naming": "pass \u2014 no plan label, stage name, ticket number or version tag appears in \u00a78's text.",
+    "reasoning": "a finding \u2014 the endpoint's enumeration of stopped states (\"blocked, failed, refused, or stopped by a session\") is presented as exhaustive but omits the terminal run classifications the system carries separately.",
+    "single_goal": "pass \u2014 \u00a78 delivers one item family: the report of a stopped run with no reader.",
+    "wiring": "pass \u2014 \u00a78 is standalone and declares no depends-on; `plan-section-depends-on` holds only s2\u2192s1, and no other node consumes \u00a78's item, so nothing is mis-wired."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "2167a37cdcdea0c33469fd38c521a9235c90b47cd315979645892d7cd7682046",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:53:09.077641+00:00",
+  "total": null
+}
