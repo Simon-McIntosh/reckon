@@ -1,0 +1,129 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": {
+    "tests/test_a_landing_refusal_names_its_remedy.py:299": "A literal known-bad complete --gate not-run command positively controls the existing no-empty-promotion detector; this fails if that detector no longer recognizes a complete command without --land.",
+    "tests/test_a_landing_refusal_names_its_remedy.py:303": "Fails if the shared offer again becomes completion without --land; restoring the previous not-run offer is a concrete red condition.",
+    "tests/test_a_landing_refusal_names_its_remedy.py:304": "Fails if the shared offer does not resume the refused run, including restoring complete even with --land.",
+    "tests/test_a_landing_refusal_names_its_remedy.py:305": "Fails if resume loses its advice option; does not validate the contents of that advice.",
+    "tests/test_a_landing_refusal_names_its_remedy.py:312": "Cross-surface parity only: fails when the direct duty and shared composer differ; both can agree on a bad offer, so durability for repair semantics rests on independent assertions at 303-305 and 311 rather than this equality; offer is not an input supplied to obligations().",
+    "tests/test_a_landing_refusal_names_its_remedy.py:313": "Fails if the duty loses the injected refusal reason; proves propagation, not the real gate firing, because _land is stubbed.",
+    "tests/test_a_landing_refusal_names_its_remedy.py:314": "Fails if reading/composing the remedy retires the live pointer; does not execute the offered repair command.",
+    "tests/test_a_refused_landing_is_owed_while_queued.py:46": "For both queued values, fails if completion or another verb replaces resume for the independently named fixture run.",
+    "tests/test_a_refused_landing_is_owed_while_queued.py:47": "For both queued values, fails if resume loses --advice; does not check advice semantics.",
+    "tests/test_a_refused_landing_is_owed_while_queued.py:48": "For both queued values, fails if any crew complete command is offered, including restoring the removed completion expectation.",
+    "tests/test_a_refused_landing_is_owed_while_queued.py:49": "For both queued values, fails if the obligations read removes the live pointer.",
+    "tests/test_a_wave_of_landings_is_one_decision.py:112": "Fails if a nonempty command is offered; on this repairable fixture a correct repair command would trigger that failure, so this is not credited as correct repair durability.",
+    "tests/test_a_wave_of_landings_is_one_decision.py:113": "Fails if the duty has no lead addressee; this locks in incorrect classification of the fixture as unrepairable.",
+    "tests/test_a_wave_of_landings_is_one_decision.py:114": "Fails if the lead choices are missing or fewer than two; does not judge whether escalation is warranted.",
+    "tests/test_a_wave_of_landings_is_one_decision.py:115": "Fails for an empty/non-string choice; does not judge whether choices are appropriate for the actual refusal."
+  },
+  "call_site_count": 0,
+  "call_sites": [],
+  "call_sites_note": "No production code calls the changed test functions; the production owners exercised by those tests were read at the reviewed head.",
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:48:37Z",
+  "findings": [
+    {
+      "file": "tests/test_a_wave_of_landings_is_one_decision.py",
+      "line": "112",
+      "severity": "blocking",
+      "text": "blocking: The fixture at lines 95-100 records a merged-head gate adding a failing test, which a session can clear by repairing the candidate and remeasuring, yet the new assertions require no command and lead-only choices; this turns the previously reported repair-classification defect into the expected result and makes a correct repair offer fail the test, contrary to the live plan's rule that only refusals no command can clear become lead decisions; retain the three-row, byte-bound and refused-state checks while using a genuinely unrepairable refusal for lead choices or expecting repair for this fixture."
+    }
+  ],
+  "importer_delta": {
+    "added_failure_count": 0,
+    "added_failure_ids": [],
+    "baseline_failure_count": 47,
+    "baseline_summary": "37 failed, 1635 passed, 17 warnings, 10 errors in 1782.09s (0:29:42)",
+    "head_failure_count": 47,
+    "head_summary": "37 failed, 1642 passed, 17 warnings, 10 errors in 1820.82s (0:30:20)",
+    "log_paths": [
+      "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/resumed-importer-base-1796452101289594533.log",
+      "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/resumed-importer-head-1796452102470509421.log"
+    ],
+    "source": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/resumed-importer-comparison.json"
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "no production call sites found",
+    "diff": "Read commit f44e9d7cf88122b3d8b07ac26447daefa32f0928 against previously reviewed 49606a1e4a50bf79132962eef326faa447c64c9c; its 16 insertions and 13 deletions change existing assertions and one docstring, with no production changes or added definitions.",
+    "done_when": "Read source node.json done_when and manifest.md; completed baseline_suite and after_suite logs report 85 and 92 passes with zero added failures, and completed resumed-importer-comparison.json arms share the same 47 failing/error IDs.",
+    "goal": "Read the source goal in dispatch-detail.json and live docs/plans/an-owed-obligation-nudges-its-session.html#s7; the incremental tests preserve refusal protections, but tests/test_a_wave_of_landings_is_one_decision.py:112-115 now require lead escalation for a repairable merged-head gate failure.",
+    "manifest": "Read source manifest.md and the actual scoped and importer gate logs; the four formerly added failures are gone, and the manifest explicitly records the three test paths, two commits and test dispositions.",
+    "write_paths": "Read the declared scope and manifest.md scope_extension; f44e9d7cf881 changes only the three coordinator-authorized existing test files."
+  },
+  "justifications": {
+    "durability": "tests/test_a_landing_refusal_names_its_remedy.py:303-305 and tests/test_a_refused_landing_is_owed_while_queued.py:46-48 fail if completion advice returns, but tests/test_a_wave_of_landings_is_one_decision.py:112-115 would fail when a repair command correctly replaces the current mistaken lead-only offer.",
+    "evidence": "Source baseline_suite-1796452099955453820.log and after_suite-1796452206682555240.log end with 85/92 passed and EXIT=0, while completed resumed importer logs independently confirm zero added failing IDs.",
+    "fit": "The three edited tests retain their existing fixture, assertion and parametrization idioms and tests/test_a_landing_refusal_names_its_remedy.py:291 describes behavior without introducing forbidden source names.",
+    "goal_fidelity": "tests/test_a_landing_refusal_names_its_remedy.py:303-314 and tests/test_a_refused_landing_is_owed_while_queued.py:46-49 require repair advice, but tests/test_a_wave_of_landings_is_one_decision.py:112-115 encode a lead-only result for a repairable gate refusal.",
+    "reuse": "The diff adds no function, class or module and reuses the existing _promotes_without_landing helper in tests/test_a_landing_refusal_names_its_remedy.py:273 and production offer owner recovery_classification.py:4055 through its existing test call paths.",
+    "scope_discipline": "The incremental diff changes only tests/test_a_landing_refusal_names_its_remedy.py, tests/test_a_refused_landing_is_owed_while_queued.py and tests/test_a_wave_of_landings_is_one_decision.py, exactly the manifest.md scope_extension and this review's target."
+  },
+  "production_owners_examined": [
+    "reckon/crew/recovery_classification.py:refused_landing_remedy (4055-4086)",
+    "reckon/crew/recovery_classification.py:_promotion_command (4151-4153)",
+    "reckon/crew/obligations.py:_review_duty_item (3756-3758)"
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read the source goal in dispatch-detail.json and live docs/plans/an-owed-obligation-nudges-its-session.html#s7; the incremental tests preserve refusal protections, but tests/test_a_wave_of_landings_is_one_decision.py:112-115 now require lead escalation for a repairable merged-head gate failure.\nVERDICT done_when: Read source node.json done_when and manifest.md; completed baseline_suite and after_suite logs report 85 and 92 passes with zero added failures, and completed resumed-importer-comparison.json arms share the same 47 failing/error IDs.\nVERDICT write_paths: Read the declared scope and manifest.md scope_extension; f44e9d7cf881 changes only the three coordinator-authorized existing test files.\nVERDICT manifest: Read source manifest.md and the actual scoped and importer gate logs; the four formerly added failures are gone, and the manifest explicitly records the three test paths, two commits and test dispositions.\nVERDICT diff: Read commit f44e9d7cf88122b3d8b07ac26447daefa32f0928 against previously reviewed 49606a1e4a50bf79132962eef326faa447c64c9c; its 16 insertions and 13 deletions change existing assertions and one docstring, with no production changes or added definitions.\nCALL_SITES: none\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: tests/test_a_landing_refusal_names_its_remedy.py:303-314 and tests/test_a_refused_landing_is_owed_while_queued.py:46-49 require repair advice, but tests/test_a_wave_of_landings_is_one_decision.py:112-115 encode a lead-only result for a repairable gate refusal.\nSCORE evidence: 20\nJUSTIFICATION evidence: Source baseline_suite-1796452099955453820.log and after_suite-1796452206682555240.log end with 85/92 passed and EXIT=0, while completed resumed importer logs independently confirm zero added failing IDs.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental diff changes only tests/test_a_landing_refusal_names_its_remedy.py, tests/test_a_refused_landing_is_owed_while_queued.py and tests/test_a_wave_of_landings_is_one_decision.py, exactly the manifest.md scope_extension and this review's target.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_landing_refusal_names_its_remedy.py:303-305 and tests/test_a_refused_landing_is_owed_while_queued.py:46-48 fail if completion advice returns, but tests/test_a_wave_of_landings_is_one_decision.py:112-115 would fail when a repair command correctly replaces the current mistaken lead-only offer.\nSCORE fit: 20\nJUSTIFICATION fit: The three edited tests retain their existing fixture, assertion and parametrization idioms and tests/test_a_landing_refusal_names_its_remedy.py:291 describes behavior without introducing forbidden source names.\nSCORE reuse: 20\nJUSTIFICATION reuse: The diff adds no function, class or module and reuses the existing _promotes_without_landing helper in tests/test_a_landing_refusal_names_its_remedy.py:273 and production offer owner recovery_classification.py:4055 through its existing test call paths.\nFINDING tests/test_a_wave_of_landings_is_one_decision.py:112 blocking: The fixture at lines 95-100 records a merged-head gate adding a failing test, which a session can clear by repairing the candidate and remeasuring, yet the new assertions require no command and lead-only choices; this turns the previously reported repair-classification defect into the expected result and makes a correct repair offer fail the test, contrary to the live plan's rule that only refusals no command can clear become lead decisions; retain the three-row, byte-bound and refused-state checks while using a genuinely unrepairable refusal for lead choices or expecting repair for this fixture.\n",
+  "reuse_search": "No added definitions in git diff 49606a1e4a50..f44e9d7cf881; the reuse search requirement for new definitions is vacuous. Existing test helper and runtime shared offer owner were opened rather than replaced.",
+  "review_run_id": "r-20261205T074736467250-review-of-an-owed-obligation-nudges-its-session-s7-f44e9d7cf881",
+  "review_scope": "Incremental review only: three existing test files changed since the review of 49606a1e4a50bf79132962eef326faa447c64c9c; source suite arms retain the source run dispatch base.",
+  "review_text": "VERDICT goal: Read the source goal in dispatch-detail.json and live docs/plans/an-owed-obligation-nudges-its-session.html#s7; the incremental tests preserve refusal protections, but tests/test_a_wave_of_landings_is_one_decision.py:112-115 now require lead escalation for a repairable merged-head gate failure.\nVERDICT done_when: Read source node.json done_when and manifest.md; completed baseline_suite and after_suite logs report 85 and 92 passes with zero added failures, and completed resumed-importer-comparison.json arms share the same 47 failing/error IDs.\nVERDICT write_paths: Read the declared scope and manifest.md scope_extension; f44e9d7cf881 changes only the three coordinator-authorized existing test files.\nVERDICT manifest: Read source manifest.md and the actual scoped and importer gate logs; the four formerly added failures are gone, and the manifest explicitly records the three test paths, two commits and test dispositions.\nVERDICT diff: Read commit f44e9d7cf88122b3d8b07ac26447daefa32f0928 against previously reviewed 49606a1e4a50bf79132962eef326faa447c64c9c; its 16 insertions and 13 deletions change existing assertions and one docstring, with no production changes or added definitions.\nCALL_SITES: none\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: tests/test_a_landing_refusal_names_its_remedy.py:303-314 and tests/test_a_refused_landing_is_owed_while_queued.py:46-49 require repair advice, but tests/test_a_wave_of_landings_is_one_decision.py:112-115 encode a lead-only result for a repairable gate refusal.\nSCORE evidence: 20\nJUSTIFICATION evidence: Source baseline_suite-1796452099955453820.log and after_suite-1796452206682555240.log end with 85/92 passed and EXIT=0, while completed resumed importer logs independently confirm zero added failing IDs.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental diff changes only tests/test_a_landing_refusal_names_its_remedy.py, tests/test_a_refused_landing_is_owed_while_queued.py and tests/test_a_wave_of_landings_is_one_decision.py, exactly the manifest.md scope_extension and this review's target.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_landing_refusal_names_its_remedy.py:303-305 and tests/test_a_refused_landing_is_owed_while_queued.py:46-48 fail if completion advice returns, but tests/test_a_wave_of_landings_is_one_decision.py:112-115 would fail when a repair command correctly replaces the current mistaken lead-only offer.\nSCORE fit: 20\nJUSTIFICATION fit: The three edited tests retain their existing fixture, assertion and parametrization idioms and tests/test_a_landing_refusal_names_its_remedy.py:291 describes behavior without introducing forbidden source names.\nSCORE reuse: 20\nJUSTIFICATION reuse: The diff adds no function, class or module and reuses the existing _promotes_without_landing helper in tests/test_a_landing_refusal_names_its_remedy.py:273 and production offer owner recovery_classification.py:4055 through its existing test call paths.\nFINDING tests/test_a_wave_of_landings_is_one_decision.py:112 blocking: The fixture at lines 95-100 records a merged-head gate adding a failing test, which a session can clear by repairing the candidate and remeasuring, yet the new assertions require no command and lead-only choices; this turns the previously reported repair-classification defect into the expected result and makes a correct repair offer fail the test, contrary to the live plan's rule that only refusals no command can clear become lead decisions; retain the three-row, byte-bound and refused-state checks while using a genuinely unrepairable refusal for lead choices or expecting repair for this fixture.\n",
+  "reviewed_base_sha": "49606a1e4a50bf79132962eef326faa447c64c9c",
+  "reviewed_commits": [
+    "f44e9d7cf88122b3d8b07ac26447daefa32f0928"
+  ],
+  "reviewed_head_sha": "f44e9d7cf88122b3d8b07ac26447daefa32f0928",
+  "reviewed_run_id": "r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7",
+  "scores": {
+    "durability": 16,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 16,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "self_comparison_analysis": "No new assertion compares a returned value to the same input passed to that code; line 312 compares two production surfaces, is not independent proof of semantics, and receives only parity credit.",
+  "source_dispatch_base_sha": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe",
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_refusal_names_its_remedy.py tests/test_a_refused_landing_is_owed_while_queued.py tests/test_a_wave_of_landings_is_one_decision.py tests/test_an_obligation_offers_no_guard_waiver.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/after_suite-1796452206682555240.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "observed_failure_ids": [],
+      "observed_summary": "92 passed in 63.12s (0:01:03)",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "f44e9d7cf88122b3d8b07ac26447daefa32f0928"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_refusal_names_its_remedy.py tests/test_a_refused_landing_is_owed_while_queued.py tests/test_a_wave_of_landings_is_one_decision.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/baseline_suite-1796452099955453820.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "observed_failure_ids": [],
+      "observed_summary": "85 passed in 65.95s (0:01:05)",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:53:42.774167+00:00",
+  "total": 112
+}
