@@ -1,0 +1,111 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "fails_when": "The fixture cannot observe one stored finding before its real disposition, or continues observing it afterward; these are independent positive and negative preconditions.",
+      "lines": "tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:81,93"
+    },
+    {
+      "fails_when": "The requested source is not read, heartbeat and retained-answer freshness are conflated, or the reader changes the supplied retained age.",
+      "input_comparison": "The age equality compares the read-back age with the age supplied by publish; it is a fixture round-trip check, not the regression guard, and durability does not rest on it.",
+      "lines": "tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:131-133"
+    },
+    {
+      "fails_when": "The hook violates its exit-zero contract; these return-code checks alone do not prove the stale-answer repair.",
+      "lines": "tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:145,158,174"
+    },
+    {
+      "fails_when": "Restoring the old fresh-heartbeat early return emits block for the disposed finding and skips the expected one current-state read; the base log actually records both source variants failing at line 148.",
+      "lines": "tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:148-151"
+    },
+    {
+      "fails_when": "Refreshing at the inclusive 120-second boundary or refreshing all retained answers removes the expected block and produces a derivation call; omitting the retained finding from the reason fails the run identity assertion.",
+      "lines": "tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:162-164"
+    },
+    {
+      "fails_when": "Restoring the old retained-answer return blocks despite the exhausted budget; suppressing the explanation fails the systemMessage assertions, and deriving with zero budget fails the no-call assertion.",
+      "lines": "tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:177-180"
+    }
+  ],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/hooks/install.py:settings_fragment:340-346",
+    "reckon/hooks/coordinator_obligations.py:main:2393",
+    "reckon/hooks/coordinator_obligations.py:_stop:2332"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T01:20:15Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "Read commit 666343bddcf4c738d038e1f20d59d3d39bfa94df against d51ebcb6f0850e9e9256ab7e527997db8333a1d6; reckon/hooks/coordinator_obligations.py adds the retained-age branch and the new 180-line test file supplies five cases, with no other changed paths.",
+    "done_when": "Read source node.json and plan section s4; tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:138-180 exercises disposal, both station sources, the freshness boundary and the bounded fallback, with recorded base and head gates.",
+    "goal": "Read the goal in the source run's prompt.txt:38 and plan section s4; reckon/hooks/coordinator_obligations.py:1695-1714 refreshes an expired retained answer before deciding the stop.",
+    "manifest": "Read source manifest.md and its gate logs; baseline_suite records 58 passed, after_suite records 63 passed, and the negative-control log records 3 failed and 2 passed against the stated base revision.",
+    "write_paths": "Read source manifest.md:1-3 and the declared scope; the two paths in the exact delivered diff are both declared source or test paths."
+  },
+  "justifications": {
+    "durability": "Restoring the previous fresh-heartbeat return makes tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:148 fail for both sources and line 177 fail for budget exhaustion, while widening the freshness condition to include 120 seconds fails the independent block and no-derivation assertions at lines 162-164.",
+    "evidence": "The source run's negative-control.log records the disposed finding still blocking at tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:148, and its baseline_suite and after_suite logs record completed 58-pass and 63-pass arms with zero added failures.",
+    "fit": "reckon/hooks/coordinator_obligations.py:1695-1714 follows the surrounding _ProjectAnswer and stop_budget idiom, and the new test names and mechanism comments introduce no forbidden plan identifiers.",
+    "goal_fidelity": "reckon/hooks/coordinator_obligations.py:1695-1714 derives current duties only for an expired retained stop answer, while the existing fresh-answer return at line 1723 remains authoritative.",
+    "reuse": "Capability searches for retained-answer freshness, disposal and bounded derivation found the existing owners in obligation_snapshot.py:781 and :1912 and coordinator_obligations.py:205; the new branch extends _project_answer and calls those owners, while the fixture composes review disposition and station storage instead of implementing replacements.",
+    "scope_discipline": "The delivered diff changes only the declared reckon/hooks/coordinator_obligations.py and tests/test_the_stop_hook_does_not_trust_a_stale_answer.py paths, and its extra budget case verifies the existing fallback used by the new branch."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read the goal in the source run's prompt.txt:38 and plan section s4; reckon/hooks/coordinator_obligations.py:1695-1714 refreshes an expired retained answer before deciding the stop.\nVERDICT done_when: Read source node.json and plan section s4; tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:138-180 exercises disposal, both station sources, the freshness boundary and the bounded fallback, with recorded base and head gates.\nVERDICT write_paths: Read source manifest.md:1-3 and the declared scope; the two paths in the exact delivered diff are both declared source or test paths.\nVERDICT manifest: Read source manifest.md and its gate logs; baseline_suite records 58 passed, after_suite records 63 passed, and the negative-control log records 3 failed and 2 passed against the stated base revision.\nVERDICT diff: Read commit 666343bddcf4c738d038e1f20d59d3d39bfa94df against d51ebcb6f0850e9e9256ab7e527997db8333a1d6; reckon/hooks/coordinator_obligations.py adds the retained-age branch and the new 180-line test file supplies five cases, with no other changed paths.\nCALL_SITES: reckon/hooks/install.py:settings_fragment:340-346, reckon/hooks/coordinator_obligations.py:main:2393, reckon/hooks/coordinator_obligations.py:_stop:2332\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/hooks/coordinator_obligations.py:1695-1714 derives current duties only for an expired retained stop answer, while the existing fresh-answer return at line 1723 remains authoritative.\nSCORE evidence: 20\nJUSTIFICATION evidence: The source run's negative-control.log records the disposed finding still blocking at tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:148, and its baseline_suite and after_suite logs record completed 58-pass and 63-pass arms with zero added failures.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The delivered diff changes only the declared reckon/hooks/coordinator_obligations.py and tests/test_the_stop_hook_does_not_trust_a_stale_answer.py paths, and its extra budget case verifies the existing fallback used by the new branch.\nSCORE durability: 20\nJUSTIFICATION durability: Restoring the previous fresh-heartbeat return makes tests/test_the_stop_hook_does_not_trust_a_stale_answer.py:148 fail for both sources and line 177 fail for budget exhaustion, while widening the freshness condition to include 120 seconds fails the independent block and no-derivation assertions at lines 162-164.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/hooks/coordinator_obligations.py:1695-1714 follows the surrounding _ProjectAnswer and stop_budget idiom, and the new test names and mechanism comments introduce no forbidden plan identifiers.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for retained-answer freshness, disposal and bounded derivation found the existing owners in obligation_snapshot.py:781 and :1912 and coordinator_obligations.py:205; the new branch extends _project_answer and calls those owners, while the fixture composes review disposition and station storage instead of implementing replacements.\n",
+  "reuse_search": {
+    "capabilities": [
+      "retained-answer age and freshness",
+      "bounded stop derivation",
+      "finding disposition persistence",
+      "station answer test fixtures"
+    ],
+    "conclusion": "No new production definitions; existing owners are extended and reused. New nested fixture helpers are scenario scaffolding for real stored review dispositions and both station sources.",
+    "owners_opened": [
+      "reckon/crew/obligation_snapshot.py:781",
+      "reckon/crew/obligation_snapshot.py:1912",
+      "reckon/hooks/coordinator_obligations.py:205",
+      "tests/test_stop_hook_reads_the_snapshot.py:278-320"
+    ]
+  },
+  "review_run_id": "r-20261205T011653837936-review-of-oons-s4-stop-hook-rereads-stale-answer-666343bddcf4",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "666343bddcf4c738d038e1f20d59d3d39bfa94df",
+  "reviewed_run_id": "r-20261205T005241449137-oons-s4-stop-hook-rereads-stale-answer",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "source_gate_caveat": "Broader importer logs record five identical failure IDs at base and head, with 434 and 439 passes respectively; no added importer failure. Those existing failures are outside this review node scope.",
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005241449137-oons-s4-stop-hook-rereads-stale-answer/after_suite-1796432931733927883.log",
+      "revision": "666343bddcf4c738d038e1f20d59d3d39bfa94df",
+      "summary": "63 passed in 40.50s"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005241449137-oons-s4-stop-hook-rereads-stale-answer/baseline_suite-1796432856271459440.log",
+      "revision": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+      "summary": "58 passed in 41.57s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:27:34.387847+00:00",
+  "total": 120
+}
