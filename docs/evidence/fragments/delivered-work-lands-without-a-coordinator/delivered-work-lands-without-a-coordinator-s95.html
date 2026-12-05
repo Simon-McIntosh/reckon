@@ -23,8 +23,18 @@
   promoted ledger row as <code>unmerged_waiver</code>
   (<code>reckon/crew/promotion.py</code>), so a deliberately unmerged delivery
   is distinguishable from an accidental one. The waiver flag is carried through
-  a queued promotion request, and the obligation renderer maps it back to the
-  option name (<code>reckon/crew/obligations.py</code>).</p>
+  a queued promotion request, the obligation renderer maps it back to the
+  option name (<code>reckon/crew/obligations.py</code>), and the MCP action
+  table carries it so a promotion through that surface reaches the command
+  with the same arguments (<code>reckon/mcp_crew_actions.py</code>,
+  <code>reckon/mcp.py</code>).</p>
+
+  <p>A review run no longer runs the landed-section check on promotion
+  (<code>reckon/crew/promotion.py</code>). Its head is the reviewed node's and
+  the reviewer never lands it, so the check asked the remote whether the
+  reviewed work had landed &mdash; a question this promotion does not pose, and
+  one that made a review promotion read the branch it must not read. The
+  declaration belongs to the node that lands the work.</p>
 
   <p><strong>What did not change.</strong> A completion of a run whose commit
   the primary branch already reaches, a commitless completion, a review run and
@@ -44,7 +54,7 @@
         <td><code>1 failed, 9 passed</code> &mdash; the one failure is
         <code>test_a_review_run_promotes_without_reading_the_remote</code>, a
         pre-existing failure of the base revision, identical on both arms</td></tr>
-      <tr><td>head</td><td><code>f2cf0f729aa0</code></td>
+      <tr><td>head (first commit of the change)</td><td><code>f2cf0f729aa0</code></td>
         <td><code>1 failed, 15 passed</code> &mdash; the same single pre-existing
         failure, and the six new guard tests pass. Added failure ids:
         <strong>0</strong></td></tr>
@@ -60,4 +70,28 @@
   control for the matched arms; the negative-control arm runs the new test file
   against the base code by copying it into a base tree, which is what shows the
   new check firing rather than merely passing.</p>
+
+  <h3 id="delivered-work-lands-without-a-coordinator-s95-wide-arms">Wider
+  arms</h3>
+
+  <p>The guard touches the completion path and the promotion record, so the
+  matched arms were widened to every test file that imports either module by
+  name: 171 files at the base revision and 172 at head, run in three chunks per
+  arm on <code>all_debug</code>.</p>
+
+  <table id="delivered-work-lands-without-a-coordinator-s95-wide-arms-table">
+    <caption>Failure ids are compared as sets across the whole arm, because the
+    chunks carry different files.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>base</td><td><code>d51ebcb6f085</code></td>
+        <td><code>40 failed, 1492 passed, 6 errors</code> &mdash; 46 distinct
+        failure and error ids</td></tr>
+      <tr><td>head</td><td><code>48c7af8edd</code></td>
+        <td><code>39 failed, 1499 passed, 6 errors</code> &mdash; 45 distinct
+        ids, every one of them in the base set. Added ids: <strong>0</strong>;
+        the single id the head no longer fails is
+        <code>test_a_review_run_promotes_without_reading_the_remote</code></td></tr>
+    </tbody>
+  </table>
 </section>
