@@ -4174,6 +4174,7 @@ def _completion_command(
     failure_classification: str = "",
     no_commit: str = "",
     wait: bool = True,
+    land: bool = False,
 ) -> str:
     """One ``complete`` invocation, composed once for every surface that offers it.
 
@@ -4185,10 +4186,14 @@ def _completion_command(
 
     ``outcome`` is left empty only where the verb derives its own summary (a
     review run's record), so an empty summary is never advised as a blank.
+    ``land`` adds the landing the refusal is offering when the completion the
+    coordinator must run is also the one that publishes the work.
     """
     action = f"reckon crew complete --run {shlex.quote(run_id)} --gate {gate}"
     if wait:
         action += " --wait"
+    if land:
+        action += " --land"
     if no_commit:
         action += f" --no-commit {shlex.quote(no_commit)}"
     for commit in commits:

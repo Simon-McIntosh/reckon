@@ -7,7 +7,6 @@ import hashlib
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 import time
@@ -1822,7 +1821,7 @@ def _promoted_candidate(
     return str(measured.population["candidate_sha"])
 
 
-def _unarmed_landing_refusal(run_id: str) -> tuple[str, str]:
+def _unarmed_landing_refusal(run_id: str, head: str = "") -> tuple[str, str]:
     """The refusal a run in a project that arms no suite leaves to its coordinator.
 
     The pass measures an armed suite pair before it lands, so a project with no
@@ -1830,9 +1829,16 @@ def _unarmed_landing_refusal(run_id: str) -> tuple[str, str]:
     the whole evidence, and one completion naming that gate lands it, so the
     refusal states that command with the run id rather than asking for a suite
     command the project does not have. It keeps the measurement-unreadable
-    wording, because that is what the pass found: no pair it could read.
+    wording, because that is what the pass found: no pair it could read. The
+    command is composed by the single owner of the completion verb's options,
+    carrying the run's head commit, so the offer states what the verb requires.
     """
-    command = f"reckon crew complete --run {shlex.quote(run_id)} --gate passed --land"
+    from reckon.crew import recovery_classification
+
+    commits = [head] if str(head or "").strip() else []
+    command = recovery_classification._completion_command(
+        run_id, gate="passed", commits=commits, land=True
+    )
     guard = (
         f"landing measure unreadable: {landing_measure.REASON_ARMED_NO_SUITE_COMMAND}"
         f"; the project arms no suite, so the run lands on its own gate: run `{command}`"
@@ -3336,7 +3342,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                 landing_measure.REASON_ARMED_NO_SUITE_COMMAND
             )
         ):
-            measure_guard, remedy = _unarmed_landing_refusal(run_id)
+            measure_guard, remedy = _unarmed_landing_refusal(run_id, head)
         if measure_guard:
             _record_attempt(
                 run_id,

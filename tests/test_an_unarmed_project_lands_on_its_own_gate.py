@@ -13,6 +13,8 @@ arms or a waiver is refused as today.
 from __future__ import annotations
 
 import json
+import re
+import shlex
 from pathlib import Path
 
 import pytest
@@ -222,12 +224,25 @@ def test_the_acceptance_refusal_names_the_one_command(
     assert result["landed"] == [], result
     guard = result["obligations"][0]["guard"]
     assert delivery["run_id"] in guard, guard
-    assert (
-        f"reckon crew complete --run {delivery['run_id']} --gate passed --land" in guard
-    ), guard
+    advertised = re.findall(r"`([^`]+)`", guard)[-1]
+    assert advertised.startswith(f"reckon crew complete --run {delivery['run_id']} "), (
+        guard
+    )
+    assert f"--commit {delivery['head']}" in advertised, advertised
+    assert "--land" in advertised, advertised
     landing = runs.read_pointer(delivery["run_id"])["admission_landing"]
     assert landing["status"] == "refused", landing
     assert fixture_git(delivery["repo"], "rev-parse", "main") != delivery["head"]
+
+    monkeypatch.chdir(delivery["repo"])
+    retry = CliRunner().invoke(cli_module.main, shlex.split(advertised)[1:])
+
+    assert retry.exit_code == 0, retry.output
+    assert (
+        fixture_git(delivery["repo"], "show", "main:reviewed.txt")
+        == "the reviewed change"
+    )
+    assert not runs.pointer_path(delivery["run_id"]).exists()
 
 
 def test_an_armed_project_still_refuses_the_same_command(
