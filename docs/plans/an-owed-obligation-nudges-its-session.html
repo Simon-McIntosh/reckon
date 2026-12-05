@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="6">
+<meta name="plan-version" content="7">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -61,7 +61,7 @@
     <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>tests/test_an_obligation_is_one_item_per_fact.py</code>.</p>
 
     <h2 id="s4">§4 — The stop hook answers from current state, not a stale retained answer</h2>
-<section data-reckon="section" data-id="s4" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s4" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Endpoint.</strong> When the retained obligations answer is older than its freshness bound, the stop hook answers from current state, so an item disposed of since that answer was retained does not block the turn. A fresh retained answer is still used as it is.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_the_stop_hook_does_not_trust_a_stale_answer.py</code>, retains an answer listing one owed item, disposes of that item, and ages the retained answer past its bound. The stop hook lets the turn end. With the retained answer still fresh, the hook answers from it. Negative control: at the base revision the stop hook blocks on the disposed item.</p>
     <p>Write paths: <code>reckon/hooks/coordinator_obligations.py</code>, <code>tests/test_the_stop_hook_does_not_trust_a_stale_answer.py</code>.</p>
@@ -126,6 +126,9 @@
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261205T005241449137-oons-s4-stop-hook-rereads-stale-answer" data-who="reckon-build" data-when="2026-12-05T01:16:22Z">
     <div class="r-comment-body"><p>The stop hook rederives current duties when a station or exported retained answer exceeds its 120-second freshness window, preserves fresh answers, and permits budget exhaustion with a reason; all five new cases pass (base negative control: 3 failed, 2 passed), the scoped gate passes 63 tests, and the broader comparison adds zero failures (five identical failures at base and head).</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-close-s4" data-who="reckon-build" data-when="2026-12-05T01:33:36.619789+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T005241449137-oons-s4-stop-hook-rereads-stale-answer on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#oons-s4-stop-hook-rereads-stale-answer">evidence</a></p></div>
 </div>
 </section>
 </main>
