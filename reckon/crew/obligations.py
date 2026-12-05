@@ -692,16 +692,14 @@ def _advance_nudge_state(
         for item in items
     )
     digest = hashlib.sha256(json.dumps(signature).encode()).hexdigest() if items else ""
-    acted = len(keys) < len(result.get("item_keys") or ()) or float(
-        result.get("acted_at") or 0
-    ) > float(result.get("last_action_seen") or 0)
+    acted = float(result.get("acted_at") or 0) > float(
+        result.get("last_action_seen") or 0
+    )
     if acted:
         result["unanswered_nudges"] = 0
         result["backoff_step"] = 0
         result["last_action_seen"] = moment
         result["action_pending"] = True
-    if digest != result.get("set_digest"):
-        result["unanswered_nudges"] = 0
         result["stalled"] = False
         result.pop("escalated_digest", None)
     result["item_keys"] = keys
@@ -717,14 +715,12 @@ def _advance_nudge_state(
         result, reachable=reachable, acted=acted
     )
     result["classification"] = classification
-    if classification == "active":
-        result["unanswered_nudges"] = 0
     if classification == "unreachable":
         result.setdefault("unreachable_since", moment)
         result["nudge"] = None
     else:
         result.pop("unreachable_since", None)
-    if result.get("escalated_digest") == digest:
+    if result.get("stalled") or result.get("escalated_digest") == digest:
         result["nudge"] = None
         return result
     if (
@@ -766,6 +762,7 @@ def _advance_nudge_state(
         "nudge_id": sequence,
         "set_digest": digest,
         "classification": classification,
+        "content_changed": changed,
         "backoff_step": step,
         "counts": dict(sorted(counts.items())),
         "oldest_age_seconds": max(int(item.get("age_seconds") or 0) for item in items),
@@ -830,6 +827,17 @@ def note_nudge_command(arguments: Sequence[str]) -> None:
 
     session, project = option("--session"), option("--project")
     if not session:
+        if arguments and arguments[0] == "ack" and (run_id := option("--run")):
+            # Acknowledgements name a run; its recorded duties name the owners.
+            for path in (crew_home() / "obligation-nudges").glob("*.json"):
+                state = json.loads(path.read_text(encoding="utf-8"))
+                if project and state.get("project") != project:
+                    continue
+                if any(
+                    json.loads(key)[1] == run_id
+                    for key in state.get("item_keys") or ()
+                ):
+                    note_nudge_action(str(state["project"]), str(state["session"]))
         return
     if project:
         note_nudge_action(project, session)
@@ -940,7 +948,8 @@ def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:
         ):
             return False
         state["delivered_nudge_id"] = nudge_id
-        state["unanswered_nudges"] = int(state.get("unanswered_nudges") or 0) + 1
+        if row.get("content_changed", True):
+            state["unanswered_nudges"] = int(state.get("unanswered_nudges") or 0) + 1
         _store.write_json_atomically(path, state)
     return True
 
