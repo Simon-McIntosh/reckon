@@ -19,12 +19,12 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;]}">
+  <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s18&quot;:[&quot;an-owed-obligation-nudges-its-session#s14&quot;]}">
   <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="94">
+<meta name="plan-version" content="95">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -157,9 +157,9 @@
 
     <h2 id="s18">§18 — An unchanged unanswered record does not rewrite the station snapshot</h2>
 <section data-reckon="section" data-id="s18" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
-<p><strong>Why.</strong> The independent review of section 14's landing found that the station enrichment stamps each retained unanswered record with an age computed from the current time before the snapshot export hashes its documents. Any retained record therefore changes the export's identity on every eligible tick, so an otherwise unchanged snapshot is rewritten every 10 seconds instead of on its 90-second heartbeat, on shared storage that every session reads.</p>
+<p><strong>Why.</strong> The independent review of section 14's delivered head found that its station enrichment stamps each retained unanswered record with an age computed from the current time before the snapshot export hashes its documents. Once section 14 lands, any retained record therefore changes the export's identity at every export, so an otherwise unchanged snapshot is rewritten at the 10-second minimum export interval instead of on its 90-second heartbeat, on shared storage that every session reads. Section 14 has not yet landed; this section runs after it, against that landing.</p>
 <p><strong>Endpoint.</strong> A station snapshot whose sessions, duties and unanswered records have not changed keeps the same export identity from one tick to the next, and is rewritten only on its heartbeat. A reader still sees each unanswered record's age.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>, exports a station snapshot holding one retained unanswered record, advances simulated time by one tick with no other change, and exports again: the two exports have the same identity, and over ten simulated minutes the snapshot file is written no more often than its heartbeat allows. The station view read at the second tick shows the record's age one tick older. Negative control: at the base revision the two exports differ in identity and the file is rewritten on every tick.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>, exports a station snapshot holding one retained unanswered record, advances simulated time past the minimum export interval with no other change, and exports again: the two exports have the same identity. Over ten simulated minutes of station ticks with no change, the snapshot file is written no more often than the 90-second heartbeat allows. The station view read after the second export shows the record's age advanced by the elapsed time. Negative control: at the base revision, with section 14 landed, the two exports differ in identity and the file is rewritten at about every minimum export interval.</p>
 <p>Write paths: <code>reckon/crew/station_obligations.py</code>, <code>reckon/crew/obligation_snapshot.py</code>, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
