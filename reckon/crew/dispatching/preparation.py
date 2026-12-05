@@ -1079,6 +1079,7 @@ def dispatch(
             plan=node.plan,
             section=node.section,
             node_id=node.id,
+            role=node.role,
             include_handovers=not admission_launch,
         )
         if (

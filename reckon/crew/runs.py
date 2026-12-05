@@ -920,24 +920,26 @@ def handover_dir() -> Path:
 
 
 def _node_identity(record: Mapping[str, Any]) -> tuple[str, str, str]:
-    """The (plan, section, node id) tuple that identifies one request.
+    """Identify section implementation by its plan and section, other work by node.
 
-    The session is deliberately absent: a request names work to do, and two
-    sessions naming the same section are asking for the same run rather than
-    for two. The project is the other half of the identity and is carried by
-    the directory the scan walks, so every lookup below reads it from there.
+    The session is deliberately absent: two sessions asking to implement the
+    same section name the same work. Sectionless requests and other roles keep
+    their node id so independent reviews remain independent. The project is
+    carried by the directory the lookup scans.
     """
     node = record.get("node") or {}
     if not isinstance(node, Mapping):
         node = {}
-    return (
-        str(node.get("plan") or ""),
-        str(node.get("section") or ""),
-        str(node.get("id") or ""),
-    )
+    plan = str(node.get("plan") or "")
+    section = str(node.get("section") or "")
+    role = str(node.get("role") or record.get("role") or "implement")
+    node_id = str(node.get("id") or "")
+    if role == "implement" and plan and section:
+        node_id = ""
+    return plan, section, node_id
 
 
-def _handover_path(project: str, identity: tuple[str, str, str, str]) -> Path:
+def _handover_path(project: str, identity: tuple[str, str, str]) -> Path:
     key = hashlib.sha256("\x00".join((project, *identity)).encode("utf-8")).hexdigest()
     return handover_dir() / f"{key[:32]}.json"
 
@@ -1051,20 +1053,23 @@ def existing_node_run(
     plan: str,
     section: str,
     node_id: str,
+    role: str = "implement",
     include_handovers: bool = True,
 ) -> dict[str, Any] | None:
     """The queued, being-admitted or in-flight run of one node, if any.
 
-    A node is queued at most once per (project, plan, section, node id) while
-    any run of it is queued, being admitted, or in flight. The live pointers
-    answer first — a queued or working run of the node — and the admission
-    handovers answer for the gap in
+    An implement section is queued at most once per project, plan and section;
+    other requests also key by node id while queued, admitted or in flight.
+    The live pointers answer first — a queued or working run of the node —
+    and the admission handovers answer for the gap in
     which the pass has taken the request but has not yet launched it, so the
     node is never named by neither an absent pointer nor a record. The admission
     pass's own launch passes ``include_handovers=False``: it wrote that handover
     itself and is the one dispatch it must not answer.
     """
-    key = (str(plan or ""), str(section or ""), str(node_id or ""))
+    key = _node_identity(
+        {"node": {"plan": plan, "section": section, "id": node_id, "role": role}}
+    )
     for pointer in _list_live_records(project=project):
         if str(pointer.get("phase") or "") in _TERMINAL_RUN_PHASES:
             continue
@@ -1228,7 +1233,7 @@ def queue_dispatch(
     cap: int | None = None,
     priority_budget: int | None = None,
 ) -> tuple[dict[str, Any], int | None]:
-    """Store a held local request once per project, plan, section and node.
+    """Store a held request once per section implementation or independent node.
 
     ``max_requests`` is the project's depth, ``queue.max_requests`` in flight
     configuration. A dispatch that would push the project past it is refused
