@@ -25,8 +25,8 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="438">
-<meta name="plan-modified" content="2026-12-04">
+<meta name="plan-version" content="439">
+<meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
   <main class="plan-doc">
@@ -1253,6 +1253,9 @@
 </div>
 <div class="r-comment" data-section="s56" data-id="c-run-r-20261204T052427289514-review-of-a-queue-holds-the-whole-plan-s56-c9efdec9ff8d" data-who="reckon-build" data-when="2026-12-04T05:42:53.714Z">
     <div class="r-comment-body"><p>Reviewed run r-20261202T121410689054-a-queue-holds-the-whole-plan-s56 at head c9efdec9ff against base 68ec43c28c: scores goal_fidelity 19, evidence 12, scope_discipline 15, durability 14, fit 18, reuse 15; four non-blocking findings (unguarded in-memory hold reflection at reckon/crew/admission/reviews.py:544, per-held-plan ledger re-reads at review_compose.py:138, prose-coupled rubric recovery at review_compose.py:81, diff outside the declared write paths); added_failure_count 2 from the matched arms, both ids retired by name in the manifest as base-reproducing timing flakes.</p></div>
+</div>
+<div class="r-comment" data-section="s56" data-id="c-run-r-20261202T121410689054-a-queue-holds-the-whole-plan-s56" data-who="reckon-build" data-when="2026-12-04T05:24:12.828Z">
+    <div class="r-comment-body"><p>The admission pass now composes the review a service-filed request is held on when no live session coordinates the plan: one pass composes at most one review, of the rubric the hold names and, for a content hold, of the units it names, none while a review of that plan is already in flight, and none for a plan whose coordinating session is live. The hold a pass writes is reflected on its own in-memory listing, so the request it has just held is visible to the compose stage in the same pass. tests/test_an_unowned_plan_has_its_review_composed.py exercises the four cases the plan names, and at base the same first case composes no review and the request stays held.</p></div>
 </div>
 </section>
 <section data-reckon="gates" id="gates" class="r-gates">
