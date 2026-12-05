@@ -675,6 +675,10 @@ def _advance_nudge_state(
                 key: value
                 for key, value in item.items()
                 if key not in {"age_seconds", "age_since", "observed_at"}
+                and not (
+                    item.get("overdue_remedy")
+                    and key in {"next_command", "next_action_form"}
+                )
             },
             sort_keys=True,
         )

@@ -45,7 +45,9 @@ def producer(monkeypatch, isolated_reckon_home):
     monkeypatch.setattr(
         follow._SNAPSHOT_READER, "without_departed_run_duties", lambda payload: payload
     )
-    notices_type = getattr(follow, "_ObligationNudges", None) or follow._PlanReviewNotices
+    notices_type = (
+        getattr(follow, "_ObligationNudges", None) or follow._PlanReviewNotices
+    )
     notices = notices_type(PROJECT, SESSION, clock=lambda: current["time"])
     other = notices_type(PROJECT, "other-session", clock=lambda: current["time"])
 
@@ -264,3 +266,24 @@ def test_blocked_review_vocabularies_carry_cause_and_remedy(producer, kind):
             "next_command": "repair review-run",
         }
     ]
+
+
+def test_a_clock_derived_remedy_does_not_change_the_owed_set(producer):
+    remedy = {"session": SESSION, "dispatch": "dispatch the review"}
+    first = duty(
+        "review-missing",
+        age=700,
+        overdue_remedy=remedy,
+        next_command=snapshot._render_overdue_remedy(remedy, age=700, now=ORIGIN),
+    )
+    later = duty(
+        "review-missing",
+        age=760,
+        overdue_remedy=remedy,
+        next_command=snapshot._render_overdue_remedy(
+            remedy, age=760, now=ORIGIN + timedelta(seconds=60)
+        ),
+    )
+    assert first["next_command"] != later["next_command"]
+    assert len(producer.tick(0, [first])) == 1
+    assert producer.tick(60, [later]) == []
