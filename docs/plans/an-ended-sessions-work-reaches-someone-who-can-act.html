@@ -19,11 +19,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A defect in how the obligations and the lost-session sweep judge an ended session; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
   <title>An Ended Session's Work Reaches Someone Who Can Act | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="16">
+<meta name="plan-version" content="17">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -45,7 +45,7 @@
     <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/directory.py</code>, <code>reckon/crew/lost_session_work.py</code>, <code>tests/test_an_orphaned_refusal_skips_onlookers.py</code>, <code>tests/test_an_orphaned_refusal_reaches_a_live_session.py</code>, whose lane-fallback case this endpoint retires.</p>
 
     <h2 id="s3">§3 — A lost session&#x27;s run in an unmounted project never stops admission</h2>
-<section data-reckon="section" data-id="s3" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s3" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> Reported by temporary-divertor-f6 at 05:00Z on 5 December 2026. Every admission pass aborted with <code>ValueError: project must name a mounted project</code>, raised while raising a lost-session decision. A queued request <code>alpha-impl-8</code> in project <code>alpha</code>, which is not mounted, belonged to a session the harness-first judgement now reads as lost. One stale request in an unmounted project stopped admission for every project; queued work sat for over an hour with free slots. The pointer was moved aside by hand at about 05:01Z.</p>
 <p><strong>Endpoint.</strong> A failure to raise the lead decision for one lost session, including a session whose runs name a project that is not mounted, is recorded in the admission verdict log with its cause and does not stop the admission pass, which still admits every other request in that pass. A lost session's run in an unmounted project is recorded once per pass with that cause, and no lead decision is raised for it.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_an_unmounted_lost_run_does_not_stop_admission.py</code>, gives a lost session a queued request in a project that is not mounted, and gives a live session a queued request in a mounted project with a free slot. One admission pass completes, the live session's request is admitted, and the admission verdict log holds one row for the unmounted request naming its project and cause. Negative control: at the base revision the pass raises and admits nothing.</p>
@@ -87,6 +87,9 @@
 </div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261205T054541903504-esw-s3-unmounted-lost-run-never-stops-admission" data-who="reckon-build" data-when="2026-12-05T06:01:23Z">
     <div class="r-comment-body"><p>Isolated lost-session decision write failures and logged each affected request with its session, project and cause while mounted work continues; the exact-base negative control fails all 3 new cases, canonical arms pass 58 then 61 tests, and importer arms pass 90 then 93 tests, with zero added failures and one failure row per affected request per pass across two passes in each new case.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-close-s3" data-who="reckon-build" data-when="2026-12-05T06:18:48.074676+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T054541903504-esw-s3-unmounted-lost-run-never-stops-admission on the measured suite pair; <a href="/reckon/evidence/archive/an-ended-sessions-work-reaches-someone-who-can-act-landed.html#esw-s3-unmounted-lost-run-never-stops-admission">evidence</a></p></div>
 </div>
 </section>
 </main>
