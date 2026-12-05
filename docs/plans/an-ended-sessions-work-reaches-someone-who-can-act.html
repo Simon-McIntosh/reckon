@@ -23,7 +23,7 @@
   <title>An Ended Session's Work Reaches Someone Who Can Act | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="13">
+<meta name="plan-version" content="14">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -54,8 +54,8 @@
     <h2 id="s4">§4 — No test writes a run pointer into the real crew home</h2>
 <section data-reckon="section" data-id="s4" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
 <p><strong>Why.</strong> The pointer that stopped admission, and six more, were test fixtures in the real crew home's live directory: projects <code>alpha</code>, <code>promotion-fixture</code>, <code>session-duties-fixture</code> and <code>concurrent-dispatch-fixture</code>, the oldest created on 14 November. Some test writes run pointers outside its temporary home, which this repository's rules forbid because a writer can make others wrong. The seven files are kept in <code>~/.config/reckon/crew/quarantine-leaked-test-pointers-20261205/</code>.</p>
-<p><strong>Endpoint.</strong> Running the tests that use those four fixture projects leaves the real crew home's live directory unchanged, and each writes only into its own temporary home.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_no_test_writes_the_real_crew_home.py</code>, runs the tests that create pointers in the four fixture projects and lists, before and after, the real crew home's live pointers whose project is one of those four; the two listings are identical. The node names in its manifest which test leaked each quarantined file. Negative control: a deliberately leaking fixture that writes one pointer of a fixture project into the real live directory makes the new test fail.</p>
+<p><strong>Endpoint.</strong> Running the tests that use those four fixture projects writes no pointer of a fixture project into the real crew home's live directory.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_no_test_writes_the_real_crew_home.py</code>, runs the tests that create pointers in the four fixture projects and lists, before and after, the real crew home's live pointers whose project is one of those four; the two listings are identical. The node names in its manifest which test leaked each quarantined file. Negative control: a deliberately leaking fixture that writes one pointer of a fixture project into the real live directory makes the new test fail; the control removes that pointer on every exit path, including failure and interruption, and the test asserts the fixture listing is back to its before state.</p>
 <p>Write paths: <code>tests/conftest.py</code>, <code>tests/test_no_test_writes_the_real_crew_home.py</code>, and the leaking tests the node identifies, which it names in its manifest.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
