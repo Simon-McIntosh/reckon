@@ -72,13 +72,20 @@ def draw(artifacts: Path, out: Path) -> None:
     middle.text(0.5, LIVE_FLOOR, " floor 175", color=LIMIT, fontsize=14, va="bottom")
     middle.set_ylabel("live workers")
 
-    bottom.plot(x_passes, y_passes, color=PASS, linewidth=2.6)
+    bottom.plot(
+        x_passes,
+        y_passes,
+        color=PASS,
+        linewidth=2.6,
+        marker="o",
+        markersize=4.5,
+    )
     bottom.axhline(PASS_CEILING, color=LIMIT, linestyle=":", linewidth=1.2)
     bottom.text(0.5, PASS_CEILING, " bound 30 s", color=LIMIT, fontsize=14, va="bottom")
     bottom.set_ylabel("pass [s]")
     bottom.set_xlabel("minutes into the window")
 
-    right = max(minutes) * 1.02
+    right = max(max(minutes), max(x_passes, default=0.98)) * 1.02
     for axis in axes:
         axis.spines[["top", "right"]].set_visible(False)
         axis.set_xlim(0, right)
