@@ -658,7 +658,7 @@ def section_prose(
         yield identity, _strip_tags(raw)
 
 
-_GATE_COMMAND_PARAGRAPH = re.compile(r"^\s*gate[\s-]+command\s*[:.—–-]", re.IGNORECASE)
+_GATE_COMMAND_PARAGRAPH = re.compile(r"^\s*gate[\s-]+command\s*:", re.IGNORECASE)
 
 
 def section_gate_command(document: str, section_id: str) -> str | None:
