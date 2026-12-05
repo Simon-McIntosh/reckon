@@ -1,5 +1,6 @@
 """Implement requests share section identity; sectionless reviews keep node identity."""
 
+import json
 from copy import deepcopy
 from pathlib import Path
 
@@ -33,12 +34,18 @@ def _node(node_id: str, *, review: bool = False) -> TaskNode:
 def _single(repository: Path, node: TaskNode, session: str) -> str:
     config = deepcopy(batch_tests.CONFIG)
     config["roles"]["review"] = {}
+    if node.role == "review":
+        brief = repository / "review.txt"
+        brief.write_text("Review the delivered change against its tests.")
+        node.brief = str(brief)
+        node.write_paths = []
     result = queue_requests(
         [node],
         project=batch_tests.PROJECT,
         session=session,
         repo_root=repository,
         config=config,
+        allow_unreviewed_plan=True,
     )
     assert len(result) == 1, result
     return next(iter(result))
@@ -58,16 +65,26 @@ def test_a_single_then_batch_dispatch_returns_one_section_request(
                 "node": "batch-build",
                 "spec_level": "exact",
                 "time_budget": "20m",
+                "allow_unreviewed_plan": True,
             }
         ],
         session=session,
         config_for=lambda _project: deepcopy(batch_tests.CONFIG),
         repo_root=repository,
+        queue_answers={
+            (batch_tests.PROJECT, batch_tests.PLAN_A): {
+                "s1": {
+                    "section": "s1",
+                    "may": True,
+                    "reason": dispatch_batch.QUEUE_ANSWER_MAY,
+                }
+            }
+        },
     )
 
     pointers = runs.list_live(project=batch_tests.PROJECT)
     assert len(pointers) == 1, [(p["run_id"], p["node"]["id"]) for p in pointers]
-    assert result["refused"] == 0, result
+    assert result["refused"] == 0, json.dumps(result)
     assert result["results"][0]["status"] == "already-queued", result
     assert result["results"][0]["run_id"] == first, result
 
