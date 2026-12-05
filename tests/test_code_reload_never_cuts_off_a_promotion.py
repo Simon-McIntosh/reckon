@@ -111,7 +111,8 @@ class _LoopDriver:
             lambda: None,
         )
         monkeypatch.setattr(
-            "reckon.crew.resumption._promotion_settings", lambda _config: (1, 0.0)
+            "reckon.crew.resumption._promotion_settings",
+            lambda _config, **_kw: (1, 0.0),
         )
         monkeypatch.setattr("reckon.flight.resolve", lambda: SimpleNamespace(config={}))
         # The pass boundary and the reload schedule both hang off the pass path
@@ -128,7 +129,10 @@ class _LoopDriver:
         monkeypatch.setattr(
             promotion_requests,
             "PromotionService",
-            lambda *, width: PromotionService(width=width, execute=executor),
+            lambda *, width=2, width_source=None: PromotionService(
+                width=width_source() if width_source else width,
+                execute=executor,
+            ),
         )
 
     def _admit_once(self, *, lane: str = "") -> dict[str, Any]:

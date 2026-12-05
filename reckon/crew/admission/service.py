@@ -533,17 +533,17 @@ def admit_until_stopped(
     # A service that replaced its own image in place still owns the children
     # the old image left. Registering them here, once, lets the shared reaper
     # collect them; nothing in this image refers to them otherwise.
-    from reckon import file_memo, flight
+    from reckon import file_memo
     from reckon.crew.dispatch_launch import _adopt_launched_workers_from_reexec
     from reckon.crew.fleet_supervisor import service_pass
     from reckon.crew.follower_reload import ReloadWindow
-    from reckon.crew.promotion_requests import PromotionService
-    from reckon.crew.resumption import _promotion_settings
+    from reckon.crew.promotion_requests import PromotionService, service_width
 
     _adopt_launched_workers_from_reexec()
-    promotion_width, _ = _promotion_settings(flight.resolve().config)
     # The window owns the decision to drain; a moved stamp alone keeps work flowing.
-    promotions = PromotionService(width=promotion_width)
+    # The width is read on every pass, so a changed configuration applies at the same
+    # service instance's next pass instead of waiting for an unrelated reload.
+    promotions = PromotionService(width_source=service_width)
     admission_options: dict[str, Any] = {"lane": lane}
     if launcher is not None:
         admission_options["launcher"] = launcher

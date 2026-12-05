@@ -1492,6 +1492,25 @@ def _failure_text(exc: BaseException) -> str:
     return f"{text} (raised at {site})" if site else text
 
 
+def service_width() -> int:
+    """The lander's width, resolved afresh from the flight configuration.
+
+    The running service calls this on every tick, so a changed
+    ``promotion.width`` applies at the next pass without restarting the
+    process. A configuration that cannot be read is not a reason to stop the
+    drain, so the shipped default stands in for it.
+    """
+    from reckon.crew.resumption import SERVICE_PROMOTION_WIDTH, _promotion_settings
+
+    try:
+        from reckon import flight
+
+        config = flight.resolve().config
+    except Exception:  # noqa: BLE001 - an unreadable config is not a width of 0
+        config = None
+    return _promotion_settings(config, default_width=SERVICE_PROMOTION_WIDTH)[0]
+
+
 class PromotionService:
     """Drain requested promotions at a bounded fleet-wide width.
 
@@ -1510,10 +1529,12 @@ class PromotionService:
         self,
         *,
         width: int = 2,
+        width_source: Callable[[], int] | None = None,
         execute: Callable[[Mapping[str, Any]], dict[str, Any] | None] | None = None,
         code_stamp: Callable[[], str] | None = None,
     ) -> None:
         self.width = max(1, int(width))
+        self.width_source = width_source
         self.execute = execute or _execute
         self.code_stamp = code_stamp
         self._threads: list[threading.Thread] = []
@@ -1630,6 +1651,21 @@ class PromotionService:
         self._threads = [thread for thread in self._threads if thread.is_alive()]
         return still_running
 
+    def _current_width(self) -> int:
+        """The width this pass runs at, read again on every pass.
+
+        The width is configuration, and a host that lowers or raises it while
+        the service runs expects the change at the next pass rather than at the
+        next reload. A source that raises leaves the width as it was, because a
+        configuration read that failed is not a reason to stop landing.
+        """
+        if self.width_source is None:
+            return self.width
+        try:
+            return max(1, int(self.width_source()))
+        except Exception:  # noqa: BLE001 - keep the last readable width
+            return self.width
+
     def _claim(self, name: str) -> HostLease | None:
         return claim_promotion_lease(name)
 
@@ -1704,6 +1740,7 @@ class PromotionService:
             # Newly ready requests consume fair session turns before admission.
             pending = _pending_requests()
         launched: list[str] = []
+        width = self._current_width()
         for request in pending:
             if request.get("phase") == WAITING:
                 continue
@@ -1716,7 +1753,7 @@ class PromotionService:
             slot = next(
                 (
                     lease
-                    for number in range(self.width)
+                    for number in range(width)
                     if (lease := self._claim(f"promotion-slot-{number}")) is not None
                 ),
                 None,
