@@ -7,7 +7,7 @@
   <meta name="reckon-type" content="plan">
   <meta name="plan-slug" content="a-long-run-is-still-reviewable">
   <meta name="plan-title" content="A Long Run Is Still Reviewable">
-  <meta name="plan-summary" content="A worker's sandbox fence stays within the launch argument limit however many files the reviewed run's directory holds.">
+  <meta name="plan-summary" content="A worker&#x27;s sandbox fence stays within the launch argument limit however many files the reviewed run&#x27;s directory holds.">
   <meta name="plan-status" content="active">
   <meta name="plan-roi" content="high">
   <meta name="plan-effort-hours" content="1.5">
@@ -18,24 +18,26 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-standalone" content="A defect in how a worker's sandbox fence is passed to its launch; no other open plan's work waits on it or feeds it.">
+  <meta name="plan-standalone" content="A defect in how a worker&#x27;s sandbox fence is passed to its launch; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;}">
   <title>A Long Run Is Still Reviewable | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="1">
+<meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
   <main class="plan-doc">
     <h2 id="s1">§1 — A worker's fence stays within the launch argument limit</h2>
 <section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
     <p><strong>Why.</strong> On 5 December 2026 two reviews of <code>r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness</code> failed to launch with <q>OSError: [Errno 7] Argument list too long</q> on the srun shim, at 05:57Z and 07:02Z, so the run could not be re-reviewed or land. The worker's sandbox fence is passed as one base64 argument, <code>RECKON_WORKER_FENCE</code>, of 144,672 bytes, above the 128 KiB limit Linux places on a single argument. The fence held 289 read-only binds, one for each file in the reviewed run's directory, which had grown through repair rounds and measurement logs.</p>
-    <p><strong>Endpoint.</strong> A worker whose fence must make a run's directory readable launches however many files that directory holds: no single launch argument exceeds the 128 KiB limit, and the worker can read every file of that directory and write none of them.</p>
-    <p><strong>Done when.</strong> A new test, <code>tests/test_a_long_run_is_still_reviewable.py</code>, gives a reviewed run a directory of 2,000 files and builds the review worker's launch: the longest single argument is under 128 KiB, and inside the fence the worker reads a file of that directory and fails to write one. A run with a few files launches as before. Negative control: at the base revision the 2,000-file case produces an argument over 128 KiB.</p>
-    <p>Write paths: <code>reckon/_worker_fence.py</code>, <code>reckon/nested_launch.py</code>, <code>tests/test_a_long_run_is_still_reviewable.py</code>.</p>
+    <p><strong>Endpoint.</strong> A worker whose fence must make a run's directory readable launches however many files that directory holds: the launch's arguments do not grow with the number of files in that directory, no single launch argument exceeds the 128 KiB limit, and the worker can read every file of that directory and write none of them.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_worker_fence_does_not_grow_with_run_files.py</code>, builds the review worker's launch for a reviewed run whose directory holds 20 files and again for one holding 2,000: the two launches have the same total argument length, the longest single argument is under 128 KiB, and inside the fence the worker reads a file of that directory and fails to write one. Negative control: at the base revision the 2,000-file launch is longer than the 20-file one and carries an argument over 128 KiB.</p>
+    <p>Write paths: <code>reckon/_worker_fence.py</code>, <code>reckon/nested_launch.py</code>, <code>tests/test_a_worker_fence_does_not_grow_with_run_files.py</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
-<article class="r-fu" data-id="f-lrsr-001" data-status="open" data-written-by="reckon-create" data-written-at="2026-12-05" data-recommends-skill="/reckon-build a-long-run-is-still-reviewable">
+<article class="r-fu" data-id="f-lrsr-001" data-status="open" data-written-by="reckon-create" data-written-at="2026-12-05" data-recommends-skill="/reckon-build a-long-run-is-still-reviewable" data-resolved-at="" data-resolved-by="">
     <h4 class="r-fu-title">Review, then build the section</h4>
     <div class="r-fu-body"><p>Compose the content and design reviews, answer them, then queue the section.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-long-run-is-still-reviewable §1</pre>
