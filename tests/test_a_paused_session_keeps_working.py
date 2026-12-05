@@ -88,6 +88,7 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
         pane=follow.follower_row_path(session=SESSION),
         clock=clock,
         trace=trace,
+        transcript=transcript,
     )
 
 
@@ -231,6 +232,47 @@ def test_a_served_assistant_turn_ends_the_pause_but_a_user_prompt_does_not(world
         }
     )
     assert len(world.tick(3600)) == 1
+
+
+def test_a_newer_served_transcript_returns_the_session_and_draws_one_digest(
+    world, monkeypatch
+):
+    direct = world.root / "transcripts" / str(world.root).replace("/", "-")
+    direct.mkdir()
+    direct_transcript = direct / f"{SESSION}.jsonl"
+    direct_transcript.write_text(
+        json.dumps(
+            {"type": "rate_limit_event", "rate_limit_info": {"status": "rejected"}}
+        )
+        + "\n"
+    )
+    os.utime(direct_transcript, ns=(1000, 1000))
+    world.pause()
+    os.utime(world.transcript, ns=(2000, 2000))
+    assert world.tick(0) == []
+    assert obligations.session_usage_paused(SESSION) is True
+
+    world.resume()
+    os.utime(world.transcript, ns=(3000, 3000))
+    assert directory._session_transcripts([SESSION])[SESSION] == world.transcript
+    assert obligations.session_usage_paused(SESSION) is False
+    rows = world.tick(3600, [duty("current-run")])
+    assert len(rows) == 1
+    assert rows[0]["classification"] == "active"
+    assert [item["run_id"] for item in rows[0]["urgent"]] == ["current-run"]
+    assert world.pane.feed(rows[0], now=3600) == rows
+    assert world.tick(3601, [duty("current-run")]) == []
+
+    monkeypatch.setattr(lost_sessions, "_unattended_seconds", lambda *a, **k: 3600)
+    assert lost_sessions.session_lost(
+        PROJECT,
+        SESSION,
+        now=ORIGIN + timedelta(hours=1),
+        after_hours=0,
+        harness_ended=True,
+        live_sessions=set(),
+        census_pairs=set(),
+    )["lost"] is True
 
 
 def test_a_pause_is_neither_a_lost_session_nor_a_set_aside_refusal(world, monkeypatch):
