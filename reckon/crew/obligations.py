@@ -6267,9 +6267,12 @@ def unreleased_hold_items(
     for pointer in pointers:
         hold = queue_view._hold(pointer)
         if hold is None:
-            # A parked request whose record composes no hold names no actor
-            # either; the queue view reads it as unreleased, so this row does.
+            # A parked request whose record composes no hold still names the
+            # session that parked it; one naming no session is unreleased, and
+            # the queue view reads it the same way.
             if str(pointer.get("phase") or "") != queue_admission.HELD_PHASE:
+                continue
+            if releaser_module.parked_releaser(pointer, pointers) is not None:
                 continue
         else:
             if str(hold.get("verdict") or "") in queue_view.TURN_WAITING_HOLDS:
@@ -6987,10 +6990,6 @@ def _obligations_view(
     # project reads the stale branch, so each is shown the same row until a
     # pass publishes them.
     items.extend(unpublished_obligations(project, now=now))
-    # A held request no actor will release is the project's duty rather than its
-    # dispatcher's: the dispatcher may have ended, and any live session working
-    # the project can still dispatch the work or release the request.
-    items.extend(unreleased_hold_items(live_pointers, project=project, now=now))
     items.extend(session_scratch_items(project, session, now=now))
     # A main checkout's index can stage a path as deleted while HEAD and the
     # working tree both hold the file, and the next plain commit there records
@@ -7003,6 +7002,11 @@ def _obligations_view(
     if index_lag is not None:
         items.append(index_lag)
     items.extend(_unlanded_source_items(project))
+    # A held request no actor will release is the project's duty rather than its
+    # dispatcher's: the dispatcher may have ended, and any live session working
+    # the project can still dispatch the work or release the request. It is
+    # appended last so a run that already owns a duty keeps its own row first.
+    items.extend(unreleased_hold_items(live_pointers, project=project, now=now))
     # The lander's refusal and the promotion request's failure are two readings
     # of one attempt, so the session is shown one duty for it rather than one
     # per reading; the station's own sweep failure is a different cause and

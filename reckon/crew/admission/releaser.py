@@ -206,6 +206,67 @@ def _answering_run(
     return None
 
 
+def _refusal_releaser(
+    pointer: Mapping[str, Any], live: Sequence[Mapping[str, Any]]
+) -> dict[str, Any] | None:
+    """The actor a stored launch refusal names, or ``None``.
+
+    A scope claim names the run whose landing releases the request, and a
+    session-subject refusal names the session the request belongs to. Both are
+    the actors the obligations view already charges the refusal to, so a held
+    row names the same actor rather than reporting a hold nobody will lift.
+    """
+    try:
+        classification = _module("reckon.crew.recovery_classification")
+        refusal = classification._queued_failure_remedy(pointer)
+    except Exception:  # noqa: BLE001 - an unreadable refusal names no actor
+        return None
+    if not refusal:
+        # Without a stored refusal the session is only the session that placed
+        # the request, and placing it is not what lifts an ordinary hold.
+        return None
+    holder = str(refusal.get("holder_run_id") or "")
+    if holder:
+        if _live_run(holder, live) is None:
+            return None
+        return {
+            "actor": RUN,
+            "name": holder,
+            "doing": "finishing, when its claim releases",
+            "run_id": holder,
+        }
+    # Every other refusal names a condition of the session that placed the
+    # request; the obligations view charges it to that session, so the row
+    # names the session that can clear it.
+    session = str(pointer.get("session") or "")
+    if session:
+        return {
+            "actor": SESSION,
+            "name": session,
+            "doing": "clearing the condition the launch was refused on",
+        }
+    return None
+
+
+def parked_releaser(
+    pointer: Mapping[str, Any], live: Sequence[Mapping[str, Any]]
+) -> dict[str, Any] | None:
+    """The actor that releases a parked request carrying no hold record.
+
+    A pointer some writer parked without recording why is the session that
+    parked it, which releases it with ``crew queue release``; one naming no
+    session names no actor.
+    """
+    session = str(pointer.get("session") or "")
+    if not session:
+        return None
+    return {
+        "actor": SESSION,
+        "name": session,
+        "doing": "holding it, until it is released",
+    }
+
+
 def _service_doing(pointer: Mapping[str, Any]) -> str:
     """What the service is doing for a hold, in a phrase a reader can act on."""
     plan = _plan_of(pointer)
@@ -260,6 +321,10 @@ def releaser_of(
     if named is not None:
         return named
 
+    refused = _refusal_releaser(pointer, live)
+    if refused is not None:
+        return refused
+
     plan = _plan_of(pointer)
     project = str(pointer.get("project") or "")
     coordinator = _coordinator_releaser(project, plan, pointer, live)
@@ -290,6 +355,8 @@ def releaser_of(
                 "name": _service_session(),
                 "doing": _service_doing(pointer),
             }
+        # A hold the service files and will not compose, on a plan no live
+        # coordinator owns, is what nothing in the fleet will release.
         return None
 
     if isinstance(queue_hold, Mapping):

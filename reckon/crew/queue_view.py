@@ -422,14 +422,20 @@ def _row(
             row["releaser"] = releaser
             row["reason"] = _hold_sentence(hold)
     elif phase == HELD_PHASE:
-        # A parked request whose record composes no hold names no actor
-        # either, so it reads as unreleased rather than as a hold that will
-        # lift: the hold a reader is owed is the actor, and there is none.
+        # A parked request whose record composes no hold is still the placing
+        # session's to release, so it names that session; one naming none is
+        # unreleased rather than a hold that will lift.
         from reckon.crew.admission import releaser as releaser_module
 
-        row["wait_part"] = UNRELEASED
-        row["unreleased"] = True
-        row["reason"] = releaser_module.unreleased_reason(pointer)
+        releaser = releaser_module.parked_releaser(pointer, live)
+        if releaser is None:
+            row["wait_part"] = UNRELEASED
+            row["unreleased"] = True
+            row["reason"] = releaser_module.unreleased_reason(pointer)
+        else:
+            row["wait_part"] = HELD
+            row["releaser"] = releaser
+            row["reason"] = "held: no hold record names a cause"
     else:
         row["wait_part"] = wait_part_of(pointer)
         row["reason"] = str(placement.get("reason") or "") or _wait_reason(phase, waits)
