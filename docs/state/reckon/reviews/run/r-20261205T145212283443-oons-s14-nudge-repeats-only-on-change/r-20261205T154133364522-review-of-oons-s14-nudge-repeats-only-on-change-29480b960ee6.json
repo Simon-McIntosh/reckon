@@ -1,0 +1,68 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T154133364522-review-of-oons-s14-nudge-repeats-only-on-change-29480b960ee6/assertion-audit.md",
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/station_obligations.py:544 refresh",
+    "reckon/crew/obligation_snapshot.py:2825 sweep",
+    "reckon/crew_follow_commands.py:1359 _ObligationNudges.poll",
+    "reckon/crew/station.py:716 publish",
+    "reckon/crew/station_obligations.py:707 export_snapshot",
+    "reckon/crew/obligation_snapshot.py:750 _read_station_export",
+    "reckon/mcp_views.py:4689 obligations view"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T15:42:31Z",
+  "figure_inspection": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T154133364522-review-of-oons-s14-nudge-repeats-only-on-change-29480b960ee6/reviewed-unchanged-set.png",
+  "findings": [
+    {
+      "file": "reckon/crew/station_obligations.py",
+      "line": "740",
+      "severity": "blocking",
+      "text": "blocking: The two-hour unanswered record is only added to exported JSON; the sole production reader of that snapshot, obligation_snapshot.py:750-778, extracts sessions and station markers and drops unanswered_obligations, and no production consumer calls stalled_work except this exporter, so the required station view cannot show the record; expose it through the production station read/view and assert that view instead of only json.loads(path.read_text())."
+    }
+  ],
+  "gate_evidence": {
+    "after_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/scoped-gate-1796483280799143319.log",
+    "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/baseline_suite-1796483012688886772.log",
+    "negative_control_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/scoped-gate-1796482867869763661.log"
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 7 production call site(s)",
+    "diff": "Read dbc0f62dc66e1a8b01cf7f589d63413b9501f010, b27587bca783a2fa2a863428625e74713d186314 and 29480b960ee6eb842efbe933c8abb47b6e9863c3 against 54801fbfdcef9510416c7931a12fe4ee3510233c; the change adds five tests, content-only scheduling, one-time storage and export, revised schedule assertions, and one visually inspected SVG.",
+    "done_when": "The source node.json and live plan section 14 require three quiet hours, one station record at two hours and a new-content row; scoped-gate-1796483280799143319.log records 63 passes, but tests/test_a_nudge_repeats_only_on_change.py:52 reads raw export JSON rather than a station view.",
+    "goal": "The goal in the source dispatch-detail.json is content-driven session nudges; reckon/crew/obligations.py:706 implements that, but station_obligations.py:740 only exports the required unanswered record without a production view consuming it.",
+    "manifest": "The source manifest.md:11-21 names three actual commits, six changed paths, completed baseline and head receipts, and a negative-control log whose summary is four failed and one passed.",
+    "write_paths": "The source manifest.md:3 declares five paths or prefixes; all six changed paths serve this endpoint, and the extra lost_session_work.py, station_obligations.py and prior schedule test changes are explained at manifest.md:27 under the whole-worktree grant."
+  },
+  "justifications": {
+    "durability": "tests/test_a_nudge_repeats_only_on_change.py:63 fails if backoff redraws return, :80-86 fail for early, absent or rewritten records, and :52 bypasses the production reader so no assertion catches the missing station visibility.",
+    "evidence": "The source baseline_suite-1796483012688886772.log and scoped-gate-1796483280799143319.log record 58 and 63 passes, and the negative control fails at 600 seconds, while tests/test_a_nudge_repeats_only_on_change.py:52 bypasses the station reader.",
+    "fit": "reckon/crew/lost_session_work.py:417 follows the local lock and atomic-write idiom, and all added definitions and changed comments use mechanism names without forbidden source labels.",
+    "goal_fidelity": "reckon/crew/obligations.py:706 suppresses timed repeats and :773 records the two-hour boundary, but station_obligations.py:740 adds a field no production view consumes.",
+    "reuse": "Capability searches for stalled or unanswered set storage found no prior owner at the reviewed base; lost_session_work.py:404-448 extends that work-record owner and reuses _read, exclusive_lock and _store.write_json_atomically rather than duplicating their mechanisms.",
+    "scope_discipline": "The six paths in the three-commit diff all implement or verify the source goal, with the three extra mergeable paths explained in the source manifest.md:27 and no unrelated edits."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal in the source dispatch-detail.json is content-driven session nudges; reckon/crew/obligations.py:706 implements that, but station_obligations.py:740 only exports the required unanswered record without a production view consuming it.\nVERDICT done_when: The source node.json and live plan section 14 require three quiet hours, one station record at two hours and a new-content row; scoped-gate-1796483280799143319.log records 63 passes, but tests/test_a_nudge_repeats_only_on_change.py:52 reads raw export JSON rather than a station view.\nVERDICT write_paths: The source manifest.md:3 declares five paths or prefixes; all six changed paths serve this endpoint, and the extra lost_session_work.py, station_obligations.py and prior schedule test changes are explained at manifest.md:27 under the whole-worktree grant.\nVERDICT manifest: The source manifest.md:11-21 names three actual commits, six changed paths, completed baseline and head receipts, and a negative-control log whose summary is four failed and one passed.\nVERDICT diff: Read dbc0f62dc66e1a8b01cf7f589d63413b9501f010, b27587bca783a2fa2a863428625e74713d186314 and 29480b960ee6eb842efbe933c8abb47b6e9863c3 against 54801fbfdcef9510416c7931a12fe4ee3510233c; the change adds five tests, content-only scheduling, one-time storage and export, revised schedule assertions, and one visually inspected SVG.\nCALL_SITES: reckon/crew/station_obligations.py:544 refresh, reckon/crew/obligation_snapshot.py:2825 sweep, reckon/crew_follow_commands.py:1359 _ObligationNudges.poll, reckon/crew/station.py:716 publish, reckon/crew/station_obligations.py:707 export_snapshot, reckon/crew/obligation_snapshot.py:750 _read_station_export, reckon/mcp_views.py:4689 obligations view\nSCORE goal_fidelity: 14\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:706 suppresses timed repeats and :773 records the two-hour boundary, but station_obligations.py:740 adds a field no production view consumes.\nSCORE evidence: 17\nJUSTIFICATION evidence: The source baseline_suite-1796483012688886772.log and scoped-gate-1796483280799143319.log record 58 and 63 passes, and the negative control fails at 600 seconds, while tests/test_a_nudge_repeats_only_on_change.py:52 bypasses the station reader.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The six paths in the three-commit diff all implement or verify the source goal, with the three extra mergeable paths explained in the source manifest.md:27 and no unrelated edits.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_nudge_repeats_only_on_change.py:63 fails if backoff redraws return, :80-86 fail for early, absent or rewritten records, and :52 bypasses the production reader so no assertion catches the missing station visibility.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/lost_session_work.py:417 follows the local lock and atomic-write idiom, and all added definitions and changed comments use mechanism names without forbidden source labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for stalled or unanswered set storage found no prior owner at the reviewed base; lost_session_work.py:404-448 extends that work-record owner and reuses _read, exclusive_lock and _store.write_json_atomically rather than duplicating their mechanisms.\nFINDING reckon/crew/station_obligations.py:740 blocking: The two-hour unanswered record is only added to exported JSON; the sole production reader of that snapshot, obligation_snapshot.py:750-778, extracts sessions and station markers and drops unanswered_obligations, and no production consumer calls stalled_work except this exporter, so the required station view cannot show the record; expose it through the production station read/view and assert that view instead of only json.loads(path.read_text()).\n",
+  "review_run_id": "r-20261205T154133364522-review-of-oons-s14-nudge-repeats-only-on-change-29480b960ee6",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "29480b960ee6eb842efbe933c8abb47b6e9863c3",
+  "reviewed_run_id": "r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change",
+  "scores": {
+    "durability": 16,
+    "evidence": 17,
+    "fit": 20,
+    "goal_fidelity": 14,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T15:50:24.910406+00:00",
+  "total": 107
+}
