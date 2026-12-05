@@ -3,7 +3,7 @@
 import json
 import os
 import shlex
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -129,3 +129,25 @@ def test_a_proxy_host_cannot_revive_an_ended_harness_session(owners, monkeypatch
     monkeypatch.setattr(station_obligations, "live_host_sessions", lambda _: {SESSION})
     obligations.schedule_obligation_nudge(payload(SESSION), now=NOW)
     assert pane_rows(SESSION) == []
+
+
+def test_a_live_owners_rebuilt_set_keeps_its_digest_and_acknowledgement(owners):
+    rows = []
+    digests = set()
+    for seconds in range(0, 3601, 60):
+        now = NOW + timedelta(seconds=seconds)
+        for owner in (SESSION, SERVICE_SESSION):
+            owed = payload(owner)
+            owed["obligations"][0]["created_at"] = now.isoformat()
+            owed["obligations"][0]["age_seconds"] = seconds
+            obligations.schedule_obligation_nudge(owed, now=now)
+        rows.extend(pane_rows(SESSION))
+        digests.add(obligations.read_nudge_state(PROJECT, SESSION)["set_digest"])
+        assert pane_rows(SERVICE_SESSION) == []
+        assert pane_rows(OTHER) == []
+    assert len(digests) == 1
+    assert len(rows) == 1
+    assert rows[0]["set_digest"] in digests
+    assert "reckon crew ack --run refused-run" in rows[0]["ack_command"]
+    assert "reckon crew ack" in ticker.Ticker(width=240, color=False).render(rows[0])
+    assert follow.follower_row_path(session=OTHER).feed(rows[0], now=0) == []
