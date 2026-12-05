@@ -1344,14 +1344,19 @@ class _QueueReads:
         *,
         allow_unreviewed: bool | None = None,
     ) -> dict[str, Any] | None:
-        """One section's answer, or ``None`` when the plan does not declare it."""
-        from reckon.crew.node import normalize_section
+        """One section's answer, or ``None`` when the plan does not declare it.
 
-        wanted = normalize_section(section)
+        The section is matched by the shared id candidates rather than by the
+        normalized prefix alone, so a request written with the dotted spelling
+        of a numbered section finds the row authored under the hyphenated one.
+        """
+        from reckon import _plan_html
+
+        wanted = _plan_html.section_id_candidates(section)
         for identity, row in self.answers(
             project, plan, allow_unreviewed=allow_unreviewed
         ).items():
-            if normalize_section(identity) == wanted:
+            if wanted & _plan_html.section_id_candidates(identity):
                 return row
         return None
 

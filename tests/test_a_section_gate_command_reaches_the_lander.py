@@ -82,6 +82,7 @@ def _plan_document() -> str:
         f"<meta name={quote}plan-slug{quote} content={quote}{PLAN}{quote}>\n"
         f"<meta name={quote}plan-status{quote} content={quote}active{quote}>\n"
         f"<h2 id={quote}s1{quote}>§1</h2>{declared}\n"
+        f"<h2 id={quote}s1-1{quote}>§1.1</h2>{declared}\n"
         f"<h2 id={quote}s2{quote}>§2</h2>{undeclared}\n"
         f"<h2 id={quote}s3{quote}>§3</h2>{compound}\n"
     )
@@ -296,3 +297,69 @@ def test_a_declaration_carrying_a_placeholder_is_refused_naming_the_section(
     assert f"{PROJECT}:{PLAN}#s1" in reason, reason
     assert "single shell command" in reason, reason
     assert "angle-bracket placeholder" in reason, reason
+
+
+# ── every authored spelling reads the one declaration ───────────────────────
+
+
+def test_a_dotted_spelling_reads_the_declaration_authored_under_the_hyphenated_id(
+    project: Path,
+) -> None:
+    """A request may spell a numbered section either way the plan was authored.
+
+    The dispatch reads the declaration through the shared section id
+    candidates, so the dotted spelling finds the paragraph authored beside the
+    hyphenated id instead of refusing with the prose reader's own vocabulary.
+    """
+    pointer = _launch(project, CONFIG, "s1.1", "dotted-spelling-gate")
+
+    assert pointer["gate_declaration"]["command"] == DECLARED_COMMAND
+    assert pointer["suite_command"] == DECLARED_COMMAND
+
+
+def test_a_section_absent_from_the_plan_keeps_its_own_refusal(
+    project: Path,
+) -> None:
+    """An absent section is reported by the plan-visibility path, not this read.
+
+    The gate reader yields nothing for a section the plan does not author, so
+    the dispatch goes on to refuse with the plan and section named in a form
+    the caller can correct. Answering the absence here would refuse an entry
+    that supplied every field it needed for reasons the plan-visibility
+    refusal does not describe.
+    """
+    from reckon.crew import TaskNode
+
+    node = TaskNode(
+        id="absent-section-gate",
+        goal="Measure a section the plan does not declare.",
+        plan=PLAN,
+        section="§8",
+        role="implement",
+        spec_level="exact",
+        done_when=f"pytest {TEST_FILE} reports 1 passed.",
+        write_paths=[TEST_FILE],
+        negative_control=NEGATIVE_CONTROL,
+        time_budget="20m",
+    )
+
+    filled = dispatch_batch.apply_section_defaults(
+        node, project=PROJECT, repo_root=project
+    )
+
+    assert "gate_command" not in filled, filled
+    assert node.gate_command == ""
+
+
+def test_a_dotted_spelling_finds_the_sections_queue_answer() -> None:
+    """A row authored under one spelling answers a request under the other."""
+    rows = {"s1-1": {"section": "s1-1", "may": True}}
+
+    class _Answers(dispatch_batch._QueueReads):
+        def __init__(self) -> None:
+            pass
+
+        def answers(self, *args, **kwargs):
+            return rows
+
+    assert _Answers().answer(PROJECT, PLAN, "s1.1") == rows["s1-1"]
