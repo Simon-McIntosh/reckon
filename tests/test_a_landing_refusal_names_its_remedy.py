@@ -316,3 +316,43 @@ def test_a_refused_landing_never_offers_a_promotion_that_merges_nothing(
     assert not _promotes_without_landing(command), command
     assert RUN in command
 
+
+def test_a_failed_landing_request_is_replayed_as_a_landing(
+    delivery: dict[str, Path | str],
+) -> None:
+    """A failed promotion request that asked to land is replayed with --land.
+
+    The duty replays the request a coordinator filed. When no suite arm
+    measured the run's head, the shared offer narrows to a not-run completion
+    without --land; printed in place of the failed landing it would retire the
+    run with its code off the primary branch.
+    """
+    from reckon.crew import promotion_requests
+
+    _review(base=str(delivery["base"]), head=str(delivery["head"]))
+    promotion_requests.request_promotion(
+        RUN,
+        kind="command",
+        options={
+            "run_id": RUN,
+            "gate": "passed",
+            "land": True,
+            "commits": [str(delivery["head"])],
+            "outcome": "deliver marker",
+        },
+    )
+    path = promotion_requests._request_path(RUN)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record.update(
+        phase=promotion_requests.FAILED,
+        error="the completion was refused",
+        finished_at=datetime.now(UTC).isoformat(),
+    )
+    path.write_text(json.dumps(record), encoding="utf-8")
+
+    duties = obligations.obligations(PROJECT, SESSION)["obligations"]
+    failed = [item for item in duties if item["kind"] == "promotion-failed"]
+    assert failed, duties
+    command = str(failed[0]["next_command"])
+    assert "--land" in command.split(), command
+    assert not _promotes_without_landing(command), command

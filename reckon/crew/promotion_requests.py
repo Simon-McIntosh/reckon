@@ -2350,10 +2350,15 @@ def _replay_command(
     from .recovery_classification import _completion_command
 
     options = request.get("options") or {}
-    return _completion_command(
+    command = _completion_command(
         str(request["run_id"]),
         gate=str(options.get("gate") or default_gate),
         outcome=str(outcome).strip() or "promotion refused",
         failure_classification=str(options.get("failure_classification") or ""),
         wait=False,
     )
+    # A request that asked to land is replayed as a landing: without --land the
+    # same completion promotes the run and merges none of it.
+    if options.get("land") is True:
+        command += " --land"
+    return command

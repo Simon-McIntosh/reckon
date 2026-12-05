@@ -2253,15 +2253,16 @@ def measured_remedy_items(
                     )
                 else:
                     item["next_command"] = command + " --gate passed"
-            elif (
+            elif _completes_without_landing(offered) and (
                 item.get("kind") == "landing-refused"
-                and _completes_without_landing(offered)
+                or (item.get("kind") == "promotion-failed" and "--land" in tokens)
             ):
                 # The offer narrows to a not-run promotion when no suite arm
                 # measured the head, and that promotion merges nothing. A
-                # refused landing is owed its landing, and answered with that
-                # promotion it ends with its code off the primary branch, so the
-                # landing the duty names stays the command it prints.
+                # refused landing, and a failed request that asked to land, are
+                # owed a landing; answered with that promotion the run ends with
+                # its code off the primary branch, so the landing stays the
+                # command the duty prints.
                 pass
             else:
                 item["next_command"] = offered
