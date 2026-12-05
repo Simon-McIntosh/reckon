@@ -24,8 +24,18 @@ from reckon.crew import promotion_requests as requests
 from reckon.crew.host_lease import local_host
 
 
-def test_population_shares_run_at_the_same_time(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.mark.parametrize(
+    ("config", "expected_peak"),
+    [
+        (None, 1),
+        ({"landing": {"population_concurrent_shares": 3}}, 3),
+    ],
+)
+def test_population_shares_run_as_many_at_once_as_configured(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    config: dict | None,
+    expected_peak: int,
 ) -> None:
     files = [f"tests/test_{index}.py" for index in range(6)]
     monkeypatch.setattr(
@@ -63,13 +73,13 @@ def test_population_shares_run_at_the_same_time(
         runner=None,
         variables={},
         bound=lambda count: 60,
-        config=None,
+        config=config,
         rate=None,
         partition="all_debug",
     )
 
     assert result == "combined"
-    assert peak == 3
+    assert peak == expected_peak
     assert [arm.log.name for arm in combined] == [
         "population-base.0.log",
         "population-base.1.log",
