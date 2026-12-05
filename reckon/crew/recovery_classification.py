@@ -4072,11 +4072,15 @@ def refused_landing_remedy(record: Mapping[str, Any]) -> dict[str, Any] | None:
         return {"next_command": f"reckon crew observe --run {run_id}"}
     guard = str(landing.get("guard") or "").strip()
     remedy = str(landing.get("remedy") or "").strip()
-    if guard.startswith("red-suite:") or remedy:
+    if (
+        guard.startswith("red-suite:")
+        or "merged-head gate" in guard.casefold()
+        or remedy
+    ):
         return {
             "next_command": (
                 f"reckon crew resume --run {run_id} --advice "
-                + shlex.quote("Repair the refused landing and remeasure its gate.")
+                + shlex.quote("Repair and remeasure the gate.")
             )
         }
     return {

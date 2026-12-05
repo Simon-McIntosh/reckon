@@ -113,10 +113,19 @@ def test_a_merged_head_gate_failure_offers_repair(landing_delivery, monkeypatch,
     assert "--advice" in shlex.split(offer)
     assert "crew complete" not in offer
     cached = obligations.measured_remedy_items(
-        [{"kind": "landing-refused", "run_id": RUN, "reason": guard}]
+        [
+            {
+                "kind": "landing-refused",
+                "run_id": RUN,
+                "reason": guard,
+                "decision_for": "lead",
+                "choices": ["Revise the acceptance requirements", "Retire the run"],
+            }
+        ]
     )
     assert cached[0]["next_command"] == offer, cached
     assert "decision_for" not in cached[0], cached
+    assert "choices" not in cached[0], cached
     rows = obligations.obligations(PROJECT, SESSION)["obligations"]
     refused = [row for row in rows if row["kind"] == "landing-refused"]
     assert len(refused) == 1, rows

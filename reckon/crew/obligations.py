@@ -2281,6 +2281,8 @@ def measured_remedy_items(
         elif (
             refusal := recovery_classification.refused_landing_remedy(pointer)
         ) is not None:
+            item.pop("decision_for", None)
+            item.pop("choices", None)
             item.update(refusal)
         elif not repairing:
             offered = recovery_classification._promotion_command(
