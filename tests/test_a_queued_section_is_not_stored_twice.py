@@ -1,4 +1,4 @@
-"""Implement requests share section identity; sectionless reviews keep node identity."""
+"""Queue matching preserves parallel nodes and updates a repeated node in place."""
 
 import json
 from copy import deepcopy
@@ -101,9 +101,7 @@ def test_two_sectionless_reviews_are_both_stored(repository: Path) -> None:
     }
 
 
-@pytest.mark.parametrize(
-    "phase", ["queued", "awaiting-upstream", "working", "admitted"]
-)
+@pytest.mark.parametrize("phase", ["queued", "awaiting-upstream", "held"])
 def test_a_section_lookup_uses_the_same_identity_during_admission(
     repository: Path, phase: str
 ) -> None:
@@ -121,6 +119,84 @@ def test_a_section_lookup_uses_the_same_identity_during_admission(
         plan=batch_tests.PLAN_A,
         section="s1",
         node_id="batch-build",
+        write_paths=["one.py"],
     )
     assert existing is not None
     assert existing["run_id"] == first
+
+
+def test_disjoint_write_paths_keep_parallel_nodes(repository: Path) -> None:
+    first = _single(repository, _node("build-one"), batch_tests.SESSION)
+    other = _node("build-two")
+    other.write_paths = ["two.py"]
+    second = _single(repository, other, batch_tests.SESSION)
+
+    assert first != second
+    pointers = runs.list_live(project=batch_tests.PROJECT)
+    assert {p["node"]["id"] for p in pointers} == {"build-one", "build-two"}
+    assert {tuple(p["node"]["write_paths"]) for p in pointers} == {
+        ("one.py",),
+        ("two.py",),
+    }
+
+
+def test_same_node_updates_its_write_paths(repository: Path) -> None:
+    first = _single(repository, _node("build-one"), batch_tests.SESSION)
+    changed = _node("build-one")
+    changed.write_paths = ["two.py"]
+    second = _single(repository, changed, batch_tests.SESSION)
+
+    assert second == first
+    pointers = runs.list_live(project=batch_tests.PROJECT)
+    assert len(pointers) == 1
+    assert pointers[0]["node"]["write_paths"] == ["two.py"]
+
+
+def test_same_node_match_precedes_another_nodes_matching_scope(
+    repository: Path,
+) -> None:
+    first = _single(repository, _node("build-one"), batch_tests.SESSION)
+    other = _node("build-two")
+    other.write_paths = ["two.py"]
+    second = _single(repository, other, batch_tests.SESSION)
+    changed = _node("build-two")
+    changed.write_paths = ["one.py"]
+
+    assert _single(repository, changed, batch_tests.SESSION) == second
+    assert runs.read_pointer(first)["node"]["id"] == "build-one"
+    assert runs.read_pointer(second)["node"]["write_paths"] == ["one.py"]
+
+
+@pytest.mark.parametrize("phase", ["working", "admitted"])
+def test_another_node_does_not_match_a_launched_request(
+    repository: Path, phase: str
+) -> None:
+    first = _single(repository, _node("build-one"), batch_tests.SESSION)
+    pointer = runs.read_pointer(first)
+    if phase == "admitted":
+        runs.write_handover(pointer)
+        runs.pointer_path(first).unlink()
+    else:
+        pointer["phase"] = phase
+        runs._write_json(runs.pointer_path(first), pointer)
+
+    assert (
+        runs.existing_node_run(
+            batch_tests.PROJECT,
+            plan=batch_tests.PLAN_A,
+            section="s1",
+            node_id="build-two",
+            write_paths=["one.py"],
+        )
+        is None
+    )
+    assert (
+        runs.existing_node_run(
+            batch_tests.PROJECT,
+            plan=batch_tests.PLAN_A,
+            section="s1",
+            node_id="build-one",
+            write_paths=["changed.py"],
+        )["run_id"]
+        == first
+    )
