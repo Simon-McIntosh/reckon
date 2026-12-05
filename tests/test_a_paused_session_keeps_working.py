@@ -52,6 +52,7 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
         lead_decisions, "mounted_project_docs", lambda: {PROJECT: tmp_path}
     )
     clock = [0]
+    trace = []
     notices = follow._ObligationNudges(PROJECT, SESSION, clock=lambda: clock[0])
 
     def append(event):
@@ -74,7 +75,9 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
             },
             now=ORIGIN + timedelta(seconds=seconds),
         )
-        return notices.poll()
+        drawn = notices.poll()
+        trace.append({"seconds": seconds, "rows": len(drawn)})
+        return drawn
 
     return SimpleNamespace(
         tick=tick,
@@ -84,6 +87,7 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
         root=tmp_path,
         pane=follow.follower_row_path(session=SESSION),
         clock=clock,
+        trace=trace,
     )
 
 
@@ -93,6 +97,7 @@ def test_an_hour_paused_draws_no_nudge_and_records_no_unanswered_duty(world):
     for seconds in range(0, 3601, 60):
         rows.extend(world.tick(seconds, [duty(f"owed-{seconds}")]))
     state = obligations.read_nudge_state(PROJECT, SESSION)
+    print("PAUSED_HOUR=" + json.dumps(world.trace))
     assert rows == [], rows
     assert state["classification"] == "paused"
     assert not state.get("stalled")
@@ -131,6 +136,7 @@ def test_return_draws_one_current_digest_even_when_the_set_did_not_change(
     assert world.pane.feed(rows[0], now=3602) == rows
     assert world.tick(3603, current) == []
     assert world.tick(4203, current) == []
+    print("RETURN_DIGEST=" + json.dumps(world.trace))
 
 
 def test_a_row_queued_before_the_pause_is_refused_at_claim_and_at_the_pane(world):
@@ -159,6 +165,19 @@ def test_work_completed_during_the_pause_does_not_return_as_a_stale_digest(world
     assert world.tick(3600, []) == []
     world.resume()
     assert world.tick(3601, []) == []
+
+
+def test_return_has_one_digest_when_the_pre_pause_hourly_allowance_was_spent(world):
+    for seconds in (0, 60, 120):
+        assert len(world.tick(seconds, [duty(f"owed-{seconds}")])) == 1
+    assert world.tick(180, [duty("still-owed")]) == []
+    world.pause()
+    assert world.tick(181, [duty("still-owed")]) == []
+    world.resume()
+    rows = world.tick(182, [duty("current-run")])
+    assert len(rows) == 1
+    assert rows[0]["classification"] == "active"
+    assert world.tick(183, [duty("current-run")]) == []
 
 
 @pytest.mark.parametrize(

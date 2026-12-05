@@ -753,7 +753,10 @@ def _advance_nudge_state(
         return result
     resuming = result.pop("usage_paused", False)
     if resuming:
-        result.update(unanswered_nudges=0, backoff_step=0, action_pending=True)
+        result.update(
+            unanswered_nudges=0, backoff_step=0, action_pending=True, stalled=False
+        )
+        result.pop("escalated_digest", None)
     if not items:
         result["nudge"] = None
         result.pop("unreachable_since", None)
