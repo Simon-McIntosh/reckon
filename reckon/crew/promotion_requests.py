@@ -2066,9 +2066,18 @@ class PromotionService:
                     or current.get("phase") not in QUEUED
                 ):
                     return
+                if attempt_owned_elsewhere(current):
+                    # A service draining for a reload keeps running the
+                    # promotions it started, so a running request whose owner
+                    # is still alive is that attempt in progress, not one a
+                    # dead process left behind; starting it again here ran two
+                    # measures of one run at once and reset its start time.
+                    return
                 request = {
                     **current,
                     "attempt_id": uuid4().hex,
+                    "attempt_host": local_host(),
+                    "attempt_pid": os.getpid(),
                     "phase": RUNNING,
                     "started_at": _now(),
                     "checked_at": _now(),
@@ -2310,6 +2319,41 @@ def _settled_state(request: Mapping[str, Any]) -> str:
     if not runs.pointer_path(run_id).exists():
         return "gone"
     return _run_moved_past_work(run_id, str(request.get("project") or ""))
+
+
+# How long an attempt owned by a process on another host is presumed alive.
+FOREIGN_ATTEMPT_SECONDS = 6 * 3600
+
+
+def attempt_owned_elsewhere(request: Mapping[str, Any]) -> bool:
+    """Whether a running request's attempt belongs to another live process.
+
+    The admission service reloads by starting a new process while the old one
+    drains, and the old one finishes every promotion it started. A request
+    still reading ``promotion-running`` whose recorded owner is a different
+    process on this host that is still alive is therefore an attempt in
+    progress. An attempt whose owner has exited, or that names no owner, was
+    left behind and is free to start again. An owner on another host cannot be
+    checked from here, so it is treated as alive until
+    :data:`FOREIGN_ATTEMPT_SECONDS` after the attempt started, which bounds the
+    wait if that host's process died with the attempt.
+    """
+    if request.get("phase") != RUNNING:
+        return False
+    pid = request.get("attempt_pid")
+    host = str(request.get("attempt_host") or "")
+    if not pid or not host:
+        return False
+    if host != local_host():
+        started = parse_utc(str(request.get("started_at") or ""))
+        if started is None:
+            return False
+        return time.time() - started.timestamp() < FOREIGN_ATTEMPT_SECONDS
+    if int(pid) == os.getpid():
+        return False
+    from reckon.crew.process_liveness import process_alive
+
+    return process_alive(pid) is True
 
 
 # How long a settled request stays among the live requests before the service
