@@ -338,6 +338,21 @@ def test_unreachable_work_uses_the_live_coordinator_or_queue(world, monkeypatch)
     assert [row["run_id"] for row in view["parked_obligations"]] == ["parked-run"]
     assert "no live coordinator" in view["parked_obligations"][0]["reason"]
     assert lost_session_work.open_decisions() == []
+    pointer = {
+        "run_id": "parked-run",
+        "project": PROJECT,
+        "session": "silent",
+        "role": "implement",
+        "phase": "queued",
+    }
+    active = runs.read_pointer("run-active")
+    kept, skipped = lost_session_work.suppress_lost_session_requests(
+        [pointer, active], sessions=set()
+    )
+    assert kept == [active] and skipped == ["parked-run"]
+    refusal = lost_session_work.skip_lost_session_landings(pointer, sessions=set())
+    assert "no live coordinator" in refusal
+    print(f"REFUSED: {refusal}")
 
 
 @pytest.mark.parametrize("route", ["adopt", "park"])

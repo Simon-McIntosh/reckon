@@ -1008,6 +1008,20 @@ def resolved_obligation_items(
     return [item for item in result if _duty_identity(item) not in transferred]
 
 
+def _parked_work_reason(pointer: Mapping[str, Any]) -> str:
+    """A parked run cannot launch or land under its unreachable owner."""
+    for record in stalled_work(str(pointer.get("project") or "")):
+        if record["session"] != pointer.get("session"):
+            continue
+        for route in record.get("routes", ()):
+            if route["status"] == "parked" and any(
+                item.get("run_id") == pointer.get("run_id")
+                for item in route["obligations"]
+            ):
+                return str(route["reason"])
+    return ""
+
+
 def suppress_lost_session_requests(
     queued: Sequence[Mapping[str, Any]],
     *,
@@ -1027,7 +1041,9 @@ def suppress_lost_session_requests(
     skipped: list[str] = []
     for pointer in queued:
         session = str(pointer.get("session") or "")
-        if session in open_sessions and _role(pointer) != REVIEW_ROLE:
+        if _parked_work_reason(pointer) or (
+            session in open_sessions and _role(pointer) != REVIEW_ROLE
+        ):
             skipped.append(str(pointer.get("run_id") or ""))
             continue
         kept.append(pointer)
@@ -1049,6 +1065,8 @@ def skip_lost_session_landings(
     open_sessions = (
         set(sessions) if sessions is not None else sessions_with_open_decision()
     )
+    if reason := _parked_work_reason(pointer):
+        return reason
     session = str(pointer.get("session") or "")
     if session and session in open_sessions:
         return (
