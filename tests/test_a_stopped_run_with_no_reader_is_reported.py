@@ -419,7 +419,11 @@ def test_a_plan_answer_releases_the_decisions_reader(fleet, bucket):
     extra = (
         {"pending_on": {"run_id": "r-prerequisite"}}
         if bucket == "pending"
-        else {"choice": "route", "reversible": True}
+        else {
+            "choice": "route",
+            "reversible": True,
+            "standing_rule": "Use an available route",
+        }
         if bucket == "taken_and_reversible"
         else {}
     )
@@ -440,7 +444,7 @@ def test_a_plan_answer_releases_the_decisions_reader(fleet, bucket):
     ), "the linked plan answer removes the decision from every visible list"
     tick(2)
     for session in SESSIONS:
-        assert _reports(store, session)[0]["run_ids"] == ["r-unread"]
+        assert [row["run_ids"] for row in _reports(store, session)] == [["r-unread"]]
 
 
 @pytest.mark.parametrize("reader", ["lead", "review", "repair", "landing"])
