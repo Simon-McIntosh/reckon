@@ -1,0 +1,81 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T14:19:47Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:52",
+      "id": "reasoning-1",
+      "reason": "the node building \u00a72 would write a gate that cannot pass once \u00a714 lands, or an escalation path that can never fire; \u00a72's trigger must be restated against content changes (or \u00a714 must bound a repeat for an unchanged set).",
+      "text": "\u00a72 says nudging stops and the session is escalated only \"after 3 nudges of an unchanged set go unanswered\", while \u00a714 (:134) says a row \"is not redrawn while the set stays unchanged\" and draws exactly one row per unchanged set, so under \u00a714 an unchanged set can never receive 3 nudges and \u00a72's silent-escalation trigger, and its done-when names \"exactly 3 nudges\", cannot occur",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:141",
+      "id": "reasoning-2",
+      "reason": "the \u00a72 and \u00a715 nodes touch the same classifier and draw rule and would build opposite behaviour; \u00a72 must gain the paused state (or say \u00a715 supersedes it) and \u00a714 must exclude a paused session.",
+      "text": "\u00a715 makes a paused session \"a state of its own\" that \"draws no rows while paused\" and is \"not recorded on the station view as unanswered\", but \u00a72 (:52) classifies every session into exactly three states (active, silent, unreachable) with no paused state, and \u00a714 (:134) draws a row whenever the set changes in content and records an unchanged set at two hours with no paused carve-out, so a paused session is still classified silent and drawn/recorded by the sections it must be exempt from",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:141",
+      "id": "wiring-1",
+      "reason": "the DAG gate will not hold \u00a715 until \u00a72's classifier exists; adding the edge (or stating \u00a715 amends \u00a72) is the ordering the section needs.",
+      "text": "\u00a715's paused state amends the classification \u00a72 introduces (:52), both sections write reckon/crew/obligations.py and reckon/crew/ticker.py, yet the declared depends-on map (:22) carries only s2\u2192s1, so the queue may dispatch \u00a72 and \u00a715 concurrently and their classifier edits are ordered by nothing but a merge",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:114",
+      "id": "done_when-1",
+      "reason": "the node would report a passing gate for a behaviour it did not prove, and \u00a711's schedule half is now unobservable; the section must be merged into \u00a714 or restated against what still repeats.",
+      "text": "\u00a711's head arm draws a row only \"when the session then issues a crew command carrying its session and the set changes\", but a changed set draws at once under \u00a714/s1 regardless of any command, so the test passes whether or not the command resets the schedule and never measures \u00a711's \"returns to its first step\" clause; with \u00a714 removing repeats for an unchanged set, no observable first step remains",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "8d5f8c5d7baaab61c60e986031588d5f2038a17f",
+  "plan_fingerprint": "7f62d6109d715944a077851a30f588b57052562924f9f0f946b4e01aed7f290f",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 69,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T141911911283-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "07bea7bc1c78b7578b35520d03dbdeb77eefed14",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 both extensionless hrefs resolve to docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html with its \u00a75 present and matching the cited adoption/set-aside content; every named source write path exists in the tree.",
+    "done_when": "a finding \u2014 \u00a711's done-when (:114) draws a row after the command only because the set changes, which \u00a714 already guarantees, so the schedule reset it claims to prove is unmeasured and \u00a714 has removed the only case where a \"first step\" is observable.",
+    "evidence_paths": "pass \u2014 the changed sections name repository source and test paths only; no session scratchpad or node-local temporary path is used for any evidence.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or version tags appear in the symbols or comments these sections describe.",
+    "reasoning": "a finding \u2014 \u00a714's one-row-per-unchanged-set rule makes \u00a72's \"3 nudges of an unchanged set\" escalation unreachable, and \u00a715's paused state sits outside \u00a72's three-state classifier and \u00a714's draw rule.",
+    "single_goal": "pass \u2014 each changed section names one deliverable: \u00a714 keeps only repeat-on-change, and \u00a717 carries the absent-session digest alone with its own done-when and write paths.",
+    "wiring": "a finding \u2014 \u00a715 (:141) amends the session-state classification that \u00a72 (:52) defines, but plan-section-depends-on (:22) declares only s2\u2192s1, so nothing orders \u00a715 after \u00a72."
+  },
+  "section_digests": {
+    "_document": "3762a8d123b716638f0267286d0a274afa98737338cb8f2b83675c3054b04ea9",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s10": "a22889a9ff690a067fa81d88300e6a67dce6e6194e6b00c8c7e634282d074f30",
+    "s11": "3063ddba0323b12e2c3b7ba716712147970d942573c720176c2217994002bc15",
+    "s12": "7570dbe58807844febb25b5fab6481656721e1311db0bb3a3d5f0af136901269",
+    "s13": "5d5055942929fd1457a495fc7b87e66ae289a3f4120bf3b7dca7728657cc1fe6",
+    "s14": "df21bbf5ed9dec340de249564b1dafb33006810e7009170e6e6df1e895c7da93",
+    "s15": "10f750cc66c324abf4f1be36afdf0fad9e99c400c467d2481c4b7056fca7c221",
+    "s16": "6666cf131e714a5586c06f293edd1736b4ae809a2316fb3870864ecb4468d439",
+    "s17": "b0a5f41c0d143e5a6b94325a9c34b5d4c0531d12010b12673b6dfc377e86f9d4",
+    "s2": "a034b2bd0a44c164e50649ea05a9cba5c33d7de7aa98a0eb36fd4bce297f1976",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "864e78714419c5dbcc456964f28317f25517072e95d76daf09dd6f31eaac8b00",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T14:32:58.571572+00:00",
+  "total": null
+}
