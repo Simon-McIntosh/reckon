@@ -61,6 +61,41 @@
       lead-decision behavior changes in this delivery. The behavioral matrix is
       naturally a table and needs no figure.</p>
   </section>
+  <section id="oons-s17-absent-digest-reaches-no-peer-merged-repair">
+    <h2>Repair of the merged-tree measurement</h2>
+    <p>The refused composition includes <code>ea0547451cea9db26261d94c2eb30d1adbd41373</code>,
+      whose live-owner guard declines a scheduler refresh after a session ends.
+      Its pending digest therefore still names <code>absent-coordinator-run-0</code>.
+      The helper demanded <code>absent-coordinator-run-60</code> before exercising
+      delivery. That assertion measured scheduler freshness rather than pane ownership.</p>
+    <p>Repair <code>1bca5ceac7d30b272415273938f7f4d743686e72</code> checks a real,
+      nonempty digest of the expected owner, then asserts that every drawn row
+      belongs to the live session and that no rendered line names the absent session.
+      Product source is unchanged. The pinned main snapshot is a separate tree
+      from the refused composition and does not contain its live-owner guard.</p>
+    <table>
+      <thead><tr><th>Measurement</th><th>Archived source revision</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Refused composition reproduction</td><td><code>bf11ad477b458bf5c04c747afb0a2a7cda6ff15c</code></td><td>4 failed, 12 passed in 0.85s; EXIT=1</td></tr>
+        <tr><td>Pinned main with the original worker commits</td><td><code>7df34083b55c58ee5fcd66e8ee1cb03fd03898e9</code></td><td>5 passed in 0.42s; EXIT=0</td></tr>
+        <tr><td>Repaired worker scoped gate</td><td><code>1bca5ceac7d30b272415273938f7f4d743686e72</code></td><td>63 passed in 41.15s; EXIT=0</td></tr>
+        <tr><td>Repaired worker archive probe</td><td><code>1bca5ceac7d30b272415273938f7f4d743686e72</code></td><td>63 passed in 40.91s; EXIT=0</td></tr>
+        <tr><td>Refused composition with the test repair</td><td><code>bf11ad477b458bf5c04c747afb0a2a7cda6ff15c</code></td><td>74 passed in 41.80s; EXIT=0</td></tr>
+        <tr><td>Pinned main with the repaired worker commits</td><td><code>7df34083b55c58ee5fcd66e8ee1cb03fd03898e9</code></td><td>63 passed in 40.64s; EXIT=0</td></tr>
+        <tr><td>Explicitly requested pre-repair head suite</td><td><code>6cc620b0a859ed79466697ad139aff539e19ab04</code></td><td>63 passed in 40.78s; EXIT=0</td></tr>
+        <tr><td>Pre-repair head archive probe</td><td><code>6cc620b0a859ed79466697ad139aff539e19ab04</code></td><td>63 passed in 41.48s; EXIT=0</td></tr>
+        <tr><td>Owner-filter inversion with the repaired test</td><td><code>54801fbfdcef9510416c7931a12fe4ee3510233c</code></td><td>4 failed, 1 passed in 0.58s; EXIT=1</td></tr>
+      </tbody>
+    </table>
+    <p>Each composed tree was built from <code>git archive</code> in node-local
+      scratch on <code>all_debug</code>, with only the recorded worker patch applied.
+      Main was never merged into the worker branch. The run's
+      <code>resume-reproduction.json</code>, <code>resume-gates.json</code>,
+      <code>resume-scoped-gate.json</code>, <code>resume-requested-suite.json</code>
+      and <code>resume-negative-control.log</code> retain commands, overlay revisions,
+      observed import paths, resolved working directories, summaries and exit receipts.
+      Every scratch extraction was listed and removed before its job exited.</p>
+  </section>
 </main>
 </body>
 </html>
