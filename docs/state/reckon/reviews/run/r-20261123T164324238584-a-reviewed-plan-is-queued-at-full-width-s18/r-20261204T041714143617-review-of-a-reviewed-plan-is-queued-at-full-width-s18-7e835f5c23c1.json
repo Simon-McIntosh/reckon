@@ -10,6 +10,13 @@
   ],
   "completed_at": "",
   "dispatched_at": "2026-12-04T04:18:04Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "non-blocking test-shape note: the expected wait string is read from the code's own run id; the behaviour it checks is covered by the section's other cases",
+      "recorded_at": "2026-12-05T00:48:49.148433+00:00"
+    }
+  },
   "findings": [
     "tests/test_a_batch_dry_run_resolves_sibling_waits.py:157 non-blocking: the expected wait string is built from preview_rows[\"n-first\"][\"run_id\"], the code's own reported run id, so the two sides move together and the assertion cannot fail if the preview reports a wrong sibling id consistently in both rows; the literal assertions at :160 and :175 carry the durability.",
     "tests/test_a_batch_dry_run_resolves_sibling_waits.py:207 non-blocking: assert runs.list_live(project=PROJECT) == [] is an absence assertion with no positive control in this test, so a broken list_live or a project-name mismatch would still pass it.",
