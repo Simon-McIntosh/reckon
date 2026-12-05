@@ -1,0 +1,96 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_review": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T082813242375-review-of-an-ended-sessions-work-reaches-someone-who-can-act-s2-f4e185caf6c4/assertion-review.json",
+  "assessment": "changes-required",
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew/admission/attempts.py:LaunchBatch.submit",
+    "reckon/crew/admission/attempts.py:_attempt_launch",
+    "reckon/crew/admission/launching.py:_record_queued_failure",
+    "reckon/crew/admission/launching.py:_restore_queued",
+    "reckon/crew/obligations.py:_obligations_view",
+    "reckon/crew/queue_landing.py:land_once"
+  ],
+  "completed_at": "",
+  "concurrency_evidence": {
+    "kind": "static interleaving, not experimental reproduction",
+    "recovery_caveat": "A later full obligations refresh can reconstruct the row, but immediate complete escalation is not guaranteed.",
+    "steps": [
+      "LaunchBatch submits A and B through the thread pool.",
+      "Both refusal writers read the same open decision snapshot at lost_session_work.py:146.",
+      "A stores old rows plus refusal A.",
+      "B stores old rows plus refusal B, dropping A."
+    ]
+  },
+  "dispatched_at": "2026-12-05T08:29:17Z",
+  "findings": [
+    {
+      "file": "reckon/crew/lost_session_work.py",
+      "line": "146",
+      "severity": "blocking",
+      "text": "blocking: refresh_orphaned_refusals reads every open decision before merging and atomically replacing one at :209 without a session-scoped transaction; LaunchBatch.submit in reckon/crew/admission/attempts.py runs _attempt_launch concurrently and each refusal reaches this function through launching._record_queued_failure, so writers A and B can both read the same old rows and the last replacement drops the other's newly recorded refusal, violating immediate complete escalation; serialize the read-merge-write for each session and add a deterministic two-writer regression check."
+    },
+    {
+      "file": "tests/test_an_orphaned_refusal_skips_onlookers.py",
+      "line": "90",
+      "severity": "non-blocking",
+      "text": "non-blocking: The expected decision ID calls the same lost_session_work.decision_id helper used by the production writer, so changing that helper's canonical identity changes both sides and this assertion stays green; use an independent identity expectation if this line is intended to protect that contract, while :162 independently checks reuse of the previously stored decision."
+    }
+  ],
+  "gate_evidence": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2/after_suite-1796455358480484516.log",
+      "revision": "f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc",
+      "summary": "67 passed in 46.10s"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2/baseline_suite-1796455283762501204.log",
+      "revision": "2fe84733763a482b79dbc6e25fe2254f35522907",
+      "summary": "62 passed in 43.37s"
+    }
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 6 production call site(s)",
+    "diff": "Read acd4e448369c6e53a89a3ea7424c82845f2b47ff, fb5807bb4aaef3febc60b96f4c71dc74cfacc44f, 60558cfa8e90cf28dbb4616d3a47e64c4c867c33 and f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc against 2fe84733763a482b79dbc6e25fe2254f35522907; the change extends existing ownership and decision mechanisms but adds an unlocked decision read-modify-write.",
+    "done_when": "The source node.json done_when requires early escalation, ledger-only dispatcher takeover, unrelated landing continuity and base/head gates; tests/test_an_orphaned_refusal_skips_onlookers.py:65-210 covers the sequential endpoints and the recorded canonical logs report 62 then 67 passing tests.",
+    "goal": "The source prompt.txt:38 asks that an ended session's refusal reaches project coordinators instead of onlookers; reckon/crew/obligations.py:2526 implements that route, but reckon/crew/lost_session_work.py:146 can lose concurrent refusal additions.",
+    "manifest": "The source manifest.md names all four commits, canonical and importer logs and its five-failure negative control; the canonical baseline_suite and after_suite logs are complete with EXIT=0 and no failed test IDs.",
+    "write_paths": "The source manifest orientation_write_paths declares three production modules, two tests and optional evidence paths; the six-path diff additionally changes reckon/crew/admission/launching.py:1089 and :1163 to connect immediate escalation to the refusal writer."
+  },
+  "justifications": {
+    "durability": "tests/test_an_orphaned_refusal_skips_onlookers.py guards onlooker exclusion, early decisions, ledger takeover, shared decisions and landing continuity, but never interleaves two decision writers and its :90 identity assertion shares the production helper.",
+    "evidence": "tests/test_an_orphaned_refusal_skips_onlookers.py:65-210 asserts every sequential endpoint, while the source canonical gate logs record 62 passed at the base and 67 passed at the reviewed head and negative-control-final.log records five failing cases at the base.",
+    "fit": "reckon/crew/directory.py:575 wraps its existing dispatch-history reader and reckon/crew/lost_session_work.py:127 uses the existing decision store and stable session identity without forbidden source names.",
+    "goal_fidelity": "reckon/crew/lost_session_work.py:146 reads a decision snapshot before replacing it at :209, so simultaneous admissions can leave one of the ended session's refusals absent from the lead decision despite correct sequential routing.",
+    "reuse": "Capability searches over directory.py, plan_coordinator.py, lost_session_work.py and lead_decisions.py found dispatch history owned by directory._last_dispatch_by_session and persistence owned by lead_decisions.record_decision_at/close_decision_at, and the added functions and test fixtures extend or wrap these owners.",
+    "scope_discipline": "reckon/crew/admission/launching.py:1089 and :1163 are outside the declared paths but directly implement the required immediate refusal escalation, while reckon/crew/obligations.py also contains incidental formatting hunks."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source prompt.txt:38 asks that an ended session's refusal reaches project coordinators instead of onlookers; reckon/crew/obligations.py:2526 implements that route, but reckon/crew/lost_session_work.py:146 can lose concurrent refusal additions.\nVERDICT done_when: The source node.json done_when requires early escalation, ledger-only dispatcher takeover, unrelated landing continuity and base/head gates; tests/test_an_orphaned_refusal_skips_onlookers.py:65-210 covers the sequential endpoints and the recorded canonical logs report 62 then 67 passing tests.\nVERDICT write_paths: The source manifest orientation_write_paths declares three production modules, two tests and optional evidence paths; the six-path diff additionally changes reckon/crew/admission/launching.py:1089 and :1163 to connect immediate escalation to the refusal writer.\nVERDICT manifest: The source manifest.md names all four commits, canonical and importer logs and its five-failure negative control; the canonical baseline_suite and after_suite logs are complete with EXIT=0 and no failed test IDs.\nVERDICT diff: Read acd4e448369c6e53a89a3ea7424c82845f2b47ff, fb5807bb4aaef3febc60b96f4c71dc74cfacc44f, 60558cfa8e90cf28dbb4616d3a47e64c4c867c33 and f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc against 2fe84733763a482b79dbc6e25fe2254f35522907; the change extends existing ownership and decision mechanisms but adds an unlocked decision read-modify-write.\nCALL_SITES: reckon/crew/admission/attempts.py:LaunchBatch.submit, reckon/crew/admission/attempts.py:_attempt_launch, reckon/crew/admission/launching.py:_record_queued_failure, reckon/crew/admission/launching.py:_restore_queued, reckon/crew/obligations.py:_obligations_view, reckon/crew/queue_landing.py:land_once\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: reckon/crew/lost_session_work.py:146 reads a decision snapshot before replacing it at :209, so simultaneous admissions can leave one of the ended session's refusals absent from the lead decision despite correct sequential routing.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_an_orphaned_refusal_skips_onlookers.py:65-210 asserts every sequential endpoint, while the source canonical gate logs record 62 passed at the base and 67 passed at the reviewed head and negative-control-final.log records five failing cases at the base.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: reckon/crew/admission/launching.py:1089 and :1163 are outside the declared paths but directly implement the required immediate refusal escalation, while reckon/crew/obligations.py also contains incidental formatting hunks.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_an_orphaned_refusal_skips_onlookers.py guards onlooker exclusion, early decisions, ledger takeover, shared decisions and landing continuity, but never interleaves two decision writers and its :90 identity assertion shares the production helper.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/directory.py:575 wraps its existing dispatch-history reader and reckon/crew/lost_session_work.py:127 uses the existing decision store and stable session identity without forbidden source names.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches over directory.py, plan_coordinator.py, lost_session_work.py and lead_decisions.py found dispatch history owned by directory._last_dispatch_by_session and persistence owned by lead_decisions.record_decision_at/close_decision_at, and the added functions and test fixtures extend or wrap these owners.\nFINDING reckon/crew/lost_session_work.py:146 blocking: refresh_orphaned_refusals reads every open decision before merging and atomically replacing one at :209 without a session-scoped transaction; LaunchBatch.submit in reckon/crew/admission/attempts.py runs _attempt_launch concurrently and each refusal reaches this function through launching._record_queued_failure, so writers A and B can both read the same old rows and the last replacement drops the other's newly recorded refusal, violating immediate complete escalation; serialize the read-merge-write for each session and add a deterministic two-writer regression check.\nFINDING tests/test_an_orphaned_refusal_skips_onlookers.py:90 non-blocking: The expected decision ID calls the same lost_session_work.decision_id helper used by the production writer, so changing that helper's canonical identity changes both sides and this assertion stays green; use an independent identity expectation if this line is intended to protect that contract, while :162 independently checks reuse of the previously stored decision.\n",
+  "review_run_id": "r-20261205T082813242375-review-of-an-ended-sessions-work-reaches-someone-who-can-act-s2-f4e185caf6c4",
+  "reviewed_base_sha": "2fe84733763a482b79dbc6e25fe2254f35522907",
+  "reviewed_head_sha": "f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc",
+  "reviewed_run_id": "r-20261204T181548929166-an-ended-sessions-work-reaches-someone-who-can-act-s2",
+  "scores": {
+    "durability": 17,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 17,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T08:33:51.099204+00:00",
+  "total": 112
+}
