@@ -1153,19 +1153,42 @@ def _home_is_test_owned(home: Path, base: Path) -> bool:
 def real_store_home() -> Path:
     """The workstation's real configuration home, as the running code resolves it.
 
-    Resolution goes through ``_config_home`` with the per-test ``RECKON_HOME``
-    override removed, so the caller names the home the code actually reaches —
-    including a legacy ``~/docs-server`` install — rather than a path literal
-    that only matches the XDG layout.
+    Resolve a separate environment mapping without ``RECKON_HOME``. The
+    process environment stays isolated while background dispatch or promotion
+    threads run, including during a guard's read of the operator's directory.
+    The resolver also covers a legacy ``~/docs-server`` installation.
     """
     from reckon import _store
 
-    override = os.environ.pop("RECKON_HOME", None)
-    try:
-        return _store._config_home()
-    finally:
-        if override is not None:
-            os.environ["RECKON_HOME"] = override
+    environment = dict(os.environ)
+    environment.pop("RECKON_HOME", None)
+    return _store._config_home(env=environment)
+
+
+FIXTURE_PROJECTS = {
+    "alpha",
+    "promotion-fixture",
+    "session-duties-fixture",
+    "concurrent-dispatch-fixture",
+}
+
+
+def fixture_pointers(directory: Path) -> dict[str, str]:
+    """List fixture pointers by their recorded project, without redirecting writers."""
+    found = {}
+    for path in sorted(directory.glob("*.json")):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            continue
+        if isinstance(record, dict) and record.get("project") in FIXTURE_PROJECTS:
+            found[path.name] = record["project"]
+    return found
+
+
+def assert_no_fixture_pointers(directory: Path) -> None:
+    found = fixture_pointers(directory)
+    assert not found, f"fixture pointers leaked into {directory}: {found}"
 
 
 def real_store_is_not_a_fixture_target(store: Path) -> None:
