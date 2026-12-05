@@ -1,0 +1,61 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T13:44:05Z",
+  "findings": [
+    {
+      "anchor": "plan.html:64",
+      "id": "wiring-1",
+      "reason": "whichever section lands second must reverse the other, and without an amended \u00a71 or a declared dependency one of the two nodes implements behaviour the plan's own next test declares wrong.",
+      "text": "\u00a75's endpoint says \"No ended or lost session's work raises a decision for the lead\" and that a lost session's implement work is adopted by a live coordinator or parked, while \u00a71 (plan.html:36-37) states and measures \"its implement work is raised as one decision for the lead, exactly as for any other lost session\"; \u00a75 names no `depends-on` on \u00a71 and its write paths omit `tests/test_a_proxy_follower_does_not_keep_a_session_alive.py`, so a `esw-s1-an-ended-session-is-judged-by-its-harness` node landing after \u00a75 builds and asserts the opposite of \u00a75's gate",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:65",
+      "id": "done_when-1",
+      "reason": "\u00a71 and \u00a72 both needed this clause measured (a decision carrying the session field was handed to the queue-launch filter, which is why \u00a72 states it, and \u00a71's landing depended on it), and the replacement mechanism needs the same guard or it can silently strand the session's other work.",
+      "text": "\u00a75's endpoint requires that \"parking holds back none of the session's other landings\", but the done-when gives the lost session only a parked implement request and never a second queued or promotable landing of the section's own measure, so an implementation whose park holds the session's remaining work back passes every assertion",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:65",
+      "id": "done_when-2",
+      "reason": "the \"once\" is the property that keeps a parked refusal from re-announcing every ten minutes, and one extra assertion (a second pass records no new row) is what makes it measurable, exactly as \u00a73's per-pass dedup was made measurable.",
+      "text": "\u00a75's endpoint says the refusal is \"recorded once on the station view\", but the done-when runs one pass and asserts only that the record is present, so a station row written every admission pass satisfies it",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "ee2cbdfdbbc1a385ded88df581382db0491aff82",
+  "plan_fingerprint": "7e86226a43db41558190e26087860ca65013337af4742c6fbe7487f150ddad04",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 26,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T134330662843-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "3e419ebd2587e1de5f8f46264fccb3b302cb4c41",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/{obligations,lost_session_work,queue_view}.py`, `tests/test_*` and the cited commit `864837422d` all resolve (`git cat-file -t` says commit; \u00a72 `#s2` anchor exists); the only unresolved citation, `tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py`, is the file the section creates.",
+    "done_when": "a finding \u2014 \u00a75's done-when (plan.html:65) measures neither the endpoint's \"parking holds back none of the session's other landings\" clause nor its \"recorded once on the station view\" clause.",
+    "evidence_paths": "pass \u2014 \u00a75 names its test file and no session scratchpad, node-local directory or ephemeral path; gate evidence follows the plan's landed-evidence record.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or version tags reach a symbol, filename or comment; `lost_session_work.py` and `queue_view.py` exist and are named after what they do.",
+    "reasoning": "pass on root cause and implementation-prescription (the lead's ruling is quoted and matches what \u00a72 landed at `864837422d`; no code path or step sequence is prescribed); the endpoint-reachability defect this unit delivers is filed under `wiring` rather than duplicated here.",
+    "single_goal": "pass \u2014 both halves of \u00a75 serve one verdict (no ended or lost session's work reaches the lead as a decision), and one test file carries it.",
+    "wiring": "a finding \u2014 \u00a75 (plan.html:64) retires the lead decision that \u00a71's endpoint and done-when (plan.html:36-37) still require, but declares no dependency on \u00a71, which is still `implementable` and still in the queue, and leaves \u00a71's test file out of its write paths."
+  },
+  "section_digests": {
+    "_document": "23aaf5fc938c96d3b989ca5395b664e1545ddb6e50f76c859077bac8f86ddb87",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "e47e9d161fb8d091de9536fcf0e2f62d379e9b36acdccaaf0b45d68de9b83a1e",
+    "s3": "78b5588be957099d121f6703c1be095e0cbbe38d09db25c50dd7fe2dbea5d4cc",
+    "s4": "dc43a456bbc1e5dd996af76bf61b9f6c7a5d48d9dfc3f9d164f1317ccb608d82",
+    "s5": "d98515cfc4cef649c6c4cc7f66a660e1b40578599ab855ae764a1e80b930eea8"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T13:50:23.494712+00:00",
+  "total": null
+}
