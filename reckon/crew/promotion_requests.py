@@ -224,6 +224,207 @@ def _retry_owed_by_service(request: Mapping[str, Any]) -> bool:
     )
 
 
+def _verdict_pointer(request: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The run's live pointer as the verdict inputs read it, or an empty map."""
+    run_id = str(request.get("run_id") or "")
+    if not run_id:
+        return {}
+    try:
+        return runs.read_pointer(run_id)
+    except CrewError:
+        return {}
+
+
+def _verdict_head(request: Mapping[str, Any]) -> str:
+    """The committed head of the tree the run worked in, or "" when unreadable.
+
+    A head that moves is a delivery the standing verdict never saw, so the
+    verdict must be taken again. The worktree's own ``HEAD`` is the answer
+    while the tree exists; once it has gone the pointer's recorded head is the
+    only reading left.
+    """
+    pointer = _verdict_pointer(request)
+    from reckon.crew.promotion_checks import _record_worktree_head
+
+    try:
+        head = _record_worktree_head(pointer)
+    except (OSError, ValueError):
+        head = None
+    if head:
+        return head
+    return str(pointer.get("head") or "").strip()
+
+
+def _verdict_manifest(request: Mapping[str, Any]) -> str:
+    """The identity of the manifest the promotion was judged on.
+
+    Keyed on the file's bytes, so a worker that rewrites its manifest while the
+    head stands changes the identity and the verdict is taken again.
+    """
+    run_id = str(request.get("run_id") or "")
+    if not run_id:
+        return ""
+    pointer = _verdict_pointer(request)
+    candidates: list[Path] = []
+    named = str(pointer.get("manifest_path") or "").strip()
+    if named:
+        candidates.append(Path(named).expanduser())
+    candidates.append(runs.run_dir(run_id) / runs.DEFAULT_MANIFEST_NAME)
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        try:
+            return file_memo.content_digest(candidate)
+        except OSError:
+            return ""
+    return ""
+
+
+def _verdict_review(request: Mapping[str, Any]) -> str:
+    """The identity of the review record the judgement read, or "".
+
+    A reviewer who answers a finding or corrects a score rewrites the record,
+    and the refusal it licensed must then be taken again against the record as
+    it now stands. A store that cannot be read yields no identity, which the
+    comparison treats as an unknown rather than as a change.
+    """
+    project = str(request.get("project") or "")
+    run_id = str(request.get("run_id") or "")
+    if not project or not run_id:
+        return ""
+    try:
+        from reckon.crew import review_records
+
+        _path, record = review_records.stored_record(project, run_id)
+    except Exception:  # noqa: BLE001 - an unreadable store is no identity
+        return ""
+    if not isinstance(record, Mapping):
+        return ""
+    from reckon.crew.plan_review import _digest
+
+    try:
+        return _digest(dict(record))
+    except (TypeError, ValueError):
+        return ""
+
+
+def _verdict_primary(request: Mapping[str, Any]) -> str:
+    """The primary branch's revision, as a conflict refusal read it."""
+    from reckon.crew import merge
+
+    pointer = _verdict_pointer(request)
+    for key in ("repo", "worktree"):
+        tree = str(pointer.get(key) or "").strip()
+        if not tree:
+            continue
+        try:
+            revision = merge._rev_parse(Path(tree).expanduser(), "HEAD")
+        except (OSError, merge.MergeError):
+            continue
+        if revision:
+            return revision
+    return ""
+
+
+def _conflict_primary(result: Mapping[str, Any] | None, exc: BaseException | None):
+    """The primary revision a merge-conflict refusal met, or None.
+
+    A conflict verdict is only about the branch it met, so the branch moving is
+    a new input and the run is judged again. The conflict is read from a report
+    the landing returned and from the refusal the command path raised, which
+    carries the same report as its detail.
+    """
+    from reckon.crew import merge
+
+    if isinstance(exc, merge.MergeConflictError):
+        return str(exc.base or "")
+    candidates: list[Mapping[str, Any]] = []
+    if isinstance(result, Mapping):
+        candidates.append(result)
+    if exc is not None:
+        try:
+            detail = json.loads(str(exc))
+        except (TypeError, ValueError):
+            detail = None
+        if isinstance(detail, Mapping):
+            candidates.append(detail)
+    for candidate in candidates:
+        steps = candidate.get("steps")
+        if not isinstance(steps, Mapping):
+            continue
+        land = steps.get("land")
+        if isinstance(land, Mapping) and land.get("outcome") == "merge-conflict":
+            return str(land.get("main_revision") or "")
+    return None
+
+
+def _verdict_inputs(
+    request: Mapping[str, Any],
+    *,
+    primary: str | None = None,
+    include_primary: bool = False,
+) -> dict[str, Any]:
+    """The inputs a promotion verdict was judged on.
+
+    A refusal or a deferral is put back in the drain only when one of these has
+    moved, so a verdict whose inputs are all unchanged stands rather than being
+    taken again every pass. A conflict verdict adds the primary branch it met.
+    """
+    inputs: dict[str, Any] = {
+        "head": _verdict_head(request),
+        "manifest": _verdict_manifest(request),
+        "review": _verdict_review(request),
+        "code": _JUDGING_CODE_REVISION,
+    }
+    if include_primary:
+        inputs["primary"] = (
+            primary if primary is not None else _verdict_primary(request)
+        )
+    return inputs
+
+
+def _judged_inputs_moved(request: Mapping[str, Any]) -> bool:
+    """Whether a standing refusal or failure was judged on inputs now gone.
+
+    A record written before the inputs were kept carries none, so it says
+    nothing about what it read and is left to the code-identity retry that
+    already exists rather than re-judged on every pass.
+    """
+    recorded = request.get("judged_inputs")
+    if not isinstance(recorded, Mapping) or not recorded:
+        return False
+    if request.get("phase") not in ERRORS:
+        return False
+    run_id = str(request.get("run_id") or "")
+    if not run_id or not runs.pointer_path(run_id).exists():
+        return False
+    fresh = _verdict_inputs(request, include_primary="primary" in recorded)
+    return dict(recorded) != fresh
+
+
+def _deferred_review_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
+    """Whether this run still waits on a review request that has not settled.
+
+    A run refused only for a review that is itself queued is waiting on the
+    queue, not on a coordinator. It stays parked while that review's request is
+    queued and is released to be judged once more when it settles.
+    """
+    deferred = request.get("deferred_to_review")
+    if not isinstance(deferred, Mapping):
+        return False, ""
+    review_run = str(deferred.get("run_id") or "").strip()
+    if not review_run:
+        return False, ""
+    try:
+        review_request = _request_record(_request_path(review_run))
+    except (CrewError, OSError, ValueError):
+        return False, ""
+    phase = str(review_request.get("phase") or "")
+    if phase in QUEUED:
+        return True, f"the review of this run is still queued as {phase}"
+    return False, ""
+
+
 def _transient_backoff(attempts: int) -> float:
     """Seconds before the next attempt at a refusal that is still clearing."""
     seconds = TRANSIENT_REFUSAL_RETRY_SECONDS * (2 ** max(attempts - 1, 0))
@@ -306,6 +507,9 @@ def _transient_refusal_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
 def _request_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
     """Whether this request waits on a condition, and what the condition is."""
     waiting, reason = _review_self_waits(request)
+    if waiting:
+        return waiting, reason
+    waiting, reason = _deferred_review_waits(request)
     if waiting:
         return waiting, reason
     return _transient_refusal_waits(request)
@@ -1377,32 +1581,46 @@ def _defer_to_a_queued_review(
     if not refusal_awaits_a_review(refusal):
         return False
     run_id = str(request["run_id"])
-    if not any(
-        reviewed == run_id
-        for _other, reviewed in _reviewed_request_runs(
-            request
-            for request in map(_request_record, _requests_dir().glob("*.json"))
-            if request.get("phase") in QUEUED
-        )
-    ):
+    queued_review = next(
+        (
+            other
+            for other, reviewed in _reviewed_request_runs(
+                request
+                for request in map(_request_record, _requests_dir().glob("*.json"))
+                if request.get("phase") in QUEUED
+            )
+            if reviewed == run_id
+        ),
+        None,
+    )
+    if queued_review is None:
         return False
+    review_run = str(queued_review.get("run_id") or "")
+    review_phase = str(queued_review.get("phase") or "")
     with runs._pointer_lock(f"promotion-request-{run_id}"):
         current = _read(_request_path(run_id))
         if current.get("request_id") != request["request_id"]:
             # A newer request owns the run now; it decides for itself.
             return True
-        requeued = {
+        parked = {
             **current,
-            "phase": REQUESTED,
+            "phase": WAITING,
+            "waiting_reason": f"the review of this run is still queued as {review_phase}",
+            "deferred_to_review": {
+                "run_id": review_run,
+                "request_id": queued_review.get("request_id"),
+                "phase": review_phase,
+            },
             "deferred_at": _now(),
             "deferred_reason": str(refusal),
+            "judged_inputs": _verdict_inputs(current),
         }
-        requeued.pop("started_at", None)
-        runs._write_json(_request_path(run_id), requeued)
+        parked.pop("started_at", None)
+        runs._write_json(_request_path(run_id), parked)
         stage_receipts.note_promotion_outcome(
             request, DEFERRED, {"reason": str(refusal)}
         )
-        _mark_pointer(requeued, REQUESTED)
+        _mark_pointer(parked, WAITING)
     return True
 
 
@@ -1665,6 +1883,7 @@ class PromotionService:
         # the requests owed a retry are collected and retried after it closes.
         rejudge: list[str] = []
         retry: list[Path] = []
+        moved: list[Path] = []
         with file_memo.read_only_region():
             for path in _requests_dir().glob("*.json"):
                 request = _request_record(path)
@@ -1679,11 +1898,28 @@ class PromotionService:
                     rejudge.append(str(request["run_id"]))
                 elif _retry_owed_by_service(request):
                     retry.append(path)
+                elif request.get("judged_inputs"):
+                    moved.append(path)
         for run_id in rejudge:
             try:
                 request_promotion(run_id)
             except CrewError as exc:
                 _LOGGER.warning("could not rejudge promotion: %s", exc)
+        rejudged = set(rejudge)
+        for path in moved:
+            request = _request_record(path)
+            run_id = str(request.get("run_id") or "")
+            if not run_id or run_id in rejudged or not _judged_inputs_moved(request):
+                continue
+            try:
+                request_promotion(
+                    run_id,
+                    kind=str(request.get("kind") or "complete"),
+                    options=request.get("options") or {},
+                    retry=True,
+                )
+            except CrewError as exc:
+                _LOGGER.warning("could not rejudge a verdict on moved inputs: %s", exc)
         for path in retry:
             request = _request_record(path)
             try:
@@ -1856,12 +2092,18 @@ class PromotionService:
                     return
                 if _raise_or_park(request, reason, result):
                     return
+                primary = _conflict_primary(result, None)
                 _finish(
                     request,
                     REFUSED,
                     ok=False,
                     error=reason,
                     result=result,
+                    judged_inputs=_verdict_inputs(
+                        request,
+                        primary=primary,
+                        include_primary=primary is not None,
+                    ),
                 )
                 return
             committed = _promoted_commits(request, result)
@@ -1891,7 +2133,18 @@ class PromotionService:
                 return
             if _raise_or_park(request, _failure_text(exc)):
                 return
-            _finish(request, phase, ok=False, error=_failure_text(exc))
+            primary = _conflict_primary(None, exc)
+            _finish(
+                request,
+                phase,
+                ok=False,
+                error=_failure_text(exc),
+                judged_inputs=_verdict_inputs(
+                    request,
+                    primary=primary,
+                    include_primary=primary is not None,
+                ),
+            )
         finally:
             PREPARATION_DONE.reset(token)
             PROMOTION_STAGE.reset(stage_token)
