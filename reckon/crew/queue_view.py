@@ -554,13 +554,6 @@ def queue_view(
             "unbuilt_sections": idle["upstream_sections"],
         }
     )
-    from .lost_session_work import stalled_work
-
-    parked = [
-        item
-        for item in stalled_work(project, parked=True)
-        if not session or item["session"] == session
-    ]
     document: dict[str, Any] = {
         "ok": True,
         "view": "queue",
@@ -568,7 +561,6 @@ def queue_view(
         "session": session,
         "generated_at": moment.isoformat(),
         "requests": requests,
-        "parked_obligations": parked,
         "reviews": reviews,
         "sessions": _sessions(named, pointers=pointers, budget=budget),
         "promotions": promotions,
@@ -576,7 +568,6 @@ def queue_view(
         "fault": fault,
         "counts": {
             "requests": len(requests),
-            "parked_obligations": len(parked),
             "reviews": len(reviews),
             "promotions": promotions["waiting"],
             "waiting_by_cause": waiting_by_cause,

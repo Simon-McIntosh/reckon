@@ -908,17 +908,6 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
                 station_record_id=record_id,
                 ledger=[*state.get("ledger", []), row],
             )
-        elif (
-            state.get("stalled")
-            and state.get("classification") == "unreachable"
-            and now.timestamp() - float(state.get("unreachable_since") or now.timestamp())
-            >= NUDGE_UNREACHABLE_SECONDS
-        ):
-            from .lost_session_work import record_stalled_session_work
-
-            record_stalled_session_work(
-                {**payload, "obligations": _nudge_items(payload)}, state=state, moment=now
-            )
         if state != previous:
             _store.write_json_atomically(path, state)
 
@@ -6567,11 +6556,7 @@ def report_unread_stopped_runs(store: Any, project: str, *, now: datetime) -> bo
 
 
 def _obligations_view(
-    project: str,
-    session: str,
-    *,
-    fields: Iterable[str] | None = None,
-    _ignored_lost_decisions: frozenset[str] = frozenset(),
+    project: str, session: str, *, fields: Iterable[str] | None = None
 ) -> dict[str, Any]:
     """The duties of one session, read from the view's published pointers."""
     now = _utc_now()
@@ -7097,11 +7082,6 @@ def _obligations_view(
     if index_lag is not None:
         items.append(index_lag)
     items.extend(_unlanded_source_items(project))
-    from .lost_session_work import resolved_obligation_items
-
-    items = resolved_obligation_items(
-        project, session, items, ignored=_ignored_lost_decisions
-    )
     # The lander's refusal and the promotion request's failure are two readings
     # of one attempt, so the session is shown one duty for it rather than one
     # per reading; the station's own sweep failure is a different cause and

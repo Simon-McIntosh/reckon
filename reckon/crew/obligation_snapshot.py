@@ -2499,12 +2499,7 @@ def payload_for(state: FleetState, session: str) -> dict[str, Any]:
         return _payload_for_state(state, session)
 
 
-def _payload_for_state(
-    state: FleetState,
-    session: str,
-    *,
-    ignored_lost_decisions: frozenset[str] = frozenset(),
-) -> dict[str, Any]:
+def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
     """One session's payload, over the live snapshot :func:`payload_for` publishes."""
     module = _derivation_module()
     in_flight = state.reviews_in_flight.get(session, set())
@@ -2666,20 +2661,6 @@ def _payload_for_state(
         items.append(index_lag)
     items.extend(state.unlanded_source)
     items.extend(_unreadable_record_items(state.findings))
-    from .lost_session_work import resolved_obligation_items
-
-    def source_items(owner: str, excluded: frozenset[str]):
-        return _payload_for_state(state, owner, ignored_lost_decisions=excluded)[
-            "obligations"
-        ]
-
-    items = resolved_obligation_items(
-        state.project,
-        session,
-        items,
-        ignored=ignored_lost_decisions,
-        source_items=source_items,
-    )
     # One refused landing reaches a session as the lander's refusal and as the
     # promotion request's failure in the same read, and the derivation folds
     # them to one duty; a published slice that kept both would tell the same
