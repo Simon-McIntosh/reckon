@@ -7,6 +7,8 @@ import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from reckon import ledger
 from reckon.crew import (
     lost_session_work,
@@ -19,9 +21,18 @@ from reckon.crew.admission import launching
 from tests import test_a_landing_survives_a_moving_main as landing_fixture
 from tests import test_an_orphaned_refusal_reaches_a_live_session as fixture
 
-fleet = fixture.fleet
 chain_repo = fixture.chain_repo
 delivery = landing_fixture.delivery
+
+
+@pytest.fixture()
+def fleet(chain_repo: Path):
+    with runs.follower_registration(
+        fixture.PROJECT, fixture.LANE_SESSION, delivery="stream"
+    ):
+        state = runs.follower_state(fixture.PROJECT, fixture.LANE_SESSION)
+        assert state["registered"], state
+        yield chain_repo
 
 
 def _refuse(repository: Path, run_id: str, session: str) -> None:
@@ -82,6 +93,10 @@ def test_the_decision_is_raised_at_refusal_before_the_lost_threshold(
     assert row["run_id"] == "r-ended-review"
     assert fixture.REFUSAL_KIND in row["reason"]
     assert row["next_command"]
+    from reckon.crew.lead_decisions import read_decisions
+
+    view = read_decisions(fixture.PROJECT)
+    assert view["decisions"][0]["orphaned_refusals"][0]["run_id"] == "r-ended-review"
     own = obligations.obligations(fixture.PROJECT, fixture.ENDED_SESSION)
     assert any(row["run_id"] == "r-ended-review" for row in own["obligations"])
 

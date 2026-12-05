@@ -2520,6 +2520,9 @@ def orphaned_refusal_readings(
         for row in candidates
         if reachability.get(str(row.get("session") or "")) is False
     ]
+    if not items:
+        lost_session_work.refresh_orphaned_refusals(project, [], moment=now)
+        return [], set()
     project_sessions = directory.dispatching_sessions(project, pointers)
     project_reachability = _session_reachability(project_sessions)
     live_sessions = {
