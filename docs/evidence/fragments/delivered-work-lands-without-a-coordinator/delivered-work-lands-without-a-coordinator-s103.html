@@ -22,17 +22,30 @@
   cannot place, and an entry read in a tree that cannot be asked, are kept as
   written so the existing refusal still names them by value.</p>
 
-  <p><strong>The negative control reproduces at base.</strong> Against the base
-  source with the new test in place, the sha-plus-subject citation passes the
-  manifest check and the acceptance sweep refuses it:
-  <code>remote_cause: unresolvable-commit</code>, <em>the checkout cannot
-  resolve commit …</em>. At head the same delivery is accepted, the pointer is
-  retired and the ledger row carries the full sha.</p>
+  <p><strong>The new test at head.</strong> Run in the delivered worktree at
+  <code>c75daefa52c40907c8f79658de6c2d565a069951</code>, the new file reads
+  <em>2 passed in 2.12s</em> (<code>s103-test-head.log</code>).</p>
 
-  <p><strong>The importer arms.</strong> The test files that import
-  <code>reckon.crew.promotion_records</code> run as matched base and head arms
-  on <code>all_debug</code>. Each log opens with its revision, tree and literal
-  command and ends with its <code>EXIT=</code> line; the base arm names
-  <code>promotion_records.__file__</code> under its scratch tree. The head arm
-  adds no failure the base arm does not already carry.</p>
+  <p><strong>The importer head arm.</strong> The log
+  <code>importer-head.log</code> records its header revision as
+  <code>8f195ce752b118f68dde9f6009675aea070ffa71</code> while its tree is the
+  delivered worktree at <code>c75daefa52c40907c8f79658de6c2d565a069951</code>
+  — the log's own <code>promotion_records.__file__</code> line names that
+  worktree — and it reads <em>5 failed, 304 passed in 201.01s
+  (0:03:21)</em>.</p>
+
+  <p><strong>The importer base arm.</strong> The log
+  <code>importer-base.log</code> records the base revision
+  <code>8f195ce752b118f68dde9f6009675aea070ffa71</code>, extracted to a scratch
+  tree whose <code>promotion_records.__file__</code> the log names, and
+  it reads <em>5 failed, 304 passed in 210.39s (0:03:30)</em>. Both arms fail
+  the same five ids, so the head arm adds no failure the base arm does not
+  already carry.</p>
+
+  <p><strong>The negative control.</strong> Against the base source with the new
+  test in place, <code>negative-control-base.log</code> reads <em>1 failed in
+  0.88s</em>: the sha-plus-subject citation passes the manifest check and the
+  acceptance sweep refuses it, <code>remote_cause: unresolvable-commit</code>.
+  At head the same delivery is accepted, the pointer is retired and the ledger
+  row carries the pointer's head as its commit.</p>
 </section>
