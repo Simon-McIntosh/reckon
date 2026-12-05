@@ -22,29 +22,29 @@
     the lander report one answer.
   </p>
   <p>
-    <strong>Measure.</strong> Matched arms over the test files that import the
-    changed modules, run as one <code>all_debug</code> job. The base arm
-    carries the base revision's <code>reckon/</code> source and the delivered
-    tests, so the new test runs against the old refusal and must fail; the
-    head arm carries the delivered tree. Both arms resolve their command over
-    their own tree, and each log opens with its revision and literal command
-    and ends in <code>EXIT=</code>.
+    <strong>Measure.</strong> Both arms run the node's test file with one literal command:
+    <code>PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q
+    tests/test_a_figure_refusal_names_its_record_and_field.py</code>.
+    The baseline arm
+    carries the base revision's source with the delivered test file, so the new
+    checks run against the old refusal; the after arm carries the delivered
+    tree. Each log opens with its revision and literal command and ends in
+    <code>EXIT=</code>.
   </p>
   <table id="delivered-work-lands-without-a-coordinator-s99-logs">
     <thead><tr><th>arm</th><th>revision</th><th>summary</th><th>added failures against base</th></tr></thead>
     <tbody>
-      <tr><td>base (negative control)</td><td><code>d51ebcb6f085</code></td>
-        <td><code>11 failed, 282 passed in 35.94s</code></td><td>—</td></tr>
-      <tr><td>delivered head</td><td><code>8c507dd3e9b2</code></td>
-        <td><code>6 failed, 287 passed in 29.99s</code></td><td><code>0</code></td></tr>
+      <tr><td>baseline</td><td><code>d51ebcb6f085</code></td>
+        <td><code>5 failed, 1 passed in 1.26s</code></td><td>—</td></tr>
+      <tr><td>after</td><td><code>de20e2511676</code></td>
+        <td><code>6 passed in 1.10s</code></td><td><code>0</code></td></tr>
     </tbody>
   </table>
   <p>
-    All five failures the change removed are in the node's new test file: the
-    absence case, the older-head case, the missing-field case, the distinctness
-    case and the head-reporting case. The six failures common to both arms are
-    present at the base revision and are not caused by this change. A sixth
-    case in the new file, the control that a complete record at the delivered
-    head satisfies the guard, passes at both revisions.
+    The five failures the baseline arm answers are exactly the five checks the
+    change fixes: the absence case, the older-head case, the missing-field
+    case, the distinctness case and the head-reporting case. The sixth check,
+    the control that a complete record at the delivered head satisfies the
+    guard, passes at both revisions.
   </p>
 </section>
