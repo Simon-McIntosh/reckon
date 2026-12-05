@@ -1,0 +1,102 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Derived from FAILED/ERROR IDs in the reviewed manifest baseline_suite and after_suite logs; both contain the same terminal-wait failure.",
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T100107386160-review-of-oons-s2-silent-session-escalated-once-61dc4698620b/assertion-audit.txt",
+  "call_site_count": 8,
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:sweep",
+    "reckon/crew/station_obligations.py:refresh",
+    "reckon/crew_follow_commands.py:_ObligationNudges.poll",
+    "reckon/crew_dispatch_commands.py:_CrewGroup.invoke",
+    "reckon/crew/directory.py:directory",
+    "reckon/fleet_index.py:compute_project_row",
+    "reckon/crew/obligations.py:schedule_obligation_nudge",
+    "reckon/crew/lost_session_work.py:answer_decision"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T10:01:47Z",
+  "figure_review": {
+    "render": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T100107386160-review-of-oons-s2-silent-session-escalated-once-61dc4698620b/escalation-review.png",
+    "source_revision": "61dc4698620be385a2e93e2aec62a5c0da9f8dd4",
+    "verdict": "readable, no clipped or overlapping labels"
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/lost_session_work.py",
+      "line": "290",
+      "severity": "blocking",
+      "text": "blocking: When runs.read_pointer fails, the new fallback fabricates a decision record for that run and offers adopt/retire, but the reused answer_decision handler requires a live pointer for both choices at lines 605-610; the promoted-run fixture in tests/test_a_silent_session_is_escalated_once.py:234-249 therefore creates an unanswerable decision while nudging is permanently stopped for its digest, so the endpoint's offered recovery cannot complete."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 8 production call site(s)",
+    "diff": "inspected all five commits from 44391b79cc7ed78454433853677bdc0b1445304d through 61dc4698620be385a2e93e2aec62a5c0da9f8dd4; the ten-file change adds escalation, producer wiring, tests and a legible timing figure, with one incomplete answer path.",
+    "done_when": "node.json done_when and live plan section 2 require active/silent/unreachable timing and ledger fields; the focused gate records 68 passed and the base negative control records 12 failed, 1 passed, while the named suite pair adds no failing IDs.",
+    "goal": "dispatch-detail.json:33 requires one lead escalation for a session that stops answering; obligations.py:727-739 stops repeated nudges, but lost_session_work.py:290-297 creates pointerless records the answer handler cannot adopt or retire.",
+    "manifest": "the reviewed run's manifest.md names all five commits and completed baseline/head receipts; their logs confirm 1 failed, 66 passed at base and 1 failed, 83 passed at head, and its separate importer setup error remains outside scope.",
+    "write_paths": "dispatch-detail.json:54 and the dispatch scope name eight expected paths; five of the ten delivered paths are outside that declaration, but each wires command activity, unreachable ticking, fleet display or existing schedule tests required by the endpoint."
+  },
+  "justifications": {
+    "durability": "tests/test_a_silent_session_is_escalated_once.py:101-132 would redden if repeated escalation or a fourth delivered nudge returned, but :234-249 checks pointerless decision construction without guarding whether its choices can be answered.",
+    "evidence": "tests/test_a_silent_session_is_escalated_once.py:89-154 independently asserts 3 silent nudges, no unreachable delivery and the exact 1800-second boundary, supported by scoped-gate-1796463163904444406.log and negative-control-final.log.",
+    "fit": "reckon/crew/obligations.py:867-912 extends the existing locked state owner and reckon/crew/lost_session_work.py:337-341 uses the established decision store, with capability-based added source names and no forbidden source labels.",
+    "goal_fidelity": "reckon/crew/obligations.py:727-739 implements one escalation per unchanged set, but reckon/crew/lost_session_work.py:290-297 emits records whose offered answers are refused at :607-610.",
+    "reuse": "capability searches for session activity, reachability, nudge state and adopt/retire decisions found the existing owners in reckon/crew/obligations.py:612-633 and :2830-2846 and reckon/crew/lost_session_work.py:70-89 and :577, which the added helpers extend or wrap rather than fork.",
+    "scope_discipline": "reckon/crew/obligation_snapshot.py:2755, reckon/crew/station_obligations.py:540, reckon/crew_dispatch_commands.py:82, reckon/fleet_index.py:262 and tests/test_an_owed_obligation_nudges_its_session.py:30 exceed declared paths but directly support the endpoint's runtime wiring and schedule isolation."
+  },
+  "outside_scope": "The reviewed manifest separately reports one new importer setup error; it is not part of the baseline_suite/after_suite pair and is left for coordinator disposition.",
+  "project": "reckon",
+  "raw_text": "reviewed_base_sha: 44391b79cc7ed78454433853677bdc0b1445304d\nreviewed_head_sha: 61dc4698620be385a2e93e2aec62a5c0da9f8dd4\nVERDICT goal: dispatch-detail.json:33 requires one lead escalation for a session that stops answering; obligations.py:727-739 stops repeated nudges, but lost_session_work.py:290-297 creates pointerless records the answer handler cannot adopt or retire.\nVERDICT done_when: node.json done_when and live plan section 2 require active/silent/unreachable timing and ledger fields; the focused gate records 68 passed and the base negative control records 12 failed, 1 passed, while the named suite pair adds no failing IDs.\nVERDICT write_paths: dispatch-detail.json:54 and the dispatch scope name eight expected paths; five of the ten delivered paths are outside that declaration, but each wires command activity, unreachable ticking, fleet display or existing schedule tests required by the endpoint.\nVERDICT manifest: the reviewed run's manifest.md names all five commits and completed baseline/head receipts; their logs confirm 1 failed, 66 passed at base and 1 failed, 83 passed at head, and its separate importer setup error remains outside scope.\nVERDICT diff: inspected all five commits from 44391b79cc7ed78454433853677bdc0b1445304d through 61dc4698620be385a2e93e2aec62a5c0da9f8dd4; the ten-file change adds escalation, producer wiring, tests and a legible timing figure, with one incomplete answer path.\nCALL_SITES: reckon/crew/obligation_snapshot.py:sweep, reckon/crew/station_obligations.py:refresh, reckon/crew_follow_commands.py:_ObligationNudges.poll, reckon/crew_dispatch_commands.py:_CrewGroup.invoke, reckon/crew/directory.py:directory, reckon/fleet_index.py:compute_project_row, reckon/crew/obligations.py:schedule_obligation_nudge, reckon/crew/lost_session_work.py:answer_decision\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:727-739 implements one escalation per unchanged set, but reckon/crew/lost_session_work.py:290-297 emits records whose offered answers are refused at :607-610.\nSCORE evidence: 18\nJUSTIFICATION evidence: tests/test_a_silent_session_is_escalated_once.py:89-154 independently asserts 3 silent nudges, no unreachable delivery and the exact 1800-second boundary, supported by scoped-gate-1796463163904444406.log and negative-control-final.log.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: reckon/crew/obligation_snapshot.py:2755, reckon/crew/station_obligations.py:540, reckon/crew_dispatch_commands.py:82, reckon/fleet_index.py:262 and tests/test_an_owed_obligation_nudges_its_session.py:30 exceed declared paths but directly support the endpoint's runtime wiring and schedule isolation.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_silent_session_is_escalated_once.py:101-132 would redden if repeated escalation or a fourth delivered nudge returned, but :234-249 checks pointerless decision construction without guarding whether its choices can be answered.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/obligations.py:867-912 extends the existing locked state owner and reckon/crew/lost_session_work.py:337-341 uses the established decision store, with capability-based added source names and no forbidden source labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches for session activity, reachability, nudge state and adopt/retire decisions found the existing owners in reckon/crew/obligations.py:612-633 and :2830-2846 and reckon/crew/lost_session_work.py:70-89 and :577, which the added helpers extend or wrap rather than fork.\nFINDING reckon/crew/lost_session_work.py:290 blocking: When runs.read_pointer fails, the new fallback fabricates a decision record for that run and offers adopt/retire, but the reused answer_decision handler requires a live pointer for both choices at lines 605-610; the promoted-run fixture in tests/test_a_silent_session_is_escalated_once.py:234-249 therefore creates an unanswerable decision while nudging is permanently stopped for its digest, so the endpoint's offered recovery cannot complete.\n",
+  "review_run_id": "r-20261205T100107386160-review-of-oons-s2-silent-session-escalated-once-61dc4698620b",
+  "reviewed_base_sha": "44391b79cc7ed78454433853677bdc0b1445304d",
+  "reviewed_head_sha": "61dc4698620be385a2e93e2aec62a5c0da9f8dd4",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 16,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/after_suite-1796463270717960618.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "61dc4698620be385a2e93e2aec62a5c0da9f8dd4"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/baseline_suite-1796463163924820201.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "44391b79cc7ed78454433853677bdc0b1445304d"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T10:08:49.032088+00:00",
+  "total": 108
+}
