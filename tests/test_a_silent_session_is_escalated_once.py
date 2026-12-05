@@ -528,3 +528,107 @@ def test_a_non_session_owner_never_enters_the_unreachable_clock(world, owner):
     assert claimed is False
     assert lost_session_work.stalled_work(PROJECT) == []
     print(f"NON_SESSION owner={owner!r} state={state} claimed={claimed} records=0")
+
+
+def _save_delivery_schedule(session):
+    fields = (
+        "item_keys",
+        "set_digest",
+        "rows_this_hour",
+        "last_nudge",
+        "nudged_digest",
+        "backoff_step",
+        "sequence",
+        "nudge",
+        "delivered_nudge_id",
+        "acted_at",
+        "last_action_seen",
+        "action_pending",
+    )
+    current = obligations.read_nudge_state(PROJECT, session)
+    saved = {key: current[key] for key in fields if key in current}
+    if saved.get("nudge"):
+        saved["nudge"] = {
+            key: value
+            for key, value in saved["nudge"].items()
+            if key not in {"classification", "content_changed"}
+        }
+    assert "known_session" not in saved
+    _store.write_json_atomically(obligations._nudge_path(PROJECT, session), saved)
+    return saved
+
+
+@pytest.mark.parametrize("row_state", ["delivered", "pending", "cleared"])
+def test_a_confirmed_saved_schedule_survives_loss_of_owner_evidence(
+    world, monkeypatch, row_state
+):
+    from reckon.crew import station_obligations
+
+    world.tick("silent", 0)
+    if row_state == "pending":
+        world.tick("silent", 60, deliver=False, items=changed_set("silent", 1))
+    elif row_state == "cleared":
+        world.tick("silent", 60, items=[])
+    saved = _save_delivery_schedule("silent")
+    assert saved["delivered_nudge_id"] == 1
+    assert len(world.emitted["silent"]) == 1
+    world.reachable["silent"] = None
+    monkeypatch.setattr(station_obligations, "live_host_sessions", lambda _: set())
+    world.tick("silent", 120)
+    world.tick("silent", 1919)
+    assert station_view(world, 1919) == []
+    state = world.tick("silent", 1920)
+    shown = station_view(world, 1920)
+    print(
+        f"UPGRADE saved={row_state} receipt={saved['delivered_nudge_id']} "
+        f"sequence={saved['sequence']} records={len(shown)}"
+    )
+    assert len(shown) == 1, "confirmed saved sessions must record after thirty minutes"
+    assert shown[0]["recorded_at"] == (ORIGIN + timedelta(seconds=1920)).isoformat()
+    assert state["known_session"] and state["stalled"]
+    assert state["nudge"] is None
+    assert "silent" in obligations.stalled_obligation_sessions(PROJECT)
+    assert (
+        obligations.claim_obligation_nudge(PROJECT, "silent", saved["sequence"])
+        is False
+    )
+    assert len(world.emitted["silent"]) == 1
+    world.tick("silent", 10000)
+    assert station_view(world, 10000) == shown
+    assert lost_session_work.open_decisions() == []
+
+
+def test_a_saved_row_without_a_receipt_does_not_confirm_a_session(world, monkeypatch):
+    from reckon.crew import station_obligations
+
+    world.tick("silent", 0, deliver=False)
+    saved = _save_delivery_schedule("silent")
+    assert saved["nudge"] and "delivered_nudge_id" not in saved
+    world.reachable["silent"] = None
+    monkeypatch.setattr(station_obligations, "live_host_sessions", lambda _: set())
+    before = obligations._nudge_path(PROJECT, "silent").read_bytes()
+    for seconds in (120, 1920, 10000):
+        state = world.tick("silent", seconds)
+        assert not state.get("known_session")
+    assert obligations._nudge_path(PROJECT, "silent").read_bytes() == before
+    assert lost_session_work.stalled_work(PROJECT) == []
+    claimed = obligations.claim_obligation_nudge(PROJECT, "silent", 1)
+    assert claimed is False
+    print(f"UNCONFIRMED receipt=absent claimed={claimed} records=0")
+
+
+def test_a_service_owner_is_not_migrated_from_a_retained_receipt(world):
+    saved = dict(world.tick("silent", 0))
+    saved.pop("known_session")
+    saved["nudge"] = {**saved["nudge"], "session": "admission-service"}
+    _store.write_json_atomically(
+        obligations._nudge_path(PROJECT, "admission-service"), saved
+    )
+    world.reachable["admission-service"] = True
+    for seconds in (0, 1800, 7200):
+        state = world.tick("admission-service", seconds)
+        assert not state.get("known_session")
+    assert lost_session_work.stalled_work(PROJECT) == []
+    claimed = obligations.claim_obligation_nudge(PROJECT, "admission-service", 1)
+    assert claimed is False
+    print(f"SERVICE_RECEIPT claimed={claimed} records=0")
