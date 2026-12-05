@@ -194,17 +194,18 @@ def test_an_answer_rewrites_the_stored_duty_before_the_sweep(
     assert _stored(retained)["obligations"][0]["kind"] == "plan-review-unanswered"
     record = json.loads(path.read_text())
     record["responses"] = {"wiring-input": {"action": "acted"}}
-    path.write_text(json.dumps(record))
+    assert plan_review.store_plan_review(record) == path
     assert rows() == []
     _advance_without_sweep(retained, seconds)
     _assert_cleared(retained, capsys)
 
 
-def test_unchanged_inputs_keep_the_stored_document(retained, monkeypatch):
+@pytest.mark.parametrize("stored_run", [RUN, "run-without-a-live-pointer"])
+def test_unchanged_inputs_keep_the_stored_document(retained, monkeypatch, stored_run):
     calls = []
 
     def rows():
-        return [{"kind": "review-refused", "run_id": RUN, "age_seconds": 0}]
+        return [{"kind": "review-refused", "run_id": stored_run, "age_seconds": 0}]
 
     _derive_only(monkeypatch, rows)
 

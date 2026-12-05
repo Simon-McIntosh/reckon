@@ -458,22 +458,10 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
         )
     except Exception:  # noqa: BLE001 - an unreadable tree is not "unchanged"
         plan_stamps = None
-    # Answers and disposals rewrite existing files, leaving their directory's
-    # identity unchanged. Read record identities, including reviews of duties
-    # whose run has already left the live population.
+    # Writers advance the review index for answers and disposals. The inputs
+    # must not depend on the stored duty rows: publishing a newly derived row
+    # is an output, and cannot itself make another derivation due.
     run_ids = {str(row[0]) for row in pointers or ()}
-    review_paths: set[str] = set()
-    for row in store.obligation_rows():
-        document = stored_document(row) or {}
-        if document.get("project") == project:
-            run_ids.update(
-                str(item.get("run_id") or "")
-                for item in document.get("obligations") or ()
-            )
-            for item in document.get("obligations") or ():
-                review_paths.update(
-                    item.get(obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_RECORD) or {}
-                )
     with review_records.review_store_tick():
         review_stamps = [
             [run_id, review_records.review_entries_signature(project, run_id)]
@@ -481,10 +469,18 @@ def fleet_state_footprint(store: Any, project: str) -> dict[str, Any]:
         ]
         directory = review.review_store_root() / project
         review_version = review_records.store_index_version(directory)
-    # Existing rows name the exact plan-review records they depend on. Probe
-    # those files rather than enumerate every archived review on each beat.
-    # The writer-maintained index and directory identity cover new records.
-    plan_reviews = [[path, _file_identity(path)] for path in sorted(review_paths)]
+    # Committed plan answers are atomically replaced inside each plan's own
+    # directory, outside the staging index. A directory stamp observes that
+    # replacement without listing every archived review file inside it.
+    committed = review.committed_review_root(project)
+    plan_reviews = (
+        [
+            [str(path), _file_identity(path)]
+            for path in sorted((committed / review.COMMITTED_PLAN_DIRNAME).glob("*"))
+        ]
+        if committed is not None
+        else []
+    )
     acknowledgements = [
         [str(path), _file_identity(path)]
         for path in sorted(runs.acknowledgements_dir().glob("*.json"))
