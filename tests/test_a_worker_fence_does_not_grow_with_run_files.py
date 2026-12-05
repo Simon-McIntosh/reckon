@@ -6,6 +6,7 @@ import base64
 import json
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -24,28 +25,38 @@ def _composition(tmp_path, monkeypatch, files):
     paths = store.composition()["write_paths"]
     store.review_manifest.parent.mkdir(parents=True, exist_ok=True)
     store.review_manifest.write_text("status: in-progress\n")
-    store.reviewed_manifest.write_text("status: complete\n")
-    for number in range(files - 1):
-        (store.reviewed_directory / f"log-{number:04d}.txt").write_text("readable\n")
+    fixture_contents = {"manifest.md": "status: complete\n"}
+    fixture_contents.update(
+        (f"log-{number:04d}.txt", "readable\n") for number in range(files - 1)
+    )
+    for name, content in fixture_contents.items():
+        (store.reviewed_directory / name).write_text(content)
+    inventory = store.base / "fixture-files.json"
+    inventory.write_text(json.dumps(fixture_contents))
     stub = store.base / "probe.py"
     stub.write_text(
         "#!/usr/bin/python3\n"
         "import errno, json, os\n"
         "from pathlib import Path\n"
         "root = Path(os.environ['REVIEWED_DIRECTORY'])\n"
-        "files = [p for p in root.iterdir() if p.is_file()]\n"
-        "for path in files: path.read_text()\n"
-        "refused = 0\n"
-        "for path in (root / 'manifest.md', root / 'log-0000.txt'):\n"
+        "expected = json.loads(Path(os.environ['FIXTURE_INVENTORY']).read_text())\n"
+        "files = sorted(p for p in root.iterdir() if p.is_file())\n"
+        "read, refused = [], []\n"
+        "for path in files:\n"
+        "    content = path.read_text()\n"
+        "    if path.name in expected: assert content == expected[path.name], path\n"
+        "    read.append(path.name)\n"
         "    try: path.write_text('tampered')\n"
         "    except OSError as exc:\n"
         "        assert exc.errno == errno.EROFS, exc\n"
-        "        refused += 1\n"
+        "        refused.append(path.name)\n"
+        "    else: raise AssertionError('write permitted: ' + str(path))\n"
+        "assert set(expected) <= set(read), set(expected) - set(read)\n"
         "Path(os.environ['REVIEW_RECORD']).write_text('delivered')\n"
-        "print(json.dumps({'read': len(files), 'refused': refused}))\n"
+        "print(json.dumps({'read': read, 'refused': refused}))\n"
     )
     stub.chmod(0o755)
-    return store, paths, store.composed_argv(paths, stub=stub)
+    return store, paths, store.composed_argv(paths, stub=stub), fixture_contents
 
 
 def _metrics(argv):
@@ -56,7 +67,7 @@ def _metrics(argv):
 
 
 def test_a_worker_fence_does_not_grow_with_run_files(tmp_path, monkeypatch):
-    store, paths, small = _composition(tmp_path, monkeypatch, 20)
+    store, paths, small, _fixture_contents = _composition(tmp_path, monkeypatch, 20)
     for number in range(19, 1999):
         (store.reviewed_directory / f"log-{number:04d}.txt").write_text("readable\n")
     large = store.composed_argv(paths, stub=store.base / "probe.py")
@@ -82,13 +93,14 @@ def test_a_worker_fence_does_not_grow_with_run_files(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(shutil.which("bwrap") is None, reason="bubblewrap is not installed")
 def test_the_large_review_reads_run_files_and_cannot_write_them(tmp_path, monkeypatch):
-    store, paths, argv = _composition(tmp_path, monkeypatch, 2000)
+    store, paths, argv, fixture_contents = _composition(tmp_path, monkeypatch, 2000)
     completed = subprocess.run(
         argv,
         env={
             "HOME": str(store.home),
             "REVIEWED_DIRECTORY": str(store.reviewed_directory),
             "REVIEW_RECORD": paths[0],
+            "FIXTURE_INVENTORY": str(store.base / "fixture-files.json"),
         },
         capture_output=True,
         text=True,
@@ -97,13 +109,14 @@ def test_the_large_review_reads_run_files_and_cannot_write_them(tmp_path, monkey
     )
     assert completed.returncode == 0, completed.stderr
     result = json.loads(completed.stdout)
-    print(f"fence_access {result}")
-    assert result == {"read": 2000, "refused": 2}
-    assert store.reviewed_manifest.read_text() == "status: complete\n"
-    assert store.reviewed_directory.joinpath("log-0000.txt").read_text() == "readable\n"
-    assert (
-        store.reviewed_directory.joinpath("review-records")
-        .joinpath(paths[0].split("/")[-1])
-        .read_text()
-        == "delivered"
+    readable, refused = set(result["read"]), set(result["refused"])
+    print(
+        f"fence_access fixture_files={len(fixture_contents)} "
+        f"read={len(readable)} refused={len(refused)} "
+        f"extra_entries={sorted(readable - fixture_contents.keys())}"
     )
+    assert fixture_contents.keys() <= readable
+    assert readable == refused
+    for name, expected in fixture_contents.items():
+        assert (store.reviewed_directory / name).read_text() == expected
+    assert Path(paths[0]).read_text() == "delivered"
