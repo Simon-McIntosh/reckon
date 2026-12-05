@@ -51,7 +51,10 @@ Two modes, selected by ``--hook``:
   pointers as the hook refuses. When the snapshot is not fresh for any reason it
   derives inline under a bounded budget instead, and if that budget runs out it
   allows the stop with one line naming the not-fresh reason, so no producer
-  state can trap a coordinator. The block fires at most once per unchanged
+  state can trap a coordinator. A live station's retained answer has its own
+  freshness clock: past the snapshot window it also requires that derivation,
+  regardless of how recently the station's heartbeat was written.
+  The block fires at most once per unchanged
   list: the mode records the duty set it last refused a turn over and stays
   silent when that set is read again, so a growing age or overdue figure — the
   only thing that changes about a list nobody has added to — does not re-block.
@@ -1689,6 +1692,26 @@ def _project_answer(
     """Serve a project's reading; only a stop may derive when it is not fresh."""
     module = snapshot_module()
     station, document, state, foreign_host = _project_snapshot(project, session)
+    if stop_budget is not None and station is not None:
+        retained = station["payload"].get("stale")
+        if (
+            isinstance(retained, Mapping)
+            and float(retained.get("age_seconds") or 0)
+            > module.FRESHNESS_WINDOW_SECONDS
+        ):
+            # A live heartbeat proves the station is running, while the duties
+            # can still predate a disposition recorded during its refresh.
+            derived = derive_within_budget(project, session, stop_budget)
+            return _ProjectAnswer(
+                derived,
+                ""
+                if derived is not None
+                else (
+                    f"reckon obligations for session {session} (project {project}) "
+                    f"are not current: retained answer is {retained['age_seconds']}s "
+                    "old; inline derivation exceeded the stop budget"
+                ),
+            )
     if station is not None and not station.get("stale"):
         note = ""
         if stop_budget is None:
