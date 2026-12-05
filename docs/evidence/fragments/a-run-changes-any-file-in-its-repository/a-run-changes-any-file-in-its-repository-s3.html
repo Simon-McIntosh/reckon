@@ -1,0 +1,72 @@
+<section id="a-run-changes-any-file-in-its-repository-s3" class="evidence-fragment">
+  <h2>§3 — Plans, skills and guidance stop asking for write paths</h2>
+  <p>
+    A run may change any file in its repository, but the authoring and
+    orchestration surfaces still asked for a sentence that enumerated the paths
+    a node would touch. An author writing a section, a coordinator shaping a
+    wave and a worker reading its contract all met the same instruction, and it
+    read as a fence over source files that the fence no longer draws.
+  </p>
+  <p>
+    The build, create and edit skills, the orchestration and coordinator
+    references, the worker protocol and verification rules, the repository
+    guidance and the composed worker contract now say the opposite: a run may
+    change any file in its repository, so a deliverable, done-when or negative
+    control carries no write-paths sentence, and neither does a node. What
+    remains declared is the set of kinds a textual merge cannot reconcile — a
+    plan document, a cumulative evidence record, generated state, a figure topic
+    directory, a dependency manifest or lock, a generated or binary receipt, and
+    a directory claim — because those are replaced wholesale by a second writer.
+    The composed contract keeps the project's own exclusive pattern list beside
+    the kind words, so a worker sees both the rule and the patterns it resolves
+    to in this checkout.
+  </p>
+  <p>
+    The review surfaces follow the same rule, and one refusal has to go with
+    them. The composed review brief names the source node's declared exclusive
+    paths and treats a source-file change as in scope, the verification check
+    raises no scope finding for a path outside an exclusive kind, and the
+    health-review remedy no longer prints a compose command that refuses when
+    run: <code>code_review_subject</code> falls back to
+    <code>landed_run_paths</code>, which reads the committed ledger for the
+    runs of that plan and diffs each run's <code>base_sha</code> to its last
+    commit, so a plan whose sections name no write paths is still reviewed over
+    the surface its landed work changed.
+  </p>
+  <p id="a-run-changes-any-file-in-its-repository-s3-measure">
+    Measure: the new test
+    <code>PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q
+    tests/test_guidance_asks_for_no_write_paths.py</code> reports
+    <strong>4 passed</strong>: no guidance surface under <code>skills/</code>
+    or the two repository guidance files carries a retired write-paths
+    instruction, every core surface names the exclusive kinds, the
+    composed contract states the same rule with the project's patterns, and a
+    third case composes a code subject around a plan with no write paths over a
+    real ledger row and commit range, finding the landed path. The negative
+    control runs the same file against a scratch tree extracted from base
+    <code>a4e1d73487</code>: <strong>4 failed</strong>, the first on the build
+    skill's instruction to give each node its write paths. No figure is needed:
+    the change is a rule about words and path classes, and its evidence is the
+    test arms.
+  </p>
+  <p id="a-run-changes-any-file-in-its-repository-s3-population">
+    The population that imports the changed modules — 172 files at the base
+    revision and 173 at head, where the new test file joins it. Run on
+    <code>all_debug</code> from a tree extracted at the base revision and from
+    the worktree at head, each with <code>PYTHONPATH=. .venv/bin/python -m
+    pytest -p no:cacheprovider -q</code> over the file list: base reports
+    <code>19 failed, 1693 passed, 1 skipped in 2092.75s (0:34:52)</code>,
+    head <code>18 failed, 1698 passed, 1 skipped in 2290.30s (0:38:10)</code>
+    over the same files plus the new test's four cases. Compared by failing
+    test id rather than by total, the head set is a strict subset of the base
+    set: no failure is added, and the one base-only id
+    (<code>test_crew_dispatch_arming.py::test_a_peer_sessions_follower_does_not_admit_this_dispatch</code>)
+    is a live-follower timing case that passes at head. An earlier head arm
+    reported one extra failure,
+    <code>test_a_reexec_keeps_its_children.py::test_the_reloader_exports_launched_pids_beside_the_checkpoint</code>;
+    that test's subject is a requirement of the follower reloader rather than
+    this change and failed because the worktree was carrying uncommitted
+    markdown while the arm ran, which the reloader reads as a dirty tree and
+    defers on. On the clean tree it passes at head.
+  </p>
+</section>
