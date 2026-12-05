@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="440">
+<meta name="plan-version" content="441">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -1187,6 +1187,9 @@
 </div>
 <div class="r-comment" data-section="s59" data-id="c-run-r-20261204T175014105359-review-of-a-queue-holds-the-whole-plan-s59-3024fbed3c32" data-who="reckon-build" data-when="2026-12-04T17:56:04.404Z">
     <div class="r-comment-body"><p>Review of b4ff67d9d8..3024fbed3c parsed and stored; scores goal_fidelity 19, evidence 18, scope_discipline 17, durability 18, fit 18, reuse 20; no blocking finding; the merge keeps the terminal-status gate ahead of the successor-coordinator read and the gate passes 2 at head with the closed-plan case failing at base; added_failure_count waived because the reviewed run filed no suite pair.</p></div>
+</div>
+<div class="r-comment" data-section="s59" data-id="c-run-r-20261202T121424686044-a-queue-holds-the-whole-plan-s59" data-who="reckon-build" data-when="2026-12-04T17:50:06Z">
+    <div class="r-comment-body"><p>Answering a plan review&#x27;s findings queues nothing for a plan whose status is terminal, because the queue read every filing surface shares answers &quot;the plan is closed&quot; before its ownership, sprint, hold, decision and review gates; an active plan still files its implementable sections with the brief a whole-plan dispatch records for the same section. The change is repaired onto primary main at merge head 3024fbed3c, keeping both the gate and the primary&#x27;s successor-coordinator read.</p></div>
 </div>
 <div class="r-comment" data-section="s6" data-id="c-20261023-s6-driver" data-who="reckon-build" data-when="2026-10-23T08:00:00Z">
     <div class="r-comment-body"><p>Content review of v1 on 2026-10-23, finding reasoning-2, declined for the first wave: §6 says a delivered run lands mechanically but names no process that performs the landing or wakes on its conditions. Which process does it is the author's design choice. Name it before dispatching §6.</p></div>
