@@ -1,0 +1,51 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T02:45:48Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-queued-request-says-what-it-will-run.html:37",
+      "id": "done_when-1",
+      "reason": "the prior review's complaint that the old arm could not fail is fixed only in form; an arm that passes identically under a stateless unowned-batch exemption and under a persistence mechanism measures nothing, so the endpoint's persistence clause stays unverified.",
+      "text": "\u00a71's replacement arm, \"A second whole-sprint batch from the same session, naming a section of a fifth unowned plan in that sprint, is then accepted\", reaches the sprint gate only through a plan no session coordinates \u2014 the same predicate the first arm already exercises, so no implementation can pass the first arm and fail this one",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-queued-request-says-what-it-will-run.html:36",
+      "id": "reasoning-1",
+      "reason": "a worker reading the clause as a requirement will try to record sprint standing when queueing, which has no writable home because the coordinator resolution reads only run rows and live pointers, and the plan's own test cannot tell whether that work was done; the endpoint should state the gate is retired for unowned plans, or drop the clause.",
+      "text": "the endpoint requires that after one accepted batch \"the session then works in that sprint\", but once a batch of plans no other session coordinates is admitted, the sprint gate has no remaining input that refuses: an unowned plan passes the new rule and a plan another session coordinates is refused earlier by the coordinator rule at `reckon/crew/dispatch_batch.py:1362` with a different answer, leaving `QUEUE_ANSWER_SPRINT` (`reckon/crew/dispatch_batch.py:1169`) unreachable for every plan a session could queue",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "9c960940a7294e037da2636d09e352c86f85fd3f",
+  "plan_fingerprint": "ecf6f1d0b882fce19da4b4e8452ee0c48bb43898e38d3b1c19464fbcdce0998a",
+  "plan_slug": "a-queued-request-says-what-it-will-run",
+  "plan_version": 4,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T022812245405-plan-review-of-a-queued-request-says-what-it-will-run",
+  "reviewed_blob_sha": "64ade17ea309f8433d006d21a2997f0913ad95f5",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/dispatch_batch.py` resolves, the named test `tests/test_a_new_session_queues_a_sprint_once.py` does not yet exist and is declared new, and the 23:05Z refusal is cited as evidence rather than as a link.",
+    "done_when": "a finding \u2014 \u00a71's second-batch arm cannot fail once the first arm passes, because both batch the same predicate (an unowned plan of that sprint), so it never measures the endpoint's \"the session then works in that sprint\" clause.",
+    "evidence_paths": "pass \u2014 the section names its test file and no session-scratchpad path; the node's gate log belongs to the run, not to the plan.",
+    "naming": "pass \u2014 the section carries no plan labels, stage identifiers or ticket numbers into the file or test names it introduces.",
+    "reasoning": "a finding \u2014 the endpoint's middle clause, that the session \"then works in that sprint\", has no observable consumer once the stated change lands, because the sprint gate fires only where the unowned-batch rule now admits, so the clause asks for an effect the plan's own measure can neither create nor see.",
+    "single_goal": "pass \u2014 \u00a71 now holds only the unowned-sprint batch; the duplicate-request deliverable moved to \u00a73.",
+    "wiring": "pass \u2014 no section declares a depends-on, informs or gates edge and the plan declares itself standalone; \u00a71's write path `reckon/crew/dispatch_batch.py` exists and holds the gate the section changes."
+  },
+  "section_digests": {
+    "_document": "e819556381d1e4bae55dbe28967811418574f52640fb7f08727200a826d20c56",
+    "s1": "ab6f484c631de7ea727df2f6799e335a23f05ced4609d7ddd4071651f07a7887",
+    "s2": "85a44409e5652282588378dd8b285c85cf092a92588c8ed02e8fd1fcd6e9c3fa",
+    "s3": "d5cd4cde3b948facf932c5254b409a0aa3bd743928a9e3d87ef7e8a212dab3a0"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T02:58:36.552506+00:00",
+  "total": null
+}
