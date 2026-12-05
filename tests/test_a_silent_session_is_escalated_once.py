@@ -13,6 +13,20 @@ PROJECT = "escalation-fixture"
 ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 
 
+def changed_set(session, change):
+    return [
+        {
+            "kind": "landing-refused",
+            "run_id": f"run-{session}",
+            "plan": "work",
+            "section": "delivery",
+            "age_seconds": 0,
+            "reason": f"suite refused: cause {change}",
+            "next_command": "repair the run",
+        }
+    ]
+
+
 @pytest.fixture
 def world(tmp_path, monkeypatch, isolated_reckon_home):
     monkeypatch.setattr(
@@ -100,17 +114,21 @@ def station_view(world, seconds):
 
 
 def test_three_sessions_escalate_only_the_unanswered_owners(world):
-    import json
-
-    from reckon.crew import station_obligations
-
-    for at in (0, 600, 1800, 1801, 4200, 9000, 20000):
+    for change, at in enumerate((0, 600, 1800, 4200)):
         if at:
             obligations.note_nudge_action(
                 PROJECT, "active", now=ORIGIN + timedelta(seconds=at - 1)
             )
-        for session in ("active", "silent", "unreachable"):
-            world.tick(session, at)
+        for session in ("active", "silent"):
+            world.tick(session, at, items=changed_set(session, change))
+        world.tick("unreachable", at)
+    for at in (9000, 20000):
+        obligations.note_nudge_action(
+            PROJECT, "active", now=ORIGIN + timedelta(seconds=at - 1)
+        )
+        for session in ("active", "silent"):
+            world.tick(session, at, items=changed_set(session, 3))
+        world.tick("unreachable", at)
     records = {
         record["session"]: record for record in lost_session_work.stalled_work(PROJECT)
     }
@@ -119,6 +137,8 @@ def test_three_sessions_escalate_only_the_unanswered_owners(world):
     assert len(world.emitted["silent"]) == 3
     assert world.emitted["unreachable"] == []
     assert len(world.emitted["active"]) > 3
+    assert len({row["set_digest"] for row in world.emitted["silent"]}) == 3
+    assert records["silent"]["obligations"] == changed_set("silent", 3)
     for session, record in records.items():
         assert record["obligations"][0]["run_id"] == f"run-{session}"
         state = obligations.read_nudge_state(PROJECT, session)
@@ -135,18 +155,11 @@ def test_three_sessions_escalate_only_the_unanswered_owners(world):
             and isinstance(row["backoff_step"], int)
             for row in ledger
         )
-    store = SimpleNamespace(
-        obligation_rows=list, station_value=lambda key: ORIGIN.isoformat()
-    )
-    path = station_obligations.export_snapshot(
-        store, project=PROJECT, home=world.root, now=ORIGIN, force=True
-    )
-    snapshot = json.loads(path.read_text())
-    assert {row["id"] for row in snapshot["unanswered_obligations"]} == {
+    assert {row["id"] for row in station_view(world, 20000)} == {
         row["id"] for row in records.values()
     }
     print(
-        "silent: 3 nudges, 1 station record; unreachable: 0 nudges, 1 station record; lead decisions: 0"
+        "silent: 4 content changes, 3 nudges, 1 station record; unreachable: 0 nudges, 1 station record; lead decisions: 0"
     )
 
 
@@ -171,14 +184,14 @@ def test_unreachable_timeout_has_an_exact_boundary_and_reuses_the_station_record
 
 
 def test_a_silent_station_record_stays_single_when_its_owner_becomes_unreachable(world):
-    for seconds in (0, 600, 1800, 1801):
-        world.tick("silent", seconds)
+    for change, seconds in enumerate((0, 600, 1800, 4200)):
+        world.tick("silent", seconds, items=changed_set("silent", change))
     record = lost_session_work.stalled_work(PROJECT)[0]
     path = lost_session_work._stalled_work_dir() / (record["id"] + ".json")
     before = path.read_bytes()
     stamp = path.stat().st_mtime_ns
     world.reachable["silent"] = False
-    for seconds in (2000, 3799, 3800, 20000):
+    for seconds in (4400, 6199, 6200, 20000):
         state = world.tick("silent", seconds)
     assert runs.read_pointer("run-silent")["session"] == "silent"
     assert path.read_bytes() == before and path.stat().st_mtime_ns == stamp
@@ -204,35 +217,33 @@ def test_a_missing_delivery_receipt_is_unreachable_even_with_a_live_harness(worl
 
 
 def test_a_sessions_command_resets_the_unanswered_count(world):
-    extra = {"kind": "landing-refused", "run_id": "other", "age_seconds": 0}
-    own = {"kind": "landing-refused", "run_id": "run-silent", "age_seconds": 0}
-    world.tick("silent", 0, items=[own, extra])
-    world.tick("silent", 600, items=[own, extra])
+    world.tick("silent", 0, items=changed_set("silent", 0))
+    world.tick("silent", 600, items=changed_set("silent", 1))
+    assert obligations.read_nudge_state(PROJECT, "silent")["unanswered_nudges"] == 2
     obligations.note_nudge_action(
         PROJECT, "silent", now=ORIGIN + timedelta(seconds=1199)
     )
-    state = world.tick("silent", 1200, items=[own, extra])
+    state = world.tick("silent", 1200, items=changed_set("silent", 2))
     assert state.get("classification") == "active", state
     assert state.get("unanswered_nudges") == 1
     assert state["backoff_step"] == 0
     assert lost_session_work.open_decisions() == []
 
 
-def test_changed_set_does_not_inherit_three_unanswered_nudges(world):
-    for at in (0, 600, 1800):
-        world.tick("silent", at)
-    state = world.tick(
-        "silent",
-        1801,
-        items=[
-            {
-                "kind": "landing-refused",
-                "run_id": "changed",
-                "age_seconds": 0,
-            }
-        ],
+def test_changed_set_inherits_three_unanswered_nudges(world):
+    for change, seconds in enumerate((0, 600, 1800)):
+        world.tick("silent", seconds, items=changed_set("silent", change))
+    state = world.tick("silent", 4200, items=changed_set("silent", 3))
+    print(
+        f"CHANGED_SET nudges={len(world.emitted['silent'])} unanswered={state.get('unanswered_nudges')} stalled={state.get('stalled')}"
     )
-    assert state.get("stalled") is not True
+    assert state.get("unanswered_nudges") == 3, state
+    assert state.get("stalled") is True
+    assert len(world.emitted["silent"]) == 3
+    assert len(lost_session_work.stalled_work(PROJECT)) == 1
+    assert lost_session_work.stalled_work(PROJECT)[0]["obligations"] == changed_set(
+        "silent", 3
+    )
     assert lost_session_work.open_decisions() == []
 
 
@@ -243,9 +254,9 @@ def test_directory_and_fleet_show_both_unanswered_sessions_stalled(
 ):
     from reckon import fleet_index
 
-    for seconds in (0, 600, 1800, 1801, 4200):
-        for owner in ("silent", "unreachable"):
-            world.tick(owner, seconds)
+    for change, seconds in enumerate((0, 600, 1800, 4200)):
+        world.tick("silent", seconds, items=changed_set("silent", change))
+        world.tick("unreachable", seconds)
     monkeypatch.setattr(directory, "_session_transcripts", lambda sessions: {})
     if surface == "directory":
         rows = directory.directory(PROJECT)["coordinators"]
@@ -271,8 +282,8 @@ def test_directory_and_fleet_show_both_unanswered_sessions_stalled(
 
 
 def test_a_silent_session_draws_no_fourth_nudge(world):
-    for seconds in (0, 600, 1800, 4200):
-        world.tick("silent", seconds)
+    for change, seconds in enumerate((0, 600, 1800, 4200)):
+        world.tick("silent", seconds, items=changed_set("silent", change))
     count = len(world.emitted["silent"])
     print(f"SILENT_NUDGES={count}")
     assert count == 3
@@ -387,8 +398,9 @@ def test_an_unreachable_schedule_keeps_ticking_without_registered_followers(
 
 def test_a_command_before_the_first_nudge_does_not_answer_that_nudge(world):
     obligations.note_nudge_action(PROJECT, "silent", now=ORIGIN - timedelta(seconds=1))
-    for seconds in (0, 600, 1800, 4200, 4201):
-        world.tick("silent", seconds)
+    for change, seconds in enumerate((0, 600, 1800, 4200)):
+        world.tick("silent", seconds, items=changed_set("silent", change))
+    world.tick("silent", 4201, items=changed_set("silent", 3))
     assert len(world.emitted["silent"]) == 3
     assert lost_session_work.open_decisions() == []
     assert len(lost_session_work.stalled_work(PROJECT)) == 1
@@ -398,8 +410,10 @@ def test_a_command_before_the_first_nudge_does_not_answer_that_nudge(world):
 @pytest.mark.parametrize("delivered", [True, False])
 def test_an_unobserved_session_can_confirm_its_first_delivery(world, delivered):
     world.reachable["silent"] = None
-    for seconds in (0, 1, 600, 1800, 1801, 4200):
-        world.tick("silent", seconds, deliver=delivered)
+    for seconds, change in ((0, 0), (1, 0), (600, 1), (1800, 2), (1801, 2), (4200, 3)):
+        world.tick(
+            "silent", seconds, deliver=delivered, items=changed_set("silent", change)
+        )
     state = obligations.read_nudge_state(PROJECT, "silent")
     assert len(world.emitted["silent"]) == (3 if delivered else 0)
     assert state["classification"] == ("silent" if delivered else "unreachable")
@@ -426,3 +440,62 @@ def test_a_released_follower_does_not_get_an_unobserved_first_delivery(
     assert world.emitted["silent"] == []
     assert lost_session_work.open_decisions() == []
     assert len(lost_session_work.stalled_work(PROJECT)) == 1
+
+
+def test_unchanged_readings_do_not_consume_the_unanswered_content_count(world):
+    for seconds in (0, 600, 1800, 4200):
+        state = world.tick("silent", seconds)
+    assert state["unanswered_nudges"] == 1
+    assert not state.get("stalled")
+    assert lost_session_work.stalled_work(PROJECT) == []
+
+
+def test_emptying_the_set_does_not_answer_its_nudges(world):
+    world.tick("silent", 0, items=changed_set("silent", 0))
+    world.tick("silent", 600, items=changed_set("silent", 1))
+    state = world.tick("silent", 1200, items=[])
+    assert state["unanswered_nudges"] == 2
+    state = world.tick("silent", 1800, items=changed_set("silent", 2))
+    assert state["unanswered_nudges"] == 3
+    state = world.tick("silent", 4200, items=changed_set("silent", 3))
+    assert state["stalled"] and len(world.emitted["silent"]) == 3
+
+
+def test_acknowledging_an_owed_run_resets_the_unanswered_count(world, monkeypatch):
+    import json
+
+    from reckon.cli import main
+
+    for session in ("silent", "active"):
+        world.tick(session, 0, items=changed_set(session, 0))
+        world.tick(session, 600, items=changed_set(session, 1))
+    other = obligations.read_nudge_state(PROJECT, "active")
+    monkeypatch.setattr(
+        obligations, "_utc_now", lambda: ORIGIN + timedelta(seconds=1199)
+    )
+    result = CliRunner().invoke(
+        main,
+        [
+            "crew",
+            "ack",
+            "--run",
+            "run-silent",
+            "--project",
+            PROJECT,
+            "--reason",
+            "waiting for a peer",
+            "--until",
+            (ORIGIN + timedelta(days=1)).isoformat(),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert (
+        json.loads(result.output)["acknowledgement"]["reason"] == "waiting for a peer"
+    )
+    assert (
+        runs.read_pointer("run-silent")[runs.ACKNOWLEDGEMENT_FIELD]["reason"]
+        == "waiting for a peer"
+    )
+    state = world.tick("silent", 1200, items=changed_set("silent", 2))
+    assert state["classification"] == "active" and state["unanswered_nudges"] == 1
+    assert obligations.read_nudge_state(PROJECT, "active") == other
