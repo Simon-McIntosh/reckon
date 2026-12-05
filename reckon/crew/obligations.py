@@ -689,19 +689,31 @@ def session_usage_paused(session: str) -> bool:
     The named stream fold reads only appended bytes after its first observation;
     a user prompt or tool result cannot masquerade as a served request.
     """
+    from glob import escape
+
     from reckon import _backends
     from reckon.crew import directory, harness_sessions
     from reckon.crew.dispatch_accounting import _latest_transcript
 
     if not session:
         return False
+    records = [
+        record
+        for _path, record in harness_sessions._records()
+        if record.get("sessionId") == session and record.get("cwd")
+    ]
+    if not records:
+        return False
     transcript = _latest_transcript(
         directory._TRANSCRIPT_ROOT
         / str(record["cwd"]).replace("/", "-")
         / f"{session}.jsonl"
-        for _path, record in harness_sessions._records()
-        if record.get("sessionId") == session and record.get("cwd")
+        for record in records
     )
+    if transcript is None:
+        transcript = _latest_transcript(
+            directory._TRANSCRIPT_ROOT.glob(f"*/{escape(session)}.jsonl")
+        )
     if transcript is None:
         return False
     return _backends.cached_stream_fold(

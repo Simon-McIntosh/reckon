@@ -43,7 +43,7 @@ def world(tmp_path, monkeypatch, isolated_reckon_home):
         json.dumps({"sessionId": SESSION, "pid": os.getpid(), "cwd": str(tmp_path)})
     )
     root = tmp_path / "transcripts"
-    leaf = root / str(tmp_path).replace("/", "-")
+    leaf = root / "harness-project-directory"
     leaf.mkdir(parents=True)
     transcript = leaf / f"{SESSION}.jsonl"
     transcript.touch()
