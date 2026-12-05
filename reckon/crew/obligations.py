@@ -2162,6 +2162,42 @@ def _without_discarded_runs(
     return kept
 
 
+#: The readings that report one refused landing of one run. The lander records
+#: the refusal on the run's pointer, and the promotion request for the same
+#: attempt records it as failed, so a reader shown both spends an action on one
+#: fact twice. Every other kind, a station sweep failure included, names a cause
+#: of its own and is never folded into this one.
+_REFUSED_LANDING_KINDS = frozenset({"landing-refused", "promotion-failed"})
+
+
+def _one_item_per_run_and_cause(
+    items: Sequence[Mapping[str, Any]],
+) -> list[Mapping[str, Any]]:
+    """Keep one duty per run for the readings that report one refused landing.
+
+    The landing reading is preferred because it carries the guard and the
+    remedy the lander recorded; the promotion reading of the same attempt
+    names neither. A run whose only reading is the promotion failure keeps that
+    row, so the fold drops a duplicate rather than a duty.
+    """
+    kept: list[Mapping[str, Any]] = []
+    landing_at: dict[str, int] = {}
+    for item in items:
+        run_id = str(item.get("run_id") or "")
+        kind = str(item.get("kind") or "")
+        if not run_id or kind not in _REFUSED_LANDING_KINDS:
+            kept.append(item)
+            continue
+        index = landing_at.get(run_id)
+        if index is None:
+            landing_at[run_id] = len(kept)
+            kept.append(item)
+            continue
+        if kind == "landing-refused" and str(kept[index].get("kind") or "") != kind:
+            kept[index] = item
+    return kept
+
+
 def _partition_acknowledged(
     items: list[dict[str, Any]],
     acknowledgements: Mapping[str, Mapping[str, Any]],
@@ -6523,6 +6559,11 @@ def _obligations_view(
     if index_lag is not None:
         items.append(index_lag)
     items.extend(_unlanded_source_items(project))
+    # The lander's refusal and the promotion request's failure are two readings
+    # of one attempt, so the session is shown one duty for it rather than one
+    # per reading; the station's own sweep failure is a different cause and
+    # keeps its row.
+    items = list(_one_item_per_run_and_cause(items))
     acknowledgements = _acknowledgements_in_force(project, now=now)
     items, acknowledged = _partition_acknowledged(items, acknowledgements)
     items = _without_discarded_runs(items)
