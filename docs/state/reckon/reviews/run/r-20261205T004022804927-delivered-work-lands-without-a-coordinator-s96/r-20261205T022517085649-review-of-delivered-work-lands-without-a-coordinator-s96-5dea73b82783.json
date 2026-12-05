@@ -1,0 +1,58 @@
+{
+  "added_failure_count": 1,
+  "added_failure_ids": [
+    "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T03:21:44Z",
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96/slots_by_width.py",
+      "line": 80,
+      "severity": "non-blocking",
+      "summary": "the new figure is written with a bare figure.savefig, while the repository owns a figure save gate at docs/figures/a-project-reads-as-one-picture/work-in-flight-sits-on-its-section/section_row_readers.py that a peer figure imports by path, so the clipping and label-overlap check the style rules require never ran on this figure"
+    },
+    {
+      "file": "tests/test_the_lander_runs_at_the_width_it_is_given.py",
+      "line": 106,
+      "severity": "non-blocking",
+      "summary": "both tests construct PromotionService with width_source= directly and nothing asserts that reckon/crew/admission/service.py:546 wires service_width into the lander, so reverting that line to PromotionService(width=...) while keeping the class change would restore the original defect with both test files green"
+    },
+    {
+      "file": "tests/test_the_lander_runs_at_the_width_it_is_given.py",
+      "line": 148,
+      "severity": "non-blocking",
+      "summary": "the unconfigured case asserts only that all six ready requests are held, so SERVICE_PROMOTION_WIDTH changing from 16 to any value at or above 6 passes; the plan's stated default of 16 is not pinned by any assertion"
+    },
+    {
+      "file": "reckon/crew/promotion_requests.py",
+      "line": 1510,
+      "severity": "non-blocking",
+      "summary": "when flight.resolve() raises, service_width passes config=None to _promotion_settings, which returns SERVICE_PROMOTION_WIDTH, so a transiently unreadable configuration widens a lander configured at 2 to 16 - while _current_width at line 1654 documents that an unreadable read keeps the last readable width"
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96/manifest.md",
+      "line": 17,
+      "severity": "non-blocking",
+      "summary": "the manifest's tests line names tests/test_the_lander_runs_at_the_width_it_is_given.py together with tests/test_code_reload_never_cuts_off_a_promotion.py and an unsubstituted PYTHONPATH=<tree> placeholder, while logs/gate_head.log records only the width test and reports 2 passed, so the line is not the literal command that produced the cited log"
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is plan section 96 - the lander runs at the promotion width it is given, read each pass; reckon/crew/promotion_requests.py:1654 adds _current_width and reckon/crew/admission/service.py:546 wires service_width into the lander.\nVERDICT done_when: the done_when names tests/test_the_lander_runs_at_the_width_it_is_given.py; logs/gate_head.log records revision 07228395dc, the literal pytest command, the imported module path and cwd, \"2 passed in 2.28s\" and EXIT=0.\nVERDICT write_paths: the declared paths are the section 96 evidence fragment and its figure directory; the diff keeps every evidence and figure write inside them and puts the code in the three modules and two test files the goal implies.\nVERDICT manifest: read; it names the gate command and four logs, both matched arms with their counts, the negative-control log and its reading, and the committed figure.\nVERDICT diff: read commit by commit against d51ebcb6f085; four commits over eight paths - three implementation files, two test files, the evidence fragment and the figure and its script.\nCALL_SITES: reckon/crew/admission/service.py:admit_until_stopped, reckon/crew/promotion_requests.py:PromotionService._tick_locked, reckon/crew/promotion_requests.py:PromotionService._current_width, reckon/crew/promotion_requests.py:service_width\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/admission/service.py:546 constructs PromotionService(width_source=service_width) and reckon/crew/promotion_requests.py:1743 reads the width at the start of every tick, so a rewritten promotion.width applies at the same instance's next pass and a lowered width starts none while running promotions keep their leases.\nSCORE evidence: 17\nJUSTIFICATION evidence: logs/gate_head.log carries the revision, literal command, module and cwd and EXIT=0, and logs/negative_control_width.log shows the base revision holding two after a rewrite to five and two unconfigured with EXIT=1, though the manifest's tests line at line 17 names a wider command than the log records.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: reckon/crew/admission/service.py:546, reckon/crew/promotion_requests.py:1495 and reckon/crew/resumption.py:2626 are the modules the section's deliverable names, and no unrelated file appears in the diff, though the node declaration at node.json lists only the two documentation paths these edits fall outside.\nSCORE durability: 13\nJUSTIFICATION durability: tests/test_the_lander_runs_at_the_width_it_is_given.py:106 and :143 construct PromotionService with width_source directly and no test asserts that reckon/crew/admission/service.py:546 passes it, so reverting that one line to PromotionService(width=...) restores the defect with every gate test green.\nSCORE fit: 18\nJUSTIFICATION fit: service_width at reckon/crew/promotion_requests.py:1495 reuses the repository's flight.resolve and _promotion_settings rather than parsing configuration itself, and the added names carry no plan, stage or ticket identifier.\nSCORE reuse: 14\nJUSTIFICATION reuse: docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96/slots_by_width.py:80 saves with a bare figure.savefig, bypassing the figure save gate the repository already owns at docs/figures/a-project-reads-as-one-picture/work-in-flight-sits-on-its-section/section_row_readers.py.\nFINDING docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96/slots_by_width.py:80 non-blocking: the new figure is written with a bare figure.savefig, while the repository owns a figure save gate at docs/figures/a-project-reads-as-one-picture/work-in-flight-sits-on-its-section/section_row_readers.py that a peer figure imports by path, so the clipping and label-overlap check the style rules require never ran on this figure\nFINDING tests/test_the_lander_runs_at_the_width_it_is_given.py:106 non-blocking: both tests construct PromotionService with width_source= directly and nothing asserts that reckon/crew/admission/service.py:546 wires service_width into the lander, so reverting that line to PromotionService(width=...) while keeping the class change would restore the original defect with both test files green\nFINDING tests/test_the_lander_runs_at_the_width_it_is_given.py:148 non-blocking: the unconfigured case asserts only that all six ready requests are held, so SERVICE_PROMOTION_WIDTH changing from 16 to any value at or above 6 passes; the plan's stated default of 16 is not pinned by any assertion\nFINDING reckon/crew/promotion_requests.py:1510 non-blocking: when flight.resolve() raises, service_width passes config=None to _promotion_settings, which returns SERVICE_PROMOTION_WIDTH, so a transiently unreadable configuration widens a lander configured at 2 to 16 - while _current_width at line 1654 documents that an unreadable read keeps the last readable width\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96/manifest.md:17 non-blocking: the manifest's tests line names tests/test_the_lander_runs_at_the_width_it_is_given.py together with tests/test_code_reload_never_cuts_off_a_promotion.py and an unsubstituted PYTHONPATH=<tree> placeholder, while logs/gate_head.log records only the width test and reports 2 passed, so the line is not the literal command that produced the cited log",
+  "review_run_id": "r-20261205T022517085649-review-of-delivered-work-lands-without-a-coordinator-s96-5dea73b82783",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "5dea73b827838367c1a3a8604186d071530dbf46",
+  "reviewed_run_id": "r-20261205T004022804927-delivered-work-lands-without-a-coordinator-s96",
+  "scores": {
+    "durability": 13,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 14,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T03:47:11.627505+00:00",
+  "total": 98
+}

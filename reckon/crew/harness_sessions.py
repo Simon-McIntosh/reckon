@@ -97,6 +97,23 @@ def addresses(sessions: Iterable[str] | None = None) -> dict[str, dict[str, Any]
     return {session: held[1] for session, held in chosen.items()}
 
 
+def ended(sessions: Iterable[str]) -> set[str]:
+    """The sessions a harness record names a process that has ended.
+
+    A session's id outlives the process that carried it, and a record left by a
+    finished process is not removed. That makes a dead record the one reading
+    that says the session's own harness has ended, as distinct from a session
+    with no record at all, which is unknown rather than ended. A resumed session
+    writes its own record, so a live one wins exactly as :func:`addresses`
+    chooses it.
+    """
+    return {
+        session
+        for session, address in addresses(sessions).items()
+        if address.get("reachable") is False
+    }
+
+
 def live_sessions() -> list[tuple[str, str]]:
     """Every session whose process is still running, as (session id, peer name)."""
     return sorted(

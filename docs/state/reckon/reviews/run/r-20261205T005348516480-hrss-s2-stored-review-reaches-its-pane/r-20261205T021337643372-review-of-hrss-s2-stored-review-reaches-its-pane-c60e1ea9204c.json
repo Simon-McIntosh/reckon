@@ -1,0 +1,78 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T021337643372-review-of-hrss-s2-stored-review-reaches-its-pane-c60e1ea9204c/assertion-audit.md",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew_follow_commands.py:_follow_watch_lines._tick",
+    "reckon/crew_follow_commands.py:crew_follow event rendering loop at 3829-4017",
+    "reckon/crew/obligations.py:_obligations_view",
+    "reckon/crew/obligation_snapshot.py:_payload_for_state"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T02:14:15Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "Read commits 2e5dec3bc7d3bfe42cf3089fb605865175a28880 and c60e1ea9204c452cea3fe8a8ce8715be2c99a716 against d51ebcb6f0850e9e9256ab7e527997db8333a1d6; they add the regression followed by the notice adapter and shared review-hold helper across five paths.",
+    "done_when": "The live plan docs/plans/a-held-request-says-so-to-someone-who-can-act.html#s2 is measured by tests/test_a_stored_review_reaches_its_sessions_pane.py:117-201, with the recorded base showing 3 failed and 2 passed and the head scoped gate showing 63 passed.",
+    "goal": "The goal in the source run's prompt.txt:38 is owner-pane delivery of a stored review; reckon/crew_follow_commands.py:1294-1370 publishes that session's existing duty and reckon/crew/ticker.py:3825 renders its counts.",
+    "manifest": "Read source manifest.md and its named baseline_suite, after_suite, negative-control and importer logs; the official arms complete with zero failures and the wider importer comparison adds no failure ids.",
+    "write_paths": "Compared the declared paths in the source manifest.md:3 with the five-path diff; reckon/crew/obligation_snapshot.py:2568 is the sole extra path and exposes the same held-count duty needed by the station delivery path."
+  },
+  "justifications": {
+    "durability": "tests/test_a_stored_review_reaches_its_sessions_pane.py:173-201 fails on the original missing notices and separately guards recipient leakage, early or missing reminders, continued notices after answers, wrong displayed counts and omission of the station held-count duty with independent fixture expectations.",
+    "evidence": "tests/test_a_stored_review_reaches_its_sessions_pane.py:149-201 asserts the plan's owner, counts, repeat and answer endpoint on both follower paths, and the source negative-control.log records the owner cases failing with zero notices while official baseline/after logs record 58/63 passes.",
+    "fit": "reckon/crew_follow_commands.py:1294 follows the adjacent bounded notice-poller idiom and reckon/crew/ticker.py:3825 uses its existing clause renderer with mechanism-based names.",
+    "goal_fidelity": "reckon/crew_follow_commands.py:1310-1370 reads session-scoped duties, repeats held notices after 300 seconds, and applies the existing answer filter before emission.",
+    "reuse": "Capability searches for unanswered-review duties, held-request grouping and bounded notices identify reckon/crew/obligations.py:5711-5833, reckon/crew/obligation_snapshot.py:1790 and reckon/crew/watch_unit.py:1174 as owners; the diff extracts and calls those owners while adding only the follower-specific delivery adapter.",
+    "scope_discipline": "reckon/crew/obligation_snapshot.py:2568 is outside the declared list but only extends the stored payload with the extracted existing hold duty required for the goal; the other four changed paths are declared."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal in the source run's prompt.txt:38 is owner-pane delivery of a stored review; reckon/crew_follow_commands.py:1294-1370 publishes that session's existing duty and reckon/crew/ticker.py:3825 renders its counts.\nVERDICT done_when: The live plan docs/plans/a-held-request-says-so-to-someone-who-can-act.html#s2 is measured by tests/test_a_stored_review_reaches_its_sessions_pane.py:117-201, with the recorded base showing 3 failed and 2 passed and the head scoped gate showing 63 passed.\nVERDICT write_paths: Compared the declared paths in the source manifest.md:3 with the five-path diff; reckon/crew/obligation_snapshot.py:2568 is the sole extra path and exposes the same held-count duty needed by the station delivery path.\nVERDICT manifest: Read source manifest.md and its named baseline_suite, after_suite, negative-control and importer logs; the official arms complete with zero failures and the wider importer comparison adds no failure ids.\nVERDICT diff: Read commits 2e5dec3bc7d3bfe42cf3089fb605865175a28880 and c60e1ea9204c452cea3fe8a8ce8715be2c99a716 against d51ebcb6f0850e9e9256ab7e527997db8333a1d6; they add the regression followed by the notice adapter and shared review-hold helper across five paths.\nCALL_SITES: reckon/crew_follow_commands.py:_follow_watch_lines._tick, reckon/crew_follow_commands.py:crew_follow event rendering loop at 3829-4017, reckon/crew/obligations.py:_obligations_view, reckon/crew/obligation_snapshot.py:_payload_for_state\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew_follow_commands.py:1310-1370 reads session-scoped duties, repeats held notices after 300 seconds, and applies the existing answer filter before emission.\nSCORE evidence: 19\nJUSTIFICATION evidence: tests/test_a_stored_review_reaches_its_sessions_pane.py:149-201 asserts the plan's owner, counts, repeat and answer endpoint on both follower paths, and the source negative-control.log records the owner cases failing with zero notices while official baseline/after logs record 58/63 passes.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: reckon/crew/obligation_snapshot.py:2568 is outside the declared list but only extends the stored payload with the extracted existing hold duty required for the goal; the other four changed paths are declared.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_stored_review_reaches_its_sessions_pane.py:173-201 fails on the original missing notices and separately guards recipient leakage, early or missing reminders, continued notices after answers, wrong displayed counts and omission of the station held-count duty with independent fixture expectations.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew_follow_commands.py:1294 follows the adjacent bounded notice-poller idiom and reckon/crew/ticker.py:3825 uses its existing clause renderer with mechanism-based names.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for unanswered-review duties, held-request grouping and bounded notices identify reckon/crew/obligations.py:5711-5833, reckon/crew/obligation_snapshot.py:1790 and reckon/crew/watch_unit.py:1174 as owners; the diff extracts and calls those owners while adding only the follower-specific delivery adapter.\n",
+  "review_run_id": "r-20261205T021337643372-review-of-hrss-s2-stored-review-reaches-its-pane-c60e1ea9204c",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "c60e1ea9204c452cea3fe8a8ce8715be2c99a716",
+  "reviewed_run_id": "r-20261205T005348516480-hrss-s2-stored-review-reaches-its-pane",
+  "scores": {
+    "durability": 20,
+    "evidence": 19,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005348516480-hrss-s2-stored-review-reaches-its-pane/after_suite-1796433011593816569.log",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "revision": "c60e1ea9204c452cea3fe8a8ce8715be2c99a716"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005348516480-hrss-s2-stored-review-reaches-its-pane/baseline_suite-1796432936436593391.log",
+      "node": "98dci4-clu-3143.iter.org",
+      "partition": "all_debug",
+      "revision": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T02:19:54.585624+00:00",
+  "total": 118
+}

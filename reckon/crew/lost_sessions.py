@@ -133,6 +133,7 @@ def session_attended(
     session: str,
     *,
     harness_addresses: Mapping[str, Mapping[str, Any]] | None = None,
+    harness_ended: bool | None = None,
     live_sessions: set[str] | None = None,
     census_pairs: set[tuple[str, str]] | None = None,
 ) -> bool | None:
@@ -144,6 +145,8 @@ def session_attended(
     """
     from . import harness_sessions
 
+    if harness_ended is True:
+        return False
     addresses = (
         harness_sessions.addresses([session])
         if harness_addresses is None
@@ -345,6 +348,7 @@ def session_lost(
     live_sessions: set[str] | None = None,
     census_pairs: set[tuple[str, str]] | None = None,
     harness_addresses: Mapping[str, Mapping[str, Any]] | None = None,
+    harness_ended: bool | None = None,
 ) -> dict[str, Any]:
     """Whether one session is lost, with the instant it was last heard.
 
@@ -354,8 +358,9 @@ def session_lost(
     a caller asking about several sessions so one walk and one census answer
     them all; left ``None``, each is read here for this session alone.
 
-    A live harness is heard now and an ended one is dated by its oldest owned
-    record. Unknown harnesses use the follower, census and process evidence,
+    ``harness_ended`` carries a caller's observed harness exit without another
+    harness read. A live harness is heard now and an ended one is dated by its
+    oldest owned record. Unknown harnesses use the follower, census and process evidence,
     then the last lease or release stamp, then their oldest live record.
     """
 
@@ -384,6 +389,7 @@ def session_lost(
         project,
         session,
         harness_addresses=harness_addresses,
+        harness_ended=harness_ended,
         live_sessions=live_sessions,
         census_pairs=census_pairs,
     )

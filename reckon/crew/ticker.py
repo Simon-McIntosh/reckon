@@ -3822,6 +3822,18 @@ class Ticker:
         cause before these optional cells. The row ends on its last cell with
         any trailing pad removed.
         """
+        if event.get("event") == "plan-review-unanswered":
+            plan = str(event.get("plan") or "")
+            return self._clause_line(
+                event,
+                stage="review",
+                handle=plan,
+                hue_key=plan,
+                clause=(
+                    f"{plan_review_unanswered(event)} unanswered findings; "
+                    f"{event['held_count']} held requests"
+                ),
+            )
         if is_submission_row(event):
             return self._submission_line(event)
         if event.get(QUEUED_REFUSED_FIELD):

@@ -1,0 +1,153 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T00:56:16Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:46",
+      "id": "done_when-1",
+      "reason": "the node would implement and gate a rule that is silent in the reported multi-item state; the row must name the oldest or every refused landing rather than whatever item happens to be newest, and the done-when must drive a mixed set.",
+      "text": "\u00a71 binds the run, cause and remedy to \"the set's newest item\", yet its done-when only ever measures a one-item set, so an implementation that keys the naming to \"newest\" draws a count-only row when a refused landing coexists with a newer delivered or review-ready item \u2014 exactly the state the plan's own table reports \u2014 and the declared test cannot fail for it",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:60",
+      "id": "done_when-2",
+      "reason": "the node cannot satisfy both clauses as written, and the likely implementation loses the one signal that says the sweep is broken.",
+      "text": "\u00a73's done-when requires the landing, promotion and sweep readings to collapse to one item, but at base `sweep-failed` is raised from `reckon/crew/station_obligations.py:278-298` only when the station sweep itself raised (`\"station sweep failed: <error>\"`, commanding `crew observe`), a different fact from the refusal; a merge across all three would swallow the sweep failure, and the same section's \"two different causes on one run give two items\" rule collides with a test that demands one",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:86",
+      "id": "done_when-3",
+      "reason": "the endpoint's \"when no command can clear it\" condition is not met by a red-suite refusal, and the test would encode the wrong outcome for the case it measures.",
+      "text": "\u00a77's done-when requires a red-suite landing refusal's item to \"read as a lead decision\", but a failing suite is repairable by the run's own session (the base already offers `crew repair` / redispatch), and \u00a72 and \u00a78 both exist to route actionable obligations to a live session, so forcing this class to a lead decision removes the repair path",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:72",
+      "id": "done_when-4",
+      "reason": "\u00a77 gained exactly the \"reproduce at base, else record the negative result\" clause for its own uncertainty and \u00a75 needs the same clause so the node proves the refusal before changing code.",
+      "text": "\u00a75 declares the negative control \"at the base revision the first dispatch is refused for want of a registered follower\", but base already asks the session's own host to start one (`reckon/crew/dispatching/requests.py:414-424` calls `_ask_session_host_for_follower`, present since before the 5 December report), so the control may not reproduce and the node may be a no-op",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2d762a4e3827ae343e0480950bd043fcbe085589",
+  "plan_fingerprint": "632990805f5608cc0a1cd846b701795e2cebf47384f13be28bb053b1b617064d",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 3,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2d762a4e3827ae343e0480950bd043fcbe085589",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a71's row now names every refused landing in the set, and its done-when drives a set holding a refused landing beside a newer delivered item",
+      "reason": "",
+      "when": "2026-12-05T01:18:16.335298+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2d762a4e3827ae343e0480950bd043fcbe085589",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "\u00a73 now merges the landing and promotion readings of one refusal and keeps a station sweep failure as its own item",
+      "reason": "",
+      "when": "2026-12-05T01:18:21.358463+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2d762a4e3827ae343e0480950bd043fcbe085589",
+      "commit_basis": "edit",
+      "finding": "done_when-3",
+      "note": "\u00a77 now requires a red-suite refusal's item to offer the run's own repair, never a gate waiver; a lead decision is only for a refusal no command can clear",
+      "reason": "",
+      "when": "2026-12-05T01:18:25.992309+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2d762a4e3827ae343e0480950bd043fcbe085589",
+      "commit_basis": "edit",
+      "finding": "done_when-4",
+      "note": "\u00a75 now requires the node to reproduce the refusal at base first and record a negative result if base already registers the follower",
+      "reason": "",
+      "when": "2026-12-05T01:18:30.551528+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "2d762a4e3827ae343e0480950bd043fcbe085589",
+      "commit_basis": "edit",
+      "note": "\u00a71's row now names every refused landing in the set, and its done-when drives a set holding a refused landing beside a newer delivered item",
+      "reason": "",
+      "when": "2026-12-05T01:18:16.335298+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "2d762a4e3827ae343e0480950bd043fcbe085589",
+      "commit_basis": "edit",
+      "note": "\u00a73 now merges the landing and promotion readings of one refusal and keeps a station sweep failure as its own item",
+      "reason": "",
+      "when": "2026-12-05T01:18:21.358463+00:00"
+    },
+    "done_when-3": {
+      "action": "acted",
+      "by": "",
+      "commit": "2d762a4e3827ae343e0480950bd043fcbe085589",
+      "commit_basis": "edit",
+      "note": "\u00a77 now requires a red-suite refusal's item to offer the run's own repair, never a gate waiver; a lead decision is only for a refusal no command can clear",
+      "reason": "",
+      "when": "2026-12-05T01:18:25.992309+00:00"
+    },
+    "done_when-4": {
+      "action": "acted",
+      "by": "",
+      "commit": "2d762a4e3827ae343e0480950bd043fcbe085589",
+      "commit_basis": "edit",
+      "note": "\u00a75 now requires the node to reproduce the refusal at base first and record a negative result if base already registers the follower",
+      "reason": "",
+      "when": "2026-12-05T01:18:30.551528+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261205T005518482542-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261205T005518482542-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "2b975be4af6c1fabf5204acbd39796e807a804c1",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every write path resolves (`reckon/crew/ticker.py`, `reckon/crew_follow_commands.py`, `reckon/crew/obligations.py`, `reckon/crew/session_host.py`, `reckon/crew/dispatch_watch.py`, `reckon/crew/dispatching/requests.py`, `reckon/crew/recovery_classification.py`, `reckon/crew/station.py`, `reckon/hooks/coordinator_obligations.py` all exist), and both cited run ids resolve: `r-20261203T190237458057-pulse-design-on-stored-iter-data-s1` and `r-20261204T191500903770-review-of-deep-box-prototype-tile-fixing-3fef8b07710f`.",
+    "done_when": "a finding \u2014 \u00a71's row names the run, cause and remedy only `when the set's newest item is a refused landing or a blocked review`, and its done-when drives only one-item sets, so a multi-item set can omit the run while the test passes.",
+    "evidence_paths": "pass \u2014 each new test path sits under `tests/` at the repository root and each gate writes its log under the run's durable crew directory; nothing names a session scratchpad or a node-local temporary path.",
+    "naming": "pass \u2014 the changed units name behaviour in plain words (`test_an_obligation_is_one_item_per_fact.py`, `test_a_wait_is_not_counted_as_owed.py`); no plan label, stage name, ticket number or version suffix enters a symbol, file or comment, and the run ids live in plan prose, which is the plan's own record rather than source.",
+    "reasoning": "a finding \u2014 \u00a73's Why states one refusal was listed three times as `landing-refused`, `promotion-failed` and `sweep-failed`, but at base `sweep-failed` is emitted only when the station's own sweep raised an error for that run, so it is an instrument failure and not a second reading of the refusal.",
+    "single_goal": "pass \u2014 \u00a71 (one nudge row), \u00a73 (one item per fact), \u00a75 (first dispatch registers), \u00a77 (no guard-waiving command) and \u00a79 (waits not counted) each carry one deliverable and one done-when.",
+    "wiring": "pass \u2014 `plan-section-depends-on` names `s2 -> an-owed-obligation-nudges-its-session#s1`, which matches the plan-qualified key form used elsewhere (`a-finished-plan-closes`, `a-claim-nobody-is-working-is-released`), and \u00a72's escalation genuinely builds on \u00a71's nudge; the declarations list all nine sections and f-oons-003's prompt queues all nine."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "d1c21db9a1ea06ad93879e63b24bbe56e3c6128e29d28e409c21720b2c71127a",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "4d106b9eeda9cd7fad1e64ba08de243a8d18d533492047513d16491dc9dcef14",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "ba1c5856aa2433c79ea5bf78f26aa9d334acac53d6c3d0d8ecd1d8f092311506",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "ab9306be994948ac7a4a3666fe75cf7312bd121783a61814a511e059fd49c621",
+    "s8": "d0e473f5f7dd943d24e02b75f91a5f574a218d24e1c9ec700d154eb369db0517",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:06:53.913489+00:00",
+  "total": null
+}

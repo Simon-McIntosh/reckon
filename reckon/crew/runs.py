@@ -6454,6 +6454,7 @@ def _unattended_seconds(
     *,
     now_seconds: float,
     pointers: Iterable[Mapping[str, Any]] = (),
+    follower_counts: bool = True,
 ) -> float | None:
     """Seconds since this session was last attended, or None if nothing dates it.
 
@@ -6468,10 +6469,19 @@ def _unattended_seconds(
     so the answer is the smallest age across both, and a fresh dispatch on a
     session whose follower registered long ago or was released is not swept
     within seconds. ``None`` means nothing dates the session at all.
+
+    ``follower_counts`` False drops the follower's lease and registration from
+    the readings, leaving only the session's own work. A session whose own
+    harness has ended needs that: a follower another session armed in its name
+    renews the lease forever, and reading the renewal as attendance is exactly
+    what keeps the ended session's work away from the sweep that would surface
+    it.
     """
     from .lost_sessions import _oldest_record_instant, session_attended
 
-    attended = session_attended(project, session)
+    attended = session_attended(
+        project, session, harness_ended=True if not follower_counts else None
+    )
     if attended is True:
         return 0.0
     if attended is False:
@@ -6479,12 +6489,13 @@ def _unattended_seconds(
         oldest = _oldest_record_instant(pointers)
         return None if oldest is None else max(0.0, now_seconds - oldest)
     ages: list[float] = []
-    lock_path = follower_lock_path(project, session)
-    lease = _follower_lease_renewed_at(lock_path)
-    if lease is not None:
-        ages.append(now_seconds - lease)
-    with suppress(OSError):
-        ages.append(now_seconds - lock_path.stat().st_mtime)
+    if follower_counts:
+        lock_path = follower_lock_path(project, session)
+        lease = _follower_lease_renewed_at(lock_path)
+        if lease is not None:
+            ages.append(now_seconds - lease)
+        with suppress(OSError):
+            ages.append(now_seconds - lock_path.stat().st_mtime)
     ages.extend(
         float(_stream_quiet_seconds(pointer, now_seconds=now_seconds))
         for pointer in pointers
@@ -6523,6 +6534,7 @@ def sweep_unfollowed_sessions(
     reviews every session's runs. It records itself as the writer so the sweep
     status names the watcher rather than an anonymous other caller.
     """
+    from .harness_sessions import ended as _harness_ended_sessions
     from .recovery_liveness import _record_is_known_foreign
     from .resumption import sweep
 
@@ -6540,6 +6552,7 @@ def sweep_unfollowed_sessions(
 
     swept: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
+    ended = _harness_ended_sessions(set(grouped))
     for session in sorted(grouped):
         session_pointers = grouped[session]
         if any(_record_is_known_foreign(pointer) for pointer in session_pointers):
@@ -6551,11 +6564,22 @@ def sweep_unfollowed_sessions(
         # mode a reader consumes -- and none of those is a timestamp, so a
         # follower that is attached right now is not swept for holding a lease
         # it has not needed to renew.
-        if _follower_liveness(follower_lock_path(project, session)).get("live"):
+        # A follower excludes a session only while the session itself is still
+        # there. Once its own harness has ended, a follower another session
+        # armed in its name renews the registration forever, so the live
+        # reading describes the proxy rather than the session it names.
+        harness_ended = session in ended
+        if not harness_ended and _follower_liveness(
+            follower_lock_path(project, session)
+        ).get("live"):
             skipped.append({"session": session, "reason": "follower-live"})
             continue
         unattended = _unattended_seconds(
-            project, session, now_seconds=now_seconds, pointers=session_pointers
+            project,
+            session,
+            now_seconds=now_seconds,
+            pointers=session_pointers,
+            follower_counts=not harness_ended,
         )
         if unattended is not None and unattended < WATCHER_SWEEP_GRACE_SECONDS:
             skipped.append(

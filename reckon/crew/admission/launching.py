@@ -416,6 +416,24 @@ def _launch_queued(
             admitted_from=str(pointer["run_id"]),
             readiness_cache=readiness_cache,
         )
+    except CrewError as exc:
+        detail = str(exc)
+        if (
+            detail.startswith("worktree creation failed: ")
+            and " left commit " in detail
+            and ", beyond its base " in detail
+            and detail.endswith("; kept")
+        ):
+            tree = routing._launch_worktree_path(
+                Path(str(pointer["repo"])), str(pointer["session"]), node.id
+            )
+            raise _holds.PermanentLaunchRefusal(
+                f"project {pointer['project']!r}: {detail.removesuffix('; kept')}; "
+                "recover and integrate the kept "
+                f"commit, then remove the kept worktree at {tree}, or drop "
+                "the queued request"
+            ) from exc
+        raise
     finally:
         routing.ADMISSION_REVIEW_UNITS.reset(units_token)
     # The join resolves only for a record the launch check accepts: a dispatch

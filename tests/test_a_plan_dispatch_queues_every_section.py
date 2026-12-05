@@ -141,7 +141,14 @@ def test_the_resolved_plan_coordinator_owns_the_whole_call(plan_repo):
 
 
 @pytest.mark.parametrize("phase", ["complete", "delivered", "promoted", "landed"])
-def test_a_finished_run_is_skipped_even_without_a_live_pointer(plan_repo, phase):
+def test_a_finished_run_holds_its_own_node_without_a_live_pointer(plan_repo, phase):
+    """The node id the run delivered is held, and the row names that run.
+
+    The section is not covered: the declaration says whether it is finished,
+    and this one is still implementable, so a different node of the section
+    queues again. What the finished run does cover is the node id it delivered,
+    so a repeat of the same id is held by name rather than queued twice.
+    """
     result = _call(plan_repo)
     held = result["results"][0]
     pointer = runs.read_pointer(held["run_id"])
@@ -163,8 +170,9 @@ def test_a_finished_run_is_skipped_even_without_a_live_pointer(plan_repo, phase)
     )
     runs.pointer_path(held["run_id"]).unlink()
     again = _call(plan_repo)
-    assert again["results"][0]["status"] == "skipped"
-    assert again["results"][0]["run_id"] == held["run_id"]
+    row = again["results"][0]
+    assert row["status"] == "held"
+    assert [item["run_id"] for item in row["held_by"]] == [held["run_id"]]
     assert len(list(runs.list_live(project=PROJECT))) == 4
 
 

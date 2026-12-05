@@ -24,6 +24,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
+from . import harness_sessions
 from .lost_sessions import session_attended
 from .recovery_classification import classify_pointer
 from .runs import _unattended_seconds, list_live
@@ -105,6 +106,7 @@ def forgotten_runs(
             by_session.setdefault(session, []).append(pointer)
 
     rows: list[dict[str, Any]] = []
+    addresses = harness_sessions.addresses(by_session)
     for pointer in pointers:
         if _settled_in_ledger(pointer):
             continue
@@ -114,13 +116,15 @@ def forgotten_runs(
         session = str(row.get("session") or "")
         unattended: float | None = None
         if session:
-            if session_attended(project, session) is True:
+            attended = session_attended(project, session, harness_addresses=addresses)
+            if attended is True:
                 continue
             unattended = _unattended_seconds(
                 project,
                 session,
                 now_seconds=now_seconds,
                 pointers=by_session.get(session, []),
+                follower_counts=attended is not False,
             )
             age = unattended
             if age is None:

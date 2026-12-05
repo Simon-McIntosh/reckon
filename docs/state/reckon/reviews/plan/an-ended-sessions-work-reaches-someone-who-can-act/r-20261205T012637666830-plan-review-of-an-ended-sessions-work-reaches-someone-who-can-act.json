@@ -1,0 +1,53 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T01:35:13Z",
+  "findings": [
+    {
+      "anchor": "plan.html:44",
+      "id": "done_when-1",
+      "reason": "the endpoint names the ledger as the source specifically because the live-pointer set is narrower; without that case the node can pass the measure while leaving a live session that dispatched earlier but has no live run untold.",
+      "text": "\u00a72's endpoint at plan.html:43 tells the refusal to the live sessions that \"have dispatched work in that project, as recorded by the run ledger\", but the measure's third case (\"a second live session that has dispatched in the project is added\") is satisfiable by a session holding a live run pointer, which is exactly the set obligations.py:2479-2489 already derives; no case exercises a live session whose only dispatch is a terminal run in the ledger (a session absent from live_pointers but present in ledger.run_rows_from_documents), so a worker can implement the endpoint from live pointers alone and pass every assertion while the ledger-sourced clause is never shown to fire",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:44",
+      "id": "done_when-2",
+      "reason": "the endpoint makes the shared identity a required outcome, and without a lost-transition case the measure cannot distinguish one decision from two or show the session's implement work joining it.",
+      "text": "\u00a72's endpoint at plan.html:43 requires that, once the ended session is judged lost, the early refusal decision be \"the same one that lists its implement work\", but every scenario in the done-when keeps the ended session \"inside the flight threshold\" and so never crosses into lost; a worker can satisfy all three cases with a separate refusal-only decision that never carries the lost-session field (which is also the cheapest way to keep the second case's promotable run landing, since the decision would then be ignored by sessions_with_open_decision), leaving the stated one-decision identity and the lost-time landing hold both unmeasured",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "8cad1805975418ed19c2e758919a3f2e572c5de0",
+  "plan_fingerprint": "1ebbad23b6698bca0a4e72dd7c5af7c9a67b72e820828b8b1b1b78687106e9d6",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 8,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T012637666830-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "43fdde3c7e2b6eabf67f49699c82e353fce2ae94",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every file \u00a72 cites resolves in the tree: reckon/crew/obligations.py, reckon/crew/directory.py, reckon/crew/lost_session_work.py, tests/test_an_orphaned_refusal_reaches_a_live_session.py; section ids s1/s2 resolve in the snapshot.",
+    "done_when": "a finding \u2014 \u00a72's measure at plan.html:44 leaves two clauses of its own endpoint unmeasured: the dispatching-session set sourced from the run ledger, and the produced decision's identity once the session is judged lost.",
+    "evidence_paths": "pass \u2014 \u00a72 names only durable repository paths (reckon/crew/*.py, tests/*.py); no evidence or gate log is placed in a scratchpad or node-local temporary directory.",
+    "naming": "pass \u2014 the new test and the duty rows are named by mechanism (an orphaned refusal skipping onlookers); no plan labels, stage names, ticket numbers or version tags appear in \u00a72's text.",
+    "reasoning": "pass \u2014 \u00a72's stated root cause matches the cited route: obligations.py:2519-2544 falls back to any live lane session only when the project has no live pointer session, and the endpoint's records are reachable from the cited units (the lead-decisions store, directory.py's ledger read, and the landing skip in lost_session_work.py).",
+    "single_goal": "pass \u2014 \u00a72 carries one deliverable, the routing of an ended dispatcher's refusal to a dispatching session or the lead.",
+    "wiring": "pass \u2014 \u00a72 declares no depends-on/informs edges, the plan's `plan-standalone` declaration matches that, and no relationship points at a node that does not exist."
+  },
+  "section_digests": {
+    "_document": "565737473f3b730dc93ea06ece4fa6be002107ac54989b2583bfeadf4a92cdbd",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "79be82c46b4854e2f31f6cb7026f84c2e1cf47b88e8c84bed0b6fce78afce7c0"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:52:14.591514+00:00",
+  "total": null,
+  "traced_units": [
+    "s2"
+  ]
+}

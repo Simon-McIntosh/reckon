@@ -1,0 +1,45 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T01:44:57Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html",
+      "line": 25,
+      "severity": "non-blocking",
+      "text": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html:25: the fragment states the waiver flag 'is carried through a queued promotion request', but no such plumbing exists in the landed diff; the only paths are the CLI option into promotion.complete and the obligation renderer mapping, so the evidence overstates what was delivered."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html",
+      "line": 31,
+      "severity": "non-blocking",
+      "text": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html:31: the fragment says a review run and a measurement run 'each is a control in the test', but tests/test_a_completion_never_retires_unmerged_work.py contains no review-run or measurement-run case; the review-run exemption is covered only by tests/test_a_plain_complete_refuses_an_unmerged_head.py::test_a_review_run_promotes_without_reading_the_remote, which fails on both arms for an unrelated reason, so coverage is overstated."
+    },
+    {
+      "file": "reckon/crew_run_commands.py",
+      "line": 4581,
+      "severity": "non-blocking",
+      "text": "reckon/crew_run_commands.py:4581: the new refusal and its --waive-unmerged-promotion remedy are not reached by the --dry-run branch, which returns through complete_dry_run before the guard runs, so a dry run of an unmerged not-run completion reports success and the waiver is silently unused."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is to refuse a plain completion that would retire a delivered run whose cited commits the primary branch does not reach, and reckon/crew_run_commands.py:4632 now runs _refuse_a_plain_complete_off_the_branch for a not-run gate as well as a passing one, refusing, naming --land, and recording a stated reason.\nVERDICT done_when: tests/test_a_completion_never_retires_unmerged_work.py asserts exactly the done-when cases (refusal with pointer kept and --land named, waiver promoting with the reason on the ledger row, on-branch and commitless controls).\nVERDICT write_paths: the diff touches reckon/crew_run_commands.py, reckon/crew/promotion.py, reckon/crew/obligations.py, the new test file and the declared evidence fragment; the source and test files are outside the two declared docs/ paths but are the change the section's deliverable requires, and the fence granted the worktree.\nVERDICT manifest: read; it reports status complete, six passing new tests, one pre-existing failure identical on both arms, and the negative control at the base revision promoting the unmerged run and removing its pointer (ok true, pointer_removed true).\nVERDICT diff: read commit by commit from d51ebcb6f085 to 5c617700eb6c; f2cf0f729a is the guard/waiver change and 5c617700eb the evidence fragment, and the gate logs match the claimed figures (base 1 failed, 9 passed; head 1 failed, 15 passed; the same pre-existing id on both).\nCALL_SITES: reckon/crew_run_commands.py:crew_complete, reckon/crew/promotion.py:complete, reckon/crew/promotion.py:_complete_locked\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew_run_commands.py:4632 refuses a not-run completion of an unmerged head and names the --land form, and the ledger row carries unmerged_waiver at reckon/crew/promotion.py:3327; a failed gate is deliberately exempt.\nSCORE evidence: 17\nJUSTIFICATION evidence: the base and head arm logs under the run's gate/ directory record the gate result with revision, literal command and EXIT=, and both arms fail the same single pre-existing id, but the evidence fragment at line 25 and line 31 overstates the plumbing and the control coverage.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff is confined to the guard, its waiver plumbing in reckon/crew_run_commands.py, reckon/crew/promotion.py and reckon/crew/obligations.py, the test the done-when names and the evidence fragment, with nothing unrelated.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_completion_never_retires_unmerged_work.py:190-193 asserts the refusal keeps the pointer bytes and names --land, which the negative control shows fails when the guard is removed; the review-run and measurement exemptions have no green test of its own.\nSCORE fit: 19\nJUSTIFICATION fit: the option decorator, _DRY_RUN_REASON_FLAGS entry and format_refusal(\"D25\") shape at reckon/crew_run_commands.py:5420 follow the surrounding completion options and introduce no name the naming rules forbid.\nSCORE reuse: 20\nJUSTIFICATION reuse: the change extends the existing _refuse_a_plain_complete_off_the_branch guard and reuses merge.head_on_remote_branch and the existing waiver recording in _complete_locked rather than adding a second guard or row writer.",
+  "review_run_id": "r-20261205T014432414006-review-of-delivered-work-lands-without-a-coordinator-s95-5c617700eb6c",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "5c617700eb6cd4a8b4006f8db058687a334abd6a",
+  "reviewed_run_id": "r-20261205T004010198511-delivered-work-lands-without-a-coordinator-s95",
+  "rubric": "review",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T02:23:29.984006+00:00",
+  "total": 111
+}

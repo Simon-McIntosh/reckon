@@ -3,7 +3,8 @@
 The recovery classifier owns each live run's state and remedy.  This module
 only projects those rows into coordinator duties, adds the duties whose
 evidence lives outside live pointers, and reports the closure figure from the
-drain view.  No obligation state is persisted here.
+drain view. An admission-owned duty with no reachable coordinator raises a
+question in the existing lead-decision store.
 
 One of those duties is derived rather than projected: a stored review whose
 dimension sits below the floor flight configuration declares for it is a
@@ -975,6 +976,9 @@ _VIEW_LIVE_POINTERS: ContextVar[Mapping[str, tuple[dict[str, Any], ...]] | None]
 _VIEW_REVIEWS_IN_FLIGHT: ContextVar[Mapping[str, Any] | None] = ContextVar(
     "reckon_obligations_view_reviews_in_flight", default=None
 )
+_VIEW_ADMISSION_COORDINATORS: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
+    "reckon_obligations_view_admission_coordinators", default=None
+)
 
 
 @contextmanager
@@ -1021,11 +1025,13 @@ def live_pointer_snapshot(
     # holding a pass whose pointers have gone. A reader below fills it in for
     # this listing; it outlives nothing.
     reviews_token = _VIEW_REVIEWS_IN_FLIGHT.set(None)
+    coordinators_token = _VIEW_ADMISSION_COORDINATORS.set({})
     # A reader that asks for one run by id answers from the memo the listing
     # filled: a pointer whose stat identity has not moved is decoded once.
     try:
         yield listing
     finally:
+        _VIEW_ADMISSION_COORDINATORS.reset(coordinators_token)
         _VIEW_REVIEWS_IN_FLIGHT.reset(reviews_token)
         _VIEW_LIVE_POINTERS.reset(token)
 
@@ -3506,7 +3512,7 @@ def _coordinator_resume_in_flight(
 
 def duty_charge_session(
     row: Mapping[str, Any], pointer: Mapping[str, Any] | None
-) -> str:
+) -> str | None:
     """The session a classified row's duty is charged to.
 
     A delivered run another coordinator holds is charged to the session that
@@ -3515,14 +3521,96 @@ def duty_charge_session(
     charging it there showed the holder nothing to act on and sent the
     dispatcher at a command it could not run. A hold recorded before holds
     carried a session id names none, and its duty stays with the dispatcher as
-    it always did.
+    it always did. Admission-owned duties go to the plan's reachable
+    coordinator; ``None`` means the lead must answer and no session is charged.
     """
     owner = str(row.get("session") or "")
-    if pointer is None:
-        return owner
+    from reckon.crew.dispatch_batch import ADMISSION_SERVICE_SESSION
     from reckon.crew.resume import hold_session
 
-    return hold_session(pointer) or owner
+    if pointer is not None:
+        owner = hold_session(pointer) or owner
+    if owner != ADMISSION_SERVICE_SESSION:
+        return owner
+    project = str(row.get("project") or (pointer or {}).get("project") or "")
+    plan = str(row.get("plan") or (pointer or {}).get("plan") or "")
+    if not plan:
+        plan = str(((pointer or {}).get("node") or {}).get("plan") or "")
+    cache = _VIEW_ADMISSION_COORDINATORS.get()
+    if cache is None:
+        cache = {}
+    if project not in cache:
+        cache[project] = _plan_coordinator_sessions(project, live_only=True)
+    coordinator = cache[project].get(plan.split("#", 1)[0])
+    if coordinator:
+        return coordinator
+    _raise_unaddressed_admission_duty(project, plan, row, pointer)
+    return None
+
+
+def _raise_unaddressed_admission_duty(
+    project: str,
+    plan: str,
+    row: Mapping[str, Any],
+    pointer: Mapping[str, Any] | None,
+) -> None:
+    """Keep a service-filed run's actionable duty on the lead's decision list.
+
+    The ordinary duty builder decides whether there is anything to answer. A
+    queued request or an automatic review in flight therefore creates no lead
+    decision merely because its plan currently has no live coordinator.
+    """
+    from reckon.crew import lead_decisions
+
+    now = _utc_now()
+    classification = str(row.get("classification") or "")
+    if classification in REVIEW_CLASSIFICATION_KINDS:
+        config = flight.resolve(project).config
+        grace = parse_duration(
+            str((config.get("fences") or {}).get("unreconciled_run_grace") or "15m")
+        )
+        item = _review_duty_item(project, row, pointer, now=now, grace=grace)
+    else:
+        kind = RECOVERY_CLASSIFICATION_DUTY_KINDS.get(
+            str(row.get("recovery_classification") or "")
+        ) or CLASSIFICATION_DUTY_KINDS.get(classification)
+        item = _live_item(row, kind=kind, now=now) if kind else None
+    if item is None or item["kind"] in NON_BLOCKING_DUTY_KINDS:
+        return
+    run_id = str(row.get("run_id") or "")
+    reason = str(item.get("reason") or "")
+    digest = hashlib.sha256(
+        f"{project}|{run_id}|{item['kind']}|{reason}".encode()
+    ).hexdigest()
+    decision_id = f"unaddressed-admission-{digest[:24]}"
+    with runs._pointer_lock(decision_id):
+        if lead_decisions.decision_path(decision_id).exists():
+            return
+        lead_decisions.record_decision_at(
+            {
+                "project": project,
+                "session": "lead",
+                "plan": plan or "unplanned",
+                "section": str((pointer or {}).get("section") or "plan"),
+                "question": f"Who will answer the obligation of run {run_id}?",
+                "context": (
+                    f"The admission service filed this run for {plan or 'no plan'}, "
+                    f"and no live coordinator of that plan can answer it: {reason}"
+                ),
+                "options": [
+                    {"value": "assign", "label": "Assign a live plan coordinator"},
+                    {
+                        "value": "retire",
+                        "label": "Retire the run with a recorded disposition",
+                    },
+                ],
+                "recommended": "assign",
+                "held_runs": [run_id],
+                "held_requests": [],
+                "held_sections": [],
+            },
+            decision_id=decision_id,
+        )
 
 
 def _review_duty_item(
@@ -5687,7 +5775,9 @@ PLAN_REVIEW_UNANSWERED_KIND = obligation_snapshot._PLAN_REVIEW_UNANSWERED_KIND
 PLAN_REVIEW_FINDINGS_BY_RECORD = obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_RECORD
 
 
-def _plan_coordinator_sessions(project: str) -> dict[str, str]:
+def _plan_coordinator_sessions(
+    project: str, *, live_only: bool = False
+) -> dict[str, str]:
     """The coordinating session of each plan, by slug, where one is recorded.
 
     A stored review composed by the station carries no session, so the session
@@ -5701,7 +5791,11 @@ def _plan_coordinator_sessions(project: str) -> dict[str, str]:
     from reckon.crew.plan_coordinator import resolve_plan_coordinators
 
     try:
-        resolved = resolve_plan_coordinators(project)
+        resolved = (
+            resolve_plan_coordinators(project, pointers=_live_pointers(project))
+            if live_only
+            else resolve_plan_coordinators(project)
+        )
     except (OSError, ValueError):
         return {}
     sessions: dict[str, str] = {}
@@ -5709,6 +5803,13 @@ def _plan_coordinator_sessions(project: str) -> dict[str, str]:
         session = str((row or {}).get("coordinator") or "").strip()
         if session:
             sessions[str(slug)] = session
+    if live_only:
+        reachable = _session_reachability(sessions.values())
+        sessions = {
+            slug: session
+            for slug, session in sessions.items()
+            if reachable.get(session) is True
+        }
     return sessions
 
 
@@ -5831,6 +5932,59 @@ def held_plan_review_requests(
         owner = str(pointer.get("project") or project)
         review_holds.setdefault((owner, plan), []).append(dict(pointer))
     return review_holds
+
+
+def plan_review_owed_items(
+    live_pointers: Iterable[Mapping[str, Any]],
+    *,
+    session: str,
+    project: str,
+    now: datetime,
+) -> list[dict[str, Any]]:
+    """One existing review hold duty per plan, shared by live and stored views."""
+    items: list[dict[str, Any]] = []
+    review_holds = held_plan_review_requests(
+        live_pointers, session=session, project=project
+    )
+    if review_holds:
+        from reckon.crew import plan_review
+
+        recorded_by_owner: dict[str, dict[str, dict[str, Any]]] = {}
+        for (owner, plan), held in review_holds.items():
+            started = [
+                parse_utc((pointer.get("queue_hold") or {}).get("started_at"))
+                for pointer in held
+            ]
+            ages = [int((now - moment).total_seconds()) for moment in started if moment]
+            # Why the reflex could not compose the review this request waits
+            # on, when it has recorded one: a unit at its review cap, or an
+            # unanswered finding with its id. The row names it beside the
+            # remedy so the owner reads why the review is still owed rather
+            # than only that it is.
+            recorded = recorded_by_owner.get(owner)
+            if recorded is None:
+                recorded = plan_review._reflex_obligations(owner)
+                recorded_by_owner[owner] = recorded
+            obligation = recorded.get(plan) or {}
+            items.append(
+                {
+                    "kind": "plan-review-owed",
+                    "run_id": str(held[0].get("run_id") or ""),
+                    "plan": plan,
+                    "held_count": len(held),
+                    "age_seconds": min(ages) if ages else 0,
+                    "reason": queue_admission.PLAN_REVIEW_HELD_REASON,
+                    "review_obligation": str(obligation.get("reason") or ""),
+                    "finding_ids": [
+                        str(finding_id)
+                        for finding_id in (obligation.get("finding_ids") or [])
+                    ],
+                    "next_command": plan_review.review_invocation(
+                        owner, plan, session=session
+                    ),
+                }
+            )
+    return items
 
 
 @operational_read
@@ -6101,47 +6255,9 @@ def _obligations_view(
     # stored review are one duty per plan, not one per request: one composed
     # review answers every one of them, so the row names how many wait and the
     # command that releases them.
-    review_holds = held_plan_review_requests(
-        live_pointers, session=session, project=project
+    items.extend(
+        plan_review_owed_items(live_pointers, session=session, project=project, now=now)
     )
-    if review_holds:
-        from reckon.crew import plan_review
-
-        recorded_by_owner: dict[str, dict[str, dict[str, Any]]] = {}
-        for (owner, plan), held in review_holds.items():
-            started = [
-                parse_utc((pointer.get("queue_hold") or {}).get("started_at"))
-                for pointer in held
-            ]
-            ages = [int((now - moment).total_seconds()) for moment in started if moment]
-            # Why the reflex could not compose the review this request waits
-            # on, when it has recorded one: a unit at its review cap, or an
-            # unanswered finding with its id. The row names it beside the
-            # remedy so the owner reads why the review is still owed rather
-            # than only that it is.
-            recorded = recorded_by_owner.get(owner)
-            if recorded is None:
-                recorded = plan_review._reflex_obligations(owner)
-                recorded_by_owner[owner] = recorded
-            obligation = recorded.get(plan) or {}
-            items.append(
-                {
-                    "kind": "plan-review-owed",
-                    "run_id": str(held[0].get("run_id") or ""),
-                    "plan": plan,
-                    "held_count": len(held),
-                    "age_seconds": min(ages) if ages else 0,
-                    "reason": queue_admission.PLAN_REVIEW_HELD_REASON,
-                    "review_obligation": str(obligation.get("reason") or ""),
-                    "finding_ids": [
-                        str(finding_id)
-                        for finding_id in (obligation.get("finding_ids") or [])
-                    ],
-                    "next_command": plan_review.review_invocation(
-                        owner, plan, session=session
-                    ),
-                }
-            )
     # A request the most recent admission pass found held by a finished run:
     # the holder's own session is the one that can settle it, so the duty is
     # raised there rather than left to read as an ordinary wait. A session
@@ -6237,7 +6353,7 @@ def _obligations_view(
         # complete plan-review run holding a live pointer be counted and yet
         # appear nowhere: the count named a run the list did not. This view
         # therefore takes the closure's own rule.
-        if owner and owner != session:
+        if owner is None or (owner and owner != session):
             continue
         if (
             pointers.get(str(row.get("run_id") or ""), {}).get("phase")
