@@ -68,6 +68,12 @@
      <tr><td>skill plus references</td><td>49,366 words</td><td>44,770 words</td><td>at most 12,000</td></tr>
     </tbody>
    </table>
+   <figure>
+    <img src="/reckon/figures/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4/word-budget.svg" alt="Words before and after the rewrite against each ceiling">
+    <figcaption>Before and after the rewrite against the 4,000-word skill ceiling
+    and the 12,000-word skill-plus-references ceiling. The skill target is met;
+    the combined ceiling is not, because the references were left to section 3.</figcaption>
+   </figure>
    <p>The core target is met. The combined ceiling is <strong>not</strong> met: the
    references were not rewritten here, because §4's own done-when is the sequencing
    condition, and §3's deliverable owns the references pass and the five-transcript
@@ -77,11 +83,50 @@
    and the narrowed prohibition are compared against the prompt constants and the CLI
    registry by the contract tests. They were kept byte-for-byte; the prose around them
    was compressed, and duplicated passages now point at a reference instead of
-   restating it. No pinned sentence was reworded to fit the budget.</p>
+   restating it. No pinned sentence was reworded to fit the budget. One example that
+   the tests do not pin, the four-axis summary, lost the text under HOW and WHEN,
+   and §3 records it for the references pass.</p>
+  </section>
+
+  <section id="the-crew-contract-fits-one-read-s4-findings">
+   <h2>§3 — The review's findings, answered or named</h2>
+   <p>The independent review at <code>89e6f1aa71</code> scored scope_discipline 7 and
+   durability 9, both below the floor of 10, and recorded five non-blocking findings,
+   all inside <code>SKILL.md</code>. This round's write scope is this record and the
+   figures directory, so a finding outside it is named with its line for section 3
+   rather than edited from a path this round does not grant.</p>
+   <table>
+    <thead><tr><th>Finding</th><th>Line</th><th>Disposition</th></tr></thead>
+    <tbody>
+     <tr><td>The rewrite's section attribution, and the unmet combined ceiling</td>
+      <td>1</td>
+      <td>Answered here: the rewrite is section 3's core deliverable, started once
+      section 4's three conditions held, under the instruction to proceed against the
+      confirmed column. The combined ceiling and the references pass remain section
+      3's, as §2 of this record states.</td></tr>
+     <tr><td>A view entry reads <code>crew(project, view="directory)</code> with an
+      unclosed quote</td><td>27</td>
+      <td>Outside this round's write scope; named for section 3's repair pass.</td></tr>
+     <tr><td>The handle grammar's closing backtick became an apostrophe</td><td>21</td>
+      <td>Outside this round's write scope; named for section 3's repair pass.</td></tr>
+     <tr><td>The summary-reflex example leaves HOW and WHEN blank</td><td>246</td>
+      <td>Outside this round's write scope; named for section 3's repair pass. The
+      example is not one of the passages the contract tests compare byte-for-byte, so
+      the suite passes with it empty; the prose beneath it still names what each axis
+      carries.</td></tr>
+     <tr><td>The lane-exception sentence lost its clause</td><td>79</td>
+      <td>Outside this round's write scope; named for section 3's repair pass.</td></tr>
+    </tbody>
+   </table>
+   <p>Two of the review's dimensions are answered directly. Scope: this round's commit
+   changes only the paths its scope names, and the attribution the review called
+   ambiguous is stated above. Durability: the gate runs at the reviewed head
+   <code>89e6f1aa71</code> rather than at an intermediate commit, and a negative
+   control over that same head fails, so a regression in a pinned sentence is caught.</p>
   </section>
 
   <section id="the-crew-contract-fits-one-read-s4-gate">
-   <h2>§3 — The gate, run on both arms</h2>
+   <h2>§4 — The gate, run on both arms</h2>
    <p>Eleven test files cover the skill contracts, the parity of the skill against the
    reference and prompt constants, the queue rule, the board views, the session
    ownership rules, the host-path ban, the cited commands and the lane surfaces.</p>
@@ -89,21 +134,22 @@
     <thead><tr><th>Arm</th><th>Revision</th><th>Result</th></tr></thead>
     <tbody>
      <tr><td>baseline</td><td><code>bee04f7fb92b</code></td><td>135 passed in 10.20s, EXIT=0</td></tr>
-     <tr><td>after</td><td><code>4da7cbab64</code></td><td>135 passed in 15.10s, EXIT=0</td></tr>
-     <tr><td>negative control</td><td>same tree, one pinned sentence changed</td><td>1 failed, EXIT=1</td></tr>
+     <tr><td>head</td><td><code>89e6f1aa71</code></td><td>135 passed in 13.18s, EXIT=0</td></tr>
+     <tr><td>negative control</td><td><code>89e6f1aa71</code>, one pinned sentence changed</td><td>1 failed, 72 passed, EXIT=1</td></tr>
     </tbody>
    </table>
    <p>The baseline arm ran over a <code>git archive</code> of its own revision, so the
    comparison is between the baseline tree and the rewrite tree rather than between
-   two states of one worktree. The negative control changed
-   &ldquo;Persist that DAG-build classification before dispatch&rdquo; and the gate
-   caught it, which is the failing direction that shows the gate could have failed.
-   The logs are <code>gate-baseline.log</code>, <code>gate-after.log</code> and
+   two states of one worktree, and the head arm runs at the reviewed head rather than
+   at an intermediate commit. The negative control changed
+   &ldquo;Persist that DAG-build classification before dispatch&rdquo; over the head tree
+   and the gate caught it, which is the failing direction that shows the gate could
+   have failed. The logs are <code>gate-baseline.log</code>, <code>gate-head.log</code> and
    <code>negative-control.log</code> in the run directory.</p>
   </section>
 
   <section id="the-crew-contract-fits-one-read-s4-remaining">
-   <h2>§4 — What remains</h2>
+   <h2>§5 — What remains</h2>
    <p>Within §3's deliverable: the references pass (to bring skill plus references to
    12,000 words) and the five-transcripts-per-side token measurement against the
    26 September baseline. Neither is measured or claimed here. Within §2's
