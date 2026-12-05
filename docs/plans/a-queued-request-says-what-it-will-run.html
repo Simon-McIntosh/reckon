@@ -23,7 +23,7 @@
   <title>A Queued Request Says What It Will Run | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="4">
+<meta name="plan-version" content="5">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -33,8 +33,8 @@
     <h2 id="s1">§1 — A session new to a sprint can queue it in one batch</h2>
 <section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
     <p><strong>Why.</strong> At 23:05Z on 4 December a whole-sprint batch of 18 entries from a session new to S8 was refused for every entry with <q>the plan's sprint is not one the session works in</q>. A session works in a sprint only once it coordinates a plan there, which it does only by dispatching, so the first dispatch had to be a single section.</p>
-    <p><strong>Endpoint.</strong> A batch whose entries are all sections of plans no other session coordinates is accepted from a session that coordinates nothing in their sprint yet, and the session then works in that sprint. A section of a plan another session coordinates is still refused, naming that session.</p>
-    <p><strong>Done when.</strong> A new test, <code>tests/test_a_new_session_queues_a_sprint_once.py</code>, gives a sprint three plans no session coordinates and one that another session coordinates. A batch from a session with no plan in the sprint queues every section of the three unowned plans, and refuses the fourth plan's sections naming its coordinator. A second whole-sprint batch from the same session, naming a section of a fifth unowned plan in that sprint, is then accepted without the sprint answer. Negative control: at the base revision every entry of the first batch is refused with the sprint answer.</p>
+    <p><strong>Endpoint.</strong> A batch whose entries are all sections of plans no other session coordinates is accepted from a session that coordinates nothing in their sprint yet. A section of a plan another session coordinates is still refused, naming that session.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_new_session_queues_a_sprint_once.py</code>, gives a sprint three plans no session coordinates and one that another session coordinates. A batch from a session with no plan in the sprint queues every section of the three unowned plans, and refuses the fourth plan's sections naming its coordinator. Negative control: at the base revision every entry of the first batch is refused with the sprint answer.</p>
     <p>Write paths: <code>reckon/crew/dispatch_batch.py</code>, <code>tests/test_a_new_session_queues_a_sprint_once.py</code>.</p>
 
     <h2 id="s2">§2 — The queue view shows which plan text each request will run</h2>
