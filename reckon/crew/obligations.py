@@ -715,6 +715,17 @@ def _advance_nudge_state(
         "backoff_step": step,
         "counts": dict(sorted(counts.items())),
         "oldest_age_seconds": max(int(item.get("age_seconds") or 0) for item in items),
+        "ack_command": (
+            "reckon crew ack --run "
+            + shlex.quote(
+                str(
+                    next(
+                        (item["run_id"] for item in items if item.get("run_id")), "RUN"
+                    )
+                )
+            )
+            + " --reason REASON --until ISO-8601"
+        ),
         "list_command": (
             f"reckon crew view obligations --project {shlex.quote(str(payload['project']))} "
             f"--session {shlex.quote(str(payload['session']))}"
@@ -749,9 +760,25 @@ def _advance_nudge_state(
     return result
 
 
+def nudge_owner_is_live(project: str, session: str) -> bool:
+    """Require a session's own harness or live host, never its proxy follower."""
+    from reckon.crew.admission.queueing import SERVICE_SESSION
+
+    if not session or session == SERVICE_SESSION:
+        return False
+    reachable = _session_reachability([session]).get(session)
+    if reachable is not None:
+        return reachable is True
+    from reckon.crew.station_obligations import live_host_sessions
+
+    return session in live_host_sessions(project)
+
+
 def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> None:
     """Schedule from the producer's already derived duty slice."""
     project, session = str(payload["project"]), str(payload["session"])
+    if not nudge_owner_is_live(project, session):
+        return
     path = _nudge_path(project, session)
     with exclusive_lock(path.with_suffix(".lock")):
         previous = read_nudge_state(project, session)
@@ -775,6 +802,8 @@ def claim_stored_review_notice(project: str, session: str, review_key: str) -> b
 
 def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:
     """Deliver a scheduled row once across follower reloads and competing panes."""
+    if not nudge_owner_is_live(project, session):
+        return False
     path = _nudge_path(project, session)
     with exclusive_lock(path.with_suffix(".lock")):
         state = read_nudge_state(project, session)

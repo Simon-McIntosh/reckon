@@ -1,11 +1,13 @@
 """Rebuilt observations retain the run-and-cause identity of an owed set."""
 
+import json
+import os
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from reckon import crew_follow_commands as follow
-from reckon.crew import obligations
+from reckon.crew import harness_sessions, obligations
 
 ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 PROJECT = "rebuilt-duty-fixture"
@@ -28,12 +30,17 @@ def pane(monkeypatch, isolated_reckon_home):
     monkeypatch.setattr(
         follow._SNAPSHOT_READER, "without_departed_run_duties", lambda payload: payload
     )
+    directory = harness_sessions.sessions_dir()
+    directory.mkdir(parents=True)
     clocks = {}
     panes = {}
 
     def tick(session, seconds, items):
         clocks[session] = seconds
         if session not in panes:
+            (directory / f"{session}.json").write_text(
+                json.dumps({"sessionId": session, "pid": os.getpid()})
+            )
             panes[session] = follow._ObligationNudges(
                 PROJECT, session, clock=lambda: clocks[session]
             )
