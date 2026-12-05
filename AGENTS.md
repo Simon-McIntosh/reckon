@@ -21,6 +21,10 @@ prevents. Pointers below, one per rule; the references hold the full text.
   - prove a landing by a marker the change introduced, never by one removed
 - Orchestration — the coordinator contract for measures, briefs, and runs:
   `skills/reckon-build/references/sprint-orchestration.md`
+  - a run may change any file in its repository; a node declares a path only
+    for an exclusive kind a textual merge cannot reconcile — a plan document,
+    a cumulative evidence record, generated state, a figure topic directory, a
+    dependency lock, a generated or binary receipt, or a directory claim
   - a prove-by-test measure fences the test as a deliverable before dispatch
   - a two-population measure names which direction is the defect
   - a comparison measure is tested against its worst input, not its expected one
