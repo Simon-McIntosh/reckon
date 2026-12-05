@@ -510,20 +510,23 @@ def _hold_for_plan_review(pointer: Mapping[str, Any], detail: str) -> bool:
     """
     run_id = str(pointer.get("run_id") or "")
     started = _service._utc_now()
+    recorded: dict[str, Any] | None = None
 
     def hold(current: dict[str, Any]) -> dict[str, Any]:
+        nonlocal recorded
         if str(current.get("phase") or "") not in (
             QUEUED_PHASE,
             *WAITING_UPSTREAM_PHASES,
         ):
             raise _PointerNotHoldableError(run_id)
-        current["queue_hold"] = {
+        recorded = {
             "prior_phase": str(current.get("phase") or QUEUED_PHASE),
             "started_at": started,
             "reason": PLAN_REVIEW_HELD_REASON,
             "detail": detail,
             "automatic": True,
         }
+        current["queue_hold"] = dict(recorded)
         current["phase"] = HELD_PHASE
         return current
 
@@ -534,6 +537,11 @@ def _hold_for_plan_review(pointer: Mapping[str, Any], detail: str) -> bool:
     except Exception:  # noqa: BLE001 - an unwritable pointer stays where it is
         return False
     if isinstance(pointer, dict):
+        # The pass launches and composes from its own listing, so the hold it
+        # wrote is reflected there: a reader of this pass's records finds the
+        # request it just held rather than only the phase it moved to.
+        if recorded is not None:
+            pointer["queue_hold"] = dict(recorded)
         pointer["phase"] = HELD_PHASE
     return True
 
