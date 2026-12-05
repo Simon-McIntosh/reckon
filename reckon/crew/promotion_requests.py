@@ -1492,23 +1492,66 @@ def _failure_text(exc: BaseException) -> str:
     return f"{text} (raised at {site})" if site else text
 
 
+def _layer_identity() -> tuple[tuple[str, int, int, int], ...]:
+    """The stat identity of every layer the width can be read from.
+
+    A resolved configuration is reused only while these files' bytes are
+    unchanged, so a rewritten layer is resolved again on the next pass while an
+    unchanged one costs a stat rather than a full parse of every layer.
+    """
+    from reckon import flight
+
+    identity: list[tuple[str, int, int, int]] = []
+    for path in (
+        flight.shipped_defaults_path(),
+        flight.host_config_path(),
+        flight.model_catalogue_path(),
+    ):
+        try:
+            stat = path.stat()
+        except OSError:
+            identity.append((str(path), -1, -1, -1))
+        else:
+            identity.append((str(path), stat.st_size, stat.st_mtime_ns, stat.st_ino))
+    return tuple(identity)
+
+
+_width_cache: tuple[tuple[tuple[str, int, int, int], ...], int] | None = None
+
+
 def service_width() -> int:
-    """The lander's width, resolved afresh from the flight configuration.
+    """The lander's width, reread from the flight configuration every pass.
 
     The running service calls this on every tick, so a changed
     ``promotion.width`` applies at the next pass without restarting the
-    process. A configuration that cannot be read is not a reason to stop the
-    drain, so the shipped default stands in for it.
+    process. The resolved configuration is kept only while the layer files
+    themselves are unchanged: a pass over an unchanged configuration pays a
+    stat per layer rather than building a configuration it will discard, which
+    matters because a service runs for days and a tick every couple of seconds
+    would otherwise allocate one per pass forever. A configuration that cannot
+    be read is not a reason to stop the drain, so the shipped default stands in
+    for it.
     """
+    global _width_cache
+
     from reckon.crew.resumption import SERVICE_PROMOTION_WIDTH, _promotion_settings
 
+    try:
+        identity = _layer_identity()
+    except Exception:  # noqa: BLE001 - an unreadable layer path cannot key a cache
+        identity = None
+    if identity is not None and _width_cache is not None and _width_cache[0] == identity:
+        return _width_cache[1]
     try:
         from reckon import flight
 
         config = flight.resolve().config
     except Exception:  # noqa: BLE001 - an unreadable config is not a width of 0
         config = None
-    return _promotion_settings(config, default_width=SERVICE_PROMOTION_WIDTH)[0]
+    width = _promotion_settings(config, default_width=SERVICE_PROMOTION_WIDTH)[0]
+    if identity is not None:
+        _width_cache = (identity, width)
+    return width
 
 
 class PromotionService:
