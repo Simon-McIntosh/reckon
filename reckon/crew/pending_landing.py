@@ -1822,6 +1822,7 @@ def landed_workspace_refusal(
     from reckon.crew.promotion_checks import _fresh_manifest
     from reckon.crew.promotion_evidence import (
         _commit_canonical_id,
+        _entry_commit_ids,
         _presented_commits_without_a_declaration,
     )
 
@@ -1847,11 +1848,20 @@ def landed_workspace_refusal(
     for citation in _presented_commits_without_a_declaration(
         pointer, manifest.get("commits") or ()
     ):
-        resolved = _commit_canonical_id(repository, str(citation))
-        if not resolved:
+        # An entry is a citation, not a revision: a worker writes the commit
+        # the way ``git log`` shows it, as its id followed by the subject it
+        # was committed under. The entry reader is the grammar's one home, so
+        # the id is read out of the entry before the store is asked, and an
+        # entry naming no commit is refused by value.
+        named = _entry_commit_ids(repository, str(citation))
+        if not named:
             return f"manifest commit {citation!r} does not resolve"
-        if not merge._is_ancestor(repository, resolved, primary):
-            return f"manifest commit {citation!r} is not on the primary branch"
+        for revision in named:
+            resolved = _commit_canonical_id(repository, revision)
+            if not resolved:
+                return f"manifest commit {citation!r} does not resolve"
+            if not merge._is_ancestor(repository, resolved, primary):
+                return f"manifest commit {citation!r} is not on the primary branch"
     claims = [
         run_id
         for run_id in routing._live_pointer_worktrees().get(tree.resolve(), ())
