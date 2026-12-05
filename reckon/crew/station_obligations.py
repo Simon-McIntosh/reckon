@@ -537,6 +537,9 @@ def refresh(
                 obligation_snapshot.payload_for(state, session),
                 owned.get(session, ()),
             )
+            from reckon.crew.obligations import schedule_obligation_nudge
+
+            schedule_obligation_nudge(payload, now=instant)
             identity = payload_identity(payload)
             stored = store.read_obligation(session)
             document = stored_document(stored) or {}
