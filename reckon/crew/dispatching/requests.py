@@ -179,6 +179,7 @@ def queue_requests(
     dispatch_width: str = "",
     dry_run: bool = False,
     queued_by: str = "",
+    known_run_ids: Iterable[str] = (),
 ) -> dict[str, Any]:
     """Validate a request batch, then use dispatch's queue writer for each.
 
@@ -234,6 +235,7 @@ def queue_requests(
         project=project,
         repo_root=repo_root,
         live=live,
+        known_run_ids=known_run_ids,
     )
     for node in nodes:
         # A node naming a plan section names its authority, and the section

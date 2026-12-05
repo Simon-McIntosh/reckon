@@ -1953,6 +1953,10 @@ def _queue_batch(
         )
 
     stored_by_node: dict[str, str] = {}
+    # A preview writes nothing, so the requests it resolves exist only here:
+    # each entry it has answered, in the shape a live pointer would take, so a
+    # sibling's wait reads them exactly as the dispatch's stored requests.
+    preview_pointers: list[dict[str, Any]] = []
     ordered: list[int]
     try:
         ordered = list(_batch_order(entries))
@@ -2118,6 +2122,13 @@ def _queue_batch(
                 dispatch_width=str(entry.get("dispatch_width") or dispatch_width),
                 dry_run=dry_run,
                 queued_by=str(entry.get("queued_by") or queued_by),
+                # A preview stores nothing, so an entry waiting on a sibling of
+                # this batch names a request the preview has accounted for but
+                # no queue holds yet: the sibling is known to the same
+                # validator the dispatch's stored pointer answers.
+                known_run_ids=(
+                    [str(row["run_id"]) for row in preview_pointers] if dry_run else ()
+                ),
             )
             if not dry_run:
                 for stored_id in stored:
@@ -2133,6 +2144,13 @@ def _queue_batch(
             actual_id, row = next(iter(stored.items()))
             phase = str(row.get("phase") or "")
             stored_by_node[node.id] = actual_id
+            if dry_run:
+                # A preview writes no pointer, so it keeps the row it read for
+                # each entry here: an entry waiting on a sibling then resolves
+                # against the request a dispatch would have stored.
+                preview_pointers.append(
+                    {"run_id": actual_id, "project": project, "phase": phase}
+                )
             already = actual_id != run_id
             waits = list(row.get("waits") or ())
             # What the waits resolve to, read through the same derivation the
@@ -2148,7 +2166,7 @@ def _queue_batch(
                     plan=node.plan,
                     section=node.section,
                     docs_dir=Path(work_repository) / "docs",
-                    live=live_pointers,
+                    live=[*live_pointers, *preview_pointers],
                 )
             if findings and not dry_run:
                 _record_wait_findings(actual_id, findings)
