@@ -234,7 +234,12 @@ def test_an_escalated_decision_uses_the_existing_adopt_and_retire_answers(
     assert not runs.pointer_path("run-unreachable").exists()
 
 
-def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(world):
+@pytest.mark.parametrize("action", ["adopt", "retire"])
+def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(
+    world, monkeypatch, action
+):
+    from reckon.crew import lost_sessions, promotion_requests
+
     own = {
         "kind": "landing-refused",
         "run_id": "promoted-run",
@@ -247,6 +252,144 @@ def test_a_stalled_set_without_a_live_pointer_still_reaches_the_lead(world):
     record = lost_session_work.open_decisions()[0]
     assert record["records"][0]["run_id"] == "promoted-run"
     assert [item["run_id"] for item in record["obligations"]] == ["promoted-run"]
+    monkeypatch.setattr(
+        lost_sessions, "live_process_sessions", lambda sessions: {"active"}
+    )
+    current = [own, {**own, "kind": "promotion-failed"}]
+    monkeypatch.setattr(
+        promotion_requests,
+        "failure_obligations",
+        lambda project, session, **kwargs: (
+            list(current) if session == "unreachable" else []
+        ),
+    )
+    before = obligations.obligations(PROJECT, "unreachable")["obligations"]
+    assert [
+        item["kind"] for item in before if item.get("run_id") == "promoted-run"
+    ] == ["landing-refused"]
+    answer = {"action": action}
+    if action == "adopt":
+        answer["session"] = "active"
+    result = lost_session_work.answer_decision(
+        record["id"], {"promoted-run": answer}, answered_by="lead"
+    )
+    assert result["adopted" if action == "adopt" else "retired"] == ["promoted-run"]
+    assert lost_session_work.open_decisions() == []
+    stored = lost_session_work._read(lost_session_work.decision_path("unreachable"))
+    assert stored["answers"] == {"promoted-run": answer}
+    assert not runs.pointer_path("promoted-run").exists()
+
+    def owed(session):
+        return [
+            item
+            for item in obligations.obligations(PROJECT, session)["obligations"]
+            if item.get("run_id") == "promoted-run"
+            and item.get("kind") in {"landing-refused", "promotion-failed"}
+        ]
+
+    assert owed("unreachable") == []
+    assert bool(owed("active")) is (action == "adopt")
+    current.clear()
+    assert owed("active") == [], "resolved source duties must not be replayed"
+    current.append({**own, "reason": "a different refusal"})
+    assert owed("unreachable"), "an answer must not dispose of a later refusal"
+    assert owed("active") == []
+    later = {**own, "run_id": "later-run"}
+    current[:] = [own, later]
+    world.tick("unreachable", 10000, items=[later])
+    assert lost_session_work.open_decisions(), "the next owed set needs its own answer"
+    assert owed("unreachable") == []
+    assert bool(owed("active")) is (action == "adopt")
+    lost_session_work.answer_decision(record["id"], {"later-run": {"action": "retire"}})
+    assert owed("unreachable") == []
+    assert bool(owed("active")) is (action == "adopt")
+    refreshed = lost_session_work.raise_lost_session_work(
+        [runs.read_pointer("run-unreachable")],
+        answers=[{"session": "unreachable", "lost": True}],
+        moment=ORIGIN + timedelta(seconds=20000),
+    )
+    assert refreshed["written"] == [record["id"]] and refreshed["errors"] == []
+    assert owed("unreachable") == []
+    assert bool(owed("active")) is (action == "adopt")
+
+
+def test_pointerless_answers_refuse_dead_adopters_and_uncaptured_runs(
+    world, monkeypatch
+):
+    from reckon.crew import lost_sessions
+
+    own = {"kind": "landing-refused", "run_id": "promoted-run", "age_seconds": 0}
+    world.tick("unreachable", 0, items=[own])
+    world.tick("unreachable", 1800, items=[own])
+    path = lost_session_work.decision_path("unreachable")
+    before = path.read_bytes()
+    pointer = runs.pointer_path("run-unreachable").read_bytes()
+    monkeypatch.setattr(lost_sessions, "live_process_sessions", lambda sessions: set())
+    with pytest.raises(ValueError, match="no live process") as refusal:
+        lost_session_work.answer_decision(
+            lost_session_work.decision_id("unreachable"),
+            {"promoted-run": {"action": "adopt", "session": "gone"}},
+        )
+    print(f"REFUSED: {refusal.value}")
+    monkeypatch.setattr(
+        lost_sessions, "live_process_sessions", lambda sessions: {"active"}
+    )
+    with pytest.raises(ValueError, match="no live run 'uncaptured-run'") as refusal:
+        lost_session_work.answer_decision(
+            lost_session_work.decision_id("unreachable"),
+            {
+                "uncaptured-run": {"action": "adopt", "session": "active"},
+                "run-unreachable": {"action": "retire"},
+            },
+        )
+    print(f"REFUSED: {refusal.value}")
+    assert path.read_bytes() == before
+    assert runs.pointer_path("run-unreachable").read_bytes() == pointer
+
+
+@pytest.mark.parametrize("action", ["adopt", "retire"])
+def test_pointerless_work_keeps_its_owner_through_a_second_handoff(
+    world, monkeypatch, action
+):
+    from reckon.crew import lost_sessions, promotion_requests
+
+    own = {"kind": "landing-refused", "run_id": "promoted-run", "age_seconds": 0}
+    monkeypatch.setattr(
+        promotion_requests,
+        "failure_obligations",
+        lambda project, session, **kwargs: [own] if session == "unreachable" else [],
+    )
+    monkeypatch.setattr(
+        lost_sessions, "live_process_sessions", lambda sessions: {"active", "third"}
+    )
+    world.tick("unreachable", 0, items=[own])
+    world.tick("unreachable", 1800, items=[own])
+    lost_session_work.answer_decision(
+        lost_session_work.decision_id("unreachable"),
+        {"promoted-run": {"action": "adopt", "session": "active"}},
+    )
+
+    def owed(session):
+        return [
+            item
+            for item in obligations.obligations(PROJECT, session)["obligations"]
+            if item.get("run_id") == "promoted-run"
+            and item.get("kind") == "landing-refused"
+        ]
+
+    assert owed("active"), "the first adopter must carry the live source duty"
+    world.reachable["active"] = False
+    world.tick("active", 0, items=[own])
+    world.tick("active", 1800, items=[own])
+    answer = {"action": action}
+    if action == "adopt":
+        answer["session"] = "third"
+    lost_session_work.answer_decision(
+        lost_session_work.decision_id("active"), {"promoted-run": answer}
+    )
+    assert owed("unreachable") == []
+    assert owed("active") == []
+    assert bool(owed("third")) is (action == "adopt")
 
 
 def test_an_existing_lost_session_decision_keeps_its_work_when_nudging_escalates(world):

@@ -6416,7 +6416,11 @@ def obligations(
 
 
 def _obligations_view(
-    project: str, session: str, *, fields: Iterable[str] | None = None
+    project: str,
+    session: str,
+    *,
+    fields: Iterable[str] | None = None,
+    _ignored_lost_decisions: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     """The duties of one session, read from the view's published pointers."""
     now = _utc_now()
@@ -6942,6 +6946,11 @@ def _obligations_view(
     if index_lag is not None:
         items.append(index_lag)
     items.extend(_unlanded_source_items(project))
+    from .lost_session_work import resolved_obligation_items
+
+    items = resolved_obligation_items(
+        project, session, items, ignored=_ignored_lost_decisions
+    )
     # The lander's refusal and the promotion request's failure are two readings
     # of one attempt, so the session is shown one duty for it rather than one
     # per reading; the station's own sweep failure is a different cause and

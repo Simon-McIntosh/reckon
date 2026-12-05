@@ -285,16 +285,20 @@ def raise_stalled_session_work(
         items = [dict(item) for item in payload.get("obligations") or ()]
         records = []
         for run_id in sorted({str(item.get("run_id") or "") for item in items} - {""}):
+            source = "pointer"
             try:
                 pointer = runs.read_pointer(run_id)
             except runs.CrewError:
+                if runs.pointer_path(run_id).exists():
+                    raise
+                source = "obligation"
                 item = next(item for item in items if item.get("run_id") == run_id)
                 pointer = {
                     **item,
                     "project": payload["project"],
                     "phase": item["kind"],
                 }
-            records.append(_row(pointer, moment))
+            records.append({**_row(pointer, moment), "source": source})
         first = records[0] if records else (items[0] if items else {})
         record = {
             "project": str(payload["project"]),
@@ -319,6 +323,7 @@ def raise_stalled_session_work(
                 {row["section"] for row in records if row["section"]}
             ),
             "answers": {},
+            "obligation_dispositions": _obligation_dispositions(existing),
             "modified": moment.isoformat(),
         }
         if existing is not None and _is_open(existing):
@@ -457,6 +462,7 @@ def raise_lost_session_work(
                     {row["section"] for row in rows if row["section"]}
                 ),
                 "answers": {},
+                "obligation_dispositions": _obligation_dispositions(existing),
             }
             recorded_at = None
         from .lead_decisions import record_decision_at
@@ -587,9 +593,10 @@ def answer_decision(
     session's view lists the run and the lost session's does not; an adopt
     naming a session no live process carries is refused. A retire removes a
     request with a discard record and records a run's disposition without
-    promoting it. An answer naming a run whose pointer has gone is refused
-    before anything is written. The record then carries its answers and is
-    closed, so it leaves the open view; the answers themselves are the audit.
+    promoting it. A pointerless duty captured by an escalation is answered in
+    the decision itself; its current source supplies the adopted duty. Other
+    missing pointers are refused before anything is written. The closed record
+    carries the answers and is the authority for those duties' disposition.
     """
     now = datetime.now(tz=UTC) if moment is None else moment
     path = _decisions_dir() / f"{record_id}.json"
@@ -603,14 +610,30 @@ def answer_decision(
     # Validate every answer before writing any of them, so a refused answer
     # leaves every pointer and the decision record exactly as they were found.
     _refuse_unlive_adopters(entries)
+    captured = {
+        run_id: [
+            dict(item)
+            for item in record.get("obligations") or ()
+            if item.get("run_id") == run_id
+        ]
+        for run_id in entries
+        if record.get("set_digest")
+        and any(row.get("run_id") == run_id for row in record.get("records") or ())
+    }
+    pointerless: dict[str, list[dict[str, Any]]] = {}
     for run_id in sorted(entries):
         if not runs.pointer_path(run_id).is_file():
-            raise ValueError(
-                f"no live run {run_id!r} (looked in {runs.pointer_path(run_id)})"
-            )
+            if not captured.get(run_id):
+                raise ValueError(
+                    f"no live run {run_id!r} (looked in {runs.pointer_path(run_id)})"
+                )
+            pointerless[run_id] = captured[run_id]
     moved: list[str] = []
     retired: list[str] = []
     for run_id, entry in sorted(entries.items()):
+        if run_id in pointerless:
+            (moved if entry["action"] == ADOPT else retired).append(run_id)
+            continue
         if entry["action"] == ADOPT:
             adopter = entry["session"]
 
@@ -638,9 +661,20 @@ def answer_decision(
                 },
             )
             retired.append(run_id)
+    dispositions = _obligation_dispositions(record)
+    if pointerless:
+        dispositions.append(
+            {
+                "id": f"{record_id}:{now.isoformat()}:{record['set_digest']}",
+                "obligations": pointerless,
+                "answers": {run_id: entries[run_id] for run_id in pointerless},
+            }
+        )
     closed = {
         **record,
         "answers": entries,
+        "obligation_answers": pointerless,
+        "obligation_dispositions": dispositions,
         "choice": "answered",
         "answered_by": answered_by,
         "answered_at": now.isoformat(),
@@ -655,6 +689,89 @@ def answer_decision(
         "adopted": moved,
         "retired": retired,
     }
+
+
+def _duty_identity(item: Mapping[str, Any]) -> tuple[str, ...]:
+    """Keep a disposition tied to its cause, rather than a later refusal."""
+    return tuple(
+        str(item.get(key) or "")
+        for key in (
+            "kind",
+            "run_id",
+            "plan",
+            "reason",
+            "next_command",
+            "head",
+            "version",
+        )
+    )
+
+
+def _obligation_dispositions(record: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Keep answered duties when the stable decision raises another owed set."""
+    if not record:
+        return []
+    if record.get("obligation_dispositions"):
+        return list(record["obligation_dispositions"])
+    if record.get("choice") == "answered" and record.get("obligation_answers"):
+        return [
+            {
+                "id": f"{record['id']}:{record['answered_at']}",
+                "obligations": record["obligation_answers"],
+                "answers": record["answers"],
+            }
+        ]
+    return []
+
+
+def resolved_obligation_items(
+    project: str,
+    session: str,
+    items: Iterable[Mapping[str, Any]],
+    *,
+    ignored: frozenset[str] = frozenset(),
+) -> list[dict[str, Any]]:
+    """Apply explicit answers to current pointerless duties, never snapshots.
+
+    Reading the source view with this answer excluded lets an adopted duty end
+    when its source ends. Excluding each traversed answer also bounds chained
+    adoptions, including a chain that returns to a previous owner.
+    """
+    from . import obligations
+
+    result = [dict(item) for item in items]
+    transferred: set[tuple[str, ...]] = set()
+    for path in sorted(_decisions_dir().glob("*.json")):
+        record = _read(path)
+        if not record or record.get("project") != project:
+            continue
+        source_session = str(record.get(SESSION_FIELD) or "")
+        for disposition in _obligation_dispositions(record):
+            if disposition["id"] in ignored:
+                continue
+            for run_id, captured in disposition["obligations"].items():
+                identities = {_duty_identity(item) for item in captured}
+                answer = disposition["answers"][run_id]
+                if session == source_session:
+                    if (
+                        answer.get("action") == ADOPT
+                        and answer.get("session") == session
+                    ):
+                        continue
+                    transferred.update(identities)
+                if answer.get("action") != ADOPT or answer.get("session") != session:
+                    continue
+                source = obligations._obligations_view(
+                    project,
+                    source_session,
+                    _ignored_lost_decisions=ignored | {str(disposition["id"])},
+                )
+                result.extend(
+                    dict(item)
+                    for item in source["obligations"]
+                    if _duty_identity(item) in identities
+                )
+    return [item for item in result if _duty_identity(item) not in transferred]
 
 
 def suppress_lost_session_requests(
