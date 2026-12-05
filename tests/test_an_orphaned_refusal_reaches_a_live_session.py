@@ -1,18 +1,9 @@
 """A refusal whose dispatching session has ended reaches a live coordinator.
 
-A refused queued request is charged to the session that dispatched it, and an
-obligations view is built for one session. When no live process carries that
-session the refusal sits in a view nobody reads, and a request can wait for
-hours with the whole fleet believing nothing is owed: on 22 November 2026 four
-queued requests sat refused for between four and nineteen hours behind
-dispatchers whose sessions had ended.
-
-These cases pin the route out of that dead end: a refused request whose
-dispatching session is observed ended is listed, as its own kind, to a live
-session of the same project, and -- when the project has no live session at all
--- to a live session on the lane. The row names the ended session. A session
-the harness keeps no record for has not been observed to end, so its refusals
-stay with it, and the ended session is never told about its own orphan.
+Only live sessions with dispatch history in the project inherit the refusal.
+A follower-only reader owes none of that work. With no live project dispatcher,
+the refusal is raised through the shared decision for the ended session; an
+unknown harness record does not establish that a dispatcher has ended.
 
 The fleet is the queue fixture's own: a real checkout, a real project mount and
 one request per section, so a refusal here is what an admission pass would have
@@ -95,8 +86,7 @@ def _orphan_row(payload: dict, run_id: str) -> dict | None:
     for row in payload["obligations"]:
         if (
             str(row.get("run_id") or "") == run_id
-            and str(row.get("kind") or "")
-            == ORPHANED_REFUSAL_KIND
+            and str(row.get("kind") or "") == ORPHANED_REFUSAL_KIND
         ):
             return row
     return None
@@ -118,9 +108,7 @@ def test_a_refusal_reaches_a_live_coordinator_of_the_project(fleet: Path) -> Non
     assert row["ended_session"] == ENDED_SESSION, row
     assert REFUSAL_KIND in row["reason"], row
     assert row["next_command"], row
-    assert (
-        obligations_module.ORPHANED_REFUSAL_DUTY_KIND == ORPHANED_REFUSAL_KIND
-    )
+    assert obligations_module.ORPHANED_REFUSAL_DUTY_KIND == ORPHANED_REFUSAL_KIND
 
 
 def test_the_ended_session_is_never_told_about_its_own_orphan(fleet: Path) -> None:
@@ -141,17 +129,22 @@ def test_the_ended_session_is_never_told_about_its_own_orphan(fleet: Path) -> No
     assert obligations_module.QUEUED_AWAITING_SESSION_DUTY_KIND in kinds, kinds
 
 
-def test_a_project_with_no_live_session_tells_the_lane(fleet: Path) -> None:
-    """With no live session of the project, a live lane session is told instead."""
+def test_a_project_with_no_live_dispatcher_leaves_the_lane_reader_alone(
+    fleet: Path,
+) -> None:
+    """A session reading a project it has never dispatched in owes no refusal."""
     _record_session(ENDED_SESSION, pid=DEAD_PID)
     _record_session(LANE_SESSION, pid=os.getpid())
     _queue(fleet, "r-ended", session=ENDED_SESSION)
 
     payload = obligations_module.obligations(PROJECT, LANE_SESSION)
 
-    row = _orphan_row(payload, "r-ended")
-    assert row is not None, payload["obligations"]
-    assert row["ended_session"] == ENDED_SESSION, row
+    assert _orphan_row(payload, "r-ended") is None, payload["obligations"]
+    from reckon.crew import lost_session_work
+
+    decisions = lost_session_work.open_decisions()
+    assert len(decisions) == 1, decisions
+    assert decisions[0]["orphaned_refusals"][0]["run_id"] == "r-ended"
 
 
 def test_a_session_with_no_harness_record_is_not_read_as_ended(fleet: Path) -> None:
