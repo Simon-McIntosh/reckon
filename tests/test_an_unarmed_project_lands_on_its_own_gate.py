@@ -207,10 +207,8 @@ def test_an_unarmed_project_lands_from_the_one_command(
     )
     assert not runs.pointer_path(delivery["run_id"]).exists()
     record = _landed_record(delivery)
-    delta = record["suite_delta"]
-    assert delta["status"] == "not-run", delta
-    assert delta["project_arms_no_suite"] is True, delta
-    assert "arms no suite" in delta["reason"], delta["reason"]
+    assert record["suite_delta"] is None, record["suite_delta"]
+    assert record["project_arms_no_suite"] is True, record
 
 
 def test_the_acceptance_refusal_names_the_one_command(

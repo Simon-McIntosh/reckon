@@ -2107,23 +2107,6 @@ def _evaluate_suite_delta(
                 "on the primary branch, so this recording measures no suite delta"
             ),
         }
-    # A project whose configuration arms no suite command has no pair to read.
-    # A run-level gate declaration names what the run ran, but that is the run's
-    # own gate, not an armed suite: the completion's gate command, log and exit
-    # status are the whole evidence, and there is no baseline to measure the
-    # head against. The record states why no pair applies rather than reading
-    # as an absent measurement.
-    if not str(record.get("suite_command") or "").strip():
-        return {
-            "status": "not-run",
-            "suite_command": "",
-            "added_failure_ids": [],
-            "project_arms_no_suite": True,
-            "reason": (
-                "the project arms no suite command, so no baseline and after "
-                "pair applies, and the run lands on its own gate evidence"
-            ),
-        }
     if not suite_command:
         return None
     head = _run_head(record)
