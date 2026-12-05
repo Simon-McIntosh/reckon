@@ -91,7 +91,7 @@ def test_a_returning_plan_coordinator_receives_the_refusal(unaddressed):
     if unaddressed["session"] == admission.SERVICE_SESSION:
         assert "crew resume" in items[0]["next_command"]
     else:
-        assert not items[0]["next_command"]
+        assert not items[0].get("next_command")
         assert items[0]["set_aside"] is True
     assert admission._run_items(admission.SESSION) == []
     assert queue_view.queue_view(admission.PROJECT)["set_aside"] == []
