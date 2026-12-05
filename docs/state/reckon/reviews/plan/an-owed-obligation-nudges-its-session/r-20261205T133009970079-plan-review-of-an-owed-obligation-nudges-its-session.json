@@ -1,0 +1,69 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T13:30:43Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:105",
+      "id": "reasoning-1",
+      "reason": "a node sent at the digest would change code whose behaviour for the named case is already correct and would leave the duplicate delivery that actually repeated a peer's digest unaddressed, so both the target and the negative control would have to be restated.",
+      "text": "\u00a710 says \"the station rebuilds a sweep-failed duty on every sweep, so its age reads 0s and the set's digest moves each time\", but the base digest is already built with age fields removed: `_advance_nudge_state` hashes each item minus `age_seconds`, `age_since` and `observed_at` (reckon/crew/obligations.py:672-687) so a rebuilt sweep-failed row, whose fields are a fixed kind/run_id/age_seconds/detail/next_command/action set (reckon/crew/station_obligations.py:289-298), leaves the digest unchanged; driving the real `_advance` over 180 rebuilds across one simulated hour drew 3 rows, at 10 and 30 minutes, meaning the backoff already engaged on the named case and the repair aims at a mechanism that is not what produced the noise",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:107",
+      "id": "done_when-1",
+      "reason": "a done-when that passes at the base revision measures nothing, so the section needs a case that reddens at base \u2014 the duplicate delivery of another session's digest, or the redraw-on-age the later plan text names \u2014 instead of the digest rebuild.",
+      "text": "the negative control \"at the base revision the rebuilt duty draws a row on every sweep\" is false: the same probe drew 3 rows in an hour (the 10/30-minute steps, the 3-rows-an-hour cap at reckon/crew/obligations.py:584), and a sweep failure that clears and returns every five minutes likewise stays inside the schedule's allowance at base (3 rows an hour), so both fixture sessions satisfy \"no more rows than the backoff schedule allows for an unchanged set\" on the unfixed code and the node's gate cannot show its guard fires",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-owed-obligation-nudges-its-session.html:113",
+      "id": "reasoning-2",
+      "reason": "the author must amend \u00a71's sentence and say whether \u00a72's classification keeps the shrink arm, otherwise \u00a711 and the already-landed \u00a71 disagree about the same rule and the barrier between \"acted\" and \"did nothing\" is undefined for the escalation path.",
+      "text": "\u00a711 states that a shrink of the owed set must not reset the backoff, but \u00a71 (line 46, declared done and landed) states the backoff \"returns to its start only when the session acts\" and \u00a72 (line 52) defines acting to include \"its owed set shrinking\"; \u00a711's endpoint neither amends \u00a71's sentence nor says whether \u00a72's active/silent classification also narrows, so after \u00a711 lands the plan holds two rules for one predicate and a later reader or node following \u00a71 with \u00a72 resets on a shrink the section forbids",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "be41fa0a75427352485573a012a1e2491cef615b",
+  "plan_fingerprint": "15965bac924b682b9530be8a2922bd2e889be117863006e24843df72cda32e32",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 63,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T133009970079-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "f45dbcb377b589c6b35bb34eb8790bf8b25656d7",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the sections named (\u00a71, \u00a72, \u00a76, \u00a78) exist in the snapshot, and reckon/crew/obligations.py, reckon/crew/ticker.py, reckon/crew_follow_commands.py, reckon/crew/station.py and reckon/crew/station_obligations.py all exist.",
+    "done_when": "a finding \u2014 \u00a710's negative control is false against the base code and every asserted case of its done-when already passes there.",
+    "evidence_paths": "pass \u2014 the sections name tests and code write paths only, no evidence or gate log is placed in a scratch or node-local path, and gate durability is left to the node's manifest contract.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or changelog prose reach the section text or its named test and, when the behaviours are built, their symbols.",
+    "reasoning": "a finding \u2014 \u00a710's stated root cause does not match the base code's digest, and \u00a711 leaves \u00a71 and \u00a72 asserting a rule it replaces.",
+    "single_goal": "pass \u2014 each of \u00a710\u2013\u00a713 names one behaviour; \u00a712's second clause (the row names the acknowledging command) serves the same goal, a row its addressee can act on.",
+    "wiring": "pass \u2014 \u00a710\u2013\u00a713 declare no wait on an unlanded section, and the modules and sections they name (\u00a71, \u00a72, \u00a76 and the five source files) all resolve in the tree."
+  },
+  "section_digests": {
+    "_document": "58a596e284bb4999f5ff3c7ee726b04f91d4cd1eed73fd6ef084654689828207",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s10": "955013da1736dd87de3ff0fae934a86236f216cb9f2d062cedf8df794de8017d",
+    "s11": "ffedc4725a7c30d055776ee792b18e7e14c7de613d3a0224ac6f84970784012c",
+    "s12": "86ce683d9f1d6aef20985df30fa86353aec078e70d5f68fa6d5e6420a50dc2fd",
+    "s13": "5d5055942929fd1457a495fc7b87e66ae289a3f4120bf3b7dca7728657cc1fe6",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "864e78714419c5dbcc456964f28317f25517072e95d76daf09dd6f31eaac8b00",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T13:42:40.062911+00:00",
+  "total": null
+}
