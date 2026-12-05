@@ -3847,11 +3847,7 @@ class Ticker:
             )
             text = (
                 f"owed {counts}; oldest {event['oldest_age_seconds']}s; "
-                + (
-                    f"defer: {event['ack_command']}; "
-                    if event.get("ack_command")
-                    else ""
-                )
+                + ("reckon crew ack; " if event.get("ack_command") else "")
                 + f"{event['list_command']}"
                 + (f"; {urgent}" if urgent else "")
                 + (f"; reviews: {reviews}" if reviews else "")

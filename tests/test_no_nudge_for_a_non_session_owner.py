@@ -71,7 +71,8 @@ def test_the_row_names_how_to_acknowledge_its_item(owners):
     assert command[:5] == ["reckon", "crew", "ack", "--run", "refused-run"]
     assert "--reason" in command and "--until" in command
     line = ticker.Ticker(width=240, color=False).render(row)
-    assert "reckon crew ack --run refused-run" in line, line
+    assert "reckon crew ack" in line, line
+    assert "crew view obligations" in line, line
     assert len(line) <= 240
 
 

@@ -83,8 +83,8 @@ def test_a_refused_landing_reaches_only_its_owing_pane(producer):
     path = follow.follower_row_path(session=SESSION)
     assert path.feed(row, now=0) == [row]
     assert follow.follower_row_path(session="other-session").feed(row, now=0) == []
-    line = ticker.Ticker(width=400, color=False).render(row)
-    assert len(line) <= 400
+    line = ticker.Ticker(width=240, color=False).render(row)
+    assert len(line) <= 240
     for value in (
         "1 landing-refused",
         "123s",
