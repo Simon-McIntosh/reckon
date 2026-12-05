@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 
@@ -18,6 +20,7 @@ from reckon.crew import (
     runs,
 )
 from reckon.crew.admission import launching
+from reckon.node_exclusive_lock import LockHeld, exclusive_lock
 from tests import test_a_landing_survives_a_moving_main as landing_fixture
 from tests import test_an_orphaned_refusal_reaches_a_live_session as fixture
 
@@ -73,6 +76,73 @@ def test_a_follower_only_session_is_not_charged(fleet: Path) -> None:
     ]
     assert len(_decisions()) == 1, _decisions()
     assert _decisions()[0]["orphaned_refusals"][0]["run_id"] == "r-ended-review"
+
+
+def test_concurrent_refusals_preserve_both_writers(fleet: Path, monkeypatch) -> None:
+    _ended()
+    _refuse(fleet, "r-seed", fixture.ENDED_SESSION)
+    read_decisions = lost_session_work.open_decisions
+    seed = read_decisions()[0]["orphaned_refusals"][0]
+    snapshots = Barrier(2, timeout=10)
+
+    def same_snapshot():
+        records = read_decisions()
+        snapshots.wait()
+        return records
+
+    monkeypatch.setattr(lost_session_work, "open_decisions", same_snapshot)
+
+    def record(run_id):
+        lost_session_work.refresh_orphaned_refusals(
+            fixture.PROJECT,
+            [{**seed, "run_id": run_id}],
+            moment=datetime.now(UTC),
+            run_ids={run_id},
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as writers:
+        pending = [writers.submit(record, run_id) for run_id in ("r-first", "r-second")]
+        for result in pending:
+            result.result(timeout=15)
+
+    decisions = read_decisions()
+    assert len(decisions) == 1, decisions
+    assert {row["run_id"] for row in decisions[0]["orphaned_refusals"]} == {
+        "r-seed",
+        "r-first",
+        "r-second",
+    }
+
+
+def test_a_refusal_write_holds_the_session_lock(fleet: Path, monkeypatch) -> None:
+    from reckon.crew import lead_decisions
+
+    _ended()
+    _refuse(fleet, "r-seed", fixture.ENDED_SESSION)
+    seed = _decisions()[0]["orphaned_refusals"][0]
+    store = lead_decisions.record_decision_at
+    refused = []
+
+    def guarded_store(*args, **kwargs):
+        path = lost_session_work.decision_path(fixture.ENDED_SESSION).with_suffix(
+            ".lock"
+        )
+        with (
+            pytest.raises(LockHeld, match="lock held"),
+            exclusive_lock(path, blocking=False),
+        ):
+            pytest.fail("a concurrent writer entered the session transaction")
+        refused.append(path)
+        return store(*args, **kwargs)
+
+    monkeypatch.setattr(lead_decisions, "record_decision_at", guarded_store)
+    lost_session_work.refresh_orphaned_refusals(
+        fixture.PROJECT,
+        [{**seed, "run_id": "r-second"}],
+        moment=datetime.now(UTC),
+        run_ids={"r-second"},
+    )
+    assert len(refused) == 1
 
 
 def test_the_decision_is_raised_at_refusal_before_the_lost_threshold(
