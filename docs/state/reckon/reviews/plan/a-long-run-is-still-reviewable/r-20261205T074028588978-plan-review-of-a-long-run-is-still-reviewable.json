@@ -1,0 +1,41 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:41:00Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-long-run-is-still-reviewable.html:33",
+      "id": "naming-1",
+      "reason": "the plan would name a mechanism-descriptive test file (for example one naming the fence argument limit), so the test does not outlive or need its plan document to be understood.",
+      "text": "the done-when mandates `tests/test_a_long_run_is_still_reviewable.py`, whose filename is the plan's own slug rather than the mechanism it guards (the worker fence's launch-argument size)",
+      "type": "naming",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "149a2c4f1104bad7895be05a46ad8cfa60b5bb02",
+  "plan_fingerprint": "1815f3b357766bef51000b520430ab6c943229578d8e97ee5c61fce30305de6c",
+  "plan_slug": "a-long-run-is-still-reviewable",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T074028588978-plan-review-of-a-long-run-is-still-reviewable",
+  "reviewed_blob_sha": "bfb0bc6d324189232782ff3b703ab769f87e3ad1",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited run `r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness` exists with 289 entries, and both cited modules `reckon/_worker_fence.py` and `reckon/nested_launch.py` exist; the new test path is a deliverable, not a broken anchor.",
+    "done_when": "pass \u2014 the done-when names a measurable 2,000-file launch bound (longest single argument under 128 KiB), a read-succeeds/write-refused check inside the fence, a few-file regression, and an explicit negative control (at the base revision the 2,000-file case exceeds 128 KiB) that can and does fail.",
+    "evidence_paths": "pass \u2014 the plan names no log in a scratchpad; the test it delivers writes its receipt and the node's gate log to the run directory, and the cited 289-entry run directory resolves on durable storage.",
+    "naming": "a finding \u2014 the done-when fixes the test filename to the plan's own slug (`tests/test_a_long_run_is_still_reviewable.py`), a plan-document name carried into source.",
+    "reasoning": "pass \u2014 the stated root cause matches the code: `reckon/_worker_fence.py:2671-2673` emits one read-only seal per sibling of the reviewed run's directory and `:2803-2804` base64-encodes the whole recipe into the single `RECKON_WORKER_FENCE` argument, so 289 entries produce a 144,672-byte string over the 131,072-byte (128 KiB) per-argument limit; the endpoint is reachable and its measure can fail, and the section states no code path, step sequence or formula to implement.",
+    "single_goal": "pass \u2014 \u00a71 carries one deliverable, the fence staying under the launch argument limit however many files a run directory holds.",
+    "wiring": "pass \u2014 the plan declares itself standalone (`plan-standalone`) and carries no `depends-on`/`informs`/`gates`; no other open plan names this defect or its inputs, so no missing relationship exists."
+  },
+  "section_digests": {
+    "_document": "851708d65dfe28d9ccfcb03f7c81cae19056b533a71375dd13be3ae1d5bc7994",
+    "s1": "50094edaa3ffbdbda2f697ad38d29e7c225fae7d1c1560f58f0484a9b11cef8d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:50:09.705597+00:00",
+  "total": null
+}
