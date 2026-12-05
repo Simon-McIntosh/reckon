@@ -45,9 +45,7 @@ def producer(monkeypatch, isolated_reckon_home):
     monkeypatch.setattr(
         follow._SNAPSHOT_READER, "without_departed_run_duties", lambda payload: payload
     )
-    notices_type = getattr(follow, "_ObligationNudges", None) or getattr(
-        follow, "_PlanReviewNotices"
-    )
+    notices_type = getattr(follow, "_ObligationNudges", None) or follow._PlanReviewNotices
     notices = notices_type(PROJECT, SESSION, clock=lambda: current["time"])
     other = notices_type(PROJECT, "other-session", clock=lambda: current["time"])
 
