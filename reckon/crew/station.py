@@ -720,6 +720,14 @@ class DutyBeat:
                     changed=changed,
                     now=moment,
                 )
+                from reckon.crew.obligations import report_unread_stopped_runs
+
+                if report_unread_stopped_runs(
+                    store, project, now=moment or datetime.now(UTC)
+                ):
+                    station_obligations.export_snapshot(
+                        store, project=project, home=home, now=moment, force=True
+                    )
         except Exception:  # noqa: BLE001 - one project's duties cost one pass
             print(
                 f"station-duty-failure: {project}: the derivation could not complete",

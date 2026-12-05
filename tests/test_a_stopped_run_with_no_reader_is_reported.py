@@ -20,7 +20,7 @@ from reckon.crew import (
     station_obligations,
     station_store,
 )
-from reckon.hooks.coordinator_obligations import _blocking_items
+from reckon.hooks.coordinator_obligations import _blocking_items, format_checklist
 from tests.helpers.git import git
 
 PROJECT = "reader-fixture"
@@ -53,7 +53,9 @@ def fleet(tmp_path, monkeypatch, isolated_reckon_home):
     pointers, states = {}, {}
     monkeypatch.setattr(store, "tick", lambda **kwargs: None)
     monkeypatch.setattr(store, "classify_tick", lambda **kwargs: dict(states))
-    monkeypatch.setattr(store, "pointer_fields", lambda: dict(pointers))
+    monkeypatch.setattr(
+        station_store.StationStore, "pointer_fields", lambda self: dict(pointers)
+    )
     live = set(SESSIONS)
     monkeypatch.setattr(
         station_obligations,
@@ -78,7 +80,11 @@ def fleet(tmp_path, monkeypatch, isolated_reckon_home):
 
     # Ordinary duties stay fixed while the real station duty worker compares
     # them with the classifier's recorded fleet on every tick.
-    monkeypatch.setattr(station_obligations, "publish", lambda *args, **kwargs: None)
+    def publish(store, *, project, home, changed=True, now=None, submit=None):
+        if submit is not None:
+            submit(project, home=home, changed=changed, moment=now)
+
+    monkeypatch.setattr(station_obligations, "publish", publish)
     for session in SESSIONS:
         document = obligation_snapshot.document_for(
             {
@@ -146,7 +152,7 @@ def fleet(tmp_path, monkeypatch, isolated_reckon_home):
         elif classification == "unreadable":
             manifest = "status: waiting\nwait_condition: missing probe\n"
         elif classification == "unwritten":
-            manifest = "status: in-progress | complete | blocked | failed\n"
+            manifest = "status: complete | blocked | failed\n"
         elif classification == "interrupted":
             end = {"signal": 15, "signal_name": "SIGTERM", "exit_code": -15}
         elif classification == "cut-off":
@@ -172,6 +178,7 @@ def fleet(tmp_path, monkeypatch, isolated_reckon_home):
             if classification == "exited-unfinished":
                 pointer.update(worktree=str(repo), base_sha=base)
         elif classification == "refused-at-admission":
+            pointer.update(launch="cli", dialect="claude", argv=["claude", "-p"])
             usage = dict.fromkeys(
                 (
                     "input_tokens",
@@ -204,8 +211,30 @@ def fleet(tmp_path, monkeypatch, isolated_reckon_home):
             ]
         elif classification == "stalled":
             pointer["process_alive"] = True
-        elif classification == "delivered":
+        elif classification in {"delivered", "promoted-awaiting-landing"}:
             manifest = "status: complete\ncommits: none\n"
+            if classification == "promoted-awaiting-landing":
+                from reckon import ledger
+                from reckon.crew import pending_landing
+
+                head = git(
+                    repo,
+                    "commit-tree",
+                    "HEAD^{tree}",
+                    "-p",
+                    "HEAD",
+                    "-m",
+                    "test: delivered work",
+                )
+                pointer.update(repo=str(repo), worktree=str(repo), base_sha=base)
+                row_path = ledger.run_path(PROJECT, run_id, str(repo))
+                row_path.parent.mkdir(parents=True, exist_ok=True)
+                row_path.write_text(
+                    json.dumps(
+                        {"run_id": run_id, "project": PROJECT, "commits": [head]}
+                    )
+                )
+                pending_landing.write_pending(run_id, PROJECT)
         elif classification != "abandoned":
             raise AssertionError(f"missing recipe for {classification}")
         if manifest:
@@ -230,7 +259,10 @@ def fleet(tmp_path, monkeypatch, isolated_reckon_home):
         snapshot = recovery._watch_snapshot(
             pointer, moment=now.timestamp(), stall_seconds=900, cache={}
         )
-        if classification != "delivered":
+        if classification == "promoted-awaiting-landing":
+            assert snapshot["state"] == "complete", snapshot
+            assert snapshot["promotion_recorded"] is True, snapshot
+        elif classification != "delivered":
             assert snapshot["recovery_classification"] == classification, snapshot
         else:
             assert snapshot["state"] == "completed_unpromoted", snapshot
@@ -284,6 +316,7 @@ def test_each_stopped_classification_is_named_until_another_reader_carries_it(
     add("r-unread")
     add("r-typed", classification)
     add("r-delivered", "delivered")
+    add("r-promoted", "promoted-awaiting-landing")
     add("r-discarded")
     discard = promotion.discard_record_path("r-discarded")
     discard.write_text(
@@ -301,6 +334,9 @@ def test_each_stopped_classification_is_named_until_another_reader_carries_it(
         assert report["owed"] is False
         assert obligation_snapshot.duty_is_owed(report) is False
         assert _blocking_items([report]) == [], "informational report permits stopping"
+        checklist = format_checklist(_document(store, session), limit_resets=[])
+        assert all(run in checklist for run in report["run_ids"]), checklist
+        assert f"{int(session == SESSIONS[0])} outstanding" in checklist
         assert _document(store, session)["summary"]["count"] == int(
             session == SESSIONS[0]
         )
@@ -398,7 +434,9 @@ def test_a_decision_or_work_in_flight_is_a_reader(fleet, reader):
     assert _reports(store, SESSIONS[1])[0]["run_ids"] == ["r-unread"]
 
 
-@pytest.mark.parametrize("classification", ["held", "queued", "delivered"])
+@pytest.mark.parametrize(
+    "classification", ["held", "queued", "delivered", "promoted-awaiting-landing"]
+)
 def test_work_awaiting_its_normal_progress_is_not_stopped(fleet, classification):
     store, tick, add, _, _, _, _ = fleet
     add("r-progress", classification)

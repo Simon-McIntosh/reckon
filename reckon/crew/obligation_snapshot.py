@@ -1722,10 +1722,14 @@ def duty_is_owed(row: Mapping[str, Any]) -> bool:
 
     A duty whose kind is in :data:`NON_BLOCKING_DUTY_KINDS` names a wait no
     action of the session shortens: it is listed so a reader sees it, but it is
-    never counted as owed. A review an armed reflex owns is the same wait until
+    never counted as owed. Informational rows describe work without assigning
+    it to this session and are excluded by the same predicate. A review an
+    armed reflex owns is the same wait until
     the window that reflex promises has passed, because until then dispatching
     it by hand duplicates work already under way.
     """
+    if row.get("informational") is True:
+        return False
     if str(row.get("kind") or "") in NON_BLOCKING_DUTY_KINDS:
         return False
     if str(row.get("review_owner") or "") != "reflex":

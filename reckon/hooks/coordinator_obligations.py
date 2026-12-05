@@ -890,12 +890,17 @@ def _row_is_printed(item: Mapping[str, Any]) -> bool:
     row is the only place its subject is named: the collapsed line keeps a
     fleet's worth of identical housekeeping off the checklist, and a count says
     enough where every member is interchangeable. A skipped record's path is
-    not interchangeable with another's, so it keeps its own line. The stop
+    not interchangeable with another's, so it keeps its own line. An
+    informational report also keeps the subjects its detail names. The stop
     verdict never reads this: what holds a turn open is decided by
     :func:`_row_is_actionable` alone.
     """
     kind = str(item.get("kind") or "")
-    return _row_is_actionable(item) or kind in _NAMED_WAIT_KINDS
+    return (
+        _row_is_actionable(item)
+        or item.get("informational") is True
+        or kind in _NAMED_WAIT_KINDS
+    )
 
 
 def _collapsed_line(items: Sequence[Mapping[str, Any]]) -> str:
@@ -935,6 +940,9 @@ def _work_lines(items: Sequence[Mapping[str, Any]]) -> list[str]:
     lines: list[str] = []
     emitted: set[tuple[str, str]] = set()
     for item in items:
+        if item.get("informational") is True:
+            lines.append(f"- [{item.get('kind') or '?'}] {item.get('detail') or ''}")
+            continue
         key = (str(item.get("kind") or ""), str(item.get("next_command") or ""))
         members = collapsed.get(key)
         if members is not None:
