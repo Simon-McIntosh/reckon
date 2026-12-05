@@ -1,0 +1,96 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Derived from FAILED/ERROR IDs in the reviewed manifest baseline_suite and after_suite logs; both parsers see the known terminal-wait failure as a positive control. The repair base arm at 61dc is also recorded by the worker; canonical manifest baseline remains the original dispatch base 44391.",
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T114951915739-review-of-oons-s2-silent-session-escalated-once-d69a4e9ff2cb/assertion-audit.txt",
+  "call_sites": [
+    "reckon/crew_run_commands.py:crew_decision_answer:890",
+    "reckon/crew/obligations.py:_obligations_view:6951",
+    "reckon/crew/obligations.py:schedule_obligation_nudge:890",
+    "reckon/crew/obligation_snapshot.py:payload_for:2433",
+    "reckon/crew/obligation_snapshot.py:sweep:2759",
+    "reckon/crew/station_obligations.py:refresh:550"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T11:53:12Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "6951",
+      "severity": "blocking",
+      "text": "blocking: The new disposition resolver is called only from obligations._obligations_view. Both production publishers instead obtain their payload from obligation_snapshot.payload_for: its _payload_for_state rebuilds failure duties at obligation_snapshot.py:2577-2583 and proceeds through :2596-2603 without resolved_obligation_items. After a pointerless adopt or retire the next published pane/stop-hook payload can therefore retain the duty on the source, omit it from the adopter, or keep retired work owed, despite the CLI direct view being correct. Wire the existing resolver into the shared published-payload path and assert adopt/retire ownership through that path before landing."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "verified 6 production call sites",
+    "diff": "read the sole new commit d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c against 61dc4698620be385a2e93e2aec62a5c0da9f8dd4; it changes lost_session_work.py, obligations.py and the escalation test, preserving dispositions and testing direct-view handoffs but missing published-payload wiring.",
+    "done_when": "node.json and live plan section 2 require reusable adopt/retire decisions and recorded suite arms; pointerless-answer-focused-1796467559724947050.log records 41 passed with both refusal controls, while the named suite logs retain the same one failure.",
+    "goal": "dispatch-detail.json admit_request.node.goal requires one escalation for a session that stops answering; d69a4e9ff2cb repairs pointerless answers in lost_session_work.py:610-680 but obligations.py:6951 wires their effect only into the direct view.",
+    "manifest": "manifest.md records the repair head, 41 focused passes, the inverse failure and completed suite arms; the baseline and head logs confirm 1 failed, 66 passed and 1 failed, 87 passed respectively, with zero added failure IDs.",
+    "write_paths": "read dispatch-detail.json and the resumed manifest scope; all three paths changed since the preceding reviewed head are declared production/test paths and the repair adds no figure or plan mutation."
+  },
+  "justifications": {
+    "durability": "tests/test_a_silent_session_is_escalated_once.py:290-313 and :380-392 fail when direct-view ownership/history regresses, but every added owed() read uses obligations.obligations and leaves obligation_snapshot.payload_for unguarded.",
+    "evidence": "tests/test_a_silent_session_is_escalated_once.py:273-313 exercises both answers and history, and the focused/inverse logs record 41 passes versus two pointer-required failures, while neither measures the snapshot route.",
+    "fit": "reckon/crew/lost_session_work.py:710-774 uses the existing decision store and capability-based names, and obligations.py:6418 extends the existing view interface with the recursion exclusion context.",
+    "goal_fidelity": "reckon/crew/lost_session_work.py:630-680 answers the previous pointerless defect, but obligations.py:6951 does not reach the published payload assembled by obligation_snapshot.py:2596-2603.",
+    "reuse": "Capability searches for adoption, duty identity and recorded dispositions found the existing lost_session_work.py:583 decision owner and obligations.py:2428/2541 deferral/dedup owners; the three added helpers extend that decision owner, while the coarser nudge key at obligations.py:661 does not own causal transfer.",
+    "scope_discipline": "The sole repair commit changes only reckon/crew/lost_session_work.py, reckon/crew/obligations.py and tests/test_a_silent_session_is_escalated_once.py, all within the declared paths."
+  },
+  "prior_finding_resolution": {
+    "finding": "fca72379926",
+    "reproduction_quote": "ValueError: no live run 'promoted-run'",
+    "state": "answered in direct view; new published-payload integration gap recorded separately"
+  },
+  "project": "reckon",
+  "raw_text": "reviewed_base_sha: 61dc4698620be385a2e93e2aec62a5c0da9f8dd4\nreviewed_head_sha: d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c\nVERDICT goal: dispatch-detail.json admit_request.node.goal requires one escalation for a session that stops answering; d69a4e9ff2cb repairs pointerless answers in lost_session_work.py:610-680 but obligations.py:6951 wires their effect only into the direct view.\nVERDICT done_when: node.json and live plan section 2 require reusable adopt/retire decisions and recorded suite arms; pointerless-answer-focused-1796467559724947050.log records 41 passed with both refusal controls, while the named suite logs retain the same one failure.\nVERDICT write_paths: read dispatch-detail.json and the resumed manifest scope; all three paths changed since the preceding reviewed head are declared production/test paths and the repair adds no figure or plan mutation.\nVERDICT manifest: manifest.md records the repair head, 41 focused passes, the inverse failure and completed suite arms; the baseline and head logs confirm 1 failed, 66 passed and 1 failed, 87 passed respectively, with zero added failure IDs.\nVERDICT diff: read the sole new commit d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c against 61dc4698620be385a2e93e2aec62a5c0da9f8dd4; it changes lost_session_work.py, obligations.py and the escalation test, preserving dispositions and testing direct-view handoffs but missing published-payload wiring.\nCALL_SITES: reckon/crew_run_commands.py:crew_decision_answer:890, reckon/crew/obligations.py:_obligations_view:6951, reckon/crew/obligations.py:schedule_obligation_nudge:890, reckon/crew/obligation_snapshot.py:payload_for:2433, reckon/crew/obligation_snapshot.py:sweep:2759, reckon/crew/station_obligations.py:refresh:550\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/lost_session_work.py:630-680 answers the previous pointerless defect, but obligations.py:6951 does not reach the published payload assembled by obligation_snapshot.py:2596-2603.\nSCORE evidence: 18\nJUSTIFICATION evidence: tests/test_a_silent_session_is_escalated_once.py:273-313 exercises both answers and history, and the focused/inverse logs record 41 passes versus two pointer-required failures, while neither measures the snapshot route.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The sole repair commit changes only reckon/crew/lost_session_work.py, reckon/crew/obligations.py and tests/test_a_silent_session_is_escalated_once.py, all within the declared paths.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_silent_session_is_escalated_once.py:290-313 and :380-392 fail when direct-view ownership/history regresses, but every added owed() read uses obligations.obligations and leaves obligation_snapshot.payload_for unguarded.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/lost_session_work.py:710-774 uses the existing decision store and capability-based names, and obligations.py:6418 extends the existing view interface with the recursion exclusion context.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for adoption, duty identity and recorded dispositions found the existing lost_session_work.py:583 decision owner and obligations.py:2428/2541 deferral/dedup owners; the three added helpers extend that decision owner, while the coarser nudge key at obligations.py:661 does not own causal transfer.\nFINDING reckon/crew/obligations.py:6951 blocking: The new disposition resolver is called only from obligations._obligations_view. Both production publishers instead obtain their payload from obligation_snapshot.payload_for: its _payload_for_state rebuilds failure duties at obligation_snapshot.py:2577-2583 and proceeds through :2596-2603 without resolved_obligation_items. After a pointerless adopt or retire the next published pane/stop-hook payload can therefore retain the duty on the source, omit it from the adopter, or keep retired work owed, despite the CLI direct view being correct. Wire the existing resolver into the shared published-payload path and assert adopt/retire ownership through that path before landing.\n",
+  "review_run_id": "r-20261205T114951915739-review-of-oons-s2-silent-session-escalated-once-d69a4e9ff2cb",
+  "review_scope": "Incremental review only: 61dc4698620be385a2e93e2aec62a5c0da9f8dd4..d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c; unchanged prior figure is outside this review.",
+  "reviewed_base_sha": "61dc4698620be385a2e93e2aec62a5c0da9f8dd4",
+  "reviewed_head_sha": "d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 16,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/pointerless-answer-after-1796467559724863094.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/baseline_suite-1796463163924820201.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "44391b79cc7ed78454433853677bdc0b1445304d"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T12:00:33.622830+00:00",
+  "total": 110
+}
