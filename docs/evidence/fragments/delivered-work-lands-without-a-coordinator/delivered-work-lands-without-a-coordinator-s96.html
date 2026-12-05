@@ -58,6 +58,22 @@
     in one phase, and 6.84 s and 6.75 s in the next, which is the node's own
     drift rather than the read.
   </p>
+  <p>
+    The reused value and its failure path are both kept in the process's shared
+    memo rather than in a cache of the reader's own: the width lives in the
+    memo's bounded container, so a clear that every cold read honours reaches
+    it, and a reader asking for a fresh configuration is answered from a fresh
+    resolution rather than the previous one. The key is the stat identity of
+    every layer the width can come from, so a rewritten layer is resolved again
+    while an unchanged one costs a stat. A read that fails keeps the last
+    readable width and leaves nothing under the failed key, so the next pass
+    looks again instead of remembering either the failure or a substituted
+    default. Reverting the failure-path change fails its check with the shipped
+    sixteen reported in place of the configured eight; reverting the shared-memo
+    change leaves the value surviving a clear. The node's own case runs at the
+    base revision as a collection error, because the case did not exist there,
+    and four cases pass at this one.
+  </p>
   <figure id="delivered-work-lands-without-a-coordinator-s96-figure">
     <img src="/reckon/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96/slots-by-width.svg"
          alt="Promotions held after one pass for widths 2, 5, unset and 1, against six ready requests.
