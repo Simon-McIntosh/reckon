@@ -446,9 +446,13 @@ Three node-contract refusals are easy to mistake for infrastructure failures:
 - A goal containing `;` is not one deliverable. Rewrite it as one outcome; use
   the DAG for sequential work. Action-bearing `and`, `&`, or `plus` clauses are
   refused for the same reason.
-- Every node needs at least one `--write-path`. For verification, cleanup, or
-  other work with no tracked repository output, name the on-disk report, log, or
-  artifact path that constitutes its exclusive delivery scope.
+- A node declares no `--write-path` for source or test files: a run may change
+  any file in its repository. Declare one only for a path a textual merge
+  cannot reconcile — a plan document, a cumulative evidence record, generated
+  state, a figure topic directory, a dependency lock, a generated or binary
+  receipt, or a directory claim. For verification, cleanup, or other work with
+  no tracked repository output, name the on-disk report, log, or artifact path
+  that constitutes its exclusive delivery scope.
 
 The engine supplies the full contract, manifest shape, and escape hatch. Read
 `references/worker-protocol.md` only when hand-composing a delegation Reckon did

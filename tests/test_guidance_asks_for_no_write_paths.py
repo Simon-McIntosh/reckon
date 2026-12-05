@@ -34,6 +34,12 @@ GUIDANCE = (
     ROOT / "skills" / "reckon-build" / "references" / "sprint-orchestration.md",
 )
 
+ALL_GUIDANCE = (
+    ROOT / "AGENTS.md",
+    ROOT / "reckon" / "crew" / "AGENTS.md",
+    *sorted((ROOT / "skills").rglob("*.md")),
+)
+
 RETIRED_INSTRUCTIONS = (
     "every node needs at least one `--write-path`",
     "list each node's write paths",
@@ -111,7 +117,7 @@ def _prompt() -> str:
 
 def test_no_guidance_asks_an_author_or_worker_for_write_paths() -> None:
     offenders: list[str] = []
-    for path in GUIDANCE:
+    for path in ALL_GUIDANCE:
         text = _flat(path.read_text(encoding="utf-8"))
         offenders += [
             f"{path.relative_to(ROOT)}: {phrase!r}"
