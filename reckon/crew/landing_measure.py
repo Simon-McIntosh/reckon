@@ -2454,6 +2454,7 @@ def _population_arm(
             variables,
             file_count=len(names),
         )
+
     def run_share(index: int, share: Sequence[str]) -> Arm:
         command = [*armed_argv, *share, "-n", str(POPULATION_WORKERS)]
         share_log = log_path.with_name(f"{log_path.stem}.{index}{log_path.suffix}")
