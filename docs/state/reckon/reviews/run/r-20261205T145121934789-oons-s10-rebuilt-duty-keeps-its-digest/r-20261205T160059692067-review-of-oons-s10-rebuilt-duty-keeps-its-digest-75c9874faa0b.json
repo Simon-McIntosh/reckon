@@ -1,0 +1,69 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T160059692067-review-of-oons-s10-rebuilt-duty-keeps-its-digest-75c9874faa0b/assertion-audit.md",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/station_obligations.py:544 refresh",
+    "reckon/crew/obligation_snapshot.py:2825 sweep",
+    "reckon/crew/obligations.py:758 schedule_obligation_nudge",
+    "reckon/crew_follow_commands.py:1366 _ObligationNudges.poll"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T16:01:46Z",
+  "figure_preview": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T160059692067-review-of-oons-s10-rebuilt-duty-keeps-its-digest-75c9874faa0b/reviewed-nudge-timeline.png",
+  "findings": [],
+  "gate_evidence": {
+    "after_complete": true,
+    "after_failure_ids": [],
+    "after_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145121934789-oons-s10-rebuilt-duty-keeps-its-digest/after_suite-1796485119981138439.log",
+    "after_summary": "110 passed in 51.90s",
+    "baseline_complete": true,
+    "baseline_failure_ids": [],
+    "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145121934789-oons-s10-rebuilt-duty-keeps-its-digest/baseline_suite-1796485045299534172.log",
+    "baseline_summary": "104 passed in 44.39s",
+    "importer_added_failure_ids": [],
+    "importer_after_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145121934789-oons-s10-rebuilt-duty-keeps-its-digest/after_importers_reconciled.log",
+    "importer_baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145121934789-oons-s10-rebuilt-duty-keeps-its-digest/baseline_importers_reconciled.log",
+    "negative_control_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145121934789-oons-s10-rebuilt-duty-keeps-its-digest/negative-control-reconciled.log",
+    "negative_control_summary": "8 failed, 44 passed in 2.98s"
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "All four commits were read separately; reckon/crew/obligations.py removes metadata hashing, inferred action on shrink and timed repeats, tests cover the resulting behavior, and the committed SVG and capture index accurately show the replay.",
+    "done_when": "The live plan docs/plans/an-owed-obligation-nudges-its-session.html#s10 is exercised by tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:49-94, and the recorded all_debug gate passes 110 tests while the base control fails eight relevant cases.",
+    "goal": "The source prompt.txt:38 asks that a rebuilt or flapping duty retain its owed-set identity; reckon/crew/obligations.py:671-697 hashes existing identity keys and preserves the last drawn digest through empty observations.",
+    "manifest": "The reviewed run's manifest.md records four commits, complete baseline_suite and after_suite receipts, a negative control and a 196/197-file importer comparison; the opened logs support zero added failures and the stated 104/110 passing scoped arms.",
+    "write_paths": "The five paths in git diff 54801fbfdcef9510416c7931a12fe4ee3510233c..75c9874faa0b835646355173ca88b8ee2c2a9f5a are within the six declared paths, including the authorized existing nudge test and figure directory."
+  },
+  "justifications": {
+    "durability": "tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:57-94 fails on metadata-sensitive hashing, empty-set redraws, constant digests or duplicate-sensitive identity, while tests/test_an_owed_obligation_nudges_its_session.py:169-237 detects timed repeats and false action resets.",
+    "evidence": "tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:49-94 exercises real scheduling and follower claims, and negative-control-reconciled.log records 61 versus one digest and four versus one flapping rows before the 110-pass head gate.",
+    "fit": "reckon/crew/obligations.py:672-677 follows the existing dictionary state machine and identity helper, adds mechanism-based commentary without forbidden source labels, and its committed nudge-timeline.svg renders legibly without clipping or overlap.",
+    "goal_fidelity": "reckon/crew/obligations.py:671-697 uses unique run/kind/plan keys and compares against the last drawn digest, so rebuilt metadata and empty observations do not redraw a set while genuinely different keys still do.",
+    "reuse": "reckon/crew/obligations.py:658-674 extends the existing nudge identity/scheduling owner; the added tests wrap that scheduler and the existing crew_follow_commands.py:1350 follower rather than introducing another scheduler or digest implementation.",
+    "scope_discipline": "The diff touches only reckon/crew/obligations.py, the two declared nudge tests and two files inside the declared figure directory, with the repeat-policy reconciliation required by the live endpoint."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source prompt.txt:38 asks that a rebuilt or flapping duty retain its owed-set identity; reckon/crew/obligations.py:671-697 hashes existing identity keys and preserves the last drawn digest through empty observations.\nVERDICT done_when: The live plan docs/plans/an-owed-obligation-nudges-its-session.html#s10 is exercised by tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:49-94, and the recorded all_debug gate passes 110 tests while the base control fails eight relevant cases.\nVERDICT write_paths: The five paths in git diff 54801fbfdcef9510416c7931a12fe4ee3510233c..75c9874faa0b835646355173ca88b8ee2c2a9f5a are within the six declared paths, including the authorized existing nudge test and figure directory.\nVERDICT manifest: The reviewed run's manifest.md records four commits, complete baseline_suite and after_suite receipts, a negative control and a 196/197-file importer comparison; the opened logs support zero added failures and the stated 104/110 passing scoped arms.\nVERDICT diff: All four commits were read separately; reckon/crew/obligations.py removes metadata hashing, inferred action on shrink and timed repeats, tests cover the resulting behavior, and the committed SVG and capture index accurately show the replay.\nCALL_SITES: reckon/crew/station_obligations.py:544 refresh, reckon/crew/obligation_snapshot.py:2825 sweep, reckon/crew/obligations.py:758 schedule_obligation_nudge, reckon/crew_follow_commands.py:1366 _ObligationNudges.poll\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:671-697 uses unique run/kind/plan keys and compares against the last drawn digest, so rebuilt metadata and empty observations do not redraw a set while genuinely different keys still do.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:49-94 exercises real scheduling and follower claims, and negative-control-reconciled.log records 61 versus one digest and four versus one flapping rows before the 110-pass head gate.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The diff touches only reckon/crew/obligations.py, the two declared nudge tests and two files inside the declared figure directory, with the repeat-policy reconciliation required by the live endpoint.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py:57-94 fails on metadata-sensitive hashing, empty-set redraws, constant digests or duplicate-sensitive identity, while tests/test_an_owed_obligation_nudges_its_session.py:169-237 detects timed repeats and false action resets.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/obligations.py:672-677 follows the existing dictionary state machine and identity helper, adds mechanism-based commentary without forbidden source labels, and its committed nudge-timeline.svg renders legibly without clipping or overlap.\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/obligations.py:658-674 extends the existing nudge identity/scheduling owner; the added tests wrap that scheduler and the existing crew_follow_commands.py:1350 follower rather than introducing another scheduler or digest implementation.\n",
+  "review_run_id": "r-20261205T160059692067-review-of-oons-s10-rebuilt-duty-keeps-its-digest-75c9874faa0b",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "75c9874faa0b835646355173ca88b8ee2c2a9f5a",
+  "reviewed_run_id": "r-20261205T145121934789-oons-s10-rebuilt-duty-keeps-its-digest",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:09:10.654196+00:00",
+  "total": 120,
+  "treatment": "none: the delivered change narrows the existing scheduler and no defect was found"
+}

@@ -4990,6 +4990,28 @@ CONTINUATION_REQUIRED = (
     "outcome recording that the chain closes (e.g. 'done — no followup')"
 )
 
+# A close resolves every open followup itself, so an appended followup can
+# never carry its continuation; the close's own outcome has to.
+CLOSE_CONTINUATION_REQUIRED = (
+    "plan close leaves no continuation: close resolves every open followup, so "
+    "its outcome carries what comes next — name the next "
+    "'/reckon-build <other-slug> [§N]' invocation when the work continues in "
+    "another plan, or record that the chain ends (e.g. 'done — no followup')"
+)
+
+_BUILD_INVOCATION = re.compile(
+    r"/reckon-build\s+(?:[A-Za-z0-9_.-]+:)?([A-Za-z0-9_.-]+)"
+)
+
+
+def _names_next_plan(text: Any, own_slug: str) -> bool:
+    """Whether an outcome names a build invocation of a plan other than this one.
+
+    A closing plan whose work continues elsewhere records that continuation in
+    its outcome; naming its own slug would point back at the plan being closed.
+    """
+    return any(slug != own_slug for slug in _BUILD_INVOCATION.findall(str(text or "")))
+
 
 def _refuse_hiding_followup(
     plan: dict[str, Any], followup: dict[str, Any], *, project: str = ""
@@ -5587,12 +5609,23 @@ def validate_landing_patch(
                 None,
                 _pending_evidence_plans(state),
             )
+    own_slug = str(state.get("slug") or "")
     if (
         requested_status in _LANDED_STATUSES
         and not continuation_present(state)
-        and not (closing_outcome and _chain_closed(closing_outcome))
+        and not (
+            closing_outcome
+            and (
+                _chain_closed(closing_outcome)
+                or _names_next_plan(closing_outcome, own_slug)
+            )
+        )
     ):
-        failures.append(CONTINUATION_REQUIRED)
+        failures.append(
+            CONTINUATION_REQUIRED
+            if closing_outcome is None
+            else CLOSE_CONTINUATION_REQUIRED
+        )
     if failures and not report_all:
         raise OpError(failures[0])
     return failures

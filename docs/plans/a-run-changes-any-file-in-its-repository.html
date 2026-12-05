@@ -25,8 +25,8 @@
   <title>A run changes any file in its repository | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="14">
-<meta name="plan-modified" content="2026-12-03">
+<meta name="plan-version" content="15">
+<meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
   <main class="plan-doc">
@@ -98,6 +98,9 @@
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261122T213519079815-arcaf-reviews-take-slots-first" data-who="reckon-build" data-when="2026-11-24T05:03:25Z">
     <div class="r-comment-body"><p>A request whose priority override reaches its project's critical level (flight setting queue.critical_priority, default 100) takes a freed slot ahead of a waiting delivered review. The level is now a move over the shared order, not an urgency class: queue_order._critical_ahead_of_reviews places a critical request ahead of the first waiting review, after every request past the starvation age, and returns the queue unchanged when no review waits. admission_order_details and fair_queue_order_details apply the same move, so the two queues agree; starvation ageing and a review's precedence over the run it reviews are unchanged. Scoped template gate exit 0, 59/66 passed; importing-test arms fail the same twelve base failures.</p></div>
+</div>
+<div class="r-comment" data-section="s5" data-id="c-run-r-20261205T161343925590-review-of-a-run-changes-any-file-in-its-repository-s5-dd098172fc02" data-who="reckon-build" data-when="2026-12-05T16:43:29.534Z">
+    <div class="r-comment-body"><p>§5 review of r-20261201T053853726477-a-run-changes-any-file-in-its-repository-s5 at dd098172fc — six dimensions scored and stored at the run&#x27;s review-records path, validated by crew check --review; the landed change makes promotion name each refused path&#x27;s kind through _declaration_needed_paths, the same classifier the write-time audit uses, and its two non-blocking findings are the echoed-path assertions in the new test and the now-test-only _changed_artifacts_needing_acceptance wrapper.</p></div>
 </div>
 </section>
 </main>

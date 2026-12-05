@@ -1,0 +1,103 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/promotion.py:_default_gate_evidence_from_manifest (delegates at :854 to promotion_records)",
+    "reckon/crew/recovery_review_acceptance.py:207",
+    "reckon/crew/queue_landing.py:932",
+    "reckon/crew/pending_landing.py:1585"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T16:03:29Z",
+  "findings": [
+    {
+      "file": "reckon/crew/pending_landing.py",
+      "line": "1850",
+      "severity": "blocking",
+      "text": "blocking: landed_workspace_refusal hands each raw manifest commits entry to _commit_canonical_id, which runs git rev-parse --verify on the whole value; a citation written as '<sha> <subject>' therefore fails to resolve and the release pass refuses it as 'manifest commit ... does not resolve', reading the settled run as blocked. The deliverable requires the citation to be read as its sha in landing too, and no test covers this reader, so the fix lands the promotion path while leaving the release path refusing the same manifest."
+    },
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": "696",
+      "severity": "non-blocking",
+      "text": "non-blocking: _cited_commit_ids re-implements the per-entry citation resolution that promotion_evidence.py:646 (_entry_commit_ids) already owns, importing promotion_scope._entry_commits again rather than reusing that wrapper; the two readers can drift on how an entry's ids are extracted."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "Verified four production call sites reach the changed function: reckon/crew/promotion.py:_default_gate_evidence_from_manifest delegates at :854 to promotion_records, and reckon/crew/recovery_review_acceptance.py:207, reckon/crew/queue_landing.py:932 and reckon/crew/pending_landing.py:1585 call it directly.",
+    "diff": "Read commit by commit: c75daefa52 adds _cited_commit_ids (reckon/crew/promotion_records.py:696) and wires it at :692, adds the 199-line test, and 85a161b441 adds the 51-line evidence fragment; no other source path changes.",
+    "done_when": "The done_when names tests/test_a_commit_cited_with_its_subject_is_read_by_its_sha.py; s103-test-head.log records '2 passed in 2.12s' at c75daefa52, importer-base.log and importer-head.log both record '5 failed, 304 passed' with the same five ids (zero added), and negative-control-base.log records the base refusal as remote_cause unresolvable-commit with EXIT=1.",
+    "goal": "The node's goal in docs/plans/delivered-work-lands-without-a-coordinator.html section s103 requires a manifest commit written as a sha plus subject to be read as that sha everywhere a commit is resolved - the manifest check, promotion and landing alike; the change reads citations in reckon/crew/promotion_records.py:692 (_cited_commit_ids), reached from promotion, acceptance and landing gate-evidence, but reckon/crew/pending_landing.py:1850 still resolves a manifest entry whole in the workspace-release refusal, so landing is not covered.",
+    "manifest": "The source manifest reads complete, carries commits c75daefa52 and 85a161b441, states the pytest gate command and its logs, and records the two importer arms; it carries no baseline_suite/after_suite keys though importer-base.log and importer-head.log supply the two arms the review derives its delta from.",
+    "write_paths": "The diff 8f195ce7..85a161b441 changes exactly the three paths the source manifest declares (the evidence fragment, reckon/crew/promotion_records.py and the new test); the dispatch's declared set named only the evidence fragment and a figures directory, so two source/test paths lie outside it but are the section's expected scope and are required by the dispatch's done_when."
+  },
+  "justifications": {
+    "durability": "tests/test_a_commit_cited_with_its_subject_is_read_by_its_sha.py:166 asserts the ledger row equals the real head rather than the citation (it reddens if the acceptance merely echoes the entry), but no test covers the landing/release reader at pending_landing.py:1850, so a regression there stays green.",
+    "evidence": "s103-test-head.log records the named test 2 passed and both importer arms 5 failed with identical ids (zero added), with negative-control-base.log reproducing unresolvable-commit at base, though importer-head.log line 1 mislabels the head arm's revision as the base sha.",
+    "fit": "reckon/crew/promotion_records.py:696 follows the module's lazy-import idiom and its docstring states the grammar's one home, matching reckon/crew/promotion_evidence.py:646.",
+    "goal_fidelity": "reckon/crew/promotion_records.py:692 fixes the gate-evidence fill but reckon/crew/pending_landing.py:1850 remains a raw reader, so the deliverable's 'landing alike' clause is unmet.",
+    "reuse": "The change imports the grammar owner promotion_scope._entry_commits, but promotion_records.py:696 duplicates the pre-existing wrapper promotion_evidence.py:646 (_entry_commit_ids) rather than extending it, so two readers of a citation entry now coexist.",
+    "scope_discipline": "Every path in the diff is one the source manifest declares and the deliverable requires; two of the three are outside the dispatch's narrower declared set, which a merge reconciles."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal in docs/plans/delivered-work-lands-without-a-coordinator.html section s103 requires a manifest commit written as a sha plus subject to be read as that sha everywhere a commit is resolved - the manifest check, promotion and landing alike; the change reads citations in reckon/crew/promotion_records.py:692 (_cited_commit_ids), reached from promotion, acceptance and landing gate-evidence, but reckon/crew/pending_landing.py:1850 still resolves a manifest entry whole in the workspace-release refusal, so landing is not covered.\nVERDICT done_when: The done_when names tests/test_a_commit_cited_with_its_subject_is_read_by_its_sha.py; s103-test-head.log records '2 passed in 2.12s' at c75daefa52, importer-base.log and importer-head.log both record '5 failed, 304 passed' with the same five ids (zero added), and negative-control-base.log records the base refusal as remote_cause unresolvable-commit with EXIT=1.\nVERDICT write_paths: The diff 8f195ce7..85a161b441 changes exactly the three paths the source manifest declares (the evidence fragment, reckon/crew/promotion_records.py and the new test); the dispatch's declared set named only the evidence fragment and a figures directory, so two source/test paths lie outside it but are the section's expected scope and are required by the dispatch's done_when.\nVERDICT manifest: The source manifest reads complete, carries commits c75daefa52 and 85a161b441, states the pytest gate command and its logs, and records the two importer arms; it carries no baseline_suite/after_suite keys though importer-base.log and importer-head.log supply the two arms the review derives its delta from.\nVERDICT diff: Read commit by commit: c75daefa52 adds _cited_commit_ids (reckon/crew/promotion_records.py:696) and wires it at :692, adds the 199-line test, and 85a161b441 adds the 51-line evidence fragment; no other source path changes.\nCALL_SITES: reckon/crew/promotion.py:_default_gate_evidence_from_manifest (delegates at :854 to promotion_records), reckon/crew/recovery_review_acceptance.py:207, reckon/crew/queue_landing.py:932, reckon/crew/pending_landing.py:1585\nSCORE goal_fidelity: 11\nJUSTIFICATION goal_fidelity: reckon/crew/promotion_records.py:692 fixes the gate-evidence fill but reckon/crew/pending_landing.py:1850 remains a raw reader, so the deliverable's 'landing alike' clause is unmet.\nSCORE evidence: 16\nJUSTIFICATION evidence: s103-test-head.log records the named test 2 passed and both importer arms 5 failed with identical ids (zero added), with negative-control-base.log reproducing unresolvable-commit at base, though importer-head.log line 1 mislabels the head arm's revision as the base sha.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: Every path in the diff is one the source manifest declares and the deliverable requires; two of the three are outside the dispatch's narrower declared set, which a merge reconciles.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_commit_cited_with_its_subject_is_read_by_its_sha.py:166 asserts the ledger row equals the real head rather than the citation (it reddens if the acceptance merely echoes the entry), but no test covers the landing/release reader at pending_landing.py:1850, so a regression there stays green.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/promotion_records.py:696 follows the module's lazy-import idiom and its docstring states the grammar's one home, matching reckon/crew/promotion_evidence.py:646.\nSCORE reuse: 13\nJUSTIFICATION reuse: The change imports the grammar owner promotion_scope._entry_commits, but promotion_records.py:696 duplicates the pre-existing wrapper promotion_evidence.py:646 (_entry_commit_ids) rather than extending it, so two readers of a citation entry now coexist.\nFINDING reckon/crew/pending_landing.py:1850 blocking: landed_workspace_refusal hands each raw manifest commits entry to _commit_canonical_id, which runs git rev-parse --verify on the whole value; a citation written as '<sha> <subject>' therefore fails to resolve and the release pass refuses it as 'manifest commit ... does not resolve', reading the settled run as blocked. The deliverable requires the citation to be read as its sha in landing too, and no test covers this reader, so the fix lands the promotion path while leaving the release path refusing the same manifest.\nFINDING reckon/crew/promotion_records.py:696 non-blocking: _cited_commit_ids re-implements the per-entry citation resolution that promotion_evidence.py:646 (_entry_commit_ids) already owns, importing promotion_scope._entry_commits again rather than reusing that wrapper; the two readers can drift on how an entry's ids are extracted.\n",
+  "review_method": "Read-only source and recorded-log review; no suite rerun and no mutation experiment.",
+  "review_run_id": "r-20261205T154434087374-review-of-delivered-work-lands-without-a-coordinator-s103-85a161b441d3",
+  "reviewed_base_sha": "8f195ce752b118f68dde9f6009675aea070ffa71",
+  "reviewed_head_sha": "85a161b441d399dba34606fa4f1d520017db5875",
+  "reviewed_run_id": "r-20261205T144455686242-delivered-work-lands-without-a-coordinator-s103",
+  "scores": {
+    "durability": 15,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 11,
+    "reuse": 13,
+    "scope_discipline": 17
+  },
+  "source_commits": [
+    "c75daefa52c40907c8f79658de6c2d565a069951",
+    "85a161b441d399dba34606fa4f1d520017db5875"
+  ],
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "cd /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/delivered-work-lands-without-a-coordinator-s103 && PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/delivered-work-lands-without-a-coordinator-s103 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q <33 importer test files>",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 5,
+      "failure_ids": [
+        "tests/test_a_scoped_suite_names_only_present_files.py::test_a_pair_resolved_per_tree_is_accepted_though_no_arm_matches_the_scope",
+        "tests/test_a_scoped_suite_names_only_present_files.py::test_a_scope_whose_tests_the_change_creates_records_an_empty_baseline",
+        "tests/test_a_scoped_suite_names_only_present_files.py::test_an_after_arm_left_naming_no_test_file_is_refused_as_unmeasured",
+        "tests/test_a_scoped_suite_names_only_present_files.py::test_an_arm_that_exited_having_collected_no_test_is_refused",
+        "tests/test_crew_promotion.py::test_rerun_catches_a_contract_landing_after_the_workers_base"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T144455686242-delivered-work-lands-without-a-coordinator-s103/importer-head.log",
+      "observed_summary": "5 failed, 304 passed in 201.01s (0:03:21)",
+      "revision": "c75daefa52c40907c8f79658de6c2d565a069951"
+    },
+    "baseline_suite": {
+      "command": "cd /tmp/mcintos-arms-6BkKk2/tree && PYTHONPATH=/tmp/mcintos-arms-6BkKk2/tree /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q <33 importer test files>",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 5,
+      "failure_ids": [
+        "tests/test_a_scoped_suite_names_only_present_files.py::test_a_pair_resolved_per_tree_is_accepted_though_no_arm_matches_the_scope",
+        "tests/test_a_scoped_suite_names_only_present_files.py::test_a_scope_whose_tests_the_change_creates_records_an_empty_baseline",
+        "tests/test_a_scoped_suite_names_only_present_files.py::test_an_after_arm_left_naming_no_test_file_is_refused_as_unmeasured",
+        "tests/test_a_scoped_suite_names_only_present_files.py::test_an_arm_that_exited_having_collected_no_test_is_refused",
+        "tests/test_crew_promotion.py::test_rerun_catches_a_contract_landing_after_the_workers_base"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T144455686242-delivered-work-lands-without-a-coordinator-s103/importer-base.log",
+      "observed_summary": "5 failed, 304 passed in 210.39s (0:03:30)",
+      "revision": "8f195ce752b118f68dde9f6009675aea070ffa71"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:33:55.676647+00:00",
+  "total": 90
+}
