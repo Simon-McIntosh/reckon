@@ -24,7 +24,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from .follower_registration import _follower_liveness, follower_lock_path
+from .lost_sessions import session_attended
 from .recovery_classification import classify_pointer
 from .runs import _unattended_seconds, list_live
 
@@ -114,7 +114,7 @@ def forgotten_runs(
         session = str(row.get("session") or "")
         unattended: float | None = None
         if session:
-            if _follower_liveness(follower_lock_path(project, session)).get("live"):
+            if session_attended(project, session) is True:
                 continue
             unattended = _unattended_seconds(
                 project,

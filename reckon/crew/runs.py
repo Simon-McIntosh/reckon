@@ -6457,7 +6457,8 @@ def _unattended_seconds(
 ) -> float | None:
     """Seconds since this session was last attended, or None if nothing dates it.
 
-    One rule for both moments a session's attendance can be read from. A
+    The shared attendance judgement keeps a live harness attended and ignores
+    proxy leases for a harness observed ended. For an unknown harness, a
     follower is seen by the lease it renews on its wait pass, or by the
     registration file it left behind -- a release keeps that file, so its stamp
     dates the release rather than anything the session has done since. The
@@ -6468,13 +6469,19 @@ def _unattended_seconds(
     session whose follower registered long ago or was released is not swept
     within seconds. ``None`` means nothing dates the session at all.
     """
+    from .lost_sessions import session_attended
+
+    attended = session_attended(project, session)
+    if attended is True:
+        return 0.0
     ages: list[float] = []
-    lock_path = follower_lock_path(project, session)
-    lease = _follower_lease_renewed_at(lock_path)
-    if lease is not None:
-        ages.append(now_seconds - lease)
-    with suppress(OSError):
-        ages.append(now_seconds - lock_path.stat().st_mtime)
+    if attended is not False:
+        lock_path = follower_lock_path(project, session)
+        lease = _follower_lease_renewed_at(lock_path)
+        if lease is not None:
+            ages.append(now_seconds - lease)
+        with suppress(OSError):
+            ages.append(now_seconds - lock_path.stat().st_mtime)
     ages.extend(
         float(_stream_quiet_seconds(pointer, now_seconds=now_seconds))
         for pointer in pointers

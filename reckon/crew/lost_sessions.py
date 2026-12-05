@@ -1,20 +1,14 @@
 """Whether a coordinator session is lost, and since when.
 
-A session id outlives any one process: a resumed session keeps it for weeks. So
-"is this session still there?" cannot be asked of the process carrying the id
-today -- an age read from that process answers about the process, not the
-session. The question is instead about the last instant the session was *heard*:
-the last follower lease it renewed, a live session-host record naming it, or a
-coordinator process in flight carrying its id.
+A session's own harness record decides whether it is attended. A follower can
+be armed by another session and renew its lease after the owner has ended, so
+neither a follower nor a session host overrides an observed harness exit. A
+live harness remains attended even when its follower delivers to a file.
 
-A session is lost once nothing has heard it for longer than ``after_hours``.
-Three days is a decision about work rather than about a heartbeat: a wait can be
-correct for days, and only an owner gone for days has work nobody can release.
+For sessions the harness has never recorded, the follower, session-host census
+and process readings remain the fallback. Once unattended, the last evidence
+of attendance dates the session; a process's start time never dates it.
 
-The readings are the ones the forgotten-run derivation already uses, so a
-session reads lost here exactly where the watcher's sweep would call it
-unattended, only on a longer clock. Nothing here writes. A process's start time
-is never read: it measures the process, not the session.
 """
 
 from __future__ import annotations
@@ -134,6 +128,45 @@ def live_census_pairs() -> set[tuple[str, str]]:
     return pairs
 
 
+def session_attended(
+    project: str,
+    session: str,
+    *,
+    harness_addresses: Mapping[str, Mapping[str, Any]] | None = None,
+    live_sessions: set[str] | None = None,
+    census_pairs: set[tuple[str, str]] | None = None,
+) -> bool | None:
+    """True for an attended session, False for an ended harness, else unknown.
+
+    Harness evidence takes precedence over every proxy. Unknown harnesses keep
+    the existing follower, host and process fallback; no current evidence leaves
+    their historical lease and record clocks to the caller.
+    """
+    from . import harness_sessions
+
+    addresses = (
+        harness_sessions.addresses([session])
+        if harness_addresses is None
+        else harness_addresses
+    )
+    reachable = addresses.get(session, {}).get("reachable")
+    if reachable is not None:
+        return bool(reachable)
+    if not session:
+        return None
+    if _follower_liveness(follower_lock_path(project, session)).get("live"):
+        return True
+    pairs = live_census_pairs() if census_pairs is None else census_pairs
+    if (project, session) in pairs:
+        return True
+    carries = (
+        session in live_sessions
+        if live_sessions is not None
+        else bool(live_process_sessions([session]))
+    )
+    return True if carries else None
+
+
 def _oldest_record_instant(pointers: Iterable[Mapping[str, Any]]) -> float | None:
     """The oldest live record's own creation instant, or ``None`` if undated.
 
@@ -232,15 +265,23 @@ class LostSessionReads:
         self._answers: dict[tuple[str, str], dict[str, Any]] = {}
         self._live_sessions: set[str] | None = None
         self._census_pairs: set[tuple[str, str]] | None = None
+        self._harness_addresses: dict[str, dict[str, Any]] | None = None
 
     def _reading(self, key: tuple[str, str]) -> dict[str, Any]:
         """The pair's answer, derived once. Its derivation is one named read."""
 
-        if self._live_sessions is None:
+        from . import harness_sessions
+
+        if self._harness_addresses is None:
+            self._harness_addresses = harness_sessions.addresses(
+                {session for _project, session in self._by_pair} | {key[1]}
+            )
+        known = self._harness_addresses.get(key[1], {}).get("reachable")
+        if known is None and self._live_sessions is None:
             self._live_sessions = live_process_sessions(
                 {session for _project, session in self._by_pair} | {key[1]}
             )
-        if self._census_pairs is None:
+        if known is None and self._census_pairs is None:
             self._census_pairs = live_census_pairs()
         return session_lost(
             key[0],
@@ -251,6 +292,7 @@ class LostSessionReads:
             live_sessions=self._live_sessions,
             census_pairs=self._census_pairs,
             config=self._config,
+            harness_addresses=self._harness_addresses,
         )
 
     def answer(self, session: str, project: str = "") -> dict[str, Any]:
@@ -302,6 +344,7 @@ def session_lost(
     config: Mapping[str, Any] | None = None,
     live_sessions: set[str] | None = None,
     census_pairs: set[tuple[str, str]] | None = None,
+    harness_addresses: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Whether one session is lost, with the instant it was last heard.
 
@@ -311,10 +354,9 @@ def session_lost(
     a caller asking about several sessions so one walk and one census answer
     them all; left ``None``, each is read here for this session alone.
 
-    The answer is the latest of: a follower attached now, a live session host
-    naming the pair, a live process carrying the session id, the session's own
-    last lease or release stamp, and -- for a session that never registered a
-    follower -- its oldest live record.
+    A live harness is heard now and an ended one is dated by its oldest owned
+    record. Unknown harnesses use the follower, census and process evidence,
+    then the last lease or release stamp, then their oldest live record.
     """
 
     from .admission.queueing import SERVICE_SESSION
@@ -338,46 +380,29 @@ def session_lost(
         else lost_session_after_hours(config)
     )
 
-    if session:
-        # A follower attached right now is heard, whatever its lease stamp says:
-        # the registration's own reader decides it, so a held lock and a live
-        # process count exactly where they count for the watcher's sweep.
-        if _follower_liveness(follower_lock_path(project, session)).get("live"):
-            return _answer(
-                session,
-                last_heard=now_seconds,
-                now_seconds=now_seconds,
-                after_hours=threshold,
-            )
-
-        pairs = live_census_pairs() if census_pairs is None else census_pairs
-        if (project, session) in pairs:
-            # A live session host names the pair, so the coordinator process
-            # behind it is here now.
-            return _answer(
-                session,
-                last_heard=now_seconds,
-                now_seconds=now_seconds,
-                after_hours=threshold,
-            )
-        carries = (
-            session in live_sessions
-            if live_sessions is not None
-            else bool(live_process_sessions([session]))
+    attended = session_attended(
+        project,
+        session,
+        harness_addresses=harness_addresses,
+        live_sessions=live_sessions,
+        census_pairs=census_pairs,
+    )
+    if attended is True:
+        return _answer(
+            session,
+            last_heard=now_seconds,
+            now_seconds=now_seconds,
+            after_hours=threshold,
         )
-        if carries:
-            # A process carries the session id now. Its start time is not read:
-            # a resumed session keeps its id across processes and a process
-            # started ten days ago may hold a session heard a minute ago.
-            return _answer(
-                session,
-                last_heard=now_seconds,
-                now_seconds=now_seconds,
-                after_hours=threshold,
-            )
 
     instants: list[float] = []
-    unattended = _unattended_seconds(project, session, now_seconds=now_seconds)
+    # An ended harness cannot renew attendance through a follower. Its oldest
+    # owned record dates it even if a proxy keeps writing a fresh lease.
+    unattended = (
+        None
+        if attended is False
+        else _unattended_seconds(project, session, now_seconds=now_seconds)
+    )
     if unattended is not None:
         instants.append(now_seconds - unattended)
     else:
