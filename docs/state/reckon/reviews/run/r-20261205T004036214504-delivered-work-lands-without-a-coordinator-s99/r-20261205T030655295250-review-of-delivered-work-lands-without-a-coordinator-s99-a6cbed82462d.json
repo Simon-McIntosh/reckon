@@ -1,0 +1,72 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/review_landing.py:prepare_landing",
+    "reckon/crew/queue_landing.py:_land_deliveries",
+    "reckon/crew/queue_landing.py:_review_for_tier",
+    "reckon/crew/pending_landing.py:_repair_review_wait"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T04:11:45Z",
+  "evidence": {
+    "after_failure_count": 0,
+    "after_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99/head-suite.log",
+    "baseline_failure_count": 5,
+    "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99/base-suite.log",
+    "done_when_matched_arms": {
+      "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99/base-arm.log",
+      "baseline_summary": "11 failed, 282 passed in 35.94s",
+      "head_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99/head-arm.log",
+      "head_summary": "6 failed, 287 passed in 29.99s"
+    },
+    "removed_failure_ids": [
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_an_absent_figure_review_says_none_is_stored",
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_a_figure_review_of_an_older_head_names_both_heads",
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_a_figure_record_missing_a_rubric_field_names_the_record_and_field",
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_the_three_refusals_are_distinct",
+      "tests/test_a_figure_refusal_names_its_record_and_field.py::test_the_figure_tier_reports_the_head_its_record_covers"
+    ]
+  },
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html",
+      "line": 25,
+      "severity": "blocking",
+      "text": "the Measure paragraph and arm table record only the node test file's six checks (5 failed 1 passed baseline, 6 passed after) and no longer record the matched arms over the 44 importing test files that the done_when names, so the landing record cannot show that those files add no failure against base; the 44-file logs (base-arm.log, head-arm.log) still carry that result and should be cited, or the arms re-run at the delivered head."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_a_figure_refusal_names_its_record_and_field.py:138 reddens at the base revision on five of six checks, but the automatic-lander call site at queue_landing.py:3142 has no assertion, so reverting it leaves every test green.",
+    "evidence": "the delivered fragment at docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html:25 records only the six-check test-file arms while the done_when names the matched arms over the 44 importing files, whose result now survives only in base-arm.log and head-arm.log under the run directory.",
+    "fit": "reckon/crew/queue_landing.py:452's docstring narrates prior behaviour (\"The figure guard used to answer...\") instead of stating the mechanism, against the repository's comment rule.",
+    "goal_fidelity": "reckon/crew/queue_landing.py:447 names the stored record's path or its absence, the head it covers beside the delivered head, and each missing rubric field, and review_landing.py:110 and queue_landing.py:3142 both raise it.",
+    "reuse": "figure_review_refusal reads through review.stored_record, promotion_checks._newest_figure_review and recovery_review_subject._review_missing_measures, the existing owners of record selection and completeness, rather than re-deriving them.",
+    "scope_discipline": "every source and test path in the diff lies outside the node's two declared doc-only write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is a figure-guard refusal naming the record, the head it covers and the failing field; reckon/crew/queue_landing.py:447 figure_review_refusal composes exactly those three and asks the existing owners rather than re-reading the store itself.\nVERDICT done_when: the done_when names tests/test_a_figure_refusal_names_its_record_and_field.py and the matched arms over the 44 importing test files; base-suite.log/head-suite.log record the six-check arms (5 failed 1 passed -> 6 passed), but the delivered fragment no longer records the 44-file matched arms whose result survives only in base-arm.log/head-arm.log.\nVERDICT write_paths: the declared paths are the evidence fragment and a figures directory; the diff's five production and test changes (reckon/crew/queue_landing.py, reckon/crew/review_landing.py and three test files) lie outside them.\nVERDICT manifest: read; it now carries a literal gate command and names base-suite.log/head-suite.log with 5 failures at d51ebcb and 0 after, but its two suite arms measure only the node test file, not the matched arms the done_when names.\nVERDICT diff: read commit by commit from d51ebcb; the gained commit a6cbed8 rewrites only the fragment's Measure paragraph and arm table, replacing the 44-file arms (11 failed 282 passed; 6 failed 287 passed) with the single test file's arms (5 failed 1 passed; 6 passed).\nCALL_SITES: reckon/crew/review_landing.py:prepare_*landing, reckon/crew/queue_landing.py:_land_deliveries, reckon/crew/queue_landing.py:_review_for_tier, reckon/crew/pending_landing.py:_repair_review_wait\nSCORE goal_fidelity: 18\nSCORE evidence: 11\nSCORE scope_discipline: 14\nSCORE durability: 15\nSCORE fit: 16\nSCORE reuse: 19\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:447 names the stored record's path or its absence, the head it covers beside the delivered head, and each missing rubric field, and review_landing.py:110 and queue_landing.py:3142 both raise it.\nJUSTIFICATION evidence: the delivered fragment at docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html:25 records only the six-check test-file arms while the done_when names the matched arms over the 44 importing files, whose result now survives only in base-arm.log and head-arm.log under the run directory.\nJUSTIFICATION scope_discipline: every source and test path in the diff lies outside the node's two declared doc-only write paths.\nJUSTIFICATION durability: tests/test_a_figure_refusal_names_its_record_and_field.py:138 reddens at the base revision on five of six checks, but the automatic-lander call site at queue_landing.py:3142 has no assertion, so reverting it leaves every test green.\nJUSTIFICATION fit: reckon/crew/queue_landing.py:452's docstring narrates prior behaviour (\"The figure guard used to answer...\") instead of stating the mechanism, against the repository's comment rule.\nJUSTIFICATION reuse: figure_review_refusal reads through review.stored_record, promotion_checks._newest_figure_review and recovery_review_subject._review_missing_measures, the existing owners of record selection and completeness, rather than re-deriving them.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s99.html:25 blocking: the Measure paragraph and arm table record only the node test file's six checks (5 failed 1 passed baseline, 6 passed after) and no longer record the matched arms over the 44 importing test files that the done_when names, so the landing record cannot show that those files add no failure against base; the 44-file logs (base-arm.log, head-arm.log) still carry that result and should be cited, or the arms re-run at the delivered head.",
+  "review_run_id": "r-20261205T030655295250-review-of-delivered-work-lands-without-a-coordinator-s99-a6cbed82462d",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "a6cbed82462dcfd5e662172b04b600c09871a93b",
+  "reviewed_run_id": "r-20261205T004036214504-delivered-work-lands-without-a-coordinator-s99",
+  "scores": {
+    "durability": 15,
+    "evidence": 11,
+    "fit": 16,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T04:24:50.283680+00:00",
+  "total": 93,
+  "verdicts": {
+    "diff": "read commit by commit from d51ebcb; the gained commit a6cbed8 rewrites only the fragment's Measure paragraph and arm table, replacing the 44-file arms (11 failed 282 passed; 6 failed 287 passed) with the single test file's arms (5 failed 1 passed; 6 passed).",
+    "done_when": "the done_when names tests/test_a_figure_refusal_names_its_record_and_field.py and the matched arms over the 44 importing test files; base-suite.log/head-suite.log record the six-check arms (5 failed 1 passed -> 6 passed), but the delivered fragment no longer records the 44-file matched arms whose result survives only in base-arm.log/head-arm.log.",
+    "goal": "the node goal is a figure-guard refusal naming the record, the head it covers and the failing field; reckon/crew/queue_landing.py:447 figure_review_refusal composes exactly those three and asks the existing owners rather than re-reading the store itself.",
+    "manifest": "read; it now carries a literal gate command and names base-suite.log/head-suite.log with 5 failures at d51ebcb and 0 after, but its two suite arms measure only the node test file, not the matched arms the done_when names.",
+    "write_paths": "the declared paths are the evidence fragment and a figures directory; the diff's five production and test changes (reckon/crew/queue_landing.py, reckon/crew/review_landing.py and three test files) lie outside them."
+  }
+}
