@@ -24,7 +24,7 @@
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="103">
+<meta name="plan-version" content="104">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -159,7 +159,7 @@
 <section data-reckon="section" data-id="s18" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
 <p><strong>Why.</strong> The independent review of section 14's delivered head found that its station enrichment stamps each retained unanswered record with an age computed from the current time before the snapshot export hashes its documents. Once section 14 lands, any retained record therefore changes the export's identity at every export, so an otherwise unchanged snapshot is rewritten at the 10-second minimum export interval instead of on its 90-second heartbeat, on shared storage that every session reads. Section 14 has not yet landed; this section runs after it, against that landing.</p>
 <p><strong>Endpoint.</strong> A station snapshot whose sessions, duties and unanswered records have not changed keeps the same export identity from one tick to the next, and is rewritten only on its heartbeat. A reader still sees each unanswered record's age.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>, exports a station snapshot holding one retained unanswered record, advances simulated time past the minimum export interval with no other change, and exports again: the two exports have the same identity. Over ten simulated minutes of station ticks with no change, the snapshot file is rewritten at least once in every 90-second heartbeat interval and no more often than the heartbeat allows, so its modification time keeps advancing for readers on other nodes. The station view read after the second export shows the record's age advanced by the elapsed time. Negative control: at the base revision, with section 14 landed, the two exports differ in identity and the file is rewritten at about every minimum export interval.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>, exports a station snapshot holding one retained unanswered record, advances simulated time past the minimum export interval with no other change, and exports again: the two exports have the same identity. Over ten simulated minutes of station ticks with no change, the snapshot file is rewritten exactly once in each 90-second interval of the snapshot export heartbeat (at least once and at most once), so its modification time keeps advancing for readers on other nodes while neither the 5-second station beat nor the 10-second minimum export interval causes a rewrite. The station view read after the second export shows the record's age advanced by the elapsed time. Negative control: at the base revision, with section 14 landed, the two exports differ in identity and the file is rewritten at about every minimum export interval.</p>
 <p>Write paths: <code>reckon/crew/station_obligations.py</code>, <code>reckon/crew/obligation_snapshot.py</code>, <code>tests/test_an_unchanged_record_keeps_its_snapshot.py</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
