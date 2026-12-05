@@ -334,3 +334,30 @@ def test_a_backend_naming_no_model_reads_unknown_rather_than_a_neighbours(
     assert verdict["window_agreement"] == "unknown"
     assert verdict["endpoint_context_tokens"] is None
     assert "names no model" in verdict["endpoint_reading"]["detail"]
+
+
+def test_the_window_is_read_through_the_owner_flight_reports_with(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The guard shares the endpoint reader; it does not carry a second one."""
+    document = _document(tmp_path, [{"model_id": MODEL, "max_context": 99_999}])
+    from reckon import flight
+
+    seen: list[dict[str, Any]] = []
+    original = flight.endpoints_document_reading
+
+    def spy(backend: dict[str, Any]) -> dict[str, Any]:
+        seen.append(dict(backend))
+        return original(backend)
+
+    monkeypatch.setattr(flight, "endpoints_document_reading", spy)
+    verdict = _verdict(
+        tmp_path,
+        monkeypatch,
+        settings=_backend_settings(document=document),
+        file_bytes=FITTING_BYTES,
+    )
+
+    assert seen, "the guard read the document without going through the shared reader"
+    assert verdict is not None
+    assert verdict["endpoint_context_tokens"] == 99_999

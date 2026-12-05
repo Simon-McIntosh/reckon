@@ -4090,113 +4090,23 @@ def context_census(
 def _endpoint_served_window(
     backend_settings: Mapping[str, Any], backend: str
 ) -> dict[str, Any]:
-    """Read the largest context the lane's published endpoint document serves.
+    """The context the lane's published endpoints document says it serves.
 
     A declared window is a claim about the deployment; the endpoints document is
-    the deployment's own publication of what it runs. Read together they settle
-    whether the claim still describes the serve, which is the question a
-    declared figure cannot answer about itself: a window stated several times
-    the serve admits every estimate and the pre-dispatch guard gates on a number
-    no request can reach, so a lane's guard has been decorative exactly where it
-    was meant to bite.
+    the deployment's own publication of what it runs, and the two settle whether
+    the claim still describes the serve. The document read and the model join
+    belong to ``reckon.flight``, which reports the same lane's serving state, so
+    a document that is unreadable, model-less or serving another checkpoint is
+    read once and means the same thing to both readers.
 
-    The document is a local file read directly, never over the network, and only
-    entries serving this backend's own model are read: a document listing
-    several models is a lane document, and the narrowest of the matching entries
-    is the one a request would land on. Every way of not knowing -- no declared
-    document, an unreadable or unparsable one, no list, no entry for this model,
-    an entry without a ``max_context`` -- reports unknown rather than zero, so a
-    deployment that publishes nothing is not read as refusing work.
+    Every way of not knowing — no declared document, an unreadable or
+    unparsable one, no entry for this backend's model, an entry without a
+    ``max_context`` — reports unknown rather than zero, so a deployment that
+    publishes nothing is not read as refusing work.
     """
-    document = backend_settings.get("endpoints_document")
-    if not document:
-        return {
-            "state": "unknown",
-            "tokens": None,
-            "detail": "backend declares no endpoints document",
-        }
-    path = Path(str(document)).expanduser()
-    try:
-        raw = path.read_text(encoding="utf-8")
-    except OSError as exc:
-        return {
-            "state": "unknown",
-            "tokens": None,
-            "detail": f"endpoints document {str(path)!r} cannot be read — {exc}",
-        }
-    try:
-        payload = json.loads(raw)
-    except ValueError as exc:
-        return {
-            "state": "unknown",
-            "tokens": None,
-            "detail": f"endpoints document {str(path)!r} is not valid JSON — {exc}",
-        }
-    endpoints = payload.get("endpoints") if isinstance(payload, Mapping) else None
-    if not isinstance(endpoints, list):
-        return {
-            "state": "unknown",
-            "tokens": None,
-            "detail": f"endpoints document {str(path)!r} has no 'endpoints' list",
-        }
-    configured = {str(backend_settings.get("model") or "")}
-    from reckon import _backends
+    from reckon import flight
 
-    try:
-        alias = _backends.dialect_for(backend_settings).serving_model(backend_settings)
-    except (_backends.BackendError, KeyError, TypeError):
-        alias = None
-    if alias:
-        configured.add(str(alias))
-    configured.discard("")
-    served: list[int] = []
-    offered: list[str] = []
-    for endpoint in endpoints:
-        if isinstance(endpoint, Mapping):
-            model_id = endpoint.get("model_id")
-            offered.append(str(model_id) if model_id is not None else "<no model id>")
-    if not configured:
-        # A census pooled across models answers with the narrowest neighbour's
-        # figure, which is a different lane's deployment. Without a model to
-        # join on there is nothing to compare and the reading is unknown.
-        return {
-            "state": "unknown",
-            "tokens": None,
-            "detail": (
-                f"backend {backend!r} names no model to join against endpoints "
-                f"document {str(path)!r}; offered: {', '.join(offered) or '<none>'}"
-            ),
-        }
-    for endpoint in endpoints:
-        if not isinstance(endpoint, Mapping):
-            continue
-        model_id = endpoint.get("model_id")
-        if model_id is None or str(model_id) not in configured:
-            continue
-        context = endpoint.get("max_context")
-        if isinstance(context, bool) or not isinstance(context, int):
-            continue
-        if context > 0:
-            served.append(context)
-    if not served:
-        return {
-            "state": "unknown",
-            "tokens": None,
-            "detail": (
-                f"endpoints document {str(path)!r} publishes no max_context for "
-                f"backend {backend!r}; offered: {', '.join(offered) or '<none>'}"
-            ),
-        }
-    narrowest = min(served)
-    return {
-        "state": "served",
-        "tokens": narrowest,
-        "detail": (
-            f"endpoints document {str(path)!r} serves a max_context of "
-            f"{narrowest} tokens for backend {backend!r} (configured model "
-            f"{', '.join(sorted(configured)) or '<unqualified>'})"
-        ),
-    }
+    return flight.served_context_tokens(backend_settings, name=backend)
 
 
 def _context_fit_verdict(
