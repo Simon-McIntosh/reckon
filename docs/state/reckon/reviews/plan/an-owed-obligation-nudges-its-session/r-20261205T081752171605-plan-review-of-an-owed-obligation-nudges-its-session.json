@@ -1,0 +1,72 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T08:18:18Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/an-owed-obligation-nudges-its-session/r-20261205T081752171605-plan-review-of-an-owed-obligation-nudges-its-session/plan.html:92",
+      "id": "reasoning-1",
+      "reason": "a node built to this endpoint leaves a whole silent case unreported, the exact failure the section was written to fix, and adding `investigate` to the verb set (with the existing wait-class carve-out still excluding `wait-aged`) is the one-line change the plan needs.",
+      "text": "the stopped set omits the `investigate` remedy, so a `stalled` run (a worker that was dispatched or working and went quiet past its window with nothing explaining the silence, `reckon/crew/recovery_watch.py:1141` and `:1574-1576`) is never reported when no reader carries it, although `stalled` is in `ACTIONABLE_RECOVERY_CLASSIFICATIONS` (`reckon/crew/recovery_vocabulary.py:108`) and its remedy asks a person to investigate \u2014 this is the silent case \u00a78 exists for, and the fourteen-name list in the done-when pins the test's parametrisation to the same omission so the test cannot catch it",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "8ce15db42c8f5aa98d18bd7ae218b561af20ffa8",
+  "plan_fingerprint": "f2fc9f8bfe0eef042c67b01b2bca63478e70878d0adfdbc520e044838145db9a",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 43,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "0aa07f5b9ef34e269bb0f1d76325da0f998d218f",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a78 now includes stalled, whose remedy is investigate, making fifteen named stopped classifications; wait-aged, which shares that verb but is a waiting request, stays excluded",
+      "reason": "",
+      "when": "2026-12-05T08:56:03.116441+00:00"
+    }
+  ],
+  "responses": {
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "0aa07f5b9ef34e269bb0f1d76325da0f998d218f",
+      "commit_basis": "edit",
+      "note": "\u00a78 now includes stalled, whose remedy is investigate, making fifteen named stopped classifications; wait-aged, which shares that verb but is a waiting request, stays excluded",
+      "reason": "",
+      "when": "2026-12-05T08:56:03.116441+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261205T081752171605-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261205T081752171605-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "7271e951196725e679d32793bf7c90d274ae0702",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/obligations.py`, `reckon/crew/station.py` and `docs/evidence/archive/an-owed-obligation-nudges-its-session-landed.html` exist, the plan's `#s8` anchor resolves, and the test file is the deliverable to be created.",
+    "done_when": "pass \u2014 the node names a measurable negative control (\"at the base revision no item names the unread run\") and asserts named positive cases per classification; its incompleteness follows from the endpoint set, which reasoning addresses.",
+    "evidence_paths": "pass \u2014 the write paths are repository source and a test, not a scratch or node-local path, so a later reader can open the gate and its log under the run's own evidence directory.",
+    "naming": "pass \u2014 the new test path and cited modules carry no plan label, stage name or ticket number.",
+    "reasoning": "a finding \u2014 \u00a78's enumerated remedy verbs omit `investigate` while its own list is presented as \"the classifications whose remedy verb is decide, answer, recover, redispatch, repair, resume or inspect\", so a `stalled` run is left out; the list also over-counts the verb predicate (held and ready carry `resume` and lane-event carries `inspect`), but those are reconciled by the carve-out sentence and by lane-event not being a run.",
+    "single_goal": "pass \u2014 \u00a78 delivers one thing, the station reporting of unread stopped runs, with its carve-outs all narrowing that same goal.",
+    "wiring": "pass \u2014 \u00a78 declares no `data-links` and depends on no other section; `reckon/crew/obligations.py` and `reckon/crew/station.py` are cited and exist, and the report is orthogonal to \u00a71 by declaration."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "2b5446974ca21c455622622126025b406d3311ccf0a5ae92b9aacfb47aa69a87",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T08:24:28.170768+00:00",
+  "total": null
+}

@@ -16,7 +16,7 @@ from typing import Any, Iterable, Mapping, Sequence
 from reckon import file_memo
 from reckon._store import write_json_atomically
 from reckon.capabilities import _charged_input_from_usage
-from reckon.crew import runs
+from reckon.crew import metering, runs
 from reckon.crew.node import (
     CrewError,
     parse_duration,
@@ -1587,54 +1587,22 @@ def _wait_declaration_signature(
     return "wait:" + hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
 
 
-# The shapes a run's own output takes inside one run directory: the initial
-# stream, one per resume turn, and one per lane change. A run that resumes or
-# changes lane keeps writing to a new file, so the newest of these is its
-# current activity; the file the pointer first named goes stale the moment that
-# happens.
-RUN_STREAM_GLOBS = ("stream.jsonl", "resume-*.jsonl", "lane-change-*.jsonl")
-
-# Which stream files a run directory holds, kept per process by the
-# directory's inode and mtime. Every producer pass lists every live run's
-# directory to find its newest stream; every stream file sits directly in the
-# run directory, so creating, removing or renaming one moves the directory's
-# mtime and the listing is taken again. The store is cleared whole at its bound.
-_RUN_STREAM_NAMES: dict[str, tuple[tuple[int, int], tuple[Path, ...]]] = {}
-_RUN_STREAM_NAMES_LIMIT = 4096
-
-
-def _run_stream_names(directory: Path) -> tuple[Path, ...]:
-    """The run directory's stream files, listed again only when it changed."""
-    try:
-        info = directory.stat()
-    except OSError:
-        return ()
-    identity = (info.st_ino, info.st_mtime_ns)
-    kept = _RUN_STREAM_NAMES.get(str(directory))
-    if kept is not None and kept[0] == identity:
-        return kept[1]
-    found = tuple(
-        path for pattern in RUN_STREAM_GLOBS for path in directory.glob(pattern)
-    )
-    if len(_RUN_STREAM_NAMES) >= _RUN_STREAM_NAMES_LIMIT:
-        _RUN_STREAM_NAMES.clear()
-    _RUN_STREAM_NAMES[str(directory)] = (identity, found)
-    return found
-
-
 def stream_paths_newest_first(
     run_dir: str | Path, *, include: Iterable[str | Path] = ()
 ) -> list[Path]:
     """Every non-empty stream in a run directory, newest write first.
 
-    Empty files are skipped rather than counted: a stream a process has opened
-    but written nothing to is not activity, and reading its mtime would report
-    a resumed run as producing output the instant its file was created. The
-    pointer's own log path joins the candidates when a caller supplies it, so a
-    record whose current stream sits outside the run directory is still read.
+    ``metering.run_streams`` owns which files are a run's streams: the initial
+    stream, one per resume turn and one per lane change, all in the run
+    directory. This reader adds only the two things its callers need on top —
+    the empty files are dropped, because a stream a process has opened but
+    written nothing to is not activity, and what survives is ordered by write
+    time rather than by attempt. The pointer's own log path joins the
+    candidates when a caller supplies it, so a record whose current stream sits
+    outside the run directory is still read.
     """
     directory = Path(run_dir)
-    candidates: list[Path] = list(_run_stream_names(directory))
+    candidates: list[Path] = list(metering.run_streams(directory / "stream.jsonl"))
     candidates.extend(Path(str(extra)) for extra in include if str(extra or ""))
     written: dict[Path, float] = {}
     for path in candidates:
@@ -1642,8 +1610,8 @@ def stream_paths_newest_first(
             if path.stat().st_size > 0:
                 written[path] = path.stat().st_mtime
         except OSError:
-            # A directory entry can vanish between the glob and the stat; that
-            # is no stream rather than an error.
+            # A directory entry can vanish between the listing and the stat;
+            # that is no stream rather than an error.
             continue
     return sorted(written, key=lambda path: (written[path], str(path)), reverse=True)
 

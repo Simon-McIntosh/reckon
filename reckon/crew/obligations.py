@@ -96,7 +96,10 @@ def _ordering_key(
     material = json.dumps(
         list(pointers), sort_keys=True, default=str, separators=(",", ":")
     )
-    return (hashlib.sha256(material.encode("utf-8")).hexdigest(), f"{now!r}|{lane or ''}")
+    return (
+        hashlib.sha256(material.encode("utf-8")).hexdigest(),
+        f"{now!r}|{lane or ''}",
+    )
 
 
 class _QueueAdmissionViews:
@@ -253,6 +256,10 @@ DUTY_ROW_FIELDS = (
     # A queued duty's place in the lane's order, present only while it waits.
     "position",
     "rank",
+    # Whether the row is a debt the session owes rather than a wait no action
+    # of the session shortens. Carried on every row so the figures a session
+    # reads, and the stop that ends its turn, count the same population.
+    "owed",
     # A review duty's reading and the revisions it disagrees about; a refused
     # attempt's reason and record; the tier a run owes no review at all.
     "reason",
@@ -555,21 +562,14 @@ INDEX_LAG_GIT_ENV = {"GIT_OPTIONAL_LOCKS": "0"}
 _INDEX_LAG_READINGS: dict[str, tuple[tuple[Any, ...], dict[str, Any] | None]] = {}
 _SOURCE_CLEAN_READINGS: dict[str, tuple[Any, tuple[str, ...], tuple[Any, ...]]] = {}
 
-# The duty kinds that are listed but never hold a stop open: the work behind
-# them is already owned by a reflex that retries, so blocking would ask the
-# coordinator to act on a wait it cannot shorten.
-NON_BLOCKING_DUTY_KINDS = frozenset(
-    {
-        REVIEW_QUEUED_DUTY_KIND,
-        REVIEW_IN_FLIGHT_DUTY_KIND,
-        QUEUED_RUN_DUTY_KIND,
-        STALLED_RUN_DUTY_KIND,
-        INDEX_LAG_DUTY_KIND,
-        SCOPE_HELD_DUTY_KIND,
-        REPAIR_ROUND_DUTY_KIND,
-        ROUTE_DEFAULTED_DUTY_KIND,
-    }
-)
+# The wait vocabulary and its classification live in the snapshot module, which
+# the prompt hook loads by path because it must not import this derivation. One
+# implementation serves both readers; these names are re-exported here because
+# the kinds are this derivation's own vocabulary and its callers read them from
+# this module.
+NON_BLOCKING_DUTY_KINDS = obligation_snapshot.NON_BLOCKING_DUTY_KINDS
+duty_is_owed = obligation_snapshot.duty_is_owed
+owed_count = obligation_snapshot.owed_count
 
 
 def _utc_now() -> datetime:
@@ -1192,6 +1192,8 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
                 "review_tier",
                 "reason",
                 "next_command",
+                "decision_for",
+                "choices",
             )
             if key in item
         }
@@ -1206,6 +1208,11 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
             view="obligations",
             sections={str(row["run_id"]): str(item["_delivery_decision"])},
         )[0]
+        # The reply's 400-byte bound is met by the row's own fields, and its
+        # reason is the part that yields; the classification is not carried
+        # here, because a whole population classifies a row by its kind when
+        # no stamp is present. The bounded row is the one shape whose field
+        # set cannot grow, so it is the one that leaves the stamp off.
         available = max(0, 400 - len(json.dumps({**row, "reason": ""})))
         reason = str(row.get("reason") or "")
         if len(reason) > available and available < 25 and "gate" in reason.lower():
@@ -1220,6 +1227,7 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
         return row
     row = dict(item)
     row.pop("_delivery_decision", None)
+    row["owed"] = duty_is_owed(item)
     rendered = action_form(str(item.get("next_command") or ""))
     if rendered is not None:
         row["next_action_form"] = rendered
@@ -2620,6 +2628,7 @@ def measured_remedy_items(
         completing = "complete" in tokens and "crew" in tokens
         repairing = "repair" in tokens and "--status" in tokens and "complete" in tokens
         settlement_kind = item.get("kind") in {
+            "landing-refused",
             "promotion-failed",
             "review-ready",
             "promotable-stale",
@@ -2643,6 +2652,12 @@ def measured_remedy_items(
             if settlement_kind:
                 continue
             item["next_command"] = f"reckon crew observe --run {shlex.quote(run_id)}"
+        elif (
+            refusal := recovery_classification.refused_landing_remedy(pointer)
+        ) is not None:
+            item.pop("decision_for", None)
+            item.pop("choices", None)
+            item.update(refusal)
         elif not repairing:
             offered = recovery_classification._promotion_command(
                 run_id, pointer, list(item.get("manifest_commits") or ())
@@ -2705,9 +2720,7 @@ def _option_values(tokens: Sequence[str], option: str) -> list[str]:
     return values
 
 
-def _landing_for_a_passing_head(
-    command: str, pointer: Mapping[str, Any]
-) -> str:
+def _landing_for_a_passing_head(command: str, pointer: Mapping[str, Any]) -> str:
     """Name the landing a passing promotion of an unlanded head requires.
 
     ``crew complete --gate passed`` promotes a run as landed, and the verb
@@ -2853,50 +2866,53 @@ def orphaned_refusal_readings(
     pointers: Iterable[Mapping[str, Any]],
     now: datetime,
 ) -> tuple[list[dict[str, Any]], set[str]]:
-    """The refusals an ended dispatcher left behind, and the project's live sessions.
+    """Refusals of observed-ended dispatchers and live project dispatchers.
 
-    A refused queued request is charged to the session that dispatched it. When
-    no live process carries that session the refusal sits in an obligations view
-    nobody reads, and nothing on the lane ends it. Each such request is built
-    into an orphaned-refusal row here, naming the ended session, and paired with
-    the set of the project's sessions a live process still carries so a caller
-    can tell whether it is the session that should be told.
-
-    Only a session observed ended is orphaned. A session the harness keeps no
-    record for is unknown rather than gone, so its refusals stay with it and are
-    reported exactly as they were before.
+    Dispatch ownership comes from live pointers and the ledger. A follower is
+    only a reader. With no live dispatcher, the shared lost-session decision
+    lists the refusal immediately, independently of the lost-session threshold.
     """
+    from reckon.crew import directory, lost_session_work
+    from reckon.crew.lead_decisions import request_identity
+
+    pointers = list(pointers)
+    identities = {
+        str(pointer.get("run_id") or ""): request_identity(pointer)
+        for pointer in pointers
+    }
     candidates = [
         row
         for row in classified
         if str(row.get("classification") or "") == "queued"
         and (row.get("session_refusal") or row.get("contract_refusal"))
     ]
-    if not candidates:
-        return [], set()
     reachability = _session_reachability(
         str(row.get("session") or "") for row in candidates
     )
     items = [
-        _orphaned_refusal_item(row, now=now)
+        _orphaned_refusal_item(
+            {
+                **row,
+                "section": identities.get(str(row.get("run_id") or ""), ("", ""))[1],
+            },
+            now=now,
+        )
         for row in candidates
         if reachability.get(str(row.get("session") or "")) is False
     ]
     if not items:
+        lost_session_work.refresh_orphaned_refusals(project, [], moment=now)
         return [], set()
-    ended = {str(row.get("session") or "") for row in candidates}
-    ended = {session for session in ended if reachability.get(session) is False}
-    project_sessions = {
-        str(pointer.get("session") or "")
-        for pointer in pointers
-        if str(pointer.get("session") or "")
-    }
+    project_sessions = directory.dispatching_sessions(project, pointers)
     project_reachability = _session_reachability(project_sessions)
     live_sessions = {
         session
         for session in project_sessions
-        if session not in ended and project_reachability.get(session) is not False
+        if project_reachability.get(session) is True
     }
+    lost_session_work.refresh_orphaned_refusals(
+        project, items if not live_sessions else [], moment=now
+    )
     return items, live_sessions
 
 
@@ -2920,6 +2936,7 @@ def _orphaned_refusal_item(row: Mapping[str, Any], *, now: datetime) -> dict[str
         str(refusal.get("next_command") or "") or f"reckon crew discard --run {run_id}"
     )
     item["ended_session"] = ended_session
+    item["section"] = str(row.get("section") or "")
     recorded_at = str(refusal.get("recorded_at") or "").strip()
     if recorded_at:
         item["age_seconds"] = _seconds_since(recorded_at, now=now)
@@ -2932,26 +2949,9 @@ def _orphaned_refusals_for_session(
     project_live_sessions: Iterable[str],
     session: str,
 ) -> list[dict[str, Any]]:
-    """The orphaned refusals one session's view should list.
-
-    A live session of the project answers the request, so every such session is
-    told. When the project has no live session at all, the request is told to
-    any live session on the lane rather than left in the ended session's view,
-    which is the whole loss this row exists to end. The ended dispatcher's own
-    session is never told: no process carries it, and reporting to it repeats
-    the loss rather than closing it.
-    """
-    if not items:
-        return []
+    """List orphaned refusals only for live dispatchers in this project."""
     live = set(project_live_sessions)
-    if live:
-        return [dict(item) for item in items if session in live]
-    # The lane fallback is the only reading that has to ask about this caller
-    # itself, so it is the only one that pays for the harness read: a project
-    # with a live session answers every session from the fleet reading.
-    if _session_reachability([session]).get(session) is False:
-        return []
-    return [dict(item) for item in items]
+    return [dict(item) for item in items if session in live]
 
 
 def _route_defaulted_items(
@@ -3071,9 +3071,10 @@ def _newest_launch_attempt(pointer: Mapping[str, Any] | None) -> datetime | None
     """
     if not pointer:
         return None
-    if parse_utc(pointer.get("attempt_started_at")) is None and parse_utc(
-        pointer.get("launched_at")
-    ) is None:
+    if (
+        parse_utc(pointer.get("attempt_started_at")) is None
+        and parse_utc(pointer.get("launched_at")) is None
+    ):
         return None
     started = recovery._attempt_started_seconds(pointer)
     if started is not None:
@@ -4114,10 +4115,14 @@ def _review_duty_item(
         and str(pointer.get("role") or (pointer.get("node") or {}).get("role"))
         == "implement"
     ):
-        item["next_command"] = (
-            f"reckon crew complete --run {shlex.quote(str(row['run_id']))} "
-            "--gate passed --land --wait"
-        )
+        refusal = recovery_classification.refused_landing_remedy(pointer)
+        if refusal is not None:
+            item.update(refusal)
+        else:
+            item["next_command"] = (
+                f"reckon crew complete --run {shlex.quote(str(row['run_id']))} "
+                "--gate passed --land --wait"
+            )
     item["_delivery_decision"] = str((pointer.get("node") or {}).get("section") or " ")
     return item
 
@@ -6270,12 +6275,8 @@ def plan_review_unanswered_items_by_session(
             version = 0
         row = grouped.get((session, slug, version))
         if row is None:
-            started = parse_utc(
-                record.get("timestamp") or record.get("dispatched_at")
-            )
-            identity = str(record.get("review_run_id") or "").strip() or Path(
-                path
-            ).stem
+            started = parse_utc(record.get("timestamp") or record.get("dispatched_at"))
+            identity = str(record.get("review_run_id") or "").strip() or Path(path).stem
             row = {
                 "kind": PLAN_REVIEW_UNANSWERED_KIND,
                 "run_id": identity or f"plan-review:{slug}",
@@ -6306,8 +6307,7 @@ def plan_review_unanswered_items_by_session(
     for (session, _slug, _version), row in grouped.items():
         count = int(row["unanswered_count"])
         row["reason"] = (
-            f"{count} unanswered finding(s) on the stored review of plan "
-            f"{row['plan']}"
+            f"{count} unanswered finding(s) on the stored review of plan {row['plan']}"
         )
         items.setdefault(session, []).append(row)
     return items
@@ -6413,6 +6413,146 @@ def obligations(
     """
     with live_pointer_snapshot(project):
         return _obligations_view(project, session, fields=fields)
+
+
+def report_unread_stopped_runs(store: Any, project: str, *, now: datetime) -> bool:
+    """Publish unread stopped work after the project's ordinary duties settle.
+
+    The station's serial duty worker owns publication, so the report reads one
+    committed fleet and cannot race an ordinary refresh. Its own informational
+    row never supplies a reader or a debt: only an ordinary duty, an open lead
+    decision, or work already in flight carries a stopped run.
+    """
+    from reckon.crew import lead_decisions, promotion, station_obligations
+
+    stopped_classifications = {
+        "blocked",
+        "blocked-upstream",
+        "needs-help",
+        "abandoned",
+        "failed",
+        "interrupted",
+        "exited-unfinished",
+        "unreadable",
+        "cut-off",
+        "ended-without-manifest",
+        "launch-failed",
+        "refused-at-admission",
+        "unwritten",
+        "stalled",
+        "stopped",
+    }
+    fleet = store.recorded_fleet(project)
+    stopped = {
+        run_id
+        for run_id, row in fleet.items()
+        if (row.get("recovery_classification") or row.get("state"))
+        in stopped_classifications
+        and not promotion.discard_recorded(run_id)
+    }
+    kind = "stopped-runs-without-reader"
+    sessions = station_obligations.live_host_sessions(project) | {
+        str(row["session"])
+        for row in station_obligations.follower_rows(project)
+        if row.get("live") and row.get("session")
+    }
+    if not sessions:
+        return False
+    documents = {
+        session: station_obligations.stored_document(store.read_obligation(session))
+        for session in sessions
+    }
+    readers: set[str] = set()
+    for document in documents.values():
+        if not document or document.get("project") != project:
+            continue
+        for field in ("obligations", "acknowledged"):
+            for item in document.get(field) or ():
+                if item.get("kind") == kind:
+                    continue
+                readers.add(str(item.get("run_id") or ""))
+                readers.update(item.get("run_ids") or ())
+    if stopped - readers:
+        decisions = lead_decisions.read_decisions(project)
+        for bucket in ("decisions", "pending", "taken_and_reversible", "plan_block"):
+            for decision in decisions[bucket]:
+                readers.update(decision.get("held_runs") or ())
+                readers.update(decision.get("held_requests") or ())
+        pointers = [
+            row
+            for row in store.pointer_fields().values()
+            if row.get("project") == project
+        ]
+        for pointer in pointers:
+            run_id = str(pointer.get("run_id") or "")
+            if run_id not in stopped - readers:
+                continue
+            if (
+                recovery_classification._review_run_in_flight(
+                    pointer, pointers=pointers, now_seconds=now.timestamp()
+                )[0]
+                or _repair_round_in_flight(
+                    pointer, process_alive=recovery.local_liveness(pointer)[0]
+                )
+                or promotion.promotion_in_flight(run_id)
+            ):
+                readers.add(run_id)
+    unread = sorted(stopped - readers)
+    changed = False
+    for session, published in documents.items():
+        original = (
+            published if published and published.get("project") == project else None
+        )
+        if original is None:
+            if not unread:
+                continue
+            original = obligation_snapshot.document_for(
+                {
+                    "project": project,
+                    "session": session,
+                    "obligations": [],
+                    "acknowledged": [],
+                    "summary": {"count": 0},
+                },
+                computed_at=now,
+                stream_offset=0,
+                producer=station_obligations._station_producer(store),
+                findings=[],
+            )
+        before = list(original.get("obligations") or ())
+        items = [item for item in before if item.get("kind") != kind]
+        if unread:
+            previous = next((item for item in before if item.get("kind") == kind), {})
+            command = f"reckon crew view live --project {shlex.quote(project)}"
+            items.append(
+                {
+                    "kind": kind,
+                    "run_id": unread[0],
+                    "run_ids": unread,
+                    "age_since": previous.get("age_since") or now.isoformat(),
+                    "detail": f"{len(unread)} stopped runs have no live reader: {', '.join(unread)}",
+                    "next_command": command,
+                    "informational": True,
+                    "owed": False,
+                }
+            )
+        if items == before:
+            continue
+        document = {
+            **original,
+            "obligations": items,
+            "summary": {**(original.get("summary") or {}), "count": owed_count(items)},
+        }
+        store.write_obligation(
+            session,
+            {
+                "identity": station_obligations.payload_identity(document),
+                "document": document,
+            },
+            changed_at=now,
+        )
+        changed = True
+    return changed
 
 
 def _obligations_view(
@@ -6987,10 +7127,13 @@ def _obligations_view(
     sections = run_section_index([pointers.values()])
     # The summary is the three figures the published slice composes from the
     # same rows — the count, the oldest age and the unreconciled runs — because
-    # the two surfaces are compared field for field. What a counted duty names
-    # travels on the row's own ``run_ids``, which both surfaces project.
+    # the two surfaces are compared field for field. The count is the duties a
+    # session owes: a wait no action of the session shortens is listed on its
+    # own line and never added to the figure a reader takes as work to do. What
+    # a counted duty names travels on the row's own ``run_ids``, which both
+    # surfaces project.
     summary = {
-        "count": len(items),
+        "count": owed_count(items),
         "oldest_age_seconds": max(
             (int(item["age_seconds"]) for item in items), default=0
         ),

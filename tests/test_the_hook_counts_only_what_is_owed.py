@@ -223,11 +223,10 @@ def test_the_header_counts_the_rows_this_render_prints() -> None:
 
 
 def test_the_trailer_counts_the_obligations_the_render_lists() -> None:
-    """Two duties beside a closure count of nine are two.
+    """Two rows beside a closure count of nine: one owed, one wait.
 
-    One waiting row is listed as a wait, so the count that names the list's size
-    counts the rows printed: the actionable one in full, the waiting one on the
-    collapsed line.
+    The waiting row is listed on the collapsed line, but the figure a session
+    reads as work owed counts only the duty it can discharge.
     """
     rendered = _rendered(
         _payload(
@@ -238,8 +237,8 @@ def test_the_trailer_counts_the_obligations_the_render_lists() -> None:
         )
     )
 
-    assert "2 outstanding" in rendered.splitlines()[0], rendered
-    assert "unreconciled runs: 2;" in rendered, rendered
+    assert "1 outstanding" in rendered.splitlines()[0], rendered
+    assert "unreconciled runs: 1;" in rendered, rendered
     assert "no action shortens them" in rendered, rendered
 
 
@@ -250,7 +249,7 @@ def test_an_in_flight_session_is_told_to_work_nothing(
 
     The derivation calls all three unreconciled, and lists only the upstream
     request, as a wait. The render must print no instruction to work the list,
-    and its figure must be the one row it lists.
+    and its figure must count only the duties the session owes — none of them.
     """
     import reckon.crew.obligations as derivation
 
@@ -273,7 +272,7 @@ def test_an_in_flight_session_is_told_to_work_nothing(
     assert len(view["obligations"]) == 1, view["obligations"]
 
     rendered = _rendered(view)
-    assert "1 outstanding" in rendered.splitlines()[0], rendered
+    assert "0 outstanding" in rendered.splitlines()[0], rendered
     assert WORK_INSTRUCTION not in rendered, rendered
 
 

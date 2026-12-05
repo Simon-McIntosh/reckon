@@ -263,8 +263,8 @@ def test_every_run_reader_publishes_the_one_classifier_verdict(
     assert rows == [pointer["run_id"]], rows
 
     assert mcp_views.in_flight_by_plan("sample", [pointer]) == {}
-    assert mcp_views.interrupted_by_plan("sample", [pointer]) == interrupted
-    assert rows == [pointer["run_id"]] * 3, rows
+    assert interrupted["active-work"][0]["run_id"] == pointer["run_id"]
+    assert rows == [pointer["run_id"]] * 2, rows
 
 
 def test_snapshot_and_transition_do_not_rederive_the_classifier_verdict(

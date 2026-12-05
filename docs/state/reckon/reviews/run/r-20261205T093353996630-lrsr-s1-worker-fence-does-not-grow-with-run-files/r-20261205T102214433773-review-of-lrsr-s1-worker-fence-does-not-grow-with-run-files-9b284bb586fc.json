@@ -1,0 +1,136 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "assertion": "read content equals fixture inventory",
+      "fails_if": "a mount exposes wrong or unreadable bytes; expected bytes originate in the independently written fixture, not the fence recipe",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:46"
+    },
+    {
+      "assertion": "write exception is EROFS",
+      "fails_if": "write is denied for an unrelated error, such as a missing path or permissions, instead of a read-only mount",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:50"
+    },
+    {
+      "assertion": "successful writes raise AssertionError",
+      "fails_if": "the read-only sibling seals are removed while the parent remains writable",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:52"
+    },
+    {
+      "assertion": "every fixture name was read",
+      "fails_if": "the fence hides any expected fixture file; the expected inventory is independently created",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:53"
+    },
+    {
+      "assertion": "small and large launch total lengths equal",
+      "fails_if": "restore per-sibling mounts in serialized launch argv; base log demonstrates this failure",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:89"
+    },
+    {
+      "assertion": "largest argument below 128 KiB",
+      "fails_if": "restore the expanded serialized mount recipe; fixed Linux limit is independent of the recipe",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:90"
+    },
+    {
+      "assertion": "actual launch exits zero",
+      "fails_if": "bootstrap, fd transport, read-only seals, or record grant fail; base control raises Errno 7 before completing",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:109"
+    },
+    {
+      "assertion": "expected fixture keys are readable",
+      "fails_if": "the child omits any expected fixture read",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:118"
+    },
+    {
+      "assertion": "readable names equal refused-write names",
+      "fails_if": "a read file lacks a corresponding EROFS refusal; paired with independent inventory and explicit successful-write failure this is not a self-echo",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:119"
+    },
+    {
+      "assertion": "parent observes original fixture bytes",
+      "fails_if": "any attempted child write tampers with a fixture",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:121"
+    },
+    {
+      "assertion": "record contains delivered",
+      "fails_if": "the record grant is sealed or directed to a different inode",
+      "location": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:122"
+    },
+    {
+      "assertion": "vanishing path is in inherited sealed roots",
+      "fails_if": "job_fence omits the deferred sibling; establishes the precondition for the existing remove-and-launch test",
+      "location": "tests/test_a_review_launches_past_a_vanished_sibling.py:71"
+    }
+  ],
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/_backends.py:3404 fence_argv launch composition",
+    "reckon/_worker_fence.py:2775 _task_command review bootstrap",
+    "reckon/nested_launch.py:1048 _run_review_fence task execution",
+    "reckon/nested_launch.py:1380 fenced srun",
+    "reckon/nested_launch.py:1386 sbatch --wrap",
+    "reckon/nested_launch.py:1394 sbatch script"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T10:25:43Z",
+  "failure_delta_evidence": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T093353996630-lrsr-s1-worker-fence-does-not-grow-with-run-files/after_suite-1796464995808800271.log",
+      "revision": "9b284bb586fcb1f4fd92d9ccd2426beda3b5502b",
+      "summary": "60 passed in 53.73s"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T093353996630-lrsr-s1-worker-fence-does-not-grow-with-run-files/baseline_suite-1796464920978407788.log",
+      "revision": "f76a04ade2ef871de9565acd1166aa03bf56b6c9",
+      "summary": "58 passed in 44.60s"
+    },
+    "derivation": "Both completed gate logs contain EXIT=0 and no FAILED or ERROR ids; after minus baseline is the empty set. Focused log and base negative control are positive controls for the measurements and failure-id vocabulary."
+  },
+  "findings": [],
+  "independence_findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 6 production call site(s)",
+    "diff": "read f045cc55cf17e7c5ffe37b9e3624774059f494e6, b76e9bb3cf7a8a952172c47eac4773ec3cb596b8, and 9b284bb586fcb1f4fd92d9ccd2426beda3b5502b against f76a04ade2ef871de9565acd1166aa03bf56b6c9; the four-path change adds the measurement, defers seal expansion, and corrects fixture bookkeeping without unrelated production changes.",
+    "done_when": "node.json:done_when and docs/plans/a-long-run-is-still-reviewable.html:37 name the 20/2000-file measure; focused-final.log records equal worker totals of 42308 bytes, equal scheduler totals of 30095 bytes, a longest argument of 10975 bytes, and 2001 reads with 2001 refused writes.",
+    "goal": "docs/plans/a-long-run-is-still-reviewable.html:36 requires bounded review launch arguments and read-only run access; reckon/_worker_fence.py:2767 and reckon/nested_launch.py:637 defer seals to an anonymous argument fd and preserve those protections.",
+    "manifest": "the source manifest.md names all three commits and four changed paths, and its baseline_suite and after_suite logs independently show completed 58-pass and 60-pass runs with EXIT=0 and no failing ids.",
+    "write_paths": "the source manifest's orientation_write_paths declares the two production modules and new regression; the diff additionally changes tests/test_a_review_launches_past_a_vanished_sibling.py:69 to inspect deferred seals, a related preservation test outside the declaration."
+  },
+  "justifications": {
+    "durability": "tests/test_a_worker_fence_does_not_grow_with_run_files.py:89 fails on per-file argv expansion, :90 fails above the fixed argument limit, and :46-54 plus :118-122 fail on missing reads, permitted writes, changed fixture bytes, or failed record delivery, with both test ids demonstrably red on the unchanged base.",
+    "evidence": "focused-final.log records both population sizes and actual EROFS refusals, negative-control-final.log records base growth to a 730164-byte argument and Errno 7, and baseline_suite-1796464920978407788.log plus after_suite-1796464995808800271.log establish zero added failures at the reviewed revisions.",
+    "fit": "reckon/nested_launch.py:610-657 extends the existing standard-library bootstrap and anonymous-file convention at :1400, while the tests reuse Store and the production dispatch composition without forbidden source names.",
+    "goal_fidelity": "reckon/_worker_fence.py:2767 carries directory identities and reckon/nested_launch.py:650 passes expanded mounts through an anonymous fd, matching the endpoint demonstrated in focused-final.log.",
+    "reuse": "capability searches for fence serialization, sibling sealing, anonymous argument files, and launch metrics found the existing owners in reckon/_worker_fence.py, reckon/nested_launch.py, and tests/test_a_review_delivers_past_a_replaced_directory.py; the diff moves the former seal owner, centralizes all four encoders, extends _task_command, and reuses Store rather than adding a parallel launch mechanism.",
+    "scope_discipline": "the four-path diff stays within the section's mechanism, with the necessary assertion adaptation at tests/test_a_review_launches_past_a_vanished_sibling.py:69 extending the three declared source/test paths by one related regression file."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: docs/plans/a-long-run-is-still-reviewable.html:36 requires bounded review launch arguments and read-only run access; reckon/_worker_fence.py:2767 and reckon/nested_launch.py:637 defer seals to an anonymous argument fd and preserve those protections.\nVERDICT done_when: node.json:done_when and docs/plans/a-long-run-is-still-reviewable.html:37 name the 20/2000-file measure; focused-final.log records equal worker totals of 42308 bytes, equal scheduler totals of 30095 bytes, a longest argument of 10975 bytes, and 2001 reads with 2001 refused writes.\nVERDICT write_paths: the source manifest's orientation_write_paths declares the two production modules and new regression; the diff additionally changes tests/test_a_review_launches_past_a_vanished_sibling.py:69 to inspect deferred seals, a related preservation test outside the declaration.\nVERDICT manifest: the source manifest.md names all three commits and four changed paths, and its baseline_suite and after_suite logs independently show completed 58-pass and 60-pass runs with EXIT=0 and no failing ids.\nVERDICT diff: read f045cc55cf17e7c5ffe37b9e3624774059f494e6, b76e9bb3cf7a8a952172c47eac4773ec3cb596b8, and 9b284bb586fcb1f4fd92d9ccd2426beda3b5502b against f76a04ade2ef871de9565acd1166aa03bf56b6c9; the four-path change adds the measurement, defers seal expansion, and corrects fixture bookkeeping without unrelated production changes.\nCALL_SITES: reckon/_backends.py:3404 fence_argv launch composition, reckon/_worker_fence.py:2775 _task_command review bootstrap, reckon/nested_launch.py:1048 _run_review_fence task execution, reckon/nested_launch.py:1380 fenced srun, reckon/nested_launch.py:1386 sbatch --wrap, reckon/nested_launch.py:1394 sbatch script\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/_worker_fence.py:2767 carries directory identities and reckon/nested_launch.py:650 passes expanded mounts through an anonymous fd, matching the endpoint demonstrated in focused-final.log.\nSCORE evidence: 20\nJUSTIFICATION evidence: focused-final.log records both population sizes and actual EROFS refusals, negative-control-final.log records base growth to a 730164-byte argument and Errno 7, and baseline_suite-1796464920978407788.log plus after_suite-1796464995808800271.log establish zero added failures at the reviewed revisions.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: the four-path diff stays within the section's mechanism, with the necessary assertion adaptation at tests/test_a_review_launches_past_a_vanished_sibling.py:69 extending the three declared source/test paths by one related regression file.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_worker_fence_does_not_grow_with_run_files.py:89 fails on per-file argv expansion, :90 fails above the fixed argument limit, and :46-54 plus :118-122 fail on missing reads, permitted writes, changed fixture bytes, or failed record delivery, with both test ids demonstrably red on the unchanged base.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/nested_launch.py:610-657 extends the existing standard-library bootstrap and anonymous-file convention at :1400, while the tests reuse Store and the production dispatch composition without forbidden source names.\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches for fence serialization, sibling sealing, anonymous argument files, and launch metrics found the existing owners in reckon/_worker_fence.py, reckon/nested_launch.py, and tests/test_a_review_delivers_past_a_replaced_directory.py; the diff moves the former seal owner, centralizes all four encoders, extends _task_command, and reuses Store rather than adding a parallel launch mechanism.\n",
+  "review_method": "Read exact commit objects with git show/git grep because the assigned clean read-only tree is d4aa82e0e8fe3f1e0f3712c5733f938c16dd4f2e, not the reviewed head; no suite rerun or mutation.",
+  "review_run_id": "r-20261205T102214433773-review-of-lrsr-s1-worker-fence-does-not-grow-with-run-files-9b284bb586fc",
+  "reviewed_base_sha": "f76a04ade2ef871de9565acd1166aa03bf56b6c9",
+  "reviewed_head_sha": "9b284bb586fcb1f4fd92d9ccd2426beda3b5502b",
+  "reviewed_run_id": "r-20261205T093353996630-lrsr-s1-worker-fence-does-not-grow-with-run-files",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T10:33:27.493360+00:00",
+  "total": 119
+}
