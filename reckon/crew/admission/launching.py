@@ -428,7 +428,8 @@ def _launch_queued(
                 Path(str(pointer["repo"])), str(pointer["session"]), node.id
             )
             raise _holds.PermanentLaunchRefusal(
-                f"{detail.removesuffix('; kept')}; recover and integrate the kept "
+                f"project {pointer['project']!r}: {detail.removesuffix('; kept')}; "
+                "recover and integrate the kept "
                 f"commit, then remove the kept worktree at {tree}, or drop "
                 "the queued request"
             ) from exc

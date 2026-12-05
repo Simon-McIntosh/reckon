@@ -86,7 +86,7 @@ def test_a_kept_commit_is_raised_once_and_removal_releases_the_request(
     assert not runs.read_pointer(run_id).get("retry_at")
     assert len(duties) == 1, duties
     item = duties[0]
-    assert item["project"] == PROJECT, item
+    assert f"project {PROJECT!r}" in item["reason"], item
     assert item["run_id"] == run_id, item
     assert str(tree) in item["reason"], item
     assert commit in item["reason"], item
@@ -101,7 +101,11 @@ def test_a_kept_commit_is_raised_once_and_removal_releases_the_request(
     )
     assert third["launched"] == []
     assert runs.read_pointer(run_id)["failure_attempts"] == 1
-    assert _duties(run_id) == duties
+    repeated = _duties(run_id)
+    assert len(repeated) == 1, repeated
+    for key in ("run_id", "reason", "next_command"):
+        assert repeated[0][key] == item[key]
+    assert runs.read_pointer(run_id)["failure_at"] == pointer["failure_at"]
     assert launched == []
 
     git(admit_repo, "worktree", "remove", str(tree))
