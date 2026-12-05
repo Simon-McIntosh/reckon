@@ -1517,6 +1517,7 @@ def _layer_identity() -> tuple[tuple[str, int, int, int], ...]:
 
 
 _width_cache: tuple[tuple[tuple[str, int, int, int], ...], int] | None = None
+_last_width: int | None = None
 
 
 def service_width() -> int:
@@ -1532,7 +1533,7 @@ def service_width() -> int:
     be read is not a reason to stop the drain, so the shipped default stands in
     for it.
     """
-    global _width_cache
+    global _width_cache, _last_width
 
     from reckon.crew.resumption import SERVICE_PROMOTION_WIDTH, _promotion_settings
 
@@ -1546,9 +1547,14 @@ def service_width() -> int:
         from reckon import flight
 
         config = flight.resolve().config
+        width = _promotion_settings(config, default_width=SERVICE_PROMOTION_WIDTH)[0]
     except Exception:  # noqa: BLE001 - an unreadable config is not a width of 0
-        config = None
-    width = _promotion_settings(config, default_width=SERVICE_PROMOTION_WIDTH)[0]
+        # A pass that cannot read the configuration keeps the width the last
+        # readable one resolved, which is what the lander was already running
+        # at. Only a successful read is remembered, so the next pass tries
+        # again rather than trusting a failure for as long as the files stand.
+        return SERVICE_PROMOTION_WIDTH if _last_width is None else _last_width
+    _last_width = width
     if identity is not None:
         _width_cache = (identity, width)
     return width
