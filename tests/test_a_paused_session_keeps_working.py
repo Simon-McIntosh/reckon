@@ -165,6 +165,7 @@ def test_work_completed_during_the_pause_does_not_return_as_a_stale_digest(world
     assert world.tick(3600, []) == []
     world.resume()
     assert world.tick(3601, []) == []
+    assert obligations.read_nudge_state(PROJECT, SESSION)["classification"] == "active"
 
 
 def test_return_has_one_digest_when_the_pre_pause_hourly_allowance_was_spent(world):
@@ -173,6 +174,9 @@ def test_return_has_one_digest_when_the_pre_pause_hourly_allowance_was_spent(wor
     assert world.tick(180, [duty("still-owed")]) == []
     world.pause()
     assert world.tick(181, [duty("still-owed")]) == []
+    paused = obligations.read_nudge_state(PROJECT, SESSION)
+    assert paused["classification"] == "paused"
+    assert not paused["stalled"]
     world.resume()
     rows = world.tick(182, [duty("current-run")])
     assert len(rows) == 1

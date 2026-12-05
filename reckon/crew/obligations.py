@@ -747,6 +747,7 @@ def _advance_nudge_state(
             usage_paused=True,
             paused_through_nudge_id=int(result.get("sequence") or 0),
             nudge=None,
+            stalled=False,
         )
         result.pop("unreachable_since", None)
         result.pop("escalation_pending", None)
@@ -757,6 +758,9 @@ def _advance_nudge_state(
             unanswered_nudges=0, backoff_step=0, action_pending=True, stalled=False
         )
         result.pop("escalated_digest", None)
+        result["classification"] = _nudge_session_classification(
+            result, reachable=reachable, acted=acted
+        )
     if not items:
         result["nudge"] = None
         result.pop("unreachable_since", None)
