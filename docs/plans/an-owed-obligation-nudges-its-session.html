@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;implementable&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;deferred&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="84">
+<meta name="plan-version" content="86">
 <meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
@@ -101,7 +101,7 @@
 <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/hooks/coordinator_obligations.py</code>, <code>tests/test_a_wait_is_not_counted_as_owed.py</code>.</p>
 
     <h2 id="s10">§10 — A rebuilt or flapping duty does not reset the nudge schedule</h2>
-<section data-reckon="section" data-id="s10" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s10" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> On 5 December 2026 the lead called the monitor noise: rows such as <q>owed 2 sweep-failed; oldest 0s; … --session admission-service</q> were drawn dozens of times. The station rebuilds a sweep-failed duty on every sweep, so its age reads 0s and the set's digest moves each time, and a sweep failure that clears and returns makes the set flap. Section 1 counts each as a changed set and draws a row, so the backoff never engages.</p>
 <p><strong>Endpoint.</strong> The digest a nudge compares is the set of owed items by run and cause, so rebuilding an item, its age, or a sweep failure that clears and returns within the backoff step does not change it. A set that has not changed in that sense is not drawn again, as section 14 states.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_a_rebuilt_duty_does_not_reset_the_nudge.py</code>, gives a session one sweep-failed duty that is rebuilt with a fresh time on every simulated sweep for an hour, and a second session whose sweep failure clears and returns every five minutes. Each session receives one row for its set and no further row while the set is unchanged. A genuinely new item, a different run or cause, draws a row at once. Negative control: at the base revision the rebuilt duty draws a row on every sweep.</p>
@@ -203,6 +203,9 @@
 <div class="r-comment" data-section="s10" data-id="c-run-r-20261205T160159243161-review-of-oons-s10-rebuilt-duty-keeps-its-digest-75c9874faa0b-figure" data-who="reckon-build" data-when="2026-12-05T16:39:48.538Z">
     <div class="r-comment-body"><p>Figure review of nudge-timeline.svg at 75c9874faa0b: all six rubric items pass on the rendered PNG; two non-blocking findings (no caption fragment delivered beside the figure; the base arm's terminal rise to 4 at t=60 reads as four rows inside a one-hour cap of three).</p></div>
 </div>
+<div class="r-comment" data-section="s10" data-id="c-close-s10" data-who="reckon-build" data-when="2026-12-05T16:41:41.039405+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T160159243161-review-of-oons-s10-rebuilt-duty-keeps-its-digest-75c9874faa0b-figure on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#review-of-oons-s10-rebuilt-duty-keeps-its-digest-75c9874faa0b-figure">evidence</a></p></div>
+</div>
 <div class="r-comment" data-section="s12" data-id="c-run-r-20261205T152744839316-review-of-oons-s12-no-nudge-for-non-session-owner-4e959f53f0de" data-who="reckon-build" data-when="2026-12-05T15:33:00Z">
     <div class="r-comment-body"><p>Independent review of 54801fbfdcef9510416c7931a12fe4ee3510233c..4e959f53f0de97aa54b4947ccbd428dbe0b6156a is parsed, all six dimensions scored (20/20/18/20/20/20), zero findings and zero added failures; both stored records pass crew check --review.</p></div>
 </div>
@@ -220,6 +223,9 @@
 </div>
 <div class="r-comment" data-section="s14" data-id="c-run-r-20261205T160827998995-review-of-oons-s14-nudge-repeats-only-on-change-3e994455b6fa" data-who="reckon-build" data-when="2026-12-05T16:14:03Z">
     <div class="r-comment-body"><p>Reviewed repair 29480b960ee6eb842efbe933c8abb47b6e9863c3..3e994455b6fac5f0acaabbdcdca819401a272347; all six dimensions scored, no blocking finding, two non-blocking findings, and zero added failures; both parsed records pass crew check.</p></div>
+</div>
+<div class="r-comment" data-section="s14" data-id="c-run-r-20261205T160917243250-review-of-oons-s14-nudge-repeats-only-on-change-3e994455b6fa-figure" data-who="reckon-build" data-when="2026-12-05T16:41:46.865Z">
+    <div class="r-comment-body"><p>Figure review recorded parsed for run r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change at base 54801fbfdcef9510416c7931a12fe4ee3510233c and head 3e994455b6fac5f0acaabbdcdca819401a272347: all six figure rubric items pass, with two non-blocking findings (the figure is embedded by no document and carries no caption; the grey base-schedule series is hidden where it coincides with the blue content-changes line).</p></div>
 </div>
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261205T152249832612-review-of-oons-s17-absent-digest-reaches-no-peer-6cc620b0a859" data-who="reckon-build" data-when="2026-12-05T15:34:19Z">
     <div class="r-comment-body"><p>Independent review of 54801fbfdcef9510416c7931a12fe4ee3510233c..6cc620b0a859ed79466697ad139aff539e19ab04 stores a parsed six-dimension record (20,19,20,20,20,20), no findings and zero added failures; historical base leak unconfirmed, existing guard mutation fails four cases.</p></div>
