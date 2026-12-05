@@ -252,6 +252,10 @@ DUTY_ROW_FIELDS = (
     # A queued duty's place in the lane's order, present only while it waits.
     "position",
     "rank",
+    # Whether the row is a debt the session owes rather than a wait no action
+    # of the session shortens. Carried on every row so the figures a session
+    # reads, and the stop that ends its turn, count the same population.
+    "owed",
     # A review duty's reading and the revisions it disagrees about; a refused
     # attempt's reason and record; the tier a run owes no review at all.
     "reason",
@@ -567,8 +571,43 @@ NON_BLOCKING_DUTY_KINDS = frozenset(
         SCOPE_HELD_DUTY_KIND,
         REPAIR_ROUND_DUTY_KIND,
         ROUTE_DEFAULTED_DUTY_KIND,
+        # A review record caught mid-write and a fleet disk reading the
+        # sampler has not published are notices: each names what is wrong
+        # without naming anything a session's action clears, so they are
+        # listed for a reader and never counted as a debt.
+        "unreadable-review-record",
+        "node-disk-stale",
+        "node-disk-missing",
+        "node-disk-unreadable",
     }
 )
+
+
+def duty_is_owed(row: Mapping[str, Any]) -> bool:
+    """Whether this duty is a debt the session can discharge.
+
+    A duty whose kind is in :data:`NON_BLOCKING_DUTY_KINDS` names a wait that
+    no action of the session shortens: it is listed so a reader sees it, but it
+    is never counted as owed. A review an armed reflex owns is the same wait
+    until the window that reflex promises has passed, because until then
+    dispatching it by hand duplicates work already under way.
+    """
+    if str(row.get("kind") or "") in NON_BLOCKING_DUTY_KINDS:
+        return False
+    if str(row.get("review_owner") or "") != "reflex":
+        return True
+    window = row.get("reflex_window_seconds")
+    if not isinstance(window, (int, float)) or isinstance(window, bool):
+        return True
+    age = row.get("age_seconds")
+    if not isinstance(age, (int, float)) or isinstance(age, bool):
+        age = 0
+    return age >= window
+
+
+def owed_count(rows: Iterable[Mapping[str, Any]]) -> int:
+    """How many of these rows are duties a session owes, waits excluded."""
+    return sum(1 for row in rows if duty_is_owed(row))
 
 
 def _utc_now() -> datetime:
@@ -848,9 +887,11 @@ def _with_action_form(item: Mapping[str, Any]) -> dict[str, Any]:
                 reason = reason[:-1]
             reason += suffix
         row["reason"] = reason
+        row["owed"] = duty_is_owed(item)
         return row
     row = dict(item)
     row.pop("_delivery_decision", None)
+    row["owed"] = duty_is_owed(item)
     rendered = action_form(str(item.get("next_command") or ""))
     if rendered is not None:
         row["next_action_form"] = rendered
@@ -6453,10 +6494,13 @@ def _obligations_view(
     sections = run_section_index([pointers.values()])
     # The summary is the three figures the published slice composes from the
     # same rows — the count, the oldest age and the unreconciled runs — because
-    # the two surfaces are compared field for field. What a counted duty names
-    # travels on the row's own ``run_ids``, which both surfaces project.
+    # the two surfaces are compared field for field. The count is the duties a
+    # session owes: a wait no action of the session shortens is listed on its
+    # own line and never added to the figure a reader takes as work to do. What
+    # a counted duty names travels on the row's own ``run_ids``, which both
+    # surfaces project.
     summary = {
-        "count": len(items),
+        "count": owed_count(items),
         "oldest_age_seconds": max(
             (int(item["age_seconds"]) for item in items), default=0
         ),

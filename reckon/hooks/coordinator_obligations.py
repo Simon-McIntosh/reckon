@@ -898,6 +898,13 @@ def _row_is_actionable(item: Mapping[str, Any]) -> bool:
     under way. A reflex-owned row carrying no window says nothing about how
     long the wait lasts, so it is printed rather than hidden.
     """
+    # The derivation stamps each row with its own answer, and that stamp is
+    # authoritative where it is present: the count and the stop must read the
+    # population the view does. Rows served from a snapshot written before the
+    # stamp carry none, so the mirror below still answers for them.
+    stamped = item.get("owed")
+    if isinstance(stamped, bool):
+        return stamped
     kind = str(item.get("kind") or "")
     if kind in _NON_BLOCKING_KINDS:
         return False
@@ -1007,7 +1014,6 @@ def format_checklist(
     own read of them; a caller that passes none has the store read here.
     """
     items = list(payload.get("obligations") or ())
-    summary = payload.get("summary") or {}
     project = str(payload.get("project") or "")
     session = str(payload.get("session") or "")
     retained = payload.get("stale")
@@ -1020,22 +1026,22 @@ def format_checklist(
         )
         retained_note = f"retained answer, stale {age_note}"
         note = f"{note}; {retained_note}" if note else retained_note
-    # The header counts the rows this render is about to print. The payload's
-    # own summary figure is a derivation's count for a list a recheck may have
-    # cut down since, and a figure that disagrees with the rows beneath it
-    # tells a coordinator that work is missing from a list that is complete.
-    count = len(items)
+    # The header counts the duties this session owes and no others. A wait
+    # that no action of the session shortens is listed on its own line below,
+    # and adding it to the outstanding figure would tell a coordinator that
+    # work is owed which it cannot do. The figure and the oldest age are read
+    # from the same rows, so the two cannot disagree about the list.
+    actionable = [item for item in items if _row_is_actionable(item)]
+    count = len(actionable)
     header = (
         f"reckon obligations for session {session} (project {project}): "
         f"{note + '; ' if note else ''}"
         f"{count} outstanding"
     )
-    # An empty list has no oldest item, and the age such a payload carries is
-    # the snapshot's own age rather than any duty's, so naming it would invent
-    # a figure no duty supports.
-    if items:
-        header += f", oldest {_format_age(int(summary.get('oldest_age_seconds') or 0))}"
-    actionable = [item for item in items if _row_is_actionable(item)]
+    if actionable:
+        header += (
+            f", oldest {_format_age(max(int(item.get('age_seconds') or 0) for item in actionable))}"
+        )
     printed = [item for item in items if _row_is_printed(item)]
     waiting = [item for item in items if not _row_is_printed(item)]
     lines = [header]
@@ -2059,7 +2065,9 @@ def _counted_payload(payload: dict[str, Any], kept: Sequence[Any]) -> dict[str, 
     """The payload carrying ``kept`` as its duties, with the header recounted."""
     summary = payload.get("summary")
     summary = dict(summary) if isinstance(summary, Mapping) else {}
-    summary["count"] = len(kept)
+    summary["count"] = sum(
+        1 for item in kept if not isinstance(item, Mapping) or _row_is_actionable(item)
+    )
     summary["oldest_age_seconds"] = max(
         (
             int(item.get("age_seconds") or 0)
@@ -2263,7 +2271,9 @@ def reapply_acknowledgements(
     owed, deferred = module._partition_acknowledged(items, in_force)
     summary = payload.get("summary")
     summary = dict(summary) if isinstance(summary, Mapping) else {}
-    summary["count"] = len(owed)
+    summary["count"] = sum(
+        1 for item in owed if not isinstance(item, Mapping) or _row_is_actionable(item)
+    )
     summary["oldest_age_seconds"] = max(
         (int(item.get("age_seconds") or 0) for item in owed), default=0
     )

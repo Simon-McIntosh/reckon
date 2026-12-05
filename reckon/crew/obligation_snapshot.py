@@ -1687,11 +1687,23 @@ def _resume_answers_the_manifest(document: Mapping[str, Any]) -> bool:
     return resumed_at > written_at
 
 
+def _owed_count(rows: Iterable[Any]) -> int:
+    """How many rows are debts, through the derivation's own classification.
+
+    Imported lazily for the same reason the derivation imports this module
+    lazily: ``runs`` imports this module at module scope, so a module-scope
+    import back would close the loop.
+    """
+    from reckon.crew.obligations import owed_count
+
+    return owed_count(rows)
+
+
 def _recounted(payload: Mapping[str, Any], kept: list[Any]) -> dict[str, Any]:
     """The payload carrying ``kept`` as its duties, with its summary recounted."""
     summary = payload.get("summary")
     summary = dict(summary) if isinstance(summary, Mapping) else {}
-    summary["count"] = len(kept)
+    summary["count"] = _owed_count(kept)
     summary[_OLDEST_AGE_SECONDS] = max(
         (int(row.get(_AGE_SECONDS) or 0) for row in kept if isinstance(row, Mapping)),
         default=0,
@@ -1901,7 +1913,7 @@ def without_departed_run_duties(payload: Mapping[str, Any]) -> dict[str, Any]:
         return dict(payload)
     summary = payload.get("summary")
     summary = dict(summary) if isinstance(summary, Mapping) else {}
-    summary["count"] = len(kept)
+    summary["count"] = _owed_count(kept)
     summary[_OLDEST_AGE_SECONDS] = max(
         (int(row.get(_AGE_SECONDS) or 0) for row in kept if isinstance(row, Mapping)),
         default=0,
@@ -2608,7 +2620,7 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
     acknowledged = [module._with_action_form(item) for item in acknowledged]
     sections = module.run_section_index([state.pointers.values()])
     summary = {
-        "count": len(items),
+        "count": module.owed_count(items),
         "oldest_age_seconds": max(
             (int(item["age_seconds"]) for item in items), default=0
         ),
