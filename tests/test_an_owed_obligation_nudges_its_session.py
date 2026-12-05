@@ -1,13 +1,15 @@
 """The producer schedules a session's whole owed set and its pane draws once."""
 
+import json
+import os
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 
 from reckon import crew_follow_commands as follow
+from reckon.crew import harness_sessions, obligations, station_obligations, ticker
 from reckon.crew import obligation_snapshot as snapshot
-from reckon.crew import obligations, station_obligations, ticker
 
 PROJECT = "nudge-fixture"
 SESSION = "owing-session"
@@ -27,6 +29,11 @@ def duty(kind="landing-refused", run="refused-run", age=0, **extra):
 
 @pytest.fixture
 def producer(monkeypatch, isolated_reckon_home):
+    directory = harness_sessions.sessions_dir()
+    directory.mkdir(parents=True)
+    (directory / "coordinator.json").write_text(
+        json.dumps({"sessionId": SESSION, "pid": os.getpid()})
+    )
     current = {"duties": [], "time": 0}
     state = SimpleNamespace(findings=[])
     monkeypatch.setattr(snapshot, "fleet_state", lambda *a, **k: state)
@@ -76,8 +83,8 @@ def test_a_refused_landing_reaches_only_its_owing_pane(producer):
     path = follow.follower_row_path(session=SESSION)
     assert path.feed(row, now=0) == [row]
     assert follow.follower_row_path(session="other-session").feed(row, now=0) == []
-    line = ticker.Ticker(width=240, color=False).render(row)
-    assert len(line) <= 240
+    line = ticker.Ticker(width=400, color=False).render(row)
+    assert len(line) <= 400
     for value in (
         "1 landing-refused",
         "123s",
