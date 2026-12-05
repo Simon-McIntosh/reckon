@@ -1,0 +1,38 @@
+<section id="dwlwc-s103-a-cited-subject-is-read-by-its-sha">
+  <h2>A commit cited with its subject is read by its sha</h2>
+
+  <p><strong>The defect.</strong> A manifest records the commit it delivered
+  and that commit's subject on one line, the way the worker reads it in
+  <code>git log</code>: <code>commits: 92a69d5a8 refactor(imas): read the
+  flux-loop check's inputs from the entry</code>. The manifest check resolved
+  the citation token by token, so it accepted the leading sha. The gate
+  evidence a promotion fills from the manifest handed each entry to the commit
+  lookup whole whenever the run's own range listed no commit — and that range
+  is empty exactly for a delivery already merged onto the primary branch,
+  because <code>base..HEAD --not primary</code> reaches nothing there. The
+  automatic acceptance sweep therefore asked the store whether
+  <code>"92a69d5a8 refactor(imas): …"</code> was a commit, was told it was not,
+  and refused the run as <code>unresolvable-commit</code> hours after its
+  worker had ended.</p>
+
+  <p><strong>The change.</strong> The gate-evidence fill now reads an entry
+  through the citation grammar's one home, the reader promotion's presentation
+  and the manifest check already use, so a cited sha is resolved as the commit
+  it names and the ledger row records the full object id. An entry the grammar
+  cannot place, and an entry read in a tree that cannot be asked, are kept as
+  written so the existing refusal still names them by value.</p>
+
+  <p><strong>The negative control reproduces at base.</strong> Against the base
+  source with the new test in place, the sha-plus-subject citation passes the
+  manifest check and the acceptance sweep refuses it:
+  <code>remote_cause: unresolvable-commit</code>, <em>the checkout cannot
+  resolve commit …</em>. At head the same delivery is accepted, the pointer is
+  retired and the ledger row carries the full sha.</p>
+
+  <p><strong>The importer arms.</strong> The test files that import
+  <code>reckon.crew.promotion_records</code> run as matched base and head arms
+  on <code>all_debug</code>. Each log opens with its revision, tree and literal
+  command and ends with its <code>EXIT=</code> line; the base arm names
+  <code>promotion_records.__file__</code> under its scratch tree. The head arm
+  adds no failure the base arm does not already carry.</p>
+</section>

@@ -689,8 +689,38 @@ def _default_gate_evidence_from_manifest(
             if str(sha).strip()
         ]
         if declared:
-            resolved_commits = tuple(declared)
+            resolved_commits = tuple(_cited_commit_ids(record, declared))
     return resolved_gate, resolved_commits
+
+
+def _cited_commit_ids(record: Mapping[str, Any], entries: Sequence[str]) -> list[str]:
+    """The ids a manifest's ``commits`` entries name, read as citations.
+
+    A worker writes the commit it delivered as ``<sha> <subject>``, the way it
+    reads in ``git log`` (and possibly several ids on one line). Resolving the
+    entry whole asks the store about a value no object answers to, so a
+    citation that names a commit is read as the ids it carries: the reader is
+    the citation grammar's one home, the same one promotion's presentation and
+    the manifest check use.
+
+    A tree that cannot be read is no store to ask, so the entries are returned
+    as written and the caller's own refusal names them; an entry the grammar
+    cannot place is likewise kept, so a citation naming nothing is refused by
+    value rather than dropped.
+    """
+    from reckon.crew.promotion_scope import _entry_commits
+    from reckon.crew.recovery_review_subject import _review_tree
+
+    tree = _review_tree(record)
+    if tree is None:
+        return list(entries)
+    ids: list[str] = []
+    for entry in entries:
+        resolved = _entry_commits(tree, entry) or [entry]
+        for commit in resolved:
+            if commit not in ids:
+                ids.append(commit)
+    return ids
 
 
 GATE_DECLARATION_KEY = "gate_declaration"
