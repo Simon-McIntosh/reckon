@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -1821,6 +1822,23 @@ def _promoted_candidate(
     return str(measured.population["candidate_sha"])
 
 
+def _unarmed_landing_refusal(run_id: str) -> tuple[str, str]:
+    """The refusal a run in a project that arms no suite leaves to its coordinator.
+
+    The pass measures an armed suite pair before it lands, so a project with no
+    armed command has nothing for it to measure. The run's own gate evidence is
+    the whole evidence, and one completion naming that gate lands it, so the
+    refusal states that command with the run id rather than asking for a suite
+    command the project does not have.
+    """
+    command = f"reckon crew complete --run {shlex.quote(run_id)} --gate passed --land"
+    guard = (
+        "the project arms no suite command, so this run has no suite pair to "
+        f"measure and lands on its own gate: run `{command}`"
+    )
+    return guard, command
+
+
 def _measure_guard(measured: Any) -> str:
     """The refusal a measurement states, or "" when the run may land."""
     if measured is None:
@@ -1952,6 +1970,11 @@ def _suite_arms(pointer: Mapping[str, Any]) -> Mapping[str, Any]:
     """
     from reckon.crew.promotion_checks import _fresh_manifest
 
+    if not str(pointer.get("suite_command") or "").strip():
+        # A project that arms no suite has no pair for the manifest's arms to
+        # describe, so a note recording that the suite was not armed is not
+        # evidence a pair is missing. The run lands on its own gate.
+        return {}
     manifest = _fresh_manifest(pointer)
     if manifest is None:
         return {}
@@ -3197,13 +3220,18 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         # sibling's delivery would make group-compatible is not measured on the
         # grouped path either. The obligation was raised when it was first
         # refused, so nothing is reported here.
-        if _reproducible_refusal_holds(
-            previous,
-            head=head,
-            command=str(pointer.get("suite_command") or "").strip(),
-            primary=conflict_primary,
-            base=str(pointer.get("base_sha") or "").strip(),
+        if str(pointer.get("suite_command") or "").strip() and (
+            _reproducible_refusal_holds(
+                previous,
+                head=head,
+                command=str(pointer.get("suite_command") or "").strip(),
+                primary=conflict_primary,
+                base=str(pointer.get("base_sha") or "").strip(),
+            )
         ):
+            # A run in a project that arms no suite is judged every pass: its
+            # refusal is the coordinator's one completion, not a measurement
+            # bound that stands until an input moves.
             continue
         eligible.append(
             (
@@ -3234,6 +3262,26 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         if run_id in grouped:
             continue
         command = str(pointer.get("suite_command") or "").strip()
+        if not command:
+            guard, remedy = _unarmed_landing_refusal(run_id)
+            _record_attempt(
+                run_id,
+                head=head,
+                guard=guard,
+                status="refused",
+                code_stamp=code_stamp,
+                review_stamp=review_stamp,
+                previous=previous,
+                remedy=remedy,
+            )
+            obligations.append(
+                {
+                    "run_id": run_id,
+                    "session": str(pointer.get("session") or ""),
+                    "guard": guard,
+                }
+            )
+            continue
         measured = (
             _stored_measurement(run_id, head, command, primary, pointer)
             if primary
