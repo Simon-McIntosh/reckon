@@ -2423,6 +2423,17 @@ def _evaluate_suite_delta(
                 "failure_ids": [*normalized_baseline["failure_ids"], *inherited],
             }
             added = ledger.added_failure_ids(effective_baseline, normalized_after)
+    # The run's own arms run each test once, so a flaky test that failed in
+    # its head arm reads as added. The landing measures the same head over a
+    # population and re-runs each failure in isolation; a test it ran and found
+    # passing, or isolated as a flake, is not a failure this head adds.
+    cleared = _added_failures_the_landing_cleared(run_id, head, added)
+    if cleared:
+        effective_baseline = {
+            **effective_baseline,
+            "failure_ids": [*effective_baseline["failure_ids"], *cleared],
+        }
+        added = ledger.added_failure_ids(effective_baseline, normalized_after)
     failed_measurement = _failed_measurement_gate(record, gate_verdict)
     # Surface the worker's attribution on the stored record: each added
     # failure id beside the candidate merged commit that introduced it.
@@ -2498,6 +2509,9 @@ def _evaluate_suite_delta(
         "added_failure_ids": added,
         "failure_attribution": attribution,
         "inherited_failure_ids": inherited,
+        # The arm failures the landing's own measurement of this head ran and
+        # found passing or isolated as flakes.
+        "cleared_by_landing_measure": cleared,
         "primary_suite": primary_suite,
         "waiver_reason": accepted_waiver_reason or None,
         # Which arm fields a waiver covered. Empty for a measured pair, so a
@@ -2518,6 +2532,61 @@ def _evaluate_suite_delta(
         "baseline_measured_nothing": isinstance(baseline, Mapping)
         and _arm_measured_nothing(record, baseline),
     }
+
+
+def _added_failures_the_landing_cleared(
+    run_id: str, head: str, added: Sequence[str]
+) -> list[str]:
+    """The added arm failures a landing measurement of ``head`` cleared.
+
+    A failure is cleared when the stored measurement is readable, measured this
+    head, reports no real added failure under that id, and either isolated the
+    test as a flake or ran its file and did not see it fail. A test whose file
+    the measurement never ran is not cleared: the measurement says nothing
+    about it.
+    """
+    if not added or not head:
+        return []
+    from reckon.crew import queue_landing
+
+    try:
+        measured = json.loads(
+            queue_landing._measurement_path(run_id).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return []
+    if not isinstance(measured, Mapping) or measured.get("unreadable"):
+        return []
+    measured_head = str(measured.get("head") or "").strip()
+    if not measured_head or not (
+        measured_head.startswith(head) or head.startswith(measured_head)
+    ):
+        return []
+    real = {str(test_id) for test_id in measured.get("real") or ()}
+    flakes = {str(test_id) for test_id in measured.get("flakes") or ()}
+    files: set[str] = set()
+    head_failures: set[str] = set()
+    for name in ("population", "suite"):
+        block = measured.get(name)
+        if not isinstance(block, Mapping):
+            continue
+        files.update(str(path) for path in block.get("files") or ())
+        arm = block.get("head")
+        if not isinstance(arm, Mapping):
+            continue
+        head_failures.update(str(test_id) for test_id in arm.get("failure_ids") or ())
+        command = arm.get("command")
+        words = command if isinstance(command, list) else str(command or "").split()
+        files.update(str(word) for word in words if is_collectible_test_path(str(word)))
+    cleared = []
+    for test_id in added:
+        if test_id in real:
+            continue
+        if test_id in flakes or (
+            test_id.split("::", 1)[0] in files and test_id not in head_failures
+        ):
+            cleared.append(test_id)
+    return cleared
 
 
 def _release_terminal_manifest(record: Mapping[str, Any]) -> bool:
