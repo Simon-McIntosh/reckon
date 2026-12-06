@@ -6255,7 +6255,7 @@ def unreleased_hold_items(
     it, while any live session working the project can still dispatch the work
     or release the request.
     """
-    from reckon.crew import queue_view
+    from reckon.crew import queue_view, recovery_classification
     from reckon.crew.admission import releaser as releaser_module
 
     pointers = [
@@ -6265,6 +6265,13 @@ def unreleased_hold_items(
     ]
     grouped: dict[str, list[Mapping[str, Any]]] = {}
     for pointer in pointers:
+        # A request an admission pass refused already carries its own duty, one
+        # that names the wait or the condition behind it. That duty is not an
+        # unreleased hold however the request's hold record composes, and
+        # raising a second one for the same request would report a wait as an
+        # orphan.
+        if recovery_classification._queued_failure_remedy(pointer) is not None:
+            continue
         hold = queue_view._hold(pointer)
         if hold is None:
             # A parked request whose record composes no hold still names the
