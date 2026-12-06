@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T11:05:16Z",
+  "findings": [
+    {
+      "file": "docs/figures/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4/word-budget.svg",
+      "id": "ffed6a7f835",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "In the left panel the 'ceiling 4,000' dotted rule is drawn in #929292, the same grey as the 'before' bar fill, so the rule vanishes where it crosses the 8.59k bar and the threshold crossing is legible only in the whitespace above and below the bar. A reader cannot see on the bar itself where the before value crosses its ceiling."
+    },
+    {
+      "file": "docs/figures/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4/word-budget.svg",
+      "id": "ffed6a7f835",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The grey 'ceiling 4,000' annotation is #929292, about 3.1:1 on white and below the 4.5:1 contrast small text needs; it is noticeably fainter than every other label. The red 'ceiling 12,000' annotation clears contrast at about 5.9:1."
+    },
+    {
+      "file": "docs/figures/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4/word-budget.svg",
+      "id": "ffed6a7f835",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two panels colour their ceilings differently: panel 2's is red (limit broken) while panel 1's is neutral grey, even though panel 1's 'before' state (8.59k) also exceeds its 4,000 ceiling. A reader scanning by colour alone sees only the right panel as over budget; the left panel's over-limit before state reads as unremarkable."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261206T110450788699-review-of-the-crew-contract-fits-one-read-s4-340f55916b85-figure",
+  "reviewed_base_sha": "bee04f7fb92b66ebdd1f107eeb8cbc466a98b5ae",
+  "reviewed_head_sha": "340f55916b8585208b965bac58353accb12049ae",
+  "reviewed_run_id": "r-20261123T165655402301-the-crew-contract-fits-one-read-s4",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Defect: the grey 'ceiling 4,000' annotation is #929292, measured at about 3.1:1 against white, below the 4.5:1 small-text threshold, so it is the faintest text in the figure. All other text clears its background: tick and value labels are near-black (#0b0b0b), and the red 'ceiling 12,000' annotation is #b23a3a at about 5.9:1. Recorded as a non-blocking finding.",
+    "data_ink": "Pass. The four bars are the only filled marks and carry the visual weight; each ceiling is a thin dotted rule and the rest of the canvas is white. Nothing decorative competes with the data.",
+    "decoration": "Pass. There is no gradient, background fill, shadow or gridline; only the left spine and the bottom baseline are drawn and the top and right spines are absent.",
+    "label_collision": "Pass. Every label is inside the canvas and clear of the data: the value labels sit beyond their bar ends (the 4.00k label begins just to the right of the left-panel bar end without touching the bar or the dotted rule), the ceiling annotations sit above the bars and clear of their rules, and the legend band, panel titles and axis labels occupy separate bands with no overlap or clipping.",
+    "legibility": "Pass. The rendered PNG (1399x720) reads at a glance: a figure-level legend ('before rewrite' grey, 'after rewrite' green), two titled panels ('SKILL.md', 'skill and references'), categorical y labels 'before'/'after', a shared x axis 'words [thousand]', each bar end labelled with its value (8.59k, 4.00k, 49.37k, 44.77k), and each ceiling marked by a dotted rule with an inline label ('ceiling 4,000' grey, 'ceiling 12,000' red). One weakness: in the left panel the grey ceiling rule is drawn in the same colour as the grey 'before' bar and disappears where it crosses that bar, so the threshold crossing is visible only in the whitespace above and below the bar; recorded as a non-blocking finding.",
+    "table_form": "Pass. The same four numbers are also tabulated in the evidence record, but the bars against dotted ceilings show the combined-ceiling shortfall spatially (44.77k against a 12,000 ceiling) in a way the table cannot; the figure is not a table redrawn as blocks."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T11:34:03.063741+00:00",
+  "total": null
+}

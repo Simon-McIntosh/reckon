@@ -1,0 +1,72 @@
+{
+  "added_failure_count": 19,
+  "added_failure_ids": [
+    "tests/test_a_finished_upstream_releases_its_waiters.py::test_a_metered_request_launches_when_its_upstream_lands",
+    "tests/test_a_finished_upstream_releases_its_waiters.py::test_an_input_the_upstream_wrote_launches_the_released_request",
+    "tests/test_a_merged_run_is_recorded_from_its_run_directory.py::test_a_run_the_ledger_already_holds_is_refused",
+    "tests/test_a_review_manifest_naming_run_files_promotes.py::test_a_review_manifest_naming_a_repository_file_still_needs_a_commit",
+    "tests/test_a_review_manifest_naming_run_files_promotes.py::test_relative_run_log_claim_still_requires_a_run_file[escaped-symlink]",
+    "tests/test_a_review_manifest_naming_run_files_promotes.py::test_relative_run_log_claim_still_requires_a_run_file[missing]",
+    "tests/test_a_review_manifest_naming_run_files_promotes.py::test_relative_run_log_claim_still_requires_a_run_file[repository]",
+    "tests/test_a_waiting_promotion_is_read_again.py::test_an_overdue_wait_names_its_condition_and_last_check",
+    "tests/test_crew.py::test_worker_protocol_states_scope_exclusivity_is_not_sufficiency",
+    "tests/test_delivered_rows_say_what_is_owed.py::test_delivered_counts_and_owed_rows_share_the_classified_population",
+    "tests/test_ledger_declares_the_review_tier.py::test_a_promoted_row_carrying_review_tier_has_no_undeclared_key",
+    "tests/test_refused_promotion_request_settles.py::test_a_discarded_run_settles_its_refused_request",
+    "tests/test_refused_promotion_request_settles.py::test_a_landed_run_settles_its_refused_request_as_landed",
+    "tests/test_refused_promotion_request_settles.py::test_a_promoted_run_settles_its_refused_request",
+    "tests/test_refused_promotion_request_settles.py::test_a_run_with_no_pointer_and_no_record_settles_its_refusal_as_gone",
+    "tests/test_section_attempts_are_tool_owned.py::test_attempts_derive_from_executable_runs_and_their_outcomes",
+    "tests/test_the_departure_row_says_how_and_what_it_spent.py::test_four_departures_render_three_pane_words",
+    "tests/test_the_first_six_fields_leave_the_live_pointer.py::test_live_pointer_readers_use_the_detail_accessor",
+    "tests/test_the_offered_promotion_command_promotes.py::test_a_run_with_commits_beyond_its_base_still_gets_its_commit_list"
+  ],
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T11:04:24Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4.html",
+      "line": 151,
+      "severity": "non-blocking",
+      "summary": "The record says the base arm's 82 failures 'are carried unchanged into the head', but the reviewed run's own suite ids show 13 base-only failures (for example tests/test_a_batch_decodes_the_ledger_index_once.py::test_the_base_revision_writes_the_same_per_entry_results and tests/test_held_worktrees_are_read_once_per_change.py::test_changed_pointer_and_record_invalidate_the_answer) do not appear at the head, so only 70 of the 83 base ids are carried; the sentence overstates the carried set."
+    },
+    {
+      "file": "docs/evidence/fragments/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4.html",
+      "line": 149,
+      "severity": "non-blocking",
+      "summary": "The flaky diagnosis that test_four_departures_render_three_pane_words 'passes alone at both revisions' is backed by no log among the test_logs the manifest names: the base-arm pass is inferable from gate-baseline-repair.log, but the isolated head pass exists only in the worker's checkpoint, not in a recorded artifact."
+    },
+    {
+      "file": "docs/evidence/fragments/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4.html",
+      "line": 141,
+      "severity": "non-blocking",
+      "summary": "The table's 'broad skill suite: 166 passed, EXIT=0' row names no log among test_logs; the manifest checkpoint states the count but no durable artifact records that run or its exit status, so a later reader cannot verify the row."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261206T110357289107-review-of-the-crew-contract-fits-one-read-s4-340f55916b85",
+  "reviewed_base_sha": "0788e2d97e5ae98f5eaf203a099ecc9931d519b9",
+  "reviewed_head_sha": "340f55916b8585208b965bac58353accb12049ae",
+  "reviewed_run_id": "r-20261123T165655402301-the-crew-contract-fits-one-read-s4",
+  "scores": {
+    "durability": 15,
+    "evidence": 15,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T11:34:17.948611+00:00",
+  "total": 99,
+  "verdicts": {
+    "call_sites": "No production call site reaches this increment: it edits an evidence HTML fragment and skill guidance prose, and the diff adds no runtime symbol, so there is nothing for a call site to reach.",
+    "diff": "Read 0788e2d9..340f55916 commit by commit: 9ea85109df merges the primary branch, taking its ledger.py and flight-defaults.yaml verbatim (git diff 9433fd55..9ea85109df on those two is empty) and trimming SKILL.md from 4,313 to 3,994 words while folding in the write-path rule; 77474912c2 rewrites the gate section to the two-arm record; 340f55916b adds the arms' full summary lines and the reproduction log's own line.",
+    "done_when": "The node's done_when is the sequencing condition (section 2 landed, both gates closed, the lead's confirmation recorded) plus a green skill-contract suite; the manifest's gate runs the 440-file base and 475-file after arms and the 13-file broad skill suite, and the recorded logs carry EXIT= lines and summary lines that match the evidence table verbatim (gate-baseline-repair.log: '82 failed, 4204 passed, 4 skipped, 1 error in 13424.70s'; gate-after-repair.log: '88 failed, 4385 passed, 4 skipped, 2 warnings, 1 error in 14569.02s').",
+    "goal": "The node goal is a green-or-delta-attributed gate and a landable head for section 4; the gained commits 0788e2d9..340f55916 record the repaired head's two-arm fence gate (77474912c2) and quote each arm's own pytest summary line (340f55916b), which is exactly what the goal implies.",
+    "manifest": "Read the reviewed run's manifest.md; it names the eleven commits through 340f55916b, records baseline_suite (revision bee04f7f, 83 failure ids, exit 1) and after_suite (revision 9ea85109df, 89 failure ids, exit 1), cites the three gate logs, and reports status complete.",
+    "write_paths": "The node declared only docs/evidence/fragments/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4.html and docs/figures/...; the gained commits authored that fragment plus skills/reckon-build/SKILL.md (the merge resolution at 9ea85109df) and merged the primary branch, and the skill is the plan section's actual deliverable rather than a mergeable incidental."
+  }
+}
