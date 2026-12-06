@@ -25,7 +25,7 @@
   <title>Delivered Work Lands Without A Coordinator | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="449">
+<meta name="plan-version" content="450">
 <meta name="plan-modified" content="2026-12-06">
 </head>
 <body>
@@ -865,6 +865,9 @@
 </div>
 <div class="r-comment" data-section="s100" data-id="c-run-r-20261205T165625036193-review-of-delivered-work-lands-without-a-coordinator-s100-fbd54795c513" data-who="reckon-build" data-when="2026-12-05T17:22:12.398Z">
     <div class="r-comment-body"><p>Review of run r-20261205T004041516360-delivered-work-lands-without-a-coordinator-s100 at head fbd54795c5, base 2e40a7fdda, scores goal_fidelity 18, evidence 14, scope_discipline 18, durability 17, fit 18, reuse 20, added_failure_count 0, one non-blocking finding; both declared review records are parsed and accepted by `crew check --review --record` with no findings.</p></div>
+</div>
+<div class="r-comment" data-section="s100" data-id="c-run-r-20261205T004041516360-delivered-work-lands-without-a-coordinator-s100" data-who="reckon-build" data-when="2026-12-05T16:56:17Z">
+    <div class="r-comment-body"><p>A plan section now declares the one shell command its nodes are measured with in a `Gate command:` paragraph: the declaration is read from the section&#x27;s own authored body span; the batch derivation puts it on the node; the launch writes it both as the run&#x27;s gate declaration (record reason naming the section it came from) and as the run&#x27;s suite command, so the worker&#x27;s brief and the landing pass read one command; the landing pass&#x27;s arm is shown fed that command by test. A declaration that is not one shell command is refused at dispatch naming the section: a top-level `;`/`&amp;&amp;`/`||`/`&amp;` (quoting honoured), more than one line, an unparseable quote, or a placeholder/ellipsis/parenthetical prose check. A section declaring none keeps the project&#x27;s armed command, and the record omits gate_declaration so a merge never clears a hand `crew declare-gate`. A section the plan does not declare is left to the plan-visibility refusal, and a dotted spelling of a declared section resolves through the shared section-id candidates — both at the gate-command read and at the queue-answer read, so a request written `s1.1` finds the row authored `s1-1`.</p></div>
 </div>
 <div class="r-comment" data-section="s101" data-id="c-run-r-20261205T155911377483-review-of-delivered-work-lands-without-a-coordinator-s101-da8aafd0fc77" data-who="reckon-build" data-when="2026-12-05T16:31:11.153Z">
     <div class="r-comment-body"><p>The review of delivered-work-lands-without-a-coordinator-s101 at da8aafd0 scores all six dimensions and records no blocking finding; one non-blocking finding notes that the code and test paths changed lie outside the node's declared evidence-only write paths.</p></div>
