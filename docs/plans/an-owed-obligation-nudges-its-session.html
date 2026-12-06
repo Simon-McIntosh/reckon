@@ -24,7 +24,7 @@
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="124">
+<meta name="plan-version" content="125">
 <meta name="plan-modified" content="2026-12-06">
 </head>
 <body>
@@ -314,6 +314,9 @@
 </div>
 <div class="r-comment" data-section="s18" data-id="c-run-r-20261206T025618364480-review-of-oons-s18-unchanged-record-keeps-its-snapshot-0ce447e5dd5e-figure" data-who="reckon-build" data-when="2026-12-06T03:11:56.571Z">
     <div class="r-comment-body"><p>figure review of r-20261206T010122898677-oons-s18-unchanged-record-keeps-its-snapshot at head 0ce447e5dd5e stores a parsed rubric record (6/6 items pass, 2 non-blocking findings, 0 blocking) and makes no repository change.</p></div>
+</div>
+<div class="r-comment" data-section="s18" data-id="c-run-r-20261206T010122898677-oons-s18-unchanged-record-keeps-its-snapshot" data-who="reckon-build" data-when="2026-12-06T04:51:26Z">
+    <div class="r-comment-body"><p>The station export now hashes the documents as stored, so a retained unanswered record&#x27;s age -- measured afresh at every export -- no longer changes the export identity; an unchanged snapshot keeps its identity and the file is rewritten on its 90-second heartbeat instead of the 10-second minimum export interval (measured: 61 rewrites over ten simulated minutes at base, 7 after; the importer pair over every test file that imports station_obligations has zero added failures, base 3 failed/281 passed against head 3 failed/284 passed with identical failing ids).</p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261205T100107386160-review-of-oons-s2-silent-session-escalated-once-61dc4698620b" data-who="reckon-build" data-when="2026-12-05T10:08:20Z">
     <div class="r-comment-body"><p>Independent review of 44391b79cc7ed78454433853677bdc0b1445304d..61dc4698620be385a2e93e2aec62a5c0da9f8dd4: all six dimensions scored; one blocking finding for pointerless adopt/retire decisions; 0 added failures in the named suite pair; coordinator repairs the handoff before landing.</p></div>
