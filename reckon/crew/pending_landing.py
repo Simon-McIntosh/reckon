@@ -1580,7 +1580,7 @@ def _require_repair_gate(
         _default_gate_evidence_from_manifest,
         _normalized_command,
     )
-    from reckon.crew.reports import _GATE_LOG_REVISION
+    from reckon.crew.reports import _GATE_LOG_REVISION, _first_recorded_line
 
     check, _commits = _default_gate_evidence_from_manifest(
         pointer, verdict="passed", gate_check=None, commits=()
@@ -1600,7 +1600,9 @@ def _require_repair_gate(
                 str(check["log_path"]), declared_command, recorded_command
             )
         )
-    first_line = next((line for line in text.splitlines() if line.strip()), "")
+    # A job a compute node runs opens its log with the fence's own notice, so
+    # the revision header is the first line the log records past that notice.
+    first_line = _first_recorded_line(text)
     revisions = (match.group(1) for match in _GATE_LOG_REVISION.finditer(first_line))
     if not any(_commit_canonical_id(repository, rev) == head for rev in revisions):
         raise runs.CrewError(f"repair gate log must name repaired revision {head}")
