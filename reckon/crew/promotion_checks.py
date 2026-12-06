@@ -3017,8 +3017,10 @@ def _landing_scope_products(
             declared = before_acceptance
         # The declaration is a hint: only a path whose class a merge cannot
         # reconcile needs a coordinator's acceptance, so a companion source file
-        # beside the declared one lands on its own.
-        outside = _changed_artifacts_needing_acceptance(
+        # beside the declared one lands on its own. The audit's own predicate is
+        # asked for the path-and-kind pairs, so a promotion refusal names the
+        # same kind the write-time audit names rather than deciding it apart.
+        needed = _declaration_needed_paths(
             _outside_declared_scope(
                 _scope_paths_at_head(
                     record, tree=tree, head=head, paths=cumulative.paths
@@ -3030,10 +3032,10 @@ def _landing_scope_products(
             record=record,
             tree=tree,
         )
-        if outside:
+        if needed:
             acceptances = _accepted_scope_exceptions(
                 run_id,
-                outside,
+                needed,
                 accepted_paths,
                 record=record,
                 tree=tree,
@@ -3805,9 +3807,9 @@ from reckon.crew.promotion_release import (
 )
 from reckon.crew.promotion_scope import (
     _accepted_scope_exceptions,
-    _changed_artifacts_needing_acceptance,
     _changed_paths_declare_no_paths,
     _changed_paths_inside_repository,
+    _declaration_needed_paths,
     _declared_manifest_commits,
     _is_shadow,
     _outside_declared_scope,

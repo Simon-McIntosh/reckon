@@ -1,0 +1,36 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T20:54:22Z",
+  "figures_reviewed": [
+    "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T204959740390-review-of-work-scales-to-eighty-across-nodes-s6-9e5f00c98cc2-figure/image-0.png",
+    "docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6/lane-at-eighty.svg"
+  ],
+  "findings": [
+    {
+      "file": "docs/figures/work-scales-to-eighty-across-nodes/work-scales-to-eighty-across-nodes-s6/lane_at_eighty.py",
+      "line": 64,
+      "severity": "non-blocking",
+      "summary": "The width bound disappears exactly where the lane is holding it. The in-flight series equals 80 over three long stretches (about minutes 5-15, 20-30 and 55-59), and the 3.0 pt blue step line drawn on top covers the 1.2 pt dashed grey 'width 80' line completely there; in the rendered PNG the bound is visible only at the left (minutes 0-4, where the series sits just under 80) and in the dips. The figure still reads - the direct label names the bound and the exposed segment gives its scale - so this does not block, but the one thing the panel is for is a lane running at its width, and that is the stretch where the width line cannot be seen. Drawing the bound at a z-order or offset that keeps some of it above the data would show the bound along its whole length without moving the series off its measured values."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261205T204959740390-review-of-work-scales-to-eighty-across-nodes-s6-9e5f00c98cc2-figure",
+  "reviewed_base_sha": "c4b904663a29d78b1901faa899972038e37a42aa",
+  "reviewed_head_sha": "9e5f00c98cc262d6a237836abff466a23f6ae940",
+  "reviewed_run_id": "r-20261122T072616607109-work-scales-to-eighty-across-nodes-s6",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Text clears its background: axis, tick and legend text is near-black on white, well above 4.5:1, at 14-16 pt; the grey reference-line labels (#929292 on white, about 3.1:1) are the level the repository style sanctions for a limit annotation and read clearly at this size.",
+    "data_ink": "The data carry the visual weight: three thick (about 3 pt) traced series with small markers on a white field, against three thin (1.2 pt) grey reference lines, four short grey labels and a frameless legend. No fills, no shading, no gradients, no gridlines.",
+    "decoration": "No decoration: no gradient, background fill, decorative band, frame, drop shadow or in-figure title on any panel; the top and right spines are removed on all three panels, and every non-data mark (three limit lines, four direct labels, the legend) is required to read the plot.",
+    "label_collision": "No clipping and no overlap: the four direct labels sit in clear white space just above their own lines at the left edge, where no series reaches; none touches another label, a tick label, a series or the canvas edge. The single legend sits above the top panel, clear of the 'width 80' label. The in-flight value at the bottom tick (60) and the flat live-worker line at 180 are drawn inside the axes, not cut by the panel edge.",
+    "legibility": "Legible at a glance at the rendered 1400x720 size: three stacked time-series panels, each with its own y-axis label and ticks (in flight 60/70/80, live workers around the 180 line with the floor at 175, pass time 20/25/30 s), a shared x-axis stepped every 10 minutes with the label 'minutes into the window', three clearly distinct series colours (blue, green, purple) and one figure-level legend naming all three. The bounds the record asserts are written directly beside their lines ('width 80', 'floor 72', 'floor 175', 'bound 30 s'), so the reader can check every criterion without the caption. The values the caption quotes are readable off the picture: in-flight sits at 80 over most of the hour with intermediate steps at 74-77, one excursion to 72/70 and a single drop to 60 over roughly minutes 40-45; live workers is flat at 180. Sample markers sit about every five minutes, matching the fourteen readings the caption and table state.",
+    "table_form": "Not a table: the content is three temporal series measured against their bounds, which is what the picture shows and what a table cannot; the record's two numeric tables (the fourteen readings, and the pass-budget arms) sit outside the figure in the prose and are not depicted as an image."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T21:13:31.269210+00:00",
+  "total": null
+}

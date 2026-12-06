@@ -2099,20 +2099,15 @@ def in_flight_by_plan(
     project: str,
     pointers: list[dict[str, Any]] | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Group the runs still in flight for one project by their target plan."""
+    """Group the runs still in flight for one project by their target plan.
+
+    This is the in-flight half of :func:`partition_live_runs`; the interrupted
+    half is the same call's second return, so a reader wanting both calls the
+    partition once rather than walking and classifying every run twice.
+    """
 
     in_flight, _interrupted = partition_live_runs(project, pointers)
     return in_flight
-
-
-def interrupted_by_plan(
-    project: str,
-    pointers: list[dict[str, Any]] | None = None,
-) -> dict[str, list[dict[str, Any]]]:
-    """Group the interrupted runs by plan, each with its reason and next action."""
-
-    _in_flight, interrupted = partition_live_runs(project, pointers)
-    return interrupted
 
 
 class ViewRequestError(ValueError):

@@ -1,0 +1,59 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T15:44:06Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/the-restarted-server-meets-its-shipped-measures/the-restarted-server-meets-its-shipped-measures-s4.html",
+      "line": 22,
+      "severity": "non-blocking",
+      "text": "The opening verdict says the rendering was measured 'At the base revision', but the base arm logged no tests (logs/base-arm.log EXIT=4, file absent at 272f929b37); the rendering was measured at the node's head 511caafa8c, and no production source differs, so the claim holds for behaviour but misnames the revision it ran at."
+    },
+    {
+      "file": "docs/evidence/fragments/the-restarted-server-meets-its-shipped-measures/the-restarted-server-meets-its-shipped-measures-s4.html",
+      "line": 55,
+      "severity": "non-blocking",
+      "text": "The negative control is described as failing at 'the surface assertion ... while the absent-file arm still passes', but logs/negative-control.log ran only test_a_sprint_file_renders_on_its_sprint_route, so the absent-file arm's state under the mutation is unrecorded, and the log shows the failure at the stateSprints assertion (test line 134), not the surface assertion."
+    },
+    {
+      "file": "tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py",
+      "line": 30,
+      "severity": "non-blocking",
+      "text": "_sprint_document (and the fixture-doc shape at _fixture_docs) is copied from tests/test_a_sprint_file_renders_as_its_sprint.py:55-78 with the same PROJECT/SPRINT/THEME values, so two copies of the sprint fixture now drift independently instead of sharing one fixture."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T055435102541-the-restarted-server-meets-its-shipped-measures-s4/manifest.md",
+      "line": 20,
+      "severity": "non-blocking",
+      "text": "The done_when's second clause ('re-measure on a server restarted onto main and record the result') has no recorded measurement: evidence_inputs states the stale-process conclusion but the manifest records no live-server re-measure, while outside_scope and blockers both read none; the fixture server is a freshly started server onto main and may satisfy the clause, but the record does not say so."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "None: the landed change is a test file and an evidence fragment, so no production runtime code reaches it; the test itself drives reckon/serve.py and docs/ui/state-loader.js.",
+    "diff": "Read all three commits from 272f929b37 to c463383fa2: 0adccbbe53 adds the 145-line browser test, 511caafa8c adds the 79-line evidence fragment, and c463383fa2 corrects the fragment's arm wording; no production source changed.",
+    "done_when": "The done_when requires a served-fixture browser test asserting the sprint renders and, if it passes at main, a recorded re-measure on a server restarted onto main; the test is present and recorded green (2 passed, EXIT=0) but no explicit live-server re-measure is recorded.",
+    "goal": "The node's goal is plan section 4, 'A sprint whose file exists is never reported as no sprint'; tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py:132-137 serves a fixture project whose sprint exists only as docs/sprints/delivery.html and opens #sprint/delivery in a headless browser, asserting the sprint surface paints with the fixture's theme instead of the 'No sprint.' placeholder.",
+    "manifest": "Read in full; it records commits 0adccbbe53, 511caafa8c and c463383fa2, the head arm 2 passed EXIT=0, the base arm no tests EXIT=4, and a negative-control log path with a note that the mutation was restored.",
+    "write_paths": "The manifest declares only the evidence fragment at docs/evidence/fragments/the-restarted-server-meets-its-shipped-measures/the-restarted-server-meets-its-shipped-measures-s4.html; the diff also adds tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py, which the goal implies but which lies outside the declared paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal is plan section 4, 'A sprint whose file exists is never reported as no sprint'; tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py:132-137 serves a fixture project whose sprint exists only as docs/sprints/delivery.html and opens #sprint/delivery in a headless browser, asserting the sprint renders instead of the placeholder.\nVERDICT done_when: The done_when requires a served-fixture browser test asserting the sprint renders and, if it passes at main, a recorded re-measure on a server restarted onto main; the test is present and recorded green at logs/head-arm.log (2 passed, EXIT=0) but no explicit live-server re-measure is recorded.\nVERDICT write_paths: The manifest declares only the evidence fragment at docs/evidence/fragments/the-restarted-server-meets-its-shipped-measures/the-restarted-server-meets-its-shipped-measures-s4.html; the diff also adds tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py, outside the declared paths though the goal implies it.\nVERDICT manifest: Read in full; it records commits 0adccbbe53, 511caafa8c and c463383fa2, the head arm 2 passed EXIT=0, the base arm no tests EXIT=4, and negative-control.log with a note that the reader mutation was restored.\nVERDICT diff: Read all three commits from 272f929b37 to c463383fa2: commit 0adccbbe53 adds the 145-line browser test, 511caafa8c adds the 79-line evidence fragment, and c463383fa2 corrects the fragment's arm wording; no production source changed.\nCALL_SITES: none\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py:132-137 pins the whole client chain from the sprint file to the painted surface, but the done_when's recorded live re-measure clause is absent from the manifest.\nSCORE evidence: 15\nJUSTIFICATION evidence: logs/head-arm.log records 2 passed EXIT=0 and logs/negative-control.log shows the guard reddening, but the fragment at line 22 misnames the revision and line 55 claims an arm the log did not run.\nSCORE scope_discipline: 15\nJUSTIFICATION scope_discipline: tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py lies outside the fragment-only path the manifest declares, though the goal itself asks for the pin.\nSCORE durability: 19\nJUSTIFICATION durability: logs/negative-control.log shows that replacing the derived sprint merge in docs/ui/state-loader.js with [] reddens test_a_sprint_file_renders_on_its_sprint_route at line 134, so the guard is falsified by a real regression rather than assumed from green.\nSCORE fit: 18\nJUSTIFICATION fit: tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py:1-9 and the evidence fragment at lines 1-14 carry mechanism names and the repository's evidence meta, with no plan, ticket or version identifiers.\nSCORE reuse: 13\nJUSTIFICATION reuse: tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py:30 duplicates _sprint_document from tests/test_a_sprint_file_renders_as_its_sprint.py:55-78, while the browser-serving capability is correctly reused from tests/spa_browser_harness.py's served_spa and installed_browser_or_skip.\nFINDING docs/evidence/fragments/the-restarted-server-meets-its-shipped-measures/the-restarted-server-meets-its-shipped-measures-s4.html:22 non-blocking: the fragment says the rendering was measured 'At the base revision', but logs/base-arm.log ran no tests (EXIT=4) and the rendering was measured at head 511caafa8c.\nFINDING docs/evidence/fragments/the-restarted-server-meets-its-shipped-measures/the-restarted-server-meets-its-shipped-measures-s4.html:55 non-blocking: the negative control is said to fail at the surface assertion while the absent-file arm still passes, but logs/negative-control.log ran only the positive test and the failure is the stateSprints assertion at test line 134.\nFINDING tests/test_a_sprint_file_renders_on_its_route_in_a_browser.py:30 non-blocking: _sprint_document and the fixture-doc shape duplicate tests/test_a_sprint_file_renders_as_its_sprint.py:55-78, so two copies of the sprint fixture can drift independently.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261201T055435102541-the-restarted-server-meets-its-shipped-measures-s4/manifest.md:20 non-blocking: the done_when's live-server re-measure clause has no recorded measurement while outside_scope and blockers both read none.\n",
+  "review_run_id": "r-20261205T152625771832-review-of-the-restarted-server-meets-its-shipped-measures-s4-c463383fa270",
+  "reviewed_base_sha": "272f929b378bfa72d1ff39f9c35c20acf2981588",
+  "reviewed_head_sha": "c463383fa270664d83c6056bf50903047c8bc456",
+  "reviewed_run_id": "r-20261201T055435102541-the-restarted-server-meets-its-shipped-measures-s4",
+  "scores": {
+    "durability": 19,
+    "evidence": 15,
+    "fit": 18,
+    "goal_fidelity": 16,
+    "reuse": 13,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:09:00.351975+00:00",
+  "total": 96
+}

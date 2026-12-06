@@ -1,0 +1,91 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Derived from FAILED/ERROR IDs in the source manifest baseline_suite and after_suite logs; both parsers identify the known terminal-wait failure as a positive control. Original baseline excludes the newly introduced test; the repair importer pair has matching commands and the same 63 failure IDs.",
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T123018901869-review-of-oons-s2-silent-session-escalated-once-0324954aaaf7/assertion-audit.txt",
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:payload_for:2433",
+    "reckon/crew/obligation_snapshot.py:sweep:2779",
+    "reckon/crew/station_obligations.py:refresh:545",
+    "reckon/crew/station_obligations.py:636",
+    "reckon/crew/obligations.py:_obligations_view:6951"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T12:30:59Z",
+  "findings": [],
+  "item_verdicts": {
+    "call_sites": "verified 5 production call sites at the reviewed head",
+    "diff": "read sole new commit 0324954aaaf754e5a98d1dfe06008073c77edeec against d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c: 60 insertions and 14 deletions across the three requested files wire the shared resolver and parameterize ownership tests over direct/published readers.",
+    "done_when": "node.json and live plan section 2 require the escalation test and recorded baseline/head/importer arms on all_debug; published-focused-1796472609365777710.log records 58 passed, while the before/inverse controls record four published-case failures.",
+    "goal": "dispatch-detail.json names a session that stops answering its nudges being escalated once; the incremental fix makes its adopt/retire decision affect the published duty view at reckon/crew/obligation_snapshot.py:2610.",
+    "manifest": "manifest.md names 0324954aaaf754e5a98d1dfe06008073c77edeec, the three repair paths, completed suite receipts and reproduction/inverse logs; opened logs confirm the results and zero added failure IDs.",
+    "write_paths": "dispatch-detail.json declares lost_session_work.py and the escalation test; obligation_snapshot.py is the sole extra incremental path, explicitly required by the prior finding and documented in manifest.md artifacts.scope_note under the whole-worktree grant."
+  },
+  "justifications": {
+    "durability": "tests/test_a_silent_session_is_escalated_once.py:311-334 and :401-413 now run through the published reader; removing snapshot resolution fails source/adopter ownership assertions, and removing source_items at obligation_snapshot.py:2615 triggers the fixture refusal at test line 89.",
+    "evidence": "The opened published-focused log records 58 passed at the reviewed head, the reproduction and inverse logs each record four failures at tests/test_a_silent_session_is_escalated_once.py:311/401, and the baseline/head suite logs expose the same terminal-wait failure.",
+    "fit": "reckon/crew/lost_session_work.py:733-775 preserves the existing optional-source idiom and bounded exclusion set, while obligation_snapshot.py:2605 closes over its existing FleetState with capability-based names.",
+    "goal_fidelity": "reckon/crew/obligation_snapshot.py:2605-2616 now applies answered duty ownership through the existing resolver, including adopted source duties, on the shared payload used by both publishers.",
+    "reuse": "Capability searches for adoption, current duties, ownership and payload construction identify lost_session_work.py:583/727 and obligation_snapshot.py:2413/2436 as the owners; source_items at :2605 wraps that existing payload builder and the resolver extension reuses the decision owner.",
+    "scope_discipline": "The incremental commit touches only reckon/crew/lost_session_work.py, reckon/crew/obligation_snapshot.py and tests/test_a_silent_session_is_escalated_once.py, and the snapshot path directly answers the prior blocking finding without unrelated changes."
+  },
+  "limitations": "No tests rerun by reviewer; recorded worker logs and their controls inspected. This review does not certify the later merged head.",
+  "prior_finding_resolution": {
+    "finding": "f2e322adbb4",
+    "marker": "obligation_snapshot._payload_for_state invokes resolved_obligation_items with source_items over the same state",
+    "reproduction_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/published-reproduction-1796472370317744998.log",
+    "reproduction_quote": "AssertionError: the first adopter must carry the live source duty; assert []",
+    "state": "answered"
+  },
+  "project": "reckon",
+  "raw_text": "reviewed_base_sha: d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c\nreviewed_head_sha: 0324954aaaf754e5a98d1dfe06008073c77edeec\nVERDICT goal: dispatch-detail.json names a session that stops answering its nudges being escalated once; the incremental fix makes its adopt/retire decision affect the published duty view at reckon/crew/obligation_snapshot.py:2610.\nVERDICT done_when: node.json and live plan section 2 require the escalation test and recorded baseline/head/importer arms on all_debug; published-focused-1796472609365777710.log records 58 passed, while the before/inverse controls record four published-case failures.\nVERDICT write_paths: dispatch-detail.json declares lost_session_work.py and the escalation test; obligation_snapshot.py is the sole extra incremental path, explicitly required by the prior finding and documented in manifest.md artifacts.scope_note under the whole-worktree grant.\nVERDICT manifest: manifest.md names 0324954aaaf754e5a98d1dfe06008073c77edeec, the three repair paths, completed suite receipts and reproduction/inverse logs; opened logs confirm the results and zero added failure IDs.\nVERDICT diff: read sole new commit 0324954aaaf754e5a98d1dfe06008073c77edeec against d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c: 60 insertions and 14 deletions across the three requested files wire the shared resolver and parameterize ownership tests over direct/published readers.\nCALL_SITES: reckon/crew/obligation_snapshot.py:payload_for:2433, reckon/crew/obligation_snapshot.py:sweep:2779, reckon/crew/station_obligations.py:refresh:545, reckon/crew/station_obligations.py:636, reckon/crew/obligations.py:_obligations_view:6951\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligation_snapshot.py:2605-2616 now applies answered duty ownership through the existing resolver, including adopted source duties, on the shared payload used by both publishers.\nSCORE evidence: 20\nJUSTIFICATION evidence: The opened published-focused log records 58 passed at the reviewed head, the reproduction and inverse logs each record four failures at tests/test_a_silent_session_is_escalated_once.py:311/401, and the baseline/head suite logs expose the same terminal-wait failure.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental commit touches only reckon/crew/lost_session_work.py, reckon/crew/obligation_snapshot.py and tests/test_a_silent_session_is_escalated_once.py, and the snapshot path directly answers the prior blocking finding without unrelated changes.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_silent_session_is_escalated_once.py:311-334 and :401-413 now run through the published reader; removing snapshot resolution fails source/adopter ownership assertions, and removing source_items at obligation_snapshot.py:2615 triggers the fixture refusal at test line 89.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/lost_session_work.py:733-775 preserves the existing optional-source idiom and bounded exclusion set, while obligation_snapshot.py:2605 closes over its existing FleetState with capability-based names.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for adoption, current duties, ownership and payload construction identify lost_session_work.py:583/727 and obligation_snapshot.py:2413/2436 as the owners; source_items at :2605 wraps that existing payload builder and the resolver extension reuses the decision owner.\n",
+  "review_run_id": "r-20261205T123018901869-review-of-oons-s2-silent-session-escalated-once-0324954aaaf7",
+  "review_scope": "Incremental only: d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c..0324954aaaf754e5a98d1dfe06008073c77edeec; no figure changes in this increment. Orientation worktree HEAD is newer; all code judgements use explicit git objects at reviewed_head_sha.",
+  "reviewed_base_sha": "d69a4e9ff2cb993d0aa051a6f2f5789f46035e9c",
+  "reviewed_head_sha": "0324954aaaf754e5a98d1dfe06008073c77edeec",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/published-after-1796472609365648335.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "0324954aaaf754e5a98d1dfe06008073c77edeec"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_terminal_wait_probe_wakes_its_worker.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005421316388-oons-s2-silent-session-escalated-once/baseline_suite-1796463163924820201.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "44391b79cc7ed78454433853677bdc0b1445304d"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T12:36:51.750745+00:00",
+  "total": 120
+}

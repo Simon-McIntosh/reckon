@@ -533,17 +533,17 @@ def admit_until_stopped(
     # A service that replaced its own image in place still owns the children
     # the old image left. Registering them here, once, lets the shared reaper
     # collect them; nothing in this image refers to them otherwise.
-    from reckon import file_memo, flight
+    from reckon import file_memo
     from reckon.crew.dispatch_launch import _adopt_launched_workers_from_reexec
     from reckon.crew.fleet_supervisor import service_pass
     from reckon.crew.follower_reload import ReloadWindow
-    from reckon.crew.promotion_requests import PromotionService
-    from reckon.crew.resumption import _promotion_settings
+    from reckon.crew.promotion_requests import PromotionService, service_width
 
     _adopt_launched_workers_from_reexec()
-    promotion_width, _ = _promotion_settings(flight.resolve().config)
     # The window owns the decision to drain; a moved stamp alone keeps work flowing.
-    promotions = PromotionService(width=promotion_width)
+    # The width is read on every pass, so a changed configuration applies at the same
+    # service instance's next pass instead of waiting for an unrelated reload.
+    promotions = PromotionService(width_source=service_width)
     admission_options: dict[str, Any] = {"lane": lane}
     if launcher is not None:
         admission_options["launcher"] = launcher
@@ -623,14 +623,17 @@ def admit_until_stopped(
                 if reload_window.due(newest_code) and _checkout_code_is_trusted():
                     # Replacing this image ends every thread it started, and the
                     # promotions and landings run on those threads. So no new
-                    # one starts once the stamp has moved: the loop drains the
-                    # work in flight, and only then replaces the process.
+                    # promotion starts once the stamp has moved, and the image
+                    # is replaced only when none is left running. Until then the
+                    # loop keeps serving passes on this code: a landing's
+                    # measurement can take longer than a pass may, and waiting
+                    # for it here would stop every launch for that long.
                     promotions.begin_drain()
-                    reviews.stop()
-                    promotions.wait_for_in_flight()
-                    worker.settle()
-                    with reload_window.replacement(newest_code):
-                        _reexec_into_current_code()
+                    if not promotions.in_flight():
+                        reviews.stop()
+                        worker.settle()
+                        with reload_window.replacement(newest_code):
+                            _reexec_into_current_code()
                 started_at = _utc_now()
                 # The landing runs in its own thread under its own lock, so this
                 # pass proceeds whether or not one is in flight, and the landing

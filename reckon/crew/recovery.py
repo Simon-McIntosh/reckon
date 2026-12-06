@@ -278,6 +278,7 @@ from .recovery_review_subject import (
     _review_tree as _review_tree,
     _reviewed_run_head as _reviewed_run_head,
     _revision_at as _revision_at,
+    _run_review_rubric as _run_review_rubric,
     _stored_review as _stored_review,
     newest_review_for_headless_run as newest_review_for_headless_run,
     plan_review_subject as plan_review_subject,
@@ -318,7 +319,6 @@ from .recovery_stream import (
     manifest_status_is_terminal as manifest_status_is_terminal,
 )
 from .recovery_wait import (
-    RUN_STREAM_GLOBS as RUN_STREAM_GLOBS,
     STREAM_ASSISTANT_RECORD_TYPE as STREAM_ASSISTANT_RECORD_TYPE,
     STREAM_RESULT_RECORD_TYPE as STREAM_RESULT_RECORD_TYPE,
     _BOUNDED_WAIT_TOOL_NAMES as _BOUNDED_WAIT_TOOL_NAMES,

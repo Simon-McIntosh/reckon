@@ -1,0 +1,81 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T18:35:15Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:162",
+      "id": "done_when-1",
+      "reason": "the node's gate must choose a number for the upper bound from the measure text, and the wrong referent leaves that half of the assertion unable to fail on the defect.",
+      "text": "\"no more often than the heartbeat allows\" names no bound, and the only cadence the code calls a heartbeat is the station beat written every `STATION_BEAT_SECONDS = 5.0` (`reckon/crew/station.py:101`, tick writes it too), so read against the code the upper bound permits a write every 5 seconds and would pass on the 10-second rewrite the section exists to stop; the intended 90-second bound is `EXPORT_HEARTBEAT_REFRESH_SECONDS = 90.0` (`reckon/crew/station_obligations.py:82`), named only in the Why, not in the measure",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "cd517655fbef57df973534c2195fb853ce236393",
+  "plan_fingerprint": "ce8902d7d64929b2faa4ce5c6e12acb19346ebe16b70729b89fb597e98f93be3",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 96,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "29068c129e452a3660b1ccb15e1fc84848ffba01",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "Section 18's done-when now states the bound as a number: exactly one rewrite in each 90-second interval of the snapshot export heartbeat, at least one and at most one, so neither a 5-second station beat nor the 10-second minimum export interval satisfies it.",
+      "reason": "",
+      "when": "2026-12-05T19:11:52.968746+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "29068c129e452a3660b1ccb15e1fc84848ffba01",
+      "commit_basis": "edit",
+      "note": "Section 18's done-when now states the bound as a number: exactly one rewrite in each 90-second interval of the snapshot export heartbeat, at least one and at most one, so neither a 5-second station beat nor the 10-second minimum export interval satisfies it.",
+      "reason": "",
+      "when": "2026-12-05T19:11:52.968746+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261205T182626150633-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261205T182626150633-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "1b85f5f65418defa8eb951fe017214f569e1bf35",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 both module write paths (`reckon/crew/station_obligations.py`, `reckon/crew/obligation_snapshot.py`) resolve in the tree, and \u00a714 exists as the section whose landing is named.",
+    "done_when": "a finding \u2014 the positive write-rate bound says \"no more often than the heartbeat allows\" without naming a number, and the station's own heartbeat runs every 5 seconds, so the bound as written cannot fail on the defect the section exists to stop.",
+    "evidence_paths": "pass \u2014 the gate names `tests/test_an_unchanged_record_keeps_its_snapshot.py` inside the repository, not a scratchpad or node-local path.",
+    "naming": "pass \u2014 the section title and test name state the mechanism; no plan label, stage name or ticket number appears in a symbol, path or comment.",
+    "reasoning": "pass \u2014 the stated root cause (an age computed into the documents the export hashes) is consistent with the answered review of section 14's delivered head, and the endpoint is reachable because ages are stored as instants and recomputed at read (`reckon/crew/obligation_snapshot.py:13-15`, `_row_with_age`); no implementation step or symbol is prescribed.",
+    "single_goal": "pass \u2014 \u00a718 delivers one behaviour: an unchanged snapshot's identity does not move because a retained record's age is recomputed, while readers still see the age.",
+    "wiring": "pass \u2014 \u00a718's only declared dependency, s18 after s14 in `plan-section-depends-on` (:22), names the section whose delivered head it runs against, and no other relationship is needed."
+  },
+  "section_digests": {
+    "_document": "7d8a800d27fe6580a2534b2a7bba79fc61abd49a358fc412bcf0c092b6e47c54",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s10": "a22889a9ff690a067fa81d88300e6a67dce6e6194e6b00c8c7e634282d074f30",
+    "s11": "9debe53342ad41928db71b956955b889d14a8c066f30b4da07318211f47f3b18",
+    "s12": "7570dbe58807844febb25b5fab6481656721e1311db0bb3a3d5f0af136901269",
+    "s13": "5d5055942929fd1457a495fc7b87e66ae289a3f4120bf3b7dca7728657cc1fe6",
+    "s14": "df21bbf5ed9dec340de249564b1dafb33006810e7009170e6e6df1e895c7da93",
+    "s15": "b6acbc3a92886db7df178bc634e6b815f5004620dd80b8d02ca292094e5c60cf",
+    "s16": "6666cf131e714a5586c06f293edd1736b4ae809a2316fb3870864ecb4468d439",
+    "s17": "b0a5f41c0d143e5a6b94325a9c34b5d4c0531d12010b12673b6dfc377e86f9d4",
+    "s18": "6e8fe0e6fc7e90f2e689ecc4de65500e39597f5fb975f7bc01e5445d1ed952cf",
+    "s2": "cb01cd7f2668023c9ab373ed85aa9872c7632c536fef6ae93f265dd5a0a64d0d",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "864e78714419c5dbcc456964f28317f25517072e95d76daf09dd6f31eaac8b00",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T18:51:30.072906+00:00",
+  "total": null
+}

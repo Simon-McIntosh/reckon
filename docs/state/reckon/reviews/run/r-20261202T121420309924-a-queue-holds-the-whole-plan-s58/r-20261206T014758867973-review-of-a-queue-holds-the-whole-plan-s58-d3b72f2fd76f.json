@@ -1,0 +1,45 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T01:48:44Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-a-queue-holds-the-whole-plan-s58-d3b72f2fd76f",
+      "recorded_at": "2026-12-06T02:41:06.054905+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": 6273,
+      "severity": "blocking",
+      "text": "blocking: the new skip tests recovery_classification._queued_failure_remedy(pointer) is not None, but that predicate deliberately returns None for a node-contract refusal (reckon/crew/recovery_classification.py:410-419), so a contract-refused request with a held-on-retry-backoff or held-until-changed pass hold still falls through to releaser_of returning None: obligations raises a second hold-unreleased duty beside the queued-contract-refused duty it already owes the dispatcher (reckon/crew/obligations.py:3501-3505), and queue_view.py:413 reads the same request as unreleased, so the two surfaces disagree and a request the admission pass retries on its own timer is reported as a hold nobody will lift \u2014 the duplicate this commit exists to remove survives for the class its predicate cannot see."
+    },
+    {
+      "file": "reckon/crew/admission/releaser.py",
+      "line": 256,
+      "severity": "non-blocking",
+      "text": "non-blocking: parked_releaser takes a live pointer list and never reads it, so a held pointer carrying no composed hold names its owning session as the releaser whether or not that session still exists, which contradicts the fragment's own statement that the session is named 'while its pointer is live' and the deliverable's restriction to a named live session; the branch is narrow (a held pointer whose queue_hold carries no reason and which composes no failure or pass hold) so it does not hold the node."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the plan \u00a758 goal is that every held request names what will release it or reads unreleased; the reviewed delta 21c5c4ed..d3b72f2f is the third repair round of that change, nine lines at reckon/crew/obligations.py:6265-6280 that exempt a refused request from the new unreleased duty, and the full delivered diff 9ffc0ea..d3b72f2f carries reckon/crew/admission/releaser.py plus its wiring into queue_view.py:413 and obligations.py:6273.\nVERDICT done_when: the done_when names tests/test_a_held_request_names_its_releaser.py and the matched arms; after_suite.log records 14 passed / EXIT=0 at 8f9f970487 and baseline_suite.log records 6 failed / EXIT=1 at 9ffc0ea6a9, and gate-negative-control.log records the unreleased case red at the base revision (assert 'held' == 'unreleased').\nVERDICT write_paths: the source node declared only the s58 evidence fragment and its figure directory; the gained delta writes docs/evidence/fragments/a-queue-holds-the-whole-plan/a-queue-holds-the-whole-plan-s58.html and reckon/crew/obligations.py, both mergeable paths inside the gained scope, and no declared exclusive path beyond the fragment is touched.\nVERDICT manifest: read; it reports status complete, lists all eight commits including cb4aaceff1, names baseline_suite.log, after_suite.log, gate-head.log, gate-base.log and gate-negative-control.log, and records added_failure_count 0 from the two suite arms.\nVERDICT diff: read the gained commits cb4aaceff1, 8f9f970487 and d3b72f2fd7 commit by commit, and the full delivered diff 9ffc0ea..d3b72f2f path by path; the delta adds a six-line comment plus the _queued_failure_remedy skip at reckon/crew/obligations.py:6273 and one parenthetical line to the fragment, with no other change.\nCALL_SITES: reckon/crew/obligations.py:7016, reckon/crew/queue_view.py:413\nSCORE goal_fidelity: 12\nJUSTIFICATION goal_fidelity: the skip at reckon/crew/obligations.py:6273 exempts only refusals that publish a remedy, so a node-contract refusal whose predicate is None (reckon/crew/recovery_classification.py:410-419) still raises the unfounded hold-unreleased duty beside its own queued-contract-refused duty, and queue_view.py:413 reads the same request unreleased although the pass retries it.\nSCORE evidence: 17\nJUSTIFICATION evidence: after_suite.log records 14 passed / EXIT=0 at 8f9f970487, which includes cb4aaceff1 and the exclusion is pinned by tests/test_a_full_queue_is_a_wait_not_a_refusal.py:162-164 asserting exactly one duty for a scope-claim refusal, but no arm exercises a contract refusal against the new duty.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the delta adds nine lines to reckon/crew/obligations.py and one line to docs/evidence/fragments/a-queue-holds-the-whole-plan/a-queue-holds-the-whole-plan-s58.html, both inside the gained scope, and changes nothing else.\nSCORE durability: 13\nJUSTIFICATION durability: tests/test_a_full_queue_is_a_wait_not_a_refusal.py:164 would redden if a scope-claim refusal regained a second duty, but no assertion in tests/ names a node-contract refusal against hold-unreleased, so the predicate gap at reckon/crew/obligations.py:6273 survives a green suite.\nSCORE fit: 19\nJUSTIFICATION fit: the skip at reckon/crew/obligations.py:6273 reuses recovery_classification's existing predicate and its comment states the mechanism in the module's idiom, introducing no name the naming rules forbid.\nSCORE reuse: 20\nJUSTIFICATION reuse: the delta calls recovery_classification._queued_failure_remedy rather than restating the refusal classification, and no new definition duplicates an existing owner.\nFINDING reckon/crew/obligations.py:6273 blocking: the skip tests _queued_failure_remedy is not None, but a node-contract refusal returns None there by design (reckon/crew/recovery_classification.py:410-419), so that request still gets a hold-unreleased duty beside its queued-contract-refused duty and is read unreleased at queue_view.py:413 while the pass retries it.\nFINDING reckon/crew/admission/releaser.py:256 non-blocking: parked_releaser ignores its live argument and names an ended session as the releaser, contradicting the fragment's 'while its pointer is live' and the deliverable's named live session.\n",
+  "review_run_id": "r-20261206T014758867973-review-of-a-queue-holds-the-whole-plan-s58-d3b72f2fd76f",
+  "reviewed_base_sha": "21c5c4ed1b489f1b1f6a96cb87d3de45d10da1ac",
+  "reviewed_head_sha": "d3b72f2fd76facfbe42f1264305fdd910427cd3e",
+  "reviewed_run_id": "r-20261202T121420309924-a-queue-holds-the-whole-plan-s58",
+  "scores": {
+    "durability": 13,
+    "evidence": 17,
+    "fit": 19,
+    "goal_fidelity": 12,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T02:20:22.500599+00:00",
+  "total": 101
+}

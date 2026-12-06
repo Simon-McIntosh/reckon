@@ -339,7 +339,12 @@ FENCE — SCOPE (the worktree is writable; the declared paths say where the chan
   Expected:
   reckon/crew/prompts.py
   Writable only when a dispatch declares it: a path a merge cannot
-  reconcile — docs/plans/*.html, docs/evidence/archive/, docs/state/, docs/figures/, pyproject.toml, uv.lock, *.receipt — plus any pattern this project adds.
+  reconcile — a plan document, a cumulative evidence record, generated
+  state, a figure topic directory, a dependency manifest, a dependency
+  lock, a generated or binary receipt, or a directory claim. In this
+  checkout
+  those patterns are: docs/plans/*.html, docs/evidence/archive/, docs/state/, docs/figures/, pyproject.toml, uv.lock, *.receipt — plus any pattern this
+  project adds.
   The fence holds those read-only where none is declared.
 
 CONCURRENT NODES (information only; overlapping source and test edits are allowed)

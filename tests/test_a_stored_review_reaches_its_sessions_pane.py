@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from reckon import crew_follow_commands as follow
-from reckon.crew import obligation_snapshot, obligations, plan_review, runs, ticker
+from reckon.crew import (
+    harness_sessions,
+    obligation_snapshot,
+    obligations,
+    plan_review,
+    runs,
+    ticker,
+)
 from reckon.crew.station_store import StationStore
 from reckon.crew.station_subscriber import StationSubscriber
 
@@ -23,6 +31,11 @@ FINDINGS = ("reuse-owner", "measure-refusal", "answer-routing")
 
 @pytest.fixture()
 def fleet(isolated_reckon_home, tmp_path, monkeypatch):
+    directory = harness_sessions.sessions_dir()
+    directory.mkdir(parents=True)
+    (directory / "coordinator.json").write_text(
+        json.dumps({"sessionId": SESSION, "pid": os.getpid()})
+    )
     repo = tmp_path / "repo"
     plans = repo / "docs" / "plans"
     plans.mkdir(parents=True)
@@ -85,7 +98,7 @@ def fleet(isolated_reckon_home, tmp_path, monkeypatch):
     return tmp_path
 
 
-def _store_review():
+def _store_review(*, now=None):
     return plan_review.store_plan_review(
         {
             "project": PROJECT,
@@ -94,7 +107,7 @@ def _store_review():
             "rubric": "plan_review",
             "review_run_id": "r-content-review",
             "session": "",
-            "timestamp": datetime.now(tz=UTC).isoformat(),
+            "timestamp": (datetime.now(tz=UTC) if now is None else now).isoformat(),
             "findings": [
                 {"id": key, "type": "wiring", "severity": "would-change"}
                 for key in FINDINGS
@@ -105,10 +118,11 @@ def _store_review():
     )
 
 
-def _publish():
-    state = obligation_snapshot.fleet_state(PROJECT)
+def _publish(*, now=None):
+    state = obligation_snapshot.fleet_state(PROJECT, now=now)
     for session in (SESSION, OTHER):
         payload = obligation_snapshot.payload_for(state, session)
+        obligations.schedule_obligation_nudge(payload, now=state.now)
         obligation_snapshot.write_snapshot(PROJECT, session, payload)
     return state
 
@@ -121,11 +135,12 @@ def test_a_stored_review_draws_and_repeats_only_on_its_sessions_pane(
     session,
     station,
 ):
-    """Store after attach; repeat while held; answers end it without a new tick."""
+    """Store once, nudge after grace, and deliver both only to the owing pane."""
     now = [0.0]
+    origin = datetime.now(tz=UTC)
     stop = threading.Event()
     stored = []
-    _publish()
+    _publish(now=origin)
     subscriber = None
     store = None
     if station:
@@ -137,12 +152,19 @@ def test_a_stored_review_draws_and_repeats_only_on_its_sessions_pane(
     def sleeper(_interval):
         now[0] += 30.0
         if now[0] == 30.0:
-            stored.append(_store_review())
-            state = _publish()
+            stored.append(_store_review(now=origin + timedelta(seconds=now[0])))
+            state = _publish(now=origin + timedelta(seconds=now[0]))
             duty = state.plan_review_findings[SESSION]
             assert len(duty) == 1 and duty[0]["unanswered_count"] == 3
             assert OTHER not in state.plan_review_findings
-        if now[0] == 360.0:
+        if now[0] == 600.0 and session == SESSION:
+            assert (
+                follow._StoredReviewNotices(
+                    PROJECT, SESSION, clock=lambda: now[0]
+                ).poll()
+                == []
+            )
+        if now[0] == 900.0:
             for key in FINDINGS:
                 record = json.loads(stored[0].read_text())
                 plan_review.record_response(
@@ -152,7 +174,8 @@ def test_a_stored_review_draws_and_repeats_only_on_its_sessions_pane(
                     reason="covered by existing work",
                     by=SESSION,
                 )
-        if now[0] >= 690.0:
+        _publish(now=origin + timedelta(seconds=now[0]))
+        if now[0] >= 1590.0:
             stop.set()
 
     try:
@@ -171,11 +194,31 @@ def test_a_stored_review_draws_and_repeats_only_on_its_sessions_pane(
         if store is not None:
             store.close()
     notices = [row for row in events if row.get("event") == "plan-review-unanswered"]
-    expected = 2 if session == SESSION else 0
+    nudges = [row for row in events if row.get("event") == "obligation-nudge"]
+    expected = 1 if session == SESSION else 0
     assert len(notices) == expected, notices
     if session == OTHER:
+        assert nudges == [], nudges
         return
-    assert [row["noticed_at"] for row in notices] == [30.0, 330.0]
+    assert [row["noticed_at"] for row in notices] == [30.0]
+    review_nudges = [
+        row
+        for row in nudges
+        if any(
+            review["run_id"] == "r-content-review" for review in row.get("reviews", ())
+        )
+    ]
+    assert len(review_nudges) == 1, nudges
+    nudge = review_nudges[0]
+    assert (
+        datetime.fromisoformat(nudge["observed_at"]) - origin
+    ).total_seconds() >= 630
+    assert nudge["counts"]["plan-review-unanswered"] == 1
+    assert "r-content-review" in ticker.Ticker(width=240).render(nudge)
+    assert PLAN in ticker.Ticker(width=240).render(nudge)
+    assert (
+        follow._StoredReviewNotices(PROJECT, SESSION, clock=lambda: 1600).poll() == []
+    )
     for row in notices:
         assert row["plan"] == PLAN
         assert row["open_findings"] == 3

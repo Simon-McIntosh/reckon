@@ -86,6 +86,10 @@ def crew_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path / "home"
 
 
+# Fifty passes over two thousand records take four to five minutes on a debug
+# node, at the suite's 300 s default bound, so a pass a second slower reads as a
+# failure. The case states its own bound, about three times what it takes.
+@pytest.mark.timeout(900)
 def test_resident_memory_is_flat_across_fifty_passes(crew_home: Path) -> None:
     after_five = 0
     after_fifty = 0

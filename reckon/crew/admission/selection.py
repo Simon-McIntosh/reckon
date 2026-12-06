@@ -245,6 +245,15 @@ def admit_once(
                 moment=moment,
             )
             result["lost_session_decision"] = raised
+            result["verdicts"].extend(
+                {
+                    **error,
+                    "allowance": None,
+                    "allowance_source": "lost-session",
+                    "verdict": "lost-session-decision-failed",
+                }
+                for error in raised.get("errors") or ()
+            )
             if raised.get("retired"):
                 live = runs.list_live()
                 queued = [
@@ -813,6 +822,19 @@ def admit_once(
 
         result["composed_unowned_reviews"] = (
             _review_compose.compose_unowned_plan_reviews(
+                live,
+                config_for=config_for,
+                launcher=launcher,
+            )
+        )
+        # A review that is stored and still holds findings has nobody to answer
+        # them on a plan no session coordinates, so the service dispatches the
+        # one run that answers them. A plan whose reviews keep coming back with
+        # a finding open goes to the lead instead of a further run.
+        from . import answer_compose as _answer_compose
+
+        result["answered_unowned_findings"] = (
+            _answer_compose.answer_unowned_plan_findings(
                 live,
                 config_for=config_for,
                 launcher=launcher,

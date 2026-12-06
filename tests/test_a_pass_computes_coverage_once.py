@@ -49,6 +49,7 @@ def _node(section: str, *, node_id: str | None = None, role: str = "implement"):
         plan=PLAN,
         section=section,
         role=role,
+        write_paths=[f"nodes/{node_id or f'build-{section}'}.py"],
     )
 
 

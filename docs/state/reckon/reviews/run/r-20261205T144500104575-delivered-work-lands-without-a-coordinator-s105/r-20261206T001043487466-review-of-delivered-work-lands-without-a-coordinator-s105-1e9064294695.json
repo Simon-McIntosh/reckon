@@ -1,0 +1,56 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/recovery_watch.py:recover",
+    "reckon/crew/recovery_review_dispatch.py:dispatch_review_for_run",
+    "reckon/crew/recovery_review_acceptance.py:1794",
+    "reckon/crew/review.py:5193"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T00:11:23Z",
+  "findings": [
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": 1621,
+      "severity": "non-blocking",
+      "summary": "delivered_under_blocked_reading's delivery-receipt discriminator is not pinned by any test: a blocked manifest that names commits but records no delivery receipt must still be refused, and no case asserts that. test_a_resumed_run_reads_its_newest_attempt.py:233 sets a blocked manifest with no commits, so it exercises the commit clause rather than the receipt clause; dropping the review_stage_instants(run_id).get('delivered_at') check would leave the four added cases and every existing blocked-refusal test green."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read the two commits gained since the prior review at 8d58521b32: db8132bbc7 merges primary main, unioning the two gates at reckon/crew/recovery_review_dispatch.py:3636 and reckon/crew/recovery_watch.py:4557, and 1e90642946 adds the fragment's two-line Merge paragraph; diffing each condition against both parents shows neither side was dropped.",
+    "done_when": "The source node's done-when names tests/test_a_delivery_no_session_follows_is_reviewed.py on a temporary crew home; the run's own arms record it, resumed-arm-negative-control.log shows the four cases failing at base 54801fbfd and resumed-arm-after.log shows 4 passed at the head, so the gate measures what the done-when asserts.",
+    "goal": "The source node's goal is \u00a7105 'A delivery no session follows still gets its review'; the gained merge db8132bbc7 keeps that behaviour at reckon/crew/recovery_watch.py:4557 (delivered_under_blocked_reading in the scoring selection) while admitting the promotable-figure review from primary main at reckon/crew/recovery_review_dispatch.py:3636 (membership of FIGURE_REVIEW_CLASSIFICATIONS), so both readings compose a review, as the fragment's Merge paragraph states.",
+    "manifest": "The reviewed run's manifest.md reads status: complete, lists commits through 1e90642946, and its baseline_suite (54801fbfd, 33 failing ids, EXIT=1, completed) and after_suite (db8132bbc7, 33 failing ids, EXIT=1, completed) both ran to their summary lines, with failure_attribution.added_ids an empty list.",
+    "write_paths": "The node declared only the evidence fragment and its figure directory; the gained diff 8d58521b32..1e90642946 touches exactly the three scoped targets (the fragment, reckon/crew/recovery_review_dispatch.py, reckon/crew/recovery_watch.py) and adds no path outside them."
+  },
+  "justifications": {
+    "durability": "The merge is guarded by the merged-head test files (14 cases across the delivery and promotable-figure files, plus 3 for the promotable-merge case) and the suite arms, but the gained commits add no assertion and the delivery-receipt discriminator at reckon/crew/recovery_review_dispatch.py:1621 stays unpinned.",
+    "evidence": "The fragment's Merge paragraph quotes base 31 failed/1618 passed/2 errors 567.75s at 54801fbfd, fenced head 31/1622/538.84s at 8d58521b32 and merged head 31/1622/632.59s at db8132bbc7, all three read back from suite-arm-base.log, suite-arm-fenced.log and suite-arm-merged.log, and both merged-vs-base id sets compute to 0 added.",
+    "fit": "reckon/crew/recovery_review_dispatch.py:69 names the new constant FIGURE_REVIEW_CLASSIFICATIONS and :72 the helper figure_review_retry_owed by the mechanism they read, matching the surrounding mechanism-named helpers in that module, with no plan or ticket label.",
+    "goal_fidelity": "reckon/crew/recovery_review_dispatch.py:3636 unions 'not in FIGURE_REVIEW_CLASSIFICATIONS' with the retained 'not pending_repair_head' and 'not delivered_under_blocked_reading' clauses, so both the delivery review and the promotable-figure review survive the merge.",
+    "reuse": "delivered_under_blocked_reading reuses review_stage_instants at reckon/crew/recovery_review_dispatch.py:1621 rather than re-read receipts, and figure_review_retry_owed reads the existing figure_review_dispatch pointer field; a grep over reckon/ found no prior owner of either predicate.",
+    "scope_discipline": "git diff 8d58521b32..1e90642946 over the scoped paths is 38 insertions across reckon/crew/recovery_review_dispatch.py, reckon/crew/recovery_watch.py and the evidence fragment, with no path outside the three targets."
+  },
+  "limitations": "This record covers only the commits gained since the review at 8d58521b32: db8132bbc7 (the merge of primary main) and 1e90642946 (the fragment's Merge paragraph). The source and test changes of the earlier commits were reviewed at 8d58521b32 and 8eb6390290; added_failure_count is derived from the run's own baseline_suite (54801fbfd) and after_suite (db8132bbc7) gate logs, which share all 33 failure ids and add none.",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source node's goal is \u00a7105 'A delivery no session follows still gets its review'; the gained merge db8132bbc7 keeps that behaviour at reckon/crew/recovery_watch.py:4557 (delivered_under_blocked_reading in the scoring selection) while admitting the promotable-figure review from primary main at reckon/crew/recovery_review_dispatch.py:3636 (membership of FIGURE_REVIEW_CLASSIFICATIONS), so both readings compose a review, as the fragment's Merge paragraph states.\nVERDICT done_when: The source node's done-when names tests/test_a_delivery_no_session_follows_is_reviewed.py on a temporary crew home; the run's own arms record it, resumed-arm-negative-control.log shows the four cases failing at base 54801fbfd and resumed-arm-after.log shows 4 passed at the head, so the gate measures what the done-when asserts.\nVERDICT write_paths: The node declared only the evidence fragment and its figure directory; the gained diff 8d58521b32..1e90642946 touches exactly the three scoped targets (the fragment, reckon/crew/recovery_review_dispatch.py, reckon/crew/recovery_watch.py) and adds no path outside them.\nVERDICT manifest: The reviewed run's manifest.md reads status: complete, lists commits through 1e90642946, and its baseline_suite (54801fbfd, 33 failing ids, EXIT=1, completed) and after_suite (db8132bbc7, 33 failing ids, EXIT=1, completed) both ran to their summary lines, with failure_attribution.added_ids an empty list.\nVERDICT diff: Read the two commits gained since the prior review at 8d58521b32: db8132bbc7 merges primary main, unioning the two gates at reckon/crew/recovery_review_dispatch.py:3636 and reckon/crew/recovery_watch.py:4557, and 1e90642946 adds the fragment's two-line Merge paragraph; diffing each condition against both parents shows neither side was dropped.\nCALL_SITES: reckon/crew/recovery_watch.py:recover, reckon/crew/recovery_review_dispatch.py:dispatch_review_for_run, reckon/crew/recovery_review_acceptance.py:1794, reckon/crew/review.py:5193\nSCORE goal_fidelity: 19\nSCORE evidence: 17\nSCORE scope_discipline: 19\nSCORE durability: 13\nSCORE fit: 18\nSCORE reuse: 18\nJUSTIFICATION goal_fidelity: reckon/crew/recovery_review_dispatch.py:3636 unions 'not in FIGURE_REVIEW_CLASSIFICATIONS' with the retained 'not pending_repair_head' and 'not delivered_under_blocked_reading' clauses, so both the delivery review and the promotable-figure review survive the merge.\nJUSTIFICATION evidence: The fragment's Merge paragraph quotes base 31 failed/1618 passed/2 errors 567.75s at 54801fbfd, fenced head 31/1622/538.84s at 8d58521b32 and merged head 31/1622/632.59s at db8132bbc7, all three read back from suite-arm-base.log, suite-arm-fenced.log and suite-arm-merged.log, and both merged-vs-base id sets compute to 0 added.\nJUSTIFICATION scope_discipline: git diff 8d58521b32..1e90642946 over the scoped paths is 38 insertions across reckon/crew/recovery_review_dispatch.py, reckon/crew/recovery_watch.py and the evidence fragment, with no path outside the three targets.\nJUSTIFICATION durability: The merge is guarded by the merged-head test files (14 cases across the delivery and promotable-figure files, plus 3 for the promotable-merge case) and the suite arms, but the gained commits add no assertion and the delivery-receipt discriminator at reckon/crew/recovery_review_dispatch.py:1621 stays unpinned.\nJUSTIFICATION fit: reckon/crew/recovery_review_dispatch.py:69 names the new constant FIGURE_REVIEW_CLASSIFICATIONS and :72 the helper figure_review_retry_owed by the mechanism they read, matching the surrounding mechanism-named helpers in that module, with no plan or ticket label.\nJUSTIFICATION reuse: delivered_under_blocked_reading reuses review_stage_instants at reckon/crew/recovery_review_dispatch.py:1621 rather than re-read receipts, and figure_review_retry_owed reads the existing figure_review_dispatch pointer field; a grep over reckon/ found no prior owner of either predicate.\nFINDING reckon/crew/recovery_review_dispatch.py:1621 non-blocking: delivered_under_blocked_reading's delivery-receipt discriminator is not pinned by any test: a blocked manifest that names commits but records no delivery receipt must still be refused, and no case asserts that. test_a_resumed_run_reads_its_newest_attempt.py:233 sets a blocked manifest with no commits, so it exercises the commit clause rather than the receipt clause; dropping the review_stage_instants(run_id).get('delivered_at') check would leave the four added cases and every existing blocked-refusal test green.\n",
+  "reuse_search": "Searched reckon/ by capability for a predicate that decides whether a delivered-under-a-blocked reading owes a review and for one that decides whether an unlaunched figure-review attempt is retryable: grep for delivered_at/delivery_recorded, for readers of figure_review_dispatch, and for '*_retry_owed' found review_stage_instants (the receipt owner, reused) and record_dispatch, but no prior owner of either predicate, so the additions extend existing state-reading rather than duplicating a capability.",
+  "review_run_id": "r-20261206T001043487466-review-of-delivered-work-lands-without-a-coordinator-s105-1e9064294695",
+  "reviewed_base_sha": "8d58521b32175baa3ab367bd496b9c5ba8fb68e9",
+  "reviewed_head_sha": "1e90642946959f02aea2e6ae7b14ec114874b04b",
+  "reviewed_run_id": "r-20261205T144500104575-delivered-work-lands-without-a-coordinator-s105",
+  "scores": {
+    "durability": 13,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T00:32:13.243908+00:00",
+  "total": 104
+}

@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="a-queued-request-says-what-it-will-run">
   <meta name="plan-title" content="A Queued Request Says What It Will Run">
   <meta name="plan-summary" content="A session can queue a whole sprint it is new to without duplicates, and the queue shows which plan text each request will run.">
-  <meta name="plan-status" content="active">
+  <meta name="plan-status" content="shipped">
   <meta name="plan-roi" content="mid">
   <meta name="plan-effort-hours" content="2.5">
   <meta name="plan-capability-version" content="1.0">
@@ -19,36 +19,36 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="Two defects in batch dispatch and the queue view; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;}">
   <title>A Queued Request Says What It Will Run | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="5">
-<meta name="plan-modified" content="2026-12-05">
+<meta name="plan-version" content="20">
+<meta name="plan-modified" content="2026-12-06">
 </head>
 <body>
   <main class="plan-doc">
     <p>Reported by temporary-divertor-f6 (session <code>21673b6a</code>) on 5 December 2026, while queueing sprint S8 of project temporary-divertor at the lead's request.</p>
 
     <h2 id="s1">§1 — A session new to a sprint can queue it in one batch</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Why.</strong> At 23:05Z on 4 December a whole-sprint batch of 18 entries from a session new to S8 was refused for every entry with <q>the plan's sprint is not one the session works in</q>. A session works in a sprint only once it coordinates a plan there, which it does only by dispatching, so the first dispatch had to be a single section.</p>
     <p><strong>Endpoint.</strong> A batch whose entries are all sections of plans no other session coordinates is accepted from a session that coordinates nothing in their sprint yet. A section of a plan another session coordinates is still refused, naming that session.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_a_new_session_queues_a_sprint_once.py</code>, gives a sprint three plans no session coordinates and one that another session coordinates. A batch from a session with no plan in the sprint queues every section of the three unowned plans, and refuses the fourth plan's sections naming its coordinator. Negative control: at the base revision every entry of the first batch is refused with the sprint answer.</p>
     <p>Write paths: <code>reckon/crew/dispatch_batch.py</code>, <code>tests/test_a_new_session_queues_a_sprint_once.py</code>.</p>
 
     <h2 id="s2">§2 — The queue view shows which plan text each request will run</h2>
-<section data-reckon="section" data-id="s2" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="done" data-links=""></section>
     <p><strong>Why.</strong> After editing sections that were already queued and held, the session could not tell whether the stored requests carried the old write paths and done-when or would read the section again at launch, because the queue view showed neither. It dropped and queued all 19 again to be sure.</p>
     <p><strong>Endpoint.</strong> For each waiting request, the queue view shows the plan revision it was stored against, whether its section has changed since, and which text the request will run when it launches: the section as it then reads, or the fields stored with the request. A review request, which has no section, shows its stored revision and marks the section fields as not applicable.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_the_queue_shows_what_a_request_will_run.py</code>, queues a request for a section, then edits that section's done-when and commits the plan. The queue view's row for the request names the revision it was stored against, reports the section as changed, and names the text it will run. A request whose section is unchanged reports it unchanged. A request whose done-when the coordinator edited in the queue reports that it will run its stored fields. Negative control: at the base revision the queue view's row carries none of the three.</p>
     <p>Write paths: <code>reckon/crew/queue_view.py</code>, <code>reckon/crew/dispatching/requests.py</code>, <code>reckon/crew/dispatch_plan.py</code>, <code>reckon/crew/dispatch_sections.py</code>, <code>tests/test_the_queue_shows_what_a_request_will_run.py</code>.</p>
 
     <h2 id="s3">§3 — A section already queued by a session is not stored twice</h2>
-<section data-reckon="section" data-id="s3" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s3" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> temporary-divertor-f6 reported on 5 December 2026 that a single dispatch of <code>design-budgets-and-loads</code> §1 followed by a whole-sprint batch stored two requests for that section, under different node ids. The queue keys a request by plan, section and node id, so a second node id for the same section is a second request.</p>
-<p><strong>Endpoint.</strong> A batch or single dispatch of an implement request for a section the same session already has waiting returns the existing request rather than storing a second, whatever node id it names. A review request, which carries no plan or section, keeps its identity as before.</p>
-<p><strong>Done when.</strong> A new test, <code>tests/test_a_queued_section_is_not_stored_twice.py</code>, dispatches one section as a single request and then a batch naming the same section under a different node id: one request is stored, and the batch reports the existing one. Two review requests of the same project, both with no plan or section, are both stored. Negative control: at the base revision the second dispatch stores a second request for the section.</p>
+<p><strong>Endpoint.</strong> A batch or single dispatch of an implement request whose plan, section and write paths match a request already waiting returns that request rather than storing a second, whatever node id it names. A request for the same section with different write paths and a different node id is a separate node and is stored, so a section split into parallel nodes keeps each of them. A repeat dispatch under the same node id updates the existing request, as it does today, whatever its write paths. A review request, which carries no plan or section, keeps its identity as before.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_a_queued_section_is_not_stored_twice.py</code>, dispatches one section as a single request and then a batch naming the same section and the same write paths under a different node id: one request is stored, and the batch reports the existing one. Each of the following cases starts from its own fixture. A second node for that section with disjoint write paths is stored as its own request. A repeat dispatch of a waiting node's id with changed write paths leaves one request for that node id, and that request carries the changed write paths. Two review requests of the same project, both with no plan or section, are both stored. Negative control: at the base revision the second dispatch stores a second request for the section.</p>
 <p>Write paths: <code>reckon/crew/runs.py</code>, <code>reckon/crew/dispatching/requests.py</code>, <code>reckon/crew/dispatch_batch.py</code>, <code>tests/test_a_queued_section_is_not_stored_twice.py</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
@@ -59,12 +59,48 @@
     <pre class="r-fu-prompt">/reckon-build a-queued-request-says-what-it-will-run §1 §2</pre>
     <p class="r-fu-outcome"><p>Replaced by f-qrsw-002, which names the three sections after the review split §1.</p></p>
     </article>
-<article class="r-fu" data-id="f-qrsw-002" data-status="open" data-written-by="reckon-edit" data-written-at="2026-12-05" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-qrsw-002" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-12-05" data-recommends-skill="" data-resolved-at="2026-12-06T08:07:22+00:00" data-resolved-by="reckon-28">
     <h4 class="r-fu-title">Review, then build the three sections</h4>
     <div class="r-fu-body"><p>Compose the read-back review, answer it, then queue the three sections.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-queued-request-says-what-it-will-run §1 §2 §3</pre>
+    <p class="r-fu-outcome"><p>All three sections landed: a queued request says what it will run (section 1, 5f63a4ef19), its stored request carries the plan text it was queued against (section 2, 289ec9117d), and a queued section is stored once per plan, section and write paths, with the same node id updating the existing request (section 3, f2c48aa640). Section 3's landing waited on three landing-measure repairs made on 5–6 December: population sharding, in-flight promotions surviving a service reload, and clearing arm flakes the landing measurement saw pass.</p><p>done — no followup.</p></p>
     </article>
 </section>
-  </main>
+  <section data-reckon="comments" id="comments" class="r-comments">
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261205T052030272421-review-of-a-queued-request-says-what-it-will-run-s1-f80f204c611f" data-who="reckon-build" data-when="2026-12-05T05:26:21Z">
+    <div class="r-comment-body"><p>Independent review parsed and stored for 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe..f80f204c611f69660bbfd14cbfdea9650064d33e; all six dimensions scored, no findings, official suite delta 0; both records pass crew check.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1" data-who="reckon-build" data-when="2026-12-05T05:20:07Z">
+    <div class="r-comment-body"><p>Explicit batch selection queues six sections across three unowned plans on its first call, reuses all six stored requests on repeat, and refuses the other coordinator's two sections before storage in either order; scoped gate 61 passed and armed suite base 58 passed / head 61 passed on all_debug.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-05T05:41:12.719947+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T234948046454-a-queued-request-says-what-it-will-run-s1 on the measured suite pair; <a href="/reckon/evidence/archive/a-queued-request-says-what-it-will-run-landed.html#a-queued-request-says-what-it-will-run-s1">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261205T055116537117-review-of-a-queued-request-says-what-it-will-run-s2-7507ba011060" data-who="reckon-build" data-when="2026-12-05T06:01:41Z">
+    <div class="r-comment-body"><p>Independent review parsed for 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe..7507ba011060e0db69712388ebe070bd93a08c57; six dimensions scored, no findings, added failure count 0 derived from completed source suite logs; both stored records pass review check.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261204T234953751025-a-queued-request-says-what-it-will-run-s2" data-who="reckon-build" data-when="2026-12-05T05:50:03Z">
+    <div class="r-comment-body"><p>Waiting requests now record their queued revision and report section changes plus per-field launch authority, preserving section defaults on single and whole-plan paths and coordinator queue edits; all 10 new regression cases pass, the scoped gate passes 68 tests, and the importer comparison adds zero failures (base 513 passed/10 failed; head 523 passed/the same 10 failed).</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-05T06:12:35.084467+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T234953751025-a-queued-request-says-what-it-will-run-s2 on the measured suite pair; <a href="/reckon/evidence/archive/a-queued-request-says-what-it-will-run-landed.html#a-queued-request-says-what-it-will-run-s2">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261205T105644007911-review-of-qrsw-s3-queued-section-not-stored-twice-76bc3e76ef54" data-who="reckon-build" data-when="2026-12-05T11:08:07Z">
+    <div class="r-comment-body"><p>Independent review parsed for 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe..76bc3e76ef54ea5ecaed36fb11efdd9fd6e3c35e; all six dimensions scored; one blocking evidence finding; both records pass review check; official scoped added-failure count 0, supplemental importer added count 7 retained with provenance.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261205T120144740127-review-of-qrsw-s3-queued-section-not-stored-twice-cad79d3ee157" data-who="reckon-build" data-when="2026-12-05T12:09:06Z">
+    <div class="r-comment-body"><p>Independent incremental review stored for 76bc3e76ef54ea5ecaed36fb11efdd9fd6e3c35e..cad79d3ee15769455170bc25403af3976baf9db0; six dimensions scored, no findings; combined-suite added count remains 5 with witnessed dispositions; prior coverage finding answered.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261205T184345128775-review-of-qrsw-s3-queued-section-not-stored-twice-c2fd99b6e695" data-who="reckon-build" data-when="2026-12-05T18:55:57Z">
+    <div class="r-comment-body"><p>Independent incremental review stored for cad79d3ee15769455170bc25403af3976baf9db0..c2fd99b6e6958cc09a0f63a13009c063b992b2dc; six dimensions scored, no findings; scoped gate 69 passed and combined-suite raw added count 5 retained.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261205T022848197913-qrsw-s3-queued-section-not-stored-twice" data-who="reckon-build" data-when="2026-12-05T18:43:34Z">
+    <div class="r-comment-body"><p>Waiting implement requests reuse one request across node ids only when plan, section and write paths match; distinct scopes remain parallel, exact-id repeats update paths, and sectionless reviews retain identity. The combined scoped/importer pair names 1174 base and 1175 head test files: base 178 failed, 7816 passed and 8 errors; head 172 failed, 7833 passed and 8 errors. Scoped tests pass 58/69. Five added IDs reconcile to two accepted contention flakes and three recorded original-base failures; eleven removed IDs explicitly pass at head. Six contention flakes and one launch-timing timeout retain the coordinator disposition, with no new unresolved head-only failure. Evidence-only repair; no runtime source or tests changed. Fresh bounded all_debug scoped gate at cad79d3ee15769455170bc25403af3976baf9db0 passes 69 tests with exit 0; combined suite arms remain unchanged.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-close-s3" data-who="reckon-build" data-when="2026-12-06T08:06:00.795413+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T022848197913-qrsw-s3-queued-section-not-stored-twice on the measured suite pair; <a href="/reckon/evidence/archive/a-queued-request-says-what-it-will-run-landed.html#qrsw-s3-queued-section-not-stored-twice">evidence</a></p></div>
+</div>
+</section>
+</main>
 </body>
 </html>

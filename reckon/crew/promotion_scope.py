@@ -46,6 +46,7 @@ from reckon.crew.routing import (
     _boundary_tree_roots,
     _git,
     _git_blob,
+    _live_pointer_worktrees,
     _repository_tree_snapshot,
     _shadow_patch_retained,
     _shadow_worktree_records,
@@ -53,7 +54,6 @@ from reckon.crew.routing import (
 from reckon.crew.runs import (
     _claim_paths_share,
     _exclusive_write_pattern,
-    _live_worktree_claims,
     _manifest_freshness,
     _shared_write_paths,
     _utc_now,
@@ -810,9 +810,39 @@ def _path_change_reaches_integration_head(
     return touched
 
 
+def _outside_scope_paths_and_kinds(
+    outside: Iterable[str | tuple[str, str]],
+) -> tuple[tuple[str, ...], dict[str, str]]:
+    """Split the paths needing a declaration from the kind each refusal names.
+
+    The write-time audit hands promotion ``(path, kind)`` pairs, so a promotion
+    refusal states the same kind the audit does. A caller that only names paths
+    still works: its paths carry no kind and are named alone. Later entries win,
+    so one path presented twice is named with the kind most recently stated.
+    """
+    paths: list[str] = []
+    kinds: dict[str, str] = {}
+    for entry in outside:
+        if isinstance(entry, tuple):
+            path, kind = str(entry[0]), str(entry[1])
+        else:
+            path = str(entry)
+        paths.append(path)
+        if isinstance(entry, tuple) and kind:
+            kinds[path] = kind
+    return tuple(paths), kinds
+
+
+def _named_with_kinds(paths: Iterable[str], kinds: Mapping[str, str]) -> str:
+    """Name each path beside its kind, where a kind is known."""
+    return ", ".join(
+        f"{path} ({kinds[path]})" if kinds.get(path) else path for path in paths
+    )
+
+
 def _accepted_scope_exceptions(
     run_id: str,
-    outside: Iterable[str],
+    outside: Iterable[str | tuple[str, str]],
     accepted_paths: Mapping[str, str] | None,
     *,
     record: Mapping[str, Any],
@@ -835,16 +865,18 @@ def _accepted_scope_exceptions(
     pointer are left untouched.
 
     ``outside`` is the set whose acceptance the landing cannot proceed without.
+    Each entry may name just the path or pair it with the kind the audit would
+    name, so a refusal states what the path is rather than only where it is.
     A companion source file needs no acceptance at all, so it never reaches here.
     """
     from reckon.crew.dispatch_claims import stopped_with_terminal_manifest
 
-    outside_paths = tuple(str(path) for path in outside)
+    outside_paths, kinds = _outside_scope_paths_and_kinds(outside)
     supplied = accepted_paths or {}
     if not supplied:
         raise CrewError(
             f"run {run_id!r} changed paths outside its declared "
-            f"write scope: {', '.join(outside_paths)}"
+            f"write scope: {_named_with_kinds(outside_paths, kinds)}"
         )
     if not isinstance(supplied, Mapping):
         raise CrewError("accepted paths must map each repository path to its reason")
@@ -874,7 +906,7 @@ def _accepted_scope_exceptions(
     if unaccepted:
         raise CrewError(
             f"run {run_id!r} changed paths outside its declared "
-            f"write scope: {', '.join(unaccepted)}"
+            f"write scope: {_named_with_kinds(unaccepted, kinds)}"
         )
 
     shared_files = _shared_write_paths(str(record.get("project") or ""), repository)
@@ -1105,7 +1137,10 @@ def _repository_tree_boundary_violations(
     # helper this run's own declaration reads. A dirty path in a peer's worktree
     # is that peer's own work only where the peer's declaration covers it; a path
     # the peer does not declare is a stray edit this check exists to catch.
-    held_trees = {tree for tree in _live_worktree_claims() if tree != own_tree}
+    # Every tree a live pointer names, whatever phase it carries: a run parked
+    # on an external wait keeps its pointer while its worker is between turns,
+    # so a tree it names is not free for this run to charge.
+    held_trees = {tree for tree in _live_pointer_worktrees() if tree != own_tree}
     peer_grants: dict[Path, list[Path]] = {}
     # A pointer naming no worktree names no tree: a blank field resolved as
     # Path("") is the directory this promotion started in, and a live claim on

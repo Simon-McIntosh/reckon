@@ -572,6 +572,17 @@ def _last_dispatch_by_session(project: str) -> dict[str, str]:
     return {session: instant.isoformat() for session, instant in latest.items()}
 
 
+def dispatching_sessions(
+    project: str, pointers: Iterable[Mapping[str, Any]]
+) -> set[str]:
+    """Sessions that dispatched in this project, including completed runs."""
+    return set(_last_dispatch_by_session(project)) | {
+        str(pointer["session"])
+        for pointer in pointers
+        if pointer.get("session") and pointer.get("project") == project
+    }
+
+
 def _census_facts(project: str | None) -> dict[tuple[str, str], dict[str, Any]]:
     """What each census-named session says about itself, by project and session.
 
@@ -865,6 +876,26 @@ def directory(
         coordinator["last_heard_at"] = answer["last_heard_at"]
         coordinator["lost"] = answer["lost"]
         coordinator["lost_since"] = answer["lost_since"]
+    from reckon.crew.obligations import read_nudge_state
+
+    for coordinator in coordinators:
+        nudge = read_nudge_state(
+            str(coordinator.get("project") or ""),
+            str(coordinator.get("session") or ""),
+        )
+        if nudge.get("classification"):
+            coordinator["obligation_nudge"] = {
+                key: nudge.get(key)
+                for key in (
+                    "classification",
+                    "stalled",
+                    "set_digest",
+                    "backoff_step",
+                    "station_record_id",
+                )
+            }
+        if nudge.get("stalled"):
+            coordinator["state"] = "stalled"
     windows = _context_windows(project)
     for coordinator in coordinators:
         session = str(coordinator.get("session") or "")

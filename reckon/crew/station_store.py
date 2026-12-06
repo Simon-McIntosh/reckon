@@ -1028,8 +1028,13 @@ class StationStore:
         *,
         now_seconds: float | None = None,
         stall_seconds: int = 900,
+        rows: dict[str, tuple[str, dict[str, Any] | None]] | None = None,
     ) -> dict[str, dict[str, Any]]:
         """Re-derive each live run's verdict, classifying only the runs that moved.
+
+        ``rows``, when given, receives each run's reuse key and the full
+        classification row this pass validated for it, so a later reader in the
+        same tick reads a terminal run's duties without classifying it again.
 
         A run whose classification inputs are unchanged since its stored verdict
         and whose liveness reading is unchanged takes only the quiet-beat
@@ -1096,6 +1101,7 @@ class StationStore:
                         stall_seconds=stall_seconds,
                         cache=cache,
                         pointers=records,
+                        rows=rows,
                     )
                 except Exception as error:  # noqa: BLE001 - one pointer must not end the tick
                     # A pointer that cannot be classified is recorded unreadable,

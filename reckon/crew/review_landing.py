@@ -101,6 +101,16 @@ def prepare_landing(
             project, run_id, head, tree, tier
         )
         if stale or not queue_landing._review_tier_is_complete(tier, review):
+            if tier == queue_landing.FIGURE_REVIEW_TIER:
+                # The figure guard names the record, the head it covers and the
+                # measure that failed: a run with no figure review, one whose
+                # review judged an earlier head, and one whose review missed a
+                # figure rubric field must not read as one refusal.
+                raise CrewError(
+                    queue_landing.figure_review_refusal(
+                        project, run_id, head, tree=tree
+                    )
+                )
             raise CrewError(f"the stored {tier} review does not accept this head")
     repo = Path(str(pointer["repo"]))
     primary = merge._rev_parse(repo, "HEAD")

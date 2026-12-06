@@ -1,0 +1,51 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T10:04:05Z",
+  "figure_basis": {
+    "canvas_px": "1400x721",
+    "judged_from": "the attached rendered PNG only; no SVG markup was read",
+    "measurements": "grey label #929292 on white = 3.11:1; blue label rgb(46,111,158) on white = 5.41:1; axis tick and title rgb(82,81,78) = 7.94:1; ink bbox x51-1358, y96-664",
+    "rendered_image": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T100124674468-review-of-oons-s2-silent-session-escalated-once-61dc4698620b-figure/image-0.png",
+    "schedule_check": "the marks match the reviewed test's tick times of 0, 600, 1800, 1801 and 4200 seconds: active nudges at 0, 10, 30 and 70 min; silent nudges at 0, 10 and 30 min then one decision at 30 min + 1 s; unreachable no rows and one decision at 30 min"
+  },
+  "findings": [
+    {
+      "disposition": "folded",
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once/escalation.svg",
+      "folded_into": "a figure-accessibility pass that darkens the active row labels to the axis-title colour while keeping the grey for the dots",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The two 'active' row labels use the same #929292 grey as the inactive data marks, which measures 3.11:1 against the white background and is below WCAG AA's 4.5:1 for normal-size text; the labels remain readable, but a reader with reduced contrast sensitivity loses the row names for the active baseline, and those two labels are the only text in the figure that does not clear the threshold (blue labels 5.41:1)."
+    },
+    {
+      "disposition": "folded",
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once/escalation.svg",
+      "folded_into": "the s2 evidence-fragment deliverable, which should embed the figure with a caption stating that silent escalates one second after its third nudge and unreachable escalates at 30 minutes",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figure is committed but no page shows it and no caption explains it: the reviewed head contains no <figure> or <img> reference to escalation.svg in the plan, and the node's declared evidence fragment docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s2-silent-session-escalated-once.html is absent from the reviewed head and has no history at all, so a reader of the plan never reaches the picture and gets no caption naming what the three states and the two decision times mean."
+    }
+  ],
+  "outside_scope": "The declared evidence fragment for this node was not delivered in the reviewed diff or anywhere in the reviewed head; recorded as the second finding.",
+  "project": "reckon",
+  "review_run_id": "r-20261205T100124674468-review-of-oons-s2-silent-session-escalated-once-61dc4698620b-figure",
+  "reviewed_base_sha": "44391b79cc7ed78454433853677bdc0b1445304d",
+  "reviewed_head_sha": "61dc4698620be385a2e93e2aec62a5c0da9f8dd4",
+  "reviewed_run_id": "r-20261205T005421316388-oons-s2-silent-session-escalated-once",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "fails in one place: the two 'active' row labels ('active \u00b7 nudges', 'active \u00b7 decisions (none)') are drawn in the series grey #929292, which measures 3.11:1 against white and is below the WCAG AA 4.5:1 floor for normal-size text; the blue labels measure 5.41:1 and the tick labels and axis title 7.94:1, both clear. The grey is correct for the data marks it also colours, but not for label text.",
+    "data_ink": "passes: the picture carries only filled dots for nudges, filled diamonds for lead decisions and two short direct labels ('30 min' and '30 min + 1 s'); there are no grids, bands, fills or annotations besides those.",
+    "decoration": "passes: white background, one bottom axis line with outward ticks and no top, left or right spine, no gradient, no shading and no styled frame.",
+    "label_collision": "passes: the ink bounding box is x 51-1358, y 96-664 inside a 1400x721 canvas, so nothing is clipped; the direct labels sit clear to the right of their diamonds and no label overlaps another label or a mark.",
+    "legibility": "passes: six rows are named at the left and every mark sits on one shared elapsed-time axis, so the three session states and their differing schedules read at a glance; the axis is labelled 'elapsed time [min]' with ticks at 0, 10, 30, 50 and 70.",
+    "table_form": "passes: the content is a set of events positioned on a continuous time axis, so the plot form carries the comparison between the three schedules; it is not a table of values rendered as an image."
+  },
+  "scores_note": "A figure review records no scores; the six text dimensions are omitted rather than written as null.",
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T10:12:09.409199+00:00",
+  "total": null
+}

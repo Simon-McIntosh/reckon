@@ -3230,6 +3230,31 @@ class PaneRowPath:
         """The rows the pane receives for one event this follower read."""
         if event is None:
             return []
+        if event.get("event") in {"obligation-nudge", "plan-review-unanswered"}:
+            if event.get("session") != self._own_session:
+                return []
+            from reckon.crew.obligations import session_usage_paused
+
+            if session_usage_paused(str(self._own_session or "")):
+                return []
+            if event.get("event") == "obligation-nudge":
+                from reckon.crew.obligations import (
+                    nudge_owner_is_live,
+                    read_nudge_state,
+                )
+
+                if not nudge_owner_is_live(
+                    str(event.get("project") or ""), str(self._own_session or "")
+                ):
+                    return []
+                state = read_nudge_state(
+                    str(event.get("project") or ""), str(self._own_session or "")
+                )
+                if int(event.get("nudge_id") or 0) <= int(
+                    state.get("paused_through_nudge_id") or 0
+                ):
+                    return []
+            return [event]
         # Compact replay rows can omit their owner. Explicit run selection
         # supplies that context; an owner carried by the row always wins.
         owner = self._run_owners.get(str(event.get("run_id") or ""))
@@ -3822,6 +3847,26 @@ class Ticker:
         cause before these optional cells. The row ends on its last cell with
         any trailing pad removed.
         """
+        if event.get("event") == "obligation-nudge":
+            counts = ", ".join(
+                f"{count} {kind}" for kind, count in event["counts"].items()
+            )
+            urgent = "; ".join(
+                f"{item['run_id']}: {item['reason']}; {item['next_command']}"
+                for item in event["urgent"]
+            )
+            reviews = ", ".join(
+                f"{item['run_id']} ({item['plan']})"
+                for item in event.get("reviews", ())
+            )
+            text = (
+                f"owed {counts}; oldest {event['oldest_age_seconds']}s; "
+                "reckon crew ack; "
+                f"{event['list_command']}"
+                + (f"; {urgent}" if urgent else "")
+                + (f"; reviews: {reviews}" if reviews else "")
+            )
+            return elide(" ".join(text.split()), self.width)
         if event.get("event") == "plan-review-unanswered":
             plan = str(event.get("plan") or "")
             return self._clause_line(

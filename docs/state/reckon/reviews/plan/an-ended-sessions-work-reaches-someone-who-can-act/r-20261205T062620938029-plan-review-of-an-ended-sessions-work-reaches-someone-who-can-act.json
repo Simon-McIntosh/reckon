@@ -1,0 +1,94 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T06:26:46Z",
+  "findings": [
+    {
+      "anchor": "plan.html:43",
+      "id": "reasoning-1",
+      "reason": "the plan must name the live pointer (or the union of live pointer and ledger) as also recording a dispatch, otherwise the node's endpoint contradicts a test the section keeps and the routing regresses for exactly the coordinator class the incident involved; the section's own evidence is two queued requests, which the ledger does not hold.",
+      "text": "\u00a72's endpoint sources \"the live sessions that have dispatched work in that project\" from \"the run ledger\", but the run store holds only promoted rows: a query of /home/ITER/mcintos/.config/reckon/crew/run_store.db returns 787 rows for project reckon and neither of two runs that are live right now (r-20261205T061100292102-serving-record-warehouse-s33 False, r-20261201T050457616934-a-cutover-is-measured-against-its-baseline-s4 False), and queueing a request writes a live pointer with no ledger row. The retained case \u00a72 keeps, tests/test_an_orphaned_refusal_reaches_a_live_session.py:105, builds the live project coordinator from a queued pointer only, so a node implementing the stated source literally drops that coordinator and routes the refusal to the lead decision \u2014 the exact charge-to-the-wrong-place failure \u00a72 exists to end \u2014 or silently widens the source beyond what the plan says.",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:58",
+      "id": "done_when-1",
+      "reason": "as written the node can pass its own gate on a second run with the defect intact, and the measure must either clear or snapshot-and-restore the fixture-project pointers before the run, or compare contents/mtimes rather than the set of names, for the endpoint it claims to measure.",
+      "text": "\u00a74's done-when lists the real live pointers whose project is one of the four before and after the run and asserts the two listings are identical, but the leaked pointers include fixed run ids that a leaking test rewrites in place: the promotion-fixture leak is r-admission-boundary.json (tests/test_no_caller_waits_on_a_promotion.py:674 pins run_id = \"r-admission-boundary\") and the alpha leak is alpha-impl-8.json (created_at 2026-11-14T21:13:28+00:00, a fixed fixture id). A leak that recreates those names changes no filename, so the first failing run leaves the file behind and every later run compares two identical listings and reads green while the write still happens \u2014 a check that measures set membership rather than writes, against an endpoint stated as \"writes no pointer\"; the negative control only removes its own pointer, so it does not exercise this case.",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "be9dc8be92e0435111befbdfdbd94bfff64ba4a4",
+  "plan_fingerprint": "fcc7890a98210d0ad10a126156ab17452f656c91657d33fd455f595d46f7d18d",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 18,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "be9dc8be92e0435111befbdfdbd94bfff64ba4a4",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a72 now counts a session as having dispatched in the project when it owns a live pointer there or the run ledger records a run of it there",
+      "reason": "",
+      "when": "2026-12-05T07:00:19.300921+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "be9dc8be92e0435111befbdfdbd94bfff64ba4a4",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a74 now compares the fixture-project pointers' contents and modification times before and after, not just their names, so an in-place rewrite of a fixed run id is caught",
+      "reason": "",
+      "when": "2026-12-05T07:00:23.954619+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "be9dc8be92e0435111befbdfdbd94bfff64ba4a4",
+      "commit_basis": "edit",
+      "note": "\u00a74 now compares the fixture-project pointers' contents and modification times before and after, not just their names, so an in-place rewrite of a fixed run id is caught",
+      "reason": "",
+      "when": "2026-12-05T07:00:23.954619+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "be9dc8be92e0435111befbdfdbd94bfff64ba4a4",
+      "commit_basis": "edit",
+      "note": "\u00a72 now counts a session as having dispatched in the project when it owns a live pointer there or the run ledger records a run of it there",
+      "reason": "",
+      "when": "2026-12-05T07:00:19.300921+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-ended-sessions-work-reaches-someone-who-can-act/r-20261205T062620938029-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act.json",
+  "review_run_id": "r-20261205T062620938029-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "41e70ded21200416cb7fbe89b729e501da7907de",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every cited module and test file exists (reckon/crew/lost_sessions.py, forgotten_runs.py, runs.py, follower_registration.py, obligations.py, directory.py, lost_session_work.py, admission/selection.py, tests/conftest.py, tests/test_an_orphaned_refusal_reaches_a_live_session.py), and no anchor rests on an extensionless href.",
+    "done_when": "a finding \u2014 \u00a74's measure compares only the set of pointer filenames in the real live directory, so a fixture that rewrites a pointer under a run id that already leaked there is invisible.",
+    "evidence_paths": "pass \u2014 the done-whens name repository tests whose logs the node keeps under its run directory, and the quarantine directory \u00a74 cites exists at the stated path holding the seven pointers.",
+    "naming": "pass \u2014 no plan label, stage name, ticket number or version tag reaches a symbol, filename or comment the sections name.",
+    "reasoning": "a finding \u2014 \u00a72 states the live sessions that have dispatched are \"as recorded by the run ledger\", but the ledger holds only promoted runs, so a live session whose dispatch is still queued or running is not recorded there at all.",
+    "single_goal": "pass \u2014 each of the four sections names one deliverable (one liveness rule, one refusal route, one admission-continue rule, one isolation rule).",
+    "wiring": "pass \u2014 no depends-on, informs or gates relationship is declared or needed; plan-standalone records that no other open plan waits on this work, and \u00a72 and \u00a74 consume nothing from \u00a71/\u00a73."
+  },
+  "section_digests": {
+    "_document": "d4f3fc2cc5d55db7d1e809cf53defa4747e2894328f82048c6b0e54c8cb8f120",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "bbb9b18b467e88a0575b139be0521e99964ec0efb1f1413a38aa00531e6794d9",
+    "s3": "78b5588be957099d121f6703c1be095e0cbbe38d09db25c50dd7fe2dbea5d4cc",
+    "s4": "86ab1d5c32a4961927eade5629cc23a3ce246a9af6b14df3d45b9bfbf40267fc"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T06:41:35.217025+00:00",
+  "total": null
+}

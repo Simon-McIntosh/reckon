@@ -1,0 +1,38 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "2026-12-05T16:06:50Z",
+  "dispatched_at": "2026-12-06T00:32:28Z",
+  "findings": [
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s14-nudge-repeats-only-on-change/unchanged-set.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "No document in the reviewed tree embeds this figure and no caption binds it. `git grep -n 'an-owed-obligation-nudges-its-session/oons-s14' 4d79ef49 -- docs ':!docs/state' ':!docs/figures'` returns nothing, and the evidence fragment the node declared (docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s14-nudge-repeats-only-on-change.html) is absent at the reviewed head: `git show 4d79ef49:docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s14-nudge-repeats-only-on-change.html` reports 'path ... does not exist', and the directory holds only the s3, s9 and oons-s17 fragments. The rendered picture is sound in itself, but a reader meets it nowhere on the served page, so its only description is the legend plus the two axis labels, which do not state what was simulated (one unchanged-set row against the 0/10/30/70/150-minute redraw, with a station record appearing at two hours). The caption and evidence fragment are owed when the figure is embedded."
+    },
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s14-nudge-repeats-only-on-change/unchanged-set.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "Where the base schedule coincides with the content-changes line, the grey series is fully hidden beneath the blue, which is drawn on top. In the top panel the base schedule's opening one-row segment from 0 to 10 minutes is invisible under the blue flat line at one row: blue occupies pixel rows 278-280 across x=126..1338, while the grey horizontal runs visible elsewhere sit at rows 235-237 (two rows, x=192..328), 192-194 (three rows, x=327..598), 149-151 (four rows, x=596..1136) and 106-108 (five rows, x=1134..1338), with no grey run at rows 278-280. In the bottom panel the base schedule's zero-record line from 0 to 2.0 h is invisible under the blue zero segment (row 610: blue spans x=126..935, grey spans x=936..1338), so the grey line appears to start only at 2.0 h. The agreement is recoverable from the legend, and the overlap is defensible where step values coincide, but a small vertical offset or a dash pattern on the comparison series would let a reader see the grey line is present over the whole span."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261206T002736692686-review-of-oons-s14-nudge-repeats-only-on-change-4d79ef494490-figure",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "4d79ef4944904a28ee68bde1db93542d2ba0a83b",
+  "reviewed_run_id": "r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Pass. All text renders near-black (11,11,11) on pure white, far above the 4.5:1 threshold. The blue trace (46,111,158) measures about 5.4:1 against white and the grey series (146,146,146) about 3.1:1, so both clear the 3:1 required of non-text graphics; the axis spines are non-text structural ink.",
+    "data_ink": "Pass. The four step traces carry the visual weight: blue pixels number 8,438 and grey 5,207 against 970,543 white pixels, and the plot interiors are otherwise empty. No grid, shaded region, marker cloud or second series competes with them.",
+    "decoration": "Pass. There is no gridline, gradient, background fill, band or drop shadow. Only the left and bottom spines are drawn on each panel; no top or right spine appears at the panel edges.",
+    "label_collision": "Pass. The dark text bounding box is x=73..1357, y=28..685 of the 1400x720 canvas, so nothing is clipped (43 px left, 42 px right, 28 px top, 35 px bottom margin). Text row bands are separated (28-46, 101-114, 144-200, 211-285, 316-336, 424-502, 514-586, 604-653, 665-685) with no overlap between the legend, the tick labels, the y labels and the shared x label, and no direct label sits over a trace.",
+    "legibility": "Pass. Judged from the rendered 1400x720 PNG: two stacked panels share the x axis 'time with unchanged content [h]' (0.0 to 3.0 h at 0.5 h ticks), with y axes 'pane rows' (0 to 5, top) and 'station records' (0 to 1, bottom). A frameless figure-level legend at the top names 'base schedule' (grey) and 'content changes' (blue) with swatches matching the traces. The grey staircase steps visibly at 10, 30, 70 and 150 minutes (grey horizontal runs at pixel rows 235-237, 192-194, 149-151 and 106-108), the blue content-changes line stays at 1 row across the whole span, and the blue station record rises from 0 to 1 at 2.0 h. The comparison reads at a glance.",
+    "table_form": "Pass. The image is a pair of step traces over three hours; the quantity a reader needs is the shape of the schedule and the instant of the station record, which a table would not convey as directly."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T00:45:00+00:00",
+  "total": null
+}

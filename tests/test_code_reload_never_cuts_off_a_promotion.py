@@ -5,8 +5,11 @@ stamp moves. ``os.execve`` ends every thread the old image started, and both the
 promotion threads and the landing thread live there. A moved stamp is not
 replaced at once: it is coalesced until the reload window's deadline and until
 this image has exported a pass, so the replacement happens in the pass that
-finds both satisfied. In that pass the loop starts nothing new, waits for the
-work already running, and only then re-executes.
+finds both satisfied. From that pass on the loop starts no new promotion and
+re-executes in the first pass that finds none running. It keeps serving passes
+while one runs, because a landing's measurement can outlast any pass and a loop
+waiting for it would stop every launch for that long. A landing in flight is
+still waited for inside the pass.
 
 Each case drives the real loop with the loop's own seams patched: a promotion
 executor and a landing action that block on an event, a pause that moves the
@@ -78,6 +81,7 @@ class _LoopDriver:
         self.passes: list[int] = []
         self.observed_starts: list[str] = []
         self.reexecs_while_work_held = -1
+        self.passes_while_work_held = -1
         stamp = {"value": "old"}
 
         def pause(_seconds: float) -> None:
@@ -111,7 +115,8 @@ class _LoopDriver:
             lambda: None,
         )
         monkeypatch.setattr(
-            "reckon.crew.resumption._promotion_settings", lambda _config: (1, 0.0)
+            "reckon.crew.resumption._promotion_settings",
+            lambda _config, **_kw: (1, 0.0),
         )
         monkeypatch.setattr("reckon.flight.resolve", lambda: SimpleNamespace(config={}))
         # The pass boundary and the reload schedule both hang off the pass path
@@ -128,7 +133,10 @@ class _LoopDriver:
         monkeypatch.setattr(
             promotion_requests,
             "PromotionService",
-            lambda *, width: PromotionService(width=width, execute=executor),
+            lambda *, width=2, width_source=None: PromotionService(
+                width=width_source() if width_source else width,
+                execute=executor,
+            ),
         )
 
     def _admit_once(self, *, lane: str = "") -> dict[str, Any]:
@@ -145,6 +153,7 @@ class _LoopDriver:
             time.sleep(0.3)
             self.observed_starts = list(self.starts)
             self.reexecs_while_work_held = len(self.reexecs)
+            self.passes_while_work_held = len(self.passes)
             self.release.set()
 
         thread = threading.Thread(target=run)
@@ -175,18 +184,19 @@ def test_a_promotion_in_flight_finishes_before_the_service_reexecutes(
     result = queue_admission.admit_until_stopped(interval=0.0)
     watcher.join(10)
 
-    assert result["passes"] == 1
     # While the promotion ran, the loop had not replaced the image and had
-    # started no second promotion, though run-b was pending throughout.
+    # started no second promotion, though run-b was pending throughout; it went
+    # on serving passes rather than waiting inside one.
     assert driver.reexecs_while_work_held == 0
     assert driver.observed_starts == ["run-a"]
+    assert driver.passes_while_work_held > 1
     # Once the promotion's own thread ended, the replacement followed in the
-    # pass that noticed the moved stamp.
+    # next pass that noticed the moved stamp.
     assert len(driver.reexecs) == 1
     assert driver.reexecs[0]["promotion_threads"] == []
     assert driver.finishes == ["run-a"]
     assert driver.starts == ["run-a"]
-    assert driver.passes == [1]
+    assert result["passes"] == len(driver.passes)
 
 
 def test_a_landing_in_flight_finishes_before_the_service_reexecutes(

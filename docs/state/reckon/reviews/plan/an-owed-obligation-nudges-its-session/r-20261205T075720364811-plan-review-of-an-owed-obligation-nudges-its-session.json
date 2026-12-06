@@ -1,0 +1,126 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:58:01Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/an-owed-obligation-nudges-its-session/r-20261205T075720364811-plan-review-of-an-owed-obligation-nudges-its-session/plan.html:92",
+      "id": "reasoning-1",
+      "reason": "a node keying the exclusion on \"records a deliberate end\" finds no such property and excludes the wrong class, so an abandoned run with no reader stays unreported and a deliberately discarded run is reported.",
+      "text": "\u00a78 says \"An abandoned run records a deliberate end and is not stopped\", but in the code `abandoned` is the classifier's verdict for a terminal run whose process is proven dead and which delivered nothing eligible for promotion (`reckon/crew/recovery_classification.py:3457`), it is an actionable class whose remedy is `recover` (`reckon/crew/recovery_vocabulary.py:94,117`), and the deliberate-end class is `stopped`/a recorded discard (`reckon/crew/recovery_liveness.py:2157`, `reckon/crew/forgotten_runs.py:40`, `reckon/crew/admission/launching.py:789`) \u2014 so the exclusion drops exactly the silent, dead, undelivered run \u00a78 exists to expose while leaving no exclusion for a run whose discard is recorded",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/an-owed-obligation-nudges-its-session/r-20261205T075720364811-plan-review-of-an-owed-obligation-nudges-its-session/plan.html:93",
+      "id": "done_when-1",
+      "reason": "the prior reasoning finding was accepted precisely because an unexercised terminated class stays unreported, and this revision re-introduces that gap for `interrupted`.",
+      "text": "the done-when adds a cut-off run but no interrupted run, and its \"when all five have readers\" count confirms the fixture exercises five stopped classes against the endpoint's six, so a classifier that recognises refused, blocked, failed, cut-off and session-stopped but never `interrupted` passes every asserted case",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/an-owed-obligation-nudges-its-session/r-20261205T075720364811-plan-review-of-an-owed-obligation-nudges-its-session/plan.html:92",
+      "id": "reasoning-2",
+      "reason": "the endpoint presents its list as the set of stopped runs, and an implementation following it never reports this terminal, action-needing run.",
+      "text": "the stopped enumeration names blocked, failed, refused, interrupted, cut off and stopped-by-a-session, but the vocabulary also classifies `exited-unfinished` \u2014 a worker that ended with committed work and whose manifest still reads a working status, an actionable class whose remedy is `repair` (`reckon/crew/recovery_classification.py:2572`, `reckon/crew/recovery_vocabulary.py:90,117`) \u2014 and neither the endpoint nor the fixture names it, so such a run held by no reader stays silent",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "5df33a00c59ae3be0ff12b2371afd2794171e238",
+  "plan_fingerprint": "4c00dd849eab941fd9a7478111d1f4bf261e1fd794e0ed8bbe34bf18f6bc9034",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 40,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "5df33a00c59ae3be0ff12b2371afd2794171e238",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a78 no longer enumerates states: a stopped run is one the run classifier places in a terminal class whose recorded remedy asks someone to act, so abandoned (remedy recover) is included and a recorded discard is not",
+      "reason": "",
+      "when": "2026-12-05T08:08:02.571950+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "5df33a00c59ae3be0ff12b2371afd2794171e238",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a78's test is now parametrised over every actionable terminal class in the classifier's vocabulary, interrupted included",
+      "reason": "",
+      "when": "2026-12-05T08:08:07.250517+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "5df33a00c59ae3be0ff12b2371afd2794171e238",
+      "commit_basis": "edit",
+      "finding": "reasoning-2",
+      "note": "\u00a78's classifier-based definition includes exited-unfinished (remedy repair), and the parametrised test drives it",
+      "reason": "",
+      "when": "2026-12-05T08:08:12.301907+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "5df33a00c59ae3be0ff12b2371afd2794171e238",
+      "commit_basis": "edit",
+      "note": "\u00a78's test is now parametrised over every actionable terminal class in the classifier's vocabulary, interrupted included",
+      "reason": "",
+      "when": "2026-12-05T08:08:07.250517+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "5df33a00c59ae3be0ff12b2371afd2794171e238",
+      "commit_basis": "edit",
+      "note": "\u00a78 no longer enumerates states: a stopped run is one the run classifier places in a terminal class whose recorded remedy asks someone to act, so abandoned (remedy recover) is included and a recorded discard is not",
+      "reason": "",
+      "when": "2026-12-05T08:08:02.571950+00:00"
+    },
+    "reasoning-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "5df33a00c59ae3be0ff12b2371afd2794171e238",
+      "commit_basis": "edit",
+      "note": "\u00a78's classifier-based definition includes exited-unfinished (remedy repair), and the parametrised test drives it",
+      "reason": "",
+      "when": "2026-12-05T08:08:12.301907+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261205T075720364811-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261205T075720364811-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "be7828d9c3222a2ad4c9b096cbbbfe9df7b6b507",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/obligations.py` and `reckon/crew/station.py` exist, and `tests/test_a_stopped_run_with_no_reader_is_reported.py` is the new test the node is to create, not a stale citation.",
+    "done_when": "a finding \u2014 \u00a78's endpoint now names `interrupted` among the stopped states, but the fixture drives no interrupted run and confirms five unread runs, so an implementation that omits it passes every asserted case.",
+    "evidence_paths": "pass \u2014 the measure is the named test module's own gate log; \u00a78 names no scratchpad, node-local temporary path or session-only location.",
+    "naming": "pass \u2014 \u00a78's text carries no plan label, stage name, ticket number or version tag, and \"temporary-divertor-35\" is a project name rather than a tracker reference.",
+    "reasoning": "a finding \u2014 \u00a78 excludes `abandoned` on the false ground that it \"records a deliberate end\", and its stopped enumeration still omits the terminal `exited-unfinished` run classification.",
+    "single_goal": "pass \u2014 \u00a78 delivers one item family, the report of stopped runs with no reader.",
+    "wiring": "pass \u2014 \u00a78 is standalone, declares no depends-on, and `plan-section-depends-on` holds only s2\u2192s1, which \u00a78 neither needs nor contradicts."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "61bd6a33e63378f45d027e8262bb7a84a11c2462ef09f57d8ad6c22979e6fdca",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T08:03:58.883056+00:00",
+  "total": null
+}

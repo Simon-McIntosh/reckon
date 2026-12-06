@@ -210,7 +210,7 @@ def _node(node_id: str, section: str, **extra) -> TaskNode:
         plan=PLAN,
         section=section,
         done_when=f"pytest reports passed for {section}",
-        write_paths=[f"{section}.txt"],
+        write_paths=[f"{section}-{node_id}.txt"],
         time_budget="20m",
         spec_level="exact",
         manifest_path=str(runs.run_dir(node_id) / "manifest.md"),

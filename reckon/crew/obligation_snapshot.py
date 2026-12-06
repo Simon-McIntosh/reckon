@@ -1370,22 +1370,25 @@ def _unreadable_record_items(findings: Any) -> list[dict[str, Any]]:
         path = str(finding.get("path") or "")
         if not path:
             continue
-        rows.append(
-            {
-                "kind": _UNREADABLE_RECORD_KIND,
-                "run_id": path,
-                # The view projects every duty row through its own action form,
-                # which names the ids the row concerns; this duty's identity is
-                # the path it could not read, so the row states it here. A
-                # snapshot reader rebuilds the row from the stored finding with
-                # no derivation to project it with, so the builder both sides
-                # share is what makes the two rows equal.
-                "run_ids": [path],
-                "node": Path(path).name,
-                "age_seconds": 0,
-                "next_command": _unreadable_record_remedy(finding),
-            }
-        )
+        row = {
+            "kind": _UNREADABLE_RECORD_KIND,
+            "run_id": path,
+            # The view projects every duty row through its own action form,
+            # which names the ids the row concerns; this duty's identity is
+            # the path it could not read, so the row states it here. A
+            # snapshot reader rebuilds the row from the stored finding with
+            # no derivation to project it with, so the builder both sides
+            # share is what makes the two rows equal.
+            "run_ids": [path],
+            "node": Path(path).name,
+            "age_seconds": 0,
+            "next_command": _unreadable_record_remedy(finding),
+        }
+        # The writer projects this row through the action form, which stamps
+        # the classification; the reader has no projection to run, so the
+        # stamp is stated here or the read-back differs from what was written.
+        row["owed"] = duty_is_owed(row)
+        rows.append(row)
     return rows
 
 
@@ -1687,11 +1690,74 @@ def _resume_answers_the_manifest(document: Mapping[str, Any]) -> bool:
     return resumed_at > written_at
 
 
+#: Duty kinds that are listed for a reader but name no action this session can
+#: run, so they are never counted as owed and never hold a stop open: a review
+#: the reflex already queues or runs, a request the lane's admission pass will
+#: start, a run that pass could launch and did not, an index lag belonging to
+#: the project, a scope held by another run, a resumed repair round, a route the
+#: picker defaulted, a review record caught mid-write, and a disk reading the
+#: sampler has not published. The vocabulary lives with the snapshot because the
+#: derivation and the prompt hook both read it here: the hook loads this module
+#: by path and must not import the derivation.
+NON_BLOCKING_DUTY_KINDS = frozenset(
+    {
+        "review-queued",
+        "review-in-flight",
+        "run-queued",
+        "run-stalled",
+        "index-lags-head",
+        "scope-held",
+        "repair-round",
+        "route-defaulted",
+        "unreadable-review-record",
+        "node-disk-stale",
+        "node-disk-missing",
+        "node-disk-unreadable",
+    }
+)
+
+
+def duty_is_owed(row: Mapping[str, Any]) -> bool:
+    """Whether this duty is a debt the session can discharge.
+
+    A duty whose kind is in :data:`NON_BLOCKING_DUTY_KINDS` names a wait no
+    action of the session shortens: it is listed so a reader sees it, but it is
+    never counted as owed. Informational rows describe work without assigning
+    it to this session and are excluded by the same predicate. A review an
+    armed reflex owns is the same wait until
+    the window that reflex promises has passed, because until then dispatching
+    it by hand duplicates work already under way.
+    """
+    if row.get("informational") is True:
+        return False
+    if str(row.get("kind") or "") in NON_BLOCKING_DUTY_KINDS:
+        return False
+    if str(row.get("review_owner") or "") != "reflex":
+        return True
+    window = row.get("reflex_window_seconds")
+    if not isinstance(window, (int, float)) or isinstance(window, bool):
+        return True
+    age = row.get("age_seconds")
+    if not isinstance(age, (int, float)) or isinstance(age, bool):
+        age = 0
+    return age >= window
+
+
+def owed_count(rows: Iterable[Mapping[str, Any]]) -> int:
+    """How many of these rows are duties a session owes, waits excluded."""
+    return sum(1 for row in rows if duty_is_owed(row))
+
+
+def _owed_count(rows: Iterable[Any]) -> int:
+    """How many rows are debts, through this module's one classification."""
+    return owed_count(rows)
+
+
 def _recounted(payload: Mapping[str, Any], kept: list[Any]) -> dict[str, Any]:
     """The payload carrying ``kept`` as its duties, with its summary recounted."""
     summary = payload.get("summary")
     summary = dict(summary) if isinstance(summary, Mapping) else {}
-    summary["count"] = len(kept)
+    summary["count"] = _owed_count(kept)
     summary[_OLDEST_AGE_SECONDS] = max(
         (int(row.get(_AGE_SECONDS) or 0) for row in kept if isinstance(row, Mapping)),
         default=0,
@@ -1901,7 +1967,7 @@ def without_departed_run_duties(payload: Mapping[str, Any]) -> dict[str, Any]:
         return dict(payload)
     summary = payload.get("summary")
     summary = dict(summary) if isinstance(summary, Mapping) else {}
-    summary["count"] = len(kept)
+    summary["count"] = _owed_count(kept)
     summary[_OLDEST_AGE_SECONDS] = max(
         (int(row.get(_AGE_SECONDS) or 0) for row in kept if isinstance(row, Mapping)),
         default=0,
@@ -2595,6 +2661,11 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
         items.append(index_lag)
     items.extend(state.unlanded_source)
     items.extend(_unreadable_record_items(state.findings))
+    # One refused landing reaches a session as the lander's refusal and as the
+    # promotion request's failure in the same read, and the derivation folds
+    # them to one duty; a published slice that kept both would tell the same
+    # session a different count.
+    items = list(module._one_item_per_run_and_cause(items))
     items, acknowledged = module._partition_acknowledged(items, state.acknowledged)
     items.sort(
         key=lambda item: (
@@ -2616,7 +2687,7 @@ def _payload_for_state(state: FleetState, session: str) -> dict[str, Any]:
     acknowledged = [module._with_action_form(item) for item in acknowledged]
     sections = module.run_section_index([state.pointers.values()])
     summary = {
-        "count": len(items),
+        "count": module.owed_count(items),
         "oldest_age_seconds": max(
             (int(item["age_seconds"]) for item in items), default=0
         ),
@@ -2740,17 +2811,23 @@ def sweep(
         ledger_module.index_reuse(),
         head_module.review_heads_resolve_once(),
         section_obligations.plan_directory_identity(plan_identity),
+        _derivation_module().admission_coordinators_shared(),
     ):
         try:
             state = fleet_state(project, now=instant)
         except Exception:  # noqa: BLE001 - one unreadable input costs one sweep
             _report_sweep_failure(project, session="")
         else:
-            for session in dict.fromkeys(str(session or "") for session in sessions):
-                if not session:
-                    continue
+            visible_sessions = {str(session) for session in sessions if session}
+            nudge_sessions = _derivation_module().sessions_for_nudges(
+                project, getattr(state, "pointers", {}).values()
+            )
+            for session in sorted(visible_sessions | nudge_sessions):
                 try:
                     payload = payload_for(state, session)
+                    _derivation_module().schedule_obligation_nudge(payload, now=instant)
+                    if session not in visible_sessions:
+                        continue
                     document = document_for(
                         payload,
                         computed_at=instant,

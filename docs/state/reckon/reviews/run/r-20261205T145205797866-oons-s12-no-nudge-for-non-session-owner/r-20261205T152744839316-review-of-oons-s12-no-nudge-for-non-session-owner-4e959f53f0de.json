@@ -1,0 +1,124 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_independence": "No vacuous assertion found: every new assertion has the failure condition stated above; host mocks supply only liveness evidence and do not replace scheduling, claiming, replay filtering or rendering.",
+  "assertion_review": [
+    {
+      "analysis": "Service and unrelated panes must be empty, live pane must have one row addressed to its owner, replay to a different owner must be empty, and service state must have no scheduled nudge. Removing scheduler rejection reddens the persisted-state assertion; removing all ownership filtering reddens the service-pane assertion; dropping scheduling reddens the live count; changing the event owner reddens the identity assertion; removing PaneRowPath session equality reddens direct wrong-pane replay. The identity assertion is a supplemental input/output contract, not the sole evidence of correct delivery.",
+      "file": "tests/test_no_nudge_for_a_non_session_owner.py",
+      "lines": "58-64"
+    },
+    {
+      "analysis": "The parsed command must begin with literal reckon crew ack --run refused-run and contain reason/until options; removing or corrupting ack_command fails these checks. Removing the rendered ack or obligations command fails their literal substring checks. Removing elision can exceed the independent 240-column limit. Reinstating conditional rendering when ack_command is absent fails the final retained-row assertion.",
+      "file": "tests/test_no_nudge_for_a_non_session_owner.py",
+      "lines": "72-80"
+    },
+    {
+      "analysis": "Restoring unconditional scheduling creates persisted nudge state for unknown, ended and empty owners, failing all three parameter cases.",
+      "file": "tests/test_no_nudge_for_a_non_session_owner.py",
+      "lines": "90"
+    },
+    {
+      "analysis": "The fixture writes a retained row directly, bypassing the scheduler. Removing claim validation makes pane_rows return it and stamps delivered_nudge_id; removing replay validation makes direct feed return it. Each applies independently to service, unknown and ended owners.",
+      "file": "tests/test_no_nudge_for_a_non_session_owner.py",
+      "lines": "107-109"
+    },
+    {
+      "analysis": "Reinstating delivery that trusts scheduling-time liveness returns the retained row after its harness pid is dead, failing the empty-pane check.",
+      "file": "tests/test_no_nudge_for_a_non_session_owner.py",
+      "lines": "117"
+    },
+    {
+      "analysis": "Deleting live-host fallback suppresses the expected single delivered row when the live owner has no harness record.",
+      "file": "tests/test_no_nudge_for_a_non_session_owner.py",
+      "lines": "126"
+    },
+    {
+      "analysis": "Letting the host override explicit unreachable harness evidence emits the row, failing the empty-pane check.",
+      "file": "tests/test_no_nudge_for_a_non_session_owner.py",
+      "lines": "131"
+    },
+    {
+      "analysis": "Only fixture setup/imports change; no final added or removed assertions in these files. Existing delivery assertions continue to exercise actual scheduling now that a live harness record exists.",
+      "file": "tests/test_a_stored_review_reaches_its_sessions_pane.py / tests/test_an_owed_obligation_nudges_its_session.py",
+      "lines": "31-38 / 29-36"
+    }
+  ],
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:2825",
+    "reckon/crew/station_obligations.py:544",
+    "reckon/crew_follow_commands.py:1359-1373",
+    "reckon/crew/ticker.py:3227-3243",
+    "reckon/crew/ticker.py:3822-3855"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T15:28:04Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read 4baa0a7876f5416568ccb9f507a95c20c6145170, ea0547451cea9db26261d94c2eb30d1adbd41373, ff5caa0ab83bc4e6cee5f2fa681052ee900eec5d and 4e959f53f0de97aa54b4947ccbd428dbe0b6156a against 54801fbfdcef9510416c7931a12fe4ee3510233c; the final diff adds ownership validation, acknowledgement advice and isolated regression fixtures without unrelated product changes.",
+    "done_when": "The source node.json done_when requires the live-plan ownership and acknowledgement test plus suite/importer comparisons on all_debug, and the recorded scoped gate passes 120 tests while the base-source control fails 10 of 11 new cases.",
+    "goal": "The goal in the source run's prompt.txt:38 is to suppress nudges for non-live-session owners, and reckon/crew/obligations.py:776-819 plus reckon/crew/ticker.py:3233-3243 enforce it at scheduling, delivery and replay.",
+    "manifest": "The source manifest.md names all four commits and five changed paths, and its completed baseline_suite and after_suite logs contain 58 and 69 passes respectively with EXIT=0 and no failure IDs.",
+    "write_paths": "The source manifest.md declares four source/test paths and two evidence locations; the delivered five-file diff adds only two existing-fixture updates outside those declarations, both necessary to supply real live-session evidence to the tightened guard."
+  },
+  "justifications": {
+    "durability": "tests/test_no_nudge_for_a_non_session_owner.py:54-131 checks independent empty/nonempty delivery outcomes, persisted scheduling and claim state, direct replay, host fallback and ended-session precedence, with 10 cases demonstrably red on unchanged base product source.",
+    "evidence": "The source run's scoped-gate-1796482888771654074.log reproduces the admission-service row and 10 failed tests, scoped-gate-1796483509296135246.log records 120 passes at the submitted head, and its completed suite-arm logs support zero added failures.",
+    "fit": "reckon/crew/obligations.py:776 composes the existing lazy-import and persistent-state idioms, and the new tests use isolated_reckon_home and mechanism-based names without forbidden source labels.",
+    "goal_fidelity": "reckon/crew/obligations.py:776-819 rejects service, empty, unknown and ended owners while ticker.py:3233-3243 preserves pane ownership and ticker.py:3850 names the acknowledgement command.",
+    "reuse": "The capability search found _session_reachability in reckon/crew/obligations.py:2728, harness_sessions.addresses in reckon/crew/harness_sessions.py:77 and live_host_sessions in reckon/crew/station_obligations.py:327, and the new nudge predicate wraps those owners rather than duplicating their process or census discovery.",
+    "scope_discipline": "tests/test_a_stored_review_reaches_its_sessions_pane.py:31-38 and tests/test_an_owed_obligation_nudges_its_session.py:29-36 extend undeclared fixture paths only to meet the new live-owner precondition, without weakening their assertions."
+  },
+  "negative_control": {
+    "exit_status": 1,
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner/scoped-gate-1796482888771654074.log",
+    "product_source_base": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+    "reproduction": "AssertionError: [{'event': 'obligation-nudge', 'list_command': 'reckon crew view obligations --project owner-fixture --session admission-service', ...}]",
+    "revision": "4baa0a7876f5416568ccb9f507a95c20c6145170",
+    "summary": "10 failed, 1 passed in 0.67s"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal in the source run's prompt.txt:38 is to suppress nudges for non-live-session owners, and reckon/crew/obligations.py:776-819 plus reckon/crew/ticker.py:3233-3243 enforce it at scheduling, delivery and replay.\nVERDICT done_when: The source node.json done_when requires the live-plan ownership and acknowledgement test plus suite/importer comparisons on all_debug, and the recorded scoped gate passes 120 tests while the base-source control fails 10 of 11 new cases.\nVERDICT write_paths: The source manifest.md declares four source/test paths and two evidence locations; the delivered five-file diff adds only two existing-fixture updates outside those declarations, both necessary to supply real live-session evidence to the tightened guard.\nVERDICT manifest: The source manifest.md names all four commits and five changed paths, and its completed baseline_suite and after_suite logs contain 58 and 69 passes respectively with EXIT=0 and no failure IDs.\nVERDICT diff: Read 4baa0a7876f5416568ccb9f507a95c20c6145170, ea0547451cea9db26261d94c2eb30d1adbd41373, ff5caa0ab83bc4e6cee5f2fa681052ee900eec5d and 4e959f53f0de97aa54b4947ccbd428dbe0b6156a against 54801fbfdcef9510416c7931a12fe4ee3510233c; the final diff adds ownership validation, acknowledgement advice and isolated regression fixtures without unrelated product changes.\nCALL_SITES: reckon/crew/obligation_snapshot.py:2825, reckon/crew/station_obligations.py:544, reckon/crew_follow_commands.py:1359-1373, reckon/crew/ticker.py:3227-3243, reckon/crew/ticker.py:3822-3855\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:776-819 rejects service, empty, unknown and ended owners while ticker.py:3233-3243 preserves pane ownership and ticker.py:3850 names the acknowledgement command.\nSCORE evidence: 20\nJUSTIFICATION evidence: The source run's scoped-gate-1796482888771654074.log reproduces the admission-service row and 10 failed tests, scoped-gate-1796483509296135246.log records 120 passes at the submitted head, and its completed suite-arm logs support zero added failures.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: tests/test_a_stored_review_reaches_its_sessions_pane.py:31-38 and tests/test_an_owed_obligation_nudges_its_session.py:29-36 extend undeclared fixture paths only to meet the new live-owner precondition, without weakening their assertions.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_no_nudge_for_a_non_session_owner.py:54-131 checks independent empty/nonempty delivery outcomes, persisted scheduling and claim state, direct replay, host fallback and ended-session precedence, with 10 cases demonstrably red on unchanged base product source.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/obligations.py:776 composes the existing lazy-import and persistent-state idioms, and the new tests use isolated_reckon_home and mechanism-based names without forbidden source labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: The capability search found _session_reachability in reckon/crew/obligations.py:2728, harness_sessions.addresses in reckon/crew/harness_sessions.py:77 and live_host_sessions in reckon/crew/station_obligations.py:327, and the new nudge predicate wraps those owners rather than duplicating their process or census discovery.\n",
+  "review_run_id": "r-20261205T152744839316-review-of-oons-s12-no-nudge-for-non-session-owner-4e959f53f0de",
+  "review_scope_note": "No source edits and no suite rerun; assessed exact submitted commits using git show because the assigned checkout HEAD is newer. The additional existing-fixture paths remain within the section capability.",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "4e959f53f0de97aa54b4947ccbd428dbe0b6156a",
+  "reviewed_run_id": "r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner/after_suite-1796483509296690774.log",
+      "revision": "4e959f53f0de97aa54b4947ccbd428dbe0b6156a",
+      "summary": "69 passed in 40.28s"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145205797866-oons-s12-no-nudge-for-non-session-owner/baseline_suite-1796483035926391238.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+      "summary": "58 passed in 40.44s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T15:38:46.892205+00:00",
+  "total": 118
+}

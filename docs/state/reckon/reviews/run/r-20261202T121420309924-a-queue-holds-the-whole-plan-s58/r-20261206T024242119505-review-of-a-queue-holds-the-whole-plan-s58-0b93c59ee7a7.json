@@ -1,0 +1,38 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T02:43:16Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/releaser.py",
+      "line": 382,
+      "severity": "non-blocking",
+      "text": "non-blocking: the coordinator-hold fallback tests `session in live_sessions` against a set built from the same `live` pointer list that contains this very request (queue_view.py:571 passes `live=pointers`, and the request is one of them), so the test can never fail and a hold placed by `crew queue hold` names its placing session as the releaser even after that session has ended; `parked_releaser` (releaser.py:269) ignores its `live` argument for the same reason. A hold nobody will lift therefore still reads as held for this class, contradicting the deliverable's 'a named live session' and the fragment's own 'so that session is named while its pointer is live'. No test in tests/test_a_held_request_names_its_releaser.py exercises either branch, so it survives a green suite. Narrow: the five declared cases are satisfied and the automatic service-filed case, which the plan's Why names, is correct."
+    },
+    {
+      "file": "reckon/crew/admission/releaser.py",
+      "line": 104,
+      "severity": "non-blocking",
+      "text": "non-blocking: _named_run_releaser re-implements the name-collection loop of reckon/crew/admission/holds.py:1025 `_named_runs` (holder.run_id, then record['runs'], deduped) rather than calling it, so the two copies can drift on how a recorded hold names its runs; the rest of the module deliberately imports its owners (review_compose, answer_compose, plan_coordinator, recovery_classification), which makes this the one place it restates rather than extends an owner."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the plan \u00a758 goal is that every held request names the actor that will release it, or reads unreleased in a part of its own and as a project duty, with the stranded part unchanged; the delivered delta 9ffc0ea6..0b93c59e adds reckon/crew/admission/releaser.py and wires it into reckon/crew/queue_view.py:412-444 and reckon/crew/obligations.py:6244-6321, and the two gained commits since the prior review (21e77091ff, 0b93c59ee7) repair its blocking finding by exempting a node-contract refusal from the unreleased duty and naming its repairing session (releaser.py:205-234, obligations.py:6275-6280).\nVERDICT done_when: the done_when names tests/test_a_held_request_names_its_releaser.py and matched base/head arms on all_debug; baseline_suite.log records 7 failed EXIT=1 at 9ffc0ea6a9, after_suite.log records 7 passed EXIT=0 at 21e77091ff, gate-head.log:75-76 and gate-base.log:75-76 carry identical failing ids, and gate-negative-control.log records the declared red (assert 'held' == 'unreleased').\nVERDICT write_paths: the source node declared the s58 evidence fragment, its figure directory and reckon/crew/obligations.py; the diff touches those plus reckon/crew/admission/releaser.py, reckon/crew/queue_view.py and the test file, all mergeable source or test paths with no undeclared exclusive kind, and the manifest's scope_note explains releaser.py.\nVERDICT manifest: read; it reports status complete, ten commits, added_failure_count 0 derived from baseline_suite/after_suite, names its test logs plus the negative control, and records no outside_scope work.\nVERDICT diff: read commit by commit against 9ffc0ea6 \u2014 the releaser module, its queue-view and obligations wiring, the evidence fragment, and the seven-case test \u2014 and no path outside the goal is changed.\nCALL_SITES: reckon/crew/queue_view.py:queue_view (pane built at queue_view.py:588), reckon/mcp_views.py:4942, reckon/crew/obligations.py:6327 obligations -> _obligations_view at obligations.py:7019, reckon/mcp_views.py:4717, reckon/crew/ticker.py:1029\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: the five named cases resolve a releaser through reckon/crew/admission/releaser.py:317 and raise the unreleased duty at reckon/crew/obligations.py:6244, but a coordinator hold placed by an ended session still reads held because the liveness check at releaser.py:382 tests a set containing the request's own pointer.\nSCORE evidence: 17\nJUSTIFICATION evidence: baseline_suite.log records 7 failed EXIT=1 at 9ffc0ea6a9 and after_suite.log records 7 passed EXIT=0 at 21e77091ff, with identical failing ids at gate-head.log:75 and gate-base.log:75, and gate-negative-control.log shows the declared red; the arm set is a 15-file focus set rather than every importer of the changed modules.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: every path in the diff is a declared path or a mergeable source/test file the goal implies, and no undeclared exclusive path (plan document, evidence archive, figure directory, lock, generated state) is touched.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_held_request_names_its_releaser.py:299 fails if the contract-refusal branch is reverted and line 217 catches the unreleased regression via the recorded negative control, but no assertion exercises a stale holder run or an ended session's coordinator hold, so releaser.py:382 can regress silently.\nSCORE fit: 18\nJUSTIFICATION fit: the module follows the admission package's private-owner idiom (releaser.py:44-65) and introduces no forbidden name, though the function docstring at reckon/crew/queue_view.py:189 still says 'four parts' while WAIT_PARTS_IN_ORDER holds six.\nSCORE reuse: 15\nJUSTIFICATION reuse: most added definitions extend their owners (review_compose, answer_compose, plan_coordinator, recovery_classification), but releaser.py:104-125 duplicates holds.py:1025 _named_runs' name collection rather than calling it.\nFINDING reckon/crew/admission/releaser.py:382 non-blocking: the liveness test reads a set that contains the request's own pointer, so it can never fail and an ended session's coordinator hold reads held; parked_releaser at line 269 ignores live for the same reason, and no test covers either.\nFINDING reckon/crew/admission/releaser.py:104 non-blocking: _named_run_releaser re-implements the name-collection loop of reckon/crew/admission/holds.py:1025 rather than calling it, so the two copies can drift.\n",
+  "review_run_id": "r-20261206T024242119505-review-of-a-queue-holds-the-whole-plan-s58-0b93c59ee7a7",
+  "reviewed_base_sha": "9ffc0ea6a9a0ab701acc8c0d58316e38b90e1438",
+  "reviewed_head_sha": "0b93c59ee7a710eeff05660f5ef88f607f4159e2",
+  "reviewed_run_id": "r-20261202T121420309924-a-queue-holds-the-whole-plan-s58",
+  "scores": {
+    "durability": 15,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 16,
+    "reuse": 15,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T03:08:22.575243+00:00",
+  "total": 100
+}

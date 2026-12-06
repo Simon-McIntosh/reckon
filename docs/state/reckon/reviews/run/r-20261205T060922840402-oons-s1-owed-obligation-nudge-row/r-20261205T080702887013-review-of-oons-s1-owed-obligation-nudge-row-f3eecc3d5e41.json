@@ -1,0 +1,77 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T080702887013-review-of-oons-s1-owed-obligation-nudge-row-f3eecc3d5e41/assertions.md",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew_follow_commands.py:_ticker_grid:3315",
+    "reckon/crew_follow_commands.py:4011",
+    "reckon/crew/recovery_watch.py:format_watch_transition:3738",
+    "reckon/crew/ticker.py:PaneRowPath.feed:3233"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T08:11:22Z",
+  "findings": [
+    {
+      "file": "tests/test_an_owed_obligation_nudges_its_session.py",
+      "line": "143",
+      "severity": "non-blocking",
+      "text": "non-blocking: The one-line/no-tab assertion never reaches the injected whitespace: line 139 makes list_command longer than the largest 400-column case, while the newline and tab occur later in urgent details; changing ticker.py:3844 to return elide(text, self.width) leaves every new case green, so this assertion does not guard the normalization it claims to check; put whitespace before the cut or add a short unelided case."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call sites",
+    "diff": "Read 5d4717e1c757ed027d97087b9e6070cf24240d74 and f3eecc3d5e41753ed8a142214cdc03439782448c separately against 933706133fc914d43ee68d99fa178ba6110b117b; the two-file delta adds 16 long-row test cases, two existing-case bounds and one normalization/elision return, with a non-blocking whitespace-coverage gap.",
+    "done_when": "Read node.json and plan s1; the source logs record 69 original-base, 99 repair-base and 115 head passes, the new long-row control fails before the repair, and the 91-file importer arms have five identical failures and zero added failures.",
+    "goal": "Read the source goal in dispatch-detail.json and live plan section s1; the incremental repair in reckon/crew/ticker.py:3844 closes the prior one-row width finding while retaining the existing owed-set composition.",
+    "manifest": "Read the source manifest.md and opened its suite, reproduction and reverse-patch logs; its f3eecc3d5e41753ed8a142214cdc03439782448c head and zero scoped added failures reconcile with those logs.",
+    "write_paths": "Read the declared scope in dispatch-detail.json and the extended scope in manifest.md; both paths changed since the prior review, reckon/crew/ticker.py and tests/test_an_owed_obligation_nudges_its_session.py, are explicitly declared."
+  },
+  "justifications": {
+    "durability": "tests/test_an_owed_obligation_nudges_its_session.py:142 fails on the exact width regression, proven by the reverse-patch red log, but its line 143 whitespace check cannot detect removal of normalization because the long list command is truncated first.",
+    "evidence": "width_reproduction-1796457353555179553.log and width_negative_control-1796457443800424496.log both record assert 1621 <= 120 failing, while after_suite-1796457520457052598.log records 115 passed and EXIT=0.",
+    "fit": "reckon/crew/ticker.py:3844 follows the one-line render contract at line 3814 and uses its local elide helper with mechanism-based names; the added test at line 125 follows the existing pytest fixture and parameterization style.",
+    "goal_fidelity": "reckon/crew/ticker.py:3844 bounds the composed owed-set text to self.width and folds whitespace, directly closing the previous review finding without changing scheduling or delivery.",
+    "reuse": "Capability searches for elision and production render calls opened the existing owner reckon/crew/ticker.py:1124, which line 3844 reuses; the only added definition is a parameterized test, so no production capability is duplicated.",
+    "scope_discipline": "The complete incremental diff changes only the declared reckon/crew/ticker.py:3838 and tests/test_an_owed_obligation_nudges_its_session.py:80, with no plan, configuration or figure changes."
+  },
+  "prior_review_head_sha": "933706133fc914d43ee68d99fa178ba6110b117b",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read the source goal in dispatch-detail.json and live plan section s1; the incremental repair in reckon/crew/ticker.py:3844 closes the prior one-row width finding while retaining the existing owed-set composition.\nVERDICT done_when: Read node.json and plan s1; the source logs record 69 original-base, 99 repair-base and 115 head passes, the new long-row control fails before the repair, and the 91-file importer arms have five identical failures and zero added failures.\nVERDICT write_paths: Read the declared scope in dispatch-detail.json and the extended scope in manifest.md; both paths changed since the prior review, reckon/crew/ticker.py and tests/test_an_owed_obligation_nudges_its_session.py, are explicitly declared.\nVERDICT manifest: Read the source manifest.md and opened its suite, reproduction and reverse-patch logs; its f3eecc3d5e41753ed8a142214cdc03439782448c head and zero scoped added failures reconcile with those logs.\nVERDICT diff: Read 5d4717e1c757ed027d97087b9e6070cf24240d74 and f3eecc3d5e41753ed8a142214cdc03439782448c separately against 933706133fc914d43ee68d99fa178ba6110b117b; the two-file delta adds 16 long-row test cases, two existing-case bounds and one normalization/elision return, with a non-blocking whitespace-coverage gap.\nCALL_SITES: reckon/crew_follow_commands.py:_ticker_grid:3315, reckon/crew_follow_commands.py:4011, reckon/crew/recovery_watch.py:format_watch_transition:3738, reckon/crew/ticker.py:PaneRowPath.feed:3233\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/ticker.py:3844 bounds the composed owed-set text to self.width and folds whitespace, directly closing the previous review finding without changing scheduling or delivery.\nSCORE evidence: 20\nJUSTIFICATION evidence: width_reproduction-1796457353555179553.log and width_negative_control-1796457443800424496.log both record assert 1621 <= 120 failing, while after_suite-1796457520457052598.log records 115 passed and EXIT=0.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The complete incremental diff changes only the declared reckon/crew/ticker.py:3838 and tests/test_an_owed_obligation_nudges_its_session.py:80, with no plan, configuration or figure changes.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_an_owed_obligation_nudges_its_session.py:142 fails on the exact width regression, proven by the reverse-patch red log, but its line 143 whitespace check cannot detect removal of normalization because the long list command is truncated first.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/ticker.py:3844 follows the one-line render contract at line 3814 and uses its local elide helper with mechanism-based names; the added test at line 125 follows the existing pytest fixture and parameterization style.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for elision and production render calls opened the existing owner reckon/crew/ticker.py:1124, which line 3844 reuses; the only added definition is a parameterized test, so no production capability is duplicated.\nFINDING tests/test_an_owed_obligation_nudges_its_session.py:143 non-blocking: The one-line/no-tab assertion never reaches the injected whitespace: line 139 makes list_command longer than the largest 400-column case, while the newline and tab occur later in urgent details; changing ticker.py:3844 to return elide(text, self.width) leaves every new case green, so this assertion does not guard the normalization it claims to check; put whitespace before the cut or add a short unelided case.\n",
+  "repair_baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T060922840402-oons-s1-owed-obligation-nudge-row/repair_baseline_suite-1796457364161770571.log",
+  "resolved_prior_finding": "fb88760bb8c: bounded rendering is present at ticker.py:3844 and its width regression has a recorded failing reverse-patch control",
+  "review_run_id": "r-20261205T080702887013-review-of-oons-s1-owed-obligation-nudge-row-f3eecc3d5e41",
+  "review_scope": "incremental commits only; original implementation and unchanged figure retain prior review coverage",
+  "reviewed_base_sha": "933706133fc914d43ee68d99fa178ba6110b117b",
+  "reviewed_head_sha": "f3eecc3d5e41753ed8a142214cdc03439782448c",
+  "reviewed_run_id": "r-20261205T060922840402-oons-s1-owed-obligation-nudge-row",
+  "scores": {
+    "durability": 18,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "source_suite_arms": {
+    "after_suite": {
+      "completed": true,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T060922840402-oons-s1-owed-obligation-nudge-row/after_suite-1796457520457052598.log",
+      "revision": "f3eecc3d5e41753ed8a142214cdc03439782448c"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T060922840402-oons-s1-owed-obligation-nudge-row/baseline_suite-1796457445834692973.log",
+      "revision": "6aac992a9a7fe0f6850a7e6c3f20e537334db135"
+    }
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T08:18:56.361056+00:00",
+  "total": 118
+}

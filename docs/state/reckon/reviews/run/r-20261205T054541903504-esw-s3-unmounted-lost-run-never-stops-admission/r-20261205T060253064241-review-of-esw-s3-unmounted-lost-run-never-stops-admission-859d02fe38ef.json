@@ -1,0 +1,145 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_review": [
+    {
+      "fails_when": "Admission aborts or omits the live launch, launches a suppressed lost request, or launches again on the second pass.",
+      "lines": "49-50"
+    },
+    {
+      "fails_when": "The failed decision request leaves its queued phase.",
+      "lines": "51"
+    },
+    {
+      "fails_when": "A decision is persisted for the session whose write failed.",
+      "lines": "52"
+    },
+    {
+      "fails_when": "The healthy lost-session decision is omitted, the failed decision appears, or the healthy record identifies the wrong request.",
+      "lines": "54-55"
+    },
+    {
+      "fails_when": "A pass fails to persist its receipt or persists more than one receipt.",
+      "lines": "59"
+    },
+    {
+      "fails_when": "The failed request has zero error rows or duplicate error rows in a pass.",
+      "lines": "63"
+    },
+    {
+      "fails_when": "The persisted error row misidentifies the session, project or verdict, or drops or changes the exception cause.",
+      "lines": "64-67"
+    },
+    {
+      "fails_when": "The mounted request launch is absent from the persisted first-pass verdict receipt.",
+      "lines": "69-73"
+    },
+    {
+      "fails_when": "The fixture accidentally mounts the project meant to exercise actual validation failure.",
+      "lines": "85"
+    }
+  ],
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/admission/selection.py:242 raise_lost_session_work",
+    "reckon/crew/admission/service.py:577 admit_once",
+    "reckon/crew/admission/service.py:595 _record_pass_verdicts",
+    "reckon/crew/admission/verdicts.py:876 _pass_verdict_record",
+    "reckon/crew/lead_decisions.py:229 validate_decision"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T06:03:31Z",
+  "findings": [],
+  "input_coupling_review": "No tautological assertion found: project and cause are expected inputs compared against separately read persisted admission receipts, so removing or corrupting the error-forwarding code fails them; launcher count and decision-store reads supply independent positive controls.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read 941a10e2342138775dcbf4dd9eece45ad16047a0 and 859d02fe38efc3ddbb8a5babe3fe9b7a9f8b4737 separately against f03516b0dab1333436665735c75840533a6b5e55; the first adds three regression cases and the second returns per-request decision errors and forwards them into the existing admission verdict stream.",
+    "done_when": "Live docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html section s3 requires mounted admission and one cause-bearing row for an unmounted request; tests/test_an_unmounted_lost_run_does_not_stop_admission.py:49-73 asserts both across two passes and the recorded scoped gate reports 93 passed.",
+    "goal": "The source prompt.txt:38 requires one lost-session decision failure never to stop admission; reckon/crew/lost_session_work.py:391 isolates that write and reckon/crew/admission/selection.py:248 records the cause before continuing admission.",
+    "manifest": "The source manifest.md names both commits, its completed baseline_suite and after_suite logs, and the negative-control log; those receipts show 58 and 61 passes with EXIT=0 and three base failures with EXIT=1 respectively.",
+    "write_paths": "The source manifest.md:3 declares the two production paths and new test path changed by the diff; all three delivered paths are within that declaration, and optional evidence and figure paths were unused."
+  },
+  "justifications": {
+    "durability": "tests/test_an_unmounted_lost_run_does_not_stop_admission.py:49-73 fails if the exception escapes, a failed session launches, another session's decision is skipped, or its single cause-bearing persisted verdict row is omitted or duplicated, and the recorded base arm confirms the exception regression fails all three cases.",
+    "evidence": "The source negative-control-1796450114449558317.log records the actual unmounted-project ValueError and three failed tests at the exact base, while scoped-gate-1796450242988623904.log records 93 passed at the exact head and the canonical baseline/head logs establish zero added failures.",
+    "fit": "reckon/crew/lost_session_work.py:398 returns ordinary result dictionaries consumed beside the existing suppression result in reckon/crew/admission/selection.py:247-265, with mechanism-based names and comments and temporary-home fixtures reused by the new test.",
+    "goal_fidelity": "reckon/crew/lost_session_work.py:391-407 catches each decision write failure, preserves the session suppression established at line 327, and continues the session loop while reckon/crew/admission/selection.py:248 forwards each affected request and cause.",
+    "reuse": "The capability search found existing decision persistence in reckon/crew/lead_decisions.py:210, verdict persistence in reckon/crew/admission/verdicts.py:856 and queue fixtures in tests/test_a_queued_run_is_admitted.py:56-181; the change extends the lost-work owner and its local scenario helpers wrap those owners rather than duplicating their mechanisms.",
+    "scope_discipline": "The two-commit diff changes only reckon/crew/lost_session_work.py, reckon/crew/admission/selection.py and tests/test_an_unmounted_lost_run_does_not_stop_admission.py, all declared and directly required by the admission-continuation goal."
+  },
+  "negative_control": {
+    "exit_status": 1,
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T054541903504-esw-s3-unmounted-lost-run-never-stops-admission/negative-control-1796450114449558317.log",
+    "reproduction": "ValueError: project must name a mounted project",
+    "summary": "3 failed in 1.22s"
+  },
+  "outside_scope": [],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source prompt.txt:38 requires one lost-session decision failure never to stop admission; reckon/crew/lost_session_work.py:391 isolates that write and reckon/crew/admission/selection.py:248 records the cause before continuing admission.\nVERDICT done_when: Live docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html section s3 requires mounted admission and one cause-bearing row for an unmounted request; tests/test_an_unmounted_lost_run_does_not_stop_admission.py:49-73 asserts both across two passes and the recorded scoped gate reports 93 passed.\nVERDICT write_paths: The source manifest.md:3 declares the two production paths and new test path changed by the diff; all three delivered paths are within that declaration, and optional evidence and figure paths were unused.\nVERDICT manifest: The source manifest.md names both commits, its completed baseline_suite and after_suite logs, and the negative-control log; those receipts show 58 and 61 passes with EXIT=0 and three base failures with EXIT=1 respectively.\nVERDICT diff: Read 941a10e2342138775dcbf4dd9eece45ad16047a0 and 859d02fe38efc3ddbb8a5babe3fe9b7a9f8b4737 separately against f03516b0dab1333436665735c75840533a6b5e55; the first adds three regression cases and the second returns per-request decision errors and forwards them into the existing admission verdict stream.\nCALL_SITES: reckon/crew/admission/selection.py:242 raise_lost_session_work, reckon/crew/admission/service.py:577 admit_once, reckon/crew/admission/service.py:595 _record_pass_verdicts, reckon/crew/admission/verdicts.py:876 _pass_verdict_record, reckon/crew/lead_decisions.py:229 validate_decision\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/lost_session_work.py:391-407 catches each decision write failure, preserves the session suppression established at line 327, and continues the session loop while reckon/crew/admission/selection.py:248 forwards each affected request and cause.\nSCORE evidence: 20\nJUSTIFICATION evidence: The source negative-control-1796450114449558317.log records the actual unmounted-project ValueError and three failed tests at the exact base, while scoped-gate-1796450242988623904.log records 93 passed at the exact head and the canonical baseline/head logs establish zero added failures.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The two-commit diff changes only reckon/crew/lost_session_work.py, reckon/crew/admission/selection.py and tests/test_an_unmounted_lost_run_does_not_stop_admission.py, all declared and directly required by the admission-continuation goal.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_an_unmounted_lost_run_does_not_stop_admission.py:49-73 fails if the exception escapes, a failed session launches, another session's decision is skipped, or its single cause-bearing persisted verdict row is omitted or duplicated, and the recorded base arm confirms the exception regression fails all three cases.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/lost_session_work.py:398 returns ordinary result dictionaries consumed beside the existing suppression result in reckon/crew/admission/selection.py:247-265, with mechanism-based names and comments and temporary-home fixtures reused by the new test.\nSCORE reuse: 20\nJUSTIFICATION reuse: The capability search found existing decision persistence in reckon/crew/lead_decisions.py:210, verdict persistence in reckon/crew/admission/verdicts.py:856 and queue fixtures in tests/test_a_queued_run_is_admitted.py:56-181; the change extends the lost-work owner and its local scenario helpers wrap those owners rather than duplicating their mechanisms.\n",
+  "reuse_search": {
+    "capabilities": [
+      "persist a lead decision",
+      "record an admission-pass verdict",
+      "construct a queued test request",
+      "age a lost-session test pointer",
+      "exercise decision failures across repeated passes"
+    ],
+    "judgement": "No added production definitions; existing owners are extended. New _lost_request composes _queue with project and timestamp overrides before persistence; existing _age_pointer mutates an already persisted pointer. _exercise_passes and the two test definitions express the new failure scenario, with failing_write confined to fault injection.",
+    "owners": [
+      "reckon/crew/lead_decisions.py:210",
+      "reckon/crew/admission/verdicts.py:856",
+      "tests/test_a_queued_run_is_admitted.py:56,130,176",
+      "tests/test_a_lost_sessions_work_is_raised.py:52"
+    ]
+  },
+  "review_method": "Read-only exact-revision review; no tests rerun and no source mutations.",
+  "review_run_id": "r-20261205T060253064241-review-of-esw-s3-unmounted-lost-run-never-stops-admission-859d02fe38ef",
+  "reviewed_base_sha": "f03516b0dab1333436665735c75840533a6b5e55",
+  "reviewed_head_sha": "859d02fe38efc3ddbb8a5babe3fe9b7a9f8b4737",
+  "reviewed_run_id": "r-20261205T054541903504-esw-s3-unmounted-lost-run-never-stops-admission",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_unmounted_lost_run_does_not_stop_admission.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T054541903504-esw-s3-unmounted-lost-run-never-stops-admission/after_suite-1796450318618505290.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "859d02fe38efc3ddbb8a5babe3fe9b7a9f8b4737",
+      "verified_failure_ids": []
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T054541903504-esw-s3-unmounted-lost-run-never-stops-admission/baseline_suite-1796450243916029788.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "f03516b0dab1333436665735c75840533a6b5e55",
+      "verified_failure_ids": []
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T06:13:03.538636+00:00",
+  "total": 120
+}

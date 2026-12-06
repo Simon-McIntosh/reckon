@@ -1,0 +1,58 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T23:14:19Z",
+  "findings": [
+    {
+      "disposition": "exempted",
+      "disposition_reason": "The two panels plot different quantities; a base series for post-return digest delivery was not measured, so there is no missing curve to draw. A caption would reconcile the legend with each panel, and the caption is out of scope for a read-only figure review.",
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s15-paused-session-keeps-working/pause-timeline.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figure-level legend carries two entries, 'base' and 'pause guard', but only the left panel plots both; the right panel plots the pause guard alone. With the caption absent at the reviewed head, the legend is the reader's only series key, so a reader scanning the right panel for the grey base line finds none. The right panel measures a different quantity (current digests drawn after return), for which no base series was measured, so the shared legend is defensible and the comparison in each panel stays fully readable; this does not hold the node."
+    }
+  ],
+  "item_verdicts": {
+    "contrast": "pass \u2014 measured on the rendered PNG, axis, tick and legend text is rgb(82,81,78) on white (7.9:1) and the darkest glyph cores are rgb(11,11,11) (19.7:1); the grey base line is rgb(146,146,146) at 3.1:1 on white, clearing the 3:1 data-mark floor, and the blue pause-guard line rgb(46,111,158) is 5.4:1.",
+    "data_ink": "pass \u2014 the plotted step lines are the only coloured ink: a blue rgb(46,111,158) pause-guard line and a grey rgb(146,146,146) base line with no area fill, band, marker cloud or shaded region anywhere in the image.",
+    "decoration": "pass \u2014 measured on the rendered PNG, the background is white in 980525 of 1007280 pixels (97.3%) with no gradient or tint; there are no gridlines, the top and right spines are absent in both panels, and the only non-data vertical mark is the dotted grey 'return' reference line at x=0 in the right panel, whose position is itself data.",
+    "label_collision": "pass \u2014 measured on the rendered PNG, the outermost rows and columns on all four canvas borders carry zero non-white pixels (minimum 255), so no text is clipped at the edge; the figure-level legend sits in clear space above both panels, the 'return' label is offset to the right of its dotted marker in open space, and no label is drawn on or beside a data line.",
+    "legibility": "pass \u2014 the attached 1399x720 PNG renders two side-by-side panels with 16 pt axis labels and 14 pt tick and legend text; 'Nudges drawn [count]' against 'Time paused [min]' reads at a glance as the base staircase 1\u21922\u21923 while the blue pause-guard line stays on 0, and 'Current digests drawn [count]' against 'Time since return [min]' reads as a step from 0 to 1 at the dotted 'return' marker.",
+    "table_form": "pass \u2014 both panels plot a quantity over time (nudges during a pause, digests after return); the shape the reader needs, a flat guarded trace beside a rising staircase and a single step at return, is a temporal comparison rather than scalar information that would read better as a table."
+  },
+  "notes": "Read-only figure review of the single rendered PNG named in this review. Only that PNG was opened and measured; no SVG and no other image was read, and no file was edited, created, moved, deleted, redrawn, relabelled or reformatted. The declared evidence fragment docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s15-paused-session-keeps-working.html is absent from the delivered range (git diff --stat 49a5e18ada..e6913a2f lists five paths, none of them the fragment), so no caption was available to judge and no caption finding is recorded; the reader-facing fragment omission is surfaced to the coordinator, not scored here. No suite ran for this figure review.",
+  "project": "reckon",
+  "review_run_id": "r-20261205T231400376504-review-of-oons-s15-paused-session-keeps-working-e6913a2f54c5-figure",
+  "reviewed_base_sha": "49a5e18ada7daa44c067df793ae8e4fb49d0a1d6",
+  "reviewed_commits": [
+    "d6a221994e",
+    "ba6bb4cd2b",
+    "e3c41d8df0",
+    "781bcca72d",
+    "e6913a2f54"
+  ],
+  "reviewed_figures": [
+    {
+      "drawing_script": null,
+      "image": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T231400376504-review-of-oons-s15-paused-session-keeps-working-e6913a2f54c5-figure/image-0.png",
+      "pixels": "1399x720",
+      "rendered_from": "docs/figures/an-owed-obligation-nudges-its-session/oons-s15-paused-session-keeps-working/pause-timeline.svg"
+    }
+  ],
+  "reviewed_head_sha": "e6913a2f54c502bab844fd4b15bcb4a4a2f49092",
+  "reviewed_run_id": "r-20261205T145215106241-oons-s15-paused-session-keeps-working",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass \u2014 measured on the rendered PNG, axis, tick and legend text is rgb(82,81,78) on white (7.9:1) and the darkest glyph cores are rgb(11,11,11) (19.7:1); the grey base line is rgb(146,146,146) at 3.1:1 on white, clearing the 3:1 data-mark floor, and the blue pause-guard line rgb(46,111,158) is 5.4:1.",
+    "data_ink": "pass \u2014 the plotted step lines are the only coloured ink: a blue rgb(46,111,158) pause-guard line and a grey rgb(146,146,146) base line with no area fill, band, marker cloud or shaded region anywhere in the image.",
+    "decoration": "pass \u2014 measured on the rendered PNG, the background is white in 980525 of 1007280 pixels (97.3%) with no gradient or tint; there are no gridlines, the top and right spines are absent in both panels, and the only non-data vertical mark is the dotted grey 'return' reference line at x=0 in the right panel, whose position is itself data.",
+    "label_collision": "pass \u2014 measured on the rendered PNG, the outermost rows and columns on all four canvas borders carry zero non-white pixels (minimum 255), so no text is clipped at the edge; the figure-level legend sits in clear space above both panels, the 'return' label is offset to the right of its dotted marker in open space, and no label is drawn on or beside a data line.",
+    "legibility": "pass \u2014 the attached 1399x720 PNG renders two side-by-side panels with 16 pt axis labels and 14 pt tick and legend text; 'Nudges drawn [count]' against 'Time paused [min]' reads at a glance as the base staircase 1\u21922\u21923 while the blue pause-guard line stays on 0, and 'Current digests drawn [count]' against 'Time since return [min]' reads as a step from 0 to 1 at the dotted 'return' marker.",
+    "table_form": "pass \u2014 both panels plot a quantity over time (nudges during a pause, digests after return); the shape the reader needs, a flat guarded trace beside a rising staircase and a single step at return, is a temporal comparison rather than scalar information that would read better as a table."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T23:19:10Z",
+  "total": null
+}

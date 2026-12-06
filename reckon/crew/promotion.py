@@ -140,7 +140,6 @@ from reckon.crew.routing import (
 )
 from reckon.crew.runs import (
     _drain_row,
-    _live_worktree_claims,
     _manifest_freshness,
     _pointer_lock,
     _shared_write_paths,
@@ -1044,6 +1043,7 @@ def complete(
     accepted_paths: Mapping[str, str] | None = None,
     no_impl_change: str = "",
     live_run_waiver: str = "",
+    unmerged_waiver: Mapping[str, Any] | None = None,
     plan_link: str = "",
     unplanned_reason: str = "",
     recorded_merge: str = "",
@@ -1511,13 +1511,24 @@ def complete(
                     _domain_gate,
                 ]
             )
-            suite_delta = _evaluate_suite_delta(
-                run_id,
-                record,
-                waiver_reason=suite_delta_waiver,
-                gate_verdict=verdict,
-                dry_run=dry_run,
-                gate_cited=not ledger.gate_check_missing_fields(gate_check),
+            project_arms_no_suite = not str(record.get("suite_command") or "").strip()
+            # A project whose configuration arms no suite has no pair to read.
+            # A run-level gate declaration names what the run ran, but that is
+            # the run's own gate, not an armed suite: the completion's gate
+            # command, log and exit status are the whole evidence, and there is
+            # no baseline to measure the head against. The row says so beside a
+            # null delta rather than recording an absent pair.
+            suite_delta = (
+                None
+                if project_arms_no_suite
+                else _evaluate_suite_delta(
+                    run_id,
+                    record,
+                    waiver_reason=suite_delta_waiver,
+                    gate_verdict=verdict,
+                    dry_run=dry_run,
+                    gate_cited=not ledger.gate_check_missing_fields(gate_check),
+                )
             )
             if dry_run:
                 return _dry_run_report(
@@ -1565,6 +1576,7 @@ def complete(
                 commit_list_shortfall=commit_list_shortfall,
                 no_impl_change=no_impl_change,
                 live_run_waived=live_run_waived,
+                unmerged_waived=unmerged_waiver,
                 plan_link=plan_link,
                 unplanned_reason=unplanned_reason,
                 promoted_by=promoted_by,
@@ -1639,6 +1651,7 @@ _DRY_RUN_REASON_FLAGS = (
     "--waive-resume-path",
     "--waive-negative-control",
     "--waive-live-run",
+    "--waive-unmerged-promotion",
     "--no-commit",
 )
 _DRY_RUN_REASON_PLACEHOLDER = "recorded by the dry run"
@@ -2723,6 +2736,7 @@ def _complete_locked(
     commit_list_shortfall: Mapping[str, Any] | None = None,
     no_impl_change: str = "",
     live_run_waived: Mapping[str, str] | None = None,
+    unmerged_waived: Mapping[str, Any] | None = None,
     plan_link: str = "",
     unplanned_reason: str = "",
     landing: Mapping[str, Any] | None = None,
@@ -3208,6 +3222,7 @@ def _complete_locked(
             gate_check=gate_check,
             require_gate_check=require_gate_check,
             suite_delta=suite_delta,
+            project_arms_no_suite=not str(record.get("suite_command") or "").strip(),
             resume_remedy=resume_remedy,
             outside_scope_paths=outside_scope_paths,
             predecessor_run=predecessor,
@@ -3315,6 +3330,12 @@ def _complete_locked(
         # live worker from the accidental orphan this refusal exists to prevent.
         if live_run_waived is not None:
             run["live_run_waiver"] = dict(live_run_waived)
+        # A run recorded as delivered while its commits sit on no branch carries
+        # the caller's own statement of why, so a later reader can tell a
+        # deliberate unmerged delivery from one promoted before the guard
+        # existed or through a path that never asked.
+        if unmerged_waived is not None:
+            run["unmerged_waiver"] = dict(unmerged_waived)
         if worktree_retention is not None:
             run["worktree_retention"] = dict(worktree_retention)
         watch_override = record.get("watch_override")
@@ -3572,16 +3593,25 @@ def _complete_locked(
         # no declaration, and a declaration a coordinator wrote while the
         # landing was in flight is not rolled back with the landing's comment.
         from reckon.crew.promotion_scope import _close_a_landed_section
+        from reckon.crew.recovery_review_delivery import _is_review_run
 
-        section_closure = _close_a_landed_section(
-            project=project,
-            plan=str(node.get("plan") or ""),
-            section=str(node.get("section") or ""),
-            run_id=run_id,
-            checkout=checkout,
-            verdict=str(gate).strip().lower(),
-            head=promoted_revision,
-        )
+        # A review run's head is the reviewed node's, asserted from that node's
+        # tree and never landed by the reviewer, so a section-close check
+        # against it would ask the remote whether the reviewed work has landed
+        # and read the branch to answer a question this promotion never posed.
+        # The declaration belongs to the node that lands the work.
+        if record and _is_review_run(record):
+            section_closure = {"closed": False, "reason": "review_run"}
+        else:
+            section_closure = _close_a_landed_section(
+                project=project,
+                plan=str(node.get("plan") or ""),
+                section=str(node.get("section") or ""),
+                run_id=run_id,
+                checkout=checkout,
+                verdict=str(gate).strip().lower(),
+                head=promoted_revision,
+            )
 
         # Return capture metadata while the pointer still exists. Session
         # ownership has already been copied onto the committed ledger row.

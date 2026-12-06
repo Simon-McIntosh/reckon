@@ -80,6 +80,8 @@ def _stall_record(*run_ids: str) -> dict:
 def _queue(repository, run_ids: list[str]) -> dict[str, dict]:
     """Queue one request per run id, all on the dependency-free section."""
     nodes = [fixtures._node(run_id.removeprefix("r-"), "s1") for run_id in run_ids]
+    for node in nodes:
+        node.write_paths = [f"nodes/{node.id}.py"]
     stored = queue_admission.queue_requests(
         nodes,
         project=PROJECT,

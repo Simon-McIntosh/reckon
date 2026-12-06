@@ -1,0 +1,66 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T06:31:12Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-queued-request-says-what-it-will-run.html:50",
+      "id": "reasoning-1",
+      "reason": "the endpoint must separate a rival node (different node id) from a steered one (same node id), or state that a repeat dispatch updates the existing request rather than storing a second; without that the rule reintroduces the duplicate it exists to prevent and its done-when has no arm that would show it.",
+      "text": "making write paths part of the request identity changes the same-node-id case the endpoint does not discuss: today a repeat dispatch of a waiting node overwrites that pointer's fields (the steer path, `_merged_requeue`, `reckon/crew/runs.py:1187-1221`, and `queue_dispatch`'s stated behaviour), but under this rule a re-dispatch whose write-path list changed no longer matches and stores a second request, leaving the first waiting with the old scope. Write paths are a section-derived field, so the list changes whenever the section's write-paths sentence is edited and a re-dispatch omits `--write-paths` \u2014 the same edit-and-requeue workflow \u00a72's Why describes.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "d228e78b919b544573e717d184077040fc1cc466",
+  "plan_fingerprint": "fbdfae7fedd202c134e855235f9941992225c3df73b1ff3c263cea638ccf6c33",
+  "plan_slug": "a-queued-request-says-what-it-will-run",
+  "plan_version": 12,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "d228e78b919b544573e717d184077040fc1cc466",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a73 now separates the two cases: a repeat dispatch under the same node id updates the existing request whatever its write paths, as today; a different node id matches only when plan, section and write paths match; the done-when adds the same-node re-dispatch with changed write paths, which leaves one request",
+      "reason": "",
+      "when": "2026-12-05T07:02:56.449368+00:00"
+    }
+  ],
+  "responses": {
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "d228e78b919b544573e717d184077040fc1cc466",
+      "commit_basis": "edit",
+      "note": "\u00a73 now separates the two cases: a repeat dispatch under the same node id updates the existing request whatever its write paths, as today; a different node id matches only when plan, section and write paths match; the done-when adds the same-node re-dispatch with changed write paths, which leaves one request",
+      "reason": "",
+      "when": "2026-12-05T07:02:56.449368+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-queued-request-says-what-it-will-run/r-20261205T063045449616-plan-review-of-a-queued-request-says-what-it-will-run.json",
+  "review_run_id": "r-20261205T063045449616-plan-review-of-a-queued-request-says-what-it-will-run",
+  "reviewed_blob_sha": "c6c36cb801c5427d2bbdb6d883da8901b63c7d00",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `design-budgets-and-loads` and its \u00a71 resolve under `/home/ITER/mcintos/Code/temporary-divertor/docs/plans/design-budgets-and-loads.html`, and `reckon/crew/runs.py`, `reckon/crew/dispatching/requests.py` and `reckon/crew/dispatch_batch.py` all exist.",
+    "done_when": "pass \u2014 the done-when measures one request stored and the existing request reported, keeps an arm for a disjoint-scope sibling node and an arm for review requests, and names a negative control (two requests stored at the base revision) that the first arm can fail.",
+    "evidence_paths": "pass \u2014 the gate is a new repository test, `tests/test_a_queued_section_is_not_stored_twice.py`, a durable path rather than a scratch or node-local directory.",
+    "naming": "pass \u2014 \u00a73 carries no plan label, ticket number or version tag into a symbol or comment, and the test name states the behavior it checks.",
+    "reasoning": "a finding \u2014 the endpoint keys request identity on write paths, which silently converts a supported same-node steer into a stored duplicate.",
+    "single_goal": "pass \u2014 \u00a73 carries one deliverable, the request-identity dedupe, with the sibling-node and review-request clauses as qualifiers on that one rule.",
+    "wiring": "pass \u2014 \u00a73 declares no `depends-on`, `informs` or `gates` edge, and none is missing: the dedupe in the queue writer is independent of \u00a71's sprint gate and \u00a72's queue row, both already landed."
+  },
+  "section_digests": {
+    "_document": "e819556381d1e4bae55dbe28967811418574f52640fb7f08727200a826d20c56",
+    "s1": "886ba35111d63646ba3dffa8a4ac89ad66a3a6ab075a2a6e6ba797cca4d646b9",
+    "s2": "85a44409e5652282588378dd8b285c85cf092a92588c8ed02e8fd1fcd6e9c3fa",
+    "s3": "a20818a14f7302b8d6aae5a8788d6d964cdfb89a454e9a3699473e1d2b30b145"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T06:47:17.403597+00:00",
+  "total": null
+}

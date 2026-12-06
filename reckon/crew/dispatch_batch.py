@@ -1241,10 +1241,12 @@ class _QueueReads:
         allow_unreviewed: bool = False,
         live: Sequence[Mapping[str, Any]] | None = None,
         plans: _Plans | None = None,
+        explicit_selection: bool = False,
     ) -> None:
         self.session = session
         self.config_for = config_for
         self.allow_unreviewed = allow_unreviewed
+        self.explicit_selection = explicit_selection
         self._plans = plans or _Plans(Path(repo_root).expanduser().resolve())
         self._live = list(live) if live is not None else None
         self._ownership: dict[str, Mapping[str, Any]] = {}
@@ -1365,7 +1367,13 @@ class _QueueReads:
                     may=False, reason=_coordinated_answer(owner), session=owner
                 )
             return answers
-        if not owner and self.session != ADMISSION_SERVICE_SESSION:
+        # A caller naming its chosen sections can start work in a new sprint.
+        # An inventory read still limits discovery to the session's sprints.
+        if (
+            not owner
+            and self.session != ADMISSION_SERVICE_SESSION
+            and not self.explicit_selection
+        ):
             sprint = str((read.state or {}).get("sprint") or "").strip()
             if sprint and not self._works_in_sprint(read.repo_root, project, sprint):
                 for row in answers.values():
@@ -1945,6 +1953,10 @@ def _queue_batch(
         )
 
     stored_by_node: dict[str, str] = {}
+    # A preview writes nothing, so the requests it resolves exist only here:
+    # each entry it has answered, in the shape a live pointer would take, so a
+    # sibling's wait reads them exactly as the dispatch's stored requests.
+    preview_pointers: list[dict[str, Any]] = []
     ordered: list[int]
     try:
         ordered = list(_batch_order(entries))
@@ -1976,6 +1988,7 @@ def _queue_batch(
         config_for=config_for,
         live=live_pointers,
         plans=plans,
+        explicit_selection=True,
     )
 
     def _answer(project: str, node: TaskNode, entry: Mapping[str, Any]) -> Any:
@@ -2042,6 +2055,15 @@ def _queue_batch(
             # before `queue_one` writes a pointer, so the row that comes back
             # names the estimate and the window the entry could not meet.
             work_repository = plans.read(project, node.plan).repo_root
+            answer = _answer(project, node, entry)
+            if answer is not None and not answer["may"] and answer.get("session"):
+                # Ownership is checked before any request is stored. Other
+                # holds can queue work for admission to release later.
+                refuse(index, entry, answer["reason"])
+                results[-1].update(
+                    queue_answer=answer["reason"], session=answer["session"]
+                )
+                continue
             # A node a run has already delivered is not new work: queueing it
             # again is the duplicate a deep queue exists to avoid. The hold is
             # per node, so the section's other nodes are unaffected, and the
@@ -2100,6 +2122,13 @@ def _queue_batch(
                 dispatch_width=str(entry.get("dispatch_width") or dispatch_width),
                 dry_run=dry_run,
                 queued_by=str(entry.get("queued_by") or queued_by),
+                # A preview stores nothing, so an entry waiting on a sibling of
+                # this batch names a request the preview has accounted for but
+                # no queue holds yet: the sibling is known to the same
+                # validator the dispatch's stored pointer answers.
+                known_run_ids=(
+                    [str(row["run_id"]) for row in preview_pointers] if dry_run else ()
+                ),
             )
             if not dry_run:
                 for stored_id in stored:
@@ -2115,6 +2144,13 @@ def _queue_batch(
             actual_id, row = next(iter(stored.items()))
             phase = str(row.get("phase") or "")
             stored_by_node[node.id] = actual_id
+            if dry_run:
+                # A preview writes no pointer, so it keeps the row it read for
+                # each entry here: an entry waiting on a sibling then resolves
+                # against the request a dispatch would have stored.
+                preview_pointers.append(
+                    {"run_id": actual_id, "project": project, "phase": phase}
+                )
             already = actual_id != run_id
             waits = list(row.get("waits") or ())
             # What the waits resolve to, read through the same derivation the
@@ -2130,7 +2166,7 @@ def _queue_batch(
                     plan=node.plan,
                     section=node.section,
                     docs_dir=Path(work_repository) / "docs",
-                    live=live_pointers,
+                    live=[*live_pointers, *preview_pointers],
                 )
             if findings and not dry_run:
                 _record_wait_findings(actual_id, findings)
@@ -2143,7 +2179,6 @@ def _queue_batch(
                 status = (
                     "awaiting-upstream" if phase in WAITING_UPSTREAM_PHASES else phase
                 )
-            answer = _answer(project, node, entry)
             reported = {
                 key: row[key]
                 for key in ("reason", "detail", "plan_reviews")

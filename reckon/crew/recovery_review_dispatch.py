@@ -63,6 +63,27 @@ from reckon.node_exclusive_lock import LockHeld, exclusive_lock
 REVIEW_DISPATCH_FIELD = "review_dispatch"
 FIGURE_REVIEW_DISPATCH_FIELD = "figure_review_dispatch"
 
+# The classifications a figure review is composed for: a delivered run waiting
+# on its text review, and one whose text review is stored but whose changed
+# figures have none yet.
+FIGURE_REVIEW_CLASSIFICATIONS = frozenset({"scoring", "promotable"})
+
+
+def figure_review_retry_owed(record: Mapping[str, Any]) -> bool:
+    """Whether a figure review was attempted for this run and never launched.
+
+    A composition held on a congested or paused lane records its status with
+    no review run, and nothing attempts it again once the text review has
+    moved the run past scoring. A refusal is final for its inputs and is not
+    retried here; every other unlaunched attempt is.
+    """
+    attempt = record.get(FIGURE_REVIEW_DISPATCH_FIELD)
+    if not isinstance(attempt, Mapping):
+        return False
+    if attempt.get("run_id"):
+        return False
+    return str(attempt.get("status") or "") not in {"", "refused", "dispatched"}
+
 # The pointer field recording the revision a run's own resume left behind. A
 # resume carries a stopped run forward from the head it delivered, so the review
 # and the promotion that read that revision speak for work the run has moved
@@ -1563,6 +1584,41 @@ CARRY_FORWARD_FIELD = "review_carry_forward"
 # window before composing; a review already running when a resume lands
 # finishes, and the head-move rule below decides what it means.
 REVIEW_SETTLE_SECONDS = 300
+
+
+def delivered_under_blocked_reading(row: Mapping[str, Any]) -> bool:
+    """Whether a run stopped on its own blocker after committing work.
+
+    A worker that writes a ``blocked`` manifest has finished delivering the
+    commits it names: the manifest carries the head and the blocker, and the
+    review of that work is owed exactly as a completed run's is. The
+    classification reads such a run ``blocked`` rather than ``scoring``, so a
+    review gate that admits only ``scoring`` never composes one, and the
+    delivery is left unreviewed however long it waits.
+
+    The blocking manifest is what tells this apart from the other readings that
+    classify as blocked: a lane refusal, a killed retry and a run waiting on
+    background work write no blocking manifest and name no commits of their
+    own, so nothing is delivered for a review to read. A run with no commit in
+    its manifest or past its base has delivered no head, and is left out too.
+
+    A recorded delivery is required as well, because a manifest that stops on
+    help after committing part of its work reads the same way. A run whose
+    turn ended at a delivered state left the delivery receipt the census and
+    the pane already key on, and a run that stopped mid-work to ask a question
+    left none: that run is waiting on its coordinator's answer, and a review
+    composed over it would read a head the resume is about to move.
+    """
+    if str(row.get("classification") or "") != "blocked":
+        return False
+    if str(row.get("manifest_status") or "") != "blocked":
+        return False
+    if not (
+        row.get("manifest_commits") or int(row.get("commits_beyond_base") or 0) > 0
+    ):
+        return False
+    run_id = str(row.get("run_id") or "")
+    return bool(run_id) and bool(review_stage_instants(run_id).get("delivered_at"))
 
 
 # The remote a clone records the integration branch under, and the branch names
@@ -3474,7 +3530,11 @@ def _dispatch_text_review_for_run(
     from reckon.crew.pending_landing import pending_repair_head
 
     repair_head = pending_repair_head(record)
-    if row["classification"] != "scoring" and not repair_head:
+    if (
+        row["classification"] != "scoring"
+        and not repair_head
+        and not delivered_under_blocked_reading(row)
+    ):
         return {
             "run_id": run_id,
             "dispatched": False,
@@ -3573,7 +3633,16 @@ def _dispatch_figure_review_for_run(
     row = classify_pointer(record)
     from reckon.crew.pending_landing import pending_repair_head
 
-    if row["classification"] != "scoring" and not pending_repair_head(record):
+    # A stored text review moves a run from scoring to promotable while its
+    # figure review can still be owed, and the lander refuses the run until one
+    # is stored at its head, so promotable is a run this review still serves.
+    # A delivered run whose manifest reads blocked is served too: it committed
+    # its work and its delivery receipt was recorded, which the predicate checks.
+    if (
+        row["classification"] not in FIGURE_REVIEW_CLASSIFICATIONS
+        and not pending_repair_head(record)
+        and not delivered_under_blocked_reading(row)
+    ):
         return {
             "run_id": run_id,
             "dispatched": False,
@@ -4419,8 +4488,16 @@ def dispatch_review_for_run(
     allow_unreconciled_runs: bool = True,
     prefer_local: bool = False,
     dry_run: bool = False,
+    review_held: bool = False,
 ) -> dict[str, Any]:
-    """Dispatch the text review and, when needed, its separate figure review."""
+    """Dispatch the text review and, when needed, its separate figure review.
+
+    ``review_held`` composes a review of a run its coordinator is holding. The
+    reflex defers such a run, because the hold usually means a correction is
+    coming; a coordinator that asks for the review by name is holding the run
+    against landing and needs the review of the head it holds. The hold still
+    stops the run landing.
+    """
     lifecycle = record
     if record.get("subject") != "plan" and not _is_review_run(record):
         run_id = str(record.get("run_id") or "")
@@ -4448,7 +4525,9 @@ def dispatch_review_for_run(
     refusal = _measurement_run_refusal(lifecycle, dry_run=dry_run)
     if refusal is not None:
         return refusal
-    refusal = _coordinator_hold_refusal(lifecycle, dry_run=dry_run)
+    refusal = (
+        None if review_held else _coordinator_hold_refusal(lifecycle, dry_run=dry_run)
+    )
     if refusal is not None:
         return refusal
     refusal = _settled_delivery_refusal(lifecycle, dry_run=dry_run)

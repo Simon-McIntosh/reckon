@@ -1,0 +1,99 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:47:56Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:93",
+      "id": "done_when-1",
+      "reason": "the author's earlier answer added the assertion but not the fixture run, so a worker following the fixture literally gets a green test that never tests the arm.",
+      "text": "\u00a78's done-when enumerates four fixture runs (two refused, one delivered-awaiting-review, one promoted-awaiting-landing), none of them a stopped run held only by a lead decision, yet asserts \"a stopped run held only by a lead decision is never named\"; with no such run in the fixture the assertion is trivially true, so the lead-decision arm of the reader definition stays undriven and a test built on this fixture passes without exercising it",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:46",
+      "id": "reasoning-1",
+      "reason": "a worker implementing the clause literally would suppress a second coordinating session's legitimate nudge row, and \u00a76 and \u00a71 cannot both hold for the shared-ownership case.",
+      "text": "\u00a71 says \"no other session's pane draws a nudge row for it\" for a refusal in a session's set, while \u00a76 addresses that same refusal to \"the live sessions that coordinate the run's plan\", so when two sessions coordinate a plan both carry the refusal and both draw their own \u00a71 row for it, which \u00a71 forbids",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "8b017565847837c9c0bb2dd0c9f74306dd0c3f4b",
+  "plan_fingerprint": "36349a132d148c821065fdb4a707c278aa4b1b6a83c1466873e9bc831302cc56",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 29,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "8b017565847837c9c0bb2dd0c9f74306dd0c3f4b",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a78's fixture now includes a stopped run held only by a lead decision, which must not be named",
+      "reason": "",
+      "when": "2026-12-05T06:08:21.010317+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "8b017565847837c9c0bb2dd0c9f74306dd0c3f4b",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a71 now says a session that does not carry the refusal draws no nudge row for it; each session that carries it draws its own",
+      "reason": "",
+      "when": "2026-12-05T06:08:26.546038+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "8b017565847837c9c0bb2dd0c9f74306dd0c3f4b",
+      "commit_basis": "edit",
+      "note": "\u00a78's fixture now includes a stopped run held only by a lead decision, which must not be named",
+      "reason": "",
+      "when": "2026-12-05T06:08:21.010317+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "8b017565847837c9c0bb2dd0c9f74306dd0c3f4b",
+      "commit_basis": "edit",
+      "note": "\u00a71 now says a session that does not carry the refusal draws no nudge row for it; each session that carries it draws its own",
+      "reason": "",
+      "when": "2026-12-05T06:08:26.546038+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261205T054718739409-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261205T054718739409-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "6843b03567cf7000d0009f56afba5c8ad0dd88e4",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the section anchors s1 and s8, every module in the two units' write paths, and the cited pulse-design run id resolve; extensionless hrefs are read as `<path>.html` per house convention.",
+    "done_when": "a finding \u2014 \u00a78's done-when asserts a lead-decision-held run is never named, but its fixture creates no such run, so the assertion is vacuous.",
+    "evidence_paths": "pass \u2014 neither changed unit names an evidence or gate path; both name a test file under `tests/`, and the plan's evidence archive path resolves.",
+    "naming": "pass \u2014 the changed units introduce no plan labels, stage names, ticket numbers or changelog prose.",
+    "reasoning": "a finding \u2014 \u00a71's \"no other session's pane draws a nudge row for it\" contradicts \u00a76's addressing of one refusal to every live coordinating session.",
+    "single_goal": "pass \u2014 \u00a71 delivers the single backed-off nudge row and \u00a78 the single stopped-run report; neither carries a second independently checkable deliverable.",
+    "wiring": "pass \u2014 \u00a72's `plan-section-depends-on` entry names `an-owed-obligation-nudges-its-session#s1`, which exists, and no relationship in the changed units points at a wrong or missing node."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "55b64038737b4428b14903f181669c803f5fea002b25a042b947364579a2adb6",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "8c4b50842fc11f6e77cda1d65598afafaba2bab264d68aef050a700e13f9261e",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:57:55.456358+00:00",
+  "total": null
+}

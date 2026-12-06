@@ -324,8 +324,15 @@ def _validated_batch_waits(
     live: Sequence[Mapping[str, Any]],
     read_own_verdict: bool = True,
     readiness_cache: dict[str, Any] | None = None,
+    known_run_ids: Iterable[str] = (),
 ) -> tuple[dict[str, list[str]], dict[str, dict[str, str]]]:
-    """Resolve all waits and reject absent targets or a combined graph cycle."""
+    """Resolve all waits and reject absent targets or a combined graph cycle.
+
+    ``known_run_ids`` names requests a caller has accounted for without a
+    stored pointer: a preview reads a wait on another entry of its own batch,
+    whose request it would store but writes none, so a sibling is known to the
+    same validator the dispatch's stored pointer answers.
+    """
     from reckon import _plan_html as plan_html_reader
     from reckon._schema import parse_plan_ref
 
@@ -340,6 +347,7 @@ def _validated_batch_waits(
         for pointer in live
         if pointer.get("run_id")
     }
+    previewed_ids = {str(run_id) for run_id in known_run_ids}
     refs_by_run: dict[str, list[str]] = {}
     projects_by_run: dict[str, dict[str, str]] = {}
     edges: dict[str, set[str]] = {}
@@ -356,7 +364,11 @@ def _validated_batch_waits(
     def target(ref: str, owner_project: str) -> tuple[str, str]:
         if ref.startswith(REQUEST_REF_PREFIX):
             run_id = ref[len(REQUEST_REF_PREFIX) :]
-            if run_id not in request_nodes and run_id not in live_requests:
+            if (
+                run_id not in request_nodes
+                and run_id not in live_requests
+                and run_id not in previewed_ids
+            ):
                 known = any(
                     _run_record_held(candidate, run_id)
                     for candidate in {owner_project, project}
