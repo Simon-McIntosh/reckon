@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="an-orchestrator-can-discharge-a-refusal">
+  <meta name="plan-title" content="An orchestrator can discharge a refusal">
+  <meta name="plan-summary" content="Two recent weeks of coordinator transcripts read 30.2 uses of --no-impl-change per hundred corrective runs and 10.3 of --outcome per hundred review runs, down from 52.4 and 54.4 the week before. The ledger agrees: 12.3 per cent of corrective-exempt promotions still carried the flag, against 37.7 a week earlier. The target was zero, so the done-when is not met.">
+  <meta name="plan-evidence-for" content="an-orchestrator-can-discharge-a-refusal">
+  <meta name="plan-recorded-at" content="2026-11-23">
+  <meta name="plan-verdict" content="not-met">
+  <title>Measure the narrowed refusals a week after release | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <h1 id="an-orchestrator-can-discharge-a-refusal-s8-title">Measure the narrowed refusals a week after release</h1>
+
+    <section id="an-orchestrator-can-discharge-a-refusal-s8-what-changed">
+      <h2>What changed</h2>
+      <p><span class="badge">measured, not met</span> This node changed no
+        product source and no test. It adds one script, the census it ran:
+        <code>scripts/census/refusal_escape_census.py</code>, and one figure under
+        <code>docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/</code>
+        with the script and the receipts that draw it. The census is committed
+        because the earlier measurement's scanner lived only in a run directory
+        that has since been pruned, so its figures could not be re-derived from
+        anything in the tree. The numbers below are the readings it produced; the
+        per-use records stay in the run directory, because they name transcript
+        paths and operator text.</p>
+      <p>The census reads transcripts through <code>reckon.velocity</code>'s
+        <code>transcript_tool_blocks</code> and run records through
+        <code>reckon.run_store.stored_run_rows</code>, the same readers the
+        velocity ledger uses. Only the rules that are the census's own stay in
+        the census: heredoc stripping, segment grouping, pairing each flag with
+        its value, and resolving a run named through a same-command variable.</p>
+    </section>
+
+    <section id="an-orchestrator-can-discharge-a-refusal-s8-measure">
+      <h2>The measure</h2>
+      <p>A use is a promotion invocation &mdash; <code>crew complete</code> or
+        <code>crew merge</code>, CLI or the MCP crew action &mdash; that carries a
+        retired escape with a non-empty value. Text mentions, empty values, the
+        plural <code>--outcomes</code>, heredoc and script bodies, and sidechain
+        records are excluded.</p>
+      <p>The plan's own window (2026-10-05 to 2026-10-12) cannot be re-read: the run
+        store names 14 coordinator sessions for it and <strong>no transcript file
+        survives for any of them</strong>. The October figure in the record is a
+        point-in-time capture and stays as such. This node measured the two most
+        recent complete weeks, which are the closest available test of the same
+        question.</p>
+      <table>
+        <thead>
+          <tr><th>Per hundred relevant runs</th><th>Nov 9-16</th><th>Nov 16-23</th><th>Target</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>--no-impl-change</code> on corrective runs, invocations</td><td>52.4</td><td>30.2</td><td>0</td></tr>
+          <tr><td><code>--no-impl-change</code> on corrective runs, distinct run and value</td><td>32.2</td><td>16.1</td><td>0</td></tr>
+          <tr><td><code>--outcome</code> on review runs, invocations</td><td>54.4</td><td>10.3</td><td>0</td></tr>
+          <tr><td><code>--outcome</code> on review runs, distinct run and value</td><td>50.5</td><td>8.3</td><td>0</td></tr>
+          <tr><td>Ledger: corrective-exempt promotions still carrying <code>--no-impl-change</code></td><td>37.7</td><td>12.3</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <p><strong>The target is not met.</strong> Both weeks still type the escapes,
+        and the second week still carries the flag on 13 of the 106 promotions the
+        narrowing exempts from the impl-move check, where it cannot change the
+        outcome. What did change is the direction: every figure fell between the two
+        weeks, and the ledger control agrees with the transcripts &mdash; 113 of 327
+        (34.6 per cent) in October, 69 of 183 (37.7) in the first week, 13 of 106
+        (12.3) in the second.</p>
+      <table>
+        <thead>
+          <tr><th>Window</th><th>Coordinators (known / with transcript)</th><th>Tool calls read</th><th>Runs completed</th><th>Invocations <code>--no-impl-change</code> / <code>--outcome</code></th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Nov 9-16</td><td>16 / 15</td><td>19,854</td><td>1,297</td><td>245 / 1,227</td></tr>
+          <tr><td>Nov 16-23</td><td>23 / 23</td><td>16,191</td><td>1,086</td><td>137 / 551</td></tr>
+        </tbody>
+      </table>
+      <p>The denominators are the runs the covered coordinators completed in the same
+        window: 233 corrective and 942 review in the first week, 149 and 867 in the
+        second.</p>
+
+      <figure>
+        <img src="/reckon/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/escape-rates.svg"
+             alt="Left, promotions still carrying --no-impl-change read from the ledger: 34.6 per cent in October, 37.7 in the week of Nov 9-16, 12.3 in the week of Nov 16-23. Right, uses per hundred relevant runs from the transcripts: --no-impl-change on corrective runs falls 52.4 to 30.2 and --outcome on review runs falls 54.4 to 10.3 between the two weeks.">
+        <figcaption>Both readings fall between the two weeks and neither reaches
+          zero. The left panel is the run ledger's own record of
+          <code>--no-impl-change</code> on corrective-exempt promotions, including
+          the October census's 34.6 per cent for reference. The right panel is the
+          transcript census of the two measured weeks. The script and the receipts
+          it reads live beside the figure in the tree.</figcaption>
+      </figure>
+    </section>
+
+    <section id="an-orchestrator-can-discharge-a-refusal-s8-evidence">
+      <h2>Evidence and controls</h2>
+      <ul>
+        <li><strong>The scanner's rules are checked against a naive count.</strong>
+          Seven cases exercise the exclusions and the run resolution, and a red arm
+          repeats them with every rule switched off. All seven pass and the red arm
+          differs on exactly four, so the run shows the rules fire rather than that
+          the scanner is blind. Run it with
+          <code>python scripts/census/refusal_escape_census.py --selftest</code>.</li>
+        <li><strong>The exclusions remove real hits, they are not cosmetic.</strong>
+          Raw flag mentions in the covered commands exceed the accepted uses in every
+          cell: 270 to 245 and 1,293 to 1,227 in the first week, 168 to 137 and 629 to
+          551 in the second.</li>
+        <li><strong>Both weeks reproduce from the committed instrument.</strong>
+          Re-running each window from <code>scripts/census/refusal_escape_census.py</code>
+          after the reader was moved onto <code>reckon.velocity</code>'s transcript
+          walk and <code>reckon.run_store</code>'s record reader reproduces every
+          invocation, bucket, rate and ledger figure above. One figure does not
+          reproduce, and the reason is the store rather than the scanner: the run
+          store has grown since the first reading, so the second week's
+          completed-run count now reads 1,086 runs (867 review) against the recorded
+          1,083 (865). The added runs carry neither escape, so the rates hold.
+          The window bounds are read as UTC, so the boundary cannot move with the
+          host's timezone.</li>
+        <li><strong>The named test files pass on both arms of the gate.</strong> At
+          revision <code>4fa07b80a8</code> the two named test files report
+          <code>58 passed in 45.82s</code>, and at revision <code>470189701f</code>
+          they report <code>58 passed in 44.86s</code>, both exercised over their own
+          tree with <code>PYTHONPATH=. .venv/bin/python -m pytest</code>.</li>
+        <li><strong>The ledger control agrees with the transcripts</strong> in both
+          weeks, which is the check that the join is finding the same events the
+          ledger records.</li>
+        <li><strong>What is not covered.</strong> One coordinator session in the first
+          week has no transcript on disk, so its uses are unseen;
+          no cell of the second week is uncovered. Classification reads the target
+          run from the store: 64 of the second week's 137 <code>--no-impl-change</code>
+          uses and 138 of its 551 <code>--outcome</code> uses name a run the store does
+          not hold, and 6 and 61 name it through a variable set in an earlier turn,
+          so those uses are counted but cannot be placed in a class. That coverage
+          is why the rates are the headline and the raw counts are a floor.</li>
+      </ul>
+    </section>
+
+    <section id="an-orchestrator-can-discharge-a-refusal-s8-remaining">
+      <h2>What the coordinator owns</h2>
+      <p>The done-when is that the census reads zero; it does not, so this node does
+        not close the section, does not resolve the followup and does not move the
+        section declaration. Two decisions are the coordinator's: whether a declining
+        but non-zero rate earns another measurement window before the section is
+        re-widened, and whether the escapes that remain are operator habit or a gap
+        the narrowing has not yet closed for a class of run &mdash; 263
+        <code>--outcome</code> uses in the second week sit on runs classified as
+        neither review nor corrective, and 45 of the 137 <code>--no-impl-change</code>
+        uses still land on corrective runs, where the check no longer reads the flag.</p>
+    </section>
+  </main>
+</body>
+</html>
