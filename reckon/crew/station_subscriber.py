@@ -112,6 +112,7 @@ def terminal_run_duty_items(
     placements: Mapping[str, Mapping[str, int]] | None = None,
     grace: int,
     reviews_in_flight: set[str] | None = None,
+    row: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """The duties a terminal run raises on its own account, as the pane reads them.
 
@@ -138,10 +139,14 @@ def terminal_run_duty_items(
     ``reviews_in_flight`` is the caller's snapshot for one project and session,
     so a pass over many rows asks one question of one read rather than listing
     the live directory once per row.
+
+    ``row`` is the run's classification when the caller's pass already holds
+    it, valid for the pointer's current inputs and liveness; without one the
+    pointer is classified here.
     """
     from reckon.crew import obligations, recovery
 
-    row = recovery.classify_pointer(pointer)
+    row = dict(row) if row is not None else recovery.classify_pointer(pointer)
     classification = str(row.get("classification") or "")
     run_id = str(row.get("run_id") or "")
     if classification == obligations.PRODUCER_GONE_STATUS:
@@ -187,6 +192,7 @@ def run_owes_its_coordinator(
     placements: Mapping[str, Mapping[str, int]] | None = None,
     grace: int | None = None,
     reviews_in_flight: set[str] | None = None,
+    row: Mapping[str, Any] | None = None,
 ) -> bool:
     """Whether this run raises a duty of its own, so its pane is still owed.
 
@@ -214,6 +220,7 @@ def run_owes_its_coordinator(
                 else _review_grace(str(pointer.get("project") or ""))
             ),
             reviews_in_flight=reviews_in_flight,
+            row=row,
         )
     except Exception as error:  # noqa: BLE001 - a record we cannot read is not a hold
         _warn_duty_read_failure(run_id, error)
@@ -277,6 +284,7 @@ def live_work_populations(
     pointers: Iterable[Mapping[str, Any]],
     *,
     read_terminal_duties: bool = True,
+    classified: Mapping[str, tuple[str, Mapping[str, Any] | None]] | None = None,
 ) -> tuple[bool, bool, list[str]]:
     """One fleet's reading: whether anything is live, unowned, and for whom.
 
@@ -301,6 +309,13 @@ def live_work_populations(
     that table once per pointer. One region holds one table for the whole pass,
     so the reading is proportional to the fleet rather than to the fleet
     multiplied by the time the pass takes.
+
+    ``classified`` is the classification pass that preceded this reading in the
+    same tick, by run id: the reuse key it validated and the full row it holds
+    under that key, if any. A terminal run with a row is read from it, and one
+    with only a key is classified once and its row held under that key, so the
+    next tick reads it without classifying again. A run the pass did not see
+    is classified here as before.
     """
     from reckon.crew.dispatch_launch import LAUNCH_FAILED_PHASE
 
@@ -384,6 +399,7 @@ def live_work_populations(
                 pointer,
                 grace=graces[project],
                 reviews_in_flight=in_flight[pair],
+                row=_classified_row(pointer, classified),
                 **duty_inputs,
             ):
                 continue
@@ -394,6 +410,36 @@ def live_work_populations(
             else:
                 unowned = True
     return project_live, unowned, sorted(sessions)
+
+
+def _classified_row(
+    pointer: Mapping[str, Any],
+    classified: Mapping[str, tuple[str, Mapping[str, Any] | None]] | None,
+) -> Mapping[str, Any] | None:
+    """A terminal run's row from the tick's classification pass, or None.
+
+    A run the pass validated under a key with no row held for it is classified
+    here once, and the row is held under that key, so the pass serves it from
+    the next tick on. A classification that fails returns None, leaving the
+    duty read to classify and to report the failure as it always has.
+    """
+    if not classified:
+        return None
+    run_id = str(pointer.get("run_id") or "")
+    entry = classified.get(run_id)
+    if entry is None:
+        return None
+    key, row = entry
+    if row is not None:
+        return row
+    from reckon.crew import recovery, recovery_watch
+
+    try:
+        row = recovery.classify_pointer(pointer)
+    except Exception:  # noqa: BLE001 - the duty read classifies and reports it
+        return None
+    recovery_watch.hold_classification_row(run_id, key, row)
+    return row
 
 
 def population_has_live_work(

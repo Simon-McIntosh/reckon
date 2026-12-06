@@ -1712,8 +1712,14 @@ class Station:
         self._enter(stages[0], started=moment)
         self.store.tick(home=self.home)
         self._enter(stages[1])
+        # The rows this pass classified, or validated for reuse, serve the
+        # live-work reading below, which would otherwise classify every
+        # terminal run a second time in the same tick.
+        classified: dict[str, tuple[str, dict[str, Any] | None]] = {}
         verdicts = self.store.classify_tick(
-            now_seconds=moment.timestamp(), stall_seconds=self.stall_seconds
+            now_seconds=moment.timestamp(),
+            stall_seconds=self.stall_seconds,
+            rows=classified,
         )
         # The heartbeat moves before anything is published, because every
         # snapshot this pass exports carries the heartbeat it reads: a station
@@ -1811,7 +1817,9 @@ class Station:
                 # rather than on change: a pane settles on emptiness, and a quiet
                 # fleet is exactly the case that publishes no transition.
                 project_live, unowned, live_sessions = (
-                    station_subscriber.live_work_populations(project_pointers)
+                    station_subscriber.live_work_populations(
+                        project_pointers, classified=classified
+                    )
                 )
                 station_subscriber.record_live_work(
                     self.store,
