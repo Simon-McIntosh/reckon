@@ -1044,6 +1044,7 @@ def complete(
     accepted_paths: Mapping[str, str] | None = None,
     no_impl_change: str = "",
     live_run_waiver: str = "",
+    unmerged_waiver: Mapping[str, Any] | None = None,
     plan_link: str = "",
     unplanned_reason: str = "",
     recorded_merge: str = "",
@@ -1576,6 +1577,7 @@ def complete(
                 commit_list_shortfall=commit_list_shortfall,
                 no_impl_change=no_impl_change,
                 live_run_waived=live_run_waived,
+                unmerged_waived=unmerged_waiver,
                 plan_link=plan_link,
                 unplanned_reason=unplanned_reason,
                 promoted_by=promoted_by,
@@ -1650,6 +1652,7 @@ _DRY_RUN_REASON_FLAGS = (
     "--waive-resume-path",
     "--waive-negative-control",
     "--waive-live-run",
+    "--waive-unmerged-promotion",
     "--no-commit",
 )
 _DRY_RUN_REASON_PLACEHOLDER = "recorded by the dry run"
@@ -2734,6 +2737,7 @@ def _complete_locked(
     commit_list_shortfall: Mapping[str, Any] | None = None,
     no_impl_change: str = "",
     live_run_waived: Mapping[str, str] | None = None,
+    unmerged_waived: Mapping[str, Any] | None = None,
     plan_link: str = "",
     unplanned_reason: str = "",
     landing: Mapping[str, Any] | None = None,
@@ -3327,6 +3331,12 @@ def _complete_locked(
         # live worker from the accidental orphan this refusal exists to prevent.
         if live_run_waived is not None:
             run["live_run_waiver"] = dict(live_run_waived)
+        # A run recorded as delivered while its commits sit on no branch carries
+        # the caller's own statement of why, so a later reader can tell a
+        # deliberate unmerged delivery from one promoted before the guard
+        # existed or through a path that never asked.
+        if unmerged_waived is not None:
+            run["unmerged_waiver"] = dict(unmerged_waived)
         if worktree_retention is not None:
             run["worktree_retention"] = dict(worktree_retention)
         watch_override = record.get("watch_override")
@@ -3584,16 +3594,25 @@ def _complete_locked(
         # no declaration, and a declaration a coordinator wrote while the
         # landing was in flight is not rolled back with the landing's comment.
         from reckon.crew.promotion_scope import _close_a_landed_section
+        from reckon.crew.recovery_review_delivery import _is_review_run
 
-        section_closure = _close_a_landed_section(
-            project=project,
-            plan=str(node.get("plan") or ""),
-            section=str(node.get("section") or ""),
-            run_id=run_id,
-            checkout=checkout,
-            verdict=str(gate).strip().lower(),
-            head=promoted_revision,
-        )
+        # A review run's head is the reviewed node's, asserted from that node's
+        # tree and never landed by the reviewer, so a section-close check
+        # against it would ask the remote whether the reviewed work has landed
+        # and read the branch to answer a question this promotion never posed.
+        # The declaration belongs to the node that lands the work.
+        if record and _is_review_run(record):
+            section_closure = {"closed": False, "reason": "review_run"}
+        else:
+            section_closure = _close_a_landed_section(
+                project=project,
+                plan=str(node.get("plan") or ""),
+                section=str(node.get("section") or ""),
+                run_id=run_id,
+                checkout=checkout,
+                verdict=str(gate).strip().lower(),
+                head=promoted_revision,
+            )
 
         # Return capture metadata while the pointer still exists. Session
         # ownership has already been copied onto the committed ledger row.

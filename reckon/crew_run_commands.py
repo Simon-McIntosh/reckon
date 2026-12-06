@@ -4345,6 +4345,18 @@ def _record_suite_delta_waiver(
     ),
 )
 @click.option(
+    "--waive-unmerged-promotion",
+    callback=_refuse_a_flag_as_a_reason,
+    default="",
+    metavar="REASON",
+    help=(
+        "Promote a delivered run whose cited commits the primary branch does "
+        "not carry, and record why the work is being recorded unmerged. "
+        "Without it such a completion is refused and names --land, which "
+        "merges the reviewed head before it is recorded as landed."
+    ),
+)
+@click.option(
     "--plan-link",
     default="",
     metavar="SLUG",
@@ -4427,6 +4439,7 @@ def crew_complete(
     no_impl_change,
     waive_live_run,
     waive_domain_check,
+    waive_unmerged_promotion,
     plan_link,
     unplanned_reason,
     dry_run,
@@ -4627,9 +4640,14 @@ def crew_complete(
         if not ok:
             raise click.exceptions.Exit(1)
         return
-    if not land and gate == "passed" and pointer:
-        _refuse_a_plain_complete_off_the_branch(
-            run_id, pointer, project=project, commits=commits
+    unmerged_waived = None
+    if not land and gate in {"passed", "not-run"} and pointer:
+        unmerged_waived = _refuse_a_plain_complete_off_the_branch(
+            run_id,
+            pointer,
+            project=project,
+            commits=commits,
+            waiver_reason=waive_unmerged_promotion,
         )
     if candidate:
         from reckon.crew import merge as merge_module
@@ -4700,6 +4718,7 @@ def crew_complete(
             no_impl_change=no_impl_change,
             live_run_waiver=waive_live_run,
             domain_waiver=waive_domain_check,
+            unmerged_waiver=unmerged_waived,
             plan_link=plan_link,
             unplanned_reason=unplanned_reason,
         )
@@ -5333,14 +5352,19 @@ def _refuse_a_plain_complete_off_the_branch(
     *,
     project: str | None,
     commits,
-) -> None:
-    """Refuse a plain complete whose reviewed head is not on the remote branch.
+    waiver_reason: str = "",
+) -> dict[str, Any] | None:
+    """Refuse a plain complete whose cited head is not on the remote branch.
 
-    A plain ``crew complete --gate passed`` promotes a run as landed, and the
-    ledger then reads work the primary branch does not carry. This is the state
-    the landing guard exists to prevent, and without this check a complete whose
-    merge was refused still promotes and removes the live pointer, which leaves
-    ``crew merge --run`` unable to find the run it was asked to land.
+    A plain ``crew complete`` promotes a run as delivered, and the ledger then
+    reads work the primary branch does not carry. This is the state the landing
+    guard exists to prevent, and without this check a complete still promotes
+    and removes the live pointer, which leaves ``crew merge --run`` unable to
+    find the run it was asked to land. It applies to a passing gate and to a
+    gate that did not run: both record the run's work, and neither may record
+    it as delivered while it sits on no branch. A failed gate is exempt, because
+    a rejected delivery is work the ledger is meant to record without it
+    landing.
 
     The remote is read through the module that lands there, so the ancestry
     decision is the one the merge makes. A review run is exempt because its
@@ -5350,8 +5374,11 @@ def _refuse_a_plain_complete_off_the_branch(
     has no remote branch to be off, so the question does not arise and the
     promotion proceeds.
 
-    Nothing is written here: the pointer and the ledger are untouched when this
-    refuses, which is what makes the refusal recoverable.
+    ``waiver_reason`` is the caller's own statement of why the work is recorded
+    unmerged, and it is returned as the row's ``unmerged_waiver`` when it lets a
+    head the branch does not carry through. Nothing is written here: the
+    pointer and the ledger are untouched when this refuses, which is what makes
+    the refusal recoverable.
     """
     from reckon.crew import merge as merge_module
     from reckon.crew import promotion_release
@@ -5360,10 +5387,10 @@ def _refuse_a_plain_complete_off_the_branch(
     from reckon.crew.refusals import format_refusal
 
     if _is_review_run(pointer) or _is_measurement_run(pointer):
-        return
+        return None
     head = promotion_release._run_promoted_revision(pointer, list(commits or ()))
     if not head:
-        return
+        return None
     project_name = str(pointer.get("project") or project or "")
     repository: Path | None
     try:
@@ -5372,7 +5399,7 @@ def _refuse_a_plain_complete_off_the_branch(
         recorded = str(pointer.get("repo") or "").strip()
         repository = Path(recorded) if recorded else None
     if repository is None or not repository.is_dir():
-        return
+        return None
     try:
         answer = merge_module.head_on_remote_branch(repository, head)
     except merge_module.MergeError as exc:
@@ -5384,7 +5411,7 @@ def _refuse_a_plain_complete_off_the_branch(
             )
         ) from exc
     if answer["cause"] == merge_module.REMOTE_UNCONFIGURED:
-        return
+        return None
     if answer["cause"] == merge_module.REMOTE_UNREACHABLE:
         raise click.ClickException(
             format_refusal(
@@ -5403,13 +5430,24 @@ def _refuse_a_plain_complete_off_the_branch(
             )
         )
     if answer["on_branch"]:
-        return
+        return None
+    reason = str(waiver_reason or "").strip()
+    if reason:
+        return {
+            "reason": reason,
+            "head": head,
+            "remote": str(answer["remote"]),
+            "branch": str(answer["branch"]),
+        }
     raise click.ClickException(
         format_refusal(
             "D25",
-            f"run {run_id}: the reviewed head {head} is not on "
-            f"{answer['remote']}/{answer['branch']}, so promoting it as passed "
-            "would record landed work the primary branch does not carry",
+            f"run {run_id}: the head {head} this completion cites is not on "
+            f"{answer['remote']}/{answer['branch']}, so promoting it would "
+            "record delivered work the primary branch does not carry. Land it "
+            f"with 'crew complete --run {run_id} --land', which merges and "
+            "pushes the reviewed head before recording it, or record it "
+            "unmerged deliberately with --waive-unmerged-promotion '<why>'",
         )
     )
 
