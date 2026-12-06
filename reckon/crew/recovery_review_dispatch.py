@@ -4445,8 +4445,16 @@ def dispatch_review_for_run(
     allow_unreconciled_runs: bool = True,
     prefer_local: bool = False,
     dry_run: bool = False,
+    review_held: bool = False,
 ) -> dict[str, Any]:
-    """Dispatch the text review and, when needed, its separate figure review."""
+    """Dispatch the text review and, when needed, its separate figure review.
+
+    ``review_held`` composes a review of a run its coordinator is holding. The
+    reflex defers such a run, because the hold usually means a correction is
+    coming; a coordinator that asks for the review by name is holding the run
+    against landing and needs the review of the head it holds. The hold still
+    stops the run landing.
+    """
     lifecycle = record
     if record.get("subject") != "plan" and not _is_review_run(record):
         run_id = str(record.get("run_id") or "")
@@ -4474,7 +4482,9 @@ def dispatch_review_for_run(
     refusal = _measurement_run_refusal(lifecycle, dry_run=dry_run)
     if refusal is not None:
         return refusal
-    refusal = _coordinator_hold_refusal(lifecycle, dry_run=dry_run)
+    refusal = (
+        None if review_held else _coordinator_hold_refusal(lifecycle, dry_run=dry_run)
+    )
     if refusal is not None:
         return refusal
     refusal = _settled_delivery_refusal(lifecycle, dry_run=dry_run)

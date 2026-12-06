@@ -5190,12 +5190,15 @@ def compose_run_review(
         pointer = read_pointer(name)
     except (CrewError, OSError, ValueError) as exc:
         raise CrewError(f"no live run {name!r} to review: {exc}") from exc
+    # A coordinator naming the run asks for its review whether or not it holds
+    # the run: a hold keeps the run from landing, not from being reviewed.
     return dispatch_review_for_run(
         pointer,
         config=config,
         launcher=launcher,
         prefer_local=prefer_local,
         dry_run=dry_run,
+        review_held=True,
     )
 
 
