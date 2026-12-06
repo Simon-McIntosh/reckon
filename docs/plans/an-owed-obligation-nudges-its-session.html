@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s18&quot;:[&quot;an-owed-obligation-nudges-its-session#s14&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="116">
+<meta name="plan-version" content="117">
 <meta name="plan-modified" content="2026-12-06">
 </head>
 <body>
@@ -135,7 +135,7 @@
 <p>Write paths: <code>reckon/crew/obligations.py</code>, <code>reckon/crew/ticker.py</code>, <code>tests/test_a_nudge_repeats_only_on_change.py</code>.</p>
 
     <h2 id="s15">§15 — A session paused at its usage limit keeps its work running and gets one digest on return</h2>
-<section data-reckon="section" data-id="s15" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s15" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> The lead asked on 5 December 2026 that the fleet keep working through model pauses. A session stopped at its usage limit cannot answer a nudge, and must not be treated as having abandoned its work.</p>
 <p><strong>Endpoint.</strong> A session paused at its usage limit is a fourth state beside section 2's active, silent and unreachable, distinct from unreachable, and section 14's draw and two-hour record rules do not apply to it: it draws no rows while paused, its work is neither adopted by another coordinator nor set aside, and its unchanged set is not recorded on the station view as unanswered. The pause alone never raises a lead decision or stops its runs, which keep running, being reviewed and landing. When the session returns, it receives one digest of what it owes at that moment, not the rows it missed.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_a_paused_session_keeps_working.py</code>, marks a session paused at its usage limit with an owed set and a working run for an hour of simulated time: no nudge row is drawn, no lead decision is raised by the pause, its work is neither adopted nor set aside, nothing is recorded for it on the station view as unanswered, and the run's phase advances as it would for an attended session. On the session's return, its pane draws exactly one digest of its current owed set. Negative control: at the base revision the paused session is nudged or escalated during the pause.</p>
@@ -269,6 +269,9 @@
 </div>
 <div class="r-comment" data-section="s15" data-id="c-run-r-20261205T145215106241-oons-s15-paused-session-keeps-working" data-who="reckon-build" data-when="2026-12-05T23:52:35Z">
     <div class="r-comment-body"><p>Usage pause detection now shares directory._session_transcripts, so a newer allowed encoded-directory transcript supersedes an older rejected direct transcript; the session returns, draws exactly one current digest and loses pause-based loss immunity. The reviewed e6913a2 head fails the new regression (1 failed/12 passed); repaired head 7877e77720a433024f0fb0a60b86471b35224957 passes 71 scoped tests, including all 13 pause tests. Fresh 288/289-file importer arms on all_debug with the same explicit age-like scratch-path input have identical 44 failing IDs and zero added/removed failures; the four apparent additions of the randomized-path pair reproduce at base. Prior pause behavior and its timeline remain covered.</p></div>
+</div>
+<div class="r-comment" data-section="s15" data-id="c-close-s15" data-who="reckon-build" data-when="2026-12-06T00:40:01.611406+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T145215106241-oons-s15-paused-session-keeps-working on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#oons-s15-paused-session-keeps-working">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s16" data-id="c-run-r-20261205T170224557042-review-of-oons-s16-no-obligation-falls-back-to-lead-b59179c73ca5" data-who="reckon-build" data-when="2026-12-05T17:09:49Z">
     <div class="r-comment-body"><p>Parsed review of 54801fbfdcef9510416c7931a12fe4ee3510233c..b59179c73ca565d3f560729ee9d9413de7c8fbe4 stored; six dimensions 20/20, no findings, zero added failures.</p></div>
