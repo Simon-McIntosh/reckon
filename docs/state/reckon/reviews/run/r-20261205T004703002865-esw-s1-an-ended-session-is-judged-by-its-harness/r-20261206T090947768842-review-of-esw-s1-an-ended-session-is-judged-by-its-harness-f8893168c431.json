@@ -1,0 +1,177 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "assertion": "Known shared age yields lost=True after the newest transcript records a served return.",
+      "fails_if": "Restore None if attended is False instead of reading the shared clock; no pointers date this fixture, so the lost answer becomes false.",
+      "independence": "The supplied measurement is 3600 seconds; the independently asserted result is a lost classification at after_hours=0, not an echo of the supplied value.",
+      "location": "tests/test_a_paused_session_keeps_working.py:267"
+    },
+    {
+      "assertion": "Lost before pause, retained during pause, lost again after resume.",
+      "fails_if": "Drop the pause exception or retain paused state after a served return; the respective explicit true/false expectation fails.",
+      "location": "tests/test_a_paused_session_keeps_working.py:304-311"
+    },
+    {
+      "assertion": "Ended owner has an absolute old age that grows despite lease renewal; live owner has zero age.",
+      "fails_if": "Count proxy renewal or pointer writes as attendance, or ignore a live harness; fixed AGE_SECONDS bound or live zero expectation fails.",
+      "independence": "Relative growth is backed by an independent absolute AGE_SECONDS lower bound.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:221-225"
+    },
+    {
+      "assertion": "Ended owner is lost, review retired, implementation escalated and finished run found.",
+      "fails_if": "Restore follower-first attendance; explicit lost, retirement and discovery assertions fail.",
+      "location": "tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:324-354"
+    }
+  ],
+  "assertion_independence": "The repair adds no assertions: the proxy tests are byte-identical to the prior reviewed head and the pause tests come unchanged from primary. Existing age/classification assertions fail on the actual regression; no new self-comparison assertion is claimed as coverage.",
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew/lost_sessions.py:289 LostSessionReads._reading",
+    "reckon/crew/admission/selection.py:180 admit pass",
+    "reckon/crew/admission/holds.py:1412 lost_reads.answer",
+    "reckon/crew/forgotten_runs.py:122 forgotten_runs",
+    "reckon/crew/obligations.py:1107 _holder_idle_seconds",
+    "reckon/crew/runs.py:6646 sweep_unfollowed_sessions"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T09:10:28Z",
+  "findings": [],
+  "gate_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_proxy_follower_does_not_keep_a_session_alive.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/returned_after_suite-1796545398527173807.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "f8893168c431c2fc46c3353171a3ca6e5c82d932",
+      "sha256": "34a9980ca6f1fed9f5e23e65db6fed41748a19dd3ee0fc2025bd78f2abac60de",
+      "summary": "65 passed in 78.53s (0:01:18)"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/returned_baseline_suite-1796545399711836179.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+      "sha256": "50a24351f7995bb38d93a100e2b916155c2158ae81af0fd6deac32deee0aca7b",
+      "summary": "58 passed in 39.04s"
+    },
+    "derivation": "Read completed canonical baseline_suite and after_suite logs, verify their revision headers and EXIT=0, require their nonempty 58/65-pass summaries as positive controls, then subtract observed FAILED IDs; zero added IDs. Canonical original-base pair is distinct from the incremental review base.",
+    "returned_scoped_gate": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_proxy_follower_does_not_keep_a_session_alive.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py tests/test_a_paused_session_keeps_working.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/returned_scoped_with_pause-1796545397432119129.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "f8893168c431c2fc46c3353171a3ca6e5c82d932",
+      "sha256": "f3d68a7626f2b95a4016b6e8a8d63a7f657e06a3dc0f56e9bcb2d192b6350609",
+      "summary": "78 passed in 79.92s (0:01:19)"
+    }
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "reckon/crew/lost_sessions.py:289 LostSessionReads._reading, reckon/crew/admission/selection.py:180 admit pass, reckon/crew/admission/holds.py:1412 lost_reads.answer, reckon/crew/forgotten_runs.py:122 forgotten_runs, reckon/crew/obligations.py:1107 _holder_idle_seconds, reckon/crew/runs.py:6646 sweep_unfollowed_sessions",
+    "diff": "Read merge da388f1c5df3b8bce2972908acbc325357bed88f and fix f8893168c431c2fc46c3353171a3ca6e5c82d932 separately against their parents; the new repair changes lost_sessions.py:414, and runs.py retains its previously reviewed shared attendance integration alongside incoming primary edits.",
+    "done_when": "Read source node.json done_when; returned_scoped_with_pause-1796545397432119129.log records 78 passes including both proxy-harness populations and the paused/returned-session regression, while returned_reproduction-1796545281835454554.log records the pre-repair failure.",
+    "goal": "Read source prompt.txt:38 and live docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:37; lost_sessions.py:414 preserves the ended owner's age without admitting proxy renewal as attendance.",
+    "manifest": "Read source manifest.md baseline_suite, after_suite, returned_scoped_gate and outside_scope; actual canonical logs record 58 and 65 passes with EXIT=0, and broader importer caveats remain explicitly recorded.",
+    "write_paths": "Read source manifest.md orientation_write_paths and the dispatch scope; the incremental delivery adds no exclusive-path write, and the 492-path aggregate includes primary history imported by merge da388f1c5df3b8bce2972908acbc325357bed88f."
+  },
+  "justifications": {
+    "durability": "tests/test_a_paused_session_keeps_working.py:267 fails when the ended-harness branch again skips the shared clock, as the recorded red arm proves, while tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:221 and :324 independently protect old age and lost classification against proxy renewal.",
+    "evidence": "The source returned_reproduction-1796545281835454554.log records assert False is True at tests/test_a_paused_session_keeps_working.py:267 before repair; returned_scoped_with_pause-1796545397432119129.log records 78 passed at the exact reviewed head.",
+    "fit": "reckon/crew/lost_sessions.py:414 uses the existing keyword-only clock interface and mechanism-named records and attendance flags; its new comment explains the clock rule without plan labels or attribution.",
+    "goal_fidelity": "reckon/crew/lost_sessions.py:414 now reads the shared unattended clock with owned records and follower_counts=False for an observed ended harness, retaining the age after a usage pause clears.",
+    "reuse": "reckon/crew/lost_sessions.py:414 extends the existing caller of runs._unattended_seconds at runs.py:6500, whose attendance and oldest-record owners remain lost_sessions.py:131 and :173; the repair adds no definition or parallel clock.",
+    "scope_discipline": "The new non-merge commit f8893168c431c2fc46c3353171a3ca6e5c82d932 changes only reckon/crew/lost_sessions.py, while runs.py changes since the prior review are inherited primary history and the merge adds no exclusive-path edit."
+  },
+  "negative_control": {
+    "failure_id": "tests/test_a_paused_session_keeps_working.py::test_a_newer_served_transcript_returns_the_session_and_draws_one_digest",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness/returned_reproduction-1796545281835454554.log",
+    "quote": "E       assert False is True; tests/test_a_paused_session_keeps_working.py:267: AssertionError; 1 failed in 1.07s; EXIT=1",
+    "revision": "da388f1c5df3b8bce2972908acbc325357bed88f"
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read source prompt.txt:38 and live docs/plans/an-ended-sessions-work-reaches-someone-who-can-act.html:37; lost_sessions.py:414 preserves the ended owner's age without admitting proxy renewal as attendance.\nVERDICT done_when: Read source node.json done_when; returned_scoped_with_pause-1796545397432119129.log records 78 passes including both proxy-harness populations and the paused/returned-session regression, while returned_reproduction-1796545281835454554.log records the pre-repair failure.\nVERDICT write_paths: Read source manifest.md orientation_write_paths and the dispatch scope; the incremental delivery adds no exclusive-path write, and the 492-path aggregate includes primary history imported by merge da388f1c5df3b8bce2972908acbc325357bed88f.\nVERDICT manifest: Read source manifest.md baseline_suite, after_suite, returned_scoped_gate and outside_scope; actual canonical logs record 58 and 65 passes with EXIT=0, and broader importer caveats remain explicitly recorded.\nVERDICT diff: Read merge da388f1c5df3b8bce2972908acbc325357bed88f and fix f8893168c431c2fc46c3353171a3ca6e5c82d932 separately against their parents; the new repair changes lost_sessions.py:414, and runs.py retains its previously reviewed shared attendance integration alongside incoming primary edits.\nCALL_SITES: reckon/crew/lost_sessions.py:289 LostSessionReads._reading, reckon/crew/admission/selection.py:180 admit pass, reckon/crew/admission/holds.py:1412 lost_reads.answer, reckon/crew/forgotten_runs.py:122 forgotten_runs, reckon/crew/obligations.py:1107 _holder_idle_seconds, reckon/crew/runs.py:6646 sweep_unfollowed_sessions\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/lost_sessions.py:414 now reads the shared unattended clock with owned records and follower_counts=False for an observed ended harness, retaining the age after a usage pause clears.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: The source returned_reproduction-1796545281835454554.log records assert False is True at tests/test_a_paused_session_keeps_working.py:267 before repair; returned_scoped_with_pause-1796545397432119129.log records 78 passed at the exact reviewed head.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The new non-merge commit f8893168c431c2fc46c3353171a3ca6e5c82d932 changes only reckon/crew/lost_sessions.py, while runs.py changes since the prior review are inherited primary history and the merge adds no exclusive-path edit.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_paused_session_keeps_working.py:267 fails when the ended-harness branch again skips the shared clock, as the recorded red arm proves, while tests/test_a_proxy_follower_does_not_keep_a_session_alive.py:221 and :324 independently protect old age and lost classification against proxy renewal.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/lost_sessions.py:414 uses the existing keyword-only clock interface and mechanism-named records and attendance flags; its new comment explains the clock rule without plan labels or attribution.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/lost_sessions.py:414 extends the existing caller of runs._unattended_seconds at runs.py:6500, whose attendance and oldest-record owners remain lost_sessions.py:131 and :173; the repair adds no definition or parallel clock.\nOWNER reuse: worker\n",
+  "record_notes": [
+    "Assigned review worktree HEAD is 3e0cdacd9d62f62f5c0e8d023d927f9fbdc6b83b; code was read using git show at explicit reviewed revisions.",
+    "Merge parents were read from git output: previous reviewed head 2336d18360fd006ef7b49bfd5a88c239f1777bc0 and primary 3e0cdacd9d62f62f5c0e8d023d927f9fbdc6b83b; combined merge diff has no new conflict-resolution hunk in the two reviewed paths.",
+    "No test rerun; this read-only review used recorded gate output and the existing red reproduction.",
+    "Canonical added_failure_count=0 does not assert a green broader importer population; source manifest.md outside_scope preserves its raw deltas, exact IDs, controls and coordinator action.",
+    "CLI used for required filing checks; no relevant Reckon MCP tools are available in this session.",
+    "TREATMENT: none \u2014 the narrow shared-clock repair answers the recorded regression without adding a capability."
+  ],
+  "reuse_search": {
+    "owners_opened": [
+      "reckon/crew/lost_sessions.py:131",
+      "reckon/crew/lost_sessions.py:173",
+      "reckon/crew/runs.py:6500",
+      "reckon/crew/obligations.py:684"
+    ],
+    "relationship": "Extends existing shared-clock caller; no added function, class or module in the repair.",
+    "searched_capabilities": [
+      "session attendance",
+      "unattended age",
+      "oldest owned record",
+      "usage pause"
+    ]
+  },
+  "review_run_id": "r-20261206T090947768842-review-of-esw-s1-an-ended-session-is-judged-by-its-harness-f8893168c431",
+  "review_scope": {
+    "boundary": "Increment since previous reviewed head; incoming primary changes identified but not treated as fresh worker implementation.",
+    "paths": [
+      "reckon/crew/lost_sessions.py",
+      "reckon/crew/runs.py"
+    ]
+  },
+  "reviewed_base_sha": "2336d18360fd006ef7b49bfd5a88c239f1777bc0",
+  "reviewed_commits": [
+    "da388f1c5df3b8bce2972908acbc325357bed88f",
+    "f8893168c431c2fc46c3353171a3ca6e5c82d932"
+  ],
+  "reviewed_head_sha": "f8893168c431c2fc46c3353171a3ca6e5c82d932",
+  "reviewed_run_id": "r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T09:16:16.276529+00:00",
+  "total": 120
+}
