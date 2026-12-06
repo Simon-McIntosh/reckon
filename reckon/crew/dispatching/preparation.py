@@ -1817,6 +1817,14 @@ def dispatch(
         )
         gates = config.get("gates") or {}
         suite_command = str(gates.get("suite_command") or "").strip() or None
+        # A section that declares its own gate command measures every node
+        # dispatched from it with that command, in an armed or an unarmed
+        # project alike, so both the worker's brief and the lander's arms read
+        # one command. A section that declares none leaves the project's armed
+        # command in place.
+        declared_gate = str(getattr(node, "gate_command", "") or "").strip()
+        if declared_gate:
+            suite_command = declared_gate
         declared_census = gates.get("census_tests") or ()
         if isinstance(declared_census, (str, bytes)):
             declared_census = [declared_census]
@@ -1889,6 +1897,7 @@ def dispatch(
         shadow_lineage=shadow_lineage,
         stacked_admissions=stacked_admissions,
         suite_command=suite_command,
+        section_gate_command=declared_gate,
         urgency=urgency,
         backlog=backlog,
         watcher_waiver=watcher_waiver,

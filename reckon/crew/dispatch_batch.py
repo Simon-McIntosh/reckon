@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import json
 import re
+import shlex
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,7 @@ BATCH_ENTRY_FIELDS = frozenset(
         "regenerate_paths",
         "anchor_paths",
         "negative_control",
+        "gate_command",
         "mcp_set",
         "time_budget",
         "over_fence_reason",
@@ -362,6 +364,47 @@ def _negative_control_paragraph(prose: str) -> str | None:
     return rest
 
 
+#: The shell operators that join two commands into one shell invocation. A
+#: declared gate command names the one command the lander runs, so a top-level
+#: occurrence of one is a list of commands rather than a command; one inside
+#: quotes is an argument to a single command (``bash -lc 'a && b'``) and is
+#: admitted.
+_GATE_COMMAND_JOINERS = frozenset({";", "&&", "||", "&"})
+
+
+def _command_split_reason(command: str) -> str | None:
+    """Why a declared gate command is not one shell command, or ``None``.
+
+    The lander runs one command, so a declaration naming several — a
+    newline-separated list, or two commands joined by a shell's statement
+    separator — is refused rather than run as whatever the shell makes of it.
+    A separator inside a quoted argument belongs to the one command that
+    receives it, so quoting is honoured rather than matched textually.
+    """
+    text = str(command or "").strip()
+    if not text:
+        return "it names no command"
+    if "\n" in text or "\r" in text:
+        return "it spans more than one line"
+    try:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|")
+        words = list(lexer)
+    except ValueError as exc:
+        return f"the shell cannot parse it ({exc})"
+    if not words:
+        return "it names no command"
+    for word in words:
+        if word in _GATE_COMMAND_JOINERS:
+            return f"it joins more than one command with {word!r}"
+    from reckon.crew.promotion_gate import gate_command_prose
+
+    prose = gate_command_prose(text)
+    if prose is not None:
+        token_class, token = prose
+        return f"it carries a {token_class} ({token!r}), which describes a check rather than naming a command"
+    return None
+
+
 class _PlanRead:
     """One plan document, parsed once for every section the batch takes from it.
 
@@ -425,6 +468,42 @@ class _PlanRead:
         control refuses the request depends on whether the node writes a check.
         """
         return _negative_control_paragraph(self.prose_for(section)) or ""
+
+    def gate_command(self, section: str) -> str:
+        """The gate command this section declares, or ``""``.
+
+        A section may declare the command its nodes are measured with, so
+        nodes that need another interpreter or a module-loaded environment are
+        measured with that command without every run carrying a hand
+        ``crew declare-gate``. The declaration is one authored paragraph, and a
+        command that names more than one — or that describes a check instead of
+        naming a command — is refused here, naming the section, because a
+        dispatch that carried it would store a gate nothing can re-run.
+
+        A section the plan does not declare yields nothing, exactly as one that
+        declares no command does: the dispatch paths already name a section
+        absent from the plan with the refusal the caller can correct, and
+        answering it here would report the absence in the wrong vocabulary.
+        The lookup resolves every authored spelling of the reference, so an
+        entry written with the dotted form reads the declaration authored under
+        the hyphenated one.
+        """
+        from reckon import _plan_html
+
+        declared = _plan_html.section_gate_command(self.document, section)
+        if not declared:
+            return ""
+        reason = _command_split_reason(declared)
+        if reason is None:
+            return declared
+        raise BatchEntryRefusedError(
+            f"{self.project}:{self.plan}#{section}: the section declares the "
+            f"gate command {declared!r}, which is not a single shell command: "
+            f"{reason}. Declare one command a shell can run, wrapping a "
+            "prepared environment in `bash -lc '...'` where several steps are "
+            "needed, or declare none and let the project's command measure the "
+            "section's nodes"
+        )
 
     def write_paths(self, section: str) -> list[str]:
         """Every path the section's write-paths sentence puts in scope.
@@ -663,6 +742,12 @@ def section_derivation(
         if budget:
             values["time_budget"] = budget
     values["spec_level"] = section_spec_level(record.get("capability"))
+    # A section that declares no gate command supplies none, which leaves the
+    # project's armed command in place. A declaration that names more than one
+    # command refuses here, naming the section, before the node is stored.
+    gate_command = read.gate_command(section)
+    if gate_command:
+        values["gate_command"] = gate_command
     return {name: (value, _digest(value)) for name, value in values.items()}
 
 
@@ -675,6 +760,7 @@ SECTION_SUPPLIED_NODE_FIELDS = (
     "spec_level",
     "negative_control",
     "write_paths",
+    "gate_command",
 )
 
 #: The section-supplied fields that carry a sequence rather than a scalar.
@@ -869,6 +955,10 @@ def _entry_node(
     if not negative_control and "negative_control" in derivation:
         negative_control, derived["negative_control"] = derivation["negative_control"]
 
+    gate_command = str(entry.get("gate_command") or "").strip()
+    if not gate_command and "gate_command" in derivation:
+        gate_command, derived["gate_command"] = derivation["gate_command"]
+
     estimated_hours = entry.get("estimated_hours")
     if estimated_hours is None and "estimated_hours" in derivation:
         estimated_hours, derived["estimated_hours"] = derivation["estimated_hours"]
@@ -903,6 +993,7 @@ def _entry_node(
         role=str(entry.get("role") or "implement"),
         spec_level=spec_level,
         negative_control=negative_control,
+        gate_command=gate_command,
         mcp_set=str(entry.get("mcp_set") or ""),
         done_when=done_when,
         write_paths=list(write_paths),
@@ -1312,14 +1403,19 @@ class _QueueReads:
         *,
         allow_unreviewed: bool | None = None,
     ) -> dict[str, Any] | None:
-        """One section's answer, or ``None`` when the plan does not declare it."""
-        from reckon.crew.node import normalize_section
+        """One section's answer, or ``None`` when the plan does not declare it.
 
-        wanted = normalize_section(section)
+        The section is matched by the shared id candidates rather than by the
+        normalized prefix alone, so a request written with the dotted spelling
+        of a numbered section finds the row authored under the hyphenated one.
+        """
+        from reckon import _plan_html
+
+        wanted = _plan_html.section_id_candidates(section)
         for identity, row in self.answers(
             project, plan, allow_unreviewed=allow_unreviewed
         ).items():
-            if normalize_section(identity) == wanted:
+            if wanted & _plan_html.section_id_candidates(identity):
                 return row
         return None
 
