@@ -23555,6 +23555,11 @@ resume-2.jsonl           0 bytes   (no parsable record)</pre><p><strong>The refu
     <p>Run <code>r-20261027T053034777092-a-truncated-state-lifts-its-wait</code> (codex, head <code>11db7b382</code>). A wait-probe token printed with a trailing <code>+</code> (<code>sacct</code>'s truncation at its default 10-character <code>State</code> width) now matches a terminal value it is a prefix of, in both the sweep reader in <code>reckon/crew/resumption.py</code> and the classifier reader in <code>reckon/crew/recovery_wait.py</code>. <code>OUT_OF_ME+</code> lifts a wait on <code>OUT_OF_MEMORY</code>, while an untruncated <code>COMPLETE</code> still does not lift a wait on <code>COMPLETED</code>.</p><p>Measure: eight cases in <code>tests/test_a_truncated_state_lifts_its_wait.py</code>, and the equality-only mutation fails the two truncated cases. The coordinator's importer arms show one failure at base and none at head, with zero added. The review scored 114 with no blocking findings. Reported by nova-39 on 27 October.</p>
   </section>
 
+  <section id="crew-observability-truth-s39" data-evidence-origin="append">
+    <h2>s39 landed</h2>
+    <p>Run <code>r-20261123T164819354958-crew-observability-truth-s39</code> landed after the landing pass measured its suite at base and head.</p>
+  </section>
+
 </main>
 </body>
 </html>
