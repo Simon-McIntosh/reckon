@@ -1,13 +1,11 @@
 """An unchanged unanswered record keeps the station snapshot's export identity.
 
 The station retains a session's unanswered obligation set once, on its view,
-with the instant that set was recorded. The exported snapshot stamps each such
-record with an age measured from the export instant, so building the snapshot
-twice over the same unchanged fleet produces two bodies that differ only in
-the record's age -- and two *identities* that differ with it, before this node.
-export therefore saw a change at every pass and rewrote the file at its ten
-second minimum interval instead of on its ninety-second heartbeat, on shared
-storage every off-node session reads.
+with the instant that set was recorded. The station stamps each retained record
+with an age derived at export, so an identity computed over the published
+documents moves on every export even when no input has changed. The identity is
+computed over the record's content instead: the session documents as stored,
+plus the retained records, whose age is left out.
 
 Three properties are measured here, all through the export a reader consumes:
 
@@ -16,8 +14,8 @@ Three properties are measured here, all through the export a reader consumes:
 * over ten simulated minutes of station ticks the file is rewritten exactly
   once per heartbeat interval -- neither the station's own beat nor the minimum
   export interval causes a rewrite;
-* a reader still sees the record's age, advanced by the elapsed time, which is
-  what makes the identity age-free rather than merely stale.
+* a reader still sees the record's age, advanced by the elapsed time, because
+  the published body carries the age even though the identity excludes the age.
 """
 
 from __future__ import annotations
