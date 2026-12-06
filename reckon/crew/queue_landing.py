@@ -811,6 +811,11 @@ def _is_environmental(guard: str) -> bool:
 _REPRODUCIBLE_MEASUREMENT_GUARDS = landing_measure.REPRODUCIBLE_REFUSAL_REASONS
 
 
+def _landing_command(pointer: Mapping[str, Any]) -> str:
+    """The command a landing measures a run with; see :func:`landing_measure.landing_command`."""
+    return landing_measure.landing_command(pointer)
+
+
 def _reproducible_measurement_kind(guard: str) -> str:
     """The reproducible reason a guard carries, or ``""`` when it carries none.
 
@@ -1559,7 +1564,7 @@ def _measure_delivery(
     all its runs; a caller that names none measures with the floor as its only
     bound.
     """
-    command = str(pointer.get("suite_command") or "").strip()
+    command = _landing_command(pointer)
     if not command:
         measured = landing_measure.Measurement(
             command="",
@@ -1788,7 +1793,7 @@ def measure_a_coordinator_landing(
     clean result.
     """
     pointer = _pointer_or_read(run_id, pointer)
-    command = str(pointer.get("suite_command") or "").strip()
+    command = _landing_command(pointer)
     if not command:
         return None
     head, tree = recovery._review_head_and_tree(pointer)
@@ -1876,7 +1881,7 @@ def _scheduled_measurement(
         )
         if (
             job["head"] == head
-            and job["command"] == pointer.get("suite_command")
+            and job["command"] == _landing_command(pointer)
             and (
                 job["primary"] == primary
                 or _moved_primary_keeps_the_measurement(
@@ -1932,7 +1937,7 @@ def _promoted_candidate(
     from reckon.crew import merge
 
     primary = _primary_revision(pointer)
-    command = str(pointer.get("suite_command") or "").strip()
+    command = _landing_command(pointer)
     measured = _stored_measurement(run_id, head, command, primary, pointer)
     if measured is not None:
         candidate = merge.build_merge_commit(
@@ -2774,6 +2779,10 @@ def _queue_landing_groups(eligible: Sequence[tuple]) -> list[str]:
         pointer = entry[0]
         if not pointer.get("suite_command") or pointer.get("landing_measurement_job"):
             continue
+        # A run measured with its own declared command shares no command with
+        # the cohort, so it is measured alone.
+        if _landing_command(pointer) != str(pointer.get("suite_command") or "").strip():
+            continue
         key = (str(pointer.get("repo") or ""), str(pointer.get("project") or ""))
         cohorts.setdefault(key, []).append(entry)
     queued = []
@@ -3135,7 +3144,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
             reviews[tier] = record
             if described and not stale:
                 stale, stale_tier = described, tier
-        command = str(pointer.get("suite_command") or "").strip()
+        command = _landing_command(pointer)
         primary = _primary_revision(pointer) if command else ""
         review_stamp = _owed_review_stamp(reviews)
         if primary and primary != head:
@@ -3384,7 +3393,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         if _reproducible_refusal_holds(
             previous,
             head=head,
-            command=str(pointer.get("suite_command") or "").strip(),
+            command=_landing_command(pointer),
             primary=conflict_primary,
             base=str(pointer.get("base_sha") or "").strip(),
         ):
@@ -3417,7 +3426,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
     ) in eligible:
         if run_id in grouped:
             continue
-        command = str(pointer.get("suite_command") or "").strip()
+        command = _landing_command(pointer)
         measured = (
             _stored_measurement(run_id, head, command, primary, pointer)
             if primary
