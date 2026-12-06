@@ -593,6 +593,7 @@ def build_record(
     gate_check: Mapping[str, Any] | None = None,
     require_gate_check: bool = False,
     suite_delta: Mapping[str, Any] | None = None,
+    project_arms_no_suite: bool = False,
     resume_remedy: Mapping[str, str] | None = None,
     outside_scope_paths: Iterable[str] | None = None,
     predecessor_run: str | None = None,
@@ -730,6 +731,7 @@ def build_record(
         "gate": verdict,
         "gate_check": _normalized_gate_check(gate_check),
         "suite_delta": None if suite_delta is None else dict(suite_delta),
+        "project_arms_no_suite": bool(project_arms_no_suite),
         "failure_classification": classification or None,
         "outcome": str(outcome),
         # The verb that disposed of the run, read from the live pointer before

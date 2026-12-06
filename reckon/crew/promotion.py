@@ -1511,13 +1511,24 @@ def complete(
                     _domain_gate,
                 ]
             )
-            suite_delta = _evaluate_suite_delta(
-                run_id,
-                record,
-                waiver_reason=suite_delta_waiver,
-                gate_verdict=verdict,
-                dry_run=dry_run,
-                gate_cited=not ledger.gate_check_missing_fields(gate_check),
+            project_arms_no_suite = not str(record.get("suite_command") or "").strip()
+            # A project whose configuration arms no suite has no pair to read.
+            # A run-level gate declaration names what the run ran, but that is
+            # the run's own gate, not an armed suite: the completion's gate
+            # command, log and exit status are the whole evidence, and there is
+            # no baseline to measure the head against. The row says so beside a
+            # null delta rather than recording an absent pair.
+            suite_delta = (
+                None
+                if project_arms_no_suite
+                else _evaluate_suite_delta(
+                    run_id,
+                    record,
+                    waiver_reason=suite_delta_waiver,
+                    gate_verdict=verdict,
+                    dry_run=dry_run,
+                    gate_cited=not ledger.gate_check_missing_fields(gate_check),
+                )
             )
             if dry_run:
                 return _dry_run_report(
@@ -3208,6 +3219,7 @@ def _complete_locked(
             gate_check=gate_check,
             require_gate_check=require_gate_check,
             suite_delta=suite_delta,
+            project_arms_no_suite=not str(record.get("suite_command") or "").strip(),
             resume_remedy=resume_remedy,
             outside_scope_paths=outside_scope_paths,
             predecessor_run=predecessor,

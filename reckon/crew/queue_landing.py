@@ -1921,6 +1921,31 @@ def _promoted_candidate(
     return str(measured.population["candidate_sha"])
 
 
+def _unarmed_landing_refusal(run_id: str, head: str = "") -> tuple[str, str]:
+    """The refusal a run in a project that arms no suite leaves to its coordinator.
+
+    The pass measures an armed suite pair before it lands, so a project with no
+    armed command has nothing for it to measure. The run's own gate evidence is
+    the whole evidence, and one completion naming that gate lands it, so the
+    refusal states that command with the run id rather than asking for a suite
+    command the project does not have. It keeps the measurement-unreadable
+    wording, because that is what the pass found: no pair it could read. The
+    command is composed by the single owner of the completion verb's options,
+    carrying the run's head commit, so the offer states what the verb requires.
+    """
+    from reckon.crew import recovery_classification
+
+    commits = [head] if str(head or "").strip() else []
+    command = recovery_classification._completion_command(
+        run_id, gate="passed", commits=commits, land=True
+    )
+    guard = (
+        f"landing measure unreadable: {landing_measure.REASON_ARMED_NO_SUITE_COMMAND}"
+        f"; the project arms no suite, so the run lands on its own gate: run `{command}`"
+    )
+    return guard, command
+
+
 def _measure_guard(measured: Any) -> str:
     """The refusal a measurement states, or "" when the run may land."""
     if measured is None:
@@ -2058,6 +2083,11 @@ def _suite_arms(pointer: Mapping[str, Any]) -> Mapping[str, Any]:
     """
     from reckon.crew.promotion_checks import _fresh_manifest
 
+    if not str(pointer.get("suite_command") or "").strip():
+        # A project that arms no suite has no pair for the manifest's arms to
+        # describe, so a note recording that the suite was not armed is not
+        # evidence a pair is missing. The run lands on its own gate.
+        return {}
     manifest = _fresh_manifest(pointer)
     if manifest is None:
         return {}
@@ -3413,6 +3443,16 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                 # for the runs judged after it.
                 stored.append(measured.as_dict())
         measure_guard = _measure_guard(measured)
+        remedy = ""
+        if (
+            measure_guard
+            and not command
+            and measured is not None
+            and str(measured.unreadable).startswith(
+                landing_measure.REASON_ARMED_NO_SUITE_COMMAND
+            )
+        ):
+            measure_guard, remedy = _unarmed_landing_refusal(run_id, head)
         if measure_guard:
             _record_attempt(
                 run_id,
@@ -3425,6 +3465,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                 command=command,
                 primary=primary,
                 base=str(pointer.get("base_sha") or "").strip(),
+                remedy=remedy,
             )
             obligations.append(
                 {
