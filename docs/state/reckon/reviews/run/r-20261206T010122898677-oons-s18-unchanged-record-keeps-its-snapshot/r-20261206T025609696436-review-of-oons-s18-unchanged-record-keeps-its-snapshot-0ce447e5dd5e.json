@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/station.py:751",
+    "reckon/crew/station_obligations.py:902",
+    "reckon/crew/station_obligations.py:967"
+  ],
+  "call_sites_emission": "sites",
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T02:56:55Z",
+  "findings": [
+    {
+      "file": "tests/test_the_station_holds_its_lease_while_it_beats.py",
+      "line": 139,
+      "severity": "non-blocking",
+      "summary": "This test file reaches the changed module through attribute access (station.station_obligations.publish at lines 139 and 146) rather than an import statement, so the AST-detected importer population in arms-run3 omits it (35 files at head, this file absent). The done_when asks for 'every existing test file that imports the changed modules'; the head arm is one such file short. Risk is low because the file patches publish and never reaches export_snapshot, so the omitted arm could not differ on the changed identity."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "examined the production callers of export_snapshot at the reviewed revision: reckon/crew/station.py:751 (a force=True publish on a stopped-run report) and reckon/crew/station_obligations.py:902 and :967; none reads the export identity the docstring now describes, and the gained commit does not alter runtime behaviour.",
+    "diff": "read commit by commit over 563dfa6b..0ce447e5; the interval holds one commit, 0ce447e 'docs(test): state the export identity's mechanism, not its history', which alters only the module docstring of tests/test_an_unchanged_record_keeps_its_snapshot.py (7 insertions, 9 deletions) and removes the 'before this node' work-item reference and the broken sentence the earlier review flagged.",
+    "done_when": "read; done_when names tests/test_an_unchanged_record_keeps_its_snapshot.py and its negative control. The head arm at 0ce447e records 284 passed including that test, and the base/head importer arms (manifest baseline_suite/after_suite) each exit 1 with the same three failing ids, so the gate reports 0 added failures. The negative-control log shows 2 failed 1 passed with EXIT=1 at the base source.",
+    "goal": "read; the node's goal is that an unchanged unanswered record keeps the station snapshot's export identity, and the gained commit 0ce447e5dd5e changes only the node test's module docstring to state that mechanism (tests/test_an_unchanged_record_keeps_its_snapshot.py:1-18. The mechanism it names matches the export path: reckon/crew/station_obligations.py:792 stamps the age at export and :801-803 hashes the stored documents plus the raw retained records, which carry recorded_at and no age (reckon/crew/lost_session_work.py:408-414).",
+    "manifest": "read; it records status complete, both suite arms with completed true and their log paths, the negative-control log, the pre-existing failing ids, and the importer-pair runs at base dd532060 and head 0ce447e (arms-run3). Its claim of 0 added failures matches the two arm logs, which I opened: both end '3 failed, 281 passed' / '3 failed, 284 passed' with identical ids and EXIT=1.",
+    "write_paths": "read; the gained commit changes only tests/test_an_unchanged_record_keeps_its_snapshot.py, which is inside the node's declared write paths (reckon/crew/station_obligations.py, reckon/crew/obligation_snapshot.py, tests/test_an_unchanged_record_keeps_its_snapshot.py, the evidence fragment, the figure directory). No path outside the declaration moves."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261206T025609696436-review-of-oons-s18-unchanged-record-keeps-its-snapshot-0ce447e5dd5e",
+  "reviewed_base_sha": "563dfa6bb3d3d1c77fc0a67a168ded95c44aea9e",
+  "reviewed_head_sha": "0ce447e5dd5e0a9115bf6d82c2d35aba31c3e7cc",
+  "reviewed_run_id": "r-20261206T010122898677-oons-s18-unchanged-record-keeps-its-snapshot",
+  "rubric_items": {},
+  "scores": {
+    "durability": 19,
+    "evidence": 17,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T03:26:00+00:00",
+  "total": 116
+}
