@@ -1,0 +1,172 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_independence": "Line 257 compares the selector to a fixture path established by explicit timestamps, rather than passing that path into the selector; line 262 checks a supplied current identity and would fail a stale pre-pause payload; line 263 compares pane acceptance to the supplied row and would fail refusal, but does not independently validate row contents. None of these equalities is invariant to the claimed regression, and line 258 independently fails on the recorded pre-repair source.",
+  "assertion_review": [
+    {
+      "assertion": "world.tick(0) == []",
+      "failure_condition": "Removing pause suppression draws a nudge while both candidates contain a rejection.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 252
+    },
+    {
+      "assertion": "session_usage_paused(SESSION) is True",
+      "failure_condition": "Ignoring rejected events or choosing no transcript incorrectly classifies the known paused session as unpaused.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 253
+    },
+    {
+      "assertion": "directory._session_transcripts([SESSION])[SESSION] == world.transcript",
+      "failure_condition": "Selecting the older direct transcript instead of the independently timestamped newer candidate fails this owner positive control.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 257
+    },
+    {
+      "assertion": "session_usage_paused(SESSION) is False",
+      "failure_condition": "Restoring the pre-repair cwd-first selector keeps the old rejection and returns True; the existing red control demonstrates this exact failure.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 258
+    },
+    {
+      "assertion": "len(rows) == 1",
+      "failure_condition": "Retaining pause or suppressing return delivery yields zero rows; replaying missed rows yields more than one.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 260
+    },
+    {
+      "assertion": "rows[0][\"classification\"] == \"active\"",
+      "failure_condition": "Failing to reset the returned session state preserves paused, silent or unreachable classification.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 261
+    },
+    {
+      "assertion": "urgent run ids == [\"current-run\"]",
+      "failure_condition": "Replaying the pre-pause owed-run or dropping the current urgent item disagrees with this fixed expected current identity.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 262
+    },
+    {
+      "assertion": "world.pane.feed(rows[0], now=3600) == rows",
+      "failure_condition": "A stale pause check or row filter that rejects the newly scheduled return row yields an empty result; this is an acceptance assertion and not independent coverage of payload construction.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 263
+    },
+    {
+      "assertion": "world.tick(3601, [duty(\"current-run\")]) == []",
+      "failure_condition": "Re-emitting an unchanged current digest on the following tick returns a nonempty result.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 264
+    },
+    {
+      "assertion": "session_lost(...)[\"lost\"] is True",
+      "failure_condition": "Leaving pause-based loss immunity set after the served return produces lost=False despite the independently forced ended/unattended conditions.",
+      "file": "tests/test_a_paused_session_keeps_working.py",
+      "line": 267
+    }
+  ],
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/obligations.py:982",
+    "reckon/crew/obligations.py:1048",
+    "reckon/crew/obligations.py:3059",
+    "reckon/crew/obligations.py:4096",
+    "reckon/crew/obligations.py:4180",
+    "reckon/crew/lost_sessions.py:355",
+    "reckon/crew/ticker.py:3238"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T00:25:55Z",
+  "findings": [],
+  "importer_evidence": {
+    "added_failure_ids": [],
+    "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145215106241-oons-s15-paused-session-keeps-working/importer-base-controlled-1796513943720272170.log",
+    "baseline_summary": "44 failed, 2367 passed, 9 warnings in 577.79s (0:09:37)",
+    "head_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145215106241-oons-s15-paused-session-keeps-working/importer-head-controlled-1796513943719890093.log",
+    "head_summary": "44 failed, 2380 passed, 9 warnings in 552.60s (0:09:12)",
+    "removed_failure_ids": []
+  },
+  "item_verdicts": {
+    "call_sites": "verified 7 production call sites",
+    "diff": "Read 733b38685bacec2d418c2b7eb0bd8b86f0e023ef and 7877e77720a433024f0fb0a60b86471b35224957 individually against e6913a2f54c502bab844fd4b15bcb4a4a2f49092; the first adds a competing-transcript regression and the second delegates resolution to directory.py:114 and formats the final assertion.",
+    "done_when": "Read node.json and live plan line 141; the scoped baseline/head logs record 58/71 passed with EXIT=0, and control-transcript-review-1796513093306744437.log:42 reproduces the specific obsolete-pause defect before repair.",
+    "goal": "Read dispatch-detail.json admit_request.node.goal and live docs/plans/an-owed-obligation-nudges-its-session.html:140; obligations.py:704 now recognizes a returned session through its newest transcript, completing the previously reviewed return behavior.",
+    "manifest": "Read the completed source manifest.md; its two new commits, final head, scoped suite arms and importer receipts agree with the recorded logs, including zero added failure IDs.",
+    "write_paths": "Read the source manifest orientation_write_paths and declared exclusive resources; the incremental diff changes only reckon/crew/obligations.py and tests/test_a_paused_session_keeps_working.py and touches no exclusive resource."
+  },
+  "justifications": {
+    "durability": "Restoring cwd-first selection at reckon/crew/obligations.py:704 makes tests/test_a_paused_session_keeps_working.py:258 fail, and lines 260-277 additionally assert one active current digest, no duplicate and cleared loss immunity.",
+    "evidence": "tests/test_a_paused_session_keeps_working.py:258 fails on the recorded pre-repair control with assert True is False, while the exact repaired head records 71 passed and the completed suite-arm logs yield zero added failures.",
+    "fit": "reckon/crew/obligations.py:704 uses the existing local-import and transcript-owner idioms, while tests/test_a_paused_session_keeps_working.py:237 uses the existing world fixture and mechanism-based names.",
+    "goal_fidelity": "reckon/crew/obligations.py:704 selects the newest session transcript, so a newer served event clears the obsolete pause and permits the current return digest.",
+    "reuse": "The capability search found and opened reckon/crew/directory.py:114; obligations.py:704 now wraps that existing owner instead of duplicating its selection capability, and the sole added definition is a regression test extending the existing test owner.",
+    "scope_discipline": "The incremental diff modifies only the pause reader in reckon/crew/obligations.py:685 and its focused regression in tests/test_a_paused_session_keeps_working.py:237, with no changed exclusive paths."
+  },
+  "limitations": "Incremental read-only review of the two new commits; the full earlier implementation and unchanged figure are covered by the preserved prior reviews. No suite rerun or product mutation was performed; failure deltas were independently derived from the recorded logs. The broader importer population retains 44 shared failures, including the recorded path-normalization instrument defect.",
+  "negative_control_evidence": {
+    "head_summary": "71 passed in 50.48s",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145215106241-oons-s15-paused-session-keeps-working/control-transcript-review-1796513093306744437.log",
+    "reproduction_quote": "E       AssertionError: assert True is False",
+    "revision": "e6913a2f54c502bab844fd4b15bcb4a4a2f49092",
+    "summary": "1 failed, 12 passed in 0.80s"
+  },
+  "previous_finding_resolution": "The blocking transcript-selection finding in the preserved at-e6913a2 review is answered by obligations.py:704 and the ten assertions reviewed here; its historical record remains intact.",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read dispatch-detail.json admit_request.node.goal and live docs/plans/an-owed-obligation-nudges-its-session.html:140; obligations.py:704 now recognizes a returned session through its newest transcript, completing the previously reviewed return behavior.\nVERDICT done_when: Read node.json and live plan line 141; the scoped baseline/head logs record 58/71 passed with EXIT=0, and control-transcript-review-1796513093306744437.log:42 reproduces the specific obsolete-pause defect before repair.\nVERDICT write_paths: Read the source manifest orientation_write_paths and declared exclusive resources; the incremental diff changes only reckon/crew/obligations.py and tests/test_a_paused_session_keeps_working.py and touches no exclusive resource.\nVERDICT manifest: Read the completed source manifest.md; its two new commits, final head, scoped suite arms and importer receipts agree with the recorded logs, including zero added failure IDs.\nVERDICT diff: Read 733b38685bacec2d418c2b7eb0bd8b86f0e023ef and 7877e77720a433024f0fb0a60b86471b35224957 individually against e6913a2f54c502bab844fd4b15bcb4a4a2f49092; the first adds a competing-transcript regression and the second delegates resolution to directory.py:114 and formats the final assertion.\nCALL_SITES: reckon/crew/obligations.py:982, reckon/crew/obligations.py:1048, reckon/crew/obligations.py:3059, reckon/crew/obligations.py:4096, reckon/crew/obligations.py:4180, reckon/crew/lost_sessions.py:355, reckon/crew/ticker.py:3238\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:704 selects the newest session transcript, so a newer served event clears the obsolete pause and permits the current return digest.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_a_paused_session_keeps_working.py:258 fails on the recorded pre-repair control with assert True is False, while the exact repaired head records 71 passed and the completed suite-arm logs yield zero added failures.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental diff modifies only the pause reader in reckon/crew/obligations.py:685 and its focused regression in tests/test_a_paused_session_keeps_working.py:237, with no changed exclusive paths.\nSCORE durability: 20\nJUSTIFICATION durability: Restoring cwd-first selection at reckon/crew/obligations.py:704 makes tests/test_a_paused_session_keeps_working.py:258 fail, and lines 260-277 additionally assert one active current digest, no duplicate and cleared loss immunity.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/obligations.py:704 uses the existing local-import and transcript-owner idioms, while tests/test_a_paused_session_keeps_working.py:237 uses the existing world fixture and mechanism-based names.\nSCORE reuse: 20\nJUSTIFICATION reuse: The capability search found and opened reckon/crew/directory.py:114; obligations.py:704 now wraps that existing owner instead of duplicating its selection capability, and the sole added definition is a regression test extending the existing test owner.\n",
+  "reuse_search": {
+    "added_definitions": [
+      "tests/test_a_paused_session_keeps_working.py:237 extends the existing pause test module"
+    ],
+    "owners": [
+      "reckon/crew/directory.py:114"
+    ],
+    "searched": "newest transcript selection and transcript regression tests at the exact reviewed head"
+  },
+  "review_run_id": "r-20261206T002057875202-review-of-oons-s15-paused-session-keeps-working-7877e77720a4",
+  "reviewed_base_sha": "e6913a2f54c502bab844fd4b15bcb4a4a2f49092",
+  "reviewed_head_sha": "7877e77720a433024f0fb0a60b86471b35224957",
+  "reviewed_run_id": "r-20261205T145215106241-oons-s15-paused-session-keeps-working",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_paused_session_keeps_working.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145215106241-oons-s15-paused-session-keeps-working/after_suite-1796513276722398507.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "7877e77720a433024f0fb0a60b86471b35224957"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145215106241-oons-s15-paused-session-keeps-working/baseline_suite-1796513201932688732.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3144.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "49a5e18ada7daa44c067df793ae8e4fb49d0a1d6"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T00:33:36.092715+00:00",
+  "total": 120
+}
