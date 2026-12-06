@@ -20,9 +20,12 @@
   <p>The four-hour window from <strong>2026-12-05 23:00 to 2026-12-06 03:00 UTC</strong>
   carried a mean of <strong>8.38 working workers</strong>, below the required 12.
   The median completion-to-promotion time and the observed shared-root admission count meet
-  their bounds. The identity reading is below its bound but counts surviving files seven minutes
-  after the close. The full gate is unmet, and the historical identity negative control cannot
-  be replayed after maintenance removed its inputs.</p>
+  their bounds. The identity reading is a <strong>single survivor sampled 7.7 minutes after
+  the close</strong>; the exact close count was not independently preserved.
+  This run delivers a completed measurement with a negative result and <strong>does not close
+  §67</strong>: its mean of <strong>8.38 against 12</strong> remains the unmet figure.
+  For the identity negative control, the accepted disposition uses the original committed receipt
+  because the inputs a replay would read have been pruned.</p>
   <p>The window is the latest hour-aligned four-hour interval closed before dispatch, selected
   before its figures were read. It starts after the three prerequisite repairs, all recorded done
   by November 16. The unchanged census at revision
@@ -42,8 +45,8 @@
       <tr><td>Admission passes holding a shared-root claim</td><td>Zero</td><td>0 of 46</td>
         <td>No claim paths held any request; no unnamed claim pointers; met in retained passes</td></tr>
       <tr><td>Identity files at the close</td><td>Fewer than 100</td><td>1 survivor among 233 entries</td>
-        <td>Live directory sampled at 03:07:40 UTC, filtered to modification times before 03:00;
-        below bound as observed, exact close not independently preserved</td></tr>
+        <td>Single survivor sampled 7.7 min after the close (03:07:40 UTC), filtered to modification
+        times before 03:00; below bound as observed, exact close not independently preserved</td></tr>
     </tbody>
   </table>
   <figure id="work-flows-to-the-lane-s67-remeasure-trace">
@@ -58,11 +61,13 @@
   <p>The same census functions ran over <strong>2026-11-14 21:00 to November 15 01:00 UTC</strong>.
   The replay reads a promotion median of <strong>84.17 min</strong> over 16 of 16 surviving
   implement records, above 20, and <strong>5 of 8</strong> admission passes holding shared-root
-  claims, above zero. The original-window identity reading is <strong>0 survivors</strong> with
-  <code>reads_live_state: false</code>, explicitly labelled by the script as what survived
-  maintenance. It does not reproduce the third required failure. The original committed census
-  recorded <strong>27,854</strong> identities; that historical receipt exceeds 100 but is a
-  separate observation, not a result produced by this replay.</p>
+  claims, above zero. Beside those two replayed figures, the accepted identity control is
+  <strong>§9's committed receipt of 27,854 identities</strong>, above the bound of 100,
+  because the inputs a replay would read have been pruned. This is the historical receipt,
+  not a figure produced by this replay. The replay itself reads <strong>0 survivors</strong>
+  with <code>reads_live_state: false</code>, explicitly labelled by the script as what survived
+  maintenance. The negative control therefore combines the two replayed failures with the
+  accepted committed identity receipt; the census script is unchanged.</p>
   <p>The replay's mean is 10.49 over 72 surviving spans, against the original receipt's 23.55
   over 148. Its implement cohort is 16 against the receipt's 39. Those populations have changed;
   the current replay cannot certify the original population. The original receipt is
