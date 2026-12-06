@@ -1736,6 +1736,65 @@ def _failure_text(exc: BaseException) -> str:
     return f"{text} (raised at {site})" if site else text
 
 
+def _layer_identity() -> tuple[tuple[str, tuple[int, ...] | None], ...]:
+    """The identity of every layer the width can be read from.
+
+    Each layer carries the same stat identity every memoised parse in the
+    process uses, rather than a field list kept here, so the width's key follows
+    a file exactly as the layer parse beneath it does.
+    """
+    from reckon import flight
+
+    identity: list[tuple[str, tuple[int, ...] | None]] = []
+    for path in (
+        flight.shipped_defaults_path(),
+        flight.host_config_path(),
+        flight.model_catalogue_path(),
+    ):
+        try:
+            signature: tuple[int, ...] | None = file_memo.file_signature(path)
+        except OSError:
+            signature = None
+        identity.append((str(path), signature))
+    return tuple(identity)
+
+
+#: The width the last readable configuration resolved, in the memo's own
+#: container so it is bounded, locked and cleared with every other cache.
+_last_width = file_memo.bounded_map("promotion_width_last", limit=1)
+
+
+def service_width() -> int:
+    """The lander's width, reread from the flight configuration every pass.
+
+    The running service calls this on every tick, so a changed
+    ``promotion.width`` applies at the next pass without restarting the
+    process. The resolved value is kept in the process's shared memo, under the
+    identity of the layers it was read from, so a pass over an unchanged
+    configuration pays a stat per layer instead of building a configuration it
+    will discard, and a cold memo — every cache the process holds is cleared
+    together — reads the configuration again. A pass whose configuration cannot
+    be read keeps the width the last readable one resolved, which is what the
+    lander was already running at, and only a successful read is remembered so
+    the next pass tries again.
+    """
+    from reckon.crew.resumption import SERVICE_PROMOTION_WIDTH, _promotion_settings
+
+    def compute() -> int:
+        from reckon import flight
+
+        config = flight.resolve().config
+        return _promotion_settings(config, default_width=SERVICE_PROMOTION_WIDTH)[0]
+
+    try:
+        width = file_memo.memoized_key("promotion_width", _layer_identity(), compute)
+    except Exception:  # noqa: BLE001 - an unreadable config is not a width of 0
+        last = _last_width.get("width")
+        return SERVICE_PROMOTION_WIDTH if last is None else int(last)
+    _last_width.put("width", width)
+    return width
+
+
 class PromotionService:
     """Drain requested promotions at a bounded fleet-wide width.
 
@@ -1754,10 +1813,12 @@ class PromotionService:
         self,
         *,
         width: int = 2,
+        width_source: Callable[[], int] | None = None,
         execute: Callable[[Mapping[str, Any]], dict[str, Any] | None] | None = None,
         code_stamp: Callable[[], str] | None = None,
     ) -> None:
         self.width = max(1, int(width))
+        self.width_source = width_source
         self.execute = execute or _execute
         self.code_stamp = code_stamp
         self._threads: list[threading.Thread] = []
@@ -1883,6 +1944,21 @@ class PromotionService:
         self._threads = [thread for thread in self._threads if thread.is_alive()]
         return still_running
 
+    def _current_width(self) -> int:
+        """The width this pass runs at, read again on every pass.
+
+        The width is configuration, and a host that lowers or raises it while
+        the service runs expects the change at the next pass rather than at the
+        next reload. A source that raises leaves the width as it was, because a
+        configuration read that failed is not a reason to stop landing.
+        """
+        if self.width_source is None:
+            return self.width
+        try:
+            return max(1, int(self.width_source()))
+        except Exception:  # noqa: BLE001 - keep the last readable width
+            return self.width
+
     def _claim(self, name: str) -> HostLease | None:
         return claim_promotion_lease(name)
 
@@ -1979,6 +2055,7 @@ class PromotionService:
             # Newly ready requests consume fair session turns before admission.
             pending = _pending_requests()
         launched: list[str] = []
+        width = self._current_width()
         for request in pending:
             if request.get("phase") == WAITING:
                 continue
@@ -1991,7 +2068,7 @@ class PromotionService:
             slot = next(
                 (
                     lease
-                    for number in range(self.width)
+                    for number in range(width)
                     if (lease := self._claim(f"promotion-slot-{number}")) is not None
                 ),
                 None,

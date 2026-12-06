@@ -2623,6 +2623,11 @@ def _record_wait_probe_history(
 # another held every newly delivered run's review for the sum of them.
 DEFAULT_PROMOTION_WIDTH = 2
 
+# How many promotions the fleet's lander runs beside itself when no width is
+# configured: the lander serves the whole queue, not one session's share, and
+# the queue's own width is what backs it.
+SERVICE_PROMOTION_WIDTH = 16
+
 # How long a sweep waits for the promotions it handed to its workers. The wait
 # bounds the sweep rather than the promotion: a promotion still running when it
 # elapses keeps running in its own worker, and the claim below is what keeps a
@@ -2636,13 +2641,18 @@ _PROMOTIONS_RUNNING: set[str] = set()
 _PROMOTION_CLAIM_LOCK = threading.Lock()
 
 
-def _promotion_settings(config: Mapping[str, Any] | None) -> tuple[int, float]:
+def _promotion_settings(
+    config: Mapping[str, Any] | None,
+    *,
+    default_width: int = DEFAULT_PROMOTION_WIDTH,
+) -> tuple[int, float]:
     """The width and the sweep's wait for it, read from the resolved config.
 
-    A caller that supplies no promotion block gets the defaults, which is what
-    a station's own sweep does: the width is a property of how many promotions
-    a session can usefully run beside itself, not something every layer must
-    repeat.
+    A caller that supplies no promotion block gets ``default_width``. A
+    station's own sweep leaves it at the session's share, and the fleet's
+    lander passes its own, because how many promotions run usefully beside
+    each other is a property of the caller rather than of the configuration
+    every layer must repeat.
     """
     block: Any = None
     if isinstance(config, Mapping):
@@ -2659,9 +2669,9 @@ def _promotion_settings(config: Mapping[str, Any] | None) -> tuple[int, float]:
         return block.get(key, default) if isinstance(block, Mapping) else default
 
     try:
-        width = int(_read("width", DEFAULT_PROMOTION_WIDTH))
+        width = int(_read("width", default_width))
     except (TypeError, ValueError):
-        width = DEFAULT_PROMOTION_WIDTH
+        width = default_width
     try:
         wait_seconds = float(_read("wait_seconds", DEFAULT_PROMOTION_WAIT_SECONDS))
     except (TypeError, ValueError):
