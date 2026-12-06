@@ -1732,6 +1732,32 @@ def _remember_snapshot(
         store.pop(oldest)
 
 
+# The whole classification row behind each run's snapshot, under the reuse key
+# it was taken at. A snapshot keeps only what a ticker compares, while a reader
+# of the same pass that needs the full row -- the live-work reading of a
+# terminal run's own duties -- would otherwise classify every run again. The
+# row is valid exactly while its snapshot is, so it is held under the same key
+# and served only on a poll that also confirmed the liveness reading.
+_CLASSIFICATION_ROWS: dict[str, tuple[str, dict[str, Any]]] = {}
+
+
+def hold_classification_row(run_id: str, key: str, row: Mapping[str, Any]) -> None:
+    """Keep one run's full classification row under the reuse key it was taken at."""
+    if not run_id or not key:
+        return
+    _CLASSIFICATION_ROWS.pop(run_id, None)
+    _CLASSIFICATION_ROWS[run_id] = (key, dict(row))
+    while len(_CLASSIFICATION_ROWS) > _SNAPSHOT_CACHE_LIMIT:
+        _CLASSIFICATION_ROWS.pop(next(iter(_CLASSIFICATION_ROWS)))
+
+
+def _held_classification_row(run_id: str, key: str) -> dict[str, Any] | None:
+    held = _CLASSIFICATION_ROWS.get(run_id)
+    if held is None or held[0] != key:
+        return None
+    return held[1]
+
+
 def _fresh_liveness(pointer: Mapping[str, Any]) -> tuple[Any, Any, Any]:
     """The process readings a snapshot reports, taken fresh from the process table.
 
@@ -1824,6 +1850,7 @@ def _compute_watch_snapshot(
     moment: float,
     stall_seconds: int,
     pointers: Sequence[Mapping[str, Any]] | None = None,
+    rows: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Reduce one pointer to the state and reason a ticker compares.
 
@@ -1831,6 +1858,7 @@ def _compute_watch_snapshot(
     :func:`classify_pointer` so a row that recognises a review in flight reads
     the population the sweep already holds instead of listing the directory
     once per row. A sweep that passes none classifies exactly as before.
+    ``rows``, when given, receives the full classification row by run id.
     """
     row = classify_pointer(
         pointer,
@@ -1838,6 +1866,8 @@ def _compute_watch_snapshot(
         stale_after_seconds=stall_seconds,
         **({"pointers": pointers} if pointers is not None else {}),
     )
+    if rows is not None:
+        rows[str(row.get("run_id") or pointer.get("run_id") or "")] = row
     from reckon.crew.stage_receipts import observe_review_delivery
 
     observe_review_delivery(pointer, pointers=pointers)
@@ -2031,8 +2061,14 @@ def _watch_snapshot(
     cache: dict[str, tuple[str, dict[str, Any]]] | None = None,
     pointers: Sequence[Mapping[str, Any]] | None = None,
     passes: Sequence[Mapping[str, Any]] | None = None,
+    rows: dict[str, tuple[str, dict[str, Any] | None]] | None = None,
 ) -> dict[str, Any]:
     """Reduce one pointer to the state and reason a ticker compares.
+
+    ``rows``, when given, receives this run's reuse key and its full
+    classification row as this poll validated them, or the key alone when the
+    snapshot was served and no row is held for it. A later reader of the same
+    pass classifies from that entry instead of from scratch.
 
     ``pointers`` is the population this snapshot is one row of, when the
     caller took its own read of the live pointers for the whole sweep; it
@@ -2063,17 +2099,29 @@ def _watch_snapshot(
             stored.get("liveness_proven"),
             stored.get("process_descendant_alive"),
         ):
+            if rows is not None:
+                rows[run_id] = (key, _held_classification_row(run_id, key))
             return _with_stuck_verdict(
                 _refresh_snapshot(stored, moment=moment, stall_seconds=stall_seconds),
                 pointer,
                 passes=passes,
             )
+    taken: dict[str, dict[str, Any]] = {}
     snapshot = _compute_watch_snapshot(
-        pointer, moment=moment, stall_seconds=stall_seconds, pointers=pointers
+        pointer,
+        moment=moment,
+        stall_seconds=stall_seconds,
+        pointers=pointers,
+        rows=taken,
     )
     refreshed = _refresh_snapshot(snapshot, moment=moment, stall_seconds=stall_seconds)
     if run_id and key is not None:
         _remember_snapshot(run_id, key, refreshed, cache=store)
+        row = taken.get(run_id)
+        if row is not None:
+            hold_classification_row(run_id, key, row)
+        if rows is not None:
+            rows[run_id] = (key, _held_classification_row(run_id, key))
     return _with_stuck_verdict(refreshed, pointer, passes=passes)
 
 
