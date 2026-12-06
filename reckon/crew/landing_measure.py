@@ -418,6 +418,21 @@ def _handoff_measurement(function):
     return measured
 
 
+def landing_command(pointer: Mapping[str, Any]) -> str:
+    """The command a landing measures a run with.
+
+    A run's own gate declaration names the command its arms ran when that
+    differs from the project's arming, and promotion acceptance already judges
+    the arms against it. The landing measures with the same command, so a run
+    whose declared gate acceptance would accept is not measured, and refused,
+    under the project's template instead.
+    """
+    from reckon.crew.promotion_records import gate_declaration
+
+    declared = str(gate_declaration(pointer).get("command") or "").strip()
+    return declared or str(pointer.get("suite_command") or "").strip()
+
+
 def submit_measurement(
     request_path: Path, *, config: Mapping[str, Any], bound: float
 ) -> dict[str, Any]:
@@ -494,7 +509,7 @@ export PYTHONPATH={shlex.quote(str(source))}
         "status": "pending",
         "head": request["head"],
         "primary": request["primary"],
-        "command": request["pointer"]["suite_command"],
+        "command": landing_command(request["pointer"]),
     }
 
 
