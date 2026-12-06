@@ -494,6 +494,7 @@ def raise_lost_session_work(
     written, unchanged, retired, adopted, errors = [], [], [], [], []
     suppressed = set()
     coordinators: dict[str, dict[str, Any]] = {}
+    recorded_duties: dict[str, set[tuple[str, str]]] = {}
     for session in sorted(lost):
         rows = []
         for pointer in _group(live, session):
@@ -510,6 +511,14 @@ def raise_lost_session_work(
             if str(pointer.get("phase") or "") not in RAISED_PHASES:
                 continue
             project = str(pointer.get("project") or "")
+            if project not in recorded_duties:
+                recorded_duties[project] = {
+                    (str(record.get("session") or ""), str(item.get("run_id") or ""))
+                    for record in stalled_work(project)
+                    for item in record["obligations"]
+                }
+            if (session, run_id) in recorded_duties[project]:
+                continue
             plan, _ = _identity(pointer)
             try:
                 if project not in coordinators:
