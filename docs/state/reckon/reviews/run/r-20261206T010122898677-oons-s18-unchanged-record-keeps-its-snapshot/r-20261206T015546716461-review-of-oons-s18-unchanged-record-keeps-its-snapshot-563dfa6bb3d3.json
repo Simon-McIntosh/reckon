@@ -1,0 +1,53 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/station.py:751",
+    "reckon/crew/station_obligations.py:902",
+    "reckon/crew/station_obligations.py:967"
+  ],
+  "call_sites_emission": "sites",
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T01:59:36Z",
+  "findings": [
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261206T010122898677-oons-s18-unchanged-record-keeps-its-snapshot/manifest.md",
+      "line": 17,
+      "severity": "non-blocking",
+      "summary": "The recorded baseline_suite and after_suite arms run only tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py plus the node test, while the done_when requires the arms to carry every existing test file that imports the changed modules; 19 test files import station_obligations, and the 16-file consumer run that exists (station-consumers.log, at cded9507 only) is head-only, is not named in test_logs, and has no base arm, so the importer population's base/head delta is unrecorded."
+    },
+    {
+      "file": "tests/test_an_unchanged_record_keeps_its_snapshot.py",
+      "line": 7,
+      "severity": "non-blocking",
+      "summary": "The module docstring describes the prior implementation rather than the mechanism: 'two *identities* that differ with it, before this node.' references the work item and leaves a broken sentence ('before this node. export therefore saw a change'), which is a changelog/task reference a reader without the dispatch cannot decode; state the mechanism (the age is derived at export, so an age-derived identity moves on every pass) instead."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "examined reckon/crew/station.py:751 and reckon/crew/station_obligations.py:902 and :967, the three production callers of export_snapshot; none reads the identity compared here and none relies on the age in the identity.",
+    "diff": "read commit by commit from dd532060 to 563dfa6b; cded9507 changes 18 lines of export_snapshot and adds the 221-line node test, and 563dfa6b adds only the figure SVG; no other path moves.",
+    "done_when": "read; tests/test_an_unchanged_record_keeps_its_snapshot.py asserts the same identity (no rewrite past the minimum interval), one rewrite per 90-second heartbeat over ten simulated minutes, and the reader-visible age; the negative control log shows the first two red at the base revision.",
+    "goal": "read; the one-sentence deliverable is that an unchanged snapshot keeps its export identity, and reckon/crew/station_obligations.py:783-805 hashes the stored documents instead of the age-enriched ones, leaving the published body's age intact.",
+    "manifest": "read; it records both suite arms with EXIT=0 and zero failures, the node test result, the negative-control log and the pre-existing slow-station flake; the arms run only the census files plus the node test, not every importer the done_when names.",
+    "write_paths": "read; the three delivered paths (station_obligations.py, the node test, the figure SVG) are all inside the declared scope, and the declared obligation_snapshot.py and evidence fragment are unchanged/absent rather than extra."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261206T015546716461-review-of-oons-s18-unchanged-record-keeps-its-snapshot-563dfa6bb3d3",
+  "reviewed_base_sha": "dd532060601d49359fb9aff7b273f167145af019",
+  "reviewed_head_sha": "563dfa6bb3d3d1c77fc0a67a168ded95c44aea9e",
+  "reviewed_run_id": "r-20261206T010122898677-oons-s18-unchanged-record-keeps-its-snapshot",
+  "rubric_items": {},
+  "scores": {
+    "durability": 19,
+    "evidence": 13,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T03:20:00+00:00",
+  "total": 105
+}
