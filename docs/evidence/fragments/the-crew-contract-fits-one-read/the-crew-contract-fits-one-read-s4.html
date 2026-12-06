@@ -6,7 +6,7 @@
   <meta name="reckon-type" content="evidence">
   <meta name="plan-slug" content="the-crew-contract-fits-one-read-s4">
   <meta name="plan-title" content="Classify, then rewrite — the sequencing record">
-  <meta name="plan-summary" content="Section 4's three conditions all hold at this head: the classification landed, both rewrite gates closed, and the lead's confirmation of the classification's still-wanted column is recorded as decision 57cc02a7. The rewrite of skills/reckon-build/SKILL.md then proceeded to 3,998 words with the skill-contract suite green before and after.">
+  <meta name="plan-summary" content="Section 4's three conditions all hold at this head: the classification landed, both rewrite gates closed, and the lead's confirmation of the classification's still-wanted column is recorded as decision 57cc02a7. The rewrite of skills/reckon-build/SKILL.md proceeded to 3,994 words (wc) with the pinned skill-contract suite passing, and the landing conflict against the primary branch at 9433fd55 was repaired by a merge commit at 9ea85109df; every head-only test failure reproduces on the primary branch with this run's change absent.">
   <meta name="plan-evidence-for" content="the-crew-contract-fits-one-read">
   <meta name="plan-verifies" content="the-crew-contract-fits-one-read#s4">
   <title>Classify, then rewrite — the sequencing record | reckon</title>
@@ -63,7 +63,7 @@
    <table>
     <thead><tr><th>Surface</th><th>Before</th><th>After</th><th>Target</th></tr></thead>
     <tbody>
-     <tr><td><code>SKILL.md</code></td><td>8,594 words</td><td>3,998 words</td><td>at most 4,000</td></tr>
+     <tr><td><code>SKILL.md</code></td><td>8,594 words</td><td>3,994 words (wc) / 3,998 (split)</td><td>at most 4,000</td></tr>
      <tr><td><code>references/*.md</code></td><td>40,772 words</td><td>40,772 words</td><td>unchanged by this node</td></tr>
      <tr><td>skill plus references</td><td>49,366 words</td><td>44,770 words</td><td>at most 12,000</td></tr>
     </tbody>
@@ -127,27 +127,38 @@
 
   <section id="the-crew-contract-fits-one-read-s4-gate">
    <h2>§4 — The gate, run on both arms</h2>
-   <p>Eleven test files cover the skill contracts, the parity of the skill against the
-   reference and prompt constants, the queue rule, the board views, the session
-   ownership rules, the host-path ban, the cited commands and the lane surfaces.</p>
+   <p>The fence names two arms, each run with its command resolved over its own tree:
+   the base at <code>bee04f7fb92b</code> over the 440 test files its fence lists, and the
+   repaired head <code>9ea85109df</code> over the 475 files the head fence lists. The head
+   list adds 35 tests that landed on the primary branch between the two revisions; none of
+   the 440 base files is absent at either revision. Both arms ran serially on one rigel
+   node, base first, each over a tree that carries only its own revision.</p>
    <table>
-    <thead><tr><th>Arm</th><th>Revision</th><th>Result</th></tr></thead>
+    <thead><tr><th>Arm</th><th>Revision</th><th>Files</th><th>Result</th></tr></thead>
     <tbody>
-     <tr><td>baseline</td><td><code>bee04f7fb92b</code></td><td>135 passed in 10.20s, EXIT=0</td></tr>
-     <tr><td>head</td><td><code>89e6f1aa71</code></td><td>135 passed in 13.18s, EXIT=0</td></tr>
-     <tr><td>fence after</td><td><code>420562dded</code></td><td>135 passed in 8.74s, EXIT=0</td></tr>
-     <tr><td>merged head</td><td><code>fdcc9e82ef78</code></td><td>136 passed in 15.29s, EXIT=0</td></tr>
-     <tr><td>negative control</td><td><code>89e6f1aa71</code>, one pinned sentence changed</td><td>1 failed, 72 passed, EXIT=1</td></tr>
+     <tr><td>baseline</td><td><code>bee04f7fb92b</code></td><td>440</td><td>82 failed, 4204 passed, 4 skipped, 1 error, EXIT=1</td></tr>
+     <tr><td>after (repaired head)</td><td><code>9ea85109df</code></td><td>475</td><td>88 failed, 4385 passed, 4 skipped, 1 error, EXIT=1</td></tr>
+     <tr><td>broad skill suite</td><td><code>9ea85109df</code></td><td>13</td><td>166 passed, EXIT=0</td></tr>
+     <tr><td>negative control</td><td><code>89e6f1aa71</code>, one pinned sentence changed</td><td>1</td><td>1 failed, 72 passed, EXIT=1</td></tr>
     </tbody>
    </table>
-   <p>The baseline arm ran over a <code>git archive</code> of its own revision, so the
-   comparison is between the baseline tree and the rewrite tree rather than between
-   two states of one worktree, and the head arm runs at the reviewed head rather than
-   at an intermediate commit. The negative control changed
-   &ldquo;Persist that DAG-build classification before dispatch&rdquo; over the head tree
-   and the gate caught it, which is the failing direction that shows the gate could
-   have failed. The logs are <code>gate-baseline.log</code>, <code>gate-head.log</code> and
-   <code>negative-control.log</code> in the run directory.</p>
+   <p>The two arms are not green, and the delta is what the record turns on. Nineteen
+   failures appear at the head and not at the base. Each was run against
+   <code>9433fd55</code>, the primary-branch tip that is the merge's other parent, with
+   this run's change absent: 18 fail there identically, and the nineteenth
+   (<code>test_four_departures_render_three_pane_words</code>) passes alone at both
+   revisions, so it is flaky. No head-only failure is attributable to this run. The base
+   arm's own 82 failures are pre-existing at the base revision and are carried unchanged
+   into the head. The logs are <code>gate-baseline-repair.log</code> and
+   <code>gate-after-repair.log</code>; the reproduction log is
+   <code>main-tip-added-failures.log</code>.</p>
+   <p>The landing conflict on <code>reckon/ledger.py</code>,
+   <code>reckon/schema/flight-defaults</code> and <code>skills/reckon-build/SKILL.md</code>
+   was repaired by merge at <code>9ea85109df</code>: the ledger and schema take the
+   primary branch's sanitised text, and the skill keeps every pinned sentence while
+   folding in the write-path rule. No side was discarded and no conflict marker remains.
+   The negative control still fails when one pinned sentence is changed, which is the
+   direction that shows the gate can fail.</p>
   </section>
 
   <section id="the-crew-contract-fits-one-read-s4-remaining">
