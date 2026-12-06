@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-full-node-never-kills-a-launch">
+  <meta name="plan-title" content="A Full Node Never Kills A Launch">
+  <meta name="plan-summary" content="One delivered run&#x27;s 13 GB scratch filled the worker node&#x27;s /tmp and launches died at mkdir; launches avoid a full node, finished scratch is reclaimed.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="high">
+  <meta name="plan-effort-hours" content="4.0">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="deep">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-capability-risk" content="elevated">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="reckon-tooling,crew">
+  <meta name="plan-standalone" content="No live plan waits on this one and it waits on none; it extends the scratch retention crew-state-stays-bounded closed, which is complete.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;}">
+  <title>A Full Node Never Kills A Launch | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="1">
+<meta name="plan-modified" content="2026-12-06">
+</head>
+<body>
+  <main class="plan-doc">
+    <h2 id="s1">§1 — Why: one delivered run filled the worker node and every launch there died</h2>
+    <p>Workers run on one reservation node, and each run keeps a scratch tree under that node's <code>/tmp/reckon-crew-scratch/</code>. On 2026-12-06 that <code>/tmp</code> (23 GB) reached 100%. At least two launches died at their first step with <code>mkdir: cannot create directory '/tmp/reckon-crew-scratch/&lt;run&gt;': No space left on device</code>: a nova figure review and an imas-codex review. Each went to <code>launch-failed</code> and then <code>help</code> with no stream record.</p>
+    <p>One run held 12.7 GB of that: nova's <code>icm-graded-route-fit</code>, delivered and waiting on review and repair. The next largest held under 1 GB each. Scratch retention, landed in crew-state-stays-bounded §8, removes a run's scratch only once the run has ended and no live pointer names it. A delivered run keeps its pointer until it lands, because a resume may reuse the scratch. So a large delivered run is protected for as long as its landing takes. Meanwhile nothing stops a launch being placed on a node with no room to start it. A coordinator freed 2.9 GB of finished scratch by hand, and the run's owner trimmed its own. Both were manual.</p>
+
+    <h2 id="s2">§2 — A launch is never started on a node without room to create its scratch</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> A launch whose node has less free space in its scratch filesystem than a configured floor is not started there. It is held with a verdict naming the node, its free bytes and the floor, or placed on another node of the reservation that has room. A held request launches again once the node is back above the floor.</p>
+    <p><strong>Done when</strong> a test with the node's scratch filesystem reported below the floor shows no worker process started and the hold verdict naming the node, its free bytes and the floor. The same test with the filesystem reported above the floor starts the worker. The floor is a flight setting with a shipped default, and the test reads it. Negative control: at the base revision the below-floor case starts the worker and its launch fails at the scratch directory.</p>
+
+    <h2 id="s3">§3 — A delivered run's large scratch is reclaimed once its worker has exited</h2>
+<section data-reckon="section" data-id="s3" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> A run whose worker process has exited, and whose scratch tree on its node exceeds a configured size bound, has that tree removed while its live pointer remains, by the pass that already settles scratch on that host. The removal is recorded on the run with the bytes freed. A later resume of the run starts with a fresh scratch tree. Scratch of a run whose worker is alive is never touched, however large.</p>
+    <p><strong>Done when</strong> a test shows three things. A delivered run with an exited worker and scratch above the bound has its tree removed, with the freed bytes recorded on the run. The same run with its worker alive keeps its tree. A run with an exited worker and scratch below the bound keeps its tree. A resume after removal starts with a fresh tree. Negative control: at the base revision the over-bound delivered run keeps its tree.</p>
+
+    
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-afnk-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-create" data-written-at="2026-12-06" data-recommends-skill="/reckon-build a-full-node-never-kills-a-launch" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Build both sections</h4>
+    <div class="r-fu-body"><p>§2 and §3 are independent and can be built in parallel after the plan's review is answered.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-full-node-never-kills-a-launch</pre>
+    </article>
+</section>
+  </main>
+</body>
+</html>
