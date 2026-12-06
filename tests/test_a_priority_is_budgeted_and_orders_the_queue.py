@@ -69,7 +69,7 @@ def _entry(node: str, *, priority: int = 0, **overrides: object) -> dict:
         "time_budget": "20m",
         "spec_level": "exact",
         "done_when": DONE_WHEN,
-        "write_paths": ["notes/report.md"],
+        "write_paths": [f"notes/{node}/report.md"],
         "negative_control": "none: this request writes no check",
     }
     if priority:

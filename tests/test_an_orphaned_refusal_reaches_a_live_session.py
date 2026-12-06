@@ -66,6 +66,7 @@ def _record_session(session: str, *, pid: int) -> None:
 def _queue(repository: Path, run_id: str, *, session: str) -> None:
     """Queue one request on the dependency-free section, dispatched by a session."""
     node = fixtures._node(run_id.removeprefix("r-"), "s1")
+    node.write_paths = [f"nodes/{node.id}.py"]
     stored = fixtures.queue_admission.queue_requests(
         [node],
         project=PROJECT,

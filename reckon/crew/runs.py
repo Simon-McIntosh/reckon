@@ -920,13 +920,7 @@ def handover_dir() -> Path:
 
 
 def _node_identity(record: Mapping[str, Any]) -> tuple[str, str, str]:
-    """The (plan, section, node id) tuple that identifies one request.
-
-    The session is deliberately absent: a request names work to do, and two
-    sessions naming the same section are asking for the same run rather than
-    for two. The project is the other half of the identity and is carried by
-    the directory the scan walks, so every lookup below reads it from there.
-    """
+    """The stable plan, section and node id, independent of mutable write paths."""
     node = record.get("node") or {}
     if not isinstance(node, Mapping):
         node = {}
@@ -937,7 +931,45 @@ def _node_identity(record: Mapping[str, Any]) -> tuple[str, str, str]:
     )
 
 
-def _handover_path(project: str, identity: tuple[str, str, str, str]) -> Path:
+def _matching_node_run(
+    record: Mapping[str, Any], candidates: Iterable[dict[str, Any]]
+) -> dict[str, Any] | None:
+    """Prefer the same node, then a waiting implementation of the same scope.
+
+    Node ids permit independent parts of a section to run in parallel. A
+    different id is an alias only when it names the same write paths, while
+    the same id can steer its own paths even onto another node's scope.
+    """
+    from reckon.crew.queue_admission import QUEUED_PHASE, WAITING_UPSTREAM_PHASES
+
+    candidates = list(candidates)
+    identity = _node_identity(record)
+    for candidate in candidates:
+        if _node_identity(candidate) == identity:
+            return candidate
+    node = record.get("node") or {}
+    if (
+        not all(identity[:2])
+        or str(node.get("role") or record.get("role") or "implement") != "implement"
+        or node.get("write_paths") is None
+    ):
+        return None
+    paths = frozenset(node["write_paths"])
+    for candidate in candidates:
+        other = candidate.get("node") or {}
+        if (
+            candidate.get("phase") in (QUEUED_PHASE, *WAITING_UPSTREAM_PHASES, "held")
+            and _node_identity(candidate)[:2] == identity[:2]
+            and str(other.get("role") or candidate.get("role") or "implement")
+            == "implement"
+            and other.get("write_paths") is not None
+            and frozenset(other["write_paths"]) == paths
+        ):
+            return candidate
+    return None
+
+
+def _handover_path(project: str, identity: tuple[str, str, str]) -> Path:
     key = hashlib.sha256("\x00".join((project, *identity)).encode("utf-8")).hexdigest()
     return handover_dir() / f"{key[:32]}.json"
 
@@ -1051,31 +1083,29 @@ def existing_node_run(
     plan: str,
     section: str,
     node_id: str,
+    role: str = "implement",
+    write_paths: Iterable[str] | None = None,
     include_handovers: bool = True,
 ) -> dict[str, Any] | None:
-    """The queued, being-admitted or in-flight run of one node, if any.
+    """Find a node's run, or a waiting implementation with the same write paths.
 
-    A node is queued at most once per (project, plan, section, node id) while
-    any run of it is queued, being admitted, or in flight. The live pointers
-    answer first — a queued or working run of the node — and the admission
-    handovers answer for the gap in
-    which the pass has taken the request but has not yet launched it, so the
-    node is never named by neither an absent pointer nor a record. The admission
-    pass's own launch passes ``include_handovers=False``: it wrote that handover
-    itself and is the one dispatch it must not answer.
+    The node id stays authoritative when write paths change. Different ids
+    match only a waiting request for the same plan, section and write paths;
+    running and admitted nodes keep their own identity. The session is absent
+    because identical work does not need another run under another coordinator.
+    The admission pass excludes its own handover with ``include_handovers=False``.
     """
-    key = (str(plan or ""), str(section or ""), str(node_id or ""))
-    for pointer in _list_live_records(project=project):
-        if str(pointer.get("phase") or "") in _TERMINAL_RUN_PHASES:
-            continue
-        if _node_identity(pointer) == key:
-            return pointer
-    if not include_handovers:
-        return None
-    for handover in list_handovers(project):
-        if _node_identity(handover) == key:
-            return handover
-    return None
+    node = {"plan": plan, "section": section, "id": node_id, "role": role}
+    if write_paths is not None:
+        node["write_paths"] = list(write_paths)
+    candidates = [
+        pointer
+        for pointer in _list_live_records(project=project)
+        if str(pointer.get("phase") or "") not in _TERMINAL_RUN_PHASES
+    ]
+    if include_handovers:
+        candidates.extend(list_handovers(project))
+    return _matching_node_run({"node": node}, candidates)
 
 
 def store_brief(
@@ -1176,12 +1206,13 @@ def _resolved_queue_max_requests(record: Mapping[str, Any]) -> int:
     return flight.queue_max_requests(resolved.config)
 
 
-# The one node field a steer does not override on a waiting request. A fresh
+# The identity and delivery fields a steer preserves on a waiting request. A fresh
 # dispatch names a manifest path for its own run directory, but the request
 # already has a worker's manifest path, and repointing it after the worker was
 # told where to write puts the manifest and the worker's stream in different
-# directories.
-_REQUEUE_PRESERVED_NODE_FIELDS = ("manifest_path",)
+# directories. A scope alias keeps the waiting node id so a later repeat of
+# that id can still steer its paths.
+_REQUEUE_PRESERVED_NODE_FIELDS = ("manifest_path", "id")
 
 
 def _merged_requeue(
@@ -1228,7 +1259,7 @@ def queue_dispatch(
     cap: int | None = None,
     priority_budget: int | None = None,
 ) -> tuple[dict[str, Any], int | None]:
-    """Store a held local request once per project, plan, section and node.
+    """Store a held node once, sharing equal waiting implementation scopes.
 
     ``max_requests`` is the project's depth, ``queue.max_requests`` in flight
     configuration. A dispatch that would push the project past it is refused
@@ -1266,38 +1297,27 @@ def queue_dispatch(
         stack.enter_context(exclusive_lock(lock))
         project = str(record["project"])
         own_run_id = str(record.get("run_id") or "")
-        identity = _node_identity(record)
         live = _list_live_records(project=project)
         # Depth and node identity are the project's, but the priority budget is
         # the session's: points it has placed on requests in another project are
         # the same points, and reading only this project's pointers is how two
         # submissions of 6 and 5 both pass a budget of 10.
         session_live = _list_live_records()
-        existing = next(
+        current = _matching_node_run(
+            record,
             (
                 pointer
                 for pointer in live
-                if pointer.get("phase") == "queued"
-                and _node_identity(pointer) == identity
+                if str(pointer.get("phase") or "") not in _TERMINAL_RUN_PHASES
+                and (
+                    pointer.get("phase") == "queued"
+                    or str(pointer.get("run_id") or "") != own_run_id
+                )
             ),
-            None,
         )
-        if existing is None:
-            # No queued copy of the request. A run of the same node still in
-            # flight is answered as it is, and the caller's own claim is not
-            # one: this dispatch is the run it names.
-            current = next(
-                (
-                    pointer
-                    for pointer in live
-                    if _node_identity(pointer) == identity
-                    and str(pointer.get("phase") or "") not in _TERMINAL_RUN_PHASES
-                    and str(pointer.get("run_id") or "") != own_run_id
-                ),
-                None,
-            )
-            if current is not None:
-                return dict(current), None
+        existing = current if current and current.get("phase") == "queued" else None
+        if current is not None and existing is None:
+            return dict(current), None
         existing_run_id = str(existing["run_id"]) if existing is not None else None
         requeued = False
         if existing_run_id is not None:

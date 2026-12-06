@@ -56,7 +56,7 @@ def _queue(
         done_when=(
             "pytest tests/test_a_manual_admission_pass_reports_its_verdicts.py passes"
         ),
-        write_paths=[write_path],
+        write_paths=[write_path, f"nodes/{node_id}.py"],
         time_budget="20m",
         spec_level="exact",
     )
