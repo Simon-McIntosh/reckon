@@ -505,11 +505,6 @@ def raise_lost_session_work(
                 or _role(pointer) == REVIEW_ROLE
             ):
                 continue
-            if _already_promoted(pointer):
-                retired.append(_retire_promoted(pointer, moment=now))
-                continue
-            if str(pointer.get("phase") or "") not in RAISED_PHASES:
-                continue
             project = str(pointer.get("project") or "")
             if project not in recorded_duties:
                 recorded_duties[project] = {
@@ -518,6 +513,11 @@ def raise_lost_session_work(
                     for item in record["obligations"]
                 }
             if (session, run_id) in recorded_duties[project]:
+                continue
+            if _already_promoted(pointer):
+                retired.append(_retire_promoted(pointer, moment=now))
+                continue
+            if str(pointer.get("phase") or "") not in RAISED_PHASES:
                 continue
             plan, _ = _identity(pointer)
             try:

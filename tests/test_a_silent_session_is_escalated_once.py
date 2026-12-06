@@ -311,11 +311,18 @@ def test_a_pointerless_duty_is_recorded_once_without_routing(world, monkeypatch)
     assert lost_session_work.open_decisions() == []
 
 
-def test_recorded_duties_are_not_raised_again_by_the_lost_session_pass(world):
+def test_recorded_duties_are_not_raised_again_by_the_lost_session_pass(
+    world, monkeypatch
+):
     world.tick("unreachable", 0)
     world.tick("unreachable", 1800)
     pointer = runs.pointer_path("run-unreachable").read_bytes()
     recorded = lost_session_work.stalled_work(PROJECT)
+    monkeypatch.setattr(
+        lost_session_work,
+        "_already_promoted",
+        lambda pointer: pytest.fail("a recorded duty must not be reconsidered"),
+    )
     result = lost_session_work.raise_lost_session_work(
         [runs.read_pointer("run-unreachable")],
         answers=[{"session": "unreachable", "lost": True}],
