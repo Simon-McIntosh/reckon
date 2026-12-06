@@ -42,15 +42,15 @@ import ast
 import importlib
 import itertools
 import json
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
 from reckon.crew.node import CrewError
-from reckon.crew.runs import _write_json, pointer_path, run_dir
 from tests.helpers.git import git as _git
+from tests.helpers.parked_run import dead_pid as _dead_pid
+from tests.helpers.parked_run import park_run
 
 routing_module = importlib.import_module("reckon.crew.routing")
 promotion_module = importlib.import_module("reckon.crew.promotion")
@@ -63,40 +63,6 @@ PHASE_GATED_CLAIM = "_live_worktree_claims"
 RELEASE_HELPER = "_release_worktree_whole"
 
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
-
-
-def _dead_pid() -> int:
-    """A pid the kernel reports as gone: a reaped child."""
-    process = subprocess.Popen(["true"])
-    process.wait()
-    return process.pid
-
-
-def _park(repository: Path, run_id: str, tree: Path) -> None:
-    """A live pointer for a run parked mid-measure, and its waiting manifest."""
-    _write_json(
-        Path(pointer_path(run_id)),
-        {
-            "run_id": run_id,
-            "pid": _dead_pid(),
-            "phase": "complete",
-            "worktree": str(tree),
-            "repo": str(repository),
-            "project": PROJECT,
-            "node": tree.name,
-        },
-    )
-    directory = run_dir(run_id)
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "manifest.md").write_text(
-        "node: parked-node\n"
-        "status: waiting\n"
-        "wait_condition: job 1280609 finishes the forward solve\n"
-        'wait_probe: ["squeue", "-h", "-j", "1280609"]\n'
-        "wait_terminal: exit:0\n"
-        "resume_brief: read the job log and continue\n",
-        encoding="utf-8",
-    )
 
 
 @dataclass(frozen=True)
@@ -308,7 +274,9 @@ REMOVAL_DRIVERS = {
     "reckon/crew/routing.py::_save_and_release_worktree": (
         _driver_save_and_release_worktree
     ),
-    "reckon/crew/promotion_release.py::_release_run_workspace": (_driver_release_run_workspace),
+    "reckon/crew/promotion_release.py::_release_run_workspace": (
+        _driver_release_run_workspace
+    ),
 }
 
 
@@ -360,7 +328,7 @@ def test_each_removal_path_leaves_a_parked_runs_worktree_in_place(
     for key, driver in sorted(REMOVAL_DRIVERS.items()):
         name = key.rsplit("::", 1)[-1].strip("_").replace("_", "-")
         tree = _worktree(fleet, f"parked-{name}")
-        _park(fleet, f"r-20261003T120048839648-{name}", tree)
+        park_run(fleet, f"r-20261003T120048839648-{name}", tree, project=PROJECT)
         marker = tree / "parked-marker.txt"
         marker.write_text("this file belongs to the parked run\n", encoding="utf-8")
 

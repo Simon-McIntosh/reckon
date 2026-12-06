@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="crew-runtime-positive-controls">
+  <meta name="plan-title" content="Promotion's boundary check and worktree audit read the same live-tree claim as the rest of promotion">
+  <meta name="plan-summary" content="The repository tree boundary check and the worktree audit both decided worktree liveness through the phase-gated `_live_worktree_claims`, which reads a pointer whose phase looks terminal as finished. A run parked on an external wait keeps exactly that pointer shape between turns, so its tree read as reclaimable in the audit and an edit it was still making was charged to the next promoting run's boundary check. Both readers now read `_live_pointer_worktrees`, the wide claim the release path already reads, and no promotion module calls the phase-gated reader.">
+  <meta name="plan-evidence-for" content="crew-runtime-positive-controls">
+  <meta name="plan-verdict" content="pass">
+  <title>Promotion reads one live-tree claim &mdash; evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+ <main class="plan-doc">
+  <h1>Promotion reads one live-tree claim &mdash; evidence</h1>
+  <section id="crew-runtime-positive-controls-s66-what-changed">
+    <h2>What changed</h2>
+    <p><code>_live_pointer_worktrees</code> in <code>reckon/crew/routing.py</code> is the wide claim: every tree a live pointer names, whatever phase that pointer carries. <code>_live_worktree_claims</code> in <code>reckon/crew/runs.py</code> gates the same set on the pointer's phase and on its process, so a run parked between turns &mdash; dead pid, terminal-looking phase, a manifest naming the job it waits on &mdash; reads as finished there. Promotion's release path already reads the wide claim, with a comment naming exactly that park case. Two further promotion readers did not: the repository tree boundary check (<code>promotion_scope._repository_tree_boundary_violations</code>, which built its peer-grant map from <code>_live_worktree_claims</code>) and the worktree audit (<code>promotion_records._worktree_audit</code>, which read the claims of the audited tree from it).</p>
+    <p>Both now read <code>_live_pointer_worktrees</code>. An edit a parked peer declares is that peer's in-flight work rather than a stray edit charged to the promoting run, and the audit reports the parked tree <code>live-referenced</code> with <code>reclaimable: false</code> rather than a dirty tree free for removal. <code>reckon/crew/promotion.py</code>'s import of the phase-gated reader was unused and is gone, so no promotion module calls it: <code>reckon/crew/promotion*.py</code> is covered by a static check in the new test.</p>
+  </section>
+  <section id="crew-runtime-positive-controls-s66-measure">
+    <h2>The measure</h2>
+    <p><code>tests/test_parked_run_is_held_by_promotion.py</code> synthesises a private configuration home, a repository with two registered worktrees, and a pointer for a parked run: a reaped pid, phase <code>complete</code>, and a manifest with <code>status: waiting</code>, a <code>wait_probe</code> and a <code>resume_brief</code>. It then drives both readers against that parked tree and asserts the tree is held: the boundary check reports no violation for the peer's declared edit, the audit reports <code>claimed_by_live_runs == [the parked run]</code> and <code>classification == "live-referenced"</code>, and a static AST walk finds no call of <code>_live_worktree_claims</code> in <code>reckon/crew/promotion*.py</code>.</p>
+    <p>Run at the base revision, the delivered test fails each of the three assertions for the stated defect:</p>
+    <ul>
+      <li>the boundary check returning <code>['watched.txt in peer worktree &lt;peer tree&gt;']</code> instead of no violation,</li>
+      <li>the audit's <code>claimed_by_live_runs</code> empty instead of naming the parked run,</li>
+      <li>the static walk naming <code>promotion_records.py:2586</code> and <code>promotion_scope.py:1105</code>.</li>
+    </ul>
+    <p>At the base revision those three assertions fail and the log's summary line reads <code>3 failed in 1.48s</code>; at this node's head all three pass.</p>
+    <p>The gate is the set of test files that import the promotion modules (274 files), base against head, on <code>all_debug</code>. The base arm ran at <code>f8aa594bbc438ddc7b87b5f07598cb71d21469f6</code> and the delivered tests first ran against that revision, and the head arm ran at <code>14e674709e3123c005bbfb3c4214b33f3a3cf6eb</code>. The base arm's summary line reads <code>45 failed, 1968 passed, 13 warnings, 6 errors in 602.78s (0:10:02)</code> and the head arm's reads <code>44 failed, 1969 passed, 13 warnings, 6 errors in 580.42s (0:09:40)</code> over the same file set. No failure id appears in the head arm that the base arm did not already carry, so the change adds no failure. Its figures and the full failure-id lists are recorded in the node's manifest.</p>
+  </section>
+ <section id="crew-runtime-positive-controls-s66-repair">
+    <h2>The repair round</h2>
+    <p>A review of the first delivery raised three findings, all repaired in one commit. The parked-run constructor had been written twice, once in each of the two tests that need it; it now lives once in <code>tests/helpers/parked_run.py</code>, and both test modules import <code>park_run</code> (and the reaped-pid helper) from there. <code>_live_worktree_claims</code> gained a docstring stating the narrower question it answers &mdash; which run is in which phase while it holds a tree &mdash; and forbidding its use by any caller that decides whether a tree is free to remove or charge, which belongs to <code>_live_pointer_worktrees</code>.</p>
+    <p>The third finding was that the delivery claimed its tests passed while no on-disk log showed it. The log is <code>gate/head-repair.log</code>: <code>tests/test_parked_run_is_held_by_promotion.py</code> plus every test file importing the modules the repair touched, 555 files, run at <code>fca10b93c6500fcca386b44e222f9432c58f4442</code> with <code>PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q -n 8</code>. The delivered test is in that population and appears in neither its failure nor its error list. The log's summary line reads <code>91 failed, 3743 passed, 22 warnings, 14 errors in 947.36s (0:15:47)</code>, and the failures it carries are the same red baseline the earlier gate recorded, not new ones.</p>
+  </section>
+  <section id="crew-runtime-positive-controls-s66-arms">
+    <h2>The suite arms</h2>
+    <p>Both arms run the command the run's declaration resolves over each tree, with the base arm resolved over the files both revisions carry: <code>PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q</code> followed by 1217 test files at the head and 1216 at the base. The base arm ran at <code>f8aa594bbc438ddc7b87b5f07598cb71d21469f6</code> on <code>rigel</code>, and its summary line reads <code>218 failed, 8114 passed, 2 skipped, 57 warnings, 17 errors in 5523.39s (1:32:03)</code>. The head arm ran at <code>f1e50de5fc81b349e17a0735e0ac7c9a80960263</code> on <code>rigel</code>, and its summary line reads <code>216 failed, 8118 passed, 2 skipped, 59 warnings, 18 errors in 5731.33s (1:35:31)</code>.</p>
+    <p>The two failure sets differ in ten ids at the head and eleven at the base, and every one of them is a load-sensitive test rather than a failure the change introduces: the ten head-only ids all pass when re-run serially at the same head, and eleven base-only ids passed at the head in the parallel run. The suite arms were run eight-way parallel, and those tests dispute shared ports, clocks and scheduler slots. The delivered test is in the head arm's file set and absent from the base arm, whose tree predates it; it passed in the head arm (it appears in neither the failure nor the error list), and the base-newtest log records it failing at the base with the three assertions the repair addresses.</p>
+  </section>
+ </main>
+</body>
+</html>
