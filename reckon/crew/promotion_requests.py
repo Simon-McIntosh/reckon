@@ -1761,6 +1761,10 @@ class PromotionService:
         self.execute = execute or _execute
         self.code_stamp = code_stamp
         self._threads: list[threading.Thread] = []
+        # The monotonic start of each promotion still running, by run id,
+        # published so a supervisor restart waits for them to finish.
+        self._work_started: dict[str, float] = {}
+        self._work_lock = threading.Lock()
         self._tick_lock = threading.Lock()
         self._draining = False
         self._refill_wakeup = threading.Event()
@@ -1850,6 +1854,11 @@ class PromotionService:
         with self._tick_lock:
             self._draining = True
         self._refill_wakeup.set()
+
+    def in_flight(self) -> bool:
+        """Whether a promotion this instance started is still running."""
+        with self._tick_lock:
+            return any(thread.is_alive() for thread in self._threads)
 
     def wait_for_in_flight(self, timeout: float | None = None) -> list[str]:
         """Wait for this instance's promotions, returning those still running.
@@ -2022,6 +2031,7 @@ class PromotionService:
                 daemon=True,
             )
             self._threads.append(thread)
+            self._work_began(str(request["run_id"]))
             thread.start()
             launched.append(str(request["run_id"]))
         return launched
@@ -2198,9 +2208,26 @@ class PromotionService:
             # same push — and also retries what an earlier pass could not send.
             with suppress(Exception):
                 publish_primary(str(request.get("project") or ""))
+            self._work_ended(str(request.get("run_id") or ""))
             # The slot that just freed takes the next waiting request now,
             # not when the admission pass next comes round.
             self.wake()
+
+    def _work_began(self, run_id: str) -> None:
+        with self._work_lock:
+            self._work_started[run_id] = time.monotonic()
+            self._publish_work_locked()
+
+    def _work_ended(self, run_id: str) -> None:
+        with self._work_lock:
+            self._work_started.pop(run_id, None)
+            self._publish_work_locked()
+
+    def _publish_work_locked(self) -> None:
+        from reckon.crew.fleet_supervisor import publish_service_work
+
+        with suppress(OSError):
+            publish_service_work(list(self._work_started.values()))
 
     def settle(self, timeout: float = 300.0) -> None:
         """Wait within an explicit budget for work this instance started."""
