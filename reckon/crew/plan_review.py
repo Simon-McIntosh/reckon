@@ -5078,7 +5078,7 @@ def _live_authoring_identities(
 
 
 def _owed_plan_edit_identity(info: Any) -> list[int]:
-    """What a plan file's write moves: its modification moment and its size.
+    """What a plan file's edit moves: its modification moment and its size.
 
     Two fields rather than one, because a shared filesystem's timestamps are
     coarser than the writes it records: a plan rewritten inside the second its
@@ -5088,6 +5088,162 @@ def _owed_plan_edit_identity(info: Any) -> list[int]:
     return [int(info.st_mtime_ns), int(info.st_size)]
 
 
+#: Each project's plan-edit reading — one ``[slug, moment, size]`` row per plan
+#: — held against the cheap stamp that says it may be reused: the project's
+#: generation its plan writer advances, together with its docs tree's directory
+#: identity. Emptied with the rest of the memo, so a reader asking for a cold
+#: reading gets one.
+_PLAN_EDITS = file_memo.bounded_map("owed_plan_review_plan_edits", limit=512)
+
+#: Each project's review-store reading — its record count and the digest of its
+#: record names — held against the stat identities of the directories that hold
+#: those records. A sweep whose directories have not moved answers without
+#: listing a single record name.
+_REVIEW_STORE_EDITS = file_memo.bounded_map("owed_plan_review_store_edits", limit=512)
+
+
+def _directory_identity(path: Path) -> list[int] | None:
+    """A directory's entry-set identity, from the index's one owner of that rule.
+
+    The rule is the metadata index's: mtime and ctime move on an entry added or
+    removed, and inode and size distinguish a replaced directory from one with a
+    reused name. Delegating rather than restating it keeps the two readers
+    agreeing on what "unchanged" means, and lets the identity a pass already
+    observed be reused rather than statted a second time.
+    """
+    from reckon import metadata_index
+
+    return metadata_index.covered_dir_identity(path)
+
+
+def _plan_edit_stamp(project: str) -> tuple | None:
+    """The cheap stamp a plan-edit reading is reused against, or ``None``.
+
+    Two signals. The project's plan-write generation moves on every write its
+    store makes, so a plan edited through the writer is a change on the next
+    sweep. The docs tree's directory identity moves when a plan file is added to
+    or removed from the tree, so a file that appears or leaves by any route is a
+    change too. ``None`` means the project keeps no generation or has no recorded
+    tree shape, so neither signal is trustworthy and the caller must read every
+    plan — slower, never wrong.
+
+    A plan rewritten in place by a byte-level write that bypasses the store
+    moves neither signal, so it is seen at the interval rather than on the next
+    sweep. That is the same bound the review store's in-place rewrite has, and
+    it is the price of not stating every plan: the supported write path is the
+    store's, and it advances the generation.
+    """
+    from reckon import _store
+
+    try:
+        generation = _store.read_write_generation(project)
+    except Exception:  # noqa: BLE001 — an unreadable counter is not "unchanged"
+        return None
+    if generation in (None, "", "none"):
+        return None
+    docs = _store._docs_dir_for_project(project)
+    if docs is None:
+        return (generation, ())
+    identity = _plan_tree_identity(docs, project)
+    if identity is None:
+        return None
+    return (generation, identity)
+
+
+def _plan_edit_identities(
+    project: str, plans: Iterable[tuple[str, Path]], stamp: tuple | None
+) -> list[Any]:
+    """Each plan's edit moment and size, read unless ``stamp`` says they are held.
+
+    A stamp that matches the one the reading was taken at means no plan was
+    written and the tree gained or lost no file since, so the reading is served
+    from the project's entry and no plan file is stated. Without a stamp every
+    plan is read, which is the reading a from-scratch computation makes.
+    """
+    if stamp is not None:
+        held = _PLAN_EDITS.get(project)
+        if held is not None and held["stamp"] == stamp:
+            return [list(row) for row in held["edits"]]
+    edits: list[Any] = []
+    for plan_slug, path in plans:
+        try:
+            info = path.stat()
+        except OSError:
+            edits.append([str(plan_slug), None, None])
+            continue
+        edits.append([str(plan_slug), *_owed_plan_edit_identity(info)])
+    edits = sorted(edits)
+    if stamp is not None:
+        _PLAN_EDITS.put(
+            project, {"stamp": stamp, "edits": [list(row) for row in edits]}
+        )
+    return edits
+
+
+def _review_store_directories(project: str) -> list[Path]:
+    """The review store directories whose entry set moves on a record change.
+
+    A record added to or removed from the staging store moves the staging
+    directory's identity, and a committed record moves its subject's directory.
+    The committed plan root is watched beside the subject directories, so a
+    subject that appears for the first time moves an identity this reading
+    holds and the reading is retaken rather than the new subject being missed.
+    """
+    directories: list[Path] = []
+    try:
+        committed = _review_store.committed_review_root(project)
+    except Exception:  # noqa: BLE001 — an unreadable root reads as no subject dirs
+        committed = None
+    if committed is not None:
+        plan_root = committed / _review_store.COMMITTED_PLAN_DIRNAME
+        directories.append(plan_root)
+        try:
+            subject_dirs = sorted(
+                (entry for entry in plan_root.iterdir() if entry.is_dir()),
+                key=lambda entry: entry.name,
+            )
+        except OSError:
+            subject_dirs = []
+        directories.extend(subject_dirs)
+    directories.append(_review_store.review_store_root() / project)
+    return directories
+
+
+def _review_store_fingerprint(project: str) -> list[Any] | None:
+    """The store's record count and a digest of its record names, or ``None``.
+
+    Held against the stat identities of the directories that hold the records,
+    so a sweep over a store that gained or lost no record answers from the held
+    reading and lists no name. A directory whose identity moved, or one the held
+    reading does not know, is listed again, and the reading it returns is the
+    count and digest a from-scratch listing gives.
+    """
+    held = _REVIEW_STORE_EDITS.get(project)
+    if held is not None:
+        identities = [_directory_identity(Path(path)) for path in held["directories"]]
+        if identities == held["identities"]:
+            return list(held["reading"])
+    try:
+        directories = _review_store_directories(project)
+        identities = [_directory_identity(path) for path in directories]
+        names = "\n".join(str(path) for path in _record_files(project))
+        reading: list[Any] = [
+            names.count("\n") + 1 if names else 0,
+            hashlib.sha256(names.encode("utf-8")).hexdigest()[:16],
+        ]
+    except Exception:  # noqa: BLE001 — an unreadable store is not "unchanged"
+        return None
+    _REVIEW_STORE_EDITS.put(
+        project,
+        {
+            "directories": [str(path) for path in directories],
+            "identities": identities,
+            "reading": reading,
+        },
+    )
+    return reading
+
+
 def owed_plan_review_footprint(
     project: str, *, pointers: Iterable[Mapping[str, Any]] | None = None
 ) -> dict[str, Any]:
@@ -5095,21 +5251,26 @@ def owed_plan_review_footprint(
 
     The pass reads three things: the project's plan files, its stored plan
     reviews, and the runs that name a plan's author. Each is read here by its
-    own cheap reading rather than by the pass's expensive one — one stat per
-    plan, one listing of the store's record names, the run store's change token
-    and the ledger's write generation — so a sweep can tell whether the pass has
-    anything new to read without decoding a record or a row.
+    own cheap reading rather than by the pass's expensive one — the plan-write
+    generation and the tree's directory identity for the plans, the identities
+    of the store's own directories for the reviews, and the run store's change
+    token with the ledger's write generation for the runs — so a sweep can tell
+    whether the pass has anything new to read without stating each plan and
+    without listing the store's record names.
 
-    ``plans`` carries each plan's edit moment and size, so an edit made in place
-    is a change. ``reviews`` carries the store's record count and a digest of
-    its record names, so a record added or removed is a change; a record
-    rewritten in place keeps its name and is left to the interval, which is what
-    the interval is for. The names are listed rather than the directory stamped
-    because a directory's own stamp does not always move within the second a
-    record is added to it, and a change the gate missed would wait the whole
-    interval. ``runs`` carries the run store's token, the ledger's write
-    generation and, when a caller supplies the listing the sweep already holds,
-    the live runs that would author a plan.
+    ``plans`` carries each plan's edit moment and size. It is read from the
+    plan files only when the generation or the tree's identity has moved since
+    the reading the gate last held; otherwise the held reading is served, which
+    is the same answer a from-scratch computation gives while neither signal has
+    moved. A store that keeps no generation states every plan, because without
+    it an in-place edit is not something the gate can see cheaply.
+    ``reviews`` carries the store's record count and a digest of its record
+    names; a record added or removed moves one of the store's directories'
+    identities and the reading is retaken, while a record rewritten in place
+    keeps its name and is left to the interval, which is what the interval is
+    for. ``runs`` carries the run store's token, the ledger's write generation
+    and, when a caller supplies the listing the sweep already holds, the live
+    runs that would author a plan.
 
     A reading that cannot be taken is ``None`` and compares unequal to a reading
     that was, so an unreadable store makes the pass due rather than keeping it
@@ -5119,25 +5280,12 @@ def owed_plan_review_footprint(
 
     try:
         plans, _failed = _project_plan_paths(project)
-        edits: list[Any] | None = []
-        for plan_slug, path in plans:
-            try:
-                info = path.stat()
-            except OSError:
-                edits.append([str(plan_slug), None, None])
-                continue
-            edits.append([str(plan_slug), *_owed_plan_edit_identity(info)])
-        edits = sorted(edits)
+        edits: list[Any] | None = _plan_edit_identities(
+            project, plans, _plan_edit_stamp(project)
+        )
     except Exception:  # noqa: BLE001 — an unreadable tree is not "unchanged"
         edits = None
-    try:
-        names = "\n".join(str(path) for path in _record_files(project))
-        reviews = [
-            names.count("\n") + 1 if names else 0,
-            hashlib.sha256(names.encode("utf-8")).hexdigest()[:16],
-        ]
-    except Exception:  # noqa: BLE001 — an unreadable store is not "unchanged"
-        reviews = None
+    reviews = _review_store_fingerprint(project)
     try:
         ledger_generation: str | None = ledger.ledger_generation(project)
     except Exception:  # noqa: BLE001 — an unreadable ledger is not "unchanged"
