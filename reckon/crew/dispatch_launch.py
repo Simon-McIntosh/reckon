@@ -2234,9 +2234,13 @@ def _spawn_worker_retrying_a_vanished_bind(
         on_spawn(process)
     tries = 1
     limit = max(1, _backends.PROTECTED_BIND_WAIT_ATTEMPTS)
-    while tries < limit and _died_over_a_vanished_bind_source(
+    while _died_over_a_vanished_bind_source(
         process, argv=argv, stderr_path=stderr_path, log_path=log_path, started=started
     ):
+        # Observe the final startup exit even when no further try is allowed,
+        # so the caller can record exhaustion without waiting for a reaper.
+        if tries >= limit:
+            break
         # Only an exited try is dead, and the watch answers for nothing else:
         # a child still running is the launch, so the retry keeps it rather
         # than waiting on work that is under way.

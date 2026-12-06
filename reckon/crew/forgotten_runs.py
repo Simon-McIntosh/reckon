@@ -24,8 +24,8 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from .follower_registration import _follower_liveness, follower_lock_path
-from .harness_sessions import ended as _harness_ended_sessions
+from . import harness_sessions
+from .lost_sessions import session_attended
 from .recovery_classification import classify_pointer
 from .runs import _unattended_seconds, list_live
 
@@ -106,7 +106,7 @@ def forgotten_runs(
             by_session.setdefault(session, []).append(pointer)
 
     rows: list[dict[str, Any]] = []
-    ended = _harness_ended_sessions(set(by_session))
+    addresses = harness_sessions.addresses(by_session)
     for pointer in pointers:
         if _settled_in_ledger(pointer):
             continue
@@ -116,21 +116,15 @@ def forgotten_runs(
         session = str(row.get("session") or "")
         unattended: float | None = None
         if session:
-            harness_ended = session in ended
-            # A follower keeps a session out of this report only if the session
-            # is still there to follow. Once its own harness has ended, a
-            # follower another session armed in its name renews a lease forever
-            # and would hide exactly the runs this report exists to surface.
-            if not harness_ended and _follower_liveness(
-                follower_lock_path(project, session)
-            ).get("live"):
+            attended = session_attended(project, session, harness_addresses=addresses)
+            if attended is True:
                 continue
             unattended = _unattended_seconds(
                 project,
                 session,
                 now_seconds=now_seconds,
                 pointers=by_session.get(session, []),
-                follower_counts=not harness_ended,
+                follower_counts=attended is not False,
             )
             age = unattended
             if age is None:
