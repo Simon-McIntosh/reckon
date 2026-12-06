@@ -1,0 +1,36 @@
+<article class="r-evidence" id="a-read-costs-what-changed-s40">
+  <h3 id="a-read-costs-what-changed-s40-a-producer-leaves-a-station-swept-session-alone">A producer leaves a station-swept session alone</h3>
+  <p>The station sweeps every live session on its own beat, and each project's
+  watch producer swept every session nobody was following. Both passed over the
+  same sessions, and each pass classifies every run in one, spawning git and
+  reading review records on shared storage. The same work was done twice for the
+  same answer.</p>
+  <p>The station now records the instant it swept each session, keyed by the
+  session, in <code>recovery/&lt;project&gt;.station-sweeps.json</code> beside the
+  project's recovery record. A sweep recorded there is written only by the
+  station's own writer identity and only by a real pass, never a dry run. The
+  producer reads that record before it groups a session for its pass. A record
+  inside the producer's own sweep grace makes the pass skip the session, naming
+  the station as the reason; a record older than the grace, or no record at all,
+  leaves the producer's sweep exactly as it was.</p>
+  <p>The record is per session rather than per project because the coverage is
+  per session: one session's fresh station pass says nothing about another's, and
+  a project-level stamp would mask every other session in it. The record is
+  bounded to the most recently swept sessions, so a finished session cannot grow
+  the file without limit; dropping the oldest can only make the producer sweep a
+  session the station also swept, never leave one unswept.</p>
+  <p>Measured on <code>tests/test_a_producer_leaves_a_station_swept_session_alone.py</code>:
+  a session whose station sweep record is fresh is not swept by the producer and
+  the skip reads <code>station-swept</code>; a record older than the grace is
+  swept by the producer; and a project with no station record is swept as before.
+  With the station-swept check disabled, the fresh-record case fails because the
+  producer sweeps the session the station had just swept.</p>
+  <p>Both arms ran the same 407 test files that import the changed modules, on a
+  compute partition, each with its own temporary directory. At
+  <code>0629b3a9c50a</code> the run reports
+  <code>67 failed, 2753 passed, 9 warnings in 855.11s (0:14:15)</code>. At the
+  base revision <code>016348b8860d</code> it reports
+  <code>68 failed, 2749 passed, 9 warnings, 3 errors in 1107.49s (0:18:27)</code>.
+  Its failing set includes the new file's fresh-record case, which is the
+  declared negative control; the head run does not fail that case.</p>
+</article>

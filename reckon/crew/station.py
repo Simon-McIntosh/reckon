@@ -70,7 +70,7 @@ SWEEP_CONCURRENCY = 4
 # The sweep's own record of who ran it. The station is not a follower and has
 # no session of its own, so it takes the shared slot a hand-run pass uses
 # rather than a follower's per-session entry.
-SWEEP_WRITER = {"kind": "other", "key": "station"}
+SWEEP_WRITER = resumption.STATION_SWEEP_WRITER
 
 # How often the station clears follower registrations whose session has ended.
 # A released registration is dead as soon as its follower exits, so an hourly

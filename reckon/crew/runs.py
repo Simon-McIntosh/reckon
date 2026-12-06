@@ -6520,11 +6520,14 @@ def sweep_unfollowed_sessions(
     The watcher holds no follower registration, so it passes the session to
     ``sweep`` explicitly; without that the review reflex reads no filter and
     reviews every session's runs. It records itself as the writer so the sweep
-    status names the watcher rather than an anonymous other caller.
+    status names the watcher rather than an anonymous other caller. A session
+    the station swept inside this producer's own grace is skipped, naming the
+    station: the station runs the same sweep for the same session on its beat
+    and has already classified its runs.
     """
     from .harness_sessions import ended as _harness_ended_sessions
     from .recovery_liveness import _record_is_known_foreign
-    from .resumption import sweep
+    from .resumption import station_swept_at, sweep
 
     moment = datetime.now(tz=UTC) if now is None else now
     now_seconds = moment.timestamp()
@@ -6562,6 +6565,23 @@ def sweep_unfollowed_sessions(
         ).get("live"):
             skipped.append({"session": session, "reason": "follower-live"})
             continue
+        # The station sweeps the same sessions on its own beat, and each of
+        # those passes classifies every run in the session, spawning git and
+        # reading review records on shared storage. A station pass inside this
+        # producer's own sweep grace has already answered the question this
+        # pass would ask, so the session is left to it.
+        station_swept = station_swept_at(project, session)
+        if station_swept is not None:
+            station_age = now_seconds - station_swept.timestamp()
+            if station_age < WATCHER_SWEEP_GRACE_SECONDS:
+                skipped.append(
+                    {
+                        "session": session,
+                        "reason": "station-swept",
+                        "station_swept_seconds": max(0, int(station_age)),
+                    }
+                )
+                continue
         unattended = _unattended_seconds(
             project,
             session,

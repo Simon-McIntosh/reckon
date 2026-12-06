@@ -2771,6 +2771,104 @@ def sweep_status_path(project: str) -> Path:
     return recovery_log_path(project).with_suffix(".status.json")
 
 
+# The writer identity the station declares when it sweeps a session. The station
+# has no follower registration of its own, so it takes the shared slot a
+# hand-run pass uses; the key is what lets a reader tell the station's pass
+# apart from every other caller of the same sweep.
+STATION_SWEEP_WRITER: Mapping[str, str] = {"kind": "other", "key": "station"}
+
+# The station sweep record keeps at most this many sessions. Every session that
+# ends leaves one entry, so without a cap the file grows with the fleet's
+# history; the least recently swept are dropped, which can only make the
+# producer sweep a session the station also swept, never leave one unswept.
+MAX_STATION_SWEEP_SESSIONS = 64
+
+
+def station_sweep_record_path(project: str) -> Path:
+    """Where one project's station sweeps accumulate, one entry per session."""
+    return recovery_log_path(project).with_suffix(".station-sweeps.json")
+
+
+def _iso_stamp(moment: Any) -> str:
+    """One UTC stamp, from a datetime or an already-formatted value."""
+    if isinstance(moment, datetime):
+        return (
+            moment.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+        )
+    text = str(moment or "").strip()
+    return text or _utc_now()
+
+
+def _read_station_sweep_record(project: str) -> dict[str, Any]:
+    """The recorded station sweep per session for a project, or empty."""
+    try:
+        value = json.loads(
+            station_sweep_record_path(project).read_text(encoding="utf-8")
+        )
+    except (OSError, TypeError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def record_station_sweep(project: str, session: str, *, moment: Any = None) -> None:
+    """Record that the station swept one session at ``moment``.
+
+    The producer's sweep and the station's sweep do the same work for a session,
+    and the station's has already classified every run. This record is what lets
+    the producer leave a session the station has just covered alone. It is
+    written per session because a sweep is per session: one session's fresh pass
+    says nothing about another's, and a project-level stamp would mask every
+    other session in it.
+
+    A record that cannot be written must not change the sweep it describes; the
+    next station pass rewrites it.
+    """
+    if not session:
+        return
+    path = station_sweep_record_path(project)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # The station on any host sweeps the session it owns, so the
+        # read-modify-write excludes across nodes rather than per kernel.
+        with exclusive_lock(path.with_suffix(".lock")):
+            previous = _read_station_sweep_record(project)
+            sessions = dict(previous.get("sessions") or {})
+            stamp = _iso_stamp(moment)
+            sessions[str(session)] = stamp
+            if len(sessions) > MAX_STATION_SWEEP_SESSIONS:
+                stale = sorted(sessions, key=lambda name: str(sessions[name]))
+                for name in stale:
+                    if name == str(session):
+                        continue
+                    sessions.pop(name)
+                    if len(sessions) <= MAX_STATION_SWEEP_SESSIONS:
+                        break
+            path.write_text(
+                json.dumps(
+                    {"project": project, "sessions": sessions},
+                    indent=2,
+                    sort_keys=True,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+    except OSError:
+        return
+
+
+def station_swept_at(project: str, session: str) -> datetime | None:
+    """When the station last swept this session, or None if it has not.
+
+    Read from the record the station writes, never from a process: a station on
+    another host is the one that owns this session's sweep, and a pid answers
+    only where it ran.
+    """
+    sessions = _read_station_sweep_record(project).get("sessions") or {}
+    if not isinstance(sessions, Mapping):
+        return None
+    return _parse_stamp(sessions.get(str(session)))
+
+
 def _read_sweep_status(project: str) -> dict[str, Any]:
     """The recorded sweep status for a project, or an empty mapping."""
     try:
@@ -3425,4 +3523,13 @@ def sweep(
     # says when the fleet is simply quiet. Written per writer now, so a reader
     # can ask about one writer rather than only about the project.
     _write_sweep_status(project, report, writer)
+    # A station sweep is recorded per session so the project's producer can
+    # leave a session the station has just covered alone. Only a real sweep
+    # counts: a dry run has classified nothing a producer could rely on.
+    if (
+        session is not None
+        and not dry_run
+        and _normalise_writer(writer) == (_normalise_writer(STATION_SWEEP_WRITER))
+    ):
+        record_station_sweep(project, session, moment=_utc_now())
     return report
