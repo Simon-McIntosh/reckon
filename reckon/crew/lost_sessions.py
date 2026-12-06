@@ -409,12 +409,14 @@ def session_lost(
         )
 
     instants: list[float] = []
-    # An ended harness cannot renew attendance through a follower. Its oldest
-    # owned record dates it even if a proxy keeps writing a fresh lease.
-    unattended = (
-        None
-        if attended is False
-        else _unattended_seconds(project, session, now_seconds=now_seconds)
+    # The shared clock dates an ended harness from its own records, excluding
+    # proxy leases. An observed exit must not discard an available age.
+    unattended = _unattended_seconds(
+        project,
+        session,
+        now_seconds=now_seconds,
+        pointers=records if attended is False else (),
+        follower_counts=attended is not False,
     )
     if unattended is not None:
         instants.append(now_seconds - unattended)
