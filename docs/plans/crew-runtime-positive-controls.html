@@ -25,8 +25,8 @@
   <title>Crew runtime positive controls | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="399">
-<meta name="plan-modified" content="2026-12-03">
+<meta name="plan-version" content="400">
+<meta name="plan-modified" content="2026-12-06">
 <meta name="plan-section-depends-on" content="{&quot;s64&quot;:[]}">
 </head>
 <body>
@@ -2429,7 +2429,10 @@
     <div class="r-comment-body"><p>Independent review of run r-20261203T023427288565 (base f8aa594b, head 7fd7ef8d) at 90/100; both promotion readers now decide liveness through _live_pointer_worktrees, the delivered test fails three assertions at the base revision, the gate arms move 45 to 44 failing ids with zero added, and three non-blocking findings are recorded.</p></div>
 </div>
 <div class="r-comment" data-section="s66" data-id="c-run-r-20261203T130457886975-review-of-crew-runtime-positive-controls-s66-f8f613802e14" data-who="reckon-build" data-when="2026-12-03T13:18:33.140Z">
-    <div class="r-comment-body"><p>Reviewed r-20261203T023427288565-crew-runtime-positive-controls-s66 at f8f613802e14 against base f8aa594bbc; both records parse at length, the plan&#x27;s 274-file gate adds zero failure ids (one removed), the ten raw head-only ids pass serially at both revisions, and one non-blocking reuse note; scores goal_fidelity 18, evidence 17, scope_discipline 16, durability 18, fit 18, reuse 17</p></div>
+    <div class="r-comment-body"><p>Reviewed r-20261203T023427288565-crew-runtime-positive-controls-s66 at f8f613802e14 against base f8aa594bbc; both records parse at length, the plan's 274-file gate adds zero failure ids (one removed), the ten raw head-only ids pass serially at both revisions, and one non-blocking reuse note; scores goal_fidelity 18, evidence 17, scope_discipline 16, durability 18, fit 18, reuse 17</p></div>
+</div>
+<div class="r-comment" data-section="s66" data-id="c-run-r-20261203T023427288565-crew-runtime-positive-controls-s66" data-who="reckon-build" data-when="2026-12-03T13:04:42Z">
+    <div class="r-comment-body"><p>The repository tree boundary check and the worktree audit now decide worktree liveness through `_live_pointer_worktrees`, the wide claim the release path already reads, so a run parked on an external wait keeps its tree held; the parked-run constructor lives once in `tests/helpers/parked_run.py` and both tests import it, the phase-gated `_live_worktree_claims` documents the narrow question it exists to answer and forbids its use by any removal or charge decision, and the repair&#x27;s own test population is recorded in `gate/head-repair.log` at the repair head.</p></div>
 </div>
 <div class="r-comment" data-section="s7" data-id="c-crpc-node-properties-decision" data-who="coordinator" data-when="2026-09-19T18:20:00Z">
     <div class="r-comment-body"><p>The negative control is carried on the node record and surfaced through its finding rather than added as a ninth entry in the node-property list, because two tests outside the node's fence pin that list at eight and require a skill table row for each member. That is a deliberate boundary rather than an omission: the property list is a published contract with its own parity checks, and widening it is a separate change with its own review. Recorded here so a later reader does not take the absence from the list as a defect. If the field should become a published property, it wants a node holding tests/test_crew.py, tests/test_skill_contracts.py and the skill table together.</p></div>
