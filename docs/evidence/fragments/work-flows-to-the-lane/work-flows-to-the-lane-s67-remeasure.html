@@ -109,8 +109,11 @@
   <p><a href="/reckon/evidence/fragments/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure.census.json">Committed raw census output</a>
   names the module, revision, script digest, working directory, source coverage, figures and controls.
   The unchanged script is <code>scripts/lane_window_census.py</code>. The frozen span events and
-  checked figure writer are committed beside the SVG; the trace uses those events without rereading
-  a changing ledger.</p>
+  a thin adapter are committed beside the SVG. The adapter passes those events, the recorded census,
+  style and preview path to the existing renderer at
+  <code>docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py</code>.
+  Live and frozen inputs share that owner's drawing, study colours, canvas, references and save guard;
+  the frozen trace checks its integral and peak against the receipt without rereading a changing ledger.</p>
   <p>Reproduction driver <code>measure.py</code>, complete <code>measure.log</code> ending
   <code>EXIT=0</code>, frozen <code>census-inputs.json</code>, three admission snapshots, and
   rendered preview are in
