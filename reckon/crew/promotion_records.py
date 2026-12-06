@@ -1603,14 +1603,14 @@ def _delivery_changes_no_measured_input(
     trees = _measured_arm_tree(record)
     if trees is None or not head:
         return False
-    repo, _tree, base_sha, _worktree = trees
+    repo, tree, base_sha, _worktree = trees
     try:
         changed = landing_measure.delivered_paths(repo, base_sha, head, primary=primary)
     except landing_measure.BaseCheckoutError:
         return False
     if not changed:
         return False
-    return landing_measure.changes_no_measured_input(changed)
+    return landing_measure.changes_no_measured_input(changed, tree)
 
 
 def _measure_missing_arms(

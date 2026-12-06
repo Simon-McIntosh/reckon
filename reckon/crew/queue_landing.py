@@ -1631,7 +1631,7 @@ def _measure_delivery(
         return measured
     try:
         changed = landing_measure.delivered_paths(repo, base_sha, head, primary=primary)
-        if landing_measure.changes_no_measured_input(changed):
+        if landing_measure.changes_no_measured_input(changed, tree):
             # The delivery is confined to documentation, so the base and head
             # arms could only run one suite twice over an unchanged product. It
             # lands without a suite pair, and the record names why.

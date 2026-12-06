@@ -327,7 +327,10 @@ def test_a_delivery_that_merged_primary_reads_the_same_at_the_guard_and_promotio
     )
 
 
-@pytest.mark.parametrize("changed", [[SOURCE], [PIN], [DOCS_PYTHON], [DATA_FILE]])
+# A Python file under docs that no test imports or names lands as documentation;
+# test_an_unimported_docs_script_lands_as_documentation covers the docs script
+# a test does reach.
+@pytest.mark.parametrize("changed", [[SOURCE], [PIN], [DATA_FILE]])
 def test_a_delivery_changing_a_measured_input_is_refused_as_today(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changed: list[str]
 ) -> None:

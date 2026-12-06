@@ -246,7 +246,9 @@ NO_MEASURED_INPUT_REASON = (
 )
 
 
-def changes_no_measured_input(paths: Iterable[str]) -> bool:
+def changes_no_measured_input(
+    paths: Iterable[str], tree: Path | str | None = None
+) -> bool:
     """Whether a delivery is confined to documentation, which no pair measures.
 
     The pair runs the tests, exercised by the product's source, against the
@@ -258,6 +260,11 @@ def changes_no_measured_input(paths: Iterable[str]) -> bool:
     delivery is measured as before. A Python file under ``docs/`` is source a
     runner can import, so it is measured too. A delivery that changed nothing is
     not this case: the unchanged-run rule decides it.
+
+    Given the delivered ``tree``, a Python file under ``docs/`` that no test in
+    it imports or names, such as a figure's drawing script, is documentation
+    too: no suite pair can measure it, so measuring it would only refuse the
+    delivery for want of a test to run.
     """
     seen = False
     for path in paths:
@@ -267,9 +274,38 @@ def changes_no_measured_input(paths: Iterable[str]) -> bool:
         if not name:
             continue
         seen = True
-        if not _is_documentation_path(name):
-            return False
+        if _is_documentation_path(name):
+            continue
+        if (
+            tree is not None
+            and name.split("/", 1)[0] == DOCUMENTATION_TREE
+            and not importer_population([name], Path(tree))
+            and not _tests_name_path(name, Path(tree))
+        ):
+            continue
+        return False
     return seen
+
+
+def _tests_name_path(name: str, tree: Path) -> bool:
+    """Whether any test in ``tree`` names ``name``, as a test running it by path would.
+
+    A test can exercise a script without importing it, by running it or loading
+    it from its path, and such a test names the file. An unreadable test tree
+    counts as naming it, so the file stays measured.
+    """
+    tests_root = tree / "tests"
+    if not tests_root.is_dir():
+        return False
+    needles = (name, Path(name).name)
+    try:
+        for path in tests_root.rglob("*.py"):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if any(needle in text for needle in needles):
+                return True
+    except OSError:
+        return True
+    return False
 
 
 #: A leading ``NAME=value`` token, which is the arm's environment rather than
