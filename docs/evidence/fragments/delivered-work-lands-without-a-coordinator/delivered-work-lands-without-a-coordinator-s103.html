@@ -1,0 +1,72 @@
+<section id="dwlwc-s103-a-cited-subject-is-read-by-its-sha">
+  <h2>A commit cited with its subject is read by its sha</h2>
+
+  <p><strong>The defect.</strong> A manifest records the commit it delivered
+  and that commit's subject on one line, the way the worker reads it in
+  <code>git log</code>: <code>commits: 92a69d5a8 refactor(imas): read the
+  flux-loop check's inputs from the entry</code>. The manifest check resolved
+  the citation token by token, so it accepted the leading sha. The gate
+  evidence a promotion fills from the manifest handed each entry to the commit
+  lookup whole whenever the run's own range listed no commit — and that range
+  is empty exactly for a delivery already merged onto the primary branch,
+  because <code>base..HEAD --not primary</code> reaches nothing there. The
+  automatic acceptance sweep therefore asked the store whether
+  <code>"92a69d5a8 refactor(imas): …"</code> was a commit, was told it was not,
+  and refused the run as <code>unresolvable-commit</code> hours after its
+  worker had ended.</p>
+
+  <p><strong>The change.</strong> The gate-evidence fill now reads an entry
+  through the citation grammar's one home, the reader promotion's presentation
+  and the manifest check already use, so a cited sha is resolved as the commit
+  it names and the ledger row records the full object id. An entry the grammar
+  cannot place, and an entry read in a tree that cannot be asked, are kept as
+  written so the existing refusal still names them by value.</p>
+
+  <p><strong>The new test at head.</strong> Run in the delivered worktree at
+  <code>c75daefa52c40907c8f79658de6c2d565a069951</code>, the new file reads
+  <em>2 passed in 2.12s</em> (<code>s103-test-head.log</code>).</p>
+
+  <p><strong>The importer head arm.</strong> The log
+  <code>importer-head.log</code> records its header revision as
+  <code>8f195ce752b118f68dde9f6009675aea070ffa71</code> while its tree is the
+  delivered worktree at <code>c75daefa52c40907c8f79658de6c2d565a069951</code>
+  — the log's own <code>promotion_records.__file__</code> line names that
+  worktree — and it reads <em>5 failed, 304 passed in 201.01s
+  (0:03:21)</em>.</p>
+
+  <p><strong>The importer base arm.</strong> The log
+  <code>importer-base.log</code> records the base revision
+  <code>8f195ce752b118f68dde9f6009675aea070ffa71</code>, extracted to a scratch
+  tree whose <code>promotion_records.__file__</code> the log names, and
+  it reads <em>5 failed, 304 passed in 210.39s (0:03:30)</em>. Both arms fail
+  the same five ids, so the head arm adds no failure the base arm does not
+  already carry.</p>
+
+  <p><strong>The negative control.</strong> Against the base source with the new
+  test in place, <code>negative-control-base.log</code> reads <em>1 failed in
+  0.88s</em>: the sha-plus-subject citation passes the manifest check and the
+  acceptance sweep refuses it, <code>remote_cause: unresolvable-commit</code>.
+  At head the same delivery is accepted, the pointer is retired and the ledger
+  row carries the pointer's head as its commit.</p>
+
+  <h3>The release path reads the same citation</h3>
+
+  <p><strong>The second reader.</strong> The release pass that frees a merged
+  run's workspace asked the store about each raw manifest <code>commits</code>
+  entry, so a citation written as its id followed by its subject failed to
+  resolve there and the run was refused as <code>manifest commit … does not
+  resolve</code>. The entry now goes through the citation grammar's one home
+  before the store is asked, and an entry naming no commit is still refused by
+  value. The check reads the release refuser directly with a real repository, a
+  clean integrated worktree and a citation-shaped entry: at
+  <code>8f195ce752b118f68dde9f6009675aea070ffa71</code> it refuses,
+  <em>manifest commit 'af90736d feat: base' does not resolve</em>, and at
+  <code>c4f3213a22d7d2940d4a4d534dc4d94cb51c14c0</code> it returns no
+  refusal.</p>
+
+  <p><strong>The repair arms.</strong> The node's test file run over the base
+  source at <code>8f195ce752b118f68dde9f6009675aea070ffa71</code> reads
+  <em>1 failed, 1 passed in 0.84s</em>; the same file run at
+  <code>5ddcd04770a5cbd10fc590bebb8825390fcfc018</code> reads <em>2 passed in
+  1.72s</em>.</p>
+</section>
