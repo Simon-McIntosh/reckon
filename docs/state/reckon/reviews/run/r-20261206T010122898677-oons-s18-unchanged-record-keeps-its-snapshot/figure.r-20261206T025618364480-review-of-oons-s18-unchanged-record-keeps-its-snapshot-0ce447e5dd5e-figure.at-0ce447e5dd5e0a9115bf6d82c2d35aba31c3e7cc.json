@@ -1,0 +1,38 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T02:59:38Z",
+  "findings": [
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s18-unchanged-record-keeps-its-snapshot/export-rewrites.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The reviewed change ships the figure with no caption: the evidence fragment declared for this section (docs/evidence/fragments/an-owed-obligation-nudges-its-session/oons-s18-unchanged-record-keeps-its-snapshot.html) is absent at head. The only words a reader gets are the two in-image notes, which give counts and intervals but never say what is being rewritten (the station snapshot export), which comparison the grey row is, or that 'fixed export' is the proposed behaviour rather than a second measurement. A reader meeting the figure cold can read 'fixed' as a past repair and 'base revision' as today's code rather than as the base revision with section 14 landed, which is the comparison the plan's negative control actually draws."
+    },
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s18-unchanged-record-keeps-its-snapshot/export-rewrites.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The grey note '61 rewrites, one per 10 s minimum export interval' sits in title position (centred at the top of the canvas, y 87-105) and states only the base row's cadence, while the fixed row's cadence is a separate note placed low-right. Only the colour ties the top note to the grey row; a reader scanning the top can carry away the 10 s cadence as the shipped behaviour, which is the defect the figure is meant to show being removed. A caption outside the image, or a title naming both rows, removes that reading."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261206T025618364480-review-of-oons-s18-unchanged-record-keeps-its-snapshot-0ce447e5dd5e-figure",
+  "reviewed_base_sha": "dd532060601d49359fb9aff7b273f167145af019",
+  "reviewed_head_sha": "0ce447e5dd5e0a9115bf6d82c2d35aba31c3e7cc",
+  "reviewed_run_id": "r-20261206T010122898677-oons-s18-unchanged-record-keeps-its-snapshot",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Pass. Row and axis text render as #3F3F3F on white (about 10.9:1) and the row markers are #929292 (about 3.0:1, data-colour threshold). The green note and markers are #2E8B57, about 4.24:1 on white, which clears the 3:1 the house style sets for a data colour and is plainly legible at the figure's 14 pt, though marginally under the 4.5:1 WCAG AA threshold for normal-size text.",
+    "data_ink": "Pass. Markers and their two notes are the only ink on the canvas besides the bottom axis; no second dataset, grid or shading competes. The layout is airy, with 98.4% of pixels white and about 280 px between the two rows, so a shorter canvas would read more tightly, but nothing but data and its labels is drawn.",
+    "decoration": "Pass. No gradient, background fill, band, drop shadow or styled theme; only the bottom x axis is drawn, with no grid and no top, left or right spine.",
+    "label_collision": "Pass. No label is clipped or overlapping: all non-white content sits inside (20,87)-(1379,698) of the 1400x720 canvas, leaving at least 20 px of margin on every side; the 'fixed export' label ends at x=106 while its first marker starts at x=164, the 'base revision' label clears its first marker at x=170, the notes sit in empty space, and the axis label clears the canvas bottom.",
+    "legibility": "Pass. Two labelled rows read at a glance from the rendered 1400x720 PNG: a shared 0-10 min x axis labelled 'elapsed station time [min]', row labels 'base revision' and 'fixed export' at the left, and a cadence note for each row. On the raster I counted 61 grey markers in the top row at a uniform 19-20 px spacing and 7 green markers in the lower row at a uniform 178-179 px spacing, matching the two stated counts and intervals; no zooming is needed to see the contrast between the two cadences.",
+    "table_form": "Pass. This is an event-cadence timeline rather than a table: the point is the spacing of rewrites over elapsed time, and the two rows show even 10 s spacing against even 90 s spacing, which a table of a count each would not convey."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T04:44:30.261045+00:00",
+  "total": null
+}
