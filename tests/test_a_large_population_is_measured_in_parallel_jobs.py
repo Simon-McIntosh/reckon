@@ -226,3 +226,25 @@ def test_both_arms_are_split_over_the_same_file_sets(delivery, monkeypatch, tmp_
         sorted(job) for job in head_jobs
     )
     assert sorted(name for job in base_jobs for name in job) == sorted(IMPORTERS)
+
+
+def test_a_retried_measure_does_not_collide_with_its_earlier_share_logs(
+    delivery, monkeypatch, tmp_path
+):
+    # A landing that is refused and requested again measures into the same run
+    # directory, where the first attempt's share logs still stand. The retry
+    # names fresh logs rather than failing to launch on the old ones.
+    first, _ = _measure(
+        delivery, monkeypatch, tmp_path, landing={"population_job_files": 2}
+    )
+    assert first.unreadable == ""
+    logs = tmp_path / "run/landing-measure"
+    assert (logs / "population-base.0.log").exists()
+    again, population = _measure(
+        delivery, monkeypatch, tmp_path, landing={"population_job_files": 2}
+    )
+    assert again.unreadable == ""
+    assert len(_arm_jobs(population, head=False)) > 1
+    assert (
+        logs / "population-base.0.log"
+    ).read_text()  # the first attempt's log is kept

@@ -2473,7 +2473,14 @@ def _population_arm(
 
     def run_share(index: int, share: Sequence[str]) -> Arm:
         command = [*armed_argv, *share, "-n", str(POPULATION_WORKERS)]
-        share_log = log_path.with_name(f"{log_path.stem}.{index}{log_path.suffix}")
+        # A retried landing measures into the same run directory, where an
+        # earlier attempt's share logs still stand; each share takes a fresh
+        # name the way the whole-arm log does.
+        from reckon.crew.promotion_gate import _unused_log_path
+
+        share_log = _unused_log_path(
+            log_path.with_name(f"{log_path.stem}.{index}{log_path.suffix}")
+        )
         return _arm(
             command,
             tree,
