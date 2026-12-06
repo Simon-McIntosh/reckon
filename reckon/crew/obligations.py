@@ -663,12 +663,59 @@ def _nudge_item_key(item: Mapping[str, Any]) -> str:
     )
 
 
+def _usage_pause_fold(paused: bool, events: Sequence[Mapping[str, Any]]) -> bool:
+    """Only a refused request pauses a session; a served request clears it."""
+    for event in events:
+        if event.get("type") == "rate_limit_event":
+            info = event.get("rate_limit_info")
+            status = info.get("status") if isinstance(info, Mapping) else None
+            if status == "rejected":
+                paused = True
+            elif status in {"allowed", "allowed_warning"}:
+                paused = False
+        elif event.get("type") == "assistant":
+            if event.get("isApiErrorMessage"):
+                if event.get("error") == "rate_limit":
+                    paused = True
+            else:
+                paused = False
+    return paused
+
+
+def session_usage_paused(session: str) -> bool:
+    """Read the session's own usage refusal, never a worker lane's budget.
+
+    The directory owns newest-transcript selection across working directories.
+    The named stream fold reads only appended bytes after its first observation;
+    a user prompt or tool result cannot masquerade as a served request.
+    """
+    from reckon import _backends
+    from reckon.crew import directory, harness_sessions
+
+    if not session:
+        return False
+    records = [
+        record
+        for _path, record in harness_sessions._records()
+        if record.get("sessionId") == session and record.get("cwd")
+    ]
+    if not records:
+        return False
+    transcript = directory._session_transcripts([session]).get(session)
+    if transcript is None:
+        return False
+    return _backends.cached_stream_fold(
+        transcript, "session-usage-pause", _usage_pause_fold, False
+    )
+
+
 def _advance_nudge_state(
     state: Mapping[str, Any],
     payload: Mapping[str, Any],
     *,
     now: datetime,
     reachable: bool = True,
+    paused: bool = False,
 ) -> dict[str, Any]:
     """Advance one owed set under its grace, coalescing, backoff and cap."""
     result = dict(state)
@@ -694,6 +741,26 @@ def _advance_nudge_state(
     result["rows_this_hour"] = [
         stamp for stamp in result.get("rows_this_hour") or () if moment - stamp < 3600
     ]
+    if paused:
+        result.update(
+            classification="paused",
+            usage_paused=True,
+            paused_through_nudge_id=int(result.get("sequence") or 0),
+            nudge=None,
+            stalled=False,
+        )
+        result.pop("unreachable_since", None)
+        result.pop("escalation_pending", None)
+        return result
+    resuming = result.pop("usage_paused", False)
+    if resuming:
+        result.update(
+            unanswered_nudges=0, backoff_step=0, action_pending=True, stalled=False
+        )
+        result.pop("escalated_digest", None)
+        result["classification"] = _nudge_session_classification(
+            result, reachable=reachable, acted=acted
+        )
     if not items:
         result["nudge"] = None
         result.pop("unreachable_since", None)
@@ -730,7 +797,7 @@ def _advance_nudge_state(
         elapsed < NUDGE_COALESCE_SECONDS
         or len(result["rows_this_hour"]) >= NUDGE_HOURLY_CAP
         or not changed
-    ):
+    ) and not resuming:
         return result
     action_pending = result.pop("action_pending", False)
     if last is not None and not action_pending:
@@ -832,8 +899,7 @@ def note_nudge_command(arguments: Sequence[str]) -> None:
                 if project and state.get("project") != project:
                     continue
                 if any(
-                    json.loads(key)[1] == run_id
-                    for key in state.get("item_keys") or ()
+                    json.loads(key)[1] == run_id for key in state.get("item_keys") or ()
                 ):
                     note_nudge_action(str(state["project"]), str(state["session"]))
         return
@@ -913,6 +979,7 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
 
     if not session or session == SERVICE_SESSION:
         return
+    paused = session_usage_paused(session)
     live_owner = nudge_owner_is_live(project, session)
     path = _nudge_path(project, session)
     with exclusive_lock(path.with_suffix(".lock")):
@@ -921,12 +988,19 @@ def schedule_obligation_nudge(payload: Mapping[str, Any], *, now: datetime) -> N
         # Unknown owners never enter that clock or become eligible for a row.
         if (
             not live_owner
+            and not paused
             and not previous.get("known_session")
             and not _has_confirmed_nudge_receipt(previous, project, session)
             and _session_reachability([session]).get(session) is None
         ):
             return
-        state = _advance_nudge_state(previous, payload, now=now, reachable=live_owner)
+        state = _advance_nudge_state(
+            previous,
+            payload,
+            now=now,
+            reachable=live_owner,
+            paused=paused,
+        )
         state["known_session"] = True
         if state.pop("escalation_pending", False):
             from .lost_session_work import record_stalled_session_work
@@ -971,7 +1045,7 @@ def claim_stored_review_notice(project: str, session: str, review_key: str) -> b
 
 def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:
     """Deliver a scheduled row once across follower reloads and competing panes."""
-    if not nudge_owner_is_live(project, session):
+    if not nudge_owner_is_live(project, session) or session_usage_paused(session):
         return False
     path = _nudge_path(project, session)
     with exclusive_lock(path.with_suffix(".lock")):
@@ -980,7 +1054,7 @@ def claim_obligation_nudge(project: str, session: str, nudge_id: int) -> bool:
         if (
             row.get("nudge_id") != nudge_id
             or row.get("set_digest") != state.get("set_digest")
-            or state.get("classification") == "unreachable"
+            or state.get("classification") in {"unreachable", "paused"}
             or state.get("stalled")
             or nudge_id <= state.get("delivered_nudge_id", 0)
         ):
@@ -2982,6 +3056,7 @@ def orphaned_refusal_readings(
         )
         for row in candidates
         if reachability.get(str(row.get("session") or "")) is False
+        and not session_usage_paused(str(row.get("session") or ""))
     ]
     if not items:
         lost_session_work.refresh_orphaned_refusals(project, [], moment=now)
@@ -4018,6 +4093,8 @@ def duty_charge_session(
 
     if pointer is not None:
         owner = hold_session(pointer) or owner
+    if session_usage_paused(owner):
+        return owner
     refusal = recovery_classification.refused_landing_remedy(pointer or {})
     if owner != ADMISSION_SERVICE_SESSION and not (
         refusal and refusal.get("set_aside")
@@ -4100,6 +4177,7 @@ def set_aside_obligations(
         plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
         if (
             not run_id
+            or session_usage_paused(str(pointer.get("session") or ""))
             or coordinators.get(plan.split("#", 1)[0])
             or discard_recorded(run_id)
         ):

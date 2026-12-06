@@ -3233,11 +3233,25 @@ class PaneRowPath:
         if event.get("event") in {"obligation-nudge", "plan-review-unanswered"}:
             if event.get("session") != self._own_session:
                 return []
+            from reckon.crew.obligations import session_usage_paused
+
+            if session_usage_paused(str(self._own_session or "")):
+                return []
             if event.get("event") == "obligation-nudge":
-                from reckon.crew.obligations import nudge_owner_is_live
+                from reckon.crew.obligations import (
+                    nudge_owner_is_live,
+                    read_nudge_state,
+                )
 
                 if not nudge_owner_is_live(
                     str(event.get("project") or ""), str(self._own_session or "")
+                ):
+                    return []
+                state = read_nudge_state(
+                    str(event.get("project") or ""), str(self._own_session or "")
+                )
+                if int(event.get("nudge_id") or 0) <= int(
+                    state.get("paused_through_nudge_id") or 0
                 ):
                     return []
             return [event]
