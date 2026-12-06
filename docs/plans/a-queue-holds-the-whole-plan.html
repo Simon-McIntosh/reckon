@@ -25,8 +25,8 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="449">
-<meta name="plan-modified" content="2026-12-05">
+<meta name="plan-version" content="450">
+<meta name="plan-modified" content="2026-12-06">
 </head>
 <body>
   <main class="plan-doc">
@@ -1198,7 +1198,10 @@
     <div class="r-comment-body"><p>Reviewed only the commit the node gained since it was last reviewed (95b7cafb5d7a..99be949188, "read the gate's hold vocabulary from its owner"). The change deletes the restated markers from reckon/crew/admission/releaser.py and reads review_compose._DESIGN_OWED_PHRASES, review_compose._UNCOVERED_MARKER and answer_compose._UNANSWERED_MARKER from their owners; the values are byte-identical, so held-request resolution is unchanged and the prior review's reuse finding is resolved. Scores: goal_fidelity 19, evidence 15, scope_discipline 19, durability 8, fit 17, reuse 20. One non-blocking finding: the vocabulary-ownership repair is guarded only by a run-directory script, not by a suite test, so re-inlining the constants would leave the suite green.</p></div>
 </div>
 <div class="r-comment" data-section="s58" data-id="c-run-r-20261205T212107491899-review-of-a-queue-holds-the-whole-plan-s58-21c5c4ed1b48" data-who="reckon-build" data-when="2026-12-05T21:48:02.333Z">
-    <div class="r-comment-body"><p>review of delta 99be949188..21c5c4ed for r-20261202T121420309924-a-queue-holds-the-whole-plan-s58 stored parsed at goal_fidelity 18, evidence 18, scope_discipline 20, durability 20, fit 18, reuse 20, with 0 added failures and 0 findings; the prior round&#x27;s durability finding is answered by the new vocabulary-ownership guard.</p></div>
+    <div class="r-comment-body"><p>review of delta 99be949188..21c5c4ed for r-20261202T121420309924-a-queue-holds-the-whole-plan-s58 stored parsed at goal_fidelity 18, evidence 18, scope_discipline 20, durability 20, fit 18, reuse 20, with 0 added failures and 0 findings; the prior round's durability finding is answered by the new vocabulary-ownership guard.</p></div>
+</div>
+<div class="r-comment" data-section="s58" data-id="c-run-r-20261206T014758867973-review-of-a-queue-holds-the-whole-plan-s58-d3b72f2fd76f" data-who="reckon-build" data-when="2026-12-06T02:19:27.179Z">
+    <div class="r-comment-body"><p>Review of r-20261202T121420309924-a-queue-holds-the-whole-plan-s58 at 21c5c4ed..d3b72f2f (full delivered diff 9ffc0ea..d3b72f2f): one blocking finding — the new unreleased-hold skip at obligations.py:6273 misses node-contract refusals, so such a request still gets a duplicate hold-unreleased duty and reads unreleased in the queue view while the pass retries it — one non-blocking finding on parked_releaser ignoring liveness; scores goal_fidelity 12, evidence 17, scope_discipline 20, durability 13, fit 19, reuse 20, added_failure_count 0 against baseline_suite.log&#x27;s 6 failures and after_suite.log&#x27;s 0.</p></div>
 </div>
 <div class="r-comment" data-section="s59" data-id="c-run-r-20261202T130323624559-review-of-a-queue-holds-the-whole-plan-s59-b4ff67d9d84e" data-who="reckon-build" data-when="2026-12-02T13:24:01.654Z">
     <div class="r-comment-body"><p>Reviewed r-20261202T121424686044-a-queue-holds-the-whole-plan-s59 at base c8bc9ae67c / head b4ff67d9d8 and stored a parsed record scoring goal_fidelity 18, evidence 19, scope_discipline 17, durability 17, fit 19, reuse 20, with 0 added failures (head 5 failures is a strict subset of base's 6) and 2 non-blocking findings.</p></div>
