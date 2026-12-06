@@ -314,6 +314,10 @@ def test_the_head_derivation_equals_the_whole_ledger(
     assert got == _whole_ledger_held(root)
 
 
+# Run alone, this case takes 140 to 230 seconds on a debug node, measured on the
+# primary, which sits at the suite's 300 s default bound. It states its own
+# bound, about three times its runtime.
+@pytest.mark.timeout(900)
 def test_a_refused_namings_reader_leaves_every_run_a_candidate(
     home: tuple[Path, list[Path]],
     monkeypatch: pytest.MonkeyPatch,
