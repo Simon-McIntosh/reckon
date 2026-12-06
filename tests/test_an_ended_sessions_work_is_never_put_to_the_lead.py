@@ -187,3 +187,38 @@ def test_setting_aside_lost_work_does_not_hold_another_landing(delivery, monkeyp
     result = queue_landing.land_once()
     assert result["landed"] == [landing.RUN], result
     assert landed == [landing.RUN]
+
+
+def test_admission_passes_do_not_repeat_the_station_record(chain_repo, tmp_path):
+    orphan._ended()
+    orphan._refuse(chain_repo, "r-ended-review", fixture.ENDED_SESSION)
+    with station_store.StationStore(tmp_path / "station") as store:
+        for _ in range(2):
+            _admit()
+            obligations.report_unread_stopped_runs(
+                store, fixture.PROJECT, now=datetime.now(UTC)
+            )
+        events = [
+            row
+            for row in store.events(audience="station")
+            if row["kind"] == "obligation-set-aside"
+        ]
+        assert len(events) == 1, events
+
+
+@pytest.mark.parametrize("action", ["adopt", "retire"])
+def test_an_ended_refusal_moves_only_to_project_dispatchers(chain_repo, action):
+    orphan._ended()
+    orphan._refuse(chain_repo, "r-ended-review", fixture.ENDED_SESSION)
+    record = lost_session_work.set_aside_work()[0]
+    before = runs.read_pointer("r-ended-review")
+    with pytest.raises(
+        ValueError, match="ended refusals move only to project dispatchers"
+    ):
+        lost_session_work.answer_decision(
+            record["id"],
+            {"r-ended-review": {"action": action, "session": "unrelated-session"}},
+        )
+    assert runs.read_pointer("r-ended-review") == before
+    assert {row["run_id"] for row in _aside(fixture.PROJECT)} == {"r-ended-review"}
+    _no_lead(fixture.PROJECT)
