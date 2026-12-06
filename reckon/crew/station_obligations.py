@@ -780,18 +780,26 @@ def export_snapshot(
 
     unanswered = stalled_work(project)
     documents: dict[str, Any] = {}
+    stored: dict[str, Any] = {}
     for row in store.obligation_rows():
         document = stored_document(row)
         if document is None:
             continue
         if str(document.get("project") or "") != project:
             continue
-        documents[str(row.get("session") or "")] = _with_unanswered_records(
-            document, unanswered, now=instant
-        )
+        session = str(row.get("session") or "")
+        stored[session] = document
+        documents[session] = _with_unanswered_records(document, unanswered, now=instant)
 
+    # A retained unanswered record is published with an age measured from this
+    # export, so the published documents move on every pass over the same
+    # unchanged fleet. The identity is the documents as stored, with the
+    # record's measured age left out, so an unchanged snapshot is recognised
+    # and the file is rewritten on its heartbeat rather than at the export's
+    # minimum interval. The published body keeps the age, so a reader still
+    # sees it.
     identity = hashlib.sha256(
-        json.dumps([documents, unanswered], sort_keys=True, default=str).encode("utf-8")
+        json.dumps([stored, unanswered], sort_keys=True, default=str).encode("utf-8")
     ).hexdigest()
     heartbeat = store.station_value("heartbeat")
     carried = "" if heartbeat is None else str(heartbeat)
