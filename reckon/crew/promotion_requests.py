@@ -1795,6 +1795,30 @@ def service_width() -> int:
     return width
 
 
+def _request_lands(request: Mapping[str, Any]) -> bool:
+    """Whether a request lands a head, which measures it on a partition first."""
+    if request.get("kind") == "landing-group":
+        return True
+    return bool((request.get("options") or {}).get("land"))
+
+
+def _starts_while_draining(
+    request: Mapping[str, Any], *, landing_in_flight: bool
+) -> bool:
+    """Whether a draining service still starts this request.
+
+    A review promotion stores a record and submits no job, so it never holds
+    the drain. An acceptance replays a gate, which is bounded and shorter than
+    a landing's measurement, so it starts only while a landing already holds
+    the drain open. A landing waits for the replacement.
+    """
+    if _request_lands(request):
+        return False
+    if request.get("kind") == "review-self":
+        return True
+    return landing_in_flight
+
+
 class PromotionService:
     """Drain requested promotions at a bounded fleet-wide width.
 
@@ -1825,6 +1849,7 @@ class PromotionService:
         # The monotonic start of each promotion still running, by run id,
         # published so a supervisor restart waits for them to finish.
         self._work_started: dict[str, float] = {}
+        self._landings: set[str] = set()
         self._work_lock = threading.Lock()
         self._tick_lock = threading.Lock()
         self._draining = False
@@ -1985,8 +2010,13 @@ class PromotionService:
     def _tick_locked(self) -> list[str]:
         """One tick, with the drain decision serialised against it."""
         self._threads = [thread for thread in self._threads if thread.is_alive()]
-        if self._draining:
-            return []
+        # A draining service waits for its in-flight promotions before it is
+        # replaced, which can take as long as a landing's measurement. It goes
+        # on starting the work that cannot extend that wait for long: a review
+        # promotion always, and an acceptance while a landing still holds the
+        # drain open. A new landing waits for the replacement.
+        draining = self._draining
+        landing_in_flight = draining and self._landing_in_flight()
         # The scan reads every request in the directory, settled ones included,
         # every refill tick. It is decoded once per version of each file and
         # read inside a read-only region, so the tick takes a view of each
@@ -2059,6 +2089,10 @@ class PromotionService:
         for request in pending:
             if request.get("phase") == WAITING:
                 continue
+            if draining and not _starts_while_draining(
+                request, landing_in_flight=landing_in_flight
+            ):
+                continue
             waiting, reason = _request_waits(request)
             if waiting:
                 # Nothing is owed here yet, so this request takes no slot and
@@ -2108,7 +2142,7 @@ class PromotionService:
                 daemon=True,
             )
             self._threads.append(thread)
-            self._work_began(str(request["run_id"]))
+            self._work_began(str(request["run_id"]), lands=_request_lands(request))
             thread.start()
             launched.append(str(request["run_id"]))
         return launched
@@ -2290,15 +2324,22 @@ class PromotionService:
             # not when the admission pass next comes round.
             self.wake()
 
-    def _work_began(self, run_id: str) -> None:
+    def _work_began(self, run_id: str, *, lands: bool = False) -> None:
         with self._work_lock:
             self._work_started[run_id] = time.monotonic()
+            if lands:
+                self._landings.add(run_id)
             self._publish_work_locked()
 
     def _work_ended(self, run_id: str) -> None:
         with self._work_lock:
             self._work_started.pop(run_id, None)
+            self._landings.discard(run_id)
             self._publish_work_locked()
+
+    def _landing_in_flight(self) -> bool:
+        with self._work_lock:
+            return bool(self._landings)
 
     def _publish_work_locked(self) -> None:
         from reckon.crew.fleet_supervisor import publish_service_work
