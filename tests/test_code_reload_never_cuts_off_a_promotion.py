@@ -71,7 +71,12 @@ class _LoopDriver:
         *,
         lander: Any = None,
         executor: Any = None,
+        wait_for_second_pass: bool = False,
     ) -> None:
+        # A promotion in flight leaves the loop serving passes, so the judge
+        # waits for a second one; a landing in flight holds the loop inside
+        # one pass, so there is no second pass to wait for.
+        self.wait_for_second_pass = wait_for_second_pass
         self.work_started = threading.Event()
         self.release = threading.Event()
         self.stamp_moved = threading.Event()
@@ -148,9 +153,18 @@ class _LoopDriver:
 
         def run() -> None:
             assert self.stamp_moved.wait(10), "the stamp never moved"
-            # Time for the loop to reach its drain, so a loop that re-executed
-            # at once would already have recorded the replacement.
-            time.sleep(0.3)
+            # Time for the loop to reach its drain and serve a pass beyond it,
+            # so a loop that re-executed at once would already have recorded
+            # the replacement. A loaded machine runs passes slowly, so the
+            # wait is for the pass itself, bounded, rather than a fixed sleep.
+            deadline = time.monotonic() + (10 if self.wait_for_second_pass else 0.3)
+            while (
+                len(self.passes) < 2
+                and not self.reexecs
+                and time.monotonic() < deadline
+            ):
+                time.sleep(0.05)
+            time.sleep(0.1)
             self.observed_starts = list(self.starts)
             self.reexecs_while_work_held = len(self.reexecs)
             self.passes_while_work_held = len(self.passes)
@@ -177,7 +191,9 @@ def test_a_promotion_in_flight_finishes_before_the_service_reexecutes(
         driver.finishes.append(str(request["run_id"]))
         return {"ok": True, "promoted": True, "commits": []}
 
-    driver = _LoopDriver(monkeypatch, tmp_path, executor=executor)
+    driver = _LoopDriver(
+        monkeypatch, tmp_path, executor=executor, wait_for_second_pass=True
+    )
     state["driver"] = driver
 
     watcher = driver.drive()
