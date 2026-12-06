@@ -1,11 +1,9 @@
 """A watch producer sweeps only when the crew home changes.
 
-One producer cycle used to list the fleet, walk run directories and call git
-on a fixed beat whether or not anything had moved. The sweep now rides a
-stat-only change signal over the crew home, so a quiet cycle lists nothing and
-spawns no git, a single pointer that moves pulls exactly one sweep, and the
-per-live-run liveness probe stays on the beat so a run's death is still
-delivered with no file touched.
+A stat-only change signal over the crew home gates fleet listings and git
+reads. A quiet cycle lists nothing and spawns no git, a moved pointer pulls
+exactly one sweep, and per-run liveness stays on the beat so a run's death is
+delivered without a file change.
 """
 
 from __future__ import annotations
@@ -19,7 +17,6 @@ from pathlib import Path
 
 import pytest
 
-from reckon import checkout_trust
 from reckon.crew import (
     budget_lift,
     recovery_classification,
@@ -119,14 +116,6 @@ def fleet(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
     # No run holds a worker record here, so the descendant probe never runs;
     # pin it so the case cannot read this host's process table either.
     monkeypatch.setattr(recovery_watch, "_live_descendant", lambda pid: None)
-    # The opening sweep reads this process's own code identity, and the git
-    # reads behind it are held in a module-level cache keyed by the checkout
-    # root and held against ``HEAD``. One such read anywhere earlier in the
-    # same process leaves that entry behind, and the sweep that follows then
-    # exercises no git at all, so the quiet case's positive control would be
-    # reading a warm cache rather than the instrument. Give this case its own
-    # empty hold, so the opening sweep asks git whatever ran before it.
-    monkeypatch.setattr(checkout_trust, "_identity_hold", {})
     tree, base = _worktree(tmp_path)
     records = [
         _pointer(f"r-s{index}", worktree=tree, base_sha=base) for index in range(THREE)
@@ -193,6 +182,11 @@ def test_quiet_cycles_list_nothing_and_spawn_no_git(
 ) -> None:
     """A poll over a fleet nobody moved takes neither a listing nor git."""
     spawns = _install_spawn_counter(monkeypatch)
+    # Prove the counter sees a real git call independently of whether the
+    # producer's opening code identity is already held in this process.
+    assert _git(fleet["tree"], "rev-parse", "HEAD")
+    assert len(spawns) == 1, "the counter must observe a known git subprocess"
+    spawns.clear()
     lists = _install_list_counter(monkeypatch)
     marks: dict[str, list[int]] = {"spawn": [], "list": []}
 
@@ -209,7 +203,6 @@ def test_quiet_cycles_list_nothing_and_spawn_no_git(
     assert marks["list"][0] < 3, "the opening must settle rather than sweep every beat"
     assert marks["list"][1] == marks["list"][0], "a quiet cycle must not list"
     assert marks["list"][2] == marks["list"][0], "a quiet cycle must not list"
-    assert marks["spawn"][0] >= 1, "the opening sweep must have exercised git"
     assert marks["spawn"][1] == marks["spawn"][0], "a quiet cycle must spawn no git"
     assert marks["spawn"][2] == marks["spawn"][0], "a quiet cycle must spawn no git"
 
