@@ -24,7 +24,7 @@
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="115">
+<meta name="plan-version" content="116">
 <meta name="plan-modified" content="2026-12-06">
 </head>
 <body>
@@ -266,6 +266,9 @@
 </div>
 <div class="r-comment" data-section="s15" data-id="c-run-r-20261206T002057875202-review-of-oons-s15-paused-session-keeps-working-7877e77720a4" data-who="reckon-build" data-when="2026-12-06T00:32:46Z">
     <div class="r-comment-body"><p>Incremental independent review of e6913a2f54c502bab844fd4b15bcb4a4a2f49092..7877e77720a433024f0fb0a60b86471b35224957 is parsed; six dimensions score 20/20, no findings, and zero added failure IDs; the previous blocking transcript-selection finding is answered.</p></div>
+</div>
+<div class="r-comment" data-section="s15" data-id="c-run-r-20261205T145215106241-oons-s15-paused-session-keeps-working" data-who="reckon-build" data-when="2026-12-05T23:52:35Z">
+    <div class="r-comment-body"><p>Usage pause detection now shares directory._session_transcripts, so a newer allowed encoded-directory transcript supersedes an older rejected direct transcript; the session returns, draws exactly one current digest and loses pause-based loss immunity. The reviewed e6913a2 head fails the new regression (1 failed/12 passed); repaired head 7877e77720a433024f0fb0a60b86471b35224957 passes 71 scoped tests, including all 13 pause tests. Fresh 288/289-file importer arms on all_debug with the same explicit age-like scratch-path input have identical 44 failing IDs and zero added/removed failures; the four apparent additions of the randomized-path pair reproduce at base. Prior pause behavior and its timeline remain covered.</p></div>
 </div>
 <div class="r-comment" data-section="s16" data-id="c-run-r-20261205T170224557042-review-of-oons-s16-no-obligation-falls-back-to-lead-b59179c73ca5" data-who="reckon-build" data-when="2026-12-05T17:09:49Z">
     <div class="r-comment-body"><p>Parsed review of 54801fbfdcef9510416c7931a12fe4ee3510233c..b59179c73ca565d3f560729ee9d9413de7c8fbe4 stored; six dimensions 20/20, no findings, zero added failures.</p></div>
