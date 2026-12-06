@@ -4521,6 +4521,30 @@ def _closure_rows(pointers: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]
         return [_drain_row(pointer) for pointer in points]
 
 
+def _undisposed_sub_floor(project: str, session: str | None) -> int:
+    """The undisposed sub-floor review rows closure must not close over.
+
+    A review dimension below its declared floor is a finding with its own
+    disposition, so closure counts it beside the unreconciled runs: a session
+    that closed with one unanswered told a reader its project was drained while
+    a recorded finding still owed a repair. The population is derived once, in
+    the obligations view, and this reader only narrows it to the session whose closure
+    it is part of. Ownerless rows count for every session, the rule the
+    unreconciled count already uses.
+    """
+    from reckon.crew import obligations
+
+    try:
+        by_session = obligations.undisposed_sub_floor_runs_by_session(project)
+    except (OSError, ValueError):
+        return 0
+    if not by_session:
+        return 0
+    if session is None:
+        return len({run_id for runs in by_session.values() for run_id in runs})
+    return len(set(by_session.get("", ())) | set(by_session.get(session, ())))
+
+
 def drain(project: str, *, session: str | None = None) -> dict[str, Any]:
     """Return the closure drain derived from one project's live pointers.
 
@@ -4552,6 +4576,7 @@ def drain(project: str, *, session: str | None = None) -> dict[str, Any]:
 
     counted, peers = _partition_session_rows(rows, session)
     unreconciled = sum(1 for row in counted if row["unreconciled"])
+    sub_floor = _undisposed_sub_floor(project, session)
     plans = _drain_plan_states(project)
     executable_remainder, uncovered_plans = _drain_executable_remainder(plans)
     result = {
@@ -4559,10 +4584,14 @@ def drain(project: str, *, session: str | None = None) -> dict[str, Any]:
         "live_pointers": len(counted),
         "disposed_runs": len(counted) - unreconciled,
         "unreconciled_runs": unreconciled,
+        "undisposed_sub_floor": sub_floor,
         "executable_remainder": executable_remainder,
         "uncovered_plans": uncovered_plans,
         "drained": (
-            unreconciled == 0 and executable_remainder == 0 and uncovered_plans == 0
+            unreconciled == 0
+            and sub_floor == 0
+            and executable_remainder == 0
+            and uncovered_plans == 0
         ),
         "dispositions": list(RUN_DRAIN_DISPOSITIONS),
         "runs": counted,

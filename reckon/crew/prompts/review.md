@@ -127,8 +127,17 @@ VERDICT <item>: <one sentence saying what you read and what you found>
 CALL_SITES: <comma-separated production call sites, or none>
 SCORE <dimension>: <integer 0..20>
 JUSTIFICATION <dimension>: <one sentence citing a path or a line>
+OWNER <dimension>: <worker, coordinator or tooling>
 FINDING <file>:<line> <severity>: <what is wrong and why it matters>
 ```
+
+**Name who owes each dimension.** Emit one `OWNER <dimension>: <actor>` line
+per dimension you scored, naming the actor a low score on that dimension is
+declared against: `worker` when the change itself is at fault, `coordinator`
+when the brief that produced it is, and `tooling` when the mechanism that
+should have caught it is. You see the evidence when you score, so this is your
+judgement to record; a reader may later override it with a stated reason, and
+your entry is kept beside that override.
 
 **Say whether each finding blocks.** A finding opens with one of the two
 declared severities and a colon:
@@ -182,15 +191,21 @@ VERDICT diff: read commit by commit against the base; three files changed, all i
 CALL_SITES: reckon/crew/promotion_checks.py:_require_review_waiver, reckon/crew/recovery_review_subject.py:_review_is_complete
 SCORE goal_fidelity: 18
 JUSTIFICATION goal_fidelity: reckon/crew/review.py:41 stores the review under the configuration directory, outside any run directory and any worktree.
+OWNER goal_fidelity: worker
 SCORE evidence: 15
 JUSTIFICATION evidence: the gate names tests/test_review_scoring.py and its result is recorded in the manifest.
+OWNER evidence: coordinator
 SCORE scope_discipline: 17
 JUSTIFICATION scope_discipline: every path in the diff is inside the declared write paths listed in the manifest.
+OWNER scope_discipline: worker
 SCORE durability: 19
 JUSTIFICATION durability: tests/test_review_scoring.py fails if an out-of-range score is clamped instead of refused.
+OWNER durability: worker
 SCORE fit: 16
 JUSTIFICATION fit: the module follows the surrounding style of reckon/crew/summary.py:11.
+OWNER fit: worker
 SCORE reuse: 20
 JUSTIFICATION reuse: no owner for a durable review store exists; the search over reckon/crew found none and the store is the first.
+OWNER reuse: worker
 FINDING reckon/crew/query.py:120 non-blocking: an out-of-scope helper was added to a file the node was not fenced to write.
 ```
