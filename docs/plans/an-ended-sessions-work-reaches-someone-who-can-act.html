@@ -19,12 +19,12 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A defect in how the obligations and the lost-session sweep judge an ended session; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s5&quot;:[&quot;an-ended-sessions-work-reaches-someone-who-can-act#s1&quot;]}">
   <title>An Ended Session's Work Reaches Someone Who Can Act | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="39">
+<meta name="plan-version" content="40">
 <meta name="plan-modified" content="2026-12-06">
 </head>
 <body>
@@ -33,7 +33,7 @@
     <p>The session's work was never retired because it did not look ended. At 14:34Z another nova session, <code>f11e82bb</code>, armed <code>crew follow --session 0f4fa699 &gt; file</code> from its own shell. That follower renews the ended session's lease on every pass, so the sweep that retires a lost session's reviews and raises its implement work for the lead never fired.</p>
 
     <h2 id="s1">§1 — A follower armed by another session does not keep an ended session alive</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p><strong>Endpoint.</strong> A session whose own harness process is not alive is not heard, whatever follower or renewed lease carries its name. Such a session is therefore judged lost on the flight threshold, its runs read as unattended and are found by the forgotten-run sweep, whatever follower another session's process has armed in its name. Its reviews are retired and its implement work is raised as one decision for the lead, exactly as for any other lost session. A session whose own harness is alive is never judged lost because its follower delivers to a file.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_a_proxy_follower_does_not_keep_a_session_alive.py</code>, gives a session queued review and implement requests and one finished run it never promoted, ends its harness past the flight threshold, and registers a live follower in its name, launched from a different session's process, that renews its lease. One sweep retires the review request and raises the implement request in the lead's decision for that session; the session's unattended age grows past the threshold, and the forgotten-run sweep finds its unpromoted run. A second session with a live harness and a file-delivering follower keeps its requests and reads as attended. Negative control: at the base revision the live proxy follower keeps the ended session's requests queued and its runs attended.</p>
     <p>Write paths: <code>reckon/crew/lost_sessions.py</code>, <code>reckon/crew/forgotten_runs.py</code>, <code>reckon/crew/runs.py</code>, <code>reckon/crew/follower_registration.py</code>, <code>tests/test_a_proxy_follower_does_not_keep_a_session_alive.py</code>.</p>
@@ -98,6 +98,9 @@
 </div>
 <div class="r-comment" data-section="s1" data-id="c-run-r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness" data-who="reckon-build" data-when="2026-12-06T09:08:43Z">
     <div class="r-comment-body"><p>Merged pinned primary 3e0cdacd9d62f62f5c0e8d023d927f9fbdc6b83b at da388f1c5df3b8bce2972908acbc325357bed88f and repaired the lost-session shared clock at f8893168c431c2fc46c3353171a3ca6e5c82d932. Product repair changes one file; both regression test files are unchanged. Scoped gate plus paused file: 78 passed; canonical original-base/head: 58/65 passed; current primary paused file: 13 passed. Three bounded importer arms completed, with failure-ID comparisons and caveats preserved. Coordinator owns re-review and pending landing.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-06T11:02:40.813047+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness on the measured suite pair; <a href="/reckon/evidence/archive/an-ended-sessions-work-reaches-someone-who-can-act-landed.html#esw-s1-an-ended-session-is-judged-by-its-harness">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261205T082813242375-review-of-an-ended-sessions-work-reaches-someone-who-can-act-s2-f4e185caf6c4" data-who="reckon-build" data-when="2026-12-05T08:35:06Z">
     <div class="r-comment-body"><p>Independent review of 2fe84733763a482b79dbc6e25fe2254f35522907..f4e185caf6c4d3c68feb3044e3733b8e19fdb3bc stored parsed; scores 17/20/18/17/20/20; canonical added failures 0; blocking concurrent refusal decision overwrite and non-blocking shared-helper identity oracle recorded.</p></div>
