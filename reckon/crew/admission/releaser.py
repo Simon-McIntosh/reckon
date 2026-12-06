@@ -213,6 +213,28 @@ def _refusal_releaser(
     row names the same actor rather than reporting a hold nobody will lift.
     """
     try:
+        holds = _module("reckon.crew.admission.holds")
+        contract_refused = holds._is_node_contract_refusal(pointer.get("failure"))
+    except Exception:  # noqa: BLE001 - an unreadable refusal names no actor
+        contract_refused = False
+    if contract_refused:
+        # The contract reader withholds a remedy on purpose, because the repair
+        # is an edit to the request rather than a command beside it. The
+        # request is still retried on its back-off, so it is not a hold nobody
+        # will lift: the session the contract duty is charged to repairs it.
+        session = str(pointer.get("session") or "")
+        if session:
+            return {
+                "actor": SESSION,
+                "name": session,
+                "doing": "repairing the request's node contract, which the pass retries",
+            }
+        return {
+            "actor": SERVICE,
+            "name": _service_session(),
+            "doing": "retrying the request as its back-off permits",
+        }
+    try:
         classification = _module("reckon.crew.recovery_classification")
         refusal = classification._queued_failure_remedy(pointer)
     except Exception:  # noqa: BLE001 - an unreadable refusal names no actor

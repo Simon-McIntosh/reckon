@@ -250,7 +250,7 @@ def test_a_hold_nobody_will_release_reads_unreleased_and_is_a_project_duty(
     assert parts["stranded"]["count"] == 1
     assert _row(document, "r-stranded")["wait_part"] == "stranded"
 
-    duties = obligations.obligations(PROJECT, READER)["obligations"]
+    duties = obligations.obligations(PROJECT, "dispatcher")["obligations"]
     unreleased = [
         item
         for item in duties
@@ -288,3 +288,48 @@ def test_the_releaser_reads_the_gate_vocabulary_from_its_owner(monkeypatch):
     # The old wording no longer reads, so the test cannot pass on a copy.
     assert releaser._composition("uncovered units: s2") == ""
     assert releaser._hold_names_findings("finding(s) unanswered") is False
+
+
+CONTRACT_REFUSAL = (
+    "CrewError: node is not dispatchable — spec-level: no specification level "
+    "was named for the node"
+)
+
+
+def test_a_contract_refused_request_names_its_repair_and_keeps_one_duty(
+    two_section_plan,
+):
+    """A contract refusal is retried on its back-off, so it is not an orphan.
+
+    The contract reader withholds a remedy for this class, which left the row
+    reading unreleased beside the contract duty the project already owes it.
+    The row now names the session that repairs the request, and the project
+    lists it once, under the contract refusal.
+    """
+    _, repo, _ = two_section_plan
+    _request(
+        repo,
+        "r-contract",
+        session="dispatcher",
+        phase="queued",
+        hold=False,
+        failure=CONTRACT_REFUSAL,
+        failure_at=_stamp(60),
+        pass_hold={"verdict": "held-on-retry-backoff", "reason": "retry"},
+        **{
+            queue_admission.CONTRACT_REFUSAL_PASSES_FIELD: (
+                queue_admission.CONTRACT_REFUSAL_CONFIRMATIONS
+            )
+        },
+    )
+
+    row = _row(queue_view.queue_view(PROJECT), "r-contract")
+    assert row["wait_part"] == "held"
+    assert row["releaser"]["actor"] == "session"
+    assert row["releaser"]["name"] == "dispatcher"
+
+    duties = obligations.obligations(PROJECT, "dispatcher")["obligations"]
+    listed = [item for item in duties if item["run_id"] == "r-contract"]
+    assert [item["kind"] for item in listed] == [
+        obligations.QUEUED_CONTRACT_REFUSED_DUTY_KIND
+    ]
