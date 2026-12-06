@@ -182,7 +182,7 @@ def proxy_fleet(admit_repo, tmp_path, monkeypatch, request):
                 process.wait(timeout=10)
 
 
-def test_a_proxy_cannot_prevent_retirement_and_the_lead_decision(proxy_fleet):
+def test_a_proxy_cannot_prevent_retirement_and_queue_retention(proxy_fleet):
     config, resolve = _config_for()
     config["roles"]["review"] = {}
     config["backends"]["clive"]["lane_document"] = str(
@@ -196,7 +196,7 @@ def test_a_proxy_cannot_prevent_retirement_and_the_lead_decision(proxy_fleet):
     assert not runs.pointer_path(f"review-{ENDED}").exists()
     assert runs.pointer_path(f"review-{ACTIVE}").exists()
     assert runs.pointer_path(f"implement-{ACTIVE}").exists()
-    decisions = lost_session_work.open_decisions()
+    decisions = lost_session_work.set_aside_work()
     assert [row["lost_session"] for row in decisions] == [ENDED]
     assert {row["run_id"] for row in decisions[0]["records"]} == {
         f"implement-{ENDED}",
@@ -344,7 +344,7 @@ def test_a_proxy_follower_does_not_keep_an_ended_session_alive(
 
     from reckon.crew import lost_session_work as raised
 
-    decisions = raised.open_decisions()
+    decisions = raised.set_aside_work()
     assert len(decisions) == 1, decisions
     named = {row["run_id"] for row in decisions[0]["records"]}
     assert "r-ended-implement" in named, named

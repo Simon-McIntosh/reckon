@@ -230,12 +230,8 @@ def admit_once(
                     for pointer in queued
                     if str(pointer.get("run_id") or "") not in refused
                 ]
-        # A lost session's implement work is raised here as one decision for the
-        # lead, and its requests launch nothing until that decision is answered.
-        # The raise reads no second source: it works from the pointers and the
-        # lost-session answers this pass already holds. An already-promoted
-        # pointer is retired by the raise, so the live list is re-read and the
-        # queue rebuilt only when that happened.
+        # Lost implement work is adopted by its plan's live coordinator or set
+        # aside without stopping other deliveries from the same session.
         with _service._read_tally() as lost_work_tally:
             from .. import lost_session_work as _lost_work
 
@@ -254,10 +250,13 @@ def admit_once(
                 }
                 for error in raised.get("errors") or ()
             )
-            if raised.get("retired"):
+            if raised.get("retired") or raised.get("adopted"):
                 live = runs.list_live()
                 queued = [
-                    pointer for pointer in live if pointer.get("phase") == QUEUED_PHASE
+                    pointer
+                    for pointer in live
+                    if pointer.get("phase") == QUEUED_PHASE
+                    and (not run_id or pointer.get("run_id") == run_id)
                 ]
             queued, suppressed = _lost_work.suppress_lost_session_requests(
                 queued, sessions=raised.get("sessions") or ()

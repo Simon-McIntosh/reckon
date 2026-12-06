@@ -50,7 +50,7 @@ def _exercise_passes(repository: Path, *, project: str, cause: str) -> None:
         assert len(recorded) == 1
         assert runs.read_pointer("r-failed")["phase"] == "queued"
         assert not lost_session_work.decision_path(FAILED_SESSION).exists()
-        decisions = lost_session_work.open_decisions()
+        decisions = lost_session_work.set_aside_work()
         assert [row["lost_session"] for row in decisions] == [HEALTHY_LOST_SESSION]
         assert decisions[0]["records"][0]["run_id"] == "r-lost-mounted"
 
@@ -97,14 +97,14 @@ def test_a_decision_write_failure_is_isolated_to_its_lost_session(
     monkeypatch.setattr(
         lost_sessions, "live_process_sessions", lambda sessions: {SESSION}
     )
-    original = lead_decisions.record_decision_at
+    original = lost_session_work._write_work_record
 
     def failing_write(record, **kwargs):
         if record.get("lost_session") == FAILED_SESSION:
             raise error_type("decision write unavailable")
         return original(record, **kwargs)
 
-    monkeypatch.setattr(lead_decisions, "record_decision_at", failing_write)
+    monkeypatch.setattr(lost_session_work, "_write_work_record", failing_write)
     _exercise_passes(
         admit_repo,
         project=PROJECT,

@@ -499,12 +499,20 @@ def queue_view(
     from reckon.crew.recovery_review_delivery import _is_review_run
 
     pointers = runs.list_live()
+    from reckon.crew.obligations import set_aside_obligations
+
+    set_aside = [
+        row
+        for row in set_aside_obligations(project, pointers=pointers, now=moment)
+        if not session or row["session"] == session
+    ]
+    aside_ids = {row["run_id"] for row in set_aside}
     placements = queued_placements(pointers, now=moment)
     rows: list[dict[str, Any]] = []
     reviews: list[dict[str, Any]] = []
     for pointer in pointers:
         phase = str(pointer.get("phase") or "")
-        if phase not in WAITING_PHASES:
+        if phase not in WAITING_PHASES or str(pointer.get("run_id") or "") in aside_ids:
             continue
         if project and str(pointer.get("project") or "") != project:
             continue
@@ -538,13 +546,6 @@ def queue_view(
     config = flight_module.resolve(project, checkout_path=checkout_path).config
     budget = flight_module.queue_priority_budget(config)
     promotions = _promotions(project, session or "", moment=moment)
-    from reckon.crew.obligations import set_aside_obligations
-
-    set_aside = [
-        row
-        for row in set_aside_obligations(project, pointers=pointers, now=moment)
-        if not session or row["session"] == session
-    ]
     waiting_by_cause = _wait_summary(requests)
     running = _running(pointers, project)
     # The fault is a fact about this read, so it is decided here and published

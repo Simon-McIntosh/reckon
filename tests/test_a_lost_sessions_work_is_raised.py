@@ -1,21 +1,4 @@
-"""A lost session's implement work is raised as one decision for the lead.
-
-A session nothing has heard for the flight threshold owns work nobody can
-answer for. Its reviews are retired by the review rule; its implement work is
-raised here as exactly one open decision listing every record it still owns,
-with the project, plan, section, phase and age, and the work each one holds
-back. The decision is written once and updated in place; a pass that finds the
-same list writes nothing.
-
-The lead answers it per record: adopt moves a record's ownership to a live
-session, retire removes a request with a discard record or records a run's
-disposition without promoting it. Until the decision is answered, the session's
-implement requests launch nothing and its landing groups are skipped, one
-reason recorded rather than a refusal stamped on every pass.
-
-The negative control empties the decision store between passes: with nothing to
-find, the raise writes on every pass, so the test asserting a single write fails.
-"""
+"""Lost work stays in the queue until a coordinator adopts or retires it."""
 
 from __future__ import annotations
 
@@ -93,10 +76,10 @@ def _pointers(repository: Path) -> None:
 
 
 def _decisions() -> list[dict]:
-    return raised.open_decisions()
+    return raised.set_aside_work()
 
 
-def test_one_decision_names_every_record_and_ten_passes_write_once(
+def test_one_queue_record_names_every_run_and_ten_passes_write_once(
     admit_repo: Path,
 ) -> None:
     _config, resolve = _config_for()
@@ -122,9 +105,10 @@ def test_one_decision_names_every_record_and_ten_passes_write_once(
 
     # The decision is readable through the crew view, not only on disk.
     from reckon.crew.lead_decisions import read_decisions
+    from reckon.crew.queue_view import queue_view
 
-    view = read_decisions(PROJECT)
-    assert [row["id"] for row in view["decisions"]] == [record["id"]], view["decisions"]
+    assert read_decisions(PROJECT)["decisions"] == []
+    assert {row["run_id"] for row in queue_view(PROJECT)["set_aside"]} == named
 
     for _ in range(10):
         later = _admit(resolve, _launcher([]))
@@ -133,7 +117,7 @@ def test_one_decision_names_every_record_and_ten_passes_write_once(
             "a re-raise updates in place, never adds a second"
         )
 
-    assert len(writes) == 1, f"the decision is written once, not per pass: {writes}"
+    assert len(writes) == 1, f"the queue record is written once, not per pass: {writes}"
     assert recorded == [], "a lost session's implement requests launch nothing"
 
 
@@ -151,7 +135,7 @@ def test_emptying_the_store_makes_the_raise_write_more_than_once(
     writes: list[str] = []
     for _ in range(10):
         # Empty the store between passes, forcing a fresh write each time.
-        for path in (raised._decisions_dir()).glob("*.json"):
+        for path in (raised.work_path(LOST_SESSION).parent).glob("*.json"):
             path.unlink()
         result = _admit(resolve, _launcher([]))
         writes.extend(result["lost_session_decision"]["written"])
@@ -186,30 +170,24 @@ def test_an_adopt_answer_moves_ownership_to_the_adopter(
         "r-lost-blocked",
         "r-lost-finished",
     ]
-    assert record["id"] not in {d["id"] for d in _decisions()}, (
-        "an answered decision leaves the open view"
-    )
+    assert {row["run_id"] for row in _decisions()[0]["records"]} == {
+        "r-lost-blocked",
+        "r-lost-finished",
+    }, "partial adoption keeps the other records available for disposition"
 
 
-def test_the_raised_decision_is_read_and_validated_by_the_store(
-    admit_repo: Path,
-) -> None:
-    """The decision is the decisions store's own record, not one beside it."""
-    from reckon.crew.lead_decisions import read_decisions, validate_decision
+def test_the_queue_record_is_separate_from_the_lead_store(admit_repo: Path) -> None:
+    from reckon.crew.lead_decisions import read_decisions
 
     _config, resolve = _config_for()
     _pointers(admit_repo)
     result = _admit(resolve, _launcher([]))
-
-    written = result["lost_session_decision"]["written"]
-    assert len(written) == 1, written
-    view = read_decisions(PROJECT)
-    rows = [row for row in view["decisions"] if row["id"] == written[0]]
-    assert rows, view
-    validated = validate_decision(rows[0])
-    assert validated["project"] == PROJECT
-    assert validated["session"] == LOST_SESSION
-    assert {row["run_id"] for row in rows[0]["records"]} == {
+    assert len(result["lost_session_decision"]["written"]) == 1
+    assert read_decisions(PROJECT)["decisions"] == []
+    record = _decisions()[0]
+    assert record["project"] == PROJECT
+    assert record["session"] == LOST_SESSION
+    assert {row["run_id"] for row in record["records"]} == {
         "r-lost-queued",
         "r-lost-blocked",
         "r-lost-finished",
@@ -392,7 +370,7 @@ def test_a_retire_answer_leaves_a_discard_record_and_no_pointer(
             if path.is_file()
         )
         data = json.loads(marker.read_text(encoding="utf-8"))
-        assert "answer" in data["reason"], data["reason"]
+        assert "disposition" in data["reason"], data["reason"]
         assert data["lost_session"] == LOST_SESSION
 
 
@@ -438,8 +416,7 @@ def test_a_landing_of_a_lost_sessions_member_is_skipped_not_refused(
     first = raised.skip_lost_session_landings(pointer)
     second = raised.skip_lost_session_landings(pointer)
 
-    assert first and first == second, "one reason, the same on every pass"
-    assert "lost" in first
+    assert first == second == "", "setting aside a request holds back no landing"
     assert runs.read_pointer("r-lost-blocked") == before, (
         "a skip records no refusal on the pointer"
     )
@@ -465,8 +442,7 @@ def test_the_lander_skips_a_lost_sessions_delivery_and_records_the_reason(
         for row in result.get("skipped") or ()
         if row.get("status") == "lost-session"
     }
-    assert "r-lost-blocked" in skipped, result
-    assert "lost" in skipped["r-lost-blocked"]["reason"]
+    assert skipped == {}, result
     assert result["landed"] == []
 
 

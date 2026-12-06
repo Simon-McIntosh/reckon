@@ -3048,8 +3048,8 @@ def orphaned_refusal_readings(
     """Refusals of observed-ended dispatchers and live project dispatchers.
 
     Dispatch ownership comes from live pointers and the ledger. A follower is
-    only a reader. With no live dispatcher, the shared lost-session decision
-    lists the refusal immediately, independently of the lost-session threshold.
+    only a reader. With no live dispatcher, the queue lists the refusal as
+    set aside, independently of the lost-session threshold.
     """
     from reckon.crew import directory, lost_session_work
     from reckon.crew.lead_decisions import request_identity
@@ -3065,6 +3065,26 @@ def orphaned_refusal_readings(
         if str(row.get("classification") or "") == "queued"
         and (row.get("session_refusal") or row.get("contract_refusal"))
     ]
+    named = {str(row.get("run_id") or "") for row in candidates}
+    # A queue hold does not answer a session's outstanding refusal. Read that
+    # refusal on held requests too, using the same remedy classifier.
+    for pointer in pointers:
+        run_id = str(pointer.get("run_id") or "")
+        if run_id in named or pointer.get("phase") != "held":
+            continue
+        refusal = recovery_classification._queued_failure_remedy(pointer)
+        plan, section = identities.get(run_id, ("", ""))
+        row = {
+            **pointer,
+            "node": str((pointer.get("node") or {}).get("id") or ""),
+            "plan": plan,
+            "section": section,
+            "classification": "queued",
+            "session_refusal": refusal,
+        }
+        contract = _queued_contract_refusal(pointer, row)
+        if refusal or contract:
+            candidates.append({**row, "contract_refusal": contract})
     reachability = _session_reachability(
         str(row.get("session") or "") for row in candidates
     )
@@ -4237,6 +4257,9 @@ def set_aside_obligations(
                     ),
                 }
             )
+    from reckon.crew.lost_session_work import set_aside_rows
+
+    aside.extend(set_aside_rows(project, pointers=live, now=moment))
     return sorted(aside, key=lambda row: row["run_id"])
 
 
