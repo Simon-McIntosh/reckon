@@ -339,16 +339,29 @@ def exclude_waiting_from_age(
     A record missing either stamp is left as it stands: without a start there is
     no span to exclude, and the arrival it already carries is the best reading.
     """
-    waited_since = since or parse_utc(
-        record.get("waiting_since") or record.get("waits_at")
-    )
+    waited_since = since or parse_utc(record.get("waiting_since"))
+    if waited_since is None:
+        # A request filed before ``waiting_since`` existed carries only
+        # ``waits_at``, which every move between waiting phases rewrites, so it
+        # can name the last move rather than the wait's start. Such a request
+        # was dispatched straight into the waiting phase, so its creation is
+        # the earliest the wait can have begun.
+        starts = [
+            stamp
+            for stamp in (
+                parse_utc(record.get("waits_at")),
+                parse_utc(record.get("created_at")),
+            )
+            if stamp is not None
+        ]
+        waited_since = min(starts) if starts else None
     queued_at = parse_utc(record.get("queued_at"))
     if waited_since is None or queued_at is None:
         return
     held = released_at - waited_since
     if held.total_seconds() <= 0:
         return
-    record["queued_at"] = (queued_at + held).isoformat()
+    record["queued_at"] = min(queued_at + held, released_at).isoformat()
 
 
 def _starved(queued_at: datetime | None, now: datetime) -> bool:
