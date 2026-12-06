@@ -178,7 +178,9 @@ def test_each_kind_waits_for_its_grace(producer, kind, grace):
 
 
 def test_an_unchanged_set_never_repeats_as_simulated_time_advances(producer):
-    first = producer.tick(0, [duty()])[0]
+    rows = producer.tick(0, [duty()])
+    assert len(rows) == 1
+    first = rows[0]
     at = 0
     for interval in (600, 1200, 2400, 4800, 7200, 7200):
         assert producer.tick(at + interval - 1) == []
@@ -234,6 +236,7 @@ def test_a_recorded_action_does_not_redraw_an_unchanged_set(producer):
     assert len(producer.tick(0, [duty()])) == 1
     assert len(producer.tick(60, [duty(run="different-run")])) == 1
     assert obligations.read_nudge_state(PROJECT, SESSION)["backoff_step"] == 1
+    assert producer.tick(600) == []
     obligations.note_nudge_action(
         PROJECT, SESSION, now=ORIGIN + timedelta(seconds=1000)
     )
