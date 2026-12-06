@@ -345,7 +345,10 @@ def _refusal_superseded_by_hold(record: Mapping[str, Any], recorded_at: str) -> 
     if refused_at is None:
         return False
     hold = recorded_pass_hold(record)
-    if str(hold.get("verdict") or "").strip() not in HOLD_VERDICTS:
+    verdict = str(hold.get("verdict") or "").strip()
+    # Backoff postpones another attempt at the same refusal; it supplies no
+    # evidence that the refusal's condition has cleared.
+    if verdict == "held-on-retry-backoff" or verdict not in HOLD_VERDICTS:
         return False
     held_at = parse_utc(hold.get("recorded_at"))
     return held_at is not None and held_at > refused_at

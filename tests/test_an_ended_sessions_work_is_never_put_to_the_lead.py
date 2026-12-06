@@ -10,6 +10,7 @@ import pytest
 from reckon.crew import (
     lead_decisions,
     lost_session_work,
+    obligation_snapshot,
     obligations,
     queue_admission,
     queue_landing,
@@ -78,6 +79,18 @@ def test_an_ended_refusal_is_set_aside_once_and_moves_to_a_dispatcher(
         payload,
         runs.read_pointer("r-ended-review"),
         obligations._classified_rows(fixture.PROJECT),
+    )
+    state = obligation_snapshot.fleet_state(fixture.PROJECT)
+    published = obligation_snapshot.payload_for(state, fixture.PROJECT_SESSION)
+    published_row = fixture._orphan_row(published, "r-ended-review")
+    assert published_row is not None, (
+        state.rows,
+        state.pointers,
+        state.orphan_live_sessions,
+    )
+    assert (
+        published_row["reason"]
+        == fixture._orphan_row(payload, "r-ended-review")["reason"]
     )
     assert _aside(fixture.PROJECT) == []
     assert runs.read_pointer("r-ended-review")["session"] == fixture.ENDED_SESSION
