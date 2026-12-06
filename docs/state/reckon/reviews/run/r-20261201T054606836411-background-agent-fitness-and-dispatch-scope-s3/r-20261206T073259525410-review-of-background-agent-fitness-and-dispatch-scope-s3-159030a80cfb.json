@@ -1,0 +1,74 @@
+{
+  "added_failure_count": 4,
+  "added_failure_ids": [
+    "tests/test_a_hand_merged_run_is_recorded.py::test_a_hand_merged_run_is_recorded_on_the_branch",
+    "tests/test_a_hand_merged_run_is_recorded.py::test_a_merge_of_a_reviewed_head_is_recorded_against_that_review",
+    "tests/test_a_merged_run_is_recorded_from_its_run_directory.py::test_a_pointerless_merged_run_is_recorded_and_releases_its_waiters",
+    "tests/test_crew.py::test_worker_protocol_states_scope_exclusivity_is_not_sufficiency"
+  ],
+  "completed_at": "",
+  "control_check": "the reviewed run's declared mutation (promotion_checks._require_review_waiver shortfall forced to []) reddened for the claimed reason: negative-control.log at 65c308df records 2 failed, 2 passed with EXIT=1, both failures being test_a_review_missing_an_element_is_refused_naming_it and test_an_element_present_but_empty_is_refused with 'DID NOT RAISE CrewError'.",
+  "dispatched_at": "2026-12-06T07:33:49Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html",
+      "line": "3",
+      "severity": "non-blocking",
+      "text": "non-blocking: every review.py line anchor in the fragment is stale at the merged head, so a reader following them lands in unrelated code: :1881 is not positive_control_shortfall (1936), :1907 is not first_gated_promotions (1962), :503 is not ITEM_VERDICT_RUBRICS (519) and :5208 is not ledger_block (5320)."
+    },
+    {
+      "file": "docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html",
+      "line": "15",
+      "severity": "non-blocking",
+      "text": "non-blocking: the merge paragraph states 'the focused merged-code tests report 76 passed' and :16 states the four added failures were run against 06ac8a353be79c6005a862800ca1fd479fe9bb43 alone, but no log in the run directory carries '76 passed' or a run at 06ac8a35; the nearest evidence is landing-measure arms at ee390dca and 4b115288, which do show the same four ids, so the substance holds but the two citations are not checkable as written."
+    },
+    {
+      "file": "reckon/crew/review.py",
+      "line": "1905",
+      "severity": "non-blocking",
+      "text": "non-blocking: the three substance predicates at 1905-1921 are token-presence checks (any digit, the word passed or failed, the substring 'redden'), so a hollow line such as 'REDERIVED: 0 values derived' or 'GATE_RERUN: not run; nothing passed' satisfies the rule that the fragment at :4 says refuses 'a label with no value'."
+    },
+    {
+      "file": "docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html",
+      "line": "18",
+      "severity": "non-blocking",
+      "text": "non-blocking: the done_when's second clause asks for the first ten gated promotions listed with their scores, but none can exist before the rule lands, the fragment lists an empty cohort, and review.first_gated_promotions has no production caller, so the clause is vacuous rather than measured."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=/tmp/reckon-crew-scratch/r-20261206T073259525410-review-of-background-agent-fitness-and-dispatch-scope-s3-159030a80cfb/gate-tree-RAQ8 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q /tmp/reckon-crew-scratch/r-20261206T073259525410-review-of-background-agent-fitness-and-dispatch-scope-s3-159030a80cfb/gate-tree-RAQ8/tests/test_a_review_without_a_positive_control_is_refused.py at 159030a80cfb8345bbce4bd0c30b587116371b26: passed \u2014 4 passed in 1.46s, EXIT=0 (review-gate-rerun.log).",
+  "item_verdicts": {
+    "diff": "read the two commits gained since the prior review: 040b4b35 conflicted only in reckon/crew/review.py and keeps both sides' additions, and 159030a8 updates the arms and the merge paragraph; I verified both positive_control_shortfall and dimension_owner survive.",
+    "done_when": "the done_when names a synthesised incomplete review pinned by a test and the first ten gated promotions on the plan's evidence; tests/test_a_review_without_a_positive_control_is_refused.py:150 supplies the first, and the fragment at line 18 records the second as an empty cohort.",
+    "goal": "the source node's goal is that a gated promotion refuse a review lacking a re-derived number, a merged-head gate re-run or a control check; the gained delta lands it at reckon/crew/review.py:1936 positive_control_shortfall, enforced through promotion_checks.py:1623.",
+    "manifest": "read; it records the armed pair (53 failed/2859 passed at ee622246, 55 failed/2863 passed at 040b4b35), the focused gate (4 passed), the negative control (2 failed, 2 passed, EXIT=1) and the merged-primary attribution.",
+    "write_paths": "the declared exclusive paths are the evidence fragment and a figure directory; the gained commits touch the fragment plus mergeable code and test files, and no other exclusive path."
+  },
+  "justifications": {
+    "durability": "tests/test_a_review_without_a_positive_control_is_refused.py:150 fails with DID NOT RAISE CrewError when the shortfall is forced to an empty list, but reckon/crew/review.py:1905 accepts any digit as a re-derived number.",
+    "evidence": "the after row at docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html:12 names 040b4b35 and I reproduced 55 failed/2863 passed from armed-after.log, but no log backs the '76 passed' claim at :15 or the 06ac8a35 attribution at :16, and the four review.py anchors at :3-:6 are stale.",
+    "fit": "the merge keeps each side's additions in their own section of reckon/crew/review.py and the evidence follows the fragment idiom at docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html:11-12, with no banned name introduced.",
+    "goal_fidelity": "reckon/crew/review.py:1936 refuses a gated promotion whose review lacks an element, but the done_when's second clause (the first ten gated promotions) is vacuous at this revision, so the goal is nearly rather than fully delivered.",
+    "reuse": "reckon/crew/review.py:1936 adds a second record predicate beside recovery_review_subject._review_missing_measures but answers a different question and says so, and first_gated_promotions is a new ledger query with no existing owner.",
+    "scope_discipline": "the gained commits touch docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html, reckon/crew/review.py, promotion_checks.py, prompts/review.md, recovery_review_subject.py and two test files, all mergeable and inside the section's implementation scope."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the source node's goal is that a gated promotion refuse a review lacking a re-derived number, a merged-head gate re-run or a control check; the gained delta lands it at reckon/crew/review.py:1936 positive_control_shortfall, enforced through promotion_checks.py:1623.\nVERDICT done_when: the done_when names a synthesised incomplete review pinned by a test and the first ten gated promotions on the plan's evidence; tests/test_a_review_without_a_positive_control_is_refused.py:150 supplies the first, and the fragment at line 18 records the second as an empty cohort.\nVERDICT write_paths: the declared exclusive paths are the evidence fragment and a figure directory; the gained commits touch the fragment plus mergeable code and test files, and no other exclusive path.\nVERDICT manifest: read; it records the armed pair (53 failed/2859 passed at ee622246, 55 failed/2863 passed at 040b4b35), the focused gate (4 passed), the negative control (2 failed, 2 passed, EXIT=1) and the merged-primary attribution.\nVERDICT diff: read the two commits gained since the prior review: 040b4b35 conflicted only in reckon/crew/review.py and keeps both sides' additions, and 159030a8 updates the arms and the merge paragraph; I verified both positive_control_shortfall and dimension_owner survive.\nCALL_SITES: reckon/crew/promotion.py:1269, reckon/crew/promotion_checks.py:1623, reckon/crew/review.py:1991 (first_gated_promotions has no production caller)\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: reckon/crew/review.py:1936 refuses a gated promotion whose review lacks an element, but the done_when's second clause (the first ten gated promotions) is vacuous at this revision, so the goal is nearly rather than fully delivered.\nOWNER goal_fidelity: coordinator\nSCORE evidence: 14\nJUSTIFICATION evidence: the after row at docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html:12 names 040b4b35 and I reproduced 55 failed/2863 passed from armed-after.log, but no log backs the '76 passed' claim at :15 or the 06ac8a35 attribution at :16, and the four review.py anchors at :3-:6 are stale.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the gained commits touch docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html, reckon/crew/review.py, promotion_checks.py, prompts/review.md, recovery_review_subject.py and two test files, all mergeable and inside the section's implementation scope.\nOWNER scope_discipline: worker\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_review_without_a_positive_control_is_refused.py:150 fails with DID NOT RAISE CrewError when the shortfall is forced to an empty list, but reckon/crew/review.py:1905 accepts any digit as a re-derived number.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: the merge keeps each side's additions in their own section of reckon/crew/review.py and the evidence follows the fragment idiom at docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html:11-12, with no banned name introduced.\nOWNER fit: worker\nSCORE reuse: 17\nJUSTIFICATION reuse: reckon/crew/review.py:1936 adds a second record predicate beside recovery_review_subject._review_missing_measures but answers a different question and says so, and first_gated_promotions is a new ledger query with no existing owner.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html:3 non-blocking: every review.py line anchor in the fragment is stale at the merged head, so a reader following them lands in unrelated code: :1881 is not positive_control_shortfall (1936), :1907 is not first_gated_promotions (1962), :503 is not ITEM_VERDICT_RUBRICS (519) and :5208 is not ledger_block (5320).\nFINDING docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html:15 non-blocking: the merge paragraph states 'the focused merged-code tests report 76 passed' and :16 states the four added failures were run against 06ac8a353be79c6005a862800ca1fd479fe9bb43 alone, but no log in the run directory carries '76 passed' or a run at 06ac8a35; the nearest evidence is landing-measure arms at ee390dca and 4b115288, which do show the same four ids, so the substance holds but the two citations are not checkable as written.\nFINDING reckon/crew/review.py:1905 non-blocking: the three substance predicates at 1905-1921 are token-presence checks (any digit, the word passed or failed, the substring 'redden'), so a hollow line such as 'REDERIVED: 0 values derived' or 'GATE_RERUN: not run; nothing passed' satisfies the rule that the fragment at :4 says refuses 'a label with no value'.\nFINDING docs/evidence/fragments/background-agent-fitness-and-dispatch-scope/background-agent-fitness-and-dispatch-scope-s3.html:18 non-blocking: the done_when's second clause asks for the first ten gated promotions listed with their scores, but none can exist before the rule lands, the fragment lists an empty cohort, and review.first_gated_promotions has no production caller, so the clause is vacuous rather than measured.",
+  "rederived_number": "the reviewed run's armed figures were re-derived from its own logs: armed-baseline.log at ee622246 records 53 failed, 2859 passed in 2953.00s and armed-after.log at 040b4b35 records 55 failed, 2863 passed in 2864.40s; reckon.ledger.added_failure_ids over the manifest's two arm records yields 4 added ids and 2 repaired, all four added also failing in the landing-measure arms at ee390dca and 4b115288.",
+  "review_method": "Read-only review of the two commits gained since the prior review at b889234c (merge 040b4b35, evidence 159030a8), the source manifest, both prior review records, the armed suite logs and the negative-control log; verified the merge resolution by inspecting both sides' symbols at the head; re-ran the single gate the manifest names at the reviewed head in a scratch tree; no suite rerun and no mutation of the node.",
+  "review_run_id": "r-20261206T073259525410-review-of-background-agent-fitness-and-dispatch-scope-s3-159030a80cfb",
+  "reviewed_base_sha": "b889234c82ebfc7b69c5a90055f44b0cbc7c4c0e",
+  "reviewed_head_sha": "159030a80cfb8345bbce4bd0c30b587116371b26",
+  "reviewed_run_id": "r-20261201T054606836411-background-agent-fitness-and-dispatch-scope-s3",
+  "scores": {
+    "durability": 16,
+    "evidence": 14,
+    "fit": 18,
+    "goal_fidelity": 17,
+    "reuse": 17,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T09:05:00Z",
+  "total": 100
+}
