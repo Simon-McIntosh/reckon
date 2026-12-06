@@ -23,8 +23,8 @@
   <title>A Queued Request Says What It Will Run | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="17">
-<meta name="plan-modified" content="2026-12-05">
+<meta name="plan-version" content="18">
+<meta name="plan-modified" content="2026-12-06">
 </head>
 <body>
   <main class="plan-doc">
@@ -92,6 +92,9 @@
 </div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261205T184345128775-review-of-qrsw-s3-queued-section-not-stored-twice-c2fd99b6e695" data-who="reckon-build" data-when="2026-12-05T18:55:57Z">
     <div class="r-comment-body"><p>Independent incremental review stored for cad79d3ee15769455170bc25403af3976baf9db0..c2fd99b6e6958cc09a0f63a13009c063b992b2dc; six dimensions scored, no findings; scoped gate 69 passed and combined-suite raw added count 5 retained.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261205T022848197913-qrsw-s3-queued-section-not-stored-twice" data-who="reckon-build" data-when="2026-12-05T18:43:34Z">
+    <div class="r-comment-body"><p>Waiting implement requests reuse one request across node ids only when plan, section and write paths match; distinct scopes remain parallel, exact-id repeats update paths, and sectionless reviews retain identity. The combined scoped/importer pair names 1174 base and 1175 head test files: base 178 failed, 7816 passed and 8 errors; head 172 failed, 7833 passed and 8 errors. Scoped tests pass 58/69. Five added IDs reconcile to two accepted contention flakes and three recorded original-base failures; eleven removed IDs explicitly pass at head. Six contention flakes and one launch-timing timeout retain the coordinator disposition, with no new unresolved head-only failure. Evidence-only repair; no runtime source or tests changed. Fresh bounded all_debug scoped gate at cad79d3ee15769455170bc25403af3976baf9db0 passes 69 tests with exit 0; combined suite arms remain unchanged.</p></div>
 </div>
 </section>
 </main>
