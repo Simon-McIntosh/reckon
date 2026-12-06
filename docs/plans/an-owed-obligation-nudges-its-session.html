@@ -20,11 +20,11 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A new delivery behaviour of the obligations and the follow pane; no other open plan&#x27;s work waits on it or feeds it.">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-owed-obligation-nudges-its-session#s1&quot;],&quot;s11&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s15&quot;:[&quot;an-owed-obligation-nudges-its-session#s2&quot;],&quot;s18&quot;:[&quot;an-owed-obligation-nudges-its-session#s14&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <title>An Owed Obligation Nudges Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="118">
+<meta name="plan-version" content="119">
 <meta name="plan-modified" content="2026-12-06">
 </head>
 <body>
@@ -128,7 +128,7 @@
 <p>Write paths: <code>reckon/crew/station.py</code>, <code>reckon/crew/station_obligations.py</code>, <code>reckon/crew/obligations.py</code>, <code>tests/test_stored_obligations_follow_their_inputs.py</code>.</p>
 
     <h2 id="s14">§14 — A nudge repeats only when its content changes</h2>
-<section data-reckon="section" data-id="s14" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s14" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> A survey reckon-69 ran on 5 December 2026 for the lead, answered by 9 of 15 sessions, asked unanimously that a row repeat only when its content changes, never because it has aged. Section 1 redraws an unchanged set on a 10, 20, 40, 80-minute and then 2-hour schedule, which every session read as noise.</p>
 <p><strong>Endpoint.</strong> A session's nudge row is drawn when its owed set changes in content, by run and cause, and is not redrawn while the set stays unchanged. A set that stays unchanged and unacknowledged for two hours after its row is recorded once on the station view and not drawn again; nothing is put to the lead. This supersedes the repeat schedule of landed section 1 for an unchanged set: section 1's single row per set stands, its 10, 20, 40, 80-minute and 2-hour redraws do not.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_a_nudge_repeats_only_on_change.py</code>, gives a session an owed set unchanged for three hours: it draws one row, then none, and at two hours the set is recorded once on the station view, with no lead decision; a new item then draws one row at once. Negative control: at the base revision the unchanged set is redrawn on the backoff schedule.</p>
@@ -257,6 +257,9 @@
 </div>
 <div class="r-comment" data-section="s14" data-id="c-run-r-20261206T002736692686-review-of-oons-s14-nudge-repeats-only-on-change-4d79ef494490-figure" data-who="reckon-build" data-when="2026-12-06T00:43:25.274Z">
     <div class="r-comment-body"><p>Figure review recorded parsed for run r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change at base 54801fbfdcef9510416c7931a12fe4ee3510233c and head 4d79ef4944904a28ee68bde1db93542d2ba0a83b: all six figure rubric items pass, with two non-blocking findings (the figure is embedded by no document and carries no caption, and the evidence fragment the node declared is absent at the head; the grey base-schedule series is hidden beneath the content-changes line where the two coincide).</p></div>
+</div>
+<div class="r-comment" data-section="s14" data-id="c-close-s14" data-who="reckon-build" data-when="2026-12-06T00:54:01.591929+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change on the measured suite pair; <a href="/reckon/evidence/archive/an-owed-obligation-nudges-its-session-landed.html#oons-s14-nudge-repeats-only-on-change">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s15" data-id="c-run-r-20261205T231310179611-review-of-oons-s15-paused-session-keeps-working-e6913a2f54c5" data-who="reckon-build" data-when="2026-12-05T23:19:36Z">
     <div class="r-comment-body"><p>Independent review of 49a5e18ada7daa44c067df793ae8e4fb49d0a1d6..e6913a2f54c502bab844fd4b15bcb4a4a2f49092 stored and parsed; six dimensions scored 15/18/20/16/20/5, added failure count 0, one blocking finding at obligations.py:715 for ignoring a newer encoded-directory transcript when an older direct transcript exists.</p></div>
