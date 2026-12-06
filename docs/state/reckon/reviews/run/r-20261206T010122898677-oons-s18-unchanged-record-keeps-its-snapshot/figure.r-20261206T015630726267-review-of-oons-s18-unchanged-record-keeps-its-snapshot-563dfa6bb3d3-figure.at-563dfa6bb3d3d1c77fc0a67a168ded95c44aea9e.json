@@ -1,0 +1,38 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T01:57:11Z",
+  "findings": [
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s18-unchanged-record-keeps-its-snapshot/export-rewrites.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The reviewed diff adds the figure alone: the evidence fragment named in this node's declared write paths is not in the delivered change, so no caption accompanies the image anywhere in what shipped. The only description a reader gets is the in-image title '61 rewrites, one per 10 s minimum export interval' and the green note '7 rewrites, one per 90 s heartbeat', which give counts but never say what is being rewritten (the station snapshot export), which stored export the two rows come from, or that 'fixed export' is the proposed behaviour rather than a second measurement. A reader who meets this figure cold can read 'fixed' as a past repair and cannot tell which row is the measured defect and which is the remedy."
+    },
+    {
+      "file": "docs/figures/an-owed-obligation-nudges-its-session/oons-s18-unchanged-record-keeps-its-snapshot/export-rewrites.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The shared title sits centred above both rows and states only the base revision's cadence ('61 rewrites, one per 10 s ...'), while the fixed row's cadence is a separate note placed low-right. Because the title is visually the figure's caption it reads as describing the whole picture, and a reader scanning only the top could carry away the base cadence as the shipped behaviour. A title naming both rows, or a caption outside the image where the two are compared, removes that reading."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261206T015630726267-review-of-oons-s18-unchanged-record-keeps-its-snapshot-563dfa6bb3d3-figure",
+  "reviewed_base_sha": "dd532060601d49359fb9aff7b273f167145af019",
+  "reviewed_head_sha": "563dfa6bb3d3d1c77fc0a67a168ded95c44aea9e",
+  "reviewed_run_id": "r-20261206T010122898677-oons-s18-unchanged-record-keeps-its-snapshot",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Pass. Axis and row text render at roughly 10.5:1 or darker against white (measured #3F3F3F and #333333), and the green note and markers are #2E8B57 at 4.25:1, above the 3:1 the project's style sheet sets for a data colour and plainly legible at the 14 pt the figure uses.",
+    "data_ink": "Pass. The markers and their labels carry the visual weight; there is no second dataset drawn beneath them, no grid and no shading, so the two cadences are the only data ink on the canvas.",
+    "decoration": "Pass. No gradient, background fill, band, drop shadow or styled theme; only the bottom x axis is drawn (no left or top/right spines) and there is no grid.",
+    "label_collision": "Pass. No label overlaps another label or the plotted data: the non-white content sits inside (20,87)-(1379,698) of the 1400x720 canvas, so nothing is clipped at an edge; row labels clear the markers, the green note sits in empty space, and the title clears both rows.",
+    "legibility": "Pass. Two labelled rows read at a glance from the rendered 1400x720 PNG: a shared 0-10 min x axis, row names 'base revision' and 'fixed export' on the left, and dark ticks. I counted 61 grey markers in the top row and 7 green markers in the lower row on the rendered raster, matching the two stated counts, at uniform 10 s and 90 s spacing; no zooming is needed to see the contrast between the two cadences.",
+    "table_form": "Pass. This is an event-cadence timeline rather than a table: the point of the figure is the spacing of rewrites over elapsed time, and a table of 68 timestamps would not show that spacing at a glance."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T02:11:10.738679+00:00",
+  "total": null
+}

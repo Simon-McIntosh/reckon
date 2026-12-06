@@ -1,0 +1,104 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:42:07Z",
+  "findings": [
+    {
+      "anchor": "reckon/_worker_fence.py:2671",
+      "id": "reuse_search-1",
+      "reason": "the endpoint or the measure must change: either the per-entry seals give way to a directory composed once (the record grant's inode-stability rule at `reckon/_worker_fence.py:2254` constrains how that can be done), or the endpoint states the file count the seal enumeration actually admits.",
+      "text": "every entry of a reviewed run's directory is sealed with its own `--ro-bind-try`, so the composed argv and the recipe that carries it grow by three arguments and well over 100 bytes per file, while the same function already grants a whole directory in one mount a few lines above (`reckon/_worker_fence.py:2658`); moving only the recipe off argv still leaves the fence an O(files) exec, while the plan's endpoint says \"however many files that directory holds\" \u2014 which the 2,000-file measure does not test, since the total argv (not the longest single argument) is what runs out first",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/nested_launch.py:610",
+      "id": "thin_wrapper-1",
+      "reason": "the brief must name the one carrier to extend, or the node will fork the fence recipe channel into two.",
+      "text": "a design that hands the recipe as a path will be tempted to add a second variable read beside `RECKON_WORKER_FENCE` in `job_fence`, which leaves two readers and two vocabularies for one recipe; the honest change is for `job_fence` to accept either an inline recipe or a path to one, so the single carrier stays the single carrier",
+      "type": "thin_wrapper",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/nested_launch.py:1015",
+      "id": "duplicate_owner-1",
+      "reason": "without the census the node repairs one site and the next long run fails at another, which is the defect this plan exists to end.",
+      "text": "the recipe is encoded four times: the fence's own `--setenv` (`reckon/_worker_fence.py:2803`), the prepare step's exec argument (`reckon/nested_launch.py:950`), the task's `--setenv` (`reckon/nested_launch.py:991`) and the `_task_command` argument handed to `srun`/`sbatch` (`reckon/nested_launch.py:1015`) \u2014 and the failure the plan records is at the last of these, so a node fixing the point of failure leaves three encoders that still build an overlong argument; `nested_launch.job_fence` is the only site that decodes the recipe, so it is the owner every encoder must be driven from",
+      "type": "duplicate_owner",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "149a2c4f1104bad7895be05a46ad8cfa60b5bb02",
+  "plan_fingerprint": "1815f3b357766bef51000b520430ab6c943229578d8e97ee5c61fce30305de6c",
+  "plan_slug": "a-long-run-is-still-reviewable",
+  "plan_version": 0,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "149a2c4f1104bad7895be05a46ad8cfa60b5bb02",
+      "commit_basis": "edit",
+      "finding": "reuse_search-1",
+      "note": "\u00a71's endpoint now requires the launch arguments not to grow with the number of files in the run directory: the 20-file and 2,000-file launches have equal total argument length",
+      "reason": "",
+      "when": "2026-12-05T07:52:41.730000+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "thin_wrapper-1",
+      "reason": "the worker settles the method; the brief names nested_launch.job_fence as the single carrier to extend, not a second variable",
+      "when": "2026-12-05T07:52:46.722645+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "",
+      "finding": "duplicate_owner-1",
+      "reason": "the worker settles the method; the brief names all four encoders of the recipe (the fence's --setenv, the prepare step, the task --setenv and _task_command) and job_fence as the only decoder",
+      "when": "2026-12-05T07:52:51.471827+00:00"
+    }
+  ],
+  "responses": {
+    "duplicate_owner-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "the worker settles the method; the brief names all four encoders of the recipe (the fence's --setenv, the prepare step, the task --setenv and _task_command) and job_fence as the only decoder",
+      "when": "2026-12-05T07:52:51.471827+00:00"
+    },
+    "reuse_search-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "149a2c4f1104bad7895be05a46ad8cfa60b5bb02",
+      "commit_basis": "edit",
+      "note": "\u00a71's endpoint now requires the launch arguments not to grow with the number of files in the run directory: the 20-file and 2,000-file launches have equal total argument length",
+      "reason": "",
+      "when": "2026-12-05T07:52:41.730000+00:00"
+    },
+    "thin_wrapper-1": {
+      "action": "declined",
+      "by": "",
+      "reason": "the worker settles the method; the brief names nested_launch.job_fence as the single carrier to extend, not a second variable",
+      "when": "2026-12-05T07:52:46.722645+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-long-run-is-still-reviewable/r-20261205T074116950427-plan-review-of-a-long-run-is-still-reviewable.json",
+  "review_run_id": "r-20261205T074116950427-plan-review-of-a-long-run-is-still-reviewable",
+  "reviewed_blob_sha": "bfb0bc6d324189232782ff3b703ab769f87e3ad1",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 the endpoint lands inside `fence_argv`, which already hides retargeting, protection, grants and sealing behind one call returning an argv; no new interface is needed and the plan asks for none.",
+    "duplicate_owner": "a finding \u2014 the fence recipe is base64-encoded independently at four sites and `job_fence` (`reckon/nested_launch.py:610`) is the only reader, so the owner of how a fence travels is `nested_launch.job_fence` plus its one writer.",
+    "interface_budget": "pass \u2014 public_definitions 3392, cli_options 563, mcp_views 15, refusal_families 25; the section adds no public definition, CLI option, MCP view or refusal family (the change is inside two private modules plus one test), so it has nothing to retire or merge and need not state why.",
+    "reuse_search": "a finding \u2014 the fence composes one read-only bind per entry of the reviewed run's directory (`reckon/_worker_fence.py:2671`), although `fence_argv` already owns a one-mount-per-directory grant (`reckon/_worker_fence.py:2658`) and this repo already solves an overlong launch payload by writing it into the run directory and naming the path (`reckon/_backends.py:2269` `_omp_positional_prompt`).",
+    "thin_wrapper": "a finding \u2014 a carrier that reads a second env name beside `RECKON_WORKER_FENCE` in `job_fence` is a parallel reader over the same recipe, not an extension of the one that exists."
+  },
+  "section_digests": {
+    "_document": "851708d65dfe28d9ccfcb03f7c81cae19056b533a71375dd13be3ae1d5bc7994",
+    "s1": "50094edaa3ffbdbda2f697ad38d29e7c225fae7d1c1560f58f0484a9b11cef8d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:50:08.556543+00:00",
+  "total": null
+}

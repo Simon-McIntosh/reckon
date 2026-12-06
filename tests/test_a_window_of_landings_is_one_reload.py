@@ -86,6 +86,7 @@ def _drive_admission(root, monkeypatch, *, immediate=False):
             tick=empty,
             begin_drain=empty,
             wait_for_in_flight=empty,
+            in_flight=lambda: False,
         ),
     )
     monkeypatch.setattr(

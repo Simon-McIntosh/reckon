@@ -1,0 +1,154 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_review": [
+    {
+      "conditions_for_failure": "fails if the admission pass retries the refused request, or if the refusal is recorded as a bare CrewError instead of the new class, or if the composed reason stops naming the declared-done fact.",
+      "independence": "failure_attempts and failure are written by the admission pass under test; the test only supplies a plan declaring s1 done, so both sides are the product's output.",
+      "limit": "the phrase check would also pass for a retry that happened to record the same text, which is why :213 exists.",
+      "location": "tests/test_a_request_that_cannot_launch_is_reported.py:206-208 assert failure_attempts == 1 and failure startswith PermanentLaunchRefusal and names the declared-done phrase"
+    },
+    {
+      "conditions_for_failure": "fails if _is_until_changed_failure stops treating a permanent refusal as until-changed, or if the dependency guard's plan stamp mismatches on an unchanged plan.",
+      "independence": "reads the pointer the second pass rewrote (or did not), against no value the test passed in.",
+      "limit": "covers the unchanged-plan direction only; :297 covers the changed-plan release.",
+      "location": "tests/test_a_request_that_cannot_launch_is_reported.py:213 assert second pass still reads failure_attempts == 1"
+    },
+    {
+      "conditions_for_failure": "fails if the obligation view stops classifying the stamped failure, or the remedy text drops its clear action.",
+      "independence": "kind and reason are composed by obligations.py from the pointer's failure, not passed in by the test.",
+      "limit": "substring checks ('reopen') accept a remedy that names the wrong section, which the fixture does not distinguish.",
+      "location": "tests/test_a_request_that_cannot_launch_is_reported.py:216-218 assert duty kind is queued-plan-refused and reason/next_command name reopen"
+    },
+    {
+      "conditions_for_failure": "fails if _awaited_run_refusal stops reading the awaited pointer's failure, or if the waiter falls through to the section-ref wording.",
+      "independence": "the waiter's duty item is produced from a second queued pointer the test wrote independently of the wait it declared.",
+      "limit": "one wait ref only; a multi-ref wait resolves the first matching refusal, untested here.",
+      "location": "tests/test_a_request_that_cannot_launch_is_reported.py:280-282 assert the run-waiter's reason names r-one and the declared-done cause"
+    },
+    {
+      "conditions_for_failure": "fails if the dependency guard does not notice the plan file change, or if the sentinel re-holds a cured request.",
+      "independence": "launched is appended by the launcher the test installs, so it records an actual call rather than echoing an input.",
+      "limit": "asserts the count, not which node launched; the fixture carries one request.",
+      "location": "tests/test_a_request_that_cannot_launch_is_reported.py:297-298 assert exactly one launch after the section is reopened"
+    },
+    {
+      "conditions_for_failure": "fails if _launch_queued reaches the launcher for a declared-done request, or if a retry instant alone releases it.",
+      "independence": "calls is appended only by the launcher; the test's now=future is an input but the assertion is on whether the launcher ran.",
+      "limit": "the refusing_launcher's raised message is never exercised (calls stays empty), so its body decorates rather than guards.",
+      "location": "tests/test_a_request_that_cannot_launch_is_reported.py:325,331 assert calls == [] before and after the back-off instant passes"
+    },
+    {
+      "conditions_for_failure": "fails if the permanent-refusal classifier over-matches LockHeld, or if the back-off stops elapsing.",
+      "independence": "the pointer is built from the documented failure shape and read by the product's own holds readers.",
+      "limit": "it calls the hold helpers directly rather than driving an admission pass, so the launch path for a store lock is not exercised end to end.",
+      "location": "tests/test_a_request_that_cannot_launch_is_reported.py:355-361 (store-lock arm) assert _until_changed_hold is None and _retry_backoff_hold holds then releases"
+    }
+  ],
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew/admission/launching.py:_launch_queued",
+    "reckon/crew/admission/selection.py:_until_changed_hold caller",
+    "reckon/crew/obligations.py:_queued_row_item",
+    "reckon/crew/obligation_snapshot.py:_upstream_hold_item",
+    "reckon/crew/recovery_classification.py:_queued_failure_remedy",
+    "reckon/crew/queue_view.py:_hold"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-03T23:35:00Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/verdicts.py",
+      "line": "92",
+      "severity": "non-blocking",
+      "summary": "failure_hold labels every non-PlanReviewMissingError refusal with a remedy as held-on-retry-backoff, so the queue view shows a permanent plan refusal as a back-off that will elapse while obligations publishes it as queued-plan-refused.",
+      "text": "non-blocking: failure_hold (reckon/crew/admission/verdicts.py:89-92) maps every refusal remedy that is not PlanReviewMissingError to REFUSED_ATTEMPT_HOLD_VERDICT 'held-on-retry-backoff', and reckon/crew/queue_view.py:261 reads it through verdicts.queued_hold, so a request this change holds until the plan document moves is displayed as held on a retry back-off \u2014 the very reading the change exists to deny \u2014 contradicting the queued-plan-refused duty at obligations.py:3053."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "3019",
+      "severity": "non-blocking",
+      "summary": "the 'reason; remedy' composite the refusal composes is re-parsed with partition('; ') in three readers and composed in one, with no shared owner or test pinning the delimiter.",
+      "text": "non-blocking: the refusal text launching.py:324 composes as '<reason>; <remedy>' is split with partition('; ') independently at obligations.py:3019, recovery_classification.py:429 and obligation_snapshot.py:2370; a reason that itself contains a semicolon-space would silently truncate the published remedy, and no test exercises that direction."
+    },
+    {
+      "file": "reckon/crew/obligation_snapshot.py",
+      "line": "2324",
+      "severity": "non-blocking",
+      "summary": "three changed files lie outside the plan's declared write paths for this section.",
+      "text": "non-blocking: reckon/crew/obligation_snapshot.py, reckon/crew/queue_admission.py and reckon/crew/recovery_classification.py are outside the section's declared write paths (reckon/crew/admission/, reckon/crew/obligations.py, the new test); the manifest discloses them as the duty view, facade export and watcher cause the goal's reporting rule needs, so the coordinator must ratify the extension rather than read the diff as contained."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "read the single commit against db9108558b: holds.py adds PERMANENT_LAUNCH_REFUSAL_CLASS, PermanentLaunchRefusal, _is_permanent_launch_refusal, _section_recorded and _permanent_plan_refusal and adds the classifier to _is_until_changed_failure at :1199, launching.py:322-324 refuses before the launcher, and the duty/watcher wiring lands in obligation_snapshot.py, queue_admission.py and recovery_classification.py.",
+    "done_when": "tests/test_a_request_that_cannot_launch_is_reported.py covers each arm the done_when names: declared-done refusal once at :206-218, terminal plan at :230-236, removed section at :246-252, a run-waiter inheriting the cause at :280-282, reopening releasing at :297-298, and a store lock still backed off at :355-361; each arm's log sits under the run directory with its revision, literal command and a closing EXIT= line.",
+    "goal": "the node's goal is that a launch refusal only a plan or coordinator change can clear stops being retried and is reported once with its cause; reckon/crew/admission/launching.py:322 reads the plan fact before the launcher and raises PermanentLaunchRefusal, and obligations.py:3053 publishes it as one duty.",
+    "manifest": "read; it records status complete, commit 1b752568c1d058a9f39ef4916cb9b972475dca05, scoped gate 65 passed EXIT=0, baseline arm 58 passed EXIT=0 at db9108558b, negative control 5 failed / 2 passed EXIT=1, and both suite arms as inline JSON with full-sha revisions.",
+    "write_paths": "the declared paths are reckon/crew/admission/, reckon/crew/obligations.py and the new test; the diff also writes reckon/crew/obligation_snapshot.py, reckon/crew/queue_admission.py and reckon/crew/recovery_classification.py, which the manifest's landing field discloses as the duty view and facade composition the goal needs."
+  },
+  "justifications": {
+    "durability": "tests/test_a_request_that_cannot_launch_is_reported.py:213 and :331 redden if the retry is admitted again, :297 reddens if a plan edit stops releasing the request, and :355 reddens if the LockHeld back-off is absorbed, so the change's rules are pinned by assertions the product's own state feeds.",
+    "evidence": "the scoped gate and after arm at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T164124583037-a-queue-holds-the-whole-plan-s49/after_suite-1796340675001446617.log read 65 passed EXIT=0 at 1b752568c1d058a9f39ef4916cb9b972475dca05, the base arm reads 58 passed EXIT=0 at db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99, and the negative control at the base reads 5 failed / 2 passed EXIT=1, so the arms are recorded, not claimed.",
+    "fit": "reckon/crew/admission/holds.py:476 follows the module's lazy-import and tuple-return idiom, the refusal class is named as the message states it with the N818 noqa ruff requires, and no plan, sprint or ticket label appears in any added symbol or comment.",
+    "goal_fidelity": "reckon/crew/admission/launching.py:322 consults the plan fact before preparing the request, and the refusal is held until the plan document's stamp moves (holds.py:1421), which is exactly the once-then-release behaviour the goal names.",
+    "reuse": "reckon/crew/admission/holds.py:493 composes section_declaration_of and MEASUREMENT_LANDING_ROLES from reckon/crew/dispatching/measurement.py rather than forking them, and the added hold extends the existing _is_until_changed_failure owner rather than adding a second retry classifier.",
+    "scope_discipline": "git diff --stat db9108558b..1b752568c1 lists three files outside the declared write paths (reckon/crew/obligation_snapshot.py, reckon/crew/queue_admission.py, reckon/crew/recovery_classification.py) alongside the in-scope admission/, obligations.py and test edits."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a launch refusal only a plan or coordinator change can clear stops being retried and is reported once with its cause; reckon/crew/admission/launching.py:322 reads the plan fact before the launcher and raises PermanentLaunchRefusal, and obligations.py:3053 publishes it as one duty.\nVERDICT done_when: tests/test_a_request_that_cannot_launch_is_reported.py covers each arm the done_when names: declared-done refusal once at :206-218, terminal plan at :230-236, removed section at :246-252, a run-waiter inheriting the cause at :280-282, reopening releasing at :297-298, and a store lock still backed off at :355-361; each arm's log sits under the run directory with its revision, literal command and a closing EXIT= line.\nVERDICT write_paths: the declared paths are reckon/crew/admission/, reckon/crew/obligations.py and the new test; the diff also writes reckon/crew/obligation_snapshot.py, reckon/crew/queue_admission.py and reckon/crew/recovery_classification.py, which the manifest's landing field discloses as the duty view and facade composition the goal needs.\nVERDICT manifest: read; it records status complete, commit 1b752568c1d058a9f39ef4916cb9b972475dca05, scoped gate 65 passed EXIT=0, baseline arm 58 passed EXIT=0 at db9108558b, negative control 5 failed / 2 passed EXIT=1, and both suite arms as inline JSON with full-sha revisions.\nVERDICT diff: read the single commit against db9108558b: holds.py adds PERMANENT_LAUNCH_REFUSAL_CLASS, PermanentLaunchRefusal, _is_permanent_launch_refusal, _section_recorded and _permanent_plan_refusal and adds the classifier to _is_until_changed_failure at :1199, launching.py:322-324 refuses before the launcher, and the duty/watcher wiring lands in obligation_snapshot.py, queue_admission.py and recovery_classification.py.\nCALL_SITES: reckon/crew/admission/launching.py:_launch_queued, reckon/crew/admission/selection.py:_until_changed_hold caller, reckon/crew/obligations.py:_queued_row_item, reckon/crew/obligation_snapshot.py:_upstream_hold_item, reckon/crew/recovery_classification.py:_queued_failure_remedy, reckon/crew/queue_view.py:_hold\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/admission/launching.py:322 consults the plan fact before preparing the request, and the refusal is held until the plan document's stamp moves (holds.py:1421), which is exactly the once-then-release behaviour the goal names.\nSCORE evidence: 18\nJUSTIFICATION evidence: the scoped gate and after arm at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T164124583037-a-queue-holds-the-whole-plan-s49/after_suite-1796340675001446617.log read 65 passed EXIT=0 at 1b752568c1d058a9f39ef4916cb9b972475dca05, the base arm reads 58 passed EXIT=0 at db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99, and the negative control at the base reads 5 failed / 2 passed EXIT=1, so the arms are recorded, not claimed.\nSCORE scope_discipline: 13\nJUSTIFICATION scope_discipline: git diff --stat db9108558b..1b752568c1 lists three files outside the declared write paths (reckon/crew/obligation_snapshot.py, reckon/crew/queue_admission.py, reckon/crew/recovery_classification.py) alongside the in-scope admission/, obligations.py and test edits.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_request_that_cannot_launch_is_reported.py:213 and :331 redden if the retry is admitted again, :297 reddens if a plan edit stops releasing the request, and :355 reddens if the LockHeld back-off is absorbed, so the change's rules are pinned by assertions the product's own state feeds.\nSCORE fit: 17\nJUSTIFICATION fit: reckon/crew/admission/holds.py:476 follows the module's lazy-import and tuple-return idiom, the refusal class is named as the message states it with the N818 noqa ruff requires, and no plan, sprint or ticket label appears in any added symbol or comment.\nSCORE reuse: 15\nJUSTIFICATION reuse: reckon/crew/admission/holds.py:493 composes section_declaration_of and MEASUREMENT_LANDING_ROLES from reckon/crew/dispatching/measurement.py rather than forking them, and the added hold extends the existing _is_until_changed_failure owner rather than adding a second retry classifier.\nFINDING reckon/crew/admission/verdicts.py:92 non-blocking: failure_hold (reckon/crew/admission/verdicts.py:89-92) maps every refusal remedy that is not PlanReviewMissingError to REFUSED_ATTEMPT_HOLD_VERDICT 'held-on-retry-backoff', and reckon/crew/queue_view.py:261 reads it through verdicts.queued_hold, so a request this change holds until the plan document moves is displayed as held on a retry back-off \u2014 the very reading the change exists to deny \u2014 contradicting the queued-plan-refused duty at obligations.py:3053.\nFINDING reckon/crew/obligations.py:3019 non-blocking: the refusal text launching.py:324 composes as '<reason>; <remedy>' is split with partition('; ') independently at obligations.py:3019, recovery_classification.py:429 and obligation_snapshot.py:2370; a reason that itself contains a semicolon-space would silently truncate the published remedy, and no test exercises that direction.\nFINDING reckon/crew/obligation_snapshot.py:2324 non-blocking: reckon/crew/obligation_snapshot.py, reckon/crew/queue_admission.py and reckon/crew/recovery_classification.py are outside the section's declared write paths (reckon/crew/admission/, reckon/crew/obligations.py, the new test); the manifest discloses them as the duty view, facade export and watcher cause the goal's reporting rule needs, so the coordinator must ratify the extension rather than read the diff as contained.\n",
+  "review_method": "Read-only review of the source node record, its delivered manifest, its four arm logs and the landed commit against its base; no suite rerun and no mutation experiment.",
+  "review_run_id": "r-20261203T233427381065-review-of-a-queue-holds-the-whole-plan-s49-1b752568c1d0",
+  "reviewed_base_sha": "db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99",
+  "reviewed_head_sha": "1b752568c1d058a9f39ef4916cb9b972475dca05",
+  "reviewed_run_id": "r-20261123T164124583037-a-queue-holds-the-whole-plan-s49",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 15,
+    "scope_discipline": 13
+  },
+  "source_commits": [
+    "1b752568c1d058a9f39ef4916cb9b972475dca05"
+  ],
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_request_that_cannot_launch_is_reported.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T164124583037-a-queue-holds-the-whole-plan-s49/after_suite-1796340675001446617.log",
+      "observed_summary": "65 passed in 43.24s",
+      "revision": "1b752568c1d058a9f39ef4916cb9b972475dca05"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T164124583037-a-queue-holds-the-whole-plan-s49/baseline_suite-1796340600160864373.log",
+      "observed_summary": "58 passed in 38.15s",
+      "revision": "db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99"
+    },
+    "negative_control": {
+      "exit_status": 1,
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T164124583037-a-queue-holds-the-whole-plan-s49/negative-control.log",
+      "observed_summary": "5 failed, 2 passed in 7.16s",
+      "revision": "db9108558ba5915a1d6ca88ce8f5cabfc0a8ae99"
+    },
+    "scoped_gate": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_request_that_cannot_launch_is_reported.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "exit_status": 0,
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T164124583037-a-queue-holds-the-whole-plan-s49/scoped-gate-1796340524413372424.log",
+      "observed_summary": "65 passed in 44.26s",
+      "revision": "1b752568c1d058a9f39ef4916cb9b972475dca05"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-03T23:45:46.884227+00:00",
+  "total": 98
+}

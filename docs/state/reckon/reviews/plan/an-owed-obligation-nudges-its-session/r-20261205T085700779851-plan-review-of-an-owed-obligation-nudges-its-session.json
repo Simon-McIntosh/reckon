@@ -1,0 +1,40 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T08:57:35Z",
+  "findings": [],
+  "plan_commit": "e5e8ee22f8b4d332d9e9ac0bbd0277d179738482",
+  "plan_fingerprint": "61b93e569b47dafa64177f152c51e2c3a25aa31796a9ae1b3bd5c303a2fb876d",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 52,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T085700779851-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "a997acad3fdcfb5332c1229ab6189933760a4803",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/obligations.py`, `reckon/crew/station.py` and the evidence archive `docs/evidence/archive/an-owed-obligation-nudges-its-session-landed.html` the \u00a78 close comment links all exist at base, and the only classification the new text adds resolves: `stalled` is a real run reading (`reckon/crew/recovery_vocabulary.py:84`, produced at `reckon/crew/recovery_watch.py:1141` and mapped at `:1574-1576`).",
+    "done_when": "pass \u2014 \u00a78's done-when names its population (two refused runs, one carried and one not, the fifteen classified runs, a delivered-awaiting-review run, a promoted-awaiting-landing run, a lead-held stopped run, an in-flight-review stopped run, a discarded run, a second live session), asserts a negative result on each exclusion, and carries a literal negative control (\"at the base revision no item names the unread run\"), which can fail because the base carries no such item after the 1c94464813 revert and no test file or partial feature is present at base (`tests/test_a_stopped_run_with_no_reader_is_reported.py` absent, no `no_reader`/`unread_run` symbols in `reckon/crew/obligations.py` or `reckon/crew/station.py`).",
+    "evidence_paths": "pass \u2014 the gate is a test under `tests/` and the write paths are source modules, so the evidence lands where a later reader can open it, not in a scratchpad; no temporary path is named.",
+    "naming": "pass \u2014 the test file is named for the mechanism it checks, and the changed prose introduces no plan label, ticket number or version tag.",
+    "reasoning": "pass \u2014 the stopped set is complete and self-consistent: the fifteen names enumerate exactly the run-level classifications whose remedy verb is decide/answer/recover/redispatch/repair/resume/investigate/inspect (`reckon/crew/recovery_vocabulary.py:68-101`), and every remaining run classification is covered by a stated exclusion \u2014 `held` and `ready` under \"held by its coordinator\"/\"ready to resume\", `completed_unpromoted`/`promotable` under \"awaiting promotion\", `scoring` under \"in review\", and `running`/`queued`/`awaiting-upstream`/`waiting`/`paused`/`wait-aged` under \"a wait or observe class\"; `wait-aged` resolves to the waiting family (`reckon/crew/recovery_watch.py:1318-1323`, \"A declared external wait stays in the waiting family ... the run has not failed\"), so the explicit exclusion matches the classifier rather than contradicting it, and the only other carrier of a listed verb, `lane-event`, is a fleet-row state keyed on `row.get(\"lane_event\")` (`reckon/crew/recovery_watch.py:1263-1264`) and not a run classification, so the population is genuinely the runs.",
+    "single_goal": "pass \u2014 \u00a78 delivers one record (an informational per-project item naming unread stopped runs); the reader definition and the exclusion list are properties of that one item, not a second deliverable.",
+    "wiring": "pass \u2014 \u00a78 declares no depends-on, which is right: it consumes the pre-existing ledgers (obligations, lead decisions, in-flight reviews/landings) rather than any other section's deliverable, so the table's only edge (s2\u2192s1) is unaffected."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "864e78714419c5dbcc456964f28317f25517072e95d76daf09dd6f31eaac8b00",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T09:04:16.463204+00:00",
+  "total": null
+}

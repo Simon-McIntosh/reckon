@@ -914,11 +914,22 @@ def _ask_session_host_for_follower(project: str, session: str | None) -> bool:
     of an ask this host did not serve. Without a host, or when it does not
     attach within the caller's bound, this reports False and the caller admits
     exactly as it does today.
+
+    The host publishes the child's pid the instant it spawns it, while the
+    follower registers itself only once its interpreter has started, so the
+    census alone answers before the session can hear anything. Reading only the
+    census therefore refuses a session's first dispatch for want of a
+    registration the host it just asked is about to create. The answer is the
+    session's live registration: that is the fact the delivery guard reads, so
+    the ask and the guard cannot disagree about whether the run reaches the
+    pane.
     """
+    from reckon.crew.runs import follower_state
+
     return _ask_session_host(
         project,
         session,
-        lambda: _session_host_child_pid(project, session) is not None,
+        lambda: bool(follower_state(project, session).get("live")),
     )
 
 

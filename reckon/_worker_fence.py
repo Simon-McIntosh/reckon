@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import base64
 import json
 import os
 import shutil
@@ -2266,8 +2265,8 @@ def _review_record_grant_root(
     Binding the directory's *parent* survives that replacement, because the
     parent is the inode that stays, and the worker lands in whatever
     ``review-records/`` now sits inside it. That grant is wider than the leaf,
-    so :func:`fence_argv` re-binds every sibling the parent already holds
-    read-only when it composes the grant: the review can create a record but
+    so the task bootstrap re-binds every sibling the parent holds
+    read-only when it applies the grant: the review can create a record but
     cannot modify the run it reviews. A parent holding a sibling mount cannot
     carry that seal, so it is refused.
 
@@ -2285,32 +2284,6 @@ def _review_record_grant_root(
     if not parent.name.startswith("r-") or not parent.is_dir():
         return None
     return parent
-
-
-def _review_record_grant_seals(granted: Path, record_directory: Path) -> list[Path]:
-    """The entries of a review's run directory that the grant must leave sealed.
-
-    The grant is the reviewed run's own directory, whose manifest, streams and
-    harness state are the run's record; only the record directory inside it is
-    the review's to write; see :func:`_review_record_grant_root`. Each existing
-    sibling is returned resolved so the caller can bind it read-only after the
-    writable grant, which is what keeps a review from rewriting the run it
-    reviews. A sibling that is a mount point is refused rather than sealed,
-    because a read-only bind over a mount says nothing about what is below it.
-    """
-    destination = resolved_destination(record_directory)
-    seals: list[Path] = []
-    for sibling in sorted(granted.iterdir()):
-        if resolved_destination(sibling) == destination:
-            continue
-        if os.path.ismount(sibling):
-            raise BackendError(
-                f"refusing to grant {granted} writable for a review: its "
-                f"sibling {sibling} is a mount point, so sealing it read-only "
-                "would not stop a write beneath it"
-            )
-        seals.append(resolved_destination(sibling))
-    return seals
 
 
 def fence_argv(
@@ -2510,7 +2483,14 @@ def fence_argv(
                 "checkout it is meant to seal"
             )
     fenced = [
-        FENCE_BINARY,
+        # The location resolved here, not the bare name. A worker's PATH drops
+        # every directory carrying a scheduler binary, because the shims mask
+        # those tools, and the fence program commonly lives in the same
+        # directory: a launch that looked the fence up by name on that PATH
+        # could not start. The recipe below carries the same resolved value for
+        # a submitted task, and the task substitutes it into this head, so the
+        # two cannot disagree about which program runs.
+        fence_program() or FENCE_BINARY,
         "--ro-bind",
         "/",
         "/",
@@ -2610,7 +2590,7 @@ def fence_argv(
         if manifest_path is None
         else resolved_destination(Path(manifest_path).parent)
     )
-    review_seals: dict[str, Path] = {}
+    review_records: dict[str, Path] = {}
     for handed in fence_writable_roots(roots):
         # A review's record directory is bound through the run directory that
         # holds it, so replacing the record directory after launch does not
@@ -2621,8 +2601,7 @@ def fence_argv(
             handed, manifest_directory=manifest_directory
         )
         if grant_root is not None:
-            for seal in _review_record_grant_seals(grant_root, handed):
-                review_seals.setdefault(str(seal), seal)
+            review_records.setdefault(str(handed), handed)
             target = grant_root
         else:
             target = handed
@@ -2658,19 +2637,9 @@ def fence_argv(
         fenced += ["--bind", key, key]
         if target.is_dir() or target in by_construction:
             directory_sources.append(key)
-    # A review's record grant is carried by its reviewed run's directory, so
-    # every entry that directory already held is sealed read-only here — after
-    # the writable grant, because a grant is the last word on its own path, and
-    # before the other seals below, which narrow paths inside it. The record
-    # directory itself is not in this set, so the review writes there and the
-    # run's manifest and streams stay untouched. A seal tolerates its entry
-    # vanishing between composition and launch: the reviewed run's directory
-    # changes under a queued or retried launch (a refused review dispatch
-    # removes the brief it composed), an absent entry holds nothing to
-    # protect, and a strict bind would refuse every replay of this argv.
-    for seal in review_seals.values():
-        if seal.exists():
-            fenced += ["--ro-bind-try", str(seal), str(seal)]
+    # The reviewed run's siblings are sealed by the task bootstrap. Carrying
+    # the record directory names rather than every sibling keeps both this
+    # launch and a submitted job independent of the run's file count.
     # The paths git cannot merge are sealed here, after the writable grants: a
     # grant is the last word on its own path, so a seal emitted before the
     # grant that covers it would be re-opened. A run with no declared write
@@ -2800,8 +2769,15 @@ def fence_argv(
             "finds no tool refuses rather than starting unfenced."
         ),
     }
-    encoded = base64.urlsafe_b64encode(json.dumps(recipe).encode()).decode()
+    from reckon.nested_launch import _task_command, encode_fence_recipe
+
+    if review_records:
+        recipe["review_record_directories"] = sorted(review_records)
+    encoded = encode_fence_recipe(recipe)
     fenced += ["--setenv", "RECKON_WORKER_FENCE", encoded]
     fenced.append("--")
-    fenced += list(argv)
+    # The trusted bootstrap applies the directory seals before user code. The
+    # outer mounts retain the ordinary argv shape for launch inspection, while
+    # the inner fence reads its expanded mount list from an anonymous fd.
+    fenced += _task_command(recipe, argv) if review_records else list(argv)
     return fenced

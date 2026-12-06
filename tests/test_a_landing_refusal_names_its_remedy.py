@@ -270,3 +270,86 @@ def test_a_quoted_exit_status_is_still_refused_not_read_as_a_pass(
         promotion_checks._require_gate_check_precondition(
             check, gate="passed", require_gate_check=True
         )
+
+
+def _promotes_without_landing(command: str) -> bool:
+    """Whether a printed command records a promotion that merges nothing.
+
+    ``crew complete`` without ``--land`` promotes the run's ledger row and
+    retires its pointer while its commits stay off the primary branch, so a
+    refused landing answered with it loses the landing it was refused for.
+    """
+    import shlex
+
+    tokens = shlex.split(command)
+    return "complete" in tokens and "--land" not in tokens
+
+
+def test_a_refused_landing_never_offers_a_promotion_that_merges_nothing(
+    delivery: dict[str, Path | str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A refused landing offers repair while keeping its commits unpromoted."""
+    from reckon.crew import recovery_classification
+
+    _review(base=str(delivery["base"]), head=str(delivery["head"]))
+    guard = "red-suite: the manifest records no after_suite observation"
+    monkeypatch.setattr(queue_landing, "_land", lambda run_id: (False, guard))
+    queue_landing.land_once()
+
+    assert _promotes_without_landing(f"reckon crew complete --run {RUN} --gate not-run")
+    offer = recovery_classification._promotion_command(
+        RUN, runs.read_pointer(RUN), [str(delivery["head"])]
+    )
+    assert not _promotes_without_landing(offer), offer
+    assert f"crew resume --run {RUN}" in offer, offer
+    assert "--advice" in offer, offer
+
+    duties = obligations.obligations(PROJECT, SESSION)["obligations"]
+    landing_rows = [item for item in duties if item["kind"] == "landing-refused"]
+    assert landing_rows, duties
+    command = str(landing_rows[0]["next_command"])
+    assert not _promotes_without_landing(command), command
+    assert command == offer, command
+    assert guard in landing_rows[0]["reason"], landing_rows[0]
+    assert runs.pointer_path(RUN).exists()
+
+
+def test_a_failed_landing_request_is_replayed_as_a_landing(
+    delivery: dict[str, Path | str],
+) -> None:
+    """A failed promotion request that asked to land is replayed with --land.
+
+    The duty replays the request a coordinator filed. When no suite arm
+    measured the run's head, the shared offer narrows to a not-run completion
+    without --land; printed in place of the failed landing it would retire the
+    run with its code off the primary branch.
+    """
+    from reckon.crew import promotion_requests
+
+    _review(base=str(delivery["base"]), head=str(delivery["head"]))
+    promotion_requests.request_promotion(
+        RUN,
+        kind="command",
+        options={
+            "run_id": RUN,
+            "gate": "passed",
+            "land": True,
+            "commits": [str(delivery["head"])],
+            "outcome": "deliver marker",
+        },
+    )
+    path = promotion_requests._request_path(RUN)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record.update(
+        phase=promotion_requests.FAILED,
+        error="the completion was refused",
+        finished_at=datetime.now(UTC).isoformat(),
+    )
+    path.write_text(json.dumps(record), encoding="utf-8")
+
+    duties = obligations.obligations(PROJECT, SESSION)["obligations"]
+    failed = [item for item in duties if item["kind"] == "promotion-failed"]
+    assert failed, duties
+    command = str(failed[0]["next_command"])
+    assert "--land" in command.split(), command
+    assert not _promotes_without_landing(command), command

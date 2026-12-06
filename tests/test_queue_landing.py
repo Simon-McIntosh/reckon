@@ -294,6 +294,7 @@ def test_a_blocking_finding_raises_an_owner_obligation(
         for item in duties
         if item["run_id"] == RUN
     ), duties
+    assert all(item.get("decision_for") != "lead" for item in duties)
 
 
 def test_refused_land_names_its_guard_and_is_never_retried(
@@ -324,6 +325,7 @@ def test_refused_land_names_its_guard_and_is_never_retried(
         for item in duties
         if item["run_id"] == RUN
     ), duties
+    assert all(item.get("decision_for") != "lead" for item in duties)
 
 
 def test_an_interrupted_attempt_becomes_an_owner_duty_without_retry(
@@ -353,6 +355,7 @@ def test_an_interrupted_attempt_becomes_an_owner_duty_without_retry(
     assert runs.read_pointer(RUN)["admission_landing"]["status"] == "refused"
     duties = obligations.obligations(PROJECT, SESSION)["obligations"]
     assert any(item["kind"] == "landing-refused" for item in duties)
+    assert all(item.get("decision_for") != "lead" for item in duties)
 
 
 def test_an_unchanged_head_is_not_reviewed_a_second_time(

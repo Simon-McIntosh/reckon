@@ -67,10 +67,11 @@ def test_rows_use_the_pane_words_and_first_row_says_new() -> None:
 
 
 def test_counter_labels_and_hues_share_the_pane_words() -> None:
-    # Two figures are counts beside the pane words, not one of them: the stuck
-    # alarm beside the queue it belongs to, and the promotion queue with the
-    # oldest request's position beside it. Every other counter is a pane word.
-    assert set(ticker._MAX_CELLS) - {"stuck", "promotion queue"} <= WORDS
+    # Three figures are counts beside the pane words, not one of them: the stuck
+    # alarm beside the queue it belongs to, the promotion queue with the
+    # oldest request's position beside it, and the critical path's live-run
+    # coverage, which counts the runs on the path rather than a state.
+    assert set(ticker._MAX_CELLS) - {"stuck", "promotion queue", "critical path"} <= WORDS
     assert ticker._MAX_CELLS == (
         "working",
         "in review",
@@ -79,6 +80,7 @@ def test_counter_labels_and_hues_share_the_pane_words() -> None:
         "waiting",
         "promotion queue",
         "stuck",
+        "critical path",
     )
     assert ticker._COUNT_FIELD == {
         "in review": "reviewing",
@@ -87,6 +89,7 @@ def test_counter_labels_and_hues_share_the_pane_words() -> None:
         "waiting": "waiting",
         "promotion queue": "promotion_queued",
         "stuck": "stuck",
+        "critical path": "critical_path_coverage",
     }
     assert all(
         ticker._state_hue(theme, word) != "dim"

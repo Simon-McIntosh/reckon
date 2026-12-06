@@ -4087,6 +4087,28 @@ def context_census(
     return int(value["tokens"])
 
 
+def _endpoint_served_window(
+    backend_settings: Mapping[str, Any], backend: str
+) -> dict[str, Any]:
+    """The context the lane's published endpoints document says it serves.
+
+    A declared window is a claim about the deployment; the endpoints document is
+    the deployment's own publication of what it runs, and the two settle whether
+    the claim still describes the serve. The document read and the model join
+    belong to ``reckon.flight``, which reports the same lane's serving state, so
+    a document that is unreadable, model-less or serving another checkpoint is
+    read once and means the same thing to both readers.
+
+    Every way of not knowing — no declared document, an unreadable or
+    unparsable one, no entry for this backend's model, an entry without a
+    ``max_context`` — reports unknown rather than zero, so a deployment that
+    publishes nothing is not read as refusing work.
+    """
+    from reckon import flight
+
+    return flight.served_context_tokens(backend_settings, name=backend)
+
+
 def _context_fit_verdict(
     *, resolution: DispatchPlan, repo: Path
 ) -> dict[str, Any] | None:
@@ -4108,7 +4130,13 @@ def _context_fit_verdict(
 
     declared_window = resolution.backend_settings.get("usable_input_window")
     effective_boundary = resolution.backend_settings.get("effective_input_window")
-    if declared_window is None and effective_boundary is None:
+    endpoint = _endpoint_served_window(resolution.backend_settings, resolution.backend)
+    served_tokens = endpoint.get("tokens")
+    if (
+        declared_window is None
+        and effective_boundary is None
+        and served_tokens is None
+    ):
         return None
     try:
         window_tokens = int(declared_window) if declared_window is not None else None
@@ -4119,7 +4147,7 @@ def _context_fit_verdict(
         ) from exc
     try:
         boundary_tokens = (
-            int(effective_boundary) if effective_boundary is not None else window_tokens
+            int(effective_boundary) if effective_boundary is not None else None
         )
     except (TypeError, ValueError) as exc:
         raise CrewError(
@@ -4131,7 +4159,7 @@ def _context_fit_verdict(
             f"backend {resolution.backend!r} declares a non-positive usable input "
             f"window {window_tokens}"
         )
-    if boundary_tokens is None or boundary_tokens <= 0:
+    if boundary_tokens is not None and boundary_tokens <= 0:
         raise CrewError(
             f"backend {resolution.backend!r} declares a non-positive effective input "
             f"window {boundary_tokens}"
@@ -4139,12 +4167,29 @@ def _context_fit_verdict(
     # An absent declared window means unbounded, never zero: a lane that states
     # no ceiling keeps whatever boundary its own recordings establish, rather
     # than being refused because the window it never declared reads as nothing.
-    gating_tokens = (
-        boundary_tokens
-        if window_tokens is None
-        else min(window_tokens, boundary_tokens)
-    )
-    narrows = window_tokens is not None and boundary_tokens < window_tokens
+    if boundary_tokens is None and window_tokens is not None:
+        boundary_tokens = window_tokens
+    # Every figure that can gate an estimate is weighed, and the narrowest wins.
+    # The endpoint's served context is added last so that a lane whose declared
+    # window has drifted above its serve is gated by the boundary that actually
+    # refuses the request: an endpoint's publication is evidence about the
+    # deployment, which the configuration's own claim is not.
+    gating_candidates: list[tuple[str, int]] = []
+    if window_tokens is not None:
+        gating_candidates.append(("declared window", window_tokens))
+    if boundary_tokens is not None and boundary_tokens != window_tokens:
+        gating_candidates.append(("effective boundary", boundary_tokens))
+    if served_tokens is not None:
+        gating_candidates.append(("endpoint served context", int(served_tokens)))
+    window_source, gating_tokens = min(gating_candidates, key=lambda pair: pair[1])
+    if served_tokens is None:
+        window_agreement = "unknown"
+    elif window_tokens is None:
+        window_agreement = "no-declared-window"
+    elif window_tokens > served_tokens:
+        window_agreement = "declared-above-endpoint"
+    else:
+        window_agreement = "within-endpoint"
 
     standing_tokens, standing = _standing_context_input(
         repo, resolution.backend_settings
@@ -4156,7 +4201,7 @@ def _context_fit_verdict(
     shortfall_tokens = max(0, estimated_tokens - gating_tokens)
     if shortfall_tokens == 0:
         reason = "within-context-window"
-    elif narrows:
+    elif window_source == "effective boundary" and window_tokens is not None:
         # Both figures are named, because the remedy differs: an estimate inside
         # this band is refused by reckon for a lane boundary the configuration
         # does not state, so a reader who sees only the declared window would
@@ -4166,11 +4211,27 @@ def _context_fit_verdict(
             f"above the effective boundary {boundary_tokens} recorded for backend "
             f"{resolution.backend!r}, whose declared window is {window_tokens}"
         )
-    elif window_tokens is None:
+    elif window_source == "effective boundary":
         reason = (
             f"context-window-exceeded: estimated {estimated_tokens} tokens is "
             f"above the effective boundary {boundary_tokens} recorded for backend "
             f"{resolution.backend!r}, which declares no window of its own"
+        )
+    elif window_source == "endpoint served context":
+        # The refusal names the disagreement, because the declared window here
+        # is larger than what the endpoint serves: a reader who consulted only
+        # the configuration was told the node fits, which is the mis-sizing this
+        # reading exists to catch rather than restate.
+        drifted = (
+            f", and its declared window of {window_tokens} tokens admits sizes "
+            "the endpoint cannot hold"
+            if window_tokens is not None and window_tokens > served_tokens
+            else ""
+        )
+        reason = (
+            f"context-window-exceeded: estimated {estimated_tokens} tokens is "
+            f"above the {served_tokens} tokens of context the endpoint document "
+            f"publishes for backend {resolution.backend!r}{drifted}"
         )
     else:
         reason = "context-window-exceeded"
@@ -4178,10 +4239,14 @@ def _context_fit_verdict(
         "allowed": shortfall_tokens == 0,
         "estimated_tokens": estimated_tokens,
         "window_tokens": gating_tokens,
+        "window_source": window_source,
         "declared_window_tokens": window_tokens,
         "effective_boundary_tokens": (
-            boundary_tokens if narrows or window_tokens is None else None
+            boundary_tokens if window_source == "effective boundary" else None
         ),
+        "endpoint_context_tokens": served_tokens,
+        "endpoint_reading": endpoint,
+        "window_agreement": window_agreement,
         "shortfall_tokens": shortfall_tokens,
         "reason": reason,
         "inputs": {
@@ -4268,11 +4333,21 @@ def _context_refusal_detail(context_fit: Mapping[str, Any]) -> str:
             "context alone exceeds the window"
         )
         dominant_term = ""
+    drift = ""
+    if (
+        context_fit.get("window_agreement") == "declared-above-endpoint"
+        and context_fit.get("declared_window_tokens") is not None
+    ):
+        drift = (
+            f"; the lane declares {context_fit['declared_window_tokens']} tokens, "
+            f"above the {context_fit.get('endpoint_context_tokens')} its endpoint "
+            "document serves"
+        )
     return (
         f"context-window-exceeded: estimated {context_fit['estimated_tokens']} "
         f"usable input tokens against a {context_fit['window_tokens']} token "
-        f"window (shortfall {context_fit['shortfall_tokens']} tokens); {dominant}"
-        f"{dominant_term}"
+        f"window (shortfall {context_fit['shortfall_tokens']} tokens){drift}; "
+        f"{dominant}{dominant_term}"
     )
 
 
@@ -4299,6 +4374,8 @@ def _context_refusal(
         "estimated_tokens": context_fit["estimated_tokens"],
         "window_tokens": context_fit["window_tokens"],
         "shortfall_tokens": context_fit["shortfall_tokens"],
+        "window_source": context_fit.get("window_source"),
+        "window_agreement": context_fit.get("window_agreement"),
         "recommendation": format_refusal(
             "D08",
             "split the node or route it to a backend with at least "

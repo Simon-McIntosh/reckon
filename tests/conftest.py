@@ -1153,19 +1153,65 @@ def _home_is_test_owned(home: Path, base: Path) -> bool:
 def real_store_home() -> Path:
     """The workstation's real configuration home, as the running code resolves it.
 
-    Resolution goes through ``_config_home`` with the per-test ``RECKON_HOME``
-    override removed, so the caller names the home the code actually reaches —
-    including a legacy ``~/docs-server`` install — rather than a path literal
-    that only matches the XDG layout.
+    Resolve a separate environment mapping without ``RECKON_HOME``. The
+    process environment stays isolated while background dispatch or promotion
+    threads run, including during a guard's read of the operator's directory.
+    The resolver also covers a legacy ``~/docs-server`` installation.
     """
     from reckon import _store
 
-    override = os.environ.pop("RECKON_HOME", None)
-    try:
-        return _store._config_home()
-    finally:
-        if override is not None:
-            os.environ["RECKON_HOME"] = override
+    environment = dict(os.environ)
+    environment.pop("RECKON_HOME", None)
+    return _store._config_home(env=environment)
+
+
+FIXTURE_PROJECTS = {
+    "alpha",
+    "promotion-fixture",
+    "session-duties-fixture",
+    "concurrent-dispatch-fixture",
+}
+
+
+def real_crew_live_directory() -> Path:
+    """The operator pointer directory, resolved without redirecting test writers."""
+    return real_store_home() / "crew" / "live"
+
+
+def fixture_pointers(
+    directory: Path | None = None, *, include_names=()
+) -> dict[str, dict]:
+    """Snapshot fixture names, exact contents and modification times, read-only."""
+    directory = real_crew_live_directory() if directory is None else directory
+    found = {}
+    for path in sorted(directory.glob("*.json")):
+        try:
+            with path.open("rb") as stream:
+                content = stream.read()
+                modified = os.fstat(stream.fileno()).st_mtime_ns
+        except FileNotFoundError:
+            continue
+        record = json.loads(content)
+        if path.name in include_names or (
+            isinstance(record, dict) and record.get("project") in FIXTURE_PROJECTS
+        ):
+            found[path.name] = {
+                "project": record.get("project") if isinstance(record, dict) else None,
+                "content": content,
+                "mtime_ns": modified,
+            }
+    return found
+
+
+def assert_fixture_pointers_unchanged(before: dict, after: dict) -> None:
+    """Refuse any added fixture pointer or changed content or modification time."""
+    added = sorted(after.keys() - before.keys())
+    changed = sorted(
+        name for name in after.keys() & before.keys() if after[name] != before[name]
+    )
+    assert not added and not changed, (
+        f"fixture pointers leaked: added={added}, changed={changed}"
+    )
 
 
 def real_store_is_not_a_fixture_target(store: Path) -> None:

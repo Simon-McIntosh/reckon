@@ -315,7 +315,13 @@ fill a row per candidate; "it" is the slug in the first column:
 When editing or adding sections, declare a wait in `plan-section-depends-on`
 whenever one section consumes another section's output, including an output
 from the same plan. The queue orders only declared waits; prose order and
-section numbering do not hold a downstream request.
+section numbering do not hold a downstream request. A section's deliverable,
+done-when and negative control carry no write-paths sentence: a run may change
+any file in its repository. A section names a path only for an exclusive kind a
+textual merge cannot reconcile — a plan document, a cumulative evidence record,
+generated state, a figure topic directory, a dependency lock, a generated or
+binary receipt, or a directory claim — so that claim is held by one live run at
+a time.
 
 | Candidate (slug) | Does my first section wait on it? | Does it consume my evidence? | Does one section of mine wait on one section of it? | Relation to write |
 |---|---|---|---|---|

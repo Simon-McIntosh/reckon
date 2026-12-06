@@ -1,0 +1,65 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T00:58:41Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-held-request-says-so-to-someone-who-can-act.html:36",
+      "id": "reasoning-1",
+      "reason": "without naming that the release condition must be observable, the plan sends the node to extend only the refusal predicate and its own done-when step (\"after that worktree is removed, the next pass launches the request\") cannot pass until the guard or the hold is extended to watch the worktree.",
+      "text": "The Endpoint says the request \"is held until that worktree changes\" and \"launches at the next admission pass after the worktree is removed\", and the Why asserts \"Reckon already holds a request until its cause changes\". The mechanism that produces the no-retry hold is admission/holds.py:_until_changed_hold, which releases only when the request's stored failure guard differs from the current one, and the guard (admission/holds.py:_dependency_guard) fingerprints the brief, plan document, host and project flight config, and the admission service's code stamp. A directory on disk \u2014 the kept worktree at the request's launch path \u2014 is in none of those, so adding the kept-worktree refusal to the permanent-launch-refusal predicate yields a request that is held with no retry time and is never retried after the worktree is actually removed, reproducing the silent indefinite hold this section exists to remove.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "13f0a270798decc83c63bfe49825ded9dd846772",
+  "plan_fingerprint": "3388f606860c8e39acdb99eedbb59c54a3268fa710cef71ea8dade4d7a68778b",
+  "plan_slug": "a-held-request-says-so-to-someone-who-can-act",
+  "plan_version": 1,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "13f0a270798decc83c63bfe49825ded9dd846772",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a71 now requires the hold's release condition to include the kept worktree, so removing it releases the request",
+      "reason": "",
+      "when": "2026-12-05T01:18:49.972447+00:00"
+    }
+  ],
+  "responses": {
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "13f0a270798decc83c63bfe49825ded9dd846772",
+      "commit_basis": "edit",
+      "note": "\u00a71 now requires the hold's release condition to include the kept worktree, so removing it releases the request",
+      "reason": "",
+      "when": "2026-12-05T01:18:49.972447+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/a-held-request-says-so-to-someone-who-can-act/r-20261205T005738079364-plan-review-of-a-held-request-says-so-to-someone-who-can-act.json",
+  "review_run_id": "r-20261205T005738079364-plan-review-of-a-held-request-says-so-to-someone-who-can-act",
+  "reviewed_blob_sha": "a8f074ab13d95286e94eecaf7a69b3b6730213a3",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 commit 0502604519 resolves in the repository, reckon/crew/admission/selection.py and reckon/crew/obligations.py exist, and tests/test_a_permanent_refusal_is_raised_once.py is the new file the section asks for.",
+    "done_when": "pass \u2014 \u00a71's done-when names a measurable test path and a base-revision negative control that fails without the change, because at base the kept-worktree refusal is not classed permanent and the request is retried on backoff.",
+    "evidence_paths": "pass \u2014 the gate is an in-repository test file, and no evidence is written to a session scratchpad or node-local temporary path.",
+    "naming": "pass \u2014 the test name and section prose describe the mechanism, and no plan, sprint or ticket identifier is carried into a symbol, filename or comment.",
+    "reasoning": "a finding \u2014 the Endpoint says the existing hold releases the request \"at the next admission pass after the worktree is removed\", but the hold it relies on watches only plan, brief, host-config, project-config and code stamps, none of which move when a worktree directory is deleted, so the stated release never happens for the cause \u00a71 introduces.",
+    "single_goal": "pass \u2014 \u00a71 delivers one endpoint: a permanent kept-worktree refusal holds the request and raises one duty.",
+    "wiring": "pass \u2014 the plan is declared standalone and \u00a71 declares no depends-on, informs or gates edge, so no relationship can point at a wrong node."
+  },
+  "section_digests": {
+    "_document": "eae1e9ca93da638db96b261350ef4f1704d07bf04a8760bb83bf0c1ce852a835",
+    "s1": "0cde4771e6f50d8431e6f990ad9a5b0f341d54baf87eaddf1a02294cd983ec32",
+    "s2": "833f39a65db5ca6307455b990a8aaeeff1c17faea6b23c9fa883b501d46a5453"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:13:40.276363+00:00",
+  "total": null
+}

@@ -8,8 +8,11 @@ description: >-
   the current session, not through reckon-build or crew dispatch. Trigger verbs:
   "fix this figure / redraw / replot / relabel / the labels overlap / the lines
   overlap / this figure does not make sense / iterate on the figures /
-  /reckon-plot". New analysis or numbers behind a figure are reckon-build work;
-  plan text is reckon-edit work.
+  /reckon-plot". Also use it for pictures of geometry the lead decides from:
+  "sketch the options / draw the candidates / render 3D views / show me the
+  CAD / 3D render / solid model / isometric / exploded view / cutaway /
+  section through the part / I cannot read these figures". New analysis or
+  numbers behind a figure are reckon-build work; plan text is reckon-edit work.
 allowed-tools: Read Write Edit Bash(*) Grep mcp__reckon__read_plan mcp__reckon__edit_plan mcp__reckon__crew
 ---
 
@@ -85,6 +88,40 @@ canvas and the declaration (`~/.agents/AGENTS.md`, "Plot style").
    the served file, `http://localhost:8765/<project>/figures/<slug>`, which the
    SPA's Figures tab also lists.
 
+## CAD and 3D: drawing options as solids
+
+When the lead must choose between shapes (candidate parts, fixings, layouts)
+and cannot decide from sections, draw the candidates as solids, in the session.
+
+Keywords: CAD, 3D, solid, render, shaded view, isometric, cutaway, exploded
+view, section, candidate designs, option comparison.
+
+1. **Use the repository's own stack:** the CAD kernel its built model uses and
+   the renderer and lights of its viewer or snapshot tool, so a sketch looks
+   like the model it may become. Read the repository's CAD skill first if it
+   has one.
+2. **No plotting library's 3D axes for solids.** They sort faces by centre and
+   clip at the axes box. Measured 2026-12-04: two rounds in matplotlib 3D were
+   unusable; tessellated solids in a WebGL renderer were right first time.
+3. **Build each option as a few real solids** in a short script beside the
+   evidence: one length unit, one colour per material, the same colours in
+   every option. Sizes not read from the design are estimates; say so.
+4. **Show what holds what.** Cut the row short so the section shows, and cut a
+   part back where it hides its retainer. Take two views of each option with
+   one orthographic camera: from above and to one side, and square onto the
+   cut end. Add a close view of a small mechanism.
+5. **Look at every picture.** A blank frame is a wrong clipping range or aim.
+   Every named part is visible in some view, and none passes through another.
+6. **Write PNG,** one file per view: a shaded render is raster.
+7. **Put the options on the page together,** a caption each and one table
+   whose rows are the lead's questions, and ask the choice from there. A flaw
+   the drawing exposes is a result: state it beside the picture.
+8. **Iterate in the session.** A variant the lead asks for is another option
+   in the same script under a new name; an option already shown keeps its name.
+
+Numbers for the options (loads, stresses, costs) remain a study or a
+reckon-build node. The pictures do not.
+
 ## Finish
 
 - **Captions.** Change the caption where it is written, which is usually the
@@ -115,6 +152,8 @@ canvas and the declaration (`~/.agents/AGENTS.md`, "Plot style").
 | Rendering in a worktree the SPA does not serve | Render into the main checkout |
 | Hand-editing an assembled document | Its assembly command |
 | Reporting a fix the lead cannot see | Give the PNG and the served figure URL |
+| Dispatching a worker to draw or render design options | Build the solids and render them in the session |
+| Drawing solids with a plotting library's 3D axes | The repository's CAD kernel and its viewer's renderer |
 
 ## Report
 

@@ -1,0 +1,88 @@
+<section id="delivered-work-lands-without-a-coordinator-s96" class="evidence-fragment">
+  <h2>§96 — The lander runs at the width it is given, read each pass</h2>
+  <p>
+    The promotion service resolved <code>promotion.width</code> once, when the
+    admission loop started, and kept that number for the life of the process.
+    On 4 December thirty-five landings waited behind a service running two at a
+    time, and raising the host configuration to sixteen changed nothing until
+    an unrelated code change happened to reload the image. The width is
+    configuration: a host that changes it expects the change at the next pass,
+    not at the next restart.
+  </p>
+  <p>
+    <code>PromotionService</code> now takes an optional width source and reads
+    it at the start of every tick, so the slot count a pass claims is whatever
+    the configuration resolves to at that moment. A read that raises leaves the
+    last readable width in place, because a configuration that cannot be read
+    is not a reason to stop landing. Nothing else in the slot machinery moved:
+    the same per-slot leases bound the work, so raising the width opens slots
+    and lowering it starts none while the promotions already running keep
+    theirs and finish on their own threads.
+  </p>
+  <p>
+    The admission loop passes <code>service_width</code>, which resolves the
+    flight configuration afresh on each call and reads the width from the
+    <code>promotion</code> block (or <code>review.promotion</code>, as before).
+    With no width configured the lander now takes
+    <code>SERVICE_PROMOTION_WIDTH</code>, the whole queue's width, rather than
+    the session share: the lander serves the fleet's queue, while a
+    coordinator's own sweep keeps its narrower two.
+  </p>
+  <p id="delivered-work-lands-without-a-coordinator-s96-measure">
+    Measure: six ready requests and an executor that holds every slot it is
+    given, in a temporary crew home. One service instance at a configured width
+    of 2 holds two, and after the configuration is rewritten to 5 at the same
+    instance's next pass it holds five. A fresh service with no width
+    configured holds all six. Lowered to 1 while five run, the next pass starts
+    none and leaves the five running. The figure shows the slots each pass
+    held. The files importing the changed modules were then run as matched
+    arms on the compute partition: 184 files, 37 failing and 1738 passing at
+    the base revision, 35 failing and 1740 passing at this one, with no
+    failure the change introduced. The single failure present only in the
+    second arm reproduces three runs of three at the base revision when the
+    case is run alone, so it belongs to that case's timing rather than to the
+    width.
+  </p>
+  <p>
+    Reading the configuration on every pass first rebuilt every flight layer
+    each tick, for a value that had almost never moved. The resolved width is
+    now kept beside the stat identity of the layers the value came from, so an
+    unchanged configuration costs a stat per layer and a rewritten layer is
+    resolved again on the promotion service's next pass. Measured against the
+    case that bounds the service's memory over fifty passes of two thousand
+    live records, on the compute partition: three isolated runs passed in
+    263.1 s, 259.7 s and 261.2 s, and a probe repeating the same loop read
+    120.7 MB after the fiftieth pass against 124.6 MB at the base revision,
+    flat across every checkpoint. Fifty width reads cost 0.019 s in total. A
+    pass with the width fixed at two and one reading it took 4.76 s and 5.09 s
+    in one phase, and 6.84 s and 6.75 s in the next, which is the node's own
+    drift rather than the read.
+  </p>
+  <p>
+    The reused value and its failure path are both kept in the process's shared
+    memo rather than in a cache of the reader's own: the width lives in the
+    memo's bounded container, so a clear that every cold read honours reaches
+    it, and a reader asking for a fresh configuration is answered from a fresh
+    resolution rather than the previous one. The key is the stat identity of
+    every layer the width can come from, so a rewritten layer is resolved again
+    while an unchanged one costs a stat. A read that fails keeps the last
+    readable width and leaves nothing under the failed key, so the next pass
+    looks again instead of remembering either the failure or a substituted
+    default. Reverting the failure-path change fails its check with the shipped
+    sixteen reported in place of the configured eight; reverting the shared-memo
+    change leaves the value surviving a clear. The node's own case runs at the
+    base revision as a collection error, because the case did not exist there,
+    and four cases pass at this one.
+  </p>
+  <figure id="delivered-work-lands-without-a-coordinator-s96-figure">
+    <img src="/reckon/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s96/slots-by-width.svg"
+         alt="Promotions held after one pass for widths 2, 5, unset and 1, against six ready requests.
+              Two, five and six held; lowered to one it holds five and starts none.">
+    <figcaption>
+      Promotions held after one pass of the lander, six ready requests and an
+      executor that holds every slot. The first three bars are one service
+      instance reading its configuration on each pass; the last is the same
+      instance after the width was lowered to one while five promotions ran.
+    </figcaption>
+  </figure>
+</section>

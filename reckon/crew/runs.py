@@ -3358,6 +3358,59 @@ def run_acknowledgement(pointer: Mapping[str, Any]) -> dict[str, Any] | None:
     return dict(recorded) if isinstance(recorded, Mapping) else None
 
 
+def acknowledgement_reason(record: Mapping[str, Any]) -> str:
+    """The line a landing pass prints when it leaves an acknowledged run alone."""
+    reason = str(record.get("reason") or "").strip()
+    until = str(record.get("until") or "").strip()
+    return (
+        f"acknowledged until {until}: {reason}" if until else f"acknowledged: {reason}"
+    )
+
+
+def _read_promoted_acknowledgement(run_id: str) -> dict[str, Any] | None:
+    """A promoted run's recorded deferral from its own file, or None when absent."""
+    try:
+        payload = json.loads(acknowledgement_path(run_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def landing_acknowledgement(
+    run_id: str,
+    pointer: Mapping[str, Any] | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any] | None:
+    """The acknowledgement withholding this run's landing, or ``None``.
+
+    A coordinator's acknowledgement defers a run's landing exactly as it
+    withholds the run's duties, so an automatic landing pass must not merge the
+    delivery it excuses. The deferral is read from the pointer the landing
+    holds while the run has one, and from the run's own file under the crew
+    home once a promotion left no pointer. It stops excusing the run at its
+    ``until`` instant, or when its named condition ends — the same expiry the
+    obligations reader applies, read against the same clock, so a deferral one
+    surface honours is never ignored by the other.
+    """
+    record = run_acknowledgement(pointer) if pointer is not None else None
+    if record is None:
+        record = _read_promoted_acknowledgement(run_id)
+    if record is None:
+        return None
+    if str(record.get("run_id") or "") not in ("", run_id):
+        return None
+    moment = now if now is not None else _deferral_clock()
+    until = parse_utc(record.get("until"))
+    if until is None or until <= moment:
+        return None
+    from reckon.crew import obligations
+
+    if obligations._acknowledgement_condition_ended(record):
+        return None
+    return record
+
+
 def release_run_acknowledgement(
     run_id: str, expected: Mapping[str, Any], *, promoted: bool = False
 ) -> None:
@@ -4468,6 +4521,30 @@ def _closure_rows(pointers: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]
         return [_drain_row(pointer) for pointer in points]
 
 
+def _undisposed_sub_floor(project: str, session: str | None) -> int:
+    """The undisposed sub-floor review rows closure must not close over.
+
+    A review dimension below its declared floor is a finding with its own
+    disposition, so closure counts it beside the unreconciled runs: a session
+    that closed with one unanswered told a reader its project was drained while
+    a recorded finding still owed a repair. The population is derived once, in
+    the obligations view, and this reader only narrows it to the session whose closure
+    it is part of. Ownerless rows count for every session, the rule the
+    unreconciled count already uses.
+    """
+    from reckon.crew import obligations
+
+    try:
+        by_session = obligations.undisposed_sub_floor_runs_by_session(project)
+    except (OSError, ValueError):
+        return 0
+    if not by_session:
+        return 0
+    if session is None:
+        return len({run_id for runs in by_session.values() for run_id in runs})
+    return len(set(by_session.get("", ())) | set(by_session.get(session, ())))
+
+
 def drain(project: str, *, session: str | None = None) -> dict[str, Any]:
     """Return the closure drain derived from one project's live pointers.
 
@@ -4499,6 +4576,7 @@ def drain(project: str, *, session: str | None = None) -> dict[str, Any]:
 
     counted, peers = _partition_session_rows(rows, session)
     unreconciled = sum(1 for row in counted if row["unreconciled"])
+    sub_floor = _undisposed_sub_floor(project, session)
     plans = _drain_plan_states(project)
     executable_remainder, uncovered_plans = _drain_executable_remainder(plans)
     result = {
@@ -4506,10 +4584,14 @@ def drain(project: str, *, session: str | None = None) -> dict[str, Any]:
         "live_pointers": len(counted),
         "disposed_runs": len(counted) - unreconciled,
         "unreconciled_runs": unreconciled,
+        "undisposed_sub_floor": sub_floor,
         "executable_remainder": executable_remainder,
         "uncovered_plans": uncovered_plans,
         "drained": (
-            unreconciled == 0 and executable_remainder == 0 and uncovered_plans == 0
+            unreconciled == 0
+            and sub_floor == 0
+            and executable_remainder == 0
+            and uncovered_plans == 0
         ),
         "dispositions": list(RUN_DRAIN_DISPOSITIONS),
         "runs": counted,
@@ -6401,6 +6483,7 @@ def _unattended_seconds(
     *,
     now_seconds: float,
     pointers: Iterable[Mapping[str, Any]] = (),
+    follower_counts: bool = True,
 ) -> float | None:
     """Seconds since this session was last attended, or None if nothing dates it.
 
@@ -6414,14 +6497,22 @@ def _unattended_seconds(
     so the answer is the smallest age across both, and a fresh dispatch on a
     session whose follower registered long ago or was released is not swept
     within seconds. ``None`` means nothing dates the session at all.
+
+    ``follower_counts`` False drops the follower's lease and registration from
+    the readings, leaving only the session's own work. A session whose own
+    harness has ended needs that: a follower another session armed in its name
+    renews the lease forever, and reading the renewal as attendance is exactly
+    what keeps the ended session's work away from the sweep that would surface
+    it.
     """
     ages: list[float] = []
-    lock_path = follower_lock_path(project, session)
-    lease = _follower_lease_renewed_at(lock_path)
-    if lease is not None:
-        ages.append(now_seconds - lease)
-    with suppress(OSError):
-        ages.append(now_seconds - lock_path.stat().st_mtime)
+    if follower_counts:
+        lock_path = follower_lock_path(project, session)
+        lease = _follower_lease_renewed_at(lock_path)
+        if lease is not None:
+            ages.append(now_seconds - lease)
+        with suppress(OSError):
+            ages.append(now_seconds - lock_path.stat().st_mtime)
     ages.extend(
         float(_stream_quiet_seconds(pointer, now_seconds=now_seconds))
         for pointer in pointers
@@ -6458,10 +6549,14 @@ def sweep_unfollowed_sessions(
     The watcher holds no follower registration, so it passes the session to
     ``sweep`` explicitly; without that the review reflex reads no filter and
     reviews every session's runs. It records itself as the writer so the sweep
-    status names the watcher rather than an anonymous other caller.
+    status names the watcher rather than an anonymous other caller. A session
+    the station swept inside this producer's own grace is skipped, naming the
+    station: the station runs the same sweep for the same session on its beat
+    and has already classified its runs.
     """
+    from .harness_sessions import ended as _harness_ended_sessions
     from .recovery_liveness import _record_is_known_foreign
-    from .resumption import sweep
+    from .resumption import station_swept_at, sweep
 
     moment = datetime.now(tz=UTC) if now is None else now
     now_seconds = moment.timestamp()
@@ -6477,6 +6572,7 @@ def sweep_unfollowed_sessions(
 
     swept: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
+    ended = _harness_ended_sessions(set(grouped))
     for session in sorted(grouped):
         session_pointers = grouped[session]
         if any(_record_is_known_foreign(pointer) for pointer in session_pointers):
@@ -6488,11 +6584,39 @@ def sweep_unfollowed_sessions(
         # mode a reader consumes -- and none of those is a timestamp, so a
         # follower that is attached right now is not swept for holding a lease
         # it has not needed to renew.
-        if _follower_liveness(follower_lock_path(project, session)).get("live"):
+        # A follower excludes a session only while the session itself is still
+        # there. Once its own harness has ended, a follower another session
+        # armed in its name renews the registration forever, so the live
+        # reading describes the proxy rather than the session it names.
+        harness_ended = session in ended
+        if not harness_ended and _follower_liveness(
+            follower_lock_path(project, session)
+        ).get("live"):
             skipped.append({"session": session, "reason": "follower-live"})
             continue
+        # The station sweeps the same sessions on its own beat, and each of
+        # those passes classifies every run in the session, spawning git and
+        # reading review records on shared storage. A station pass inside this
+        # producer's own sweep grace has already answered the question this
+        # pass would ask, so the session is left to it.
+        station_swept = station_swept_at(project, session)
+        if station_swept is not None:
+            station_age = now_seconds - station_swept.timestamp()
+            if station_age < WATCHER_SWEEP_GRACE_SECONDS:
+                skipped.append(
+                    {
+                        "session": session,
+                        "reason": "station-swept",
+                        "station_swept_seconds": max(0, int(station_age)),
+                    }
+                )
+                continue
         unattended = _unattended_seconds(
-            project, session, now_seconds=now_seconds, pointers=session_pointers
+            project,
+            session,
+            now_seconds=now_seconds,
+            pointers=session_pointers,
+            follower_counts=not harness_ended,
         )
         if unattended is not None and unattended < WATCHER_SWEEP_GRACE_SECONDS:
             skipped.append(
@@ -6596,6 +6720,17 @@ def _pointer_claims_worktree(record: Mapping[str, Any]) -> bool:
 
 
 def _live_worktree_claims() -> dict[Path, list[str]]:
+    """The worktrees held by pointers whose phase still claims one.
+
+    This is the narrower reading of the set ``_live_pointer_worktrees`` returns.
+    A pointer whose phase has moved to a terminal one is left out here, so a run
+    parked between turns — phase terminal-looking, worker gone, pointer still
+    naming its tree — is absent from this map and present in the wide claim.
+    The narrow answer is the right one only for the question this function
+    exists to answer: which run is *in* which phase while it holds a tree. Any
+    caller deciding whether a tree is free to remove or charge must read the
+    wide claim, so no removal or promotion path may use this one.
+    """
     claims: dict[Path, list[str]] = {}
     for record in list_live():
         worktree = record.get("worktree")

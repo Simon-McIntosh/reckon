@@ -22,9 +22,9 @@
   <title>A crew process ends with its owner | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="307">
-<meta name="plan-modified" content="2026-11-15">
-<meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;deferred&quot;,&quot;s9&quot;:&quot;done&quot;}">
+<meta name="plan-version" content="310">
+<meta name="plan-modified" content="2026-12-04">
+<meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;deferred&quot;,&quot;s9&quot;:&quot;done&quot;}">
 </head>
 <body>
   <main class="plan-doc">
@@ -1356,6 +1356,15 @@
 </div>
 <div class="r-comment" data-section="s6" data-id="c-partial-r-20261112T043103964878-station-runs-the-census" data-who="1fb615a0-2801-4418-bbb4-c2914719e520" data-when="2026-11-15T19:16:00+00:00">
     <div class="r-comment-body">Run r-20261112T043103964878-station-runs-the-census delivered the station's scheduled census pass. The section's live bound (zero ownerless reckon processes on the login node after a working day) has not been measured, so it stays implementable.</div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261204T041257102481-review-of-a-crew-process-ends-with-its-owner-s6-5691b33626bb" data-who="reckon-build" data-when="2026-12-04T04:38:54.608Z">
+    <div class="r-comment-body"><p>Review attached to run r-20261123T163728748427-a-crew-process-ends-with-its-owner-s6: goal_fidelity 18, evidence 16, scope_discipline 20, durability 17, fit 19, reuse 20 (total 110), two non-blocking findings; record status parsed and accepted by `crew check --review`.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261123T163728748427-a-crew-process-ends-with-its-owner-s6" data-who="reckon-build" data-when="2026-11-23T18:21:36.919Z">
+    <div class="r-comment-body"><p>The process census now completes a swept run — `crew census --apply` writes a `failed`/`infrastructure-failure` ledger row and removes the live pointer rather than leaving it live — proven by a case that stops one stale pointer and asserts the ledger row carries the classification (72 census/station/orphan/live-worker tests pass, EXIT=0; base-revision pre-existing failure recorded).</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-close-s6" data-who="reckon-build" data-when="2026-12-04T05:28:22.737988+00:00">
+    <div class="r-comment-body"><p>Landed r-20261123T163728748427-a-crew-process-ends-with-its-owner-s6 on the measured suite pair; <a href="/reckon/evidence/archive/a-crew-process-ends-with-its-owner-landed.html#a-crew-process-ends-with-its-owner-s6">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s7" data-id="c-20261001T191500Z-s7-census-pending" data-who="s21-fin" data-when="2026-10-01T19:15:00Z">
     <div class="r-comment-body">Dispatch reading (s21-fin, 2026-10-01). The currency scout at 6a3fab271 (report ~/.config/reckon/crew/reports/reckon/s21-currency-crew.md, item 3) found none of the three rules in skills/reckon-build/SKILL.md or the Claude Code harness reference, and found that reckon crew census does not exist, because §6 is deferred out of S21. So rule 1's session-end step lists the session's own processes with the ancestry-excluding recipe in ~/.agents/AGENTS.md (bracketed pattern, own ancestry excluded by pid, near-zero ages discarded), and says that §6's crew census replaces that recipe when it lands. The rest of §7's done-when is unchanged.</div>

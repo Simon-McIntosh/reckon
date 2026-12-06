@@ -1,0 +1,73 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "707279e735af9e1a23f62acc4a8ced9bd8054f38",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:3118 (_land_deliveries -> promotion_records._delivery_changes_no_measured_input)",
+    "reckon/crew/queue_landing.py:3121 (_land_deliveries -> _red_suite_guard)",
+    "reckon/crew/queue_landing.py:1485 (_measure_delivery -> landing_measure.changes_no_measured_input)",
+    "reckon/crew/promotion_records.py:2114 (_evaluate_suite_delta -> _delivery_changes_no_measured_input)",
+    "reckon/crew/landing_measure.py:257 (changes_no_measured_input -> _is_documentation_path)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T07:36:42Z",
+  "findings": [
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "3118",
+      "severity": "non-blocking",
+      "text": "non-blocking: the classifier is handed `primary`, which reckon/crew/queue_landing.py:2941 binds to \"\" whenever the run records no suite_command, so an unarmed delivery that merged the primary branch is classified as a measured input at the guard while the shared classifier's contract says every caller passes the primary it resolved; a docs-only delivery carrying arms is then refused at the guard instead of landing, the same caller divergence the answering commit removes for armed runs."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "224",
+      "severity": "non-blocking",
+      "text": "non-blocking: _is_documentation_path places any top-level .md/.rst file outside the suite pair by suffix alone, so a root-level markdown file a test loads as data (the deliverable's \"no data file a test loads\") would land with no arms; tests/test_a_docs_only_delivery_lands_without_arms.py:202 covers only a subdirectory data file (fixtures/sample.json), leaving the gap untested."
+    }
+  ],
+  "head_log_revision": "3d7765f14b5ef42f06de47ddf0088855901a16f2",
+  "item_aggregate": 5,
+  "item_verdicts": {
+    "diff": "read 3d7765f14b against its prior review at 875d3b634b (one commit: the guard's duplicate wrapper deleted and the shared classifier given a primary argument) and cumulatively 707279e735..3d7765f14b; every acceptance and refusal case in the done_when is exercised.",
+    "done_when": "the done_when names tests/test_a_docs_only_delivery_lands_without_arms.py; suite-head.log records 9 passed EXIT=0 at 3d7765f14b, suite-base.log 5 failed 4 passed EXIT=1 at 707279e735, negative-control.log 1 failed 8 passed at the reverted 875d3b634b, and the 127-file importer arms show 18 failed/1012 passed at head against 19 failed/1011 passed at the reverted tree with no id added at head.",
+    "goal": "the goal is that a documentation-only delivery lands without a suite delta; reckon/crew/queue_landing.py:3117-3121 classifies the delivery with the measurement's own classifier and skips the manifest arms, and reckon/crew/promotion_records.py:2114-2129 records the delta as not applicable.",
+    "manifest": "read; status complete, commits e54ea11fef, 875d3b634b, 3d7765f14b, changed_paths the four landed files, the literal pytest command, test_logs naming suite-head/suite-base/negative-control and the importer arms, and baseline_suite/after_suite blocks whose failure sets differ by five removed ids and zero added.",
+    "write_paths": "the node declared a docs/evidence fragment and a figures directory; the diff touches reckon/crew/landing_measure.py, reckon/crew/promotion_records.py, reckon/crew/queue_landing.py and the new test file, all outside that declaration but exactly what \u00a794's deliverable requires, so the mismatch is the dispatch fence rather than the work, already recorded as the prior review's second finding and answered in the manifest's scope_note."
+  },
+  "justifications": {
+    "durability": "negative-control.log reverts 3d7765f14b and reddens exactly tests/test_a_docs_only_delivery_lands_without_arms.py:293, so the new agreement case fails without the fix, and suite-base.log reddens the five acceptance cases at the base revision.",
+    "evidence": "suite-head.log (rev 3d7765f14b, 9 passed, EXIT=0) and suite-base.log (rev 707279e735, 5 failed 4 passed, EXIT=1) are complete with their EXIT lines, the importer arms add no failure id at head, and the all_debug sbatch submissions appear in stream.jsonl (jobs 1358225-1358230).",
+    "fit": "reckon/crew/landing_measure.py:211-224 extends the module's own classifier with names that describe the mechanism and carry no plan label, and the guard's cross-module call follows the existing use of queue_landing privates from reckon/crew/promotion_requests.py:976.",
+    "goal_fidelity": "reckon/crew/queue_landing.py:3117-3121 skips the manifest arms for a classified documentation-only delivery and reckon/crew/promotion_records.py:2114-2129 records the delta as not applicable, so both the accept and the four refusals match \u00a794.",
+    "reuse": "a search of reckon/crew for another documentation classifier found none; the guard's duplicate _delivery_is_documentation_only wrapper is deleted and both readers now call the sole owner at reckon/crew/promotion_records.py:1580.",
+    "scope_discipline": "the delta deletes the guard's duplicate at reckon/crew/queue_landing.py:2047, gives the shared classifier one argument at reckon/crew/promotion_records.py:1580 and adds one test, staying inside \u00a794's code scope though outside the narrow declared docs fence."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal is that a documentation-only delivery lands without a suite delta; reckon/crew/queue_landing.py:3117-3121 classifies the delivery with the measurement's own classifier and skips the manifest arms, and reckon/crew/promotion_records.py:2114-2129 records the delta as not applicable.\nVERDICT done_when: the done_when names tests/test_a_docs_only_delivery_lands_without_arms.py; suite-head.log records 9 passed EXIT=0 at 3d7765f14b, suite-base.log 5 failed 4 passed EXIT=1 at 707279e735, negative-control.log 1 failed 8 passed at the reverted 875d3b634b, and the 127-file importer arms show 18 failed/1012 passed at head against 19 failed/1011 passed at the reverted tree with no id added at head.\nVERDICT write_paths: the node declared a docs/evidence fragment and a figures directory; the diff touches reckon/crew/landing_measure.py, reckon/crew/promotion_records.py, reckon/crew/queue_landing.py and the new test file, all outside that declaration but exactly what \u00a794's deliverable requires, so the mismatch is the dispatch fence rather than the work, already recorded as the prior review's second finding and answered in the manifest's scope_note.\nVERDICT manifest: read; status complete, commits e54ea11fef, 875d3b634b, 3d7765f14b, changed_paths the four landed files, the literal pytest command, test_logs naming suite-head/suite-base/negative-control and the importer arms, and baseline_suite/after_suite blocks whose failure sets differ by five removed ids and zero added.\nVERDICT diff: read 3d7765f14b against its prior review at 875d3b634b (one commit: the guard's duplicate wrapper deleted and the shared classifier given a primary argument) and cumulatively 707279e735..3d7765f14b; every acceptance and refusal case in the done_when is exercised.\nCALL_SITES: reckon/crew/queue_landing.py:3118 (_land_deliveries -> promotion_records._delivery_changes_no_measured_input), reckon/crew/queue_landing.py:3121 (_land_deliveries -> _red_suite_guard), reckon/crew/queue_landing.py:1485 (_measure_delivery -> landing_measure.changes_no_measured_input), reckon/crew/promotion_records.py:2114 (_evaluate_suite_delta -> _delivery_changes_no_measured_input), reckon/crew/landing_measure.py:257 (changes_no_measured_input -> _is_documentation_path)\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:3117-3121 skips the manifest arms for a classified documentation-only delivery and reckon/crew/promotion_records.py:2114-2129 records the delta as not applicable, so both the accept and the four refusals match \u00a794.\nSCORE evidence: 19\nJUSTIFICATION evidence: suite-head.log (rev 3d7765f14b, 9 passed, EXIT=0) and suite-base.log (rev 707279e735, 5 failed 4 passed, EXIT=1) are complete with their EXIT lines, the importer arms add no failure id at head, and the all_debug sbatch submissions appear in stream.jsonl (jobs 1358225-1358230).\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the delta deletes the guard's duplicate at reckon/crew/queue_landing.py:2047, gives the shared classifier one argument at reckon/crew/promotion_records.py:1580 and adds one test, staying inside \u00a794's code scope though outside the narrow declared docs fence.\nSCORE durability: 19\nJUSTIFICATION durability: negative-control.log reverts 3d7765f14b and reddens exactly tests/test_a_docs_only_delivery_lands_without_arms.py:293, so the new agreement case fails without the fix, and suite-base.log reddens the five acceptance cases at the base revision.\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/landing_measure.py:211-224 extends the module's own classifier with names that describe the mechanism and carry no plan label, and the guard's cross-module call follows the existing use of queue_landing privates from reckon/crew/promotion_requests.py:976.\nSCORE reuse: 20\nJUSTIFICATION reuse: a search of reckon/crew for another documentation classifier found none; the guard's duplicate _delivery_is_documentation_only wrapper is deleted and both readers now call the sole owner at reckon/crew/promotion_records.py:1580.\nFINDING reckon/crew/queue_landing.py:3118 non-blocking: the classifier is handed `primary`, which reckon/crew/queue_landing.py:2941 binds to \"\" whenever the run records no suite_command, so an unarmed delivery that merged the primary branch is classified as a measured input at the guard while the shared classifier's contract says every caller passes the primary it resolved; a docs-only delivery carrying arms is then refused at the guard instead of landing, the same caller divergence the answering commit removes for armed runs.\nFINDING reckon/crew/landing_measure.py:224 non-blocking: _is_documentation_path places any top-level .md/.rst file outside the suite pair by suffix alone, so a root-level markdown file a test loads as data (the deliverable's \"no data file a test loads\") would land with no arms; tests/test_a_docs_only_delivery_lands_without_arms.py:202 covers only a subdirectory data file (fixtures/sample.json), leaving the gap untested.",
+  "review_run_id": "r-20261204T073615800510-review-of-delivered-work-lands-without-a-coordinator-s94-3d7765f14b5e",
+  "reviewed_at": "2026-12-04T07:43:43.646018+00:00",
+  "reviewed_base_sha": "707279e735af9e1a23f62acc4a8ced9bd8054f38",
+  "reviewed_head_sha": "3d7765f14b5ef42f06de47ddf0088855901a16f2",
+  "reviewed_run_id": "r-20261204T061741596043-delivered-work-lands-without-a-coordinator-s94",
+  "reviewer": {
+    "backend": "clive",
+    "effort": "default",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261204T073615800510-review-of-delivered-work-lands-without-a-coordinator-s94-3d7765f14b5e"
+  },
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T10:00:16.985320+00:00",
+  "total": 113
+}

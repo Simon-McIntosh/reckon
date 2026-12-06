@@ -1,0 +1,71 @@
+<section id="delivered-work-lands-without-a-coordinator-s99" class="evidence-fragment">
+  <h2>§99 — A figure-guard refusal names the record, the head and the field</h2>
+  <p>
+    A landing refused by the figure guard answered every case with one
+    sentence, so a coordinator reading the refusal could not tell which repair
+    the run needed. Reproduced at the base revision: the three cases a run can
+    present — no figure review stored, a figure review of an earlier head, and
+    a figure review that left one rubric field unanswered — produced the texts
+    <code>the stored figure review does not accept this head</code>,
+    <code>the run records no gate command to measure at the merge</code> and
+    <code>the run records no gate command to measure at the merge</code>. Two
+    of the three were identical, and none named a record or a failing field.
+  </p>
+  <p>
+    The figure tier now reads its record at the delivered head, the same way
+    the code tier does, and reports the head its record covers. The refusal
+    says what is absent: no record is stored for the delivered head; or the
+    record at its path covers a different head, which the refusal names beside
+    the delivered head; or the record covers the delivered head but left a
+    rubric field unanswered, which the refusal names with the record path. The
+    lander's own guard carries the same detail, so the automatic-land path and
+    the lander report one answer.
+  </p>
+  <p>
+    <strong>Measure.</strong> Both arms run the node's test file with one literal command:
+    <code>PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q
+    tests/test_a_figure_refusal_names_its_record_and_field.py</code>.
+    The baseline arm
+    carries the base revision's source with the delivered test file, so the new
+    checks run against the old refusal; the after arm carries the delivered
+    tree. Each log opens with its revision and literal command and ends in
+    <code>EXIT=</code>.
+  </p>
+  <table id="delivered-work-lands-without-a-coordinator-s99-logs">
+    <thead><tr><th>arm</th><th>revision</th><th>summary</th><th>added failures against base</th></tr></thead>
+    <tbody>
+      <tr><td>baseline</td><td><code>d51ebcb6f085</code></td>
+        <td><code>5 failed, 1 passed in 1.26s</code></td><td>—</td></tr>
+      <tr><td>after</td><td><code>53be54741659</code></td>
+        <td><code>6 passed in 1.43s</code></td><td><code>0</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    The five failures the baseline arm answers are exactly the five checks the
+    change fixes: the absence case, the older-head case, the missing-field
+    case, the distinctness case and the head-reporting case. The sixth check,
+    the control that a complete record at the delivered head satisfies the
+    guard, passes at both revisions.
+  </p>
+  <p>
+    <strong>Importing tests.</strong> The done-when also asks that the test
+    files importing the changed modules add no failure against base. That pair
+    runs the forty-four importing files, each arm resolving the command over
+    its own tree: the base arm carries the base revision's source with the
+    delivered tests, the head arm the delivered tree.
+  </p>
+  <table id="delivered-work-lands-without-a-coordinator-s99-importing-logs">
+    <thead><tr><th>arm</th><th>revision</th><th>summary</th><th>added failures against base</th></tr></thead>
+    <tbody>
+      <tr><td>base (importing files)</td><td><code>d51ebcb6f085</code></td>
+        <td><code>11 failed, 282 passed in 35.94s</code></td><td>—</td></tr>
+      <tr><td>head (importing files)</td><td><code>8c507dd3e9b2</code></td>
+        <td><code>6 failed, 287 passed in 29.99s</code></td><td><code>0</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    The six failures common to both arms are present at the base revision and
+    are not caused by this change: no failure the base arm passes fails at the
+    head, so the importing files add no failure against base.
+  </p>
+</section>

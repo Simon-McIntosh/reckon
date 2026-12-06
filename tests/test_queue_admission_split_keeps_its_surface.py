@@ -406,6 +406,10 @@ def test_modules_fit_the_worker_window():
         "interrupted",
         "attempts",
         "review_sweep",
+        # The pass's own stages, composed by the facade but not exported by it.
+        "queueing",
+        "review_compose",
+        "answer_compose",
     }
     for path in [Path(queue_admission.__file__), *paths]:
         assert len(path.read_text().splitlines()) <= 2000, path.name

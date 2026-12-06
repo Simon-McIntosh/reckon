@@ -1,0 +1,148 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:23:56Z",
+  "findings": [
+    {
+      "anchor": "plan.html:58",
+      "id": "done_when-1",
+      "reason": "if none of the other three arms still leaks, the node's base arm comes back green and the node cannot show its guard fires, which is a blocked node and a wasted dispatch.",
+      "text": "\u00a74's negative control requires that at least one of the four fixture tests adds a pointer to the real live directory at the base revision, but the `concurrent-dispatch-fixture` test already carries the autouse guard `real_live_directory_is_not_a_fixture_target` (`tests/test_concurrent_dispatch_of_one_node.py:118`) added by `b2d4ba969f`, which asserts the real live directory gains nothing before and after every case, so that arm is already green and the node may find no red arm at all",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:58",
+      "id": "done_when-2",
+      "reason": "the measure must be scoped to the four fixture projects' pointer names, or run under an instrumented home, or the gate fails on fleet activity rather than on a leak.",
+      "text": "\u00a74's measure compares the real crew home's whole live listing before and after, but every live session on this fleet writes into that directory, so an unrelated admission landing or reaping a run between the two listings fails the test for a reason the node cannot control",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:50",
+      "id": "evidence_paths-1",
+      "reason": "the whole point of the section is that the failure is visible instead of fatal, and an unopened record re-creates the invisibility the incident produced.",
+      "text": "\u00a73's endpoint says a failed raise \"is recorded with its cause\" and the done-when says the failure \"is recorded naming its project and cause\", but neither names a store, so an in-memory key on the pass result satisfies both while leaving nothing a later reader can open",
+      "type": "evidence_paths",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:50",
+      "id": "reasoning-1",
+      "reason": "a node that reads \"once\" as deduplicated adds keyed state the endpoint may not want, and a node that reads it per pass fails a check the author meant to set.",
+      "text": "\u00a73 says a lost session's unmounted run \"is reported once with that cause\", but the pass runs every ten minutes on the same pointers (the \u00a71/\u00a72 evidence shows 26 refusals in one afternoon), so \"once\" reads either once per pass or deduplicated across passes and the two require different code",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe",
+  "plan_fingerprint": "a36eefa296b6f0a0175a0f0381a80f634b6345a34afd43b0f1c2be7ff26be64f",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 10,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2ac1a8824457c99bb1ffc8ffbdb54ea51b8d509d",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a74's negative control is now a deliberate-leak control: a fixture that writes a pointer into the real live directory must fail the guard; the node names which tests leaked the quarantined files",
+      "reason": "",
+      "when": "2026-12-05T05:44:05.139525+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2ac1a8824457c99bb1ffc8ffbdb54ea51b8d509d",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "\u00a74 now compares only pointers in the four fixture projects, so unrelated fleet activity cannot fail it",
+      "reason": "",
+      "when": "2026-12-05T05:44:09.796321+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2ac1a8824457c99bb1ffc8ffbdb54ea51b8d509d",
+      "commit_basis": "edit",
+      "finding": "evidence_paths-1",
+      "note": "\u00a73 now records the failure in the admission verdict log, a store a later reader opens",
+      "reason": "",
+      "when": "2026-12-05T05:44:14.199619+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2ac1a8824457c99bb1ffc8ffbdb54ea51b8d509d",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a73 now says the failure is recorded once per admission pass, with no lead decision raised for it",
+      "reason": "",
+      "when": "2026-12-05T05:44:19.005888+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "2ac1a8824457c99bb1ffc8ffbdb54ea51b8d509d",
+      "commit_basis": "edit",
+      "note": "\u00a74's negative control is now a deliberate-leak control: a fixture that writes a pointer into the real live directory must fail the guard; the node names which tests leaked the quarantined files",
+      "reason": "",
+      "when": "2026-12-05T05:44:05.139525+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "2ac1a8824457c99bb1ffc8ffbdb54ea51b8d509d",
+      "commit_basis": "edit",
+      "note": "\u00a74 now compares only pointers in the four fixture projects, so unrelated fleet activity cannot fail it",
+      "reason": "",
+      "when": "2026-12-05T05:44:09.796321+00:00"
+    },
+    "evidence_paths-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "2ac1a8824457c99bb1ffc8ffbdb54ea51b8d509d",
+      "commit_basis": "edit",
+      "note": "\u00a73 now records the failure in the admission verdict log, a store a later reader opens",
+      "reason": "",
+      "when": "2026-12-05T05:44:14.199619+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "2ac1a8824457c99bb1ffc8ffbdb54ea51b8d509d",
+      "commit_basis": "edit",
+      "note": "\u00a73 now says the failure is recorded once per admission pass, with no lead decision raised for it",
+      "reason": "",
+      "when": "2026-12-05T05:44:19.005888+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-ended-sessions-work-reaches-someone-who-can-act/r-20261205T052159617416-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act.json",
+  "review_run_id": "r-20261205T052159617416-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "b2259ea49f7b483b187a5a66fcddee4c5f93179c",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/lost_session_work.py`, `reckon/crew/admission/selection.py` and `tests/conftest.py` exist; the quarantine path and its seven files exist; the test paths \u00a73 and \u00a74 create are new files and resolve as the house convention.",
+    "done_when": "a finding \u2014 \u00a74's negative control requires that at least one named test still leaks at the base revision, but the concurrent-dispatch arm already carries an autouse guard asserting no leak (`tests/test_concurrent_dispatch_of_one_node.py:118`), so that arm cannot go red.",
+    "evidence_paths": "a finding \u2014 \u00a73 requires a failed raise to be \"recorded with its cause\" but names no store, so the record can be an in-memory pass field a later reader never sees.",
+    "naming": "pass \u2014 \u00a73 and \u00a74 introduce no plan labels or ticket identifiers, and name behaviour rather than stages.",
+    "reasoning": "a finding \u2014 \u00a73's \"reported once\" does not say per pass or deduplicated across passes, so two different implementations both satisfy the text.",
+    "single_goal": "pass \u2014 \u00a73 delivers one named guard for admission and \u00a74 one named guard for the real crew home.",
+    "wiring": "pass \u2014 \u00a73 and \u00a74 declare no relationships and the plan is standalone; the harness-first judgement \u00a73's Why relies on is already landed, so no missing dependency."
+  },
+  "section_digests": {
+    "_document": "d4f3fc2cc5d55db7d1e809cf53defa4747e2894328f82048c6b0e54c8cb8f120",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "79be82c46b4854e2f31f6cb7026f84c2e1cf47b88e8c84bed0b6fce78afce7c0",
+    "s3": "11c1f5b667e12413dc48cf05c74f0e7664c83462adf5b92783658180b942149e",
+    "s4": "1f2ed206c17ad7d40aca8afcfc610d55dbdf789b654c47a445bdddf06a68d511"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:36:58.227519+00:00",
+  "total": null
+}

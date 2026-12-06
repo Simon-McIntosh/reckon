@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from reckon import capability, ledger
+from reckon.crew.process_liveness import record_process_alive
 from reckon.crew.refusals import format_refusal
 from reckon.evidence import EXECUTABLE_SECTION_ROLES
 
@@ -2196,7 +2197,7 @@ def claim_disposition(
             ),
         )
     pid = pointer.get("pid")
-    alive = _claim_process_alive(pointer)
+    alive = record_process_alive(pointer)
     if alive is None:
         # A pointer is written before its worker is spawned, so no recorded
         # process means "not yet" rather than "gone". Reading the two alike
@@ -2254,10 +2255,3 @@ def _lapsed_claim_reason(pointer: Mapping[str, Any]) -> str | None:
     from reckon.crew.claims import lapsed_claim_reason
 
     return lapsed_claim_reason(pointer)
-
-
-def _claim_process_alive(pointer: Mapping[str, Any]) -> bool | None:
-    """Report worker liveness, or None when the pointer records no process."""
-    from reckon.crew.runs import record_process_alive
-
-    return record_process_alive(pointer)

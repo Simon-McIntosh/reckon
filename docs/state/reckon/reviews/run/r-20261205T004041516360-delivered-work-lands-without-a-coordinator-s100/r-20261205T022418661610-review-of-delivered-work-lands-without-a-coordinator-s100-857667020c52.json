@@ -1,0 +1,45 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T02:33:24Z",
+  "findings": [
+    {
+      "file": "reckon/crew/dispatch_batch.py",
+      "line": 389,
+      "severity": "non-blocking",
+      "text": "_command_split_reason tokenises with shlex punctuation_chars=';&|' and refuses any bare '&' token, so a single command carrying a redirection such as `pytest -q 2>&1` is refused at dispatch as joining two commands; no test covers a redirection."
+    },
+    {
+      "file": "reckon/crew/dispatch_batch.py",
+      "line": 939,
+      "severity": "non-blocking",
+      "text": "a batch entry that supplies gate_command directly reaches the node without _command_split_reason, so the single-command refusal applies only to a plan-declared command and a batch JSON entry can store a multi-command gate the lander runs as one shell line."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "six files read against base ab765e72; all additions in service of carrying a section gate command",
+    "done_when": "gate-log base ab765e72 and head 85766702 recordings read",
+    "goal_fidelity": "read the plan section s100 goal and the landed commits ffc1773c, 87d07df2, 85766702",
+    "manifest": "reviewed run manifest read; it records the gate command and the four test cases",
+    "write_paths": "declared paths docs/evidence/fragments/...-s100.html and docs/figures/...-s100 read; diff read commit by commit"
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261205T022418661610-review-of-delivered-work-lands-without-a-coordinator-s100-857667020c52",
+  "reviewed_base_sha": "ab765e72e7b86131a05e82c4754ed5bcb27399ce",
+  "reviewed_head_sha": "857667020c52470dacb85c9222b9c9f3bd0bda0e",
+  "reviewed_run_id": "r-20261205T004041516360-delivered-work-lands-without-a-coordinator-s100",
+  "rubric": "code-review",
+  "scores": {
+    "durability": 18,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 15,
+    "scope_discipline": 13
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T02:53:22.732640+00:00",
+  "total": 102
+}

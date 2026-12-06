@@ -1,0 +1,80 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failure_note": "baseline_suite is exit 4 at e8ea728e with zero collected tests because the gate file is introduced by this delivery, and after_suite is 1 passed with EXIT=0 at ac907eb6; added_failure_count 0 is the after arm's own failure count, and the base arm cannot contribute a failure id because it collects nothing.",
+  "call_site_count": 0,
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T00:05:44Z",
+  "findings": [
+    {
+      "file": "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py",
+      "line": "35",
+      "severity": "non-blocking",
+      "text": "non-blocking: the twelve values remain hardcoded in ROWS from a measure/results_final.jsonl that is not committed anywhere in the repository, so a later reader can read the figure but cannot re-derive it \u2014 the prior review recorded this and the repair did not change it."
+    },
+    {
+      "file": "tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py",
+      "line": "52",
+      "severity": "non-blocking",
+      "text": "non-blocking: the removed-edge arm asserts only worker_hours < CHAIN_HOURS and never the plan list or the exact 7.0 h, so a partial edge lift leaving three plans at 9.9 h would pass this half of the control \u2014 the prior review recorded this and the repair did not address it."
+    },
+    {
+      "file": "tests/cross_plan_section_snapshot.py",
+      "line": "273",
+      "severity": "non-blocking",
+      "text": "non-blocking: the reader records module_file, the path of the reckon module each arm actually imported, and no assertion reads it, so an arm that imported the wrong tree is caught only indirectly by base_path != head_path at tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:48."
+    },
+    {
+      "file": "docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py",
+      "line": "24",
+      "severity": "non-blocking",
+      "text": "non-blocking: the script sets 11 pt labels, 12 pt tick labels and 14 pt axis labels and never applies the data-ink style or the save-time refusal the sibling figure uses, so a future edit that clips or overlaps a label would be written silently; the committed figure renders clean at 120 dpi, so this is a convention gap rather than a defect in the artifact."
+    },
+    {
+      "file": "tests/cross_plan_section_snapshot.py",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the builder and its gate landed outside the node's declared write paths even though the section's done_when requires the builder under tests/, so the node's fence understated the scope it shipped and its suite pair was reported unarmed."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "no production call sites found",
+    "diff": "read commit by commit from e8ea728ef1 to 05b1a0a00a and the three commits gained since a3c3d76330 in detail \u2014 dd93ec9c60 repairs the prior blocking finding at deadline_by_root.py:39, ac907eb69f and 05b1a0a00a change one quoted sentence each, and every commit body matches its path.",
+    "done_when": "the done_when asks one served call per question per mount inside the 30 s deadline, each disagreement named with its cause, and two snapshot controls; tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:30-62 asserts the controls and the fragment records eight of twelve live calls inside the deadline, so the deadline clause is unmet and reported as unmet.",
+    "goal": "the source node's goal is \u00a78 \u2014 measure the four coordinator questions on power_convertor, nova and reckon; the gained commits deliver that measure through a-project-reads-as-one-picture-s8.html:37-45 and the repaired figure, and I reconciled every number against measure/results_final.jsonl.",
+    "manifest": "read; status complete, nine commits 5d3867ab09..05b1a0a00a, after_suite 1 passed at ac907eb69f with EXIT=0, baseline_suite exit 4 collecting nothing because the gate file is new, and all six rubric lines answered.",
+    "write_paths": "the node declared the fragment and the figure directory only, yet the plan's done_when requires a committed builder under tests/, which is why tests/cross_plan_section_snapshot.py and tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py land outside the declared paths."
+  },
+  "justifications": {
+    "durability": "tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:48-53 fails if the head's section-edge lift is removed, if the base arm stops reading downstream-plan alone, or if the removed-edge copy stops raising undeclared-wait, and repair-negative-control.log shows the reverted figure script yielding one refused label against the repaired script's two.",
+    "evidence": "tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:40-62 pins the three arms' critical paths and the undeclared-wait finding and gate.log records 1 passed with EXIT=0 at ac907eb69f, one docs-only commit before the reviewed head, while the twelve live readings rest on a measure script that is not committed.",
+    "fit": "deadline_by_root.py:24 sets its own 11 pt labels and never applies the repository's data-ink style or a save-time label check, while the sibling figure in the same plan directory (section_row_readers.py:30,74-96) does both, though the added names and docstrings follow repository convention.",
+    "goal_fidelity": "a-project-reads-as-one-picture-s8.html:37-45 states the twelve readings and I confirmed each against the per-call logs in measure/, including nova 47.61/43.94 s and reckon 32.75/32.99 s read-slow refusals, so the delivery is the measure and it reports its own shortfall rather than the deadline being met.",
+    "reuse": "a search of tests/ and reckon/ found no owner for a mount-shaped snapshot read through the served tools \u2014 the per-test _plan HTML helpers and cross_plan_section_snapshot.py:183 _plan_html are the repository idiom \u2014 and the builder wraps the served tool wrappers rather than calling the roadmap internals; its git-archive extractor mirrors reckon/crew/landing_measure.py:3947 without extending it.",
+    "scope_discipline": "every path in the diff is inside the fragment and figure directory the node declared or the tests/ builder the plan requires, no plan or shared state is edited, and the two tests/ paths sit outside the declared write paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the source node's goal is \u00a78 \u2014 measure the four coordinator questions on power_convertor, nova and reckon; the gained commits deliver that measure through docs/evidence/fragments/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8.html:37-45 and the repaired figure, and I reconciled every number against measure/results_final.jsonl.\nVERDICT done_when: the done_when asks one served call per question per mount inside the 30 s deadline, each disagreement named with its cause, and two snapshot controls; tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:30-62 asserts the controls and docs/evidence/fragments/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8.html:37 records that only eight of twelve live calls answered inside the deadline \u2014 two late, two refused \u2014 so the first clause is unmet and reported as unmet.\nVERDICT write_paths: the node declared docs/evidence/fragments/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8.html and the figure directory only, yet the plan's own done_when requires a committed builder under tests/, which is why tests/cross_plan_section_snapshot.py and tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py land outside the declared paths.\nVERDICT manifest: read; status complete, nine commits 5d3867ab09..05b1a0a00a, after_suite 1 passed at ac907eb69f with EXIT=0, baseline_suite exit 4 collecting nothing because the gate file is new to this delivery, and all six rubric lines answered.\nVERDICT diff: read commit by commit from e8ea728ef1 to 05b1a0a00a and the three commits gained since the review at a3c3d76330 in detail \u2014 dd93ec9c60 repairs the prior blocking finding at docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py:39, ac907eb69f and 05b1a0a00a change one quoted sentence each, and every commit body matches its path.\nCALL_SITES: none\nSCORE goal_fidelity: 17\nSCORE evidence: 16\nSCORE scope_discipline: 16\nSCORE durability: 18\nSCORE fit: 15\nSCORE reuse: 17\nJUSTIFICATION goal_fidelity: docs/evidence/fragments/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8.html:37-45 states the twelve readings and I confirmed each against the per-call logs in measure/, including nova 47.61/43.94 s and reckon 32.75/32.99 s read-slow refusals, so the delivery is the measure and it reports its own shortfall rather than the deadline being met.\nJUSTIFICATION evidence: tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:40-62 pins the three arms' critical paths and the undeclared-wait finding and gate.log records 1 passed with EXIT=0 at ac907eb69f, one docs-only commit before the reviewed head, while the twelve live readings rest on a measure script that is not committed.\nJUSTIFICATION scope_discipline: every path in the diff is inside the fragment and figure directory the node declared or the tests/ builder the plan requires, no plan or shared state is edited, and the two tests/ paths sit outside the declared write paths.\nJUSTIFICATION durability: tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:48-53 fails if the head's section-edge lift is removed, if the base arm stops reading downstream-plan alone, or if the removed-edge copy stops raising undeclared-wait, and the repair is itself held by repair-negative-control.log where the reverted script yields one refused label and the repaired one two.\nJUSTIFICATION fit: docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py:24 sets its own 11 pt labels and never applies the repository's data-ink style or a save-time label check, while the sibling figure in the same plan directory (docs/figures/a-project-reads-as-one-picture/work-in-flight-sits-on-its-section/section_row_readers.py:30,74-96) does both, though the added names and docstrings follow repository convention.\nJUSTIFICATION reuse: a search of tests/ and reckon/ found no owner for a mount-shaped snapshot read through the served tools \u2014 the per-test _plan HTML helpers and tests/cross_plan_section_snapshot.py:183 _plan_html are the repository idiom \u2014 and the builder wraps the served tool wrappers rather than calling the roadmap internals, so nothing is re-implemented; its 23-line git-archive extractor mirrors reckon/crew/landing_measure.py:3947 without extending it.\nFINDING docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py:35 non-blocking: the twelve values remain hardcoded in ROWS from a measure/results_final.jsonl that is not committed anywhere in the repository, so a later reader can read the figure but cannot re-derive it \u2014 the prior review recorded this and the repair did not change it.\nFINDING tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:52 non-blocking: the removed-edge arm asserts only worker_hours < CHAIN_HOURS and never the plan list or the exact 7.0 h, so a partial edge lift leaving three plans at 9.9 h would pass this half of the control \u2014 the prior review recorded this and the repair did not address it.\nFINDING tests/cross_plan_section_snapshot.py:273 non-blocking: the reader records module_file, the path of the reckon module each arm actually imported, and no assertion reads it, so an arm that imported the wrong tree is caught only indirectly by base_path != head_path at tests/test_a_cross_plan_wait_is_measured_on_a_snapshot.py:48.\nFINDING docs/figures/a-project-reads-as-one-picture/a-project-reads-as-one-picture-s8/deadline_by_root.py:24 non-blocking: the script sets 11 pt labels, 12 pt tick labels and 14 pt axis labels and never applies the data-ink style or the save-time refusal the sibling figure uses, so a future edit that clips or overlaps a label would be written silently; the committed figure renders clean at 120 dpi, so this is a convention gap rather than a defect in the artifact.\nFINDING tests/cross_plan_section_snapshot.py:1 non-blocking: the builder and its gate landed outside the node's declared write paths even though the section's done_when requires the builder under tests/, so the node's fence understated the scope it shipped and its suite pair was reported unarmed.\n",
+  "review_run_id": "r-20261204T000503667609-review-of-a-project-reads-as-one-picture-s8-05b1a0a00a78",
+  "reviewed_base_sha": "a3c3d76330a161a199de53b48080fc46f33e373f",
+  "reviewed_head_sha": "05b1a0a00a78867078efb21a0e5baaee42c09d72",
+  "reviewed_prior_record_sha": "a3c3d76330a161a199de53b48080fc46f33e373f",
+  "reviewed_run_id": "r-20261201T053822317338-a-project-reads-as-one-picture-s8",
+  "scope_note": "the review covers the commits gained since the prior review at a3c3d76330 (dd93ec9c60, ac907eb69f, 05b1a0a00a) and read the whole five-path diff from e8ea728ef1 for context, so reviewed_base_sha is the previously reviewed head rather than the run's orientation base.",
+  "scores": {
+    "durability": 18,
+    "evidence": 16,
+    "fit": 15,
+    "goal_fidelity": 17,
+    "reuse": 17,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T00:26:54.002760+00:00",
+  "total": 99
+}

@@ -1,0 +1,68 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T13:59:14Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/an-ended-sessions-work-reaches-someone-who-can-act/r-20261205T135850506224-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act/plan.html:58",
+      "id": "done_when-1",
+      "reason": "the measure must be a before/after delta over the four projects' live pointers (name, content and modification time, as the earlier answer to reasoning-1 established) rather than an assertion that the directory is empty, so a peer test run, a surviving leak or a concurrent writer cannot fail the guard for a cause the node does not own.",
+      "text": "the done-when asserts \"the before listing is empty\" because \"the quarantine left none\", but the real live directory holds a pointer whose project is one of the four: `/home/ITER/mcintos/.config/reckon/crew/live/r-20261205T101544774547-node-one-worktree.json` has `project` = `concurrent-dispatch-fixture`, is a `test_two_concurrent_dispatches` pytest fixture (its manifest path is `/tmp/mcintos-landing-8dffd78d912d-ctIj8B/pytest-of-mcintos/pytest-0/popen-gw2/test_two_concurrent_dispatches0/...`), was created at 10:16Z today after the 05:57Z quarantine, and its mtime moved again at 14:02Z while this review ran. The gate as written is therefore red before the node's run, for a pointer the node did not write and cannot remove under its declared write paths, so the node can neither pass nor act on it; and the plan reasons from a one-moment snapshot of shared machine state to a permanent property, which the directory's re-leak already disproves.",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "b5ce559cca4040346c6b376b707a49b6b29dbe68",
+  "plan_fingerprint": "903a61082e0b703ad399692668bc137705f81d2c7b69468c2e3a6094b72227bc",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 27,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "6633e3f8192630509b7c1301486244413f91e5d7",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "Pointer moved to the quarantine directory; section 4's done-when now compares the fixture-project pointer names before and after the suite and requires no new name, and names test_two_concurrent_dispatches as a test that still leaks under the landing measure.",
+      "reason": "",
+      "when": "2026-12-05T14:13:01.906148+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "6633e3f8192630509b7c1301486244413f91e5d7",
+      "commit_basis": "edit",
+      "note": "Pointer moved to the quarantine directory; section 4's done-when now compares the fixture-project pointer names before and after the suite and requires no new name, and names test_two_concurrent_dispatches as a test that still leaks under the landing measure.",
+      "reason": "",
+      "when": "2026-12-05T14:13:01.906148+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-ended-sessions-work-reaches-someone-who-can-act/r-20261205T135850506224-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act.json",
+  "review_run_id": "r-20261205T135850506224-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "7c9aa8d10af5335fa59f27c89a4475747b87c934",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the quarantine path `~/.config/reckon/crew/quarantine-leaked-test-pointers-20261205/` exists with the seven named files; `864837422d` cited by \u00a75 resolves to the s2 landing commit; the extensionless `/reckon/evidence/...` hrefs resolve as `.html`.",
+    "done_when": "a finding \u2014 \u00a74's done-when predicates the gate on the real live directory holding no pointer of the four fixture projects, and that state is already false: a live pointer of project `concurrent-dispatch-fixture` is present now, created at 10:16Z today after the 05:57Z quarantine.",
+    "evidence_paths": "pass \u2014 the gate is a test file in the repository and the per-file attribution lives in the run manifest under the run's own directory, both durable and readable later.",
+    "naming": "pass \u2014 \u00a74 names no plan label, ticket number or version tag in a symbol, file or comment; its project names are fixture identities the tests themselves use.",
+    "reasoning": "pass \u2014 \u00a74's root cause (test fixtures writing outside their temporary home, verified: each quarantined pointer that records a manifest carries a `pytest-of-mcintos` temporary path) matches its evidence, the endpoint is a record check that can fail, and no code path, step sequence or formula is prescribed.",
+    "single_goal": "pass \u2014 \u00a74 delivers one endpoint (running the four fixture projects' tests adds no pointer to the real live directory); naming the leaking test per quarantined file is evidence for that same measure, not a second deliverable.",
+    "wiring": "pass \u2014 \u00a74 declares no depends-on/informs/gates and needs none: the guard over the four fixture projects (s4, plan.html:54-59) is independent of \u00a71-\u00a73, and the plan's `plan-standalone` declaration matches."
+  },
+  "section_digests": {
+    "_document": "23aaf5fc938c96d3b989ca5395b664e1545ddb6e50f76c859077bac8f86ddb87",
+    "s1": "66bff4cad8cc1c21f3d659c23cc63774934f58205622ba11cad1596b1d606349",
+    "s2": "e47e9d161fb8d091de9536fcf0e2f62d379e9b36acdccaaf0b45d68de9b83a1e",
+    "s3": "78b5588be957099d121f6703c1be095e0cbbe38d09db25c50dd7fe2dbea5d4cc",
+    "s4": "1face7b6892acc6f98c8e249baa9a83442a00ba14fbb18d374d022bb2b0bab4c",
+    "s5": "d98515cfc4cef649c6c4cc7f66a660e1b40578599ab855ae764a1e80b930eea8"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T14:07:46.271906+00:00",
+  "total": null
+}

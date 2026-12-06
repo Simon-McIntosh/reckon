@@ -37,6 +37,11 @@ import pytest
 
 from reckon import _worker_fence
 
+# The fence's head is the program this host resolved, because a worker's PATH
+# drops the directories carrying scheduler binaries and the fence program
+# commonly lives in one of them.
+FENCE_PROGRAM = _worker_fence.fence_program() or _worker_fence.FENCE_BINARY
+
 requires_bwrap = pytest.mark.skipif(
     shutil.which("bwrap") is None, reason="bubblewrap is not installed"
 )
@@ -206,7 +211,7 @@ def test_the_composed_fence_mounts_the_filesystem_read_only(
     world = World(tmp_path)
     world.point_the_fence(monkeypatch)
     argv = world.argv()
-    assert argv[:6] == ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev"]
+    assert argv[:6] == [FENCE_PROGRAM, "--ro-bind", "/", "/", "--dev", "/dev"]
     # The fresh devtmpfs brings an empty /dev/shm of its own, so a worker
     # would lose the node's shared memory; the fixture's own shm directory
     # stands where the node's would and must be mounted back read-only.
@@ -369,7 +374,7 @@ def test_the_command_the_dispatch_composes_is_the_read_only_fence(
         fence=True,
         fence_home=str(world.home),
     )
-    assert plan.argv[:6] == ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev"]
+    assert plan.argv[:6] == [FENCE_PROGRAM, "--ro-bind", "/", "/", "--dev", "/dev"]
     assert plan.argv[6] == "--ro-bind"
     separator = plan.argv.index("--")
     assert plan.argv[separator + 1] == "claude"

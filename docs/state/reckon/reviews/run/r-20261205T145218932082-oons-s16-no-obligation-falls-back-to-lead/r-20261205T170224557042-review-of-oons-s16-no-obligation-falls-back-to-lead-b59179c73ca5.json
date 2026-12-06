@@ -1,0 +1,550 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "after_suite": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_an_obligation_offers_no_guard_waiver.py tests/test_no_obligation_falls_back_to_the_lead.py tests/test_queue_landing.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 1,
+    "failure_ids": [
+      "tests/test_queue_landing.py::test_accepted_delivery_lands_before_its_downstream_is_admitted"
+    ],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145218932082-oons-s16-no-obligation-falls-back-to-lead/owner-after-suite.log",
+    "revision": "b59179c73ca565d3f560729ee9d9413de7c8fbe4",
+    "summary_line": "1 failed, 89 passed in 56.80s"
+  },
+  "assertion_audit": [
+    {
+      "assertion": "assert decisions == []",
+      "fails_if": "Restoring _raise_unaddressed_admission_duty writes a held lead decision.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 32
+    },
+    {
+      "assertion": "assert all(item.get(\"decision_for\") != \"lead\" for item in items)",
+      "fails_if": "Restoring decision_for=lead on the command-free refusal yields a lead-addressed item.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 33
+    },
+    {
+      "assertion": "assert items == []",
+      "fails_if": "Keeping an unaddressed planned refusal charged to its original human session leaves a duty there.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 34
+    },
+    {
+      "assertion": "assert [row[\"run_id\"] for row in aside] == [admission.RUN], document",
+      "fails_if": "Removing set-aside derivation, admitting the parked request into it, or dropping the refused run changes the exact population.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 49
+    },
+    {
+      "assertion": "assert unaddressed[\"admission_landing\"][\"guard\"] in aside[0][\"reason\"]",
+      "fails_if": "Dropping or replacing the stored guard during queue projection loses the independent fixture reason.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 50
+    },
+    {
+      "assertion": "assert document[\"counts\"][\"set_aside\"] == 1",
+      "fails_if": "Not counting the derived row, or counting the parked request too, changes the expected count.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 51
+    },
+    {
+      "assertion": "assert parked in {row[\"run_id\"] for row in document[\"requests\"]}",
+      "fails_if": "Removing normal held requests from the queue loses the parked control row.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 52
+    },
+    {
+      "assertion": "assert admission.RUN not in {row[\"run_id\"] for row in document[\"requests\"]}",
+      "fails_if": "Mixing the refused run into parked dispatch requests violates the population split.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 53
+    },
+    {
+      "assertion": "assert admission._decisions() == []",
+      "fails_if": "Restoring decision-store escalation writes a lead decision for the fixture run.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 69
+    },
+    {
+      "assertion": "assert (\n        runs.read_pointer(admission.RUN)[\"admission_landing\"]\n        == unaddressed[\"admission_landing\"]\n    )",
+      "fails_if": "Mutating the persisted landing guard while projecting queue/station views changes the newly read snapshot.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 70
+    },
+    {
+      "assertion": "assert admission._run_items(admission.SERVICE_SESSION) == []",
+      "fails_if": "Charging an actionable duty to the admission service leaves an item in that service session.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 77
+    },
+    {
+      "assertion": "assert admission._decisions() == []",
+      "fails_if": "Restoring decision-store escalation writes a lead decision for the fixture run.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 78
+    },
+    {
+      "assertion": "assert len(queue_view.queue_view(admission.PROJECT)[\"set_aside\"]) == 1",
+      "fails_if": "Dropping unaddressed refusal derivation makes the initial set-aside population empty.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 79
+    },
+    {
+      "assertion": "assert ownership[\"plans\"][admission.PLAN][\"coordinator\"] == coordinator",
+      "fails_if": "Not resolving the newer live dispatcher as authoritative returns another coordinator; this checks fixture validity independently of obligation routing.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 87
+    },
+    {
+      "assertion": "assert [item[\"kind\"] for item in items] == [\"landing-refused\"], items",
+      "fails_if": "Removing the set-aside ownership handoff or routing it to the old owner leaves the returning coordinator without the refusal.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 90
+    },
+    {
+      "assertion": "assert admission._run_items(admission.SESSION) == []",
+      "fails_if": "Leaving the original owner charged after the newer live coordinator appears creates a duplicate or misrouted duty.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 96
+    },
+    {
+      "assertion": "assert queue_view.queue_view(admission.PROJECT)[\"set_aside\"] == []",
+      "fails_if": "Ignoring the live coordinator or the repaired/removed refusal leaves a stale queue row.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 97
+    },
+    {
+      "assertion": "assert admission._decisions() == []",
+      "fails_if": "Restoring decision-store escalation writes a lead decision for the fixture run.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 98
+    },
+    {
+      "assertion": "assert admission._decisions() == []",
+      "fails_if": "Restoring decision-store escalation writes a lead decision for the fixture run.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 102
+    },
+    {
+      "assertion": "assert len(queue_view.queue_view(admission.PROJECT)[\"set_aside\"]) == 1",
+      "fails_if": "Dropping unaddressed refusal derivation makes the initial set-aside population empty.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 103
+    },
+    {
+      "assertion": "assert queue_view.queue_view(admission.PROJECT)[\"set_aside\"] == []",
+      "fails_if": "Ignoring the live coordinator or the repaired/removed refusal leaves a stale queue row.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 108
+    },
+    {
+      "assertion": "assert len(events) == 1, events",
+      "fails_if": "Removing station publication or its digest deduplication produces zero or two events across the two report calls.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 66
+    },
+    {
+      "assertion": "assert events[0][\"run\"] == admission.RUN",
+      "fails_if": "Publishing an event for another run changes its independently expected identity.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 67
+    },
+    {
+      "assertion": "assert unaddressed[\"admission_landing\"][\"guard\"] in events[0][\"detail\"]",
+      "fails_if": "Dropping or replacing the stored reason in station publication loses the fixture guard.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 68
+    },
+    {
+      "assertion": "assert \"crew resume\" in items[0][\"next_command\"]",
+      "fails_if": "Offering promotion or dropping the measured repair command changes the actionable admission refusal remedy.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 92
+    },
+    {
+      "assertion": "assert not items[0].get(\"next_command\")",
+      "fails_if": "Offering a completion/waiver command for the command-free refusal makes this nonempty.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 94
+    },
+    {
+      "assertion": "assert items[0][\"set_aside\"] is True",
+      "fails_if": "Dropping the marker while bounding obligation fields loses the internal disposition.",
+      "file": "tests/test_no_obligation_falls_back_to_the_lead.py",
+      "line": 95
+    },
+    {
+      "assertion": "assert _decisions() == []",
+      "fails_if": "Restoring decision-store escalation creates a held lead decision for the fixture run.",
+      "file": "tests/test_an_admission_run_is_owed_to_its_plan.py",
+      "line": 119
+    },
+    {
+      "assertion": "assert [row[\"run_id\"] for row in aside] == [RUN], aside",
+      "fails_if": "Dropping the expected refused run or adding an unrelated run changes the exact queue population.",
+      "file": "tests/test_an_admission_run_is_owed_to_its_plan.py",
+      "line": 121
+    },
+    {
+      "assertion": "assert \"red-suite:\" in aside[0][\"reason\"]",
+      "fails_if": "Omitting the original red-suite guard removes its independently expected diagnostic prefix.",
+      "file": "tests/test_an_admission_run_is_owed_to_its_plan.py",
+      "line": 122
+    },
+    {
+      "assertion": "assert aside[0][\"plan\"] == PLAN",
+      "fails_if": "Projecting another plan identity breaks the expected fixture binding.",
+      "file": "tests/test_an_admission_run_is_owed_to_its_plan.py",
+      "line": 123
+    },
+    {
+      "assertion": "assert queue_view.queue_view(PROJECT)[\"set_aside\"] == aside",
+      "fails_if": "An unrelated obligations read mutating the projected population changes the second queue result.",
+      "file": "tests/test_an_admission_run_is_owed_to_its_plan.py",
+      "line": 125
+    },
+    {
+      "assertion": "assert _decisions() == []",
+      "fails_if": "Restoring decision-store escalation creates a held lead decision for the fixture run.",
+      "file": "tests/test_an_admission_run_is_owed_to_its_plan.py",
+      "line": 140
+    },
+    {
+      "assertion": "assert [row[\"run_id\"] for row in aside] == [RUN], aside",
+      "fails_if": "Dropping the expected refused run or adding an unrelated run changes the exact queue population.",
+      "file": "tests/test_an_admission_run_is_owed_to_its_plan.py",
+      "line": 142
+    },
+    {
+      "assertion": "assert \"decision_for\" not in refused[0], refused[0]",
+      "fails_if": "Restoring the command-free lead-decision field makes this forbidden field appear; surrounding assertions require a real refusal duty.",
+      "file": "tests/test_an_obligation_offers_no_guard_waiver.py",
+      "line": 152
+    },
+    {
+      "assertion": "assert refused[0][\"set_aside\"] is True, refused[0]",
+      "fails_if": "Dropping the set_aside flag from the command-free remedy or its bounded projection breaks the explicit marker check.",
+      "file": "tests/test_an_obligation_offers_no_guard_waiver.py",
+      "line": 153
+    },
+    {
+      "assertion": "assert refused[0][\"choices\"] == [\n        \"Repair the run\",\n        \"Adopt the run\",\n        \"Retire the run\",\n    ]",
+      "fails_if": "Restoring the lead policy-revision choices or dropping repair/adopt/retire changes the independent expected action list.",
+      "file": "tests/test_an_obligation_offers_no_guard_waiver.py",
+      "line": 154
+    },
+    {
+      "assertion": "assert all(item.get(\"decision_for\") != \"lead\" for item in duties)",
+      "fails_if": "Restoring the command-free lead-decision field makes this forbidden field appear; surrounding assertions require a real refusal duty.",
+      "file": "tests/test_queue_landing.py",
+      "line": 294
+    },
+    {
+      "assertion": "assert all(item.get(\"decision_for\") != \"lead\" for item in duties)",
+      "fails_if": "Restoring the command-free lead-decision field makes this forbidden field appear; surrounding assertions require a real refusal duty.",
+      "file": "tests/test_queue_landing.py",
+      "line": 325
+    },
+    {
+      "assertion": "assert all(item.get(\"decision_for\") != \"lead\" for item in duties)",
+      "fails_if": "Restoring the command-free lead-decision field makes this forbidden field appear; surrounding assertions require a real refusal duty.",
+      "file": "tests/test_queue_landing.py",
+      "line": 355
+    }
+  ],
+  "baseline_suite": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_an_obligation_offers_no_guard_waiver.py tests/test_queue_landing.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 1,
+    "failure_ids": [
+      "tests/test_queue_landing.py::test_accepted_delivery_lands_before_its_downstream_is_admitted"
+    ],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145218932082-oons-s16-no-obligation-falls-back-to-lead/owner-baseline-suite.log",
+    "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+    "summary_line": "1 failed, 83 passed in 64.13s (0:01:04)"
+  },
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:2550 payload_for ownership projection",
+    "reckon/crew/obligations.py:2512 measured_remedy_items",
+    "reckon/crew/obligations.py:4034 _review_duty_item",
+    "reckon/crew/recovery_classification.py:4154 _promotion_command",
+    "reckon/crew/queue_view.py:545 queue_view",
+    "reckon/crew/station.py:725 _publish_project_duties",
+    "reckon/mcp_views.py:4942 queue view"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T17:04:19Z",
+  "findings": [],
+  "importer_gate": {
+    "added_failure_ids": [],
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_claims_review_record_passes_the_check.py tests/test_a_clean_landing_releases_its_worktree.py tests/test_a_coordinator_requests_a_run_review.py tests/test_a_dead_lane_login_is_announced.py tests/test_a_decision_answer_releases_what_it_held.py tests/test_a_deferred_delivery_is_never_landed_automatically.py tests/test_a_delivered_review_ends_its_turn.py tests/test_a_delivered_review_reads_as_awaiting_promotion.py tests/test_a_delivered_run_waits_for_the_reflex.py tests/test_a_derivation_builds_the_ledger_index_once.py tests/test_a_discarded_run_is_never_listed_as_blocked.py tests/test_a_dispatch_is_not_refused_on_its_backlog.py tests/test_a_dispatch_waits_for_the_router.py tests/test_a_dispose_hint_is_accepted_as_printed.py tests/test_a_disposition_reaches_its_review_from_every_surface.py tests/test_a_duty_clears_when_its_run_ends.py tests/test_a_duty_follows_the_current_head.py tests/test_a_duty_pass_reads_reviews_in_flight_once.py tests/test_a_duty_pass_resolves_plans_in_one_scan.py tests/test_a_failed_held_tree_lookup_is_retried.py tests/test_a_failed_held_tree_lookup_survives_eviction.py tests/test_a_failed_producer_start_names_its_reason.py tests/test_a_figure_finding_names_its_rubric.py tests/test_a_follower_stays_while_a_review_is_owed.py tests/test_a_force_stopped_run_is_drawn_stopped.py tests/test_a_fresh_process_asks_git_only_what_moved.py tests/test_a_full_queue_is_a_wait_not_a_refusal.py tests/test_a_full_roster_is_a_wait_not_a_duty.py tests/test_a_hand_dispatched_review_is_recognised.py tests/test_a_held_plans_reason_survives_an_unweighed_pass.py tests/test_a_held_queue_row_names_its_cause.py tests/test_a_held_request_names_its_failure.py tests/test_a_held_request_records_what_holds_it.py tests/test_a_hold_is_charged_to_its_holder.py tests/test_a_landing_leaves_the_index_at_head.py tests/test_a_landing_refusal_names_its_remedy.py tests/test_a_landing_refused_duty_clears_on_merge.py tests/test_a_lane_held_review_is_not_missing.py tests/test_a_launch_failed_run_is_told_to_discard.py tests/test_a_launch_stall_is_timed_from_its_attempt.py tests/test_a_launched_run_is_never_queued.py tests/test_a_launched_run_owes_no_queued_duty.py tests/test_a_live_pointer_carries_no_peer_list_or_node_body.py tests/test_a_live_reading_with_no_process_is_settled.py tests/test_a_live_run_never_reads_dead.py tests/test_a_live_worker_in_a_quiet_stretch_is_not_drawn_halted.py tests/test_a_live_worker_is_never_noted_ended.py tests/test_a_malformed_request_is_refused_before_storage.py tests/test_a_measurement_run_never_lands.py tests/test_a_merged_primary_run_keeps_its_own_commits.py tests/test_a_merged_promoted_run_is_released.py tests/test_a_merged_section_owes_its_declaration.py tests/test_a_mistyped_echo_does_not_block_a_run.py tests/test_a_parked_request_spends_no_budget.py tests/test_a_permanent_refusal_is_raised_once.py tests/test_a_phase_transition_is_published_before_review_duties.py tests/test_a_producer_sweeps_only_on_change.py tests/test_a_promotion_obligation_advises_a_runnable_command.py tests/test_a_queued_refusal_names_its_remedy.py tests/test_a_queued_request_waits_on_its_dependencies.py tests/test_a_queued_review_is_not_missing.py tests/test_a_queued_row_names_its_own_hold.py tests/test_a_queued_run_is_never_told_to_redispatch.py tests/test_a_quoted_session_id_is_not_a_session_refusal.py tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py tests/test_a_refresh_lists_each_review_store_once.py tests/test_a_refused_landing_is_owed_while_queued.py tests/test_a_refused_merge_restores_the_checkout.py tests/test_a_refused_reflex_review_names_its_remedy.py tests/test_a_refused_request_names_its_refusal.py tests/test_a_refused_review_dispatch_leaves_nothing_behind.py tests/test_a_refused_wait_is_an_obligation.py tests/test_a_reopened_run_reads_as_working.py tests/test_a_repair_duty_clears_on_resume_or_expired_hold.py tests/test_a_repair_round_keeps_the_manifest_s_commits_and_commits_beyond_base_ar.py tests/test_a_repair_round_shows_on_the_obligations.py tests/test_a_request_records_its_dispatch_width.py tests/test_a_request_that_cannot_launch_is_reported.py tests/test_a_request_waiting_on_a_queued_plan_review_is_a_wait.py tests/test_a_requeued_refusal_draws_no_dropped_row.py tests/test_a_reservation_holds_only_while_its_holder_works.py tests/test_a_resume_is_not_drawn_halted.py tests/test_a_resume_that_delivers_at_the_same_head_is_reviewed.py tests/test_a_resume_that_never_started_reads_as_not_started.py tests/test_a_resumed_run_counts_as_working.py tests/test_a_resumed_run_is_not_read_by_its_old_status.py tests/test_a_resumed_run_reads_its_newest_attempt.py tests/test_a_resumed_run_s_old_manifest_status_is_unknown_until_the_worker_rewrit.py tests/test_a_resumed_worker_is_not_ended_as_delivered.py tests/test_a_reused_snapshot_takes_the_callers_stall_window.py tests/test_a_review_duty_reads_its_run_review_once.py tests/test_a_review_duty_reads_the_ledger_once_per_pass.py tests/test_a_review_in_flight_does_not_block_a_stop.py tests/test_a_review_lookup_is_linear.py tests/test_a_review_missing_duty_clears_when_its_review_is_dispatched_or_queued.py tests/test_a_review_of_a_promoted_run_is_retired.py tests/test_a_review_row_knows_the_producer_is_down.py tests/test_a_review_row_reads_its_head_from_files.py tests/test_a_review_that_never_launched_is_not_running.py tests/test_a_roadmap_read_answers_from_its_snapshot.py tests/test_a_run_owing_its_coordinator_keeps_the_pane.py tests/test_a_run_parked_on_a_live_job_keeps_waiting.py tests/test_a_run_stuck_before_launch_is_reported.py tests/test_a_run_wait_names_its_project.py tests/test_a_running_review_finishes_across_a_resume.py tests/test_a_section_with_a_live_run_can_still_land.py tests/test_a_service_commit_reaches_origin.py tests/test_a_session_side_refusal_reaches_the_session.py tests/test_a_session_without_a_pane_learns_of_a_reset.py tests/test_a_slow_refresh_does_not_hold_the_review_reflex.py tests/test_a_stale_snapshot_names_its_remedy.py tests/test_a_stalled_request_reaches_its_obligations.py tests/test_a_stalled_wait_reaches_its_session.py tests/test_a_station_refresh_lists_each_store_once.py tests/test_a_stopped_run_with_no_reader_is_reported.py tests/test_a_stored_contract_is_not_parked_by_one_refusal.py tests/test_a_stored_plan_review_reaches_its_coordinator.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_sub_floor_duty_names_a_runnable_command.py tests/test_a_sweep_lists_live_pointers_once.py tests/test_a_sweep_resolves_review_heads_once.py tests/test_a_tier_none_run_owes_no_review.py tests/test_a_transient_promotion_refusal_is_retried.py tests/test_a_vanished_review_pointer_does_not_stop_the_station.py tests/test_a_wait_is_not_counted_as_owed.py tests/test_a_wait_no_sweep_can_lift_reaches_its_coordinator.py tests/test_a_wait_on_scheduler_jobs_is_not_abandoned.py tests/test_a_wait_that_cannot_resolve_is_removed.py tests/test_a_wait_whose_producer_is_gone_is_an_obligation.py tests/test_a_waiting_host_announces_owed_work.py tests/test_a_wave_of_landings_is_one_decision.py tests/test_a_worker_that_ends_its_first_turn_without_acting_is_named_as_such.py tests/test_a_worktree_held_row_is_rechecked_at_read.py tests/test_ack_after_promotion.py tests/test_an_acknowledgement_ends_on_its_condition.py tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_an_exited_review_with_a_filed_record_reads_complete.py tests/test_an_idle_wait_queues_its_upstream.py tests/test_an_obligation_is_one_item_per_fact.py tests/test_an_obligation_never_offers_a_promotion_past_a_blocking_finding.py tests/test_an_obligation_offers_no_guard_waiver.py tests/test_an_obligation_offers_only_measured_remedies.py tests/test_an_obligation_quotes_what_is_true_when_served.py tests/test_an_obligation_sweep_lists_live_pointers_once.py tests/test_an_orphaned_refusal_reaches_a_live_session.py tests/test_an_orphaned_refusal_skips_onlookers.py tests/test_an_overdue_figure_tracks_the_clock.py tests/test_an_overdue_review_names_why_it_is_held.py tests/test_an_overrun_names_its_cause.py tests/test_an_owed_obligation_nudges_its_session.py tests/test_an_unnameable_wait_is_raised.py tests/test_an_unsplittable_command_has_no_action_form.py tests/test_answering_edits_stay_covered.py tests/test_coordinator_obligations_hook.py tests/test_crew_ack.py tests/test_crew_live_honours_fields.py tests/test_crew_obligations.py tests/test_crew_surface_parity.py tests/test_crew_tool_carries_the_write_verbs.py tests/test_delivered_rows_say_what_is_owed.py tests/test_every_delivered_run_gets_its_review.py tests/test_every_delivery_the_reflex_owns_gets_its_review.py tests/test_every_printed_remedy_runs_as_printed.py tests/test_every_shared_home_lock_holds_across_nodes.py tests/test_every_signal_caller_names_its_run_directory.py tests/test_every_surface_reads_one_stuck_verdict.py tests/test_expired_acknowledgement_is_swept.py tests/test_fleet_health_records_node_tmp.py tests/test_fleet_state_reads_the_live_pointers_once.py tests/test_fleet_state_reuses_its_reads_between_ticks.py tests/test_fleet_test_processes_are_counted.py tests/test_gc_reaches_every_tree_its_obligation_names.py tests/test_gc_spares_a_live_pointers_worktree.py tests/test_held_worktree_fallback_resolves_each_row_once.py tests/test_held_worktree_records_match_each_record_once.py tests/test_held_worktrees_are_read_once_per_change.py tests/test_held_worktrees_read_run_files.py tests/test_help_equals_the_obligations_list.py tests/test_hot_path_reads_only_live_runs.py tests/test_in_flight_review_has_one_predicate.py tests/test_mcp_crew_obligations.py tests/test_no_caller_waits_on_a_promotion.py tests/test_no_obligation_falls_back_to_the_lead.py tests/test_obligation_count_equals_its_list.py tests/test_obligations_do_not_mislead.py tests/test_obligations_hook_reads_the_snapshot.py tests/test_obligations_never_ask_for_done_work.py tests/test_obligations_read_the_station.py tests/test_obligations_snapshot_is_published.py tests/test_one_actor_dispatches_a_runs_review.py tests/test_one_review_head_resolver.py tests/test_one_run_never_fails_a_projects_obligations.py tests/test_plan_edit_never_strands.py tests/test_producer_shares_the_classifier_verdict.py tests/test_promoting_a_review_keeps_its_dispositions.py tests/test_promotion_evidence_is_read_from_the_run_store.py tests/test_queue_hold_release.py tests/test_queue_landing.py tests/test_queued_work_shows_where_held_work_shows.py tests/test_read_verbs_retire_behind_crew_view.py tests/test_reclaimed_run_review_head.py tests/test_recover_launches_only_what_it_is_asked.py tests/test_recovery_state_typing.py tests/test_refused_promotion_request_settles.py tests/test_review_carries_forward.py tests/test_review_gate_reads_the_hot_set.py tests/test_review_in_flight_by_record_path.py tests/test_review_obligation_reads_the_head.py tests/test_review_record_contract.py tests/test_review_record_reads_answers_from_every_copy.py tests/test_review_reflex_skips_a_superseded_head.py tests/test_session_scratch_uses_bounded_node_tmp.py tests/test_staged_write_inventory.py tests/test_stop_hook_honours_late_state.py tests/test_stop_hook_reads_the_snapshot.py tests/test_sub_floor_dimension_is_an_obligation.py tests/test_sub_floor_disposition_has_a_writer.py tests/test_the_admit_service_holds_bounded_memory.py tests/test_the_domain_waiver_reaches_every_surface.py tests/test_the_held_worktree_read_is_bounded.py tests/test_the_held_worktree_screen_reads_only_open_runs.py tests/test_the_hook_counts_only_what_is_owed.py tests/test_the_hook_lists_only_actionable_rows.py tests/test_the_lander_leaves_a_red_run_to_its_coordinator.py tests/test_the_lane_share_lives_on_the_lanes_view.py tests/test_the_obligation_sweep_shares_the_review_index.py tests/test_the_obligations_hook_reads_its_own_session.py tests/test_the_pane_carries_counts_not_names.py tests/test_the_pane_emits_only_real_transitions.py tests/test_the_pane_repair_count_asks_the_owner.py tests/test_the_queue_reads_as_a_queue.py tests/test_the_queue_reports_its_own_stalls.py tests/test_the_queue_shows_what_a_request_will_run.py tests/test_the_queue_view_counts_waits_by_cause.py tests/test_the_station_reads_only_what_changed.py tests/test_the_stop_hook_does_not_trust_a_stale_answer.py tests/test_the_unreconciled_count_leaves_out_runs_whose_own_review_is_i.py tests/test_timestamp_callers_batch_a.py tests/test_watch_stream_parse_is_cached.py tests/test_worktree_held_names_an_existing_tree.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 98,
+      "failure_ids": [
+        "tests/test_a_coordinator_requests_a_run_review.py::test_the_command_composes_a_review_of_a_delivered_run_at_its_head",
+        "tests/test_a_dead_lane_login_is_announced.py::test_replacing_the_credential_releases_the_held_request",
+        "tests/test_a_dispatch_is_not_refused_on_its_backlog.py::test_a_direct_dispatch_runs_over_the_backlog_and_records_it",
+        "tests/test_a_dispatch_is_not_refused_on_its_backlog.py::test_a_session_with_no_backlog_records_none",
+        "tests/test_a_dispatch_is_not_refused_on_its_backlog.py::test_the_overdue_run_stays_a_listed_obligation",
+        "tests/test_a_held_request_records_what_holds_it.py::test_a_finished_holder_owes_its_session_one_obligation",
+        "tests/test_a_held_request_records_what_holds_it.py::test_a_launch_refused_on_a_scope_conflict_records_the_holder",
+        "tests/test_a_held_request_records_what_holds_it.py::test_a_scope_conflict_expires_when_its_holder_no_longer_claims_the_path",
+        "tests/test_a_held_request_records_what_holds_it.py::test_an_attended_holder_keeps_the_duty_on_its_own_session",
+        "tests/test_a_held_request_records_what_holds_it.py::test_an_idle_holder_reaches_the_waiting_requests_session",
+        "tests/test_a_held_request_records_what_holds_it.py::test_an_unreconciled_runs_refusal_names_every_holding_run",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_crew_live_read_naming_an_unknown_field_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_crew_read_naming_an_unknown_runs_field_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_crew_read_naming_an_unknown_scope_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_crew_read_naming_an_unknown_view_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_plan_batch_pushing_a_plan_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_plan_read_naming_an_unknown_view_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_roadmap_naming_an_unknown_view_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_view_named_in_another_case_reaches_the_read",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_an_edit_naming_an_unknown_op_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_the_cli_and_the_tool_refuse_one_view_the_same_way",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_the_declared_vocabulary_matches_a_classified_pointer",
+        "tests/test_a_measurement_run_never_lands.py::test_a_complete_measurement_is_promotable_without_a_review",
+        "tests/test_a_measurement_run_never_lands.py::test_a_failed_measurement_records_added_suite_failures",
+        "tests/test_a_measurement_run_never_lands.py::test_a_measurement_complete_records_without_advancing_the_primary_branch",
+        "tests/test_a_measurement_run_never_lands.py::test_a_measurement_run_is_marked_by_its_dispatch",
+        "tests/test_a_measurement_run_never_lands.py::test_a_passing_measurement_still_refuses_added_suite_failures",
+        "tests/test_a_measurement_run_never_lands.py::test_an_open_section_dispatches_without_the_flag",
+        "tests/test_a_measurement_run_never_lands.py::test_an_ordinary_failed_run_still_refuses_added_suite_failures",
+        "tests/test_a_measurement_run_never_lands.py::test_complete_records_a_measured_row_and_leaves_the_branch_alone",
+        "tests/test_a_measurement_run_never_lands.py::test_the_lander_attempts_a_landing_once_its_skip_is_removed",
+        "tests/test_a_measurement_run_never_lands.py::test_the_lander_makes_no_landing_attempt_on_a_measurement_run",
+        "tests/test_a_measurement_run_never_lands.py::test_the_reflex_composes_a_review_once_its_skip_is_removed",
+        "tests/test_a_measurement_run_never_lands.py::test_the_review_reflex_composes_no_review_for_a_measurement_run",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_obligations_offer_exactly_the_runs_commits_and_merge",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[False]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[True]",
+        "tests/test_a_permanent_refusal_is_raised_once.py::test_a_kept_commit_is_raised_once_and_removal_releases_the_request",
+        "tests/test_a_queued_request_waits_on_its_dependencies.py::test_the_chain_queues_awaiting_upstream_and_launches_in_order",
+        "tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py::test_a_run_without_a_current_reflex_wait_is_dispatched_over_and_recorded[False-False]",
+        "tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py::test_a_run_without_a_current_reflex_wait_is_dispatched_over_and_recorded[True-True]",
+        "tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py::test_a_session_waiting_inside_the_reflex_window_can_dispatch",
+        "tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py::test_the_next_sweep_composes_a_review_after_twice_the_window",
+        "tests/test_a_refresh_lists_each_review_store_once.py::test_a_refresh_lists_the_review_store_once",
+        "tests/test_a_request_that_cannot_launch_is_reported.py::test_reopening_the_section_launches_it_on_the_next_pass",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_a_resume_is_dated_from_the_later_of_its_two_attempt_records",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_a_resumed_attempt_whose_stream_begins_a_turn_reads_as_working",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_before_the_bound_a_resume_that_has_begun_no_turn_is_not_a_failed_launch",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_past_the_bound_the_same_resume_reads_as_a_failed_launch_offering_resume",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_the_launcher_reason_is_the_recorded_tail_when_one_was_recorded",
+        "tests/test_a_review_duty_reads_its_run_review_once.py::test_each_review_is_read_once_until_its_entries_move",
+        "tests/test_a_review_of_a_promoted_run_is_retired.py::test_a_review_of_a_live_run_is_still_admitted",
+        "tests/test_a_run_wait_names_its_project.py::test_a_pointer_naming_no_project_is_released_by_the_reader",
+        "tests/test_a_running_review_finishes_across_a_resume.py::test_a_launched_review_over_a_source_move_earns_a_light_re_review",
+        "tests/test_a_stored_contract_is_not_parked_by_one_refusal.py::test_a_transient_contract_read_does_not_park_the_request",
+        "tests/test_a_stored_contract_is_not_parked_by_one_refusal.py::test_repairing_the_measure_releases_the_parked_request",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_pointer_written_during_a_sweep_is_seen_by_the_next",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_bounds_pointer_decodes_and_preserves_its_answers",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_reports_its_pointer_read_callers",
+        "tests/test_a_wait_that_cannot_resolve_is_removed.py::test_a_request_whose_upstream_plan_is_superseded_is_retired",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_landed_plan_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_promoted_run_and_a_refused_landing_are_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_by_a_stored_figure_review_is_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_the_run_has_moved_past_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_superseded_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_waiting_host_announces_a_stored_reviews_unanswered_findings",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_an_event_is_announced_once",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_landed_runs_are_read_through_the_ledgers_own_listing",
+        "tests/test_a_worktree_held_row_is_rechecked_at_read.py::test_a_tree_the_promotion_released_is_not_offered",
+        "tests/test_an_acknowledgement_ends_on_its_condition.py::test_a_probe_can_end_the_deferral_before_the_deadline",
+        "tests/test_an_overdue_review_names_why_it_is_held.py::test_an_overdue_review_names_the_undisposed_finding",
+        "tests/test_answering_edits_stay_covered.py::test_a_decline_beside_an_edit_leaves_the_section_uncovered",
+        "tests/test_answering_edits_stay_covered.py::test_a_later_edit_holds_only_its_own_section",
+        "tests/test_answering_edits_stay_covered.py::test_answering_edits_leave_both_sections_covered",
+        "tests/test_crew_obligations.py::test_obligations_reads_scoring_without_observing_or_dispatching",
+        "tests/test_crew_tool_carries_the_write_verbs.py::test_a_commitless_promotion_keeps_its_waiver_and_outcome",
+        "tests/test_delivered_rows_say_what_is_owed.py::test_delivered_counts_and_owed_rows_share_the_classified_population",
+        "tests/test_every_delivered_run_gets_its_review.py::test_five_delivered_runs_in_a_row_each_get_their_review",
+        "tests/test_every_delivery_the_reflex_owns_gets_its_review.py::test_a_first_delivery_is_reviewed_by_the_reflex",
+        "tests/test_every_delivery_the_reflex_owns_gets_its_review.py::test_a_repair_delivery_is_reviewed_by_the_reflex",
+        "tests/test_every_delivery_the_reflex_owns_gets_its_review.py::test_an_overdue_duty_names_the_reflex_refusal",
+        "tests/test_fleet_state_reads_the_live_pointers_once.py::test_one_derivation_lists_the_live_directory_once",
+        "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[obligations]",
+        "tests/test_in_flight_review_has_one_predicate.py::test_a_non_object_pointer_is_not_in_flight_to_either",
+        "tests/test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation",
+        "tests/test_plan_edit_never_strands.py::test_a_narrowed_wait_releases_a_waiting_request",
+        "tests/test_plan_edit_never_strands.py::test_an_edit_elsewhere_lets_its_neighbour_launch",
+        "tests/test_queue_hold_release.py::test_plan_hold_restores_each_phase_and_pauses_starvation_age",
+        "tests/test_queue_landing.py::test_accepted_delivery_lands_before_its_downstream_is_admitted",
+        "tests/test_refused_promotion_request_settles.py::test_a_discarded_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_landed_run_settles_its_refused_request_as_landed",
+        "tests/test_refused_promotion_request_settles.py::test_a_promoted_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_run_with_no_pointer_and_no_record_settles_its_refusal_as_gone",
+        "tests/test_review_carries_forward.py::test_a_runtime_source_commit_dispatches_a_light_scoped_review",
+        "tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views",
+        "tests/test_the_admit_service_holds_bounded_memory.py::test_resident_memory_is_flat_across_fifty_passes",
+        "tests/test_the_hook_lists_only_actionable_rows.py::test_a_refusal_from_before_the_delivery_leaves_the_reflex_the_owner",
+        "tests/test_the_queue_reads_as_a_queue.py::test_a_pass_launches_the_request_the_view_places_first"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145218932082-oons-s16-no-obligation-falls-back-to-lead/owner-after-importers.log",
+      "revision": "b59179c73ca565d3f560729ee9d9413de7c8fbe4",
+      "summary_line": "88 failed, 1767 passed, 17 warnings, 10 errors in 1697.98s (0:28:17)"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_claims_review_record_passes_the_check.py tests/test_a_clean_landing_releases_its_worktree.py tests/test_a_coordinator_requests_a_run_review.py tests/test_a_dead_lane_login_is_announced.py tests/test_a_decision_answer_releases_what_it_held.py tests/test_a_deferred_delivery_is_never_landed_automatically.py tests/test_a_delivered_review_ends_its_turn.py tests/test_a_delivered_review_reads_as_awaiting_promotion.py tests/test_a_delivered_run_waits_for_the_reflex.py tests/test_a_derivation_builds_the_ledger_index_once.py tests/test_a_discarded_run_is_never_listed_as_blocked.py tests/test_a_dispatch_is_not_refused_on_its_backlog.py tests/test_a_dispatch_waits_for_the_router.py tests/test_a_dispose_hint_is_accepted_as_printed.py tests/test_a_disposition_reaches_its_review_from_every_surface.py tests/test_a_duty_clears_when_its_run_ends.py tests/test_a_duty_follows_the_current_head.py tests/test_a_duty_pass_reads_reviews_in_flight_once.py tests/test_a_duty_pass_resolves_plans_in_one_scan.py tests/test_a_failed_held_tree_lookup_is_retried.py tests/test_a_failed_held_tree_lookup_survives_eviction.py tests/test_a_failed_producer_start_names_its_reason.py tests/test_a_figure_finding_names_its_rubric.py tests/test_a_follower_stays_while_a_review_is_owed.py tests/test_a_force_stopped_run_is_drawn_stopped.py tests/test_a_fresh_process_asks_git_only_what_moved.py tests/test_a_full_queue_is_a_wait_not_a_refusal.py tests/test_a_full_roster_is_a_wait_not_a_duty.py tests/test_a_hand_dispatched_review_is_recognised.py tests/test_a_held_plans_reason_survives_an_unweighed_pass.py tests/test_a_held_queue_row_names_its_cause.py tests/test_a_held_request_names_its_failure.py tests/test_a_held_request_records_what_holds_it.py tests/test_a_hold_is_charged_to_its_holder.py tests/test_a_landing_leaves_the_index_at_head.py tests/test_a_landing_refusal_names_its_remedy.py tests/test_a_landing_refused_duty_clears_on_merge.py tests/test_a_lane_held_review_is_not_missing.py tests/test_a_launch_failed_run_is_told_to_discard.py tests/test_a_launch_stall_is_timed_from_its_attempt.py tests/test_a_launched_run_is_never_queued.py tests/test_a_launched_run_owes_no_queued_duty.py tests/test_a_live_pointer_carries_no_peer_list_or_node_body.py tests/test_a_live_reading_with_no_process_is_settled.py tests/test_a_live_run_never_reads_dead.py tests/test_a_live_worker_in_a_quiet_stretch_is_not_drawn_halted.py tests/test_a_live_worker_is_never_noted_ended.py tests/test_a_malformed_request_is_refused_before_storage.py tests/test_a_measurement_run_never_lands.py tests/test_a_merged_primary_run_keeps_its_own_commits.py tests/test_a_merged_promoted_run_is_released.py tests/test_a_merged_section_owes_its_declaration.py tests/test_a_mistyped_echo_does_not_block_a_run.py tests/test_a_parked_request_spends_no_budget.py tests/test_a_permanent_refusal_is_raised_once.py tests/test_a_phase_transition_is_published_before_review_duties.py tests/test_a_producer_sweeps_only_on_change.py tests/test_a_promotion_obligation_advises_a_runnable_command.py tests/test_a_queued_refusal_names_its_remedy.py tests/test_a_queued_request_waits_on_its_dependencies.py tests/test_a_queued_review_is_not_missing.py tests/test_a_queued_row_names_its_own_hold.py tests/test_a_queued_run_is_never_told_to_redispatch.py tests/test_a_quoted_session_id_is_not_a_session_refusal.py tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py tests/test_a_refresh_lists_each_review_store_once.py tests/test_a_refused_landing_is_owed_while_queued.py tests/test_a_refused_merge_restores_the_checkout.py tests/test_a_refused_reflex_review_names_its_remedy.py tests/test_a_refused_request_names_its_refusal.py tests/test_a_refused_review_dispatch_leaves_nothing_behind.py tests/test_a_refused_wait_is_an_obligation.py tests/test_a_reopened_run_reads_as_working.py tests/test_a_repair_duty_clears_on_resume_or_expired_hold.py tests/test_a_repair_round_keeps_the_manifest_s_commits_and_commits_beyond_base_ar.py tests/test_a_repair_round_shows_on_the_obligations.py tests/test_a_request_records_its_dispatch_width.py tests/test_a_request_that_cannot_launch_is_reported.py tests/test_a_request_waiting_on_a_queued_plan_review_is_a_wait.py tests/test_a_requeued_refusal_draws_no_dropped_row.py tests/test_a_reservation_holds_only_while_its_holder_works.py tests/test_a_resume_is_not_drawn_halted.py tests/test_a_resume_that_delivers_at_the_same_head_is_reviewed.py tests/test_a_resume_that_never_started_reads_as_not_started.py tests/test_a_resumed_run_counts_as_working.py tests/test_a_resumed_run_is_not_read_by_its_old_status.py tests/test_a_resumed_run_reads_its_newest_attempt.py tests/test_a_resumed_run_s_old_manifest_status_is_unknown_until_the_worker_rewrit.py tests/test_a_resumed_worker_is_not_ended_as_delivered.py tests/test_a_reused_snapshot_takes_the_callers_stall_window.py tests/test_a_review_duty_reads_its_run_review_once.py tests/test_a_review_duty_reads_the_ledger_once_per_pass.py tests/test_a_review_in_flight_does_not_block_a_stop.py tests/test_a_review_lookup_is_linear.py tests/test_a_review_missing_duty_clears_when_its_review_is_dispatched_or_queued.py tests/test_a_review_of_a_promoted_run_is_retired.py tests/test_a_review_row_knows_the_producer_is_down.py tests/test_a_review_row_reads_its_head_from_files.py tests/test_a_review_that_never_launched_is_not_running.py tests/test_a_roadmap_read_answers_from_its_snapshot.py tests/test_a_run_owing_its_coordinator_keeps_the_pane.py tests/test_a_run_parked_on_a_live_job_keeps_waiting.py tests/test_a_run_stuck_before_launch_is_reported.py tests/test_a_run_wait_names_its_project.py tests/test_a_running_review_finishes_across_a_resume.py tests/test_a_section_with_a_live_run_can_still_land.py tests/test_a_service_commit_reaches_origin.py tests/test_a_session_side_refusal_reaches_the_session.py tests/test_a_session_without_a_pane_learns_of_a_reset.py tests/test_a_slow_refresh_does_not_hold_the_review_reflex.py tests/test_a_stale_snapshot_names_its_remedy.py tests/test_a_stalled_request_reaches_its_obligations.py tests/test_a_stalled_wait_reaches_its_session.py tests/test_a_station_refresh_lists_each_store_once.py tests/test_a_stopped_run_with_no_reader_is_reported.py tests/test_a_stored_contract_is_not_parked_by_one_refusal.py tests/test_a_stored_plan_review_reaches_its_coordinator.py tests/test_a_stored_review_reaches_its_sessions_pane.py tests/test_a_sub_floor_duty_names_a_runnable_command.py tests/test_a_sweep_lists_live_pointers_once.py tests/test_a_sweep_resolves_review_heads_once.py tests/test_a_tier_none_run_owes_no_review.py tests/test_a_transient_promotion_refusal_is_retried.py tests/test_a_vanished_review_pointer_does_not_stop_the_station.py tests/test_a_wait_is_not_counted_as_owed.py tests/test_a_wait_no_sweep_can_lift_reaches_its_coordinator.py tests/test_a_wait_on_scheduler_jobs_is_not_abandoned.py tests/test_a_wait_that_cannot_resolve_is_removed.py tests/test_a_wait_whose_producer_is_gone_is_an_obligation.py tests/test_a_waiting_host_announces_owed_work.py tests/test_a_wave_of_landings_is_one_decision.py tests/test_a_worker_that_ends_its_first_turn_without_acting_is_named_as_such.py tests/test_a_worktree_held_row_is_rechecked_at_read.py tests/test_ack_after_promotion.py tests/test_an_acknowledgement_ends_on_its_condition.py tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_an_exited_review_with_a_filed_record_reads_complete.py tests/test_an_idle_wait_queues_its_upstream.py tests/test_an_obligation_is_one_item_per_fact.py tests/test_an_obligation_never_offers_a_promotion_past_a_blocking_finding.py tests/test_an_obligation_offers_no_guard_waiver.py tests/test_an_obligation_offers_only_measured_remedies.py tests/test_an_obligation_quotes_what_is_true_when_served.py tests/test_an_obligation_sweep_lists_live_pointers_once.py tests/test_an_orphaned_refusal_reaches_a_live_session.py tests/test_an_orphaned_refusal_skips_onlookers.py tests/test_an_overdue_figure_tracks_the_clock.py tests/test_an_overdue_review_names_why_it_is_held.py tests/test_an_overrun_names_its_cause.py tests/test_an_owed_obligation_nudges_its_session.py tests/test_an_unnameable_wait_is_raised.py tests/test_an_unsplittable_command_has_no_action_form.py tests/test_answering_edits_stay_covered.py tests/test_coordinator_obligations_hook.py tests/test_crew_ack.py tests/test_crew_live_honours_fields.py tests/test_crew_obligations.py tests/test_crew_surface_parity.py tests/test_crew_tool_carries_the_write_verbs.py tests/test_delivered_rows_say_what_is_owed.py tests/test_every_delivered_run_gets_its_review.py tests/test_every_delivery_the_reflex_owns_gets_its_review.py tests/test_every_printed_remedy_runs_as_printed.py tests/test_every_shared_home_lock_holds_across_nodes.py tests/test_every_signal_caller_names_its_run_directory.py tests/test_every_surface_reads_one_stuck_verdict.py tests/test_expired_acknowledgement_is_swept.py tests/test_fleet_health_records_node_tmp.py tests/test_fleet_state_reads_the_live_pointers_once.py tests/test_fleet_state_reuses_its_reads_between_ticks.py tests/test_fleet_test_processes_are_counted.py tests/test_gc_reaches_every_tree_its_obligation_names.py tests/test_gc_spares_a_live_pointers_worktree.py tests/test_held_worktree_fallback_resolves_each_row_once.py tests/test_held_worktree_records_match_each_record_once.py tests/test_held_worktrees_are_read_once_per_change.py tests/test_held_worktrees_read_run_files.py tests/test_help_equals_the_obligations_list.py tests/test_hot_path_reads_only_live_runs.py tests/test_in_flight_review_has_one_predicate.py tests/test_mcp_crew_obligations.py tests/test_no_caller_waits_on_a_promotion.py tests/test_obligation_count_equals_its_list.py tests/test_obligations_do_not_mislead.py tests/test_obligations_hook_reads_the_snapshot.py tests/test_obligations_never_ask_for_done_work.py tests/test_obligations_read_the_station.py tests/test_obligations_snapshot_is_published.py tests/test_one_actor_dispatches_a_runs_review.py tests/test_one_review_head_resolver.py tests/test_one_run_never_fails_a_projects_obligations.py tests/test_plan_edit_never_strands.py tests/test_producer_shares_the_classifier_verdict.py tests/test_promoting_a_review_keeps_its_dispositions.py tests/test_promotion_evidence_is_read_from_the_run_store.py tests/test_queue_hold_release.py tests/test_queue_landing.py tests/test_queued_work_shows_where_held_work_shows.py tests/test_read_verbs_retire_behind_crew_view.py tests/test_reclaimed_run_review_head.py tests/test_recover_launches_only_what_it_is_asked.py tests/test_recovery_state_typing.py tests/test_refused_promotion_request_settles.py tests/test_review_carries_forward.py tests/test_review_gate_reads_the_hot_set.py tests/test_review_in_flight_by_record_path.py tests/test_review_obligation_reads_the_head.py tests/test_review_record_contract.py tests/test_review_record_reads_answers_from_every_copy.py tests/test_review_reflex_skips_a_superseded_head.py tests/test_session_scratch_uses_bounded_node_tmp.py tests/test_staged_write_inventory.py tests/test_stop_hook_honours_late_state.py tests/test_stop_hook_reads_the_snapshot.py tests/test_sub_floor_dimension_is_an_obligation.py tests/test_sub_floor_disposition_has_a_writer.py tests/test_the_admit_service_holds_bounded_memory.py tests/test_the_domain_waiver_reaches_every_surface.py tests/test_the_held_worktree_read_is_bounded.py tests/test_the_held_worktree_screen_reads_only_open_runs.py tests/test_the_hook_counts_only_what_is_owed.py tests/test_the_hook_lists_only_actionable_rows.py tests/test_the_lander_leaves_a_red_run_to_its_coordinator.py tests/test_the_lane_share_lives_on_the_lanes_view.py tests/test_the_obligation_sweep_shares_the_review_index.py tests/test_the_obligations_hook_reads_its_own_session.py tests/test_the_pane_carries_counts_not_names.py tests/test_the_pane_emits_only_real_transitions.py tests/test_the_pane_repair_count_asks_the_owner.py tests/test_the_queue_reads_as_a_queue.py tests/test_the_queue_reports_its_own_stalls.py tests/test_the_queue_shows_what_a_request_will_run.py tests/test_the_queue_view_counts_waits_by_cause.py tests/test_the_station_reads_only_what_changed.py tests/test_the_stop_hook_does_not_trust_a_stale_answer.py tests/test_the_unreconciled_count_leaves_out_runs_whose_own_review_is_i.py tests/test_timestamp_callers_batch_a.py tests/test_watch_stream_parse_is_cached.py tests/test_worktree_held_names_an_existing_tree.py",
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 98,
+      "failure_ids": [
+        "tests/test_a_coordinator_requests_a_run_review.py::test_the_command_composes_a_review_of_a_delivered_run_at_its_head",
+        "tests/test_a_dead_lane_login_is_announced.py::test_replacing_the_credential_releases_the_held_request",
+        "tests/test_a_dispatch_is_not_refused_on_its_backlog.py::test_a_direct_dispatch_runs_over_the_backlog_and_records_it",
+        "tests/test_a_dispatch_is_not_refused_on_its_backlog.py::test_a_session_with_no_backlog_records_none",
+        "tests/test_a_dispatch_is_not_refused_on_its_backlog.py::test_the_overdue_run_stays_a_listed_obligation",
+        "tests/test_a_held_request_records_what_holds_it.py::test_a_finished_holder_owes_its_session_one_obligation",
+        "tests/test_a_held_request_records_what_holds_it.py::test_a_launch_refused_on_a_scope_conflict_records_the_holder",
+        "tests/test_a_held_request_records_what_holds_it.py::test_a_scope_conflict_expires_when_its_holder_no_longer_claims_the_path",
+        "tests/test_a_held_request_records_what_holds_it.py::test_an_attended_holder_keeps_the_duty_on_its_own_session",
+        "tests/test_a_held_request_records_what_holds_it.py::test_an_idle_holder_reaches_the_waiting_requests_session",
+        "tests/test_a_held_request_records_what_holds_it.py::test_an_unreconciled_runs_refusal_names_every_holding_run",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_crew_live_read_naming_an_unknown_field_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_crew_read_naming_an_unknown_runs_field_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_crew_read_naming_an_unknown_scope_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_crew_read_naming_an_unknown_view_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_plan_batch_pushing_a_plan_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_plan_read_naming_an_unknown_view_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_roadmap_naming_an_unknown_view_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_a_view_named_in_another_case_reaches_the_read",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_an_edit_naming_an_unknown_op_is_refused",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_the_cli_and_the_tool_refuse_one_view_the_same_way",
+        "tests/test_a_malformed_request_is_refused_before_storage.py::test_the_declared_vocabulary_matches_a_classified_pointer",
+        "tests/test_a_measurement_run_never_lands.py::test_a_complete_measurement_is_promotable_without_a_review",
+        "tests/test_a_measurement_run_never_lands.py::test_a_failed_measurement_records_added_suite_failures",
+        "tests/test_a_measurement_run_never_lands.py::test_a_measurement_complete_records_without_advancing_the_primary_branch",
+        "tests/test_a_measurement_run_never_lands.py::test_a_measurement_run_is_marked_by_its_dispatch",
+        "tests/test_a_measurement_run_never_lands.py::test_a_passing_measurement_still_refuses_added_suite_failures",
+        "tests/test_a_measurement_run_never_lands.py::test_an_open_section_dispatches_without_the_flag",
+        "tests/test_a_measurement_run_never_lands.py::test_an_ordinary_failed_run_still_refuses_added_suite_failures",
+        "tests/test_a_measurement_run_never_lands.py::test_complete_records_a_measured_row_and_leaves_the_branch_alone",
+        "tests/test_a_measurement_run_never_lands.py::test_the_lander_attempts_a_landing_once_its_skip_is_removed",
+        "tests/test_a_measurement_run_never_lands.py::test_the_lander_makes_no_landing_attempt_on_a_measurement_run",
+        "tests/test_a_measurement_run_never_lands.py::test_the_reflex_composes_a_review_once_its_skip_is_removed",
+        "tests/test_a_measurement_run_never_lands.py::test_the_review_reflex_composes_no_review_for_a_measurement_run",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_obligations_offer_exactly_the_runs_commits_and_merge",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[False]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[True]",
+        "tests/test_a_permanent_refusal_is_raised_once.py::test_a_kept_commit_is_raised_once_and_removal_releases_the_request",
+        "tests/test_a_queued_request_waits_on_its_dependencies.py::test_the_chain_queues_awaiting_upstream_and_launches_in_order",
+        "tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py::test_a_run_without_a_current_reflex_wait_is_dispatched_over_and_recorded[False-False]",
+        "tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py::test_a_run_without_a_current_reflex_wait_is_dispatched_over_and_recorded[True-True]",
+        "tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py::test_a_session_waiting_inside_the_reflex_window_can_dispatch",
+        "tests/test_a_reflex_owned_review_never_blocks_a_dispatch.py::test_the_next_sweep_composes_a_review_after_twice_the_window",
+        "tests/test_a_refresh_lists_each_review_store_once.py::test_a_refresh_lists_the_review_store_once",
+        "tests/test_a_request_that_cannot_launch_is_reported.py::test_reopening_the_section_launches_it_on_the_next_pass",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_a_resume_is_dated_from_the_later_of_its_two_attempt_records",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_a_resumed_attempt_whose_stream_begins_a_turn_reads_as_working",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_before_the_bound_a_resume_that_has_begun_no_turn_is_not_a_failed_launch",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_past_the_bound_the_same_resume_reads_as_a_failed_launch_offering_resume",
+        "tests/test_a_resume_that_never_started_reads_as_not_started.py::test_the_launcher_reason_is_the_recorded_tail_when_one_was_recorded",
+        "tests/test_a_review_duty_reads_its_run_review_once.py::test_each_review_is_read_once_until_its_entries_move",
+        "tests/test_a_review_of_a_promoted_run_is_retired.py::test_a_review_of_a_live_run_is_still_admitted",
+        "tests/test_a_run_wait_names_its_project.py::test_a_pointer_naming_no_project_is_released_by_the_reader",
+        "tests/test_a_running_review_finishes_across_a_resume.py::test_a_launched_review_over_a_source_move_earns_a_light_re_review",
+        "tests/test_a_stored_contract_is_not_parked_by_one_refusal.py::test_a_transient_contract_read_does_not_park_the_request",
+        "tests/test_a_stored_contract_is_not_parked_by_one_refusal.py::test_repairing_the_measure_releases_the_parked_request",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_pointer_written_during_a_sweep_is_seen_by_the_next",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_bounds_pointer_decodes_and_preserves_its_answers",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_reports_its_pointer_read_callers",
+        "tests/test_a_wait_that_cannot_resolve_is_removed.py::test_a_request_whose_upstream_plan_is_superseded_is_retired",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_landed_plan_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_promoted_run_and_a_refused_landing_are_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_by_a_stored_figure_review_is_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_the_run_has_moved_past_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_superseded_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_waiting_host_announces_a_stored_reviews_unanswered_findings",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_an_event_is_announced_once",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_landed_runs_are_read_through_the_ledgers_own_listing",
+        "tests/test_a_worktree_held_row_is_rechecked_at_read.py::test_a_tree_the_promotion_released_is_not_offered",
+        "tests/test_an_acknowledgement_ends_on_its_condition.py::test_a_probe_can_end_the_deferral_before_the_deadline",
+        "tests/test_an_overdue_review_names_why_it_is_held.py::test_an_overdue_review_names_the_undisposed_finding",
+        "tests/test_answering_edits_stay_covered.py::test_a_decline_beside_an_edit_leaves_the_section_uncovered",
+        "tests/test_answering_edits_stay_covered.py::test_a_later_edit_holds_only_its_own_section",
+        "tests/test_answering_edits_stay_covered.py::test_answering_edits_leave_both_sections_covered",
+        "tests/test_crew_obligations.py::test_obligations_reads_scoring_without_observing_or_dispatching",
+        "tests/test_crew_tool_carries_the_write_verbs.py::test_a_commitless_promotion_keeps_its_waiver_and_outcome",
+        "tests/test_delivered_rows_say_what_is_owed.py::test_delivered_counts_and_owed_rows_share_the_classified_population",
+        "tests/test_every_delivered_run_gets_its_review.py::test_five_delivered_runs_in_a_row_each_get_their_review",
+        "tests/test_every_delivery_the_reflex_owns_gets_its_review.py::test_a_first_delivery_is_reviewed_by_the_reflex",
+        "tests/test_every_delivery_the_reflex_owns_gets_its_review.py::test_a_repair_delivery_is_reviewed_by_the_reflex",
+        "tests/test_every_delivery_the_reflex_owns_gets_its_review.py::test_an_overdue_duty_names_the_reflex_refusal",
+        "tests/test_fleet_state_reads_the_live_pointers_once.py::test_one_derivation_lists_the_live_directory_once",
+        "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[obligations]",
+        "tests/test_in_flight_review_has_one_predicate.py::test_a_non_object_pointer_is_not_in_flight_to_either",
+        "tests/test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation",
+        "tests/test_plan_edit_never_strands.py::test_a_narrowed_wait_releases_a_waiting_request",
+        "tests/test_plan_edit_never_strands.py::test_an_edit_elsewhere_lets_its_neighbour_launch",
+        "tests/test_queue_hold_release.py::test_plan_hold_restores_each_phase_and_pauses_starvation_age",
+        "tests/test_queue_landing.py::test_accepted_delivery_lands_before_its_downstream_is_admitted",
+        "tests/test_refused_promotion_request_settles.py::test_a_discarded_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_landed_run_settles_its_refused_request_as_landed",
+        "tests/test_refused_promotion_request_settles.py::test_a_promoted_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_run_with_no_pointer_and_no_record_settles_its_refusal_as_gone",
+        "tests/test_review_carries_forward.py::test_a_runtime_source_commit_dispatches_a_light_scoped_review",
+        "tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views",
+        "tests/test_the_admit_service_holds_bounded_memory.py::test_resident_memory_is_flat_across_fifty_passes",
+        "tests/test_the_hook_lists_only_actionable_rows.py::test_a_refusal_from_before_the_delivery_leaves_the_reflex_the_owner",
+        "tests/test_the_queue_reads_as_a_queue.py::test_a_pass_launches_the_request_the_view_places_first"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145218932082-oons-s16-no-obligation-falls-back-to-lead/owner-baseline-importers.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+      "summary_line": "88 failed, 1761 passed, 17 warnings, 10 errors in 1727.05s (0:28:47)"
+    }
+  },
+  "justifications": {
+    "durability": "tests/test_no_obligation_falls_back_to_the_lead.py:32,50,67,86,89,98 would fail for restored lead escalation, missing queue/station publication, duplicate station events or failed ownership handoff, and the base negative control actually fails both escalation cases.",
+    "evidence": "owner-baseline-suite.log and owner-after-suite.log record the exact revisions, imported module paths, all_debug execution and completed results with the same failure ID; negative_control.log fails both original lead-fallback cases.",
+    "fit": "reckon/crew/obligations.py:3848 derives rows from current pointers using the existing ownership and duty builders, while recovery_classification.py:4085 changes the existing remedy contract without forbidden new source names.",
+    "goal_fidelity": "reckon/crew/obligations.py:3795,3848,3915 and reckon/crew/recovery_classification.py:4085 replace both lead fallbacks, expose separate queue/station records, and route the duty to a reachable plan coordinator.",
+    "reuse": "Capability searches for unaddressed/refused duties, parked queue work and station publication found owners in obligations.py:3775,3937, recovery_classification.py:4054 and station_store.py:1396; the additions extend those owners, while lost_session_work.py:129 handles a distinct ended-session dispatch-refusal population.",
+    "scope_discipline": "The seven paths in git diff 54801fbf..b59179c7 match the supplied declared scope, and tests/test_queue_landing.py:294,325,355 guard the owner-retention repair implied by the goal."
+  },
+  "project": "reckon",
+  "raw_review": "VERDICT goal: Read dispatch-detail.json admit_request.node.goal ('No obligation raises a decision for the lead') and live plan section 16; obligations.py:3795 and recovery_classification.py:4085 replace the two superseded lead fallbacks with internal ownership or set-aside handling.\nVERDICT done_when: Read node.json done_when and live plan section 16; tests/test_no_obligation_falls_back_to_the_lead.py:27,75,101 exercise both refusals, queue separation, one station event, coordinator return and repair, with completed scoped and importer baseline/head logs on all_debug.\nVERDICT write_paths: Read the declared scope in the review brief and source manifest; all seven delivered paths are within the supplied review scope, including tests/test_queue_landing.py for the retained-owner repair.\nVERDICT manifest: Read source manifest.md and opened its named gate receipts; the exact reviewed head has 89 passed and one unchanged failure versus 83 passed and that same failure at base, while negative_control.log records two expected base failures.\nVERDICT diff: Read all six commits from 54801fbfdcef9510416c7931a12fe4ee3510233c through b59179c73ca565d3f560729ee9d9413de7c8fbe4 commit by commit; three production modules and four test files implement internal refusal handling and preserve unplanned owner duties.\nCALL_SITES: reckon/crew/obligation_snapshot.py:2550 payload_for ownership projection, reckon/crew/obligations.py:2512 measured_remedy_items, reckon/crew/obligations.py:4034 _review_duty_item, reckon/crew/recovery_classification.py:4154 _promotion_command, reckon/crew/queue_view.py:545 queue_view, reckon/crew/station.py:725 _publish_project_duties, reckon/mcp_views.py:4942 queue view\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:3795,3848,3915 and reckon/crew/recovery_classification.py:4085 replace both lead fallbacks, expose separate queue/station records, and route the duty to a reachable plan coordinator.\nSCORE evidence: 20\nJUSTIFICATION evidence: owner-baseline-suite.log and owner-after-suite.log record the exact revisions, imported module paths, all_debug execution and completed results with the same failure ID; negative_control.log fails both original lead-fallback cases.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The seven paths in git diff 54801fbf..b59179c7 match the supplied declared scope, and tests/test_queue_landing.py:294,325,355 guard the owner-retention repair implied by the goal.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_no_obligation_falls_back_to_the_lead.py:32,50,67,86,89,98 would fail for restored lead escalation, missing queue/station publication, duplicate station events or failed ownership handoff, and the base negative control actually fails both escalation cases.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/obligations.py:3848 derives rows from current pointers using the existing ownership and duty builders, while recovery_classification.py:4085 changes the existing remedy contract without forbidden new source names.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for unaddressed/refused duties, parked queue work and station publication found owners in obligations.py:3775,3937, recovery_classification.py:4054 and station_store.py:1396; the additions extend those owners, while lost_session_work.py:129 handles a distinct ended-session dispatch-refusal population.\n",
+  "review_notes": {
+    "assertion_independence": "No added assertion compares an expected value derived by the implementation under test with that same implementation output. Guard preservation compares an independent fixture snapshot with a newly deserialized pointer or projected row; restoring escalation or changing/dropping the guard makes these assertions fail. Nonempty checks accompany all(...) negative checks.",
+    "negative_control": "negative_control.log: test_a_refusal_is_set_aside_without_asking_the_lead[admission] and [no-repair] both fail at exact base; 2 failed in 1.59s; EXIT=1. Admission prints a held lead decision; no-repair fails decision_for != lead.",
+    "tool_fallback": "Reckon MCP tools were unavailable; read the canonical live HTML and used the supported CLI for record audits.",
+    "treatment": "none \u2014 no defect requiring a narrowing treatment was found"
+  },
+  "review_run_id": "r-20261205T170224557042-review-of-oons-s16-no-obligation-falls-back-to-lead-b59179c73ca5",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_commits": [
+    "f63377e0202375d745caa8fc50c8ef422d1d2df0",
+    "9c7f028c8b8535163159eb430d85ed669527e4b6",
+    "8f2275e00399d125b16ec5b99eb0ebad20e252c0",
+    "6c99a7f695f26cf182cd19beb58079b93c179cc0",
+    "8cf178ffc27044655f06af49826a0ffec60d14c6",
+    "b59179c73ca565d3f560729ee9d9413de7c8fbe4"
+  ],
+  "reviewed_head_sha": "b59179c73ca565d3f560729ee9d9413de7c8fbe4",
+  "reviewed_run_id": "r-20261205T145218932082-oons-s16-no-obligation-falls-back-to-lead",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T17:10:27.413451+00:00",
+  "total": 120,
+  "verdicts": {
+    "diff": "Read all six commits from 54801fbfdcef9510416c7931a12fe4ee3510233c through b59179c73ca565d3f560729ee9d9413de7c8fbe4 commit by commit; three production modules and four test files implement internal refusal handling and preserve unplanned owner duties.",
+    "done_when": "Read node.json done_when and live plan section 16; tests/test_no_obligation_falls_back_to_the_lead.py:27,75,101 exercise both refusals, queue separation, one station event, coordinator return and repair, with completed scoped and importer baseline/head logs on all_debug.",
+    "goal": "Read dispatch-detail.json admit_request.node.goal ('No obligation raises a decision for the lead') and live plan section 16; obligations.py:3795 and recovery_classification.py:4085 replace the two superseded lead fallbacks with internal ownership or set-aside handling.",
+    "manifest": "Read source manifest.md and opened its named gate receipts; the exact reviewed head has 89 passed and one unchanged failure versus 83 passed and that same failure at base, while negative_control.log records two expected base failures.",
+    "write_paths": "Read the declared scope in the review brief and source manifest; all seven delivered paths are within the supplied review scope, including tests/test_queue_landing.py for the retained-owner repair."
+  }
+}

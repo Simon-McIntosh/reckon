@@ -1,0 +1,98 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": null,
+  "added_failure_evidence": {
+    "after_suite": null,
+    "baseline_suite": null,
+    "reason": "Reviewed manifest has no baseline_suite or after_suite; live pointer suite_gate is unarmed and recorded_suite_delta_waiver returned an empty string. No suite pair can be differenced and absence is not zero.",
+    "state": "unmeasured"
+  },
+  "added_failure_ids": [],
+  "assertion_analysis": [
+    {
+      "assertion": "dimensions in text",
+      "failure_condition": "Changing the expected Matplotlib canvas dimensions without updating the save contract makes the generated SVG omit this independently expected dimension string.",
+      "line": 38,
+      "path": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py"
+    },
+    {
+      "assertion": "round(integral / 4, 2) == measured[\"mean\"]",
+      "failure_condition": "Omitting an event or changing the time integration or four-hour normalization changes the event-derived mean independently of the frozen census report; this guards plotting consistency, not a census regression.",
+      "line": 70,
+      "path": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py"
+    },
+    {
+      "assertion": "max(y for _, y in vertices) == measured[\"peak\"]",
+      "failure_condition": "Dropping a peak event or misapplying a delta changes the reconstructed peak independently of the census report; neither side is an expectation passed into the function under test.",
+      "line": 71,
+      "path": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py"
+    }
+  ],
+  "assertion_analysis_note": "No same-input tautological assertions found in the delivered diff. The driver assertions for 13 full-window workers, 150 planted identities, one injected held pass and its crew-home root are in measure.py outside the commits; a constant-zero counter, dropped identity scan, disabled hold parser or wrong root classification respectively would fail them, but they are not committed regression tests.",
+  "call_site_count": 2,
+  "call_sites": [
+    "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:106 main calls save_checked",
+    "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:112 __main__ calls main"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "exempted",
+      "reason": "the duplicated renderer draws one negative measurement window whose record does not close \u00a767; the window that closes the section extends working-workers.py with frozen-event input instead of keeping a second renderer",
+      "recorded_at": "2026-12-06T03:40:25.962271+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-06T03:25:47Z",
+  "disposition_authority": "Reviewed run resume-1-advice.txt authorizes the negative result, historical identity receipt and delayed single-survivor limit; these accepted limitations do not block source delivery.",
+  "figure_review": {
+    "rendered": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261206T032451530445-review-of-work-flows-to-the-lane-s67-remeasure-07ccc9c1605b/reviewed-working-workers.png",
+    "source_revision": "07ccc9c1605b325d271d1fcd1bd5488cd212bc97",
+    "verdict": "Readable at 1400 pixels, no observed clipping or text overlap; blue trace is above dashed mean and dotted threshold."
+  },
+  "filing_blocker": "A parsed review is preserved, but the quantitative added-failure filing condition cannot be met without readable source suite arms or a recorded source suite-delta waiver; zero would fabricate a measurement.",
+  "findings": [
+    {
+      "file": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py",
+      "id": "f51c8a65945",
+      "line": "45",
+      "severity": "non-blocking",
+      "text": "non-blocking: The new main duplicates the worker-trace plotting capability owned by docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:66, including study colours, canvas, threshold and guard wiring; extend that owner with frozen-event input rather than maintaining a second plotting implementation, since fixes to the first renderer do not reach this one."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 2 production call site(s)",
+    "diff": "Read commits 486660c69342736ca9328fb1c2b650ae79c5e3ee, 1758e5582d7a4e2e4dfbabbafa5366ddde843596 and 07ccc9c1605b325d271d1fcd1bd5488cd212bc97 against 5222d3ea54ee787c6edc06eb16905c9104c70e7b; the six artifacts preserve an unchanged census and an independently rendered, readable SVG, while the new renderer overlaps the existing worker-trace owner.",
+    "done_when": "Read node.json:4 and gate.log through EXIT=0; the committed census reports mean 8.38, median 223 seconds over 21/21 runs, 0/46 shared-root holds, and one identity survivor, with the historical identity substitution and delayed sample expressly authorized in resume-1-advice.txt.",
+    "goal": "Read prompt.txt:38 and the live plan section s67; the evidence fragment records the four-hour window, and resume-1-advice.txt explicitly authorizes delivery as a negative result while keeping the section open.",
+    "manifest": "Read manifest.md and gate.log plus render-final.log; its three commits, negative outcome, identity limits and controls agree with the artifacts, but baseline_suite and after_suite are absent because the source run's suite_gate is unarmed.",
+    "write_paths": "Read manifest.md:3 and all six delivered paths; the fragment and figure directory are declared, and the adjacent census JSON is the quantitative output the goal requires, with no change to the exclusive cumulative archive or other unrelated path."
+  },
+  "justifications": {
+    "durability": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:70 checks independently frozen mean and peak and :38 checks SVG dimensions, but no committed regression test exercises the census or the measurement driver's positive controls.",
+    "evidence": "gate.log records EXIT=0 and the positive controls alongside the four measurements reproduced in docs/evidence/fragments/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure.census.json:133, while the delayed identity sample and accepted historical receipt limit what this measurement proves.",
+    "fit": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:26 wraps the existing figure guard, retains study colours and checks canvas sizing, and its rendered SVG has readable labels with no observed overlap or clipping.",
+    "goal_fidelity": "docs/evidence/fragments/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure.html:24 accurately delivers the negative measurement authorized by resume-1-advice.txt without declaring the section closed.",
+    "reuse": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:45 adds another worker-trace renderer instead of extending docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:66, although its save_checked wrapper correctly reuses section_row_readers.py:74.",
+    "scope_discipline": "manifest.md:13 lists only the six measurement and figure artifacts required by this delivery, and the delivered diff changes no undeclared exclusive record or directory."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read prompt.txt:38 and the live plan section s67; the evidence fragment records the four-hour window, and resume-1-advice.txt explicitly authorizes delivery as a negative result while keeping the section open.\nVERDICT done_when: Read node.json:4 and gate.log through EXIT=0; the committed census reports mean 8.38, median 223 seconds over 21/21 runs, 0/46 shared-root holds, and one identity survivor, with the historical identity substitution and delayed sample expressly authorized in resume-1-advice.txt.\nVERDICT write_paths: Read manifest.md:3 and all six delivered paths; the fragment and figure directory are declared, and the adjacent census JSON is the quantitative output the goal requires, with no change to the exclusive cumulative archive or other unrelated path.\nVERDICT manifest: Read manifest.md and gate.log plus render-final.log; its three commits, negative outcome, identity limits and controls agree with the artifacts, but baseline_suite and after_suite are absent because the source run's suite_gate is unarmed.\nVERDICT diff: Read commits 486660c69342736ca9328fb1c2b650ae79c5e3ee, 1758e5582d7a4e2e4dfbabbafa5366ddde843596 and 07ccc9c1605b325d271d1fcd1bd5488cd212bc97 against 5222d3ea54ee787c6edc06eb16905c9104c70e7b; the six artifacts preserve an unchanged census and an independently rendered, readable SVG, while the new renderer overlaps the existing worker-trace owner.\nCALL_SITES: docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:106 main calls save_checked, docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:112 __main__ calls main\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: docs/evidence/fragments/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure.html:24 accurately delivers the negative measurement authorized by resume-1-advice.txt without declaring the section closed.\nSCORE evidence: 18\nJUSTIFICATION evidence: gate.log records EXIT=0 and the positive controls alongside the four measurements reproduced in docs/evidence/fragments/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure.census.json:133, while the delayed identity sample and accepted historical receipt limit what this measurement proves.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: manifest.md:13 lists only the six measurement and figure artifacts required by this delivery, and the delivered diff changes no undeclared exclusive record or directory.\nSCORE durability: 10\nJUSTIFICATION durability: docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:70 checks independently frozen mean and peak and :38 checks SVG dimensions, but no committed regression test exercises the census or the measurement driver's positive controls.\nSCORE fit: 19\nJUSTIFICATION fit: docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:26 wraps the existing figure guard, retains study colours and checks canvas sizing, and its rendered SVG has readable labels with no observed overlap or clipping.\nSCORE reuse: 5\nJUSTIFICATION reuse: docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:45 adds another worker-trace renderer instead of extending docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:66, although its save_checked wrapper correctly reuses section_row_readers.py:74.\nFINDING docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:45 non-blocking: The new main duplicates the worker-trace plotting capability owned by docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:66, including study colours, canvas, threshold and guard wiring; extend that owner with frozen-event input rather than maintaining a second plotting implementation, since fixes to the first renderer do not reach this one.\n",
+  "review_run_id": "r-20261206T032451530445-review-of-work-flows-to-the-lane-s67-remeasure-07ccc9c1605b",
+  "reviewed_base_sha": "5222d3ea54ee787c6edc06eb16905c9104c70e7b",
+  "reviewed_head_sha": "07ccc9c1605b325d271d1fcd1bd5488cd212bc97",
+  "reviewed_run_id": "r-20261206T030222222079-work-flows-to-the-lane-s67-remeasure",
+  "scores": {
+    "durability": 10,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T03:31:39.576486+00:00",
+  "total": 91
+}

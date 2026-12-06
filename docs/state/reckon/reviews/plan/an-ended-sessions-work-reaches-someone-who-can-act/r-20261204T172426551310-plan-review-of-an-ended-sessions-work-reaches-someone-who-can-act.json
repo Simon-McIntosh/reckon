@@ -1,0 +1,119 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T17:25:04Z",
+  "findings": [
+    {
+      "anchor": "an-ended-sessions-work-reaches-someone-who-can-act.html:36",
+      "id": "wiring-1",
+      "reason": "a worker confined to the declared files cannot make the section's own negative control (the live proxy follower keeping the requests queued at base) stop reproducing, and a worker who finds the real site exceeds its declared scope.",
+      "text": "\u00a71's write paths are reckon/crew/lost_session_work.py and reckon/crew/follower_registration.py, but the proxy-follower defect it must repair is carried by the lease: reckon/crew/follower_registration.py already returns live=False for a file-delivering follower (DELIVERING_MODES is (\"stream\", \"terminal\")), so _follower_liveness does not keep the ended session alive; what does is _unattended_seconds in reckon/crew/runs.py reading the lease that the proxy follower renews on its wait pass, consumed by session_lost in reckon/crew/lost_sessions.py \u2014 neither of which is in the declared paths, and lost_session_work.py only raises decisions for sessions already classified lost",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "an-ended-sessions-work-reaches-someone-who-can-act.html:41",
+      "id": "done_when-1",
+      "reason": "the worker must guess which reading was meant; one of the two readings is unproducible, so the base arm either measures nothing or has to be silently rewritten.",
+      "text": "\u00a72's negative control states \"at the base revision the refusal is in the onlooker's obligations while the dispatching session is live\", but the test's own scenario has the refused request belonging to an ended session and the plan elsewhere calls the live dispatcher \"the first session\"; with the dispatching session live the refusal is not orphaned at all, is charged to that session alone and never appears in the onlooker's view, so the stated base arm cannot pass",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "an-ended-sessions-work-reaches-someone-who-can-act.html:29",
+      "id": "reasoning-1",
+      "reason": "the section will be built against a branch that cannot reach the reported session, leaving the reported stop-hook symptom intact (or else the \"only tie\" evidence is wrong), and the endpoint and its target set must be re-derived from whichever route actually delivered the refusal.",
+      "text": "the plan's evidence says the refusal was charged to every live nova session, \"including temporary-divertor-35, whose only tie to nova is a follower it watches with\", but the project-session set the rule uses is derived solely from live run pointers (reckon/crew/obligations.py:_obligations_view \u2192 _live_pointers \u2192 a run with a project field): a follower-only session holds a delivered pane record, not a run pointer, so it never enters that set and can only be reached by the lane fallback, which \u00a72 explicitly leaves unchanged",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "25b167dcd6de01a16c00ef306975c3118ea7e423",
+  "plan_fingerprint": "052927a83862fc0280af111c0701ab8d3676d4767ca12a8d509c60df0a2dd68d",
+  "plan_slug": "an-ended-sessions-work-reaches-someone-who-can-act",
+  "plan_version": 0,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "25b167dcd6de01a16c00ef306975c3118ea7e423",
+      "commit_basis": "edit",
+      "finding": "wiring-1",
+      "note": "\u00a71 is rewritten: its endpoint covers every reading that takes a live follower as attendance (the lost judgement, the forgotten-run sweep and the unattended age), and its write paths name the modules that hold those judgements",
+      "reason": "",
+      "when": "2026-12-04T22:25:02.258056+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "25b167dcd6de01a16c00ef306975c3118ea7e423",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a72's scenario and negative control are rewritten around the case that happened: no live session has dispatched in the project, and the base arm charges the refusal to a follower-only session",
+      "reason": "",
+      "when": "2026-12-04T22:25:07.079945+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "25b167dcd6de01a16c00ef306975c3118ea7e423",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a72 is re-derived from the measured route: with every live pointer owned by the ended session the project read as having no live session and the lane fallback told every session reading it; the lead chose that this case raises one lead decision and charges no session",
+      "reason": "",
+      "when": "2026-12-04T22:25:11.787375+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "25b167dcd6de01a16c00ef306975c3118ea7e423",
+      "commit_basis": "edit",
+      "note": "\u00a72's scenario and negative control are rewritten around the case that happened: no live session has dispatched in the project, and the base arm charges the refusal to a follower-only session",
+      "reason": "",
+      "when": "2026-12-04T22:25:07.079945+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "25b167dcd6de01a16c00ef306975c3118ea7e423",
+      "commit_basis": "edit",
+      "note": "\u00a72 is re-derived from the measured route: with every live pointer owned by the ended session the project read as having no live session and the lane fallback told every session reading it; the lead chose that this case raises one lead decision and charges no session",
+      "reason": "",
+      "when": "2026-12-04T22:25:11.787375+00:00"
+    },
+    "wiring-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "25b167dcd6de01a16c00ef306975c3118ea7e423",
+      "commit_basis": "edit",
+      "note": "\u00a71 is rewritten: its endpoint covers every reading that takes a live follower as attendance (the lost judgement, the forgotten-run sweep and the unattended age), and its write paths name the modules that hold those judgements",
+      "reason": "",
+      "when": "2026-12-04T22:25:02.258056+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-ended-sessions-work-reaches-someone-who-can-act/r-20261204T172426551310-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act.json",
+  "review_run_id": "r-20261204T172426551310-plan-review-of-an-ended-sessions-work-reaches-someone-who-can-act",
+  "reviewed_blob_sha": "649df98742df0762e6d0941cc274f6f41aa7798b",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 reckon/crew/lost_session_work.py, reckon/crew/follower_registration.py and reckon/crew/obligations.py all exist, the cited run r-20261201T070815104986-review-of-topology-read-compile-clause-859c7de9d232 resolves, and the two test paths named are new files (no hrefs to resolve).",
+    "done_when": "a finding \u2014 \u00a72's negative control says the refusal sits in the onlooker's obligations \"while the dispatching session is live\", which contradicts the scenario in which that session has ended.",
+    "evidence_paths": "pass \u2014 neither section writes evidence to a scratchpad or node-local temporary path; the gates are the named test files and the run record.",
+    "naming": "pass \u2014 the new test file names describe the mechanism (a proxy follower not keeping a session alive, an orphaned refusal skipping onlookers) and carry no plan label, stage name or ticket number.",
+    "reasoning": "a finding \u2014 \u00a72's stated root cause (the orphaned-refusal rule charging every live project session) is not a route by which a follower-only session can be told, so the section as written would not change the reported session's experience.",
+    "single_goal": "pass \u2014 \u00a71 delivers one liveness rule and \u00a72 one refusal routing rule; neither carries a second deliverable.",
+    "wiring": "a finding \u2014 \u00a71's declared write paths do not include the module that turns a renewed follower lease into \"the session was heard\", so the section's expected scope does not cover the mechanism its own preamble names."
+  },
+  "section_digests": {
+    "_document": "565737473f3b730dc93ea06ece4fa6be002107ac54989b2583bfeadf4a92cdbd",
+    "s1": "50fb71eee6217fd5b4592ce217dc518db9ffc13fd79ff17f521c7886ebd27e6c",
+    "s2": "5a6518b1b263672fa8ef0dd04ea2e7adab33dd049769ec2c6c83c428ab38ee09"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T17:42:36.061872+00:00",
+  "total": null
+}

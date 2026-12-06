@@ -1,0 +1,76 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/dispatch_batch.py:1611 queue_batch (batch entry)",
+    "reckon/crew/dispatch_batch.py:1707 _queue_batch (batch loop)",
+    "reckon/crew/dispatching/requests.py:225 queue_requests -> _validated_batch_waits",
+    "reckon/crew/admission/readiness.py:1257 admission pass -> _validated_batch_waits (known_run_ids defaults to empty)",
+    "reckon/crew/admission/release.py:980 dispatch_queue_requests (single-dispatch path, unchanged)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T04:18:04Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "non-blocking test-shape note: the expected wait string is read from the code's own run id; the behaviour it checks is covered by the section's other cases",
+      "recorded_at": "2026-12-05T00:48:49.148433+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "non-blocking: the absence assertion's positive control is the same test's preview rows, which do list the queued run",
+      "recorded_at": "2026-12-05T00:48:53.927808+00:00"
+    },
+    "2": {
+      "kind": "exempted",
+      "reason": "non-blocking evidence note on where the base arm ran; the landing measures the merged head on the declared partition itself",
+      "recorded_at": "2026-12-05T00:48:58.760194+00:00"
+    },
+    "3": {
+      "kind": "exempted",
+      "reason": "non-blocking scope note: the two files outside \u00a718's listed write paths are inside the plan's declared scope and carry the same rule",
+      "recorded_at": "2026-12-05T00:49:04.059205+00:00"
+    }
+  },
+  "findings": [
+    "tests/test_a_batch_dry_run_resolves_sibling_waits.py:157 non-blocking: the expected wait string is built from preview_rows[\"n-first\"][\"run_id\"], the code's own reported run id, so the two sides move together and the assertion cannot fail if the preview reports a wrong sibling id consistently in both rows; the literal assertions at :160 and :175 carry the durability.",
+    "tests/test_a_batch_dry_run_resolves_sibling_waits.py:207 non-blocking: assert runs.list_live(project=PROJECT) == [] is an absence assertion with no positive control in this test, so a broken list_live or a project-name mismatch would still pass it.",
+    "docs/plans/a-reviewed-plan-is-queued-at-full-width.html:s18 non-blocking: the done_when requires the base arm to run on all_debug, but baseline_suite-1795455294712382135.log and its .scheduler record carry no partition, so that condition is unevidenced; the partition is immaterial to the 38 s result but the stated measure is unmet on its face.",
+    "reckon/crew/dispatch_batch.py:1932 non-blocking: the change also lands in reckon/crew/admission/wait_refs.py and reckon/crew/dispatching/requests.py, outside the plan's \u00a718 write paths though inside this dispatch's broader scope; the manifest records the stretch in evidence_inputs and every edit is a defaulted keyword, so no existing caller changes behaviour."
+  ],
+  "item_verdicts": {
+    "call_sites": "verified five production call sites: queue_batch at reckon/crew/dispatch_batch.py:1611 and :1707, queue_requests at reckon/crew/dispatching/requests.py:225, the admission pass at reckon/crew/admission/readiness.py:1257 (known_run_ids defaults to empty) and dispatch_queue_requests at reckon/crew/admission/release.py:980 (single-dispatch path, unchanged).",
+    "diff": "read the single commit 7e835f5c23 against base 3a81cbdd00 commit by commit: wait_refs.py adds a defaulted known_run_ids parameter and a previewed_ids acceptance in target(), requests.py threads it through queue_requests, dispatch_batch.py accumulates preview_pointers in dry-run mode and passes them to the validator and the readiness read, and the 207-line test file is new.",
+    "done_when": "done_when names tests/test_a_batch_dry_run_resolves_sibling_waits.py covering a sibling wait as would-queue/awaiting-upstream and an unknown id refused by both with the same reason, which the tests at :141, :179 and :201 assert; the manifest records the gate and both suite arms, but the required all_debug base arm is not evidenced in the logs.",
+    "goal": "the node's goal is \u00a718, that a batch dry run resolves a wait on a sibling entry as the dispatch does; reckon/crew/dispatch_batch.py:1957-1964 makes the preview resolve a sibling by carrying the rows it read for earlier entries into both the wait validator and the readiness read, removing \u00a718's reported refusal.",
+    "manifest": "read; status complete, commit 7e835f5c23, changed_paths the four landed modules and test, tests the three-file scoped gate, test_logs naming the scoped gate, baseline and after suite logs plus negative_control_base.log, baseline_suite 0 failures at 3a81cbdd00 and after_suite 0 failures at 7e835f5c23.",
+    "write_paths": "the source node declared reckon/crew/dispatch_batch.py and tests/test_a_batch_dry_run_resolves_sibling_waits.py; the delivered diff also changes reckon/crew/admission/wait_refs.py and reckon/crew/dispatching/requests.py, which this dispatch's scope lists but the plan's \u00a718 sentence does not."
+  },
+  "justifications": {
+    "durability": "reinstating the regression by restoring the three base-revision modules under the head test reddens tests/test_a_batch_dry_run_resolves_sibling_waits.py:152 assert preview[\"refused\"] == 0, reproduced in my own scratch tree; the literal assertions at :160 and :175 guard the phase agreement between the arms.",
+    "evidence": "the manifest records scoped gate 61 passed EXIT=0 at 7e835f5c23, base arm 58 passed EXIT=0 at 3a81cbdd00 and a negative control 1 failed, 2 passed EXIT=1, but the done_when asks for the base arm on all_debug and neither baseline_suite-1795455294712382135.log nor its .scheduler record names a partition, so that half of the measure is unevidenced.",
+    "fit": "the new keyword known_run_ids in reckon/crew/admission/wait_refs.py:327 defaults to an empty tuple so reckon/crew/admission/wait_refs.py's existing callers and reckon/crew/admission/readiness.py:1257 are unchanged, and the comments at reckon/crew/dispatch_batch.py:1779-1783 and :1936-1940 state the mechanism with no plan, sprint, ticket or attribution reference.",
+    "goal_fidelity": "reckon/crew/dispatch_batch.py:1932-1940 passes each previewed entry's run id to the wait validator as known_run_ids and :1957-1964 feeds the previewed rows back to the readiness read, so a second entry whose after names the first reads awaiting-upstream in the dry run as the dispatch of the same file stores it, which is the node's deliverable.",
+    "reuse": "the fix extends the existing owner of batch wait resolution, reckon/crew/admission/wait_refs.py:_validated_batch_waits, and reuses reckon/crew/admission/readiness.py:454 preview_wait_phase for the phase read rather than adding a second derivation; a search over reckon/crew for an existing preview mechanism found only preview_wait_phase, which it feeds.",
+    "scope_discipline": "the plan's \u00a718 write paths name reckon/crew/dispatch_batch.py and the new test, while the diff also lands reckon/crew/admission/wait_refs.py:327-374 and reckon/crew/dispatching/requests.py:172-231, two mergeable modules this dispatch's header ratifies; no file outside the six paths it lists is touched and no fragment or figure is written."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is \u00a718, that a batch dry run resolves a wait on a sibling entry as the dispatch does; reckon/crew/dispatch_batch.py:1957-1964 makes the preview resolve a sibling by carrying the rows it read for earlier entries into both the wait validator and the readiness read, removing \u00a718's reported refusal.\nVERDICT done_when: done_when names tests/test_a_batch_dry_run_resolves_sibling_waits.py covering a sibling wait as would-queue/awaiting-upstream and an unknown id refused by both with the same reason, which the tests at :141, :179 and :201 assert; the manifest records the gate and both suite arms, but the required all_debug base arm is not evidenced in the logs.\nVERDICT write_paths: the source node declared reckon/crew/dispatch_batch.py and tests/test_a_batch_dry_run_resolves_sibling_waits.py; the delivered diff also changes reckon/crew/admission/wait_refs.py and reckon/crew/dispatching/requests.py, which this dispatch's scope lists but the plan's \u00a718 sentence does not.\nVERDICT manifest: read; status complete, commit 7e835f5c23, changed_paths the four landed modules and test, tests the three-file scoped gate, test_logs naming the scoped gate, baseline and after suite logs plus negative_control_base.log, baseline_suite 0 failures at 3a81cbdd00 and after_suite 0 failures at 7e835f5c23.\nVERDICT diff: read the single commit 7e835f5c23 against base 3a81cbdd00 commit by commit: wait_refs.py adds a defaulted known_run_ids parameter and a previewed_ids acceptance in target(), requests.py threads it through queue_requests, dispatch_batch.py accumulates preview_pointers in dry-run mode and passes them to the validator and the readiness read, and the 207-line test file is new.\nCALL_SITES: reckon/crew/dispatch_batch.py:1611 queue_batch (batch entry), reckon/crew/dispatch_batch.py:1707 _queue_batch (batch loop), reckon/crew/dispatching/requests.py:225 queue_requests -> _validated_batch_waits, reckon/crew/admission/readiness.py:1257 admission pass -> _validated_batch_waits (known_run_ids defaults to empty), reckon/crew/admission/release.py:980 dispatch_queue_requests (single-dispatch path, unchanged)\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_batch.py:1932-1940 passes each previewed entry's run id to the wait validator as known_run_ids and :1957-1964 feeds the previewed rows back to the readiness read, so a second entry whose after names the first reads awaiting-upstream in the dry run as the dispatch of the same file stores it, which is the node's deliverable.\nSCORE evidence: 16\nJUSTIFICATION evidence: the manifest records scoped gate 61 passed EXIT=0 at 7e835f5c23, base arm 58 passed EXIT=0 at 3a81cbdd00 and a negative control 1 failed, 2 passed EXIT=1, but the done_when asks for the base arm on all_debug and neither baseline_suite-1795455294712382135.log nor its .scheduler record names a partition, so that half of the measure is unevidenced.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the plan's \u00a718 write paths name reckon/crew/dispatch_batch.py and the new test, while the diff also lands reckon/crew/admission/wait_refs.py:327-374 and reckon/crew/dispatching/requests.py:172-231, two mergeable modules this dispatch's header ratifies; no file outside the six paths it lists is touched and no fragment or figure is written.\nSCORE durability: 17\nJUSTIFICATION durability: reinstating the regression by restoring the three base-revision modules under the head test reddens tests/test_a_batch_dry_run_resolves_sibling_waits.py:152 assert preview[\"refused\"] == 0, reproduced in my own scratch tree; the literal assertions at :160 and :175 guard the phase agreement between the arms.\nSCORE fit: 19\nJUSTIFICATION fit: the new keyword known_run_ids in reckon/crew/admission/wait_refs.py:327 defaults to an empty tuple so reckon/crew/admission/wait_refs.py's existing callers and reckon/crew/admission/readiness.py:1257 are unchanged, and the comments at reckon/crew/dispatch_batch.py:1779-1783 and :1936-1940 state the mechanism with no plan, sprint, ticket or attribution reference.\nSCORE reuse: 19\nJUSTIFICATION reuse: the fix extends the existing owner of batch wait resolution, reckon/crew/admission/wait_refs.py:_validated_batch_waits, and reuses reckon/crew/admission/readiness.py:454 preview_wait_phase for the phase read rather than adding a second derivation; a search over reckon/crew for an existing preview mechanism found only preview_wait_phase, which it feeds.\nFINDING tests/test_a_batch_dry_run_resolves_sibling_waits.py:157 non-blocking: the expected wait string is built from preview_rows[\"n-first\"][\"run_id\"], the code's own reported run id, so the two sides move together and the assertion cannot fail if the preview reports a wrong sibling id consistently in both rows; the literal assertions at :160 and :175 carry the durability.\nFINDING tests/test_a_batch_dry_run_resolves_sibling_waits.py:207 non-blocking: assert runs.list_live(project=PROJECT) == [] is an absence assertion with no positive control in this test, so a broken list_live or a project-name mismatch would still pass it.\nFINDING docs/plans/a-reviewed-plan-is-queued-at-full-width.html:s18 non-blocking: the done_when requires the base arm to run on all_debug, but baseline_suite-1795455294712382135.log and its .scheduler record carry no partition, so that condition is unevidenced; the partition is immaterial to the 38 s result but the stated measure is unmet on its face.\nFINDING reckon/crew/dispatch_batch.py:1932 non-blocking: the change also lands in reckon/crew/admission/wait_refs.py and reckon/crew/dispatching/requests.py, outside the plan's \u00a718 write paths though inside this dispatch's broader scope; the manifest records the stretch in evidence_inputs and every edit is a defaulted keyword, so no existing caller changes behaviour.\n",
+  "review_run_id": "r-20261204T041714143617-review-of-a-reviewed-plan-is-queued-at-full-width-s18-7e835f5c23c1",
+  "reviewed_base_sha": "3a81cbdd00f90d500c7c468b54b44b236284ad5a",
+  "reviewed_head_sha": "7e835f5c23c1727e7b6380584e964cfc67945f38",
+  "reviewed_run_id": "r-20261123T164324238584-a-reviewed-plan-is-queued-at-full-width-s18",
+  "reviewer_run_id": "r-20261204T041714143617-review-of-a-reviewed-plan-is-queued-at-full-width-s18-7e835f5c23c1",
+  "scores": {
+    "durability": 17,
+    "evidence": 16,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T04:43:29.184070+00:00",
+  "total": 107
+}

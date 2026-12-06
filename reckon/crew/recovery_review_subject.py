@@ -19,12 +19,6 @@ from reckon.crew.prompts import render_review_check
 from reckon.crew.repair import PLAN_REVIEW_RUBRIC_SUFFIX, round_node_id
 
 
-# The role a read-only investigation is dispatched under. A run carrying it
-# writes a report and commits no source, so its review checks the report's
-# claims rather than a diff.
-_INVESTIGATE_ROLE = "investigate"
-
-
 def _is_review_node(record: Mapping[str, Any]) -> bool:
     """Whether a run was minted as some run's review.
 
@@ -440,7 +434,10 @@ def _review_reads_a_report(record: Mapping[str, Any]) -> bool:
     """
     from reckon.crew.recovery_watch import _pointer_role
 
-    if _pointer_role(record) == _INVESTIGATE_ROLE:
+    if (
+        review_module.review_rubric_for_role(_pointer_role(record))
+        == review_module.CLAIMS_RUBRIC
+    ):
         return True
     # A brief-carried node names no plan section; a plan node is reviewed as a
     # diff whatever it also carried, so its brief does not make it read-only.
@@ -449,6 +446,24 @@ def _review_reads_a_report(record: Mapping[str, Any]) -> bool:
     if not brief or str(node.get("plan") or "").strip():
         return False
     return _run_made_no_commit(record)
+
+
+def _run_review_rubric(record: Mapping[str, Any] | None = None) -> str:
+    """The rubric the reflex composes a run review under.
+
+    The rubric is keyed by the run's dispatch role, so an investigation and an
+    implementation are weighed by their own rubric without either needing a new
+    declaration. The brief-carried read-only case is kept ahead of the role
+    lookup: a run that committed nothing has no diff for the landed rubric to
+    measure, whatever role it was dispatched under.
+    """
+    if isinstance(record, Mapping) and _review_reads_a_report(record):
+        return review_module.CLAIMS_RUBRIC
+    from reckon.crew.recovery_watch import _pointer_role
+
+    return review_module.review_rubric_for_role(
+        _pointer_role(record) if isinstance(record, Mapping) else ""
+    )
 
 
 def _claims_review_done_when(run_id: str) -> str:
@@ -914,9 +929,14 @@ def _review_brief_text(
     reads nothing about a review the run has not had.
     """
     rubric_name = str(rubric or "").strip().lower()
+    if not rubric_name:
+        # The rubric a run review is composed under is keyed by the role the
+        # run was dispatched with, with the brief-carried read-only case kept
+        # because such a run has no diff for the landed rubric to measure.
+        rubric_name = _run_review_rubric(record)
     if rubric_name == review_module.FIGURE_REVIEW_RUBRIC:
         rubric_text = review_module.load_figure_review_prompt()
-    elif _review_reads_a_report(record):
+    elif rubric_name == review_module.CLAIMS_RUBRIC:
         rubric_text = review_module.load_claims_review_prompt()
     else:
         rubric_text = review_module.load_review_prompt()
@@ -1586,7 +1606,7 @@ def _review_dispatch_fields(
             "items at a declared write path, anchored to the reviewed base and head"
             if figure_review
             else _claims_review_done_when(run_id)
-            if _review_reads_a_report(record)
+            if _run_review_rubric(record) == review_module.CLAIMS_RUBRIC
             else (
                 f"the review for {run_id} stores a parsed record scoring all "
                 f"{len(review_module.REVIEW_DIMENSIONS)} dimensions in the range "

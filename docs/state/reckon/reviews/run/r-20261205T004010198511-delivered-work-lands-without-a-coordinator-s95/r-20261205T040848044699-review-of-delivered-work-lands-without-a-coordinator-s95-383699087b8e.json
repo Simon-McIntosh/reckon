@@ -1,0 +1,94 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:07:34Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-06T04:29:40.008550+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261205T004010198511-delivered-work-lands-without-a-coordinator-s95",
+      "section": "\u00a795"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-06T04:29:40.008550+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261205T004010198511-delivered-work-lands-without-a-coordinator-s95",
+      "section": "\u00a795"
+    },
+    "2": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-06T04:29:40.008550+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261205T004010198511-delivered-work-lands-without-a-coordinator-s95",
+      "section": "\u00a795"
+    },
+    "3": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-06T04:29:40.008550+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261205T004010198511-delivered-work-lands-without-a-coordinator-s95",
+      "section": "\u00a795"
+    },
+    "4": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-06T04:29:40.008550+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261205T004010198511-delivered-work-lands-without-a-coordinator-s95",
+      "section": "\u00a795"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/mcp_crew_actions.py",
+      "line": 76,
+      "severity": "non-blocking",
+      "text": "reckon/mcp_crew_actions.py:76: the waive_unmerged_promotion entry added here (and at :212, with reckon/mcp.py:2891 and :3075) has no test: no test in tests/ references waive_unmerged_promotion through the MCP surface, so removing the new embedding would reinstate the TypeError the commit fixed with no red assertion."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T004010198511-delivered-work-lands-without-a-coordinator-s95/manifest.md",
+      "line": 9,
+      "severity": "non-blocking",
+      "text": "manifest.md:9: retry_failures records \"none\", but the head arm's chunks c0 and c2 ran twice at the same revision (48c7af8edd) with identical commands, and the first pass (head-arm-c0-pass1.log, head-arm-c2-pass1.log) failed three tests in tests/test_a_domain_waiver_is_written_to_the_promoted_row.py and two in tests/test_the_domain_waiver_reaches_every_surface.py that the base arm did not fail. The rerun removed them with no code change, so they are flaky or environmental and belong in the record."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html",
+      "line": "78",
+      "severity": "non-blocking",
+      "text": "delivered-work-lands-without-a-coordinator-s95.html:78: the wide arms cover only test files importing reckon.crew_run_commands or reckon.crew.promotion, while the delivered change also touches reckon/crew/obligations.py, reckon/mcp.py and reckon/mcp_crew_actions.py; 6 test files importing mcp_crew_actions and 158 importing obligations were not measured, so the done_when's \"changed modules\" is only partly measured."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html",
+      "line": "26",
+      "severity": "non-blocking",
+      "text": "delivered-work-lands-without-a-coordinator-s95.html:26: \"carried through a queued promotion request\" has no originating path: nothing emits --waive-unmerged-promotion in a generated next_command or in promotion_requests._completion_command, so only a hand-typed command carries it into the queued-request replay."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html",
+      "line": "41",
+      "severity": "non-blocking",
+      "text": "delivered-work-lands-without-a-coordinator-s95.html:41: \"each is a control in the test\" overstates one test file: the review-run control is tests/test_a_plain_complete_refuses_an_unmerged_head.py:341 and the measurement-run control is tests/test_a_measurement_run_never_lands.py:537, not tests/test_a_completion_never_retires_unmerged_work.py."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is \u00a795 \u2014 a completion never retires unmerged work by default; the diff implements the not-run/passed refusal and its waiver at reckon/crew_run_commands.py:5415-5434 and records unmerged_waiver on the ledger row at reckon/crew/promotion.py:3327.\nVERDICT done_when: the done_when names tests/test_a_completion_never_retires_unmerged_work.py plus matched arms over every test file importing the changed modules; the manifest records six passing tests and base/head arms (46 vs 45 distinct ids, 0 added) ending in EXIT=, but the arms cover importers of only two of the five changed modules.\nVERDICT write_paths: the reviewed node declared only the evidence fragment and its figure directory; every path in the delivered diff is a source or test file outside those two, but the worktree fence granted them and the diff is exactly the change the section's deliverable requires.\nVERDICT manifest: read; it reports six passing guard tests, wide arms of 40 failed/1492 passed at base against 39/1499 at head with 0 added ids, and a base-revision negative control that promotes and removes the pointer; its retry_failures line says none though the head arm was re-run.\nVERDICT diff: read commit by commit from 5c617700eb6c to 383699087b8; aa6d0ac keeps a review run out of the section-close branch read in reckon/crew/promotion.py:3585-3605, 48c7af8 adds waive_unmerged_promotion to the MCP action map/defaults/signature in reckon/mcp_crew_actions.py and reckon/mcp.py, and 383699087b records the wide arms in the evidence fragment.\nCALL_SITES: reckon/crew_run_commands.py:crew_complete, reckon/crew/promotion.py:complete, reckon/crew/promotion.py:_complete_locked, reckon/crew/promotion_requests.py:_execute_command, reckon/mcp.py:_crew, reckon/crew/obligations.py:action_form\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew_run_commands.py:5415 refuses an unmerged not-run completion naming --land and reckon/crew/promotion.py:3327 records the stated reason as unmerged_waiver, and the gained commits keep a review run's promotion from reading the branch.\nSCORE evidence: 12\nJUSTIFICATION evidence: the base and head arm logs under .../s95/gate/ record revision, literal command and EXIT= with 0 added ids, but the arms omit three changed modules' importers and the head arm's first pass at the same revision produced five added failures that retry_failures does not record.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the gained commits touch only reckon/crew/promotion.py:3585-3605, reckon/mcp.py:2891, reckon/mcp_crew_actions.py:76-212 and the evidence fragment, with nothing the goal does not imply.\nSCORE durability: 13\nJUSTIFICATION durability: tests/test_a_plain_complete_refuses_an_unmerged_head.py:341-377 would redden if the review-run section-close skip at reckon/crew/promotion.py:3592 were reverted, but no test reddens if the MCP entries at reckon/mcp_crew_actions.py:76 and reckon/mcp.py:2891 are removed.\nSCORE fit: 16\nJUSTIFICATION fit: the function-local import of _is_review_run at reckon/crew/promotion.py:3585 matches the same import at :585 and the new reason dict matches _close_a_landed_section's own return shape, though the fragment's unamended claims at lines 26 and 41 are inaccurate.\nSCORE reuse: 20\nJUSTIFICATION reuse: the change reuses _is_review_run from reckon/crew/recovery_review_delivery.py:47, _close_a_landed_section from reckon/crew/promotion_scope.py:1861 and the existing _PARAM_MAP/_PARAM_DEFAULTS tables rather than adding a second mechanism.\nFINDING reckon/mcp_crew_actions.py:76 non-blocking: the waive_unmerged_promotion MCP entries have no test, so removing them would reinstate the TypeError the commit fixed with no red assertion.\nFINDING .../s95/manifest.md:9 non-blocking: retry_failures says none while the head arm's first pass at the same revision failed five tests the base arm did not fail and a rerun removed them.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html:78 non-blocking: the wide arms cover only crew_run_commands/promotion importers, omitting obligations, mcp and mcp_crew_actions importers the change touches.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html:26 non-blocking: the queued-promotion-request claim has no originating path that emits the flag.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s95.html:41 non-blocking: the review-run and measurement-run controls live in other test files than the one the sentence names.",
+  "review_run_id": "r-20261205T040848044699-review-of-delivered-work-lands-without-a-coordinator-s95-383699087b8e",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "383699087b8ee8d808d537f26e06866e199504ab",
+  "reviewed_run_id": "r-20261205T004010198511-delivered-work-lands-without-a-coordinator-s95",
+  "rubric": "review",
+  "scores": {
+    "durability": 13,
+    "evidence": 12,
+    "fit": 16,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:39:21.259400+00:00",
+  "total": 97
+}

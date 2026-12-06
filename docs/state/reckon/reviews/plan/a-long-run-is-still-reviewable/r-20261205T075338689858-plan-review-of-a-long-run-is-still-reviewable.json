@@ -1,0 +1,32 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:54:19Z",
+  "findings": [],
+  "plan_commit": "7ebe746414d3adaec48da3996b9a711a19299d70",
+  "plan_fingerprint": "bc679ddce5438d673810526cacf0e7458986a60e6ddad2d2f10391edf6259181",
+  "plan_slug": "a-long-run-is-still-reviewable",
+  "plan_version": 1,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261205T075338689858-plan-review-of-a-long-run-is-still-reviewable",
+  "reviewed_blob_sha": "86cb70c5f11d63ba619c06e11b7d0553f78fae52",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/_worker_fence.py` and `reckon/nested_launch.py` both exist in the tree, `RECKON_WORKER_FENCE` resolves (`reckon/nested_launch.py:118` defines it, `reckon/_worker_fence.py:2804` passes it), and the cited run `r-20261205T004703002865-esw-s1-an-ended-session-is-judged-by-its-harness` exists under the crew runs directory.",
+    "done_when": "pass \u2014 \u00a71's done-when builds the review worker's launch for a run directory holding 20 files and again for one holding 2,000, asserts the two launches have equal total argument length with every single argument under 128 KiB, and requires the fence to read a file of that directory and fail to write one; the base revision is the declared negative control and fails both the equality and the size bound.",
+    "evidence_paths": "pass \u2014 \u00a71 places no gate or evidence log in a scratchpad or node-local temporary path; the only artifact it names is the repository's own test file, and the gate log path remains the coordinator's durable run record.",
+    "naming": "pass \u2014 the test title `test_a_worker_fence_does_not_grow_with_run_files.py` names the mechanism rather than the plan slug, and \u00a71 carries no plan label, stage name, ticket number or version tag into a symbol, file or comment, nor any changelog prose.",
+    "reasoning": "pass \u2014 the stated root cause matches the cited evidence (the reviewed run's directory holds exactly 289 entries and `_review_record_grant_seals` in `reckon/_worker_fence.py` emits one `--ro-bind-try` per entry, so 289 seals account for the 144,672-byte base64 argument, and the code confirms the fence is passed as one `--setenv RECKON_WORKER_FENCE` argument); the endpoint is reachable and checkable through `fence_argv`, which composes the whole launch as a pure function; and \u00a71 names no formula, step sequence, or function to call or extend \u2014 its write-path list states scope, not a method, and is the repository's plan convention.",
+    "single_goal": "pass \u2014 \u00a71 names one deliverable: a worker fence whose launch size is independent of the reviewed run directory's contents while the worker still reads that directory and cannot write it.",
+    "wiring": "pass \u2014 the plan is standalone (its `plan-standalone` meta states no other open plan waits on it or feeds it) and declares no `depends-on`, `informs` or `gates` relationship that could point at a wrong node."
+  },
+  "section_digests": {
+    "_document": "851708d65dfe28d9ccfcb03f7c81cae19056b533a71375dd13be3ae1d5bc7994",
+    "s1": "ccd58566df17ed7e5583db4b4604e52197b867f4f6e031689ec9c615b197a502"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T08:00:05.976201+00:00",
+  "total": null
+}

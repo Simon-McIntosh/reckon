@@ -190,7 +190,7 @@ def test_a_clive_launch_through_the_production_path_seeds_it(tmp_path: Path):
     run.mkdir()
     plan = _launch(home, run, CLIVE_BACKEND)
     assert plan.dialect == "claude"
-    assert plan.argv[0] == _backends.FENCE_BINARY
+    assert plan.argv[0] == (_worker_fence.fence_program() or _backends.FENCE_BINARY)
     harness = Path(plan.environment["CLAUDE_CONFIG_DIR"])
     seeded = json.loads((harness / ".claude.json").read_text())
     assert seeded["mcpServers"] == {

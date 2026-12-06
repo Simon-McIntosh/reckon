@@ -245,6 +245,15 @@ def admit_once(
                 moment=moment,
             )
             result["lost_session_decision"] = raised
+            result["verdicts"].extend(
+                {
+                    **error,
+                    "allowance": None,
+                    "allowance_source": "lost-session",
+                    "verdict": "lost-session-decision-failed",
+                }
+                for error in raised.get("errors") or ()
+            )
             if raised.get("retired"):
                 live = runs.list_live()
                 queued = [
@@ -805,6 +814,32 @@ def admit_once(
         ranks = {str(pointer["run_id"]): index for index, pointer in enumerate(order)}
         result["launched"].sort(key=lambda identity: ranks.get(identity, len(order)))
         verdicts.sort(key=lambda row: ranks.get(str(row["run_id"]), len(order)))
+        # A service-filed request held on its plan's review waits on a review
+        # no session owns, so the service composes it. The stage reads this
+        # pass's own listing, holds written by the loop above included, and
+        # leaves a plan a live session coordinates to that session.
+        from . import review_compose as _review_compose
+
+        result["composed_unowned_reviews"] = (
+            _review_compose.compose_unowned_plan_reviews(
+                live,
+                config_for=config_for,
+                launcher=launcher,
+            )
+        )
+        # A review that is stored and still holds findings has nobody to answer
+        # them on a plan no session coordinates, so the service dispatches the
+        # one run that answers them. A plan whose reviews keep coming back with
+        # a finding open goes to the lead instead of a further run.
+        from . import answer_compose as _answer_compose
+
+        result["answered_unowned_findings"] = (
+            _answer_compose.answer_unowned_plan_findings(
+                live,
+                config_for=config_for,
+                launcher=launcher,
+            )
+        )
         result["launch_budget_seconds"] = budget
         result["launch_budget_exhausted"] = budget_spent
         # What each role got from this pass and the oldest it left waiting, so a

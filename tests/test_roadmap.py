@@ -148,6 +148,17 @@ def test_roadmap_returns_ready_work_and_hourly_critical_path() -> None:
         "effort_unit": "worker-hours",
         "uncalibrated_plans": ["foundation", "integration", "release"],
         "uncalibrated_count": 3,
+        # No live pointer stands on this path, and the path is the whole
+        # elapsed length: the coverage is the roadmap's own derivation, so a
+        # reader of the summary learns the path is bare without listing runs.
+        "coverage": {
+            "plans": 3,
+            "covered_plans": 0,
+            "covered_fraction": 0.0,
+            "live_runs": 0,
+            "runs": [],
+        },
+        "uncovered_hours": 7.0,
     }
     assert result["immediate_roadmap"][0]["reason"] == "critical path"
     assert result["completion"]["pending"] == 3

@@ -1,0 +1,74 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "The reviewed run's baseline arm (baseline_suite-1796142323245328061.log) records 58 passed with EXIT=0 at cf2e411d81 and its after arm (after_suite-1796142397970271820.log) records 63 passed with EXIT=0 at 9477cf17d7, so the added failure count is zero on both arms. The parser is shown to see a failure on a known-red log: logs/negative-control-base.log records 1 failed with EXIT=1.",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew_dispatch_commands.py:3610",
+    "reckon/cli.py:670",
+    "reckon/mcp_views.py:4712",
+    "reckon/hooks/coordinator_obligations.py:150"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T04:16:54Z",
+  "findings": [
+    {
+      "file": "reckon/crew/resume.py",
+      "line": "68",
+      "severity": "non-blocking",
+      "text": "calling_session reads RECKON_SESSION_ID / RECKON_CREW_SESSION, which reckon/crew/dispatch_launch.py:1397 exports only into dispatched workers; no launcher in the repository sets them for a coordinator's own shell, so crew hold without --session records no session and the reported defect persists on the default path."
+    },
+    {
+      "file": "tests/test_a_hold_is_charged_to_its_holder.py",
+      "line": "219",
+      "severity": "non-blocking",
+      "text": "the assertion compares the recorded session against HOLDER, the same value the test hands the command through --session, so the two sides move together; it catches the field being dropped but is not independent of the value under test."
+    },
+    {
+      "file": "tests/test_staged_write_inventory.py",
+      "line": "81",
+      "severity": "non-blocking",
+      "text": "the recorded base and after arms run tests that name obligations.py only as a path string and import neither obligations nor resume (171 and 78 test files do), so the arm pair as recorded cannot detect a regression in the changed modules."
+    },
+    {
+      "file": "reckon/crew/resume.py",
+      "line": "553",
+      "severity": "non-blocking",
+      "text": "prepare_resume now carries the resuming session, but no test exercises the resume guard's session plumbing, so dropping session= at this call would leave the suite green."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "examined reckon/crew_dispatch_commands.py:3610 (crew hold), reckon/cli.py:670 (crew resume), reckon/mcp_views.py:4712 (obligations) and reckon/hooks/coordinator_obligations.py:150 (obligation_snapshot).",
+    "diff": "read commit 9477cf17d7 against cf2e411d81 commit by commit; +332/-10 across four files: the charge helper and its two call sites, the session field and --session plumbing on holds, and the five-case test, with no unrelated edit.",
+    "done_when": "tests/test_a_hold_is_charged_to_its_holder.py covers all five named cases; scoped-gate-1796142243977728815.log records 63 passed with EXIT=0 at 9477cf17d7 and logs/negative-control-base.log records the first case failing with EXIT=1 at cf2e411d81, but the base and after arms are two tests that import neither changed module.",
+    "goal": "the node goal is that a delivery hold's duty is charged to the coordinator session that placed it; reckon/crew/obligations.py:3446 defines duty_charge_session, :6125 and reckon/crew/obligation_snapshot.py:2333 apply it, and reckon/crew/resume.py:52/89/59 with the --session option record the placing session.",
+    "manifest": "read the source manifest; status complete, changed_paths naming the four files, a literal three-file test command, three arm logs under test_logs, and the 1-failure negative control recorded.",
+    "write_paths": "read the six declared paths against the single commit; the four files in the diff (obligations.py, obligation_snapshot.py, resume.py, the new test) are all inside them, and the declared evidence and figure paths are untouched."
+  },
+  "justifications": {
+    "durability": "tests/test_a_hold_is_charged_to_its_holder.py:139 fails if the charge reverts to the dispatcher, proven at the base revision by logs/negative-control-base.log, but :219 asserts the recorded session equals the value the test itself passed through --session, and no test covers the resume plumbing at reckon/crew/resume.py:553.",
+    "evidence": "the scoped gate log records 63 passed and EXIT=0 at 9477cf17d7 and the negative control records 1 failed with EXIT=1, but the arms (tests/test_staged_write_inventory.py:81, tests/test_every_shared_home_lock_holds_across_nodes.py) name obligations.py only as a string and import neither changed module, so the done_when's regression clause is not measured by the recorded pair.",
+    "fit": "the helper, the _FIELD constant and the two readers at reckon/crew/resume.py:52-96 follow the module's existing docstring-and-predicate idiom and carry no plan label or ticket reference, though the closing sentence of reckon/crew/resume.py:59 misstates the surrounding convention, since other session-scoped verbs take --session rather than reading the environment.",
+    "goal_fidelity": "reckon/crew/obligations.py:6125 and reckon/crew/obligation_snapshot.py:2333 charge a classified row to the hold's placing session, but reckon/crew/resume.py:68 reads an environment variable only dispatched workers carry, so a coordinator's default crew hold still records no session.",
+    "reuse": "reckon/crew/obligations.py:3446 centralises the charge so reckon/crew/obligation_snapshot.py:2333 reuses it rather than forking the reading, but reckon/crew/resume.py:68 spells the RECKON_SESSION_ID/RECKON_CREW_SESSION alias a third time rather than using reckon/nested_launch.py:77 SESSION_ID_ENVS, beside the existing session reader at reckon/crew/dispatch_watch.py:730.",
+    "scope_discipline": "the single commit changes four files and every path in it is inside the declared write paths, adding only what the goal implies."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a delivery hold's duty is charged to the coordinator session that placed it; reckon/crew/obligations.py:3446 defines duty_charge_session, :6125 and reckon/crew/obligation_snapshot.py:2333 apply it, and reckon/crew/resume.py:52/89/59 with the --session option record the placing session.\nVERDICT done_when: tests/test_a_hold_is_charged_to_its_holder.py covers all five named cases; scoped-gate-1796142243977728815.log records 63 passed with EXIT=0 at 9477cf17d7 and logs/negative-control-base.log records the first case failing with EXIT=1 at cf2e411d81, but the base and after arms are two tests that import neither changed module.\nVERDICT write_paths: read the six declared paths against the single commit; the four files in the diff (obligations.py, obligation_snapshot.py, resume.py, the new test) are all inside them, and the declared evidence and figure paths are untouched.\nVERDICT manifest: read the source manifest; status complete, changed_paths naming the four files, a literal three-file test command, three arm logs under test_logs, and the 1-failure negative control recorded.\nVERDICT diff: read commit 9477cf17d7 against cf2e411d81 commit by commit; +332/-10 across four files: the charge helper and its two call sites, the session field and --session plumbing on holds, and the five-case test, with no unrelated edit.\nCALL_SITES: reckon/crew_dispatch_commands.py:3610, reckon/cli.py:670, reckon/mcp_views.py:4712, reckon/hooks/coordinator_obligations.py:150\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:6125 and reckon/crew/obligation_snapshot.py:2333 charge a classified row to the hold's placing session, but reckon/crew/resume.py:68 reads an environment variable only dispatched workers carry, so a coordinator's default crew hold still records no session.\nSCORE evidence: 14\nJUSTIFICATION evidence: the scoped gate log records 63 passed and EXIT=0 at 9477cf17d7 and the negative control records 1 failed with EXIT=1, but the arms (tests/test_staged_write_inventory.py:81, tests/test_every_shared_home_lock_holds_across_nodes.py) name obligations.py only as a string and import neither changed module, so the done_when's regression clause is not measured by the recorded pair.\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: the single commit changes four files and every path in it is inside the declared write paths, adding only what the goal implies.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_hold_is_charged_to_its_holder.py:139 fails if the charge reverts to the dispatcher, proven at the base revision by logs/negative-control-base.log, but :219 asserts the recorded session equals the value the test itself passed through --session, and no test covers the resume plumbing at reckon/crew/resume.py:553.\nSCORE fit: 17\nJUSTIFICATION fit: the helper, the _FIELD constant and the two readers at reckon/crew/resume.py:52-96 follow the module's existing docstring-and-predicate idiom and carry no plan label or ticket reference, though the closing sentence of reckon/crew/resume.py:59 misstates the surrounding convention, since other session-scoped verbs take --session rather than reading the environment.\nSCORE reuse: 15\nJUSTIFICATION reuse: reckon/crew/obligations.py:3446 centralises the charge so reckon/crew/obligation_snapshot.py:2333 reuses it rather than forking the reading, but reckon/crew/resume.py:68 spells the RECKON_SESSION_ID/RECKON_CREW_SESSION alias a third time rather than using reckon/nested_launch.py:77 SESSION_ID_ENVS, beside the existing session reader at reckon/crew/dispatch_watch.py:730.\nFINDING reckon/crew/resume.py:68 non-blocking: calling_session reads RECKON_SESSION_ID / RECKON_CREW_SESSION, which reckon/crew/dispatch_launch.py:1397 exports only into dispatched workers; no launcher in the repository sets them for a coordinator's own shell, so crew hold without --session records no session and the reported defect persists on the default path.\nFINDING tests/test_a_hold_is_charged_to_its_holder.py:219 non-blocking: the assertion compares the recorded session against HOLDER, the same value the test hands the command through --session, so the two sides move together; it catches the field being dropped but is not independent of the value under test.\nFINDING tests/test_staged_write_inventory.py:81 non-blocking: the recorded base and after arms run tests that name obligations.py only as a path string and import neither obligations nor resume (171 and 78 test files do), so the arm pair as recorded cannot detect a regression in the changed modules.\nFINDING reckon/crew/resume.py:553 non-blocking: prepare_resume now carries the resuming session, but no test exercises the resume guard's session plumbing, so dropping session= at this call would leave the suite green.",
+  "review_run_id": "r-20261204T041556898667-review-of-a-queue-holds-the-whole-plan-s53-9477cf17d77c",
+  "reviewed_base_sha": "cf2e411d814d57371c473b165782d8d2da5ee5bb",
+  "reviewed_head_sha": "9477cf17d77ce6c4c437ef7aa0dd79a9ded1c8c1",
+  "reviewed_run_id": "r-20261201T053832421703-a-queue-holds-the-whole-plan-s53",
+  "scores": {
+    "durability": 16,
+    "evidence": 14,
+    "fit": 17,
+    "goal_fidelity": 16,
+    "reuse": 15,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T04:45:00Z",
+  "total": 97
+}

@@ -1,0 +1,34 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T18:17:24Z",
+  "findings": [
+    {
+      "file": "docs/figures/a-lane-can-say-where-it-stands/a-lane-can-say-where-it-stands-s7/declared_window_against_the_endpoint.py",
+      "line": 56,
+      "severity": "non-blocking",
+      "summary": "The bar value labels are drawn white on both the medium-blue serve bar and the grey #929292 declared-window bar. White on #929292 measures about 3.1:1, below the 4.5:1 AA floor for this 14 pt regular text (it clears the 3:1 large-text floor); the '1017k' label is nevertheless readable at the rendered size. Exempted rather than folded: it is a secondary value label on a neutral-role bar whose quantity is also carried by the bar length and the axis, and the rendered figure does not stop a reader."
+    }
+  ],
+  "project": "reckon",
+  "rendered_image": "image-0.png",
+  "review_run_id": "r-20261205T181343505435-review-of-a-lane-can-say-where-it-stands-s7-05ff8d0ded8d-figure",
+  "reviewed_base_sha": "72962b0790c5abc8e451adec33915cc0703da74b",
+  "reviewed_figure": "docs/figures/a-lane-can-say-where-it-stands/a-lane-can-say-where-it-stands-s7/declared_window_against_the_endpoint.svg",
+  "reviewed_head_sha": "05ff8d0ded8d52e48aa7b54873e24e1777d4549b",
+  "reviewed_run_id": "r-20261201T050534425604-a-lane-can-say-where-it-stands-s7",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "Pass overall, with one marginal value label recorded as a non-blocking finding. Axis and category text render near-black on white; '262k' is white on the medium-blue serve bar (about 5.2:1); '230k' is near-black on the light-blue usable bar (about 7.8:1). '1017k' is white on the grey #929292 declared-window bar at roughly 3.1:1, which clears the 3:1 large-text floor but sits below the 4.5:1 normal-text floor; it is legible in the rendered PNG and does not stop a reader.",
+    "data_ink": "Pass. Every mark encodes a measured quantity: three solid bars, one dashed threshold line standing for the 286,715-token estimate, and one red annotation naming the refused region. No series, grid, gradient or fill exists for decoration.",
+    "decoration": "Pass. No gradient, background fill or stylised theme appears in the rendered image. The bars are flat solid colour; there is no grid; the top and right spines are absent and only the left and bottom axes carrying a scale remain.",
+    "label_collision": "Pass. No label is clipped or overlaps another label or the data in the rendered PNG: 'node estimate 287k' sits in clear white space above the grey bar and to the right of the dashed line; the red 'refused above the serve' note falls in the empty band between the endpoint and usable bars, right of the dashed line, clear of both; all three left-hand category labels are fully visible with their tick marks; the '1200' tick and the x-axis title clear the right and bottom edges.",
+    "legibility": "Pass. Read at a glance from the rendered PNG: three horizontal bars on one shared token axis carrying 1017k (declared window, configuration), 262k (endpoint max_context) and 230k (usable after output reservation), a dashed vertical line at the 287k node estimate labelled directly at the top, and a red note to its right reading 'refused above the serve'. Category labels sit left of the bars, each value is written at its bar's end, and the x axis reads 'usable input tokens [k]' with ticks 0-1200. All text is sharp and readable at the rendered size.",
+    "table_form": "Pass. This is a chart rather than a table: the shared token axis makes the multiplicative gap between the 1017k declaration and the 262k/230k endpoint directly perceptible, and the 287k estimate is read against that gap. A table of three numbers plus a threshold would require the reader to do the comparison mentally."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T18:30:00+00:00",
+  "total": null
+}

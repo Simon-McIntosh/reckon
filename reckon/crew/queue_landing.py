@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -73,8 +74,39 @@ def _promoted_row_head(pointer: Mapping[str, Any], run_id: str) -> str:
     return str(row.get("promoted_revision") or "").strip()
 
 
+def _regenerated_delivery_paths(
+    pointer: Mapping[str, Any], extra: Sequence[str] = ()
+) -> set[str]:
+    """Repository paths whose content the delivery does not claim to preserve.
+
+    A path a node declared as regenerated, or one a coordinator names when the
+    run is completed, is written wholesale by whatever produces it, so a
+    landing judges every other changed path but leaves these out of the
+    line-survival comparison. Both declarations are read here: the dispatch
+    one from the node definition, the completion one passed in by the caller,
+    because a landing that honoured only one would refuse the delivery it was
+    asked to settle.
+    """
+    declared: list[str] = []
+    try:
+        node = runs.node_definition(pointer)
+    except CrewError:
+        node = {}
+    declared.extend(str(value) for value in node.get("regenerate_paths") or ())
+    declared.extend(str(value) for value in extra)
+    return {
+        posixpath.normpath(value.strip())
+        for value in declared
+        if value and str(value).strip()
+    }
+
+
 def _primary_carries_the_delivery(
-    pointer: Mapping[str, Any], head: str, primary: str
+    pointer: Mapping[str, Any],
+    head: str,
+    primary: str,
+    *,
+    regenerate_paths: Sequence[str] = (),
 ) -> tuple[str, str]:
     """Whether the primary branch already carries what this run delivered.
 
@@ -86,6 +118,11 @@ def _primary_carries_the_delivery(
     that is not an ancestor, an unreadable repository, branch or comparison —
     is ``("not-carried", reason)`` or ``("unverified", reason)``, and neither
     settles anything: a run is only settled on a positive reading.
+
+    A path the run regenerates rather than edits is left out of the survival
+    comparison: its content belongs to the merge that produced it, so the
+    branch's copy differing from the head's is the expected outcome, not a
+    dropped change.
 
     The ancestry is the pointer classification's own reading, so the lander and
     every other surface answer one question one way. The changed paths are
@@ -117,7 +154,6 @@ def _primary_carries_the_delivery(
         return "unverified", "the run records no base revision"
     try:
         markers = merge.change_markers(repo, base_sha, head)
-        refusals = merge.surviving_change_refusals(repo, primary, markers)
     except (OSError, merge.MergeError, landing_measure.BaseCheckoutError) as exc:
         return "unverified", f"the run's changed paths could not be read: {exc}"
     if not markers:
@@ -125,6 +161,14 @@ def _primary_carries_the_delivery(
         # base — is an ancestor of the primary for a reason other than a landed
         # delivery, so it keeps the ordinary path.
         return "not-carried", "the run delivered no change of its own"
+    regenerated = _regenerated_delivery_paths(pointer, regenerate_paths)
+    for path in list(markers):
+        if posixpath.normpath(path) in regenerated:
+            markers.pop(path)
+    try:
+        refusals = merge.surviving_change_refusals(repo, primary, markers)
+    except (OSError, merge.MergeError, landing_measure.BaseCheckoutError) as exc:
+        return "unverified", f"the run's changed paths could not be read: {exc}"
     if refusals:
         return "removed", "; ".join(refusals)
     return "carried", ""
@@ -284,6 +328,31 @@ CODE_REVIEW_TIER = "code"
 FIGURE_REVIEW_TIER = "figure"
 
 
+def _head_stands_past_the_delivery(
+    pointer: Mapping[str, Any], head: str, delivered: str
+) -> bool:
+    """Whether the standing head carries the delivered revision behind it.
+
+    A resumed worktree gains commits the manifest's last ``commits`` entry does
+    not name, and this pass judges the run at the head it stands at. That head
+    has no review of its own yet, so the ordinary path holds it for the review
+    of the head it stands at instead of dropping the run with no verdict. A
+    head that does not carry the delivery behind it is not this run's work and
+    is left to the guard that already refused it.
+    """
+    if not head or not delivered:
+        return False
+    from reckon.crew import merge
+
+    repo_text = str(pointer.get("repo") or "").strip()
+    if not repo_text:
+        return False
+    try:
+        return merge._is_ancestor(Path(repo_text), delivered, head)
+    except (OSError, ValueError):
+        return False
+
+
 def _owed_review_tiers(pointer: Mapping[str, Any]) -> list[str]:
     """Every review tier this run owes at its head, in the order it is read.
 
@@ -323,7 +392,10 @@ def _review_for_tier(
     a record promotion never consults.
     """
     from reckon.crew import promotion_checks
-    from reckon.crew.recovery_review_subject import select_review_for_head
+    from reckon.crew.recovery_review_subject import (
+        review_described_head,
+        select_review_for_head,
+    )
 
     if tier != FIGURE_REVIEW_TIER:
         return select_review_for_head(project, run_id, head, tree=tree)
@@ -338,6 +410,13 @@ def _review_for_tier(
     # fail-open.
     record = promotion_checks._newest_figure_review(project, run_id)
     if record is not None:
+        # The figure tier is judged at the delivered head like the code tier.
+        # The newest figure record is the one a run's later re-review replaced,
+        # so a record left over from an earlier head is reported as the head it
+        # covers rather than read as this head's evidence.
+        described = review_described_head(record, tree=tree)
+        if described and not recovery.same_revision(described, head):
+            return None, described
         return record, ""
     unreadable = promotion_checks._unreadable_figure_review_records(project, run_id)
     if unreadable:
@@ -392,12 +471,102 @@ def _review_tier_is_complete(tier: str, review: Mapping[str, Any] | None) -> boo
     """
     from reckon.crew import repair as repair_module
     from reckon.crew import review as review_module
+    from reckon.crew.recovery_review_subject import _review_missing_measures
 
     if tier != FIGURE_REVIEW_TIER:
         return _review_accepts_promotion(review)
     record = review or {}
-    return not review_module.review_record_refusals(record) and not (
-        repair_module.blocking_findings(record)
+    # A figure record is measured by its own rubric: a record that names the
+    # delivered head but carries no verdict for one of its items left that
+    # measure unchecked, so it is incomplete however clean the fields the
+    # store's own write-time contract checks. The missing measure is the field
+    # a refusal names.
+    return (
+        not review_module.review_record_refusals(record)
+        and not _review_missing_measures(record)
+        and not repair_module.blocking_findings(record)
+    )
+
+
+def figure_review_refusal(
+    project: str, run_id: str, head: str, *, tree: Path | None = None
+) -> str:
+    """Why a run's figure review does not accept the delivered head, in detail.
+
+    The figure guard used to answer every one of its refusals with one sentence
+    that named neither the record it read nor the revision that record covered:
+    a run whose figure review was never stored, one whose review judged an
+    earlier head, and one whose review missed a rubric measure were
+    indistinguishable to a coordinator reading the refusal. This says which of
+    the three it met — the record path or that none is stored, the head the
+    record covers beside the delivered head, and the rubric field or blocking
+    finding that failed — so the repair is the one the refusal asks for.
+
+    The absence and the unreadable record are told apart through the owner that
+    promotion's own guard uses, never by catching a read error: a record nobody
+    could parse may hold an undisposed blocking finding, and reporting it as no
+    record at all would invite a landing on evidence nobody read.
+    """
+    from reckon.crew import promotion_checks
+    from reckon.crew import repair as repair_module
+    from reckon.crew import review as review_module
+    from reckon.crew.recovery_review_subject import (
+        _review_missing_measures,
+        review_described_head,
+    )
+
+    path, record = review_module.stored_record(
+        project, run_id, rubric=review_module.FIGURE_REVIEW_RUBRIC
+    )
+    if record is None:
+        unreadable = promotion_checks._unreadable_figure_review_records(project, run_id)
+        if unreadable:
+            return (
+                f"run {run_id!r} cannot be promoted: it carries a figure review "
+                "that cannot be read — "
+                f"{promotion_checks._describe_read_failures(unreadable)} — so no "
+                "figure verdict can be shown to cover the delivered head "
+                f"{head}"
+            )
+        return (
+            f"run {run_id!r} cannot be promoted: the delivered head {head} "
+            "carries no figure review — none is stored — so the figure review "
+            "must be dispatched and stored at this head before the run lands"
+        )
+    covered = review_described_head(record, tree=tree)
+    if covered and not recovery.same_revision(covered, head):
+        return (
+            f"run {run_id!r} cannot be promoted: the figure review stored at "
+            f"{path} covers head {covered} while the delivered head is {head}, "
+            "so the stored verdict does not answer the work being landed: "
+            "re-dispatch the figure review against the delivered head"
+        )
+    reasons: list[str] = []
+    reasons.extend(
+        f"the rubric field {item!r} carries no verdict"
+        for item in _review_missing_measures(record)
+        if item != "status"
+    )
+    if str(record.get("status") or "") != "parsed":
+        reasons.append(
+            f"its status is {str(record.get('status') or '(none)')!r} rather "
+            "than 'parsed'"
+        )
+    reasons.extend(
+        f"the record is incomplete: {reason}"
+        for reason in review_module.review_record_refusals(record)
+    )
+    blocking = repair_module.blocking_findings(record)
+    if blocking:
+        reasons.append(
+            "it carries a blocking finding with no disposition: "
+            + promotion_checks._describe_blocking_findings(blocking)
+        )
+    covered_label = covered or "(no revision recorded)"
+    return (
+        f"run {run_id!r} cannot be promoted: the figure review stored at {path} "
+        f"covers head {covered_label} beside the delivered head {head}, but it "
+        "does not accept the head: " + "; ".join(reasons)
     )
 
 
@@ -640,6 +809,11 @@ def _is_environmental(guard: str) -> bool:
 #: constants the measurement
 #: raises them from, so the text matched here cannot drift from the text raised.
 _REPRODUCIBLE_MEASUREMENT_GUARDS = landing_measure.REPRODUCIBLE_REFUSAL_REASONS
+
+
+def _landing_command(pointer: Mapping[str, Any]) -> str:
+    """The command a landing measures a run with; see :func:`landing_measure.landing_command`."""
+    return landing_measure.landing_command(pointer)
 
 
 def _reproducible_measurement_kind(guard: str) -> str:
@@ -1390,7 +1564,7 @@ def _measure_delivery(
     all its runs; a caller that names none measures with the floor as its only
     bound.
     """
-    command = str(pointer.get("suite_command") or "").strip()
+    command = _landing_command(pointer)
     if not command:
         measured = landing_measure.Measurement(
             command="",
@@ -1457,7 +1631,7 @@ def _measure_delivery(
         return measured
     try:
         changed = landing_measure.delivered_paths(repo, base_sha, head, primary=primary)
-        if landing_measure.changes_no_measured_input(changed):
+        if landing_measure.changes_no_measured_input(changed, tree):
             # The delivery is confined to documentation, so the base and head
             # arms could only run one suite twice over an unchanged product. It
             # lands without a suite pair, and the record names why.
@@ -1619,7 +1793,7 @@ def measure_a_coordinator_landing(
     clean result.
     """
     pointer = _pointer_or_read(run_id, pointer)
-    command = str(pointer.get("suite_command") or "").strip()
+    command = _landing_command(pointer)
     if not command:
         return None
     head, tree = recovery._review_head_and_tree(pointer)
@@ -1707,7 +1881,7 @@ def _scheduled_measurement(
         )
         if (
             job["head"] == head
-            and job["command"] == pointer.get("suite_command")
+            and job["command"] == _landing_command(pointer)
             and (
                 job["primary"] == primary
                 or _moved_primary_keeps_the_measurement(
@@ -1763,7 +1937,7 @@ def _promoted_candidate(
     from reckon.crew import merge
 
     primary = _primary_revision(pointer)
-    command = str(pointer.get("suite_command") or "").strip()
+    command = _landing_command(pointer)
     measured = _stored_measurement(run_id, head, command, primary, pointer)
     if measured is not None:
         candidate = merge.build_merge_commit(
@@ -1794,6 +1968,31 @@ def _promoted_candidate(
     if refusal:
         raise CrewError(refusal)
     return str(measured.population["candidate_sha"])
+
+
+def _unarmed_landing_refusal(run_id: str, head: str = "") -> tuple[str, str]:
+    """The refusal a run in a project that arms no suite leaves to its coordinator.
+
+    The pass measures an armed suite pair before it lands, so a project with no
+    armed command has nothing for it to measure. The run's own gate evidence is
+    the whole evidence, and one completion naming that gate lands it, so the
+    refusal states that command with the run id rather than asking for a suite
+    command the project does not have. It keeps the measurement-unreadable
+    wording, because that is what the pass found: no pair it could read. The
+    command is composed by the single owner of the completion verb's options,
+    carrying the run's head commit, so the offer states what the verb requires.
+    """
+    from reckon.crew import recovery_classification
+
+    commits = [head] if str(head or "").strip() else []
+    command = recovery_classification._completion_command(
+        run_id, gate="passed", commits=commits, land=True
+    )
+    guard = (
+        f"landing measure unreadable: {landing_measure.REASON_ARMED_NO_SUITE_COMMAND}"
+        f"; the project arms no suite, so the run lands on its own gate: run `{command}`"
+    )
+    return guard, command
 
 
 def _measure_guard(measured: Any) -> str:
@@ -1886,15 +2085,21 @@ def _after_suite_arm(after: Any) -> tuple[Mapping[str, Any] | None, str]:
     return observation, ""
 
 
-def _after_suite_exit_guard(after: Mapping[str, Any]) -> str:
-    """The refusal a head arm's own exit status raises, or "" when it passed."""
-    exit_status = _plain_int(after.get("exit_status"))
-    if exit_status in (None, 0):
-        return ""
-    return (
-        f"{RED_SUITE_GUARD}: the manifest's after_suite exit status is "
-        f"{exit_status}, so the run's own gate did not pass"
-    )
+def _baseline_suite_arm(baseline: Any) -> tuple[Mapping[str, Any] | None, str]:
+    """The run's base suite observation, and why it cannot be read when it cannot.
+
+    The pair is judged by the failures the head arm adds to the base arm's, so
+    an arm that is absent, or that does not declare its run complete, states no
+    baseline to compare the head against: without it there is no evidence the
+    head added nothing, and a red base would read as a clean run.
+    """
+    observation = reports.suite_observation(baseline)
+    if observation is None or observation.get("completed") is not True:
+        return None, (
+            f"{RED_SUITE_GUARD}: the manifest records no completed baseline "
+            "observation, so the run states no baseline to compare its head against"
+        )
+    return observation, ""
 
 
 def _after_suite_added_guard(
@@ -1927,6 +2132,11 @@ def _suite_arms(pointer: Mapping[str, Any]) -> Mapping[str, Any]:
     """
     from reckon.crew.promotion_checks import _fresh_manifest
 
+    if not str(pointer.get("suite_command") or "").strip():
+        # A project that arms no suite has no pair for the manifest's arms to
+        # describe, so a note recording that the suite was not armed is not
+        # evidence a pair is missing. The run lands on its own gate.
+        return {}
     manifest = _fresh_manifest(pointer)
     if manifest is None:
         return {}
@@ -1941,9 +2151,12 @@ def _manifest_suite_guard(arms: Mapping[str, Any]) -> str:
     """The refusal a run's own recorded suite pair raises, or "" when it is clean.
 
     The delivered manifest states the gate the worker ran at its base and at its
-    head, and that record is the run's own account of whether its suite came
-    back clean. An arm that cannot be read, a nonzero exit, or a failure id the
-    baseline arm does not name each leave the run to its coordinator instead of
+    head, and that record is the run's own account of whether the suite came
+    back clean. A primary branch that is already red makes both arms exit
+    nonzero, so the pair is judged by what the head arm adds to the base arm's
+    failures rather than by either exit status. An arm that cannot be read, a
+    head that adds a failure the base does not name, and a pair with no
+    completed baseline each leave the run to its coordinator instead of
     promoting it.
     """
     if not arms:
@@ -1951,10 +2164,10 @@ def _manifest_suite_guard(arms: Mapping[str, Any]) -> str:
     after, unreadable = _after_suite_arm(arms.get("after_suite"))
     if unreadable:
         return unreadable
-    baseline = arms.get("baseline_suite")
-    return _after_suite_exit_guard(after or {}) or _after_suite_added_guard(
-        after or {}, baseline if isinstance(baseline, Mapping) else None
-    )
+    baseline, unreadable = _baseline_suite_arm(arms.get("baseline_suite"))
+    if unreadable:
+        return unreadable
+    return _after_suite_added_guard(after or {}, baseline)
 
 
 def _review_added_failure_guard(review: Mapping[str, Any] | None) -> str:
@@ -2019,10 +2232,21 @@ def _undisposed_finding_guard(review: Mapping[str, Any] | None) -> str:
     )
 
 
-def _red_suite_guard(arms: Mapping[str, Any], review: Mapping[str, Any] | None) -> str:
-    """The refusal the run's own evidence raises, or "" when it may be judged."""
+def _red_suite_guard(
+    arms: Mapping[str, Any],
+    review: Mapping[str, Any] | None,
+    documentation_only: bool = False,
+) -> str:
+    """The refusal the run's own evidence raises, or "" when it may be judged.
+
+    A delivery that changes only documentation lands without a suite delta, so
+    the arms its manifest carries are not read for it: they describe a pair
+    that could only run one suite twice over an unchanged product. The review's
+    own verdicts are still judged, because they say what a reader concluded
+    rather than what the manifest recorded.
+    """
     return (
-        _manifest_suite_guard(arms)
+        ("" if documentation_only else _manifest_suite_guard(arms))
         or _review_added_failure_guard(review)
         or _undisposed_finding_guard(review)
     )
@@ -2526,6 +2750,24 @@ def _measurement_run_skip(pointer: Mapping[str, Any]) -> str:
     return "the run is a measurement run: it builds and gates, and it never lands"
 
 
+def _still_stands_at_the_head_it_was_read_at(entry: tuple) -> bool:
+    """Whether a grouping candidate has not moved since the pass read its head.
+
+    The pass reads every live run's head and then forms the landing group from
+    those readings. A resumed worktree can gain a commit between the two, and a
+    group saved at a head its member no longer stands at is dissolved at that
+    member on every pass, so the group keeps only members whose worktree still
+    stands at the head it would land. A head that cannot be read is judged by
+    the ordinary path rather than grouped on a guess.
+    """
+    pointer, head = entry[0], entry[3]
+    try:
+        current, _tree = recovery._review_head_and_tree(pointer)
+    except (CrewError, OSError, ValueError):
+        return False
+    return bool(current) and recovery.same_revision(current, head)
+
+
 def _queue_landing_groups(eligible: Sequence[tuple]) -> list[str]:
     """Queue compatible deliveries together after their ordinary eligibility checks."""
     from reckon.crew import merge
@@ -2536,6 +2778,10 @@ def _queue_landing_groups(eligible: Sequence[tuple]) -> list[str]:
     for entry in eligible:
         pointer = entry[0]
         if not pointer.get("suite_command") or pointer.get("landing_measurement_job"):
+            continue
+        # A run measured with its own declared command shares no command with
+        # the cohort, so it is measured alone.
+        if _landing_command(pointer) != str(pointer.get("suite_command") or "").strip():
             continue
         key = (str(pointer.get("repo") or ""), str(pointer.get("project") or ""))
         cohorts.setdefault(key, []).append(entry)
@@ -2548,6 +2794,8 @@ def _queue_landing_groups(eligible: Sequence[tuple]) -> list[str]:
         candidate = primary
         compatible = []
         for entry in entries:
+            if not _still_stands_at_the_head_it_was_read_at(entry):
+                continue
             try:
                 candidate = merge.build_merge_group(repo, candidate, [entry[3]])
             except merge.MergeConflictError:
@@ -2818,7 +3066,9 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                         }
                     )
             continue
-        if not recovery.same_revision(head, delivered):
+        if not recovery.same_revision(head, delivered) and not (
+            _head_stands_past_the_delivery(pointer, head, delivered)
+        ):
             continue
         # A coordinator's hold defers this delivery however clean its evidence
         # reads. It is skipped rather than refused: a refusal is a judgement
@@ -2832,6 +3082,21 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         hold_reason = delivery_hold_reason(pointer, head)
         if hold_reason:
             skipped.append({"run_id": run_id, "status": "held", "reason": hold_reason})
+            continue
+        # An acknowledged landing is deferred exactly as a hold defers it: the
+        # coordinator recorded the deferral with ``crew ack``, and the pass may
+        # not retract a decision it did not make. The acknowledgement is read
+        # against its own ``until`` instant and named condition, so it stops
+        # covering the run once it expires and the next pass lands it.
+        acknowledged = runs.landing_acknowledgement(run_id, pointer)
+        if acknowledged:
+            skipped.append(
+                {
+                    "run_id": run_id,
+                    "status": "acknowledged",
+                    "reason": runs.acknowledgement_reason(acknowledged),
+                }
+            )
             continue
         from reckon.crew.review_landing import manual_landing_reason
 
@@ -2879,7 +3144,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
             reviews[tier] = record
             if described and not stale:
                 stale, stale_tier = described, tier
-        command = str(pointer.get("suite_command") or "").strip()
+        command = _landing_command(pointer)
         primary = _primary_revision(pointer) if command else ""
         review_stamp = _owed_review_stamp(reviews)
         if primary and primary != head:
@@ -2965,7 +3230,8 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
             guard = (
                 "review acceptance: a blocking finding or an incomplete record"
                 if incomplete == CODE_REVIEW_TIER
-                else f"review acceptance: the stored {incomplete} review is incomplete"
+                else "review acceptance: "
+                + figure_review_refusal(project, run_id, head, tree=tree)
             )
             _record_attempt(
                 run_id,
@@ -3048,7 +3314,19 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                     }
                 )
             continue
-        red_suite = _red_suite_guard(suite_arms, review)
+        # Only a run whose manifest carries arms has anything for the guard to
+        # read, so the documentation classification (a git diff) is taken only
+        # where it can change the verdict. The classifier is the measurement's
+        # own, read with the same primary revision, so the guard and promotion
+        # cannot disagree about which deliveries are documentation.
+        from reckon.crew import promotion_records
+
+        documentation_only = bool(
+            suite_arms
+        ) and promotion_records._delivery_changes_no_measured_input(
+            pointer, head, primary
+        )
+        red_suite = _red_suite_guard(suite_arms, review, documentation_only)
         if red_suite:
             _record_attempt(
                 run_id,
@@ -3115,7 +3393,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
         if _reproducible_refusal_holds(
             previous,
             head=head,
-            command=str(pointer.get("suite_command") or "").strip(),
+            command=_landing_command(pointer),
             primary=conflict_primary,
             base=str(pointer.get("base_sha") or "").strip(),
         ):
@@ -3148,7 +3426,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
     ) in eligible:
         if run_id in grouped:
             continue
-        command = str(pointer.get("suite_command") or "").strip()
+        command = _landing_command(pointer)
         measured = (
             _stored_measurement(run_id, head, command, primary, pointer)
             if primary
@@ -3218,6 +3496,16 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                 # for the runs judged after it.
                 stored.append(measured.as_dict())
         measure_guard = _measure_guard(measured)
+        remedy = ""
+        if (
+            measure_guard
+            and not command
+            and measured is not None
+            and str(measured.unreadable).startswith(
+                landing_measure.REASON_ARMED_NO_SUITE_COMMAND
+            )
+        ):
+            measure_guard, remedy = _unarmed_landing_refusal(run_id, head)
         if measure_guard:
             _record_attempt(
                 run_id,
@@ -3230,6 +3518,7 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
                 command=command,
                 primary=primary,
                 base=str(pointer.get("base_sha") or "").strip(),
+                remedy=remedy,
             )
             obligations.append(
                 {

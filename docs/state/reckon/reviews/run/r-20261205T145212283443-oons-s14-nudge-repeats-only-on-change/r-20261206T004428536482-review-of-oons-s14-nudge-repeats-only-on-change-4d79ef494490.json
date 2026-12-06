@@ -1,0 +1,192 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261206T004428536482-review-of-oons-s14-nudge-repeats-only-on-change-4d79ef494490/assertion-audit.md",
+  "call_site_count": 9,
+  "call_sites": [
+    "reckon/crew/station.py:739 station_obligations.publish",
+    "reckon/crew/station.py:751 station_obligations.export_snapshot",
+    "reckon/crew/station.py:1831 station_obligations.publish",
+    "reckon/crew/station_obligations.py:619 schedule_obligation_nudge",
+    "reckon/crew/station_obligations.py:625 _with_unanswered_records",
+    "reckon/crew/station_obligations.py:789 _with_unanswered_records",
+    "reckon/crew/obligation_snapshot.py:2828 schedule_obligation_nudge",
+    "reckon/crew_follow_commands.py:1359 _ObligationNudges.poll",
+    "reckon/mcp_views.py:4689 read_station_answer"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T00:45:50Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "oons-s18-unchanged-record-keeps-its-snapshot",
+      "recorded_at": "2026-12-05T16:57:01.108883+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "test-strength only: the count assertion preserves the summary path the section changed; count correctness is asserted directly by tests/test_a_nudge_repeats_only_on_change.py's explicit cases",
+      "recorded_at": "2026-12-05T16:57:04.619883+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/station_obligations.py",
+      "line": 789,
+      "severity": "non-blocking",
+      "text": "Carried known finding, already folded into oons-s18-unchanged-record-keeps-its-snapshot: _with_unanswered_records computes age_seconds at line 412 before export_snapshot hashes documents at line 793, so an unchanged retained record forces export identity changes at the minimum export interval instead of only the heartbeat."
+    },
+    {
+      "file": "tests/test_a_nudge_repeats_only_on_change.py",
+      "line": 117,
+      "severity": "non-blocking",
+      "text": "Carried known finding with existing exemption: this expected count uses obligations.owed_count(current[\"duties\"]), also supplied as the mocked summary at line 53, so changing that predicate moves both sides together; this checks summary preservation, while the independent literal counts at line 139 guard the intended row count."
+    }
+  ],
+  "gate_evidence": {
+    "after": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/revision-header-after_suite.log",
+      "revision": "4d79ef4944904a28ee68bde1db93542d2ba0a83b",
+      "summary": "68 passed in 40.86s"
+    },
+    "baseline": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/literal-baseline_suite.capture.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+      "summary": "58 passed in 53.58s"
+    },
+    "importer_base": {
+      "completed": true,
+      "exit_status": 1,
+      "failure_ids": [
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[True]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[False]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_obligations_offer_exactly_the_runs_commits_and_merge",
+        "tests/test_a_review_duty_reads_its_run_review_once.py::test_each_review_is_read_once_until_its_entries_move",
+        "tests/test_a_slow_station_still_reads_as_alive.py::test_a_blocked_tick_keeps_a_fresh_beat_and_reads_slow",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_by_a_stored_figure_review_is_announced",
+        "tests/test_a_refresh_lists_each_review_store_once.py::test_a_refresh_lists_the_review_store_once",
+        "tests/test_a_worktree_held_row_is_rechecked_at_read.py::test_a_tree_the_promotion_released_is_not_offered",
+        "tests/test_an_acknowledgement_ends_on_its_condition.py::test_a_probe_can_end_the_deferral_before_the_deadline",
+        "tests/test_answering_edits_stay_covered.py::test_answering_edits_leave_both_sections_covered",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_bounds_pointer_decodes_and_preserves_its_answers",
+        "tests/test_answering_edits_stay_covered.py::test_a_decline_beside_an_edit_leaves_the_section_uncovered",
+        "tests/test_an_overdue_review_names_why_it_is_held.py::test_an_overdue_review_names_the_undisposed_finding",
+        "tests/test_fleet_state_reads_the_live_pointers_once.py::test_one_derivation_lists_the_live_directory_once",
+        "tests/test_delivered_rows_say_what_is_owed.py::test_delivered_counts_and_owed_rows_share_the_classified_population",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_pointer_written_during_a_sweep_is_seen_by_the_next",
+        "tests/test_crew_obligations.py::test_obligations_reads_scoring_without_observing_or_dispatching",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_reports_its_pointer_read_callers",
+        "tests/test_crew_tool_carries_the_write_verbs.py::test_a_commitless_promotion_keeps_its_waiver_and_outcome",
+        "tests/test_a_wait_that_cannot_resolve_is_removed.py::test_a_request_whose_upstream_plan_is_superseded_is_retired",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_waiting_host_announces_a_stored_reviews_unanswered_findings",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_promoted_run_and_a_refused_landing_are_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_an_event_is_announced_once",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_landed_plan_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_superseded_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_the_run_has_moved_past_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_landed_runs_are_read_through_the_ledgers_own_listing",
+        "tests/test_refused_promotion_request_settles.py::test_a_promoted_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_discarded_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_landed_run_settles_its_refused_request_as_landed",
+        "tests/test_refused_promotion_request_settles.py::test_a_run_with_no_pointer_and_no_record_settles_its_refusal_as_gone",
+        "tests/test_queue_hold_release.py::test_plan_hold_restores_each_phase_and_pauses_starvation_age",
+        "tests/test_the_hook_lists_only_actionable_rows.py::test_a_refusal_from_before_the_delivery_leaves_the_reflex_the_owner",
+        "tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views",
+        "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[obligations]",
+        "tests/test_in_flight_review_has_one_predicate.py::test_a_non_object_pointer_is_not_in_flight_to_either",
+        "tests/test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/literal-importer_base.capture.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+      "summary": "37 failed, 1566 passed in 575.78s (0:09:35)"
+    },
+    "importer_head": {
+      "completed": true,
+      "exit_status": 1,
+      "failure_ids": [
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[True]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[False]",
+        "tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_obligations_offer_exactly_the_runs_commits_and_merge",
+        "tests/test_a_slow_station_still_reads_as_alive.py::test_a_blocked_tick_keeps_a_fresh_beat_and_reads_slow",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_waiting_host_announces_a_stored_reviews_unanswered_findings",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_promoted_run_and_a_refused_landing_are_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_an_event_is_announced_once",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_landed_plan_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_superseded_review_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_the_run_has_moved_past_is_not_announced",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_landed_runs_are_read_through_the_ledgers_own_listing",
+        "tests/test_a_waiting_host_announces_owed_work.py::test_a_refusal_by_a_stored_figure_review_is_announced",
+        "tests/test_a_review_duty_reads_its_run_review_once.py::test_each_review_is_read_once_until_its_entries_move",
+        "tests/test_a_worktree_held_row_is_rechecked_at_read.py::test_a_tree_the_promotion_released_is_not_offered",
+        "tests/test_an_acknowledgement_ends_on_its_condition.py::test_a_probe_can_end_the_deferral_before_the_deadline",
+        "tests/test_crew_tool_carries_the_write_verbs.py::test_a_commitless_promotion_keeps_its_waiver_and_outcome",
+        "tests/test_delivered_rows_say_what_is_owed.py::test_delivered_counts_and_owed_rows_share_the_classified_population",
+        "tests/test_a_refresh_lists_each_review_store_once.py::test_a_refresh_lists_the_review_store_once",
+        "tests/test_an_overdue_review_names_why_it_is_held.py::test_an_overdue_review_names_the_undisposed_finding",
+        "tests/test_answering_edits_stay_covered.py::test_answering_edits_leave_both_sections_covered",
+        "tests/test_answering_edits_stay_covered.py::test_a_decline_beside_an_edit_leaves_the_section_uncovered",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_bounds_pointer_decodes_and_preserves_its_answers",
+        "tests/test_crew_obligations.py::test_obligations_reads_scoring_without_observing_or_dispatching",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_pointer_written_during_a_sweep_is_seen_by_the_next",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_reports_its_pointer_read_callers",
+        "tests/test_fleet_state_reads_the_live_pointers_once.py::test_one_derivation_lists_the_live_directory_once",
+        "tests/test_a_wait_that_cannot_resolve_is_removed.py::test_a_request_whose_upstream_plan_is_superseded_is_retired",
+        "tests/test_queue_hold_release.py::test_plan_hold_restores_each_phase_and_pauses_starvation_age",
+        "tests/test_refused_promotion_request_settles.py::test_a_promoted_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_discarded_run_settles_its_refused_request",
+        "tests/test_refused_promotion_request_settles.py::test_a_landed_run_settles_its_refused_request_as_landed",
+        "tests/test_refused_promotion_request_settles.py::test_a_run_with_no_pointer_and_no_record_settles_its_refusal_as_gone",
+        "tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views",
+        "tests/test_no_caller_waits_on_a_promotion.py::test_a_failure_is_durable_and_is_a_session_obligation",
+        "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[obligations]",
+        "tests/test_in_flight_review_has_one_predicate.py::test_a_non_object_pointer_is_not_in_flight_to_either",
+        "tests/test_the_hook_lists_only_actionable_rows.py::test_a_refusal_from_before_the_delivery_leaves_the_reflex_the_owner"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change/literal-importer_head.capture.log",
+      "revision": "4d79ef4944904a28ee68bde1db93542d2ba0a83b",
+      "summary": "37 failed, 1655 passed in 643.13s (0:10:43)"
+    }
+  },
+  "item_verdicts": {
+    "call_sites": "Verified 9 production call sites.",
+    "diff": "Read the four original commits and two merge resolutions listed in source manifest.md; b27587b adds quiet scheduling and shared recording, 3e994455 publishes informational station rows, and 7d6e7af8/4d79ef49 retain upstream content, owner and silence guards in obligations.py and station_obligations.py.",
+    "done_when": "Read node.json done_when and tests/test_a_nudge_repeats_only_on_change.py:126-185; the recorded all_debug head gate exercises three unchanged hours, the two-hour boundary, a new item, acknowledgement, action and both station readers, with 68 passes.",
+    "goal": "Read dispatch-detail.json admit_request.node.goal and live plan section 14; obligations.py:957-974 records an unchanged delivered set once after two hours while its existing content-change scheduler suppresses repeats.",
+    "manifest": "Read source manifest.md and opened its baseline_suite and after_suite logs; they name revisions 54801fbfdcef9510416c7931a12fe4ee3510233c and 4d79ef4944904a28ee68bde1db93542d2ba0a83b, complete with 58/68 passes and EXIT=0, and their failure-ID difference is empty.",
+    "write_paths": "Read the declared paths and manifest scope_note; the five-path delta against merged primary 024aecb83d0c8b882e1705670f62b5821554dae1 contains only related source/tests and the declared unchanged-set.svg figure, while the 197-path original-base diff includes inherited primary history."
+  },
+  "justifications": {
+    "durability": "tests/test_a_nudge_repeats_only_on_change.py:134 catches restored repeats and :136/:137/:151 catch absent or mistimed records, but :117 compares the same count predicate used in fixture setup at :53 and cannot independently guard that predicate.",
+    "evidence": "tests/test_a_nudge_repeats_only_on_change.py:126-185 is covered by the exact-head 68-pass log, the station source inversion yields six failures and four controls, and opened base/head importer logs retain the same 37 failures.",
+    "fit": "reckon/crew/station_obligations.py:384 follows its existing payload-enrichment idiom and uses mechanism names, though :412 injects an aging value into the export hash at :793, the known issue assigned to section 18.",
+    "goal_fidelity": "reckon/crew/obligations.py:739 suppresses unchanged digests and :957-974 records confirmed silence once at two hours, while station_obligations.py:394 scopes the visible informational record to its own session.",
+    "reuse": "Capability searches for unanswered/stalled recording and informational projection found lost_session_work.py:404-457 and station_obligations.py:264 as owners; the delivered code extends these owners and shares _with_unanswered_records between refresh and export.",
+    "scope_discipline": "The five-path delta from merged primary changes obligations.py, station_obligations.py, the new regression test, two relevant assertions in test_an_owed_obligation_nudges_its_session.py and the expressly declared unchanged-set.svg artifact."
+  },
+  "known_findings_only": true,
+  "new_blocking_findings": 0,
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read dispatch-detail.json admit_request.node.goal and live plan section 14; obligations.py:957-974 records an unchanged delivered set once after two hours while its existing content-change scheduler suppresses repeats.\nVERDICT done_when: Read node.json done_when and tests/test_a_nudge_repeats_only_on_change.py:126-185; the recorded all_debug head gate exercises three unchanged hours, the two-hour boundary, a new item, acknowledgement, action and both station readers, with 68 passes.\nVERDICT write_paths: Read the declared paths and manifest scope_note; the five-path delta against merged primary 024aecb83d0c8b882e1705670f62b5821554dae1 contains only related source/tests and the declared unchanged-set.svg figure, while the 197-path original-base diff includes inherited primary history.\nVERDICT manifest: Read source manifest.md and opened its baseline_suite and after_suite logs; they name revisions 54801fbfdcef9510416c7931a12fe4ee3510233c and 4d79ef4944904a28ee68bde1db93542d2ba0a83b, complete with 58/68 passes and EXIT=0, and their failure-ID difference is empty.\nVERDICT diff: Read the four original commits and two merge resolutions listed in source manifest.md; b27587b adds quiet scheduling and shared recording, 3e994455 publishes informational station rows, and 7d6e7af8/4d79ef49 retain upstream content, owner and silence guards in obligations.py and station_obligations.py.\nCALL_SITES: reckon/crew/station.py:739 station_obligations.publish, reckon/crew/station.py:751 station_obligations.export_snapshot, reckon/crew/station.py:1831 station_obligations.publish, reckon/crew/station_obligations.py:619 schedule_obligation_nudge, reckon/crew/station_obligations.py:625 _with_unanswered_records, reckon/crew/station_obligations.py:789 _with_unanswered_records, reckon/crew/obligation_snapshot.py:2828 schedule_obligation_nudge, reckon/crew_follow_commands.py:1359 _ObligationNudges.poll, reckon/mcp_views.py:4689 read_station_answer\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:739 suppresses unchanged digests and :957-974 records confirmed silence once at two hours, while station_obligations.py:394 scopes the visible informational record to its own session.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_a_nudge_repeats_only_on_change.py:126-185 is covered by the exact-head 68-pass log, the station source inversion yields six failures and four controls, and opened base/head importer logs retain the same 37 failures.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The five-path delta from merged primary changes obligations.py, station_obligations.py, the new regression test, two relevant assertions in test_an_owed_obligation_nudges_its_session.py and the expressly declared unchanged-set.svg artifact.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_nudge_repeats_only_on_change.py:134 catches restored repeats and :136/:137/:151 catch absent or mistimed records, but :117 compares the same count predicate used in fixture setup at :53 and cannot independently guard that predicate.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/station_obligations.py:384 follows its existing payload-enrichment idiom and uses mechanism names, though :412 injects an aging value into the export hash at :793, the known issue assigned to section 18.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for unanswered/stalled recording and informational projection found lost_session_work.py:404-457 and station_obligations.py:264 as owners; the delivered code extends these owners and shares _with_unanswered_records between refresh and export.\nFINDING reckon/crew/station_obligations.py:789 non-blocking: Carried known finding, already folded into oons-s18-unchanged-record-keeps-its-snapshot: _with_unanswered_records computes age_seconds at line 412 before export_snapshot hashes documents at line 793, so an unchanged retained record forces export identity changes at the minimum export interval instead of only the heartbeat.\nFINDING tests/test_a_nudge_repeats_only_on_change.py:117 non-blocking: Carried known finding with existing exemption: this expected count uses obligations.owed_count(current[\"duties\"]), also supplied as the mocked summary at line 53, so changing that predicate moves both sides together; this checks summary preservation, while the independent literal counts at line 139 guard the intended row count.\n",
+  "review_run_id": "r-20261206T004428536482-review-of-oons-s14-nudge-repeats-only-on-change-4d79ef494490",
+  "review_scope": "Original-base revision pair; four worker commits and both merge resolutions audited; peer-only inherited changes excluded from defect review. Figure rendered and inspected.",
+  "reviewed_base_sha": "54801fbfdcef9510416c7931a12fe4ee3510233c",
+  "reviewed_head_sha": "4d79ef4944904a28ee68bde1db93542d2ba0a83b",
+  "reviewed_run_id": "r-20261205T145212283443-oons-s14-nudge-repeats-only-on-change",
+  "scores": {
+    "durability": 18,
+    "evidence": 20,
+    "fit": 18,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T01:04:17.514441+00:00",
+  "total": 116
+}

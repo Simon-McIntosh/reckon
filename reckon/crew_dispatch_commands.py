@@ -77,6 +77,9 @@ class _CrewGroup(click.Group):
         of a refusal, and an :class:`click.exceptions.Exit` a command raised
         after its own emission is passed through untouched.
         """
+        from reckon.crew.obligations import note_nudge_command
+
+        note_nudge_command([*ctx._protected_args, *ctx.args])
         try:
             return super().invoke(ctx)
         except click.exceptions.Exit:
@@ -801,10 +804,12 @@ def _model_narrowed_backend(config, model, backend, *, local):
     The pair comes from the flight's own name resolver over the model catalogue
     (``ledger.backend_serving_model``), so a model key, a model id and an alias
     all reach the same ``(lane, model_key)`` — exactly as a picker route narrows
-    its chosen model. A ``--backend`` already named constrains the match to its
-    lane, so a model two lanes declare stays resolvable when the lane is given
-    and is refused by name when it is not. ``--local`` constrains to the local
-    lane the same way. The backend that served the pair is returned, so
+    its chosen model. A model named without its version reaches the newest
+    version the catalogue implements, so a release promoted in the catalogue is
+    what a versionless name names. A ``--backend`` already named constrains the
+    match to its lane, so a model two lanes declare stays resolvable when the
+    lane is given and is refused by name when it is not. ``--local`` constrains
+    to the local lane the same way. The backend that served the pair is returned, so
     ``--backend claude...`` naming the pair routes exactly as the legacy
     ``<lane>-<key>`` backend would. Returns ``(backend_name, lane, model_key)``.
     """
@@ -1396,7 +1401,9 @@ def _queue_dispatch_batch(
     default="",
     help=(
         "Model key, model id or alias within a lane; resolved through the "
-        "catalogue and narrowed to --backend's lane when one is named."
+        "catalogue and narrowed to --backend's lane when one is named. A "
+        "model named without its version resolves to the latest version the "
+        "lane implements."
     ),
 )
 @click.option(

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="artifact-kind" content="evidence">
+  <meta name="plan-evidence-for" content="reckon:the-local-lane-is-the-default">
+  <meta name="plan-verifies" content="reckon:the-local-lane-is-the-default#s13">
+  <meta name="evidence-verdict" content="pass">
+  <meta name="evidence-date" content="2026-12-03">
+  <meta name="evidence-commit" content="bc20a6fb76">
+  <title>Backends and models, then headroom, then the follower | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<main class="plan-doc">
+<section id="the-local-lane-is-the-default-s13">
+  <h2>Backends and models, then headroom, then the follower</h2>
+  <p>The section is an ordered sequence, and each leg is verified at
+  <code>bc20a6fb76</code> rather than rebuilt: the code already carries the whole sequence,
+  so the measurement is the evidence that each leg's guard fires, quoted below with its
+  command and exit status.</p>
+
+  <figure>
+    <img src="/reckon/figures/the-local-lane-is-the-default/the-local-lane-is-the-default-s13/routing-sequence.svg"
+         alt="Three columns for the three legs of the sequence: the catalogue and its one resolver with the four dispatch spellings, the five-minute headroom document and the per-field preflight read, and the follower's one-row-per-state-change behaviour.">
+    <figcaption>The verified sequence: named models resolve through one resolver, the
+    paid-backend document is republished every five minutes and read per backend, and the
+    follower draws one row on a change of state and none when nothing moved.</figcaption>
+  </figure>
+
+  <h3 id="the-local-lane-is-the-default-s13-leg1">Leg 1 — the flight schema carries backends and member models, and <code>--model</code> resolves</h3>
+  <p>The catalogue declares lanes with their member models, and resolution expands a lane
+  into the backend entries today's callers read. One resolver reaches a
+  <code>(lane, model_key)</code> pair from a model key, a model id, an alias or an
+  unversioned historical name, and the backend that serves the pair is returned with it.
+  A live probe against the resolved config shows the four required behaviours, each of
+  which could have failed:</p>
+  <ul>
+    <li><code>resolve_name("claude-opus")</code> returns <code>("claude", "opus")</code>, and
+    <code>backend_serving_model(model="claude-opus")</code> returns the
+    <code>claude</code> backend with model key <code>opus</code> — an unversioned name
+    reaches the latest implemented version.</li>
+    <li>The bare model <code>opus</code> returns the same pair, so a model alone implies
+    its lane.</li>
+    <li>Asking for <code>claude-opus</code> under the <code>codex</code> lane refuses with
+    <q>model 'claude-opus' is declared by lane 'claude', not by the 'codex' lane it was
+    asked for</q> — a disagreeing pair is refused, naming both.</li>
+    <li>An undeclared name (<code>not-a-model</code>) refuses with <q>'not-a-model' names no
+    model, model id or alias the catalogue declares</q> — an unknown name is never
+    guessed.</li>
+  </ul>
+  <p><code>tests/test_dispatch_names_a_model.py</code>,
+  <code>tests/test_dispatch_names_its_backend.py</code>,
+  <code>tests/test_dispatch_refuses_a_lane_model_name.py</code> and
+  <code>tests/test_old_names_resolve.py</code> run at <code>bc20a6fb76</code> report
+  <strong>66 passed in 10.75s</strong>, <code>EXIT=0</code>, including the refusal cases
+  above as assertions rather than prose.</p>
+
+  <h3 id="the-local-lane-is-the-default-s13-leg2">Leg 2 — paid-backend headroom is observed continuously and published</h3>
+  <p>The observer publishes one document per account, and the production preflight reads it
+  per backend. A live read of <code>~/public/reckon/paid-lanes.json</code> at
+  <code>2026-12-03T10:56:22Z</code> carries an observed five-hour and seven-day figure for
+  <code>claude</code> (0.32 and 0.18) and an observed seven-day figure for
+  <code>codex</code> (0.00); the <code>clive</code> leg is the local lane and reports no
+  quota window, which is an absence rather than a zero. The file's mtime is within the
+  five-minute refresh the section requires. The per-field degradation is asserted by
+  <code>test_one_failed_precondition_leaves_only_that_field_unknown</code>: one failed
+  precondition leaves only its own field unknown, never the whole account.
+  <code>tests/test_paid_lanes_document.py</code> and
+  <code>tests/test_preflight_reads_the_published_document.py</code> run at
+  <code>bc20a6fb76</code> and report <strong>21 passed in 6.06s</strong>,
+  <code>EXIT=0</code>.</p>
+
+  <h3 id="the-local-lane-is-the-default-s13-leg3">Leg 3 — the follower draws what moved</h3>
+  <p>The follower subscribes to the station and draws a transition as one row, while a
+  reload marks a state already in force as baseline rather than news. The change-of-state
+  rule is asserted where it matters: <code>test_a_grant_writes_exactly_one_row_and_an_unchanged_sweep_writes_none</code>
+  requires one row when a budget state changes and none when the sweep is unchanged, and
+  <code>test_follow_replays_the_gap.py</code> requires that a run whose state is unchanged
+  draws no row. <code>tests/test_a_follower_is_a_station_subscriber.py</code>,
+  <code>tests/test_follow_replays_the_gap.py</code>,
+  <code>tests/test_follower_keeps_memory.py</code> and
+  <code>tests/test_follow_settled_rows.py</code> run at <code>bc20a6fb76</code> and report
+  <strong>25 passed in 20.88s</strong>, and
+  <code>tests/test_follower_names_a_lift.py</code> reports
+  <strong>11 passed in 0.84s</strong>, both <code>EXIT=0</code>.</p>
+
+  <p>The node's own gate was run at both revisions over the eleven files the three legs
+  name: <strong>123 passed in 35.85s</strong> at <code>bc20a6fb76</code>, and
+  <strong>123 passed in 36.16s</strong> at <code>02520dd997</code>, both
+  <code>EXIT=0</code>, so the evidence artifacts added on this node change no measured
+  input.</p>
+
+  <p>No product source changed on this node: the sequence is present end to end, and the
+  measurement is the discriminating evidence above rather than a rebuild of a working
+  guard. The three legs' logs are named in the worker manifest.</p>
+</section>
+</main>
+</body>
+</html>

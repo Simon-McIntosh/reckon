@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
+from collections.abc import Iterator
+from contextvars import ContextVar
+
 from .. import stranded_wait as _stranded_wait
 from . import launching as _launching
 from . import readiness as _readiness
@@ -638,6 +642,7 @@ def _file_idle_upstreams(
                     repo_root=target_root,
                     queued_by=queued_by,
                     ownership=owners[waited_project],
+                    automatic=True,
                 )
             except Exception:  # noqa: BLE001, S112 - one unreadable plan ends nothing
                 continue
@@ -664,6 +669,38 @@ def _file_idle_upstreams(
             elif answer and answer != QUEUE_ANSWER_MAY:
                 unqueued.append({"ref": ref, "reason": answer})
     return filed, unqueued
+
+
+#: The reads one admission pass shares across its waits stages, or None outside
+#: a pass. A pass advances waiting requests twice — at its release tick and again
+#: in selection — and each advance read every waited plan's readiness, its
+#: derived waits and its queue answer afresh, so a pass paid for them twice.
+_PASS_READS: ContextVar[dict[str, dict[Any, Any]] | None] = ContextVar(
+    "admission_pass_reads", default=None
+)
+
+
+@contextlib.contextmanager
+def shared_pass_reads() -> Iterator[None]:
+    """Share the waits stages' reads across one admission pass.
+
+    Inside the block every advance of waiting requests reuses the readiness
+    reads, the derived waits and the record of what the idle-wait filing has
+    read and filed, so a plan filed by the first advance is not queued again by
+    the second and neither reads it twice. The reads close with the block, so
+    the next pass reads afresh and sees whatever landed in between.
+    """
+    token = _PASS_READS.set({"cache": {}, "derived": {}, "filing": {}})
+    try:
+        yield
+    finally:
+        _PASS_READS.reset(token)
+
+
+def _pass_read(name: str) -> dict[Any, Any]:
+    """The pass's shared read named ``name``, or a fresh one outside a pass."""
+    shared = _PASS_READS.get()
+    return {} if shared is None else shared[name]
 
 
 def advance_waiting_requests(
@@ -788,9 +825,11 @@ def _advance_waiting_requests(
             "obligations": [],
             "retired": retired_reviews,
         }
-    cache: dict[str, Any] = {}
+    cache: dict[str, Any] = _pass_read("cache")
     # One plan read per pass, shared by every request it derives for.
-    derived_cache: dict[tuple[str, str, str, tuple[str, ...], bool], list[str]] = {}
+    derived_cache: dict[tuple[str, str, str, tuple[str, ...], bool], list[str]] = (
+        _pass_read("derived")
+    )
     # One mount-registry read per pass, shared by every ref it resolves.
     mount = _wait_refs._mount_view()
     for _row, pointer in candidates:
@@ -810,7 +849,7 @@ def _advance_waiting_requests(
     # the pass wrote the row itself. The copy is what keeps the record a
     # listing handed out — the memo's view — out of every write here.
     # One record per pass of what the idle-wait filing has read and filed.
-    filing: dict[str, Any] = {}
+    filing: dict[str, Any] = _pass_read("filing")
     for _round in range(len(candidates) + 1):
         dead = _dead_sections(live)
         changed = False

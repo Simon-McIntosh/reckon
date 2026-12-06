@@ -46,6 +46,7 @@ from reckon.crew.routing import (
     _boundary_tree_roots,
     _git,
     _git_blob,
+    _live_pointer_worktrees,
     _repository_tree_snapshot,
     _shadow_patch_retained,
     _shadow_worktree_records,
@@ -53,7 +54,6 @@ from reckon.crew.routing import (
 from reckon.crew.runs import (
     _claim_paths_share,
     _exclusive_write_pattern,
-    _live_worktree_claims,
     _manifest_freshness,
     _shared_write_paths,
     _utc_now,
@@ -324,8 +324,10 @@ def _require_commit_for_changed_manifest(
     when its own worktree shows no repository change against the run's recorded
     base sha, measured by ``_worktree_repository_changes``; a worktree holding
     work and a manifest that cites no commit is refused, and the refusal names
-    the paths git found. The declared fields still say whether the run *claims*
-    no change, and that claim is what the second question reads.
+    the paths git found. An unchanged worktree is therefore enough on its own:
+    the manifest's ``changed_paths`` never requires a commit from a commitless
+    role, because the plan a review names there was read rather than changed.
+    Only a committing role reaches the second question below.
 
     A reason passed as ``no_commit_reason`` is the one thing that overrides the
     measurement: it is a coordinator's deliberate, auditable declaration that
@@ -334,7 +336,7 @@ def _require_commit_for_changed_manifest(
     reason. No text a worker writes can do this — the manifest is never the
     authority — so a worktree read without that reason is refused.
 
-    The second question is the older one and is unchanged: the manifest names a
+    The second question belongs to the committing role: the manifest names a
     changed path that resolves under the run's own repository, so it needs the
     commit that contains it, and the field is empty or declares an absence. A run
     whose changed_paths lie entirely outside the repository — a report delivered
@@ -372,6 +374,7 @@ def _require_commit_for_changed_manifest(
                 "paths, or pass --no-commit '<why>' to record deliberately that "
                 "they are not being registered"
             )
+        return ()
     if (
         _changed_paths_declare_no_paths(manifest, record, manifest_text)
         or cites_commit
@@ -807,9 +810,39 @@ def _path_change_reaches_integration_head(
     return touched
 
 
+def _outside_scope_paths_and_kinds(
+    outside: Iterable[str | tuple[str, str]],
+) -> tuple[tuple[str, ...], dict[str, str]]:
+    """Split the paths needing a declaration from the kind each refusal names.
+
+    The write-time audit hands promotion ``(path, kind)`` pairs, so a promotion
+    refusal states the same kind the audit does. A caller that only names paths
+    still works: its paths carry no kind and are named alone. Later entries win,
+    so one path presented twice is named with the kind most recently stated.
+    """
+    paths: list[str] = []
+    kinds: dict[str, str] = {}
+    for entry in outside:
+        if isinstance(entry, tuple):
+            path, kind = str(entry[0]), str(entry[1])
+        else:
+            path = str(entry)
+        paths.append(path)
+        if isinstance(entry, tuple) and kind:
+            kinds[path] = kind
+    return tuple(paths), kinds
+
+
+def _named_with_kinds(paths: Iterable[str], kinds: Mapping[str, str]) -> str:
+    """Name each path beside its kind, where a kind is known."""
+    return ", ".join(
+        f"{path} ({kinds[path]})" if kinds.get(path) else path for path in paths
+    )
+
+
 def _accepted_scope_exceptions(
     run_id: str,
-    outside: Iterable[str],
+    outside: Iterable[str | tuple[str, str]],
     accepted_paths: Mapping[str, str] | None,
     *,
     record: Mapping[str, Any],
@@ -832,16 +865,18 @@ def _accepted_scope_exceptions(
     pointer are left untouched.
 
     ``outside`` is the set whose acceptance the landing cannot proceed without.
+    Each entry may name just the path or pair it with the kind the audit would
+    name, so a refusal states what the path is rather than only where it is.
     A companion source file needs no acceptance at all, so it never reaches here.
     """
     from reckon.crew.dispatch_claims import stopped_with_terminal_manifest
 
-    outside_paths = tuple(str(path) for path in outside)
+    outside_paths, kinds = _outside_scope_paths_and_kinds(outside)
     supplied = accepted_paths or {}
     if not supplied:
         raise CrewError(
             f"run {run_id!r} changed paths outside its declared "
-            f"write scope: {', '.join(outside_paths)}"
+            f"write scope: {_named_with_kinds(outside_paths, kinds)}"
         )
     if not isinstance(supplied, Mapping):
         raise CrewError("accepted paths must map each repository path to its reason")
@@ -871,7 +906,7 @@ def _accepted_scope_exceptions(
     if unaccepted:
         raise CrewError(
             f"run {run_id!r} changed paths outside its declared "
-            f"write scope: {', '.join(unaccepted)}"
+            f"write scope: {_named_with_kinds(unaccepted, kinds)}"
         )
 
     shared_files = _shared_write_paths(str(record.get("project") or ""), repository)
@@ -1102,7 +1137,10 @@ def _repository_tree_boundary_violations(
     # helper this run's own declaration reads. A dirty path in a peer's worktree
     # is that peer's own work only where the peer's declaration covers it; a path
     # the peer does not declare is a stray edit this check exists to catch.
-    held_trees = {tree for tree in _live_worktree_claims() if tree != own_tree}
+    # Every tree a live pointer names, whatever phase it carries: a run parked
+    # on an external wait keeps its pointer while its worker is between turns,
+    # so a tree it names is not free for this run to charge.
+    held_trees = {tree for tree in _live_pointer_worktrees() if tree != own_tree}
     peer_grants: dict[Path, list[Path]] = {}
     # A pointer naming no worktree names no tree: a blank field resolved as
     # Path("") is the directory this promotion started in, and a live claim on
@@ -2953,14 +2991,6 @@ def _commit_subject(checkout: Path, revision: str) -> str:
     return result.stdout.strip()
 
 
-def _revision_blob(checkout: Path, revision: str, relative: str) -> str | None:
-    """The blob id ``revision`` holds for ``relative``, or None when absent."""
-    result = _git(checkout, "rev-parse", f"{revision}:{relative}", check=False)
-    if result.returncode != 0:
-        return None
-    return result.stdout.strip() or None
-
-
 def _index_blob(checkout: Path, relative: str) -> str | None:
     """The staged blob id for ``relative``, or None when the index lacks it."""
     result = _git(checkout, "ls-files", "-s", "--", relative, check=False)
@@ -3010,7 +3040,7 @@ def _staged_reversals(checkout: Path) -> list[dict[str, str]]:
         if not subject.startswith(_LANDING_SUBJECT_PREFIXES):
             continue
         staged = _index_blob(checkout, relative)
-        parent = _revision_blob(checkout, f"{landing}^", relative)
+        parent = _blob_id(checkout, f"{landing}^", relative)
         if staged is None:
             if parent is None:
                 reversals.append(
@@ -3038,7 +3068,7 @@ def _landing_path_mismatches(
             relative = Path(path).resolve().relative_to(checkout.resolve()).as_posix()
         except (OSError, ValueError):
             continue
-        head = _revision_blob(checkout, "HEAD", relative)
+        head = _blob_id(checkout, "HEAD", relative)
         index = _index_blob(checkout, relative)
         worktree = _worktree_blob(checkout, path)
         if head == index == worktree:
@@ -3845,6 +3875,7 @@ def _revision_is_ancestor(checkout: Path, revision: str, target: str) -> bool:
 
 
 from reckon.crew.merge import (
+    _blob_id,
     _git_dir,
     _index_lock_age_seconds,
     _index_lock_held,

@@ -1,0 +1,78 @@
+{
+  "added_failure_count": 0,
+  "added_failure_derivation": "The reviewed run's own baseline and after arms: tests/test_drain_counts_an_undisposed_sub_floor_review.py, tests/test_a_review_rubric_is_keyed_by_dispatch_role.py and tests/test_a_dimension_owner_is_recorded_and_overridden.py run 15 failed at base 96b2f8e3eb5401ec53b5f29663a3d82674370be4 (logs/base-arm.log, EXIT=1) and 15 passed at head 2a40a0777b (logs/new-tests.log, EXIT=0); the fence arm is 62 passed at base (logs/arm-base-inventory.log) and 62 passed at head (logs/arm-after.log), both EXIT=0. The gained commit adds no failing test id at head, so added_failure_count=0 with an empty list.",
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/recovery_review_subject.py:1266 _write_review_brief -> _review_brief_text",
+    "reckon/crew/recovery_review_subject.py:1497 _review_dispatch_fields -> _review_brief_text",
+    "reckon/crew/recovery_review_subject.py:438 _review_reads_a_report -> review_rubric_for_role",
+    "reckon/crew/recovery.py:281 re-exports _run_review_rubric",
+    "reckon/crew/review.py:523 review_rubric_for_role"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T13:43:17Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-06T04:40:55.788145+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261123T164819354958-crew-observability-truth-s39",
+      "section": "\u00a739"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-06T04:40:55.788145+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261123T164819354958-crew-observability-truth-s39",
+      "section": "\u00a739"
+    }
+  },
+  "findings": [
+    {
+      "file": "tests/test_a_shadow_is_reviewed_on_its_patch.py",
+      "line": 138,
+      "severity": "non-blocking",
+      "text": "The exact-text assertion's expectation builds the rubric body from load_review_prompt(), the same function _review_brief_text calls to produce the brief, so the two sides move together for the rubric body and the assertion cannot redden if that body changes; only the added literal at line 140 pins the rubric line and the default role resolution. Pre-existing shape, not introduced by this commit."
+    },
+    {
+      "file": "tests/test_a_shadow_is_reviewed_on_its_patch.py",
+      "line": 10,
+      "severity": "non-blocking",
+      "text": "The module docstring still states 'A run that is not a shadow keeps the brief it had', which no longer describes the brief this commit pins (it now carries 'Review rubric: landed' ahead of the identity); the test function docstring was updated but the module docstring was not."
+    }
+  ],
+  "justifications": {
+    "durability": "The literal 'Review rubric: landed\\n' at tests/test_a_shadow_is_reviewed_on_its_patch.py:140 reddens if _review_brief_text stops inserting the rubric line or _run_review_rubric resolves a plain record to anything but landed; the surrounding rubric body is read from load_review_prompt(), the same function the code calls, so that portion cannot redden.",
+    "evidence": "The reviewed run records the gained test 1 passed at base (logs/arm-failing-test-base.log), 1 failed at the merged tree before the repair (logs/arm-failing-test-merged-prefix.log) and 1 passed after (logs/arm-failing-test-merged.log), plus 62 passed at head EXIT=0 (logs/arm-after.log).",
+    "fit": "The change extends the existing exact-text idiom of the file and updates the function docstring, but the module docstring at tests/test_a_shadow_is_reviewed_on_its_patch.py:10 still says a non-shadow run 'keeps the brief it had'.",
+    "goal_fidelity": "review.py:523 review_rubric_for_role and recovery_review_subject.py:936 make the brief state its rubric; the gained assertion at tests/test_a_shadow_is_reviewed_on_its_patch.py:140 pins that line, completing the N4 landing the prior commit began.",
+    "reuse": "The gained commit adds no definition or capability; it only updates one expectation in an existing test of _review_brief_text, so nothing is forked or duplicated.",
+    "scope_discipline": "The only path in the gained diff, tests/test_a_shadow_is_reviewed_on_its_patch.py, is one of the node's declared write paths, so the delta stays inside the declared scope."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261204T134255873262-review-of-crew-observability-truth-s39-2a40a0777b71",
+  "review_text": "VERDICT goal: the source goal is N3/N4/N5 under their locked choices; the gained commit 2a40a077 pins the N4 rubric line (recovery_review_subject.py:936 via review.py:523) with a test and lands no new N3/N4/N5 code itself.\nVERDICT done_when: the 15 fail-at-base assertions live in the three test files added by cf3983df, recorded 15 failed EXIT=1 at base (logs/base-arm.log) and 15 passed EXIT=0 at head (logs/new-tests.log); the gained test passes at base too, so it repairs a regression rather than adding a fail-at-base guard.\nVERDICT write_paths: the gained diff touches only tests/test_a_shadow_is_reviewed_on_its_patch.py, which is one of the declared write paths.\nVERDICT manifest: read; commits cf3983df6e and 2a40a077, fence arms 62 passed at base/head/merged (logs/arm-base-inventory.log, logs/arm-after.log, logs/arm-merged-inventory.log), the merged-tree failure 1 failed (logs/arm-failing-test-merged-prefix.log) repaired to 1 passed (logs/arm-failing-test-merged.log).\nVERDICT diff: one file against cf3983df6e17, +2/-1, adding the literal 'Review rubric: landed\\n' to the non-shadow expectation at tests/test_a_shadow_is_reviewed_on_its_patch.py:140 and updating the test docstring.\nCALL_SITES: reckon/crew/recovery_review_subject.py:1266 _write_review_brief -> _review_brief_text, reckon/crew/recovery_review_subject.py:1497 _review_dispatch_fields -> _review_brief_text, reckon/crew/recovery_review_subject.py:438 _review_reads_a_report -> review_rubric_for_role, reckon/crew/recovery.py:281 re-exports _run_review_rubric, reckon/crew/review.py:523 review_rubric_for_role\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: review.py:523 and recovery_review_subject.py:936 make the brief state its rubric and tests/test_a_shadow_is_reviewed_on_its_patch.py:140 pins that line, completing N4's landing.\nSCORE evidence: 17\nJUSTIFICATION evidence: the run records 1 passed at base (logs/arm-failing-test-base.log), 1 failed at the merged tree before the repair (logs/arm-failing-test-merged-prefix.log), 1 passed after (logs/arm-failing-test-merged.log) and 62 passed EXIT=0 at head (logs/arm-after.log).\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the only changed path, tests/test_a_shadow_is_reviewed_on_its_patch.py, is a declared write path of the node.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_shadow_is_reviewed_on_its_patch.py:140 reddens if the rubric-line insertion or default role resolution regresses, though the rubric body at line 138 is read from the same load_review_prompt() the code calls.\nSCORE fit: 17\nJUSTIFICATION fit: the change follows the file's exact-text idiom but leaves tests/test_a_shadow_is_reviewed_on_its_patch.py:10 stating the non-shadow brief 'keeps the brief it had'.\nSCORE reuse: 20\nJUSTIFICATION reuse: the commit adds no definition or capability; it only updates one expectation in an existing test of _review_brief_text.\nFINDING tests/test_a_shadow_is_reviewed_on_its_patch.py:138 non-blocking: the expectation's rubric body is read from load_review_prompt(), the same function the code under test calls, so that portion of the assertion moves with the code and cannot redden; only the added literal at line 140 guards the rubric line.\nFINDING tests/test_a_shadow_is_reviewed_on_its_patch.py:10 non-blocking: the module docstring still says a non-shadow run 'keeps the brief it had', which no longer describes the brief now carrying 'Review rubric: landed'; the function docstring was updated but the module docstring was not.\n",
+  "reviewed_base_sha": "cf3983df6e17a1c8ba6548dba98cca5abc78614c",
+  "reviewed_head_sha": "2a40a0777b71503919daedf2ed7a020f49b3606c",
+  "reviewed_run_id": "r-20261123T164819354958-crew-observability-truth-s39",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 17,
+    "goal_fidelity": 17,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T14:02:58.180199+00:00",
+  "total": 109,
+  "verdicts": {
+    "diff": "Read the gained commit 2a40a077 against cf3983df6e17: one file changed, +2/-1, adding the literal 'Review rubric: landed\\n' to the non-shadow brief expectation at tests/test_a_shadow_is_reviewed_on_its_patch.py:140 and updating the test docstring; the node's full delivery 96b2f8e3..2a40a077 was covered by the prior review record at cf3983df6e17.",
+    "done_when": "The done_when asks each of N3/N4/N5 to land with a test that fails at the base (96b2f8e3eb); the 15 fail-at-base assertions are in the three test files added by cf3983df and are recorded 15 failed EXIT=1 at base (logs/base-arm.log) and 15 passed EXIT=0 at head (logs/new-tests.log); the gained test itself passes at base (logs/arm-failing-test-base.log, 1 passed), so it is a regression repair rather than a new fail-at-base guard.",
+    "goal": "The source node's goal is that the score reader's N3 (sub-floor closure count), N4 (per-role rubric) and N5 (owning actor) land under their locked choices; the gained commit 2a40a077 only updates the non-shadow brief expectation so the N4 rubric line that recovery_review_subject.py:936 inserts (via review.py:523) is pinned by a test, and lands no new N3/N4/N5 code itself.",
+    "manifest": "Read the reviewed run's manifest: commits cf3983df6e and 2a40a077, with fence arms recorded 62 passed at base (logs/arm-base-inventory.log), 62 passed at head (logs/arm-after.log) and 62 passed at the merged tree with the repaired expectation (logs/arm-merged-inventory.log); the merged-tree failure reproduces 1 failed (logs/arm-failing-test-merged-prefix.log) and passes after the repair (logs/arm-failing-test-merged.log).",
+    "write_paths": "The declared write paths are the evidence fragment, the figures directory and tests/test_a_shadow_is_reviewed_on_its_patch.py; the gained commit 2a40a077 touches exactly one file, tests/test_a_shadow_is_reviewed_on_its_patch.py, and nothing else."
+  }
+}

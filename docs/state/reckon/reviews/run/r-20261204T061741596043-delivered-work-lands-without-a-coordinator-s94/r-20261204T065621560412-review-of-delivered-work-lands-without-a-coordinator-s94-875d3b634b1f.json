@@ -1,0 +1,80 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "707279e735af9e1a23f62acc4a8ced9bd8054f38",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:2492 land_once -> _land_deliveries -> _delivery_is_documentation_only",
+    "reckon/crew/queue_landing.py:3140 _land_deliveries -> _red_suite_guard",
+    "reckon/crew/queue_landing.py:1485 _measure_delivery -> landing_measure.changes_no_measured_input",
+    "reckon/crew/promotion_records.py:1603 _delivery_changes_no_measured_input -> landing_measure.changes_no_measured_input"
+  ],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s94-875d3b634b1f",
+      "recorded_at": "2026-12-04T07:36:23.296452+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-04T06:56:47Z",
+  "findings": [
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "2047",
+      "severity": "non-blocking",
+      "text": "non-blocking: _delivery_is_documentation_only duplicates the wrapper reckon/crew/promotion_records.py:1580 _delivery_changes_no_measured_input instead of extending it; the copies diverge because the new one passes primary= while the promotion one does not, so a docs-only delivery that merged the primary branch classifies as documentation at the landing guard but as a measured input at promotion, which can still refuse it for arms the landing skipped."
+    },
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "3140",
+      "severity": "non-blocking",
+      "text": "non-blocking: the change lies outside the node's declared write paths (an evidence fragment and a figures directory), which named none of the code the section deliverable requires; the work matches the section's expected scope, so the defect is the dispatch's fence declaration and should be corrected for future nodes."
+    }
+  ],
+  "head_log_revision": "875d3b634b1fd88c093e2e7851ffd90772e0f356",
+  "item_aggregate": 5,
+  "item_verdicts": {
+    "call_sites": "reckon/crew/queue_landing.py:2492 land_once -> _land_deliveries -> _delivery_is_documentation_only, reckon/crew/queue_landing.py:3140 _land_deliveries -> _red_suite_guard, reckon/crew/queue_landing.py:1485 _measure_delivery -> landing_measure.changes_no_measured_input, reckon/crew/promotion_records.py:1603 _delivery_changes_no_measured_input -> landing_measure.changes_no_measured_input",
+    "diff": "read both commits against base 707279e735: e54ea11fef adds the root-prose suffix classifier and _delivery_is_documentation_only plus the guard flag, and 875d3b634b makes that flag positional so the existing positional-lambda stubs keep working; the new 293-line test file carries the accepted and refused cases.",
+    "done_when": "the done_when names tests/test_a_docs_only_delivery_lands_without_arms.py; the manifest records it at 8 passed EXIT=0 in head-arm.log, the negative control at 4 failed 4 passed EXIT=1 in base-arm.log, and the importer population at 18 failed/772 passed (base) against 14 failed/776 passed (head), zero added ids, all submitted as sbatch jobs on all_debug (stream records jobs 1358225-1358227).",
+    "goal": "the node's goal is that a delivery changing only documentation lands without a suite delta; reckon/crew/queue_landing.py:3140 classifies the delivery through landing_measure.changes_no_measured_input and skips the manifest suite guard, so a docs-only run lands and its landing record carries landing_measure.NO_MEASURED_INPUT_REASON (queue_landing.py:1384).",
+    "manifest": "read; status complete, commits e54ea11fef and 875d3b634b, changed_paths the three landed files, the literal pytest command, test_logs naming head-arm.log, base-arm.log, suite-base.log and suite-head.log, and matched baseline_suite/after_suite blocks whose failure sets show zero added ids.",
+    "write_paths": "the node declared only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s94.html and a figures directory, yet the diff touches reckon/crew/landing_measure.py, reckon/crew/queue_landing.py and the new test file \u2014 all outside the declared paths but exactly what the section's deliverable requires, so the mismatch is in the dispatch declaration, not in the work."
+  },
+  "justifications": {
+    "durability": "restoring _red_suite_guard(suite_arms, review) without the flag reddens tests/test_a_docs_only_delivery_lands_without_arms.py:171 and :242-246 (the no-observation and red-arm cases), as base-arm.log reproduces at EXIT=1.",
+    "evidence": "head-arm.log (rev 875d3b634b, 8 passed, EXIT=0) and base-arm.log (rev 707279e735, 4 failed 4 passed, EXIT=1) are complete, and suite-base.log/suite-head.log show 0 failure ids added at head, satisfying the done_when's measure.",
+    "fit": "reckon/crew/landing_measure.py:211-224 extends the existing classifier in the module that owns it, and the added names (_is_documentation_path, ROOT_DOCUMENTATION_SUFFIXES) describe the mechanism with no plan or ticket identifier.",
+    "goal_fidelity": "reckon/crew/queue_landing.py:3140-3142 skips _manifest_suite_guard for a documentation-only delivery and the measurement path at queue_landing.py:1485 emits NO_MEASURED_INPUT_REASON in the record, so both the accept and the refusals match the deliverable.",
+    "reuse": "reckon/crew/queue_landing.py:2047 _delivery_is_documentation_only re-implements the resolve-diff-classify wrapper already owned by reckon/crew/promotion_records.py:1580 rather than extending it, and the two diverge on the primary argument.",
+    "scope_discipline": "git diff 707279e735..875d3b634b touches only landing_measure.py, queue_landing.py and the new test file, all implied by the section deliverable though outside the narrow declared fence."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a delivery changing only documentation lands without a suite delta; reckon/crew/queue_landing.py:3140 classifies the delivery through landing_measure.changes_no_measured_input and skips the manifest suite guard, so a docs-only run lands and its landing record carries landing_measure.NO_MEASURED_INPUT_REASON (queue_landing.py:1384).\nVERDICT done_when: the done_when names tests/test_a_docs_only_delivery_lands_without_arms.py; the manifest records it at 8 passed EXIT=0 in head-arm.log, the negative control at 4 failed 4 passed EXIT=1 in base-arm.log, and the importer population at 18 failed/772 passed (base) against 14 failed/776 passed (head), zero added ids, all submitted as sbatch jobs on all_debug (stream records jobs 1358225-1358227).\nVERDICT write_paths: the node declared only docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s94.html and a figures directory, yet the diff touches reckon/crew/landing_measure.py, reckon/crew/queue_landing.py and the new test file \u2014 all outside the declared paths but exactly what the section's deliverable requires, so the mismatch is in the dispatch declaration, not in the work.\nVERDICT manifest: read; status complete, commits e54ea11fef and 875d3b634b, changed_paths the three landed files, the literal pytest command, test_logs naming head-arm.log, base-arm.log, suite-base.log and suite-head.log, and matched baseline_suite/after_suite blocks whose failure sets show zero added ids.\nVERDICT diff: read both commits against base 707279e735: e54ea11fef adds the root-prose suffix classifier and _delivery_is_documentation_only plus the guard flag, and 875d3b634b makes that flag positional so the existing positional-lambda stubs keep working; the new 293-line test file carries the accepted and refused cases.\nCALL_SITES: reckon/crew/queue_landing.py:2492 land_once -> _land_deliveries -> _delivery_is_documentation_only, reckon/crew/queue_landing.py:3140 _land_deliveries -> _red_suite_guard, reckon/crew/queue_landing.py:1485 _measure_delivery -> landing_measure.changes_no_measured_input, reckon/crew/promotion_records.py:1603 _delivery_changes_no_measured_input -> landing_measure.changes_no_measured_input\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:3140-3142 skips _manifest_suite_guard for a documentation-only delivery and the measurement path at queue_landing.py:1485 emits NO_MEASURED_INPUT_REASON in the record, so both the accept and the refusals match the deliverable.\nSCORE evidence: 18\nJUSTIFICATION evidence: head-arm.log (rev 875d3b634b, 8 passed, EXIT=0) and base-arm.log (rev 707279e735, 4 failed 4 passed, EXIT=1) are complete, and suite-base.log/suite-head.log show 0 failure ids added at head, satisfying the done_when's measure.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: git diff 707279e735..875d3b634b touches only landing_measure.py, queue_landing.py and the new test file, all implied by the section deliverable though outside the narrow declared fence.\nSCORE durability: 19\nJUSTIFICATION durability: restoring _red_suite_guard(suite_arms, review) without the flag reddens tests/test_a_docs_only_delivery_lands_without_arms.py:171 and :242-246 (the no-observation and red-arm cases), as base-arm.log reproduces at EXIT=1.\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/landing_measure.py:211-224 extends the existing classifier in the module that owns it, and the added names (_is_documentation_path, ROOT_DOCUMENTATION_SUFFIXES) describe the mechanism with no plan or ticket identifier.\nSCORE reuse: 5\nJUSTIFICATION reuse: reckon/crew/queue_landing.py:2047 _delivery_is_documentation_only re-implements the resolve-diff-classify wrapper already owned by reckon/crew/promotion_records.py:1580 rather than extending it, and the two diverge on the primary argument.\nFINDING reckon/crew/queue_landing.py:2047 non-blocking: _delivery_is_documentation_only duplicates the wrapper reckon/crew/promotion_records.py:1580 _delivery_changes_no_measured_input instead of extending it; the copies diverge because the new one passes primary= while the promotion one does not, so a docs-only delivery that merged the primary branch classifies as documentation at the landing guard but as a measured input at promotion, which can still refuse it for arms the landing skipped.\nFINDING reckon/crew/queue_landing.py:3140 non-blocking: the change lies outside the node's declared write paths (an evidence fragment and a figures directory), which named none of the code the section deliverable requires; the work matches the section's expected scope, so the defect is the dispatch's fence declaration and should be corrected for future nodes.",
+  "review_run_id": "r-20261204T065621560412-review-of-delivered-work-lands-without-a-coordinator-s94-875d3b634b1f",
+  "reviewed_base_sha": "707279e735af9e1a23f62acc4a8ced9bd8054f38",
+  "reviewed_head_sha": "875d3b634b1fd88c093e2e7851ffd90772e0f356",
+  "reviewed_run_id": "r-20261204T061741596043-delivered-work-lands-without-a-coordinator-s94",
+  "reviewer": {
+    "backend": "clive",
+    "effort": "default",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261204T065621560412-review-of-delivered-work-lands-without-a-coordinator-s94-875d3b634b1f"
+  },
+  "reviewer_run_id": "r-20261204T065621560412-review-of-delivered-work-lands-without-a-coordinator-s94-875d3b634b1f",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T09:59:18.123466+00:00",
+  "total": 95
+}

@@ -1,0 +1,100 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_review": "The gained commits add no test assertion: 745ac3709b adds a drawing script and its SVG, and 8d58521b32 adds two prose lines to the evidence fragment. The reviewed run's own four cases were read at the earlier review at 8eb6390290; this delta neither adds nor removes one.",
+  "call_site_count": 0,
+  "call_sites": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T23:04:26Z",
+  "figure_review": {
+    "prior_figure_review": "The figure review at 8d58521b (r-20261205T230053936948-...-figure) already passes every rubric item at this head.",
+    "rendered": "The head SVG rendered to PNG (ImageMagick, density 140, 2041x962) and inspected: all six condition/refusal labels and the green outcome box are present and legible, labels clear of the connectors."
+  },
+  "findings": [
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/draw_blocked_reading_review_gate.py",
+      "line": 74,
+      "severity": "non-blocking",
+      "summary": "path_data re-implements the glyph-outline emission the repository already gets from matplotlib's SVG backend with svg.fonttype='path' (docs/figures/a-claim-nobody-is-working-is-released/acniw-a-run-whose-worker-was-on-a-previous-fleet-node-gives-up/release_gates.py:97 and docs/figures/a-worker-or-its-job-cannot-overwrite-shared-files/a-worker-or-its-job-cannot-overwrite-shared-files-s13/fence_write_grants.py:18), so the converter duplicates a repository idiom rather than extending an owner; the render is correct so this does not hold the node."
+    },
+    {
+      "file": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/draw_blocked_reading_review_gate.py",
+      "line": 135,
+      "severity": "non-blocking",
+      "summary": "Nothing in the tree fails if a later edit reintroduces a <text> element or stops running the drawing script, so the fontless-render repair is guarded only by the manually recorded pixel control in figure-negative-control.log and can regress silently; a small test could assert the generated SVG carries no <text> element."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit against 8eb6390290: 745ac3709b rewrites the figure and adds the 158-line drawing script, and 8d58521b32 adds two prose lines to the evidence fragment; the SVG carries 0 <text> and 24 <path> elements, and re-running the committed script reproduces the committed SVG byte-for-byte.",
+    "done_when": "The plan's done-when names tests/test_a_delivery_no_session_follows_is_reviewed.py on a temporary crew home; the run's repair arms in repair-arm-baseline.log and repair-arm-current.log run that file at the base and repair-head revisions and both are recorded, and the figure-specific measure is the pixel control in figure-negative-control.log, which I reproduced: stripping every <text> from the base figure leaves 0 ink pixels in the label region while the head keeps its labels.",
+    "goal": "The source node's goal is \u00a7105, 'A delivery no session follows still gets its review' (docs/plans/delivered-work-lands-without-a-coordinator.html:766-767); the two gained commits repair the evidence figure that goal's artifact carries, replacing the text elements a fontless rasteriser dropped with glyph outlines, and the regenerated SVG is unchanged in layout, colour and wording.",
+    "manifest": "The reviewed run's manifest.md reads status: complete and lists all nine commits through 8d58521b32; its baseline_suite names repair-arm-baseline.log (4 failed, exit 1) and after_suite names repair-arm-after.log at 8eb6390290 (4 passed, exit 0), so added_failure_count derives to 0 with an empty id list.",
+    "write_paths": "The gained diff touches only the three paths the review scopes: docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105.html, the blocked_reading_review_gate.svg figure, and draw_blocked_reading_review_gate.py inside the declared figure topic directory; no file outside them changed between 8eb6390290 and 8d58521b."
+  },
+  "justifications": {
+    "durability": "No test fails if a later edit reintroduces a <text> element or stops regenerating the figure; the fault is caught only by the manual control in figure-negative-control.log, and the gained commits add no assertion.",
+    "evidence": "The repair arms in repair-arm-baseline.log ('4 failed in 1.27s', EXIT=1) and repair-arm-current.log ('4 passed in 21.51s', EXIT=0) are recorded beside the reproducible pixel control in figure-negative-control.log, whose head 6,029/4,496/7,827 against base 0/0/0 I reproduced from the figures.",
+    "fit": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/draw_blocked_reading_review_gate.py follows the repository's figure-script shape (module docstring, constants, render()) and introduces no name the naming rules forbid.",
+    "goal_fidelity": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/blocked_reading_review_gate.svg now carries every label as a path (0 <text>, 24 <path>) and renders with all six labels legible.",
+    "reuse": "docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/draw_blocked_reading_review_gate.py:74 path_data hand-emits glyph outlines although matplotlib's SVG backend already does this with svg.fonttype='path', used at docs/figures/a-claim-nobody-is-working-is-released/acniw-a-run-whose-worker-was-on-a-previous-fleet-node-gives-up/release_gates.py:97.",
+    "scope_discipline": "git diff 8eb6390290..8d58521b touches only the declared evidence fragment, the blocked_reading_review_gate.svg and draw_blocked_reading_review_gate.py inside the declared figure topic directory."
+  },
+  "limitations": "This record covers only the commits gained since the review at 8eb6390290 (745ac3709b and 8d58521b32), as dispatched; the source and test changes of the earlier nine-minus-two commits were reviewed at 8eb6390290.",
+  "negative_control_evidence": {
+    "base_label_pixels": [
+      0,
+      0,
+      0
+    ],
+    "head_label_pixels": [
+      6029,
+      4496,
+      7827
+    ],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T144500104575-delivered-work-lands-without-a-coordinator-s105/figure-negative-control.log",
+    "reproduced": "I stripped every <text> element from the base SVG and rasterised it: 0 ink pixels in the first condition's label region; the head keeps its labels because it carries no <text> and its labels are paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source node's goal is \u00a7105, 'A delivery no session follows still gets its review' (docs/plans/delivered-work-lands-without-a-coordinator.html:766-767); the two gained commits repair the evidence figure that goal's artifact carries, replacing the text elements a fontless rasteriser dropped with glyph outlines, and the regenerated SVG is unchanged in layout, colour and wording.\nVERDICT done_when: The plan's done-when names tests/test_a_delivery_no_session_follows_is_reviewed.py on a temporary crew home; the run's repair arms in repair-arm-baseline.log and repair-arm-current.log run that file at the base and repair-head revisions and both are recorded, and the figure-specific measure is the pixel control in figure-negative-control.log, which I reproduced: stripping every <text> from the base figure leaves 0 ink pixels in the label region while the head keeps its labels.\nVERDICT write_paths: The gained diff touches only the three paths the review scopes: docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105.html, the blocked_reading_review_gate.svg figure, and draw_blocked_reading_review_gate.py inside the declared figure topic directory; no file outside them changed between 8eb6390290 and 8d58521b.\nVERDICT manifest: The reviewed run's manifest.md reads status: complete and lists all nine commits through 8d58521b32; its baseline_suite names repair-arm-baseline.log (4 failed, exit 1) and after_suite names repair-arm-after.log at 8eb6390290 (4 passed, exit 0), so added_failure_count derives to 0 with an empty id list.\nVERDICT diff: Read commit by commit against 8eb6390290: 745ac3709b rewrites the figure and adds the 158-line drawing script, and 8d58521b32 adds two prose lines to the evidence fragment; the SVG carries 0 <text> and 24 <path> elements, and re-running the committed script reproduces the committed SVG byte-for-byte.\nCALL_SITES: none\nSCORE goal_fidelity: 19\nSCORE evidence: 17\nSCORE scope_discipline: 20\nSCORE durability: 12\nSCORE fit: 18\nSCORE reuse: 12\nJUSTIFICATION goal_fidelity: docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/blocked_reading_review_gate.svg now carries every label as a path (0 <text>, 24 <path>) and renders with all six labels legible.\nJUSTIFICATION evidence: The repair arms in repair-arm-baseline.log ('4 failed in 1.27s', EXIT=1) and repair-arm-current.log ('4 passed in 21.51s', EXIT=0) are recorded beside the reproducible pixel control in figure-negative-control.log, whose head 6,029/4,496/7,827 against base 0/0/0 I reproduced from the figures.\nJUSTIFICATION scope_discipline: git diff 8eb6390290..8d58521b touches only the declared evidence fragment, the blocked_reading_review_gate.svg and draw_blocked_reading_review_gate.py inside the declared figure topic directory.\nJUSTIFICATION durability: No test fails if a later edit reintroduces a <text> element or stops regenerating the figure; the fault is caught only by the manual control in figure-negative-control.log, and the gained commits add no assertion.\nJUSTIFICATION fit: docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/draw_blocked_reading_review_gate.py follows the repository's figure-script shape (module docstring, constants, render()) and introduces no name the naming rules forbid.\nJUSTIFICATION reuse: docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/draw_blocked_reading_review_gate.py:74 path_data hand-emits glyph outlines although matplotlib's SVG backend already does this with svg.fonttype='path', used at docs/figures/a-claim-nobody-is-working-is-released/acniw-a-run-whose-worker-was-on-a-previous-fleet-node-gives-up/release_gates.py:97.\nFINDING docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/draw_blocked_reading_review_gate.py:74 non-blocking: path_data re-implements the glyph-outline emission the repository already gets from matplotlib's SVG backend with svg.fonttype='path' (docs/figures/a-claim-nobody-is-working-is-released/acniw-a-run-whose-worker-was-on-a-previous-fleet-node-gives-up/release_gates.py:97 and docs/figures/a-worker-or-its-job-cannot-overwrite-shared-files/a-worker-or-its-job-cannot-overwrite-shared-files-s13/fence_write_grants.py:18), so the converter duplicates a repository idiom rather than extending an owner; the render is correct so this does not hold the node.\nFINDING docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s105/draw_blocked_reading_review_gate.py:135 non-blocking: Nothing in the tree fails if a later edit reintroduces a <text> element or stops running the drawing script, so the fontless-render repair is guarded only by the manually recorded pixel control in figure-negative-control.log and can regress silently; a small test could assert the generated SVG carries no <text> element.\n",
+  "reuse_search": "Searched reckon/ and docs/ for an existing outline-text were emitted: grep for TextPath, svg.fonttype, '<path d=' and matplotlib across .py found the repo-wide idiom in four figure scripts (release_gates.py:97, fence_write_grants.py:18, draw_claim_age_decision.py:13, plot_compaction_drops.py:51); no shared owner module wraps it, so the closest owner is matplotlib's SVG backend, which the addition duplicates.",
+  "review_run_id": "r-20261205T230043151739-review-of-delivered-work-lands-without-a-coordinator-s105-8d58521b3217",
+  "reviewed_base_sha": "8eb6390290aaf194c0b882a8627ed19e3872361d",
+  "reviewed_head_sha": "8d58521b32175baa3ab367bd496b9c5ba8fb68e9",
+  "reviewed_run_id": "r-20261205T144500104575-delivered-work-lands-without-a-coordinator-s105",
+  "scores": {
+    "durability": 12,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 12,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T144500104575-delivered-work-lands-without-a-coordinator-s105/repair-arm-after.log",
+      "revision": "8eb6390290aaf194c0b882a8627ed19e3872361d"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 1,
+      "failure_count": 4,
+      "failure_ids": [
+        "tests/test_a_delivery_no_session_follows_is_reviewed.py::test_one_admission_pass_reviews_a_followerless_delivery",
+        "tests/test_a_delivery_no_session_follows_is_reviewed.py::test_crew_review_run_composes_a_blocked_delivery",
+        "tests/test_a_delivery_no_session_follows_is_reviewed.py::test_a_followerless_delivery_raises_no_sweep_failed_duty",
+        "tests/test_a_delivery_no_session_follows_is_reviewed.py::test_a_composed_review_raises_no_sweep_failed_duty_either"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T144500104575-delivered-work-lands-without-a-coordinator-s105/repair-arm-baseline.log",
+      "revision": "54801fbfdcef9510416c7931a12fe4ee3510233c"
+    },
+    "derivation": "set(after_suite.failure_ids) - set(baseline_suite.failure_ids) = empty, so added_failure_count 0"
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T23:31:02.332943+00:00",
+  "total": 98
+}

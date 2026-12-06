@@ -1,0 +1,213 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_independence": "No added assertion echoes an input passed to the function under test as its expected result. The summary-count assertion is intentionally only an internal consistency check; before-record equality is a persistence invariant under a stubbed publisher and cannot establish stability across normal refresh.",
+  "assertion_review": [
+    {
+      "failure_condition": "Duty worker does not finish within drain timeout; protects completion of the asynchronous station path.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 85
+    },
+    {
+      "failure_condition": "Removing the new reporting call restores reports=[] (observed in the base red log); duplicating aggregate reports also fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 120
+    },
+    {
+      "failure_condition": "Reporting both stopped runs or the already-read run instead of precisely the unread run fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 125
+    },
+    {
+      "failure_condition": "Removing the unread run name from detail fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 126
+    },
+    {
+      "failure_condition": "Updating rows without updating summary count fails; this checks internal consistency only and does not independently prove population correctness.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 127
+    },
+    {
+      "failure_condition": "Counting this aggregate report as its own reader removes it on the next tick and fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 131
+    },
+    {
+      "failure_condition": "Leaving the report present after an ordinary obligation gains the run fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 136
+    },
+    {
+      "failure_condition": "Removing forced snapshot export leaves an old report in the exported snapshot and fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 140
+    },
+    {
+      "failure_condition": "Counting obligations of an ended session as readers wrongly omits r-read and fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 150
+    },
+    {
+      "failure_condition": "Adding a working, waiting, queued, paused or promoted state to the stopped predicate creates a report and fails the applicable parameter.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 160
+    },
+    {
+      "failure_condition": "Removing report generation makes the initial truth assertion fail.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 166
+    },
+    {
+      "failure_condition": "Retaining a run after its state becomes working leaves a report and fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 169
+    },
+    {
+      "failure_condition": "Removing report generation makes the initial truth assertion fail.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 178
+    },
+    {
+      "failure_condition": "Ignoring the parameterized held_runs/held_requests decision field leaves the report present and fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 203
+    },
+    {
+      "failure_condition": "Treating a nonreversible answered decision as a live reader prevents report restoration and fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 207
+    },
+    {
+      "failure_condition": "Ignoring aggregate ordinary run_ids creates an unread report and fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 223
+    },
+    {
+      "failure_condition": "Counting another project document as a reader incorrectly hides both stopped runs and fails.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 231
+    },
+    {
+      "failure_condition": "Removing report generation makes the initial truth assertion fail.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 237
+    },
+    {
+      "failure_condition": "Always writing an unchanged report changes its stored timestamps and fails while publication is stubbed; restoring real refresh exposes a gap because the fixture excludes its normal publisher.",
+      "file": "tests/test_a_stopped_run_with_no_reader_is_reported.py",
+      "line": 240
+    }
+  ],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/station.py:DutyBeat._run:716-730",
+    "reckon/crew/station_obligations.py:refresh:535-564",
+    "reckon/crew/station_obligations.py:_publish_now:798-812",
+    "reckon/crew/station_obligations.py:export_snapshot:692-737"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T02:06:00Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "5957",
+      "severity": "non-blocking",
+      "text": "non-blocking: The new writer hashes the enriched snapshot document, whereas station_obligations.refresh:540-546 compares the stored identity with the ordinary payload hash; each due refresh consequently replaces an unchanged report and the following reconciliation re-adds it with a new age_since and changed_at, causing unnecessary writes and resetting its age, while the publish stub in tests/test_a_stopped_run_with_no_reader_is_reported.py:47-52 hides this interaction; basic per-tick reporting and clearing still work, so this does not hold landing."
+    }
+  ],
+  "importer_evidence": {
+    "added_failure_ids": [],
+    "after_parallel_importers-1796435505632581082.log": {
+      "failure_count": 41,
+      "path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005344225945-oons-s8-stopped-run-without-reader-reported/after_parallel_importers-1796435505632581082.log",
+      "summary": "41 failed, 1559 passed, 2 warnings in 546.89s (0:09:06)"
+    },
+    "baseline_parallel_importers-1796434950139792778.log": {
+      "failure_count": 42,
+      "path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005344225945-oons-s8-stopped-run-without-reader-reported/baseline_parallel_importers-1796434950139792778.log",
+      "summary": "42 failed, 1546 passed, 2 warnings in 535.93s (0:08:55)"
+    }
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "Read both d811fa125646c48e728cdc9eef823357190b9056 and 464db146a87b5de9a025240f388c4ab64772393d against d51ebcb6f0850e9e9256ab7e527997db8333a1d6; the docstring cleanup is focused and the reporting implementation has one non-blocking refresh-identity interaction at reckon/crew/obligations.py:5957.",
+    "done_when": "Read node.json done_when and the completed gate logs; after_suite-1796433001853959294.log records 70 passed versus 58 at base, including all 12 new cases, and negative-control.log records the absent unread-run report at base.",
+    "goal": "Read the stopped-run reporting endpoint in docs/plans/an-owed-obligation-nudges-its-session.html#s8 and the source dispatch goal; reckon/crew/obligations.py:5870-5963 computes uncovered stopped runs and publishes one aggregate item per live session.",
+    "manifest": "Read the source manifest.md and its actual scoped, negative-control and completed importer logs; the scoped delta is zero and the importer delta is also zero despite 42 baseline and 41 head failures.",
+    "write_paths": "Read manifest.md orientation_write_paths and git diff --name-status for the reviewed pair; the three delivered paths are within the five declared grants."
+  },
+  "justifications": {
+    "durability": "tests/test_a_stopped_run_with_no_reader_is_reported.py:121-150 fails if reporting, self-reader exclusion or clearing regresses and the base red log confirms the first failure, but its publish stub at lines 47-52 prevents the unchanged-record assertion at line 240 from guarding real refresh interactions.",
+    "evidence": "negative-control.log records reports=[] for r-unread and EXIT=1, while after_suite-1796433001853959294.log records the requested head and 70 passed with EXIT=0, supported by completed importer arms with zero added failures.",
+    "fit": "reckon/crew/obligations.py:5860 extends the existing obligations owner using existing fleet-state, liveness, decision-parser and snapshot helpers with permitted mechanism-based names, but line 5957 supplies a document identity incompatible with station_obligations.refresh:540-546.",
+    "goal_fidelity": "reckon/crew/obligations.py:5870-5963 compares the stopped population against live-session and open-decision readers, excludes its own report, and publishes or clears one item for every live project session.",
+    "reuse": "Capability searches for unread, uncovered and reader coverage in reckon/crew found no pre-existing stopped-run coverage reconciler; reckon/crew/obligations.py:5860 extends the obligations owner and reuses station_obligations live-session, document, identity and export mechanisms plus lead_decisions._read_record.",
+    "scope_discipline": "The reviewed diff touches only reckon/crew/obligations.py, reckon/crew/station.py and tests/test_a_stopped_run_with_no_reader_is_reported.py within manifest.md declared paths, with the station docstring scrub required by the naming rules."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read the stopped-run reporting endpoint in docs/plans/an-owed-obligation-nudges-its-session.html#s8 and the source dispatch goal; reckon/crew/obligations.py:5870-5963 computes uncovered stopped runs and publishes one aggregate item per live session.\nVERDICT done_when: Read node.json done_when and the completed gate logs; after_suite-1796433001853959294.log records 70 passed versus 58 at base, including all 12 new cases, and negative-control.log records the absent unread-run report at base.\nVERDICT write_paths: Read manifest.md orientation_write_paths and git diff --name-status for the reviewed pair; the three delivered paths are within the five declared grants.\nVERDICT manifest: Read the source manifest.md and its actual scoped, negative-control and completed importer logs; the scoped delta is zero and the importer delta is also zero despite 42 baseline and 41 head failures.\nVERDICT diff: Read both d811fa125646c48e728cdc9eef823357190b9056 and 464db146a87b5de9a025240f388c4ab64772393d against d51ebcb6f0850e9e9256ab7e527997db8333a1d6; the docstring cleanup is focused and the reporting implementation has one non-blocking refresh-identity interaction at reckon/crew/obligations.py:5957.\nCALL_SITES: reckon/crew/station.py:DutyBeat._run:716-730, reckon/crew/station_obligations.py:refresh:535-564, reckon/crew/station_obligations.py:_publish_now:798-812, reckon/crew/station_obligations.py:export_snapshot:692-737\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:5870-5963 compares the stopped population against live-session and open-decision readers, excludes its own report, and publishes or clears one item for every live project session.\nSCORE evidence: 19\nJUSTIFICATION evidence: negative-control.log records reports=[] for r-unread and EXIT=1, while after_suite-1796433001853959294.log records the requested head and 70 passed with EXIT=0, supported by completed importer arms with zero added failures.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The reviewed diff touches only reckon/crew/obligations.py, reckon/crew/station.py and tests/test_a_stopped_run_with_no_reader_is_reported.py within manifest.md declared paths, with the station docstring scrub required by the naming rules.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_stopped_run_with_no_reader_is_reported.py:121-150 fails if reporting, self-reader exclusion or clearing regresses and the base red log confirms the first failure, but its publish stub at lines 47-52 prevents the unchanged-record assertion at line 240 from guarding real refresh interactions.\nSCORE fit: 16\nJUSTIFICATION fit: reckon/crew/obligations.py:5860 extends the existing obligations owner using existing fleet-state, liveness, decision-parser and snapshot helpers with permitted mechanism-based names, but line 5957 supplies a document identity incompatible with station_obligations.refresh:540-546.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for unread, uncovered and reader coverage in reckon/crew found no pre-existing stopped-run coverage reconciler; reckon/crew/obligations.py:5860 extends the obligations owner and reuses station_obligations live-session, document, identity and export mechanisms plus lead_decisions._read_record.\nFINDING reckon/crew/obligations.py:5957 non-blocking: The new writer hashes the enriched snapshot document, whereas station_obligations.refresh:540-546 compares the stored identity with the ordinary payload hash; each due refresh consequently replaces an unchanged report and the following reconciliation re-adds it with a new age_since and changed_at, causing unnecessary writes and resetting its age, while the publish stub in tests/test_a_stopped_run_with_no_reader_is_reported.py:47-52 hides this interaction; basic per-tick reporting and clearing still work, so this does not hold landing.\n",
+  "reuse_search": {
+    "owners_opened": [
+      "reckon/crew/station_obligations.py:refresh",
+      "reckon/crew/lead_decisions.py:_read_record",
+      "reckon/crew/recovery_watch.py:FLEET_BLOCKED_STATES",
+      "reckon/crew/obligation_snapshot.py:document_for"
+    ],
+    "result": "No existing stopped-run coverage reconciler; existing state, liveness, decision parsing, snapshot and publication owners are reused.",
+    "searched": "reckon/crew at reviewed head",
+    "terms": [
+      "without reader",
+      "unread stopped",
+      "uncovered run",
+      "held_runs",
+      "held_requests"
+    ]
+  },
+  "review_reading_note": "Assigned review worktree HEAD ec3525ced2be48e3228d40c9a5eaed8cda178af9 differs from subject head; reviewed source and production call-site reads used git show 464db146a87b5de9a025240f388c4ab64772393d:path.",
+  "review_run_id": "r-20261205T020513508592-review-of-oons-s8-stopped-run-without-reader-reported-464db146a87b",
+  "reviewed_base_sha": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6",
+  "reviewed_head_sha": "464db146a87b5de9a025240f388c4ab64772393d",
+  "reviewed_run_id": "r-20261205T005344225945-oons-s8-stopped-run-without-reader-reported",
+  "scores": {
+    "durability": 16,
+    "evidence": 19,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_stopped_run_with_no_reader_is_reported.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005344225945-oons-s8-stopped-run-without-reader-reported/after_suite-1796433001853959294.log",
+      "node": "98dci4-clu-3143.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "revision": "464db146a87b5de9a025240f388c4ab64772393d"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T005344225945-oons-s8-stopped-run-without-reader-reported/baseline_suite-1796432926395322182.log",
+      "node": "98dci4-clu-3142.iter.org",
+      "observed_failure_ids": [],
+      "partition": "all_debug",
+      "revision": "d51ebcb6f0850e9e9256ab7e527997db8333a1d6"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T02:12:36.949278+00:00",
+  "total": 110
+}

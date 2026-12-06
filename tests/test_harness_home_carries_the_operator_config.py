@@ -30,8 +30,13 @@ from pathlib import Path
 
 import pytest
 
-from reckon import _backends, flight
+from reckon import _backends, _worker_fence, flight
 from reckon.hooks import install as installer
+
+# The fence's head is the program this host resolved, because a worker's PATH
+# drops the directories carrying scheduler binaries and the fence program
+# commonly lives in one of them.
+FENCE_PROGRAM = _worker_fence.fence_program() or _backends.FENCE_BINARY
 
 NEGATIVE_CONTROL_MUTATION = (
     "seed_harness_home ignores the declaration and only creates the directory "
@@ -430,7 +435,7 @@ def test_a_fenced_clive_composition_carries_the_operator_stop_hook(tmp_path: Pat
     ]
     assert STOP_COMMAND in json.dumps(composition["settings"])
     # The fence wraps the launch, so a live worker starts inside it.
-    assert plan.argv[0] == _backends.FENCE_BINARY
+    assert plan.argv[0] == FENCE_PROGRAM
 
 
 if __name__ == "__main__":  # pragma: no cover - reproduces the red log

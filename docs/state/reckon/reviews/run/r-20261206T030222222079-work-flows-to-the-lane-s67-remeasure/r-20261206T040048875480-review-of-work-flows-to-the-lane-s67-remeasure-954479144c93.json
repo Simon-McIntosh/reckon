@@ -1,0 +1,108 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": null,
+  "added_failure_evidence": {
+    "after_suite": null,
+    "baseline_suite": null,
+    "reason": "Source manifest has neither suite arm; its suite_scope states no tests were armed, and recorded_suite_delta_waiver returned an empty string. No numeric delta can be derived from absent logs.",
+    "state": "unmeasured"
+  },
+  "added_failure_ids": [],
+  "answered_prior_finding": {
+    "evidence": "repair-committed.log: FAIL dimension-reuse: adapter owns plotting calls: axhline, legend, plot, savefig, subplots; EXIT=1 on the parent adapter; committed delegation EXIT=0.",
+    "path": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:45 at prior revision",
+    "resolution": "The adapter now calls the existing renderer's main at line 30; the renderer extends its existing drawing owner with frozen events. Prior duplicate plotting is removed."
+  },
+  "assertion_analysis": [
+    {
+      "assertion": "report window equals start/end",
+      "failure_condition": "Direct CLI supplies dates differing from the receipt; adapter derives dates from that receipt, so this is not independent regression coverage on the adapter path."
+    },
+    {
+      "assertion": "events == sorted(events)",
+      "failure_condition": "Put any out-of-order frozen event back into the event receipt."
+    },
+    {
+      "assertion": "hours > 0",
+      "failure_condition": "Call frozen_trace with equal or reversed window endpoints; main separately refuses those arguments."
+    },
+    {
+      "assertion": "0 <= hour <= hours and delta in (-1, 1)",
+      "failure_condition": "Restore an unclipped event beyond either window edge or an invalid event delta."
+    },
+    {
+      "assertion": "count >= 0",
+      "failure_condition": "Restore an end event before any start event so the running population becomes negative."
+    },
+    {
+      "assertion": "count == 0",
+      "failure_condition": "Remove a closing event so the clipped event population never closes."
+    },
+    {
+      "assertion": "round(mean, 2) == measured mean",
+      "failure_condition": "Restore an omitted event or incorrect integration divisor, or supply a receipt mean offset by one; the independent receipt comparison then fails, as the wrong-mean control records."
+    },
+    {
+      "assertion": "maximum event count == measured peak",
+      "failure_condition": "Drop events that create the peak while retaining the independent census peak."
+    },
+    {
+      "assertion": "expected SVG dimensions in saved text",
+      "failure_condition": "Restore an incorrect canvas size so the saved dimensions differ from the independently specified 14 by 7.2 inch contract."
+    }
+  ],
+  "assertion_analysis_note": "These assertions are in the extended owner, lines 71-90 and 137; none is a same-input regression test. The window equality is redundant for this adapter's report-derived arguments and is not counted as independent durability coverage. External check_reuse.py and repair_gate.py assertions were read: reinstating adapter plotting fails its AST check; removing delegation fails its one-call check; removing the mean consistency guard fails the deliberately inconsistent-report case. Those probes are durable run artifacts but are not committed tests.",
+  "call_site_count": 4,
+  "call_sites": [
+    "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:30 main calls renderer.main",
+    "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:168 main dispatches frozen_trace or live_trace",
+    "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:172 main calls draw_trace",
+    "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:177 __main__ calls main"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T04:05:45Z",
+  "figure_review": {
+    "rendered": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261206T040048875480-review-of-work-flows-to-the-lane-s67-remeasure-954479144c93/reviewed-working-workers.png",
+    "source_revision": "954479144c93b900a8da61c275da7b025b2ee32c",
+    "verdict": "Exact committed SVG rendered independently at width 1400; trace, mean 8.38 and bound 12 readable, no observed clipping or text collisions, blue trace above references."
+  },
+  "filing_blocker": "Required added_failure_count cannot be measured from absent source baseline_suite/after_suite logs; the reviewed run also records no suite-delta waiver. Preserve parsed review but do not claim filing succeeded.",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "Read the sole new commit 954479144c93 against 07ccc9c1605b; it changes four paths, removes adapter plotting, extends the existing renderer and updates its SVG and explanatory evidence without changing the census receipt.",
+    "done_when": "Read source node.json:4 and repair-committed.log through EXIT=0; the gate proves delegation and unchanged mean 8.38 and peak 16, while the original four-figure measurement remains negative and explicitly does not close s67.",
+    "goal": "Read source prompt.txt:38, the live plan s67 and resume-1-advice.txt; answering commit 954479144c93 preserves the authorized negative measurement and moves frozen-input rendering into the existing owner.",
+    "manifest": "Read source manifest.md and repair-gate-final.log plus repair-committed.log; they record the answering commit, successful head check and failing pre-repair control, but no baseline_suite or after_suite exists from which to derive added failures.",
+    "write_paths": "Read source manifest.md:3 and scope_extensions; the four paths changed since 07ccc9c1605b are the declared evidence fragment, figure topic and expressly granted existing renderer."
+  },
+  "justifications": {
+    "durability": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:71-90 adds independent frozen-event consistency assertions and the recorded wrong-mean control exercises refusal, but the delegation and CLI regression checks exist only in the run directory rather than committed tests.",
+    "evidence": "repair-committed.log records exact-head blob equality, successful delegation, a pre-repair refusal and mean 8.38 with peak 16, but source manifest.md supplies no suite arms and its previously accepted identity limitations remain.",
+    "fit": "docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:118 preserves the existing study renderer, colours and shared save guard, and its exact-head SVG rendered at 1400 pixels has readable, unclipped labels without observed collisions.",
+    "goal_fidelity": "docs/evidence/fragments/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure.html:112 accurately describes the delegated frozen renderer while :25 retains the authorized negative outcome and open section.",
+    "reuse": "Capability searches for worker spans, trace drawing and save checks identify scripts/lane_window_census.py:147 and section_row_readers.py:65-74, both inspected; the diff extends the existing worker-trace owner and the adapter at working-workers.py:30 delegates to it without another plotting implementation.",
+    "scope_discipline": "The four-path diff of 954479144c93 changes only the fragment, adapter, SVG and owner listed in source manifest.md changed_paths and scope_extensions."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read source prompt.txt:38, the live plan s67 and resume-1-advice.txt; answering commit 954479144c93 preserves the authorized negative measurement and moves frozen-input rendering into the existing owner.\nVERDICT done_when: Read source node.json:4 and repair-committed.log through EXIT=0; the gate proves delegation and unchanged mean 8.38 and peak 16, while the original four-figure measurement remains negative and explicitly does not close s67.\nVERDICT write_paths: Read source manifest.md:3 and scope_extensions; the four paths changed since 07ccc9c1605b are the declared evidence fragment, figure topic and expressly granted existing renderer.\nVERDICT manifest: Read source manifest.md and repair-gate-final.log plus repair-committed.log; they record the answering commit, successful head check and failing pre-repair control, but no baseline_suite or after_suite exists from which to derive added failures.\nVERDICT diff: Read the sole new commit 954479144c93 against 07ccc9c1605b; it changes four paths, removes adapter plotting, extends the existing renderer and updates its SVG and explanatory evidence without changing the census receipt.\nCALL_SITES: docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.py:30 main calls renderer.main, docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:168 main dispatches frozen_trace or live_trace, docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:172 main calls draw_trace, docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:177 __main__ calls main\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: docs/evidence/fragments/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure.html:112 accurately describes the delegated frozen renderer while :25 retains the authorized negative outcome and open section.\nSCORE evidence: 18\nJUSTIFICATION evidence: repair-committed.log records exact-head blob equality, successful delegation, a pre-repair refusal and mean 8.38 with peak 16, but source manifest.md supplies no suite arms and its previously accepted identity limitations remain.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The four-path diff of 954479144c93 changes only the fragment, adapter, SVG and owner listed in source manifest.md changed_paths and scope_extensions.\nSCORE durability: 14\nJUSTIFICATION durability: docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:71-90 adds independent frozen-event consistency assertions and the recorded wrong-mean control exercises refusal, but the delegation and CLI regression checks exist only in the run directory rather than committed tests.\nSCORE fit: 20\nJUSTIFICATION fit: docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py:118 preserves the existing study renderer, colours and shared save guard, and its exact-head SVG rendered at 1400 pixels has readable, unclipped labels without observed collisions.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for worker spans, trace drawing and save checks identify scripts/lane_window_census.py:147 and section_row_readers.py:65-74, both inspected; the diff extends the existing worker-trace owner and the adapter at working-workers.py:30 delegates to it without another plotting implementation.\n",
+  "review_run_id": "r-20261206T040048875480-review-of-work-flows-to-the-lane-s67-remeasure-954479144c93",
+  "review_scope": "Only answering commit 954479144c93 following the prior review at 07ccc9c1605b; four changed paths inspected as exact git blobs, because the assigned review worktree HEAD is 97c13cce6921e0ffd5fd20b70d9cd5bea0149fc1.",
+  "reviewed_base_sha": "07ccc9c1605b325d271d1fcd1bd5488cd212bc97",
+  "reviewed_head_sha": "954479144c93b900a8da61c275da7b025b2ee32c",
+  "reviewed_run_id": "r-20261206T030222222079-work-flows-to-the-lane-s67-remeasure",
+  "scores": {
+    "durability": 14,
+    "evidence": 18,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-06T04:14:03.196949+00:00",
+  "total": 112
+}

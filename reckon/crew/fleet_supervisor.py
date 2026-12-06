@@ -2648,6 +2648,55 @@ def service_pass(*, bound: float = SERVICE_PASS_BOUND_SECONDS) -> Iterator[None]
             fcntl.flock(handle, fcntl.LOCK_UN)
 
 
+# How long one service's in-flight work may hold off a restart. A landing's
+# measurement can run for hours on a partition, and the restart that cut one off
+# was what made a long measurement restart from nothing on every reload; the
+# bound only stops a hung attempt holding the old code forever.
+SERVICE_WORK_BOUND_SECONDS = 6 * 3600.0
+
+
+def publish_service_work(
+    started: Sequence[float], *, bound: float = SERVICE_WORK_BOUND_SECONDS
+) -> None:
+    """Record the work this service has running beyond its pass, or clear it.
+
+    A service such as admission starts promotions on threads that outlive the
+    pass that started them, so a free pass lock does not mean the process is
+    idle. ``started`` holds the monotonic start of each piece of work still
+    running; the supervisor holds a restart while the oldest is within
+    ``bound``, the same way it holds one while a pass is.
+    """
+    location = os.environ.get(SERVICE_PASS_PATH_ENV)
+    if not location:
+        return
+    path = Path(location).with_suffix(".pass.work")
+    if not started:
+        path.unlink(missing_ok=True)
+        return
+    write_json_atomically(
+        path,
+        {
+            "pid": os.getpid(),
+            "started": min(started),
+            "bound": bound,
+            "count": len(started),
+        },
+    )
+
+
+def _service_work_holds(path: Path, pid: int) -> bool:
+    """Whether ``pid`` has published work still running within its bound."""
+    try:
+        record = json.loads(path.with_suffix(".pass.work").read_text(encoding="utf-8"))
+        if int(record["pid"]) != pid or int(record["count"]) <= 0:
+            return False
+        started = float(record["started"])
+        bound = float(record["bound"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return time.monotonic() - started < bound
+
+
 def service_wrapper_argv(name: str, argv: Sequence[str]) -> list[str]:
     """The command that starts one service copy, taking its lock first.
 
@@ -2928,6 +2977,13 @@ class DeclaredServices:
     def _pass_allows_restart(self, name: str, pid: int) -> bool:
         """Request a boundary and refuse a restart while bounded work owns it."""
         path = self._runtime / f"{name}.pass"
+        # Work a pass started on its own threads runs past the pass, so a copy
+        # with such work is not idle while its pass lock is free. The restart
+        # waits for that work without requesting a boundary: the copy keeps
+        # serving passes, starts no new long work once it sees its code moved,
+        # and is replaced when the last piece ends.
+        if _service_work_holds(path, pid):
+            return False
         # A registration must either see this request before entering or hold
         # the pass lock until its work completes, even before its first record.
         path.with_suffix(".pass.reload").touch()

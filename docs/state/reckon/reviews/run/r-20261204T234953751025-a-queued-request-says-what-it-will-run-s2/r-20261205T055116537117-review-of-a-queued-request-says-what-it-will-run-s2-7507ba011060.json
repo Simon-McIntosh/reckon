@@ -1,0 +1,79 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "after_suite": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_the_queue_shows_what_a_request_will_run.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+    "completed": true,
+    "exit_status": 0,
+    "failure_count": 0,
+    "failure_ids": [],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T234953751025-a-queued-request-says-what-it-will-run-s2/after_suite-1796447799642097335.log",
+    "measured_by": "worker",
+    "node": "98dci4-clu-3141.iter.org",
+    "partition": "all_debug",
+    "reason": "",
+    "revision": "7507ba011060e0db69712388ebe070bd93a08c57"
+  },
+  "assertion_analysis_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T055116537117-review-of-a-queued-request-says-what-it-will-run-s2-7507ba011060/assertion-review.md",
+  "baseline_suite": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+    "completed": true,
+    "exit_status": 0,
+    "failure_count": 0,
+    "failure_ids": [],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T234953751025-a-queued-request-says-what-it-will-run-s2/baseline_suite-1796447724817499741.log",
+    "measured_by": "worker",
+    "node": "98dci4-clu-3141.iter.org",
+    "partition": "all_debug",
+    "reason": "",
+    "revision": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe"
+  },
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/mcp_views.py:4947",
+    "reckon/crew/queue_view.py:518",
+    "reckon/crew/dispatch_plan.py:649",
+    "reckon/crew/dispatching/requests.py:245",
+    "reckon/crew/admission/reviews.py:582"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:54:56Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "commit 7507ba011060e0db69712388ebe070bd93a08c57 adds queue provenance and a provenance-preserving default wrapper plus ten regression tests, with no unrelated behavior changes across the five changed paths.",
+    "done_when": "tests/test_the_queue_shows_what_a_request_will_run.py:64 commits an edited section and asserts the three facts, and the recorded after_suite log ends with 68 passed and EXIT=0.",
+    "goal": "docs/plans/a-queued-request-says-what-it-will-run.html#s2 requires stored revision, section freshness and launch authority, all published by reckon/crew/queue_view.py:290 and stored by reckon/crew/dispatching/requests.py:85.",
+    "manifest": "the reviewed run's manifest.md names commit 7507ba011060e0db69712388ebe070bd93a08c57, all five changed paths, completed base/head arms and the negative-control log, with its one fixture failure explicitly attributed.",
+    "write_paths": "all five paths in git diff 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe..7507ba011060e0db69712388ebe070bd93a08c57 are inside the source manifest's declared write paths."
+  },
+  "justifications": {
+    "durability": "tests/test_the_queue_shows_what_a_request_will_run.py:64-214 independently asserts field authorities and provenance so removing storage, digest comparison, mark propagation or queue-edit precedence fails, although these tests exercise the row helper rather than the public queue composition.",
+    "evidence": "the source baseline_suite-1796447724817499741.log and after_suite-1796447799642097335.log record 58 and 68 passes with EXIT=0, while negative-control.log proves nine product failures and one corrected fixture failure rather than ten independent product refusals.",
+    "fit": "reckon/crew/dispatch_sections.py:42 wraps the existing defaults owner and reckon/crew/queue_view.py:290 follows the module's private mapping helpers with descriptive mechanism-based names.",
+    "goal_fidelity": "reckon/crew/queue_view.py:290 publishes revision, changed/unknown freshness and per-field launch sources, including not-applicable review rows and unavailable sections.",
+    "reuse": "capability searches found dispatch_batch.py:695 and :749 owning default filling and re-derivation and plan_review.py:474 owning section digests, and the new definitions delegate to these owners rather than copy their mechanisms.",
+    "scope_discipline": "commit 7507ba011060e0db69712388ebe070bd93a08c57 changes only the four declared source paths and tests/test_the_queue_shows_what_a_request_will_run.py."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: docs/plans/a-queued-request-says-what-it-will-run.html#s2 requires stored revision, section freshness and launch authority, all published by reckon/crew/queue_view.py:290 and stored by reckon/crew/dispatching/requests.py:85.\nVERDICT done_when: tests/test_the_queue_shows_what_a_request_will_run.py:64 commits an edited section and asserts the three facts, and the recorded after_suite log ends with 68 passed and EXIT=0.\nVERDICT write_paths: all five paths in git diff 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe..7507ba011060e0db69712388ebe070bd93a08c57 are inside the source manifest's declared write paths.\nVERDICT manifest: the reviewed run's manifest.md names commit 7507ba011060e0db69712388ebe070bd93a08c57, all five changed paths, completed base/head arms and the negative-control log, with its one fixture failure explicitly attributed.\nVERDICT diff: commit 7507ba011060e0db69712388ebe070bd93a08c57 adds queue provenance and a provenance-preserving default wrapper plus ten regression tests, with no unrelated behavior changes across the five changed paths.\nCALL_SITES: reckon/mcp_views.py:4947, reckon/crew/queue_view.py:518, reckon/crew/dispatch_plan.py:649, reckon/crew/dispatching/requests.py:245, reckon/crew/admission/reviews.py:582\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/queue_view.py:290 publishes revision, changed/unknown freshness and per-field launch sources, including not-applicable review rows and unavailable sections.\nSCORE evidence: 19\nJUSTIFICATION evidence: the source baseline_suite-1796447724817499741.log and after_suite-1796447799642097335.log record 58 and 68 passes with EXIT=0, while negative-control.log proves nine product failures and one corrected fixture failure rather than ten independent product refusals.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: commit 7507ba011060e0db69712388ebe070bd93a08c57 changes only the four declared source paths and tests/test_the_queue_shows_what_a_request_will_run.py.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_the_queue_shows_what_a_request_will_run.py:64-214 independently asserts field authorities and provenance so removing storage, digest comparison, mark propagation or queue-edit precedence fails, although these tests exercise the row helper rather than the public queue composition.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/dispatch_sections.py:42 wraps the existing defaults owner and reckon/crew/queue_view.py:290 follows the module's private mapping helpers with descriptive mechanism-based names.\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches found dispatch_batch.py:695 and :749 owning default filling and re-derivation and plan_review.py:474 owning section digests, and the new definitions delegate to these owners rather than copy their mechanisms.\n",
+  "review_run_id": "r-20261205T055116537117-review-of-a-queued-request-says-what-it-will-run-s2-7507ba011060",
+  "reviewed_base_sha": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe",
+  "reviewed_head_sha": "7507ba011060e0db69712388ebe070bd93a08c57",
+  "reviewed_run_id": "r-20261204T234953751025-a-queued-request-says-what-it-will-run-s2",
+  "scores": {
+    "durability": 19,
+    "evidence": 19,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T06:05:35.268686+00:00",
+  "total": 118
+}

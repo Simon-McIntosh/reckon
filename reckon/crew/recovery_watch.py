@@ -1732,6 +1732,32 @@ def _remember_snapshot(
         store.pop(oldest)
 
 
+# The whole classification row behind each run's snapshot, under the reuse key
+# it was taken at. A snapshot keeps only what a ticker compares, while a reader
+# of the same pass that needs the full row -- the live-work reading of a
+# terminal run's own duties -- would otherwise classify every run again. The
+# row is valid exactly while its snapshot is, so it is held under the same key
+# and served only on a poll that also confirmed the liveness reading.
+_CLASSIFICATION_ROWS: dict[str, tuple[str, dict[str, Any]]] = {}
+
+
+def hold_classification_row(run_id: str, key: str, row: Mapping[str, Any]) -> None:
+    """Keep one run's full classification row under the reuse key it was taken at."""
+    if not run_id or not key:
+        return
+    _CLASSIFICATION_ROWS.pop(run_id, None)
+    _CLASSIFICATION_ROWS[run_id] = (key, dict(row))
+    while len(_CLASSIFICATION_ROWS) > _SNAPSHOT_CACHE_LIMIT:
+        _CLASSIFICATION_ROWS.pop(next(iter(_CLASSIFICATION_ROWS)))
+
+
+def _held_classification_row(run_id: str, key: str) -> dict[str, Any] | None:
+    held = _CLASSIFICATION_ROWS.get(run_id)
+    if held is None or held[0] != key:
+        return None
+    return held[1]
+
+
 def _fresh_liveness(pointer: Mapping[str, Any]) -> tuple[Any, Any, Any]:
     """The process readings a snapshot reports, taken fresh from the process table.
 
@@ -1824,6 +1850,7 @@ def _compute_watch_snapshot(
     moment: float,
     stall_seconds: int,
     pointers: Sequence[Mapping[str, Any]] | None = None,
+    rows: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Reduce one pointer to the state and reason a ticker compares.
 
@@ -1831,6 +1858,7 @@ def _compute_watch_snapshot(
     :func:`classify_pointer` so a row that recognises a review in flight reads
     the population the sweep already holds instead of listing the directory
     once per row. A sweep that passes none classifies exactly as before.
+    ``rows``, when given, receives the full classification row by run id.
     """
     row = classify_pointer(
         pointer,
@@ -1838,6 +1866,8 @@ def _compute_watch_snapshot(
         stale_after_seconds=stall_seconds,
         **({"pointers": pointers} if pointers is not None else {}),
     )
+    if rows is not None:
+        rows[str(row.get("run_id") or pointer.get("run_id") or "")] = row
     from reckon.crew.stage_receipts import observe_review_delivery
 
     observe_review_delivery(pointer, pointers=pointers)
@@ -2031,8 +2061,14 @@ def _watch_snapshot(
     cache: dict[str, tuple[str, dict[str, Any]]] | None = None,
     pointers: Sequence[Mapping[str, Any]] | None = None,
     passes: Sequence[Mapping[str, Any]] | None = None,
+    rows: dict[str, tuple[str, dict[str, Any] | None]] | None = None,
 ) -> dict[str, Any]:
     """Reduce one pointer to the state and reason a ticker compares.
+
+    ``rows``, when given, receives this run's reuse key and its full
+    classification row as this poll validated them, or the key alone when the
+    snapshot was served and no row is held for it. A later reader of the same
+    pass classifies from that entry instead of from scratch.
 
     ``pointers`` is the population this snapshot is one row of, when the
     caller took its own read of the live pointers for the whole sweep; it
@@ -2063,17 +2099,29 @@ def _watch_snapshot(
             stored.get("liveness_proven"),
             stored.get("process_descendant_alive"),
         ):
+            if rows is not None:
+                rows[run_id] = (key, _held_classification_row(run_id, key))
             return _with_stuck_verdict(
                 _refresh_snapshot(stored, moment=moment, stall_seconds=stall_seconds),
                 pointer,
                 passes=passes,
             )
+    taken: dict[str, dict[str, Any]] = {}
     snapshot = _compute_watch_snapshot(
-        pointer, moment=moment, stall_seconds=stall_seconds, pointers=pointers
+        pointer,
+        moment=moment,
+        stall_seconds=stall_seconds,
+        pointers=pointers,
+        rows=taken,
     )
     refreshed = _refresh_snapshot(snapshot, moment=moment, stall_seconds=stall_seconds)
     if run_id and key is not None:
         _remember_snapshot(run_id, key, refreshed, cache=store)
+        row = taken.get(run_id)
+        if row is not None:
+            hold_classification_row(run_id, key, row)
+        if rows is not None:
+            rows[run_id] = (key, _held_classification_row(run_id, key))
     return _with_stuck_verdict(refreshed, pointer, passes=passes)
 
 
@@ -2631,6 +2679,7 @@ def fleet_transitions(
     *,
     ledger_run_ids: Callable[[], Iterable[str] | Mapping[str, str]] | None = None,
     handovers: Iterable[str] = (),
+    critical_path_coverage: int | None = None,
 ) -> tuple[
     list[tuple[dict[str, Any], str | None, str, dict[str, Any]]],
     dict[str, dict[str, Any]],
@@ -2850,7 +2899,16 @@ def fleet_transitions(
             "status_repaired"
         ):
             running[run_id] = dict(snapshot)
-        events.append((dict(snapshot), previous, state, _transition_counts(running)))
+        events.append(
+            (
+                dict(snapshot),
+                previous,
+                state,
+                _transition_counts(
+                    running, critical_path_coverage=critical_path_coverage
+                ),
+            )
+        )
     return events, running
 
 
@@ -2908,6 +2966,35 @@ def handover_run_ids(project: str) -> set[str]:
     } - {""}
 
 
+def _critical_path_coverage(project: str) -> int | None:
+    """The roadmap's own coverage figure for the project's critical path.
+
+    The follower's pane renders this figure; it does not derive it. The
+    derivation lives in :func:`reckon.roadmap.path_coverage`, and composing a
+    roadmap on every transition pass would cost the whole plan graph each tick,
+    so the figure is read from the roadmap's published snapshot. No snapshot, or
+    a snapshot whose shape predates the coverage field, answers ``None`` — the
+    pane draws a dash for a figure nobody derived rather than a zero it would be
+    asserting.
+
+    A project with no critical path has nothing to cover, and that is a measured
+    absence rather than an unknown: the roadmap reports an empty path as
+    ``coverage`` with no plans, so the figure reads a true zero here.
+    """
+    from reckon._store import _docs_dir_for_project
+    from reckon.roadmap_snapshot import roadmap_snapshot_coverage
+
+    try:
+        docs_dir = _docs_dir_for_project(project)
+    except Exception:  # noqa: BLE001 — an unmounted project names no figure
+        return None
+    if docs_dir is None:
+        # The snapshot is filed under the project's docs root, so a project this
+        # host cannot locate has no composition to read.
+        return None
+    return roadmap_snapshot_coverage(project, docs_dir)
+
+
 def _session_fleet_counts(
     snapshots: Mapping[str, Mapping[str, Any]],
     *,
@@ -2935,13 +3022,25 @@ def _transition_counts(
     snapshots: Mapping[str, Mapping[str, Any]],
     *,
     pointers: Sequence[Mapping[str, Any]] | None = None,
+    critical_path_coverage: int | None = None,
 ) -> dict[str, Any]:
-    """The fleet's counts at one transition, with the per-session partition."""
-    return {
+    """The fleet's counts at one transition, with the per-session partition.
+
+    ``critical_path_coverage`` is the roadmap's own figure for the path this
+    pane reports, handed in by the caller rather than derived here: the
+    derivation reads the plan graph, which a transition pass must not compose.
+    It rides the counts only when it was measured, so an absent reading stays
+    the explicit unknown a renderer draws as a dash rather than a zero it would
+    be asserting nobody took.
+    """
+    counts = {
         **_fleet_counts(snapshots, pointers=pointers),
         "stuck": _stuck_count(snapshots.values()),
         "sessions": _session_fleet_counts(snapshots, pointers=pointers),
     }
+    if critical_path_coverage is not None:
+        counts["critical_path_coverage"] = int(critical_path_coverage)
+    return counts
 
 
 def _reviewed_run_facts(
@@ -3090,6 +3189,12 @@ def _watch_transition(
         # the pane's `s` cell renders a dimmed zero rather than vanishing and
         # leaving the block ragged.
         "stuck": int(counts.get("stuck") or 0),
+        # The critical path's coverage for this project, from the roadmap's own
+        # derivation. It rides as a fact and never as a zero: an unmeasured
+        # reading stays None so the renderer draws a dash rather than claiming
+        # nobody stands on the path. The cell exists because a fleet can read
+        # ``7w`` all day while the plans on the critical path carry no worker.
+        "critical_path_coverage": counts.get("critical_path_coverage"),
         # The same partition per owning session, taken by the fold at this
         # transition. A follower scoped to one session reads its own entry, so
         # the row's figures describe the fleet the transition left rather than
@@ -4260,7 +4365,12 @@ def watch_ticker(
                         )
                         continue
 
-                    counts = _transition_counts(current, pointers=pointers)
+                    path_coverage_figure = _critical_path_coverage(project)
+                    counts = _transition_counts(
+                        current,
+                        pointers=pointers,
+                        critical_path_coverage=path_coverage_figure,
+                    )
                     watch_record["last_stage"] = "publishing"
                     if not fleet_seen:
                         fleet_seen = True
@@ -4302,6 +4412,7 @@ def watch_ticker(
                         current,
                         ledger_run_ids=_ledger_run_id_reader(project),
                         handovers=handed | handover_run_ids(project),
+                        critical_path_coverage=path_coverage_figure,
                     )
                     events = [
                         _watch_transition(
@@ -4492,7 +4603,14 @@ def recover(
         if unreadable:
             report["detail"] = f"{report['detail']} (stream unreadable — {unreadable})"
         reports.append(report)
-        if report["classification"] == "scoring":
+        if (
+            report["classification"] == "scoring"
+            or delivered_under_blocked_reading(report)
+            or (
+                report["classification"] == "promotable"
+                and figure_review_retry_owed(observed)
+            )
+        ):
             scoring.append(observed)
     reports = group_terminal_lane_events(reports)
     counts = {
@@ -4608,7 +4726,9 @@ from .recovery_review_delivery import (  # noqa: E402
 )
 from .recovery_review_dispatch import (  # noqa: E402
     _resolved_review_config,
+    delivered_under_blocked_reading,
     dispatch_review_for_run,
+    figure_review_retry_owed,
 )
 from .recovery_vocabulary import (  # noqa: E402
     RECOVERY_CLASSES,

@@ -49,6 +49,7 @@ changes the resource request.
 from __future__ import annotations
 
 import base64
+import inspect
 import json
 import os
 import shlex
@@ -607,6 +608,55 @@ def fence_roots(argv: Sequence[str]) -> JobFence:
     return JobFence(tuple(sealed), tuple(writable), tuple(masked))
 
 
+def encode_fence_recipe(recipe: Mapping) -> str:
+    """Serialize the one recipe carried by workers and scheduler tasks."""
+    return base64.urlsafe_b64encode(json.dumps(recipe).encode()).decode()
+
+
+def _review_seal_arguments(record_directories):
+    """Expand directory seal instructions only where the fence will run."""
+    import os
+    from pathlib import Path
+
+    seals = {}
+    for raw in record_directories:
+        record = Path(raw)
+        for sibling in sorted(record.parent.iterdir()):
+            target = sibling.resolve()
+            if target == record.resolve():
+                continue
+            if os.path.ismount(sibling):
+                raise ValueError(
+                    f"refusing to grant {record.parent} writable for a review: "
+                    f"its sibling {sibling} is a mount point, so sealing it "
+                    "read-only would not stop a write beneath it"
+                )
+            seals[str(target)] = None
+    return [word for path in seals for word in ("--ro-bind-try", path, path)]
+
+
+def _run_review_fence(prefix, command, record_directories, scratch):
+    """Pass expanded mounts through an anonymous fd rather than exec arguments."""
+    import os
+    import subprocess
+    import tempfile
+
+    if not record_directories:
+        return subprocess.run([*prefix, "--", *command], check=False)
+    arguments = [*prefix[1:], *_review_seal_arguments(record_directories)]
+    words = [os.fsencode(word) for word in arguments]
+    if any(b"\0" in word for word in words):
+        raise ValueError("a fence argument contains a NUL byte")
+    with tempfile.TemporaryFile(dir=scratch) as stream:
+        stream.write(b"\0".join(words) + b"\0")
+        stream.seek(0)
+        return subprocess.run(
+            [prefix[0], "--args", str(stream.fileno()), "--", *command],
+            pass_fds=(stream.fileno(),),
+            check=False,
+        )
+
+
 def job_fence(environ: Mapping[str, str]) -> JobFence | None:
     """The fence a process in a submitted job runs under, or None if unfenced.
 
@@ -631,7 +681,10 @@ def job_fence(environ: Mapping[str, str]) -> JobFence | None:
         ) from exc
     if not isinstance(argv, list):
         raise TypeError(f"{WORKER_FENCE_ENV}'s recipe names no fence argv")
-    return fence_roots([str(word) for word in argv])
+    return fence_roots(
+        [str(word) for word in argv]
+        + _review_seal_arguments(recipe.get("review_record_directories", ()))
+    )
 
 
 class FenceUnestablishedError(ValueError):
@@ -809,7 +862,9 @@ def fence_environment(
 # The task bootstrap uses only the standard library, and carries its recipe in
 # argv so sbatch --export=NONE cannot discard the fence. The child gets the
 # caller's stdin unchanged, including srun's redirected input.
-_TASK_REENTRY_TEMPLATE = """import base64, hashlib, json, os, pathlib, socket, subprocess, sys, tempfile
+_TASK_REENTRY_TEMPLATE = """from __future__ import annotations
+import base64, hashlib, json, os, pathlib, socket, subprocess, sys, tempfile
+_FENCE_HELPERS
 spec = json.loads(base64.urlsafe_b64decode(sys.argv[-1]))
 recipe = spec["fence"]
 # The recipe's own list, not a copy: a seal this node repairs to the ``-try``
@@ -947,7 +1002,7 @@ if not spec.get("sources_prepared"):
                     "fence: temp directory %s is absent on %s; the task's own "
                     "empty temp directory stands in for it\\n" % (overlay, node))
         spec["sources_prepared"] = True
-        encoded = base64.urlsafe_b64encode(json.dumps(spec).encode()).decode()
+        encoded = encode_fence_recipe(spec)
         os.execv(prepare[0], [*prepare, "--", sys.executable, "-I", "-c",
                               sys.argv[1], sys.argv[1], encoded])
 command = spec["command"]
@@ -988,9 +1043,9 @@ try:
             stream.write(base64.b64decode(spec["script"]))
         os.chmod(script, 0o700)
         command = [script, *command]
-    encoded = base64.urlsafe_b64encode(json.dumps(recipe).encode()).decode()
+    encoded = encode_fence_recipe(recipe)
     prefix += ["--setenv", spec["env"], encoded]
-    result = subprocess.run([*prefix, "--", *command], check=False)
+    result = _run_review_fence(prefix, command, recipe.get("review_record_directories", ()), recipe["scratch"])
 finally:
     if script is not None:
         os.unlink(script)
@@ -1000,9 +1055,21 @@ raise SystemExit(result.returncode if result.returncode >= 0 else 128-result.ret
 # the parent cannot import from, and a constant a reader edits in one place is
 # how the status the parent documents and the status the child exits with stay
 # the same figure.
-_TASK_REENTRY = _TASK_REENTRY_TEMPLATE.replace(
-    "_FENCE_PROGRAM_STATUS", str(FENCE_PROGRAM_STATUS)
-).replace("_FENCE_SOURCE_STATUS", str(FENCE_SOURCE_STATUS))
+_TASK_REENTRY = (
+    _TASK_REENTRY_TEMPLATE.replace("_FENCE_PROGRAM_STATUS", str(FENCE_PROGRAM_STATUS))
+    .replace("_FENCE_SOURCE_STATUS", str(FENCE_SOURCE_STATUS))
+    .replace(
+        "_FENCE_HELPERS",
+        "\n".join(
+            inspect.getsource(helper)
+            for helper in (
+                encode_fence_recipe,
+                _review_seal_arguments,
+                _run_review_fence,
+            )
+        ),
+    )
+)
 
 
 def _task_command(
@@ -1012,7 +1079,7 @@ def _task_command(
     spec = {"fence": recipe, "command": list(command), "env": WORKER_FENCE_ENV}
     if script is not None:
         spec["script"] = base64.b64encode(script).decode()
-    encoded = base64.urlsafe_b64encode(json.dumps(spec).encode()).decode()
+    encoded = encode_fence_recipe(spec)
     return [sys.executable, "-I", "-c", _TASK_REENTRY, _TASK_REENTRY, encoded]
 
 

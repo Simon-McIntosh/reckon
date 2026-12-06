@@ -72,6 +72,19 @@ REPEATS = 3
 #: Parallelism for the importer population.
 POPULATION_WORKERS = 8
 
+#: How many population files one scheduler job may read before the population
+#: is divided across several jobs. A population at or below this size runs as
+#: one job, exactly as it always has. The figure is a flight setting under
+#: ``landing.population_job_files``.
+DEFAULT_POPULATION_JOB_FILES = 400
+
+#: The longest wall clock one population job is estimated to carry, in seconds.
+#: A population whose measured rate projects past this is divided even when its
+#: file count alone fits one job, because a population that is small but slow
+#: does not finish inside one job's bound. Read from
+#: ``landing.population_job_seconds``.
+DEFAULT_POPULATION_JOB_SECONDS = 1800.0
+
 #: Wall-clock bound for one measurement subprocess, in seconds. A flight config
 #: may retune it under ``landing.measure_timeout_seconds``; this is the floor a
 #: project with no measurement history is bounded by, and it is deliberately
@@ -203,6 +216,27 @@ REPRODUCIBLE_REFUSAL_REASONS = (
 #: the product a suite pair runs.
 DOCUMENTATION_TREE = "docs"
 
+#: The suffixes a prose file at the repository root may carry. A README or a
+#: changelog beside the tree is the same kind of thing as a document under
+#: ``docs/``: prose no runner imports and no test loads as data. Only these
+#: suffixes are recognised, so a root file this code cannot place outside the
+#: product — a data fixture, a script, a lock file — stays a measured input.
+ROOT_DOCUMENTATION_SUFFIXES = (".md", ".rst")
+
+
+def _is_documentation_path(name: str) -> bool:
+    """Whether one repository path is documentation no suite pair measures.
+
+    A path under the documentation tree is documentation unless it is a Python
+    file, which a runner can import. A prose file at the repository root is
+    documentation for the same reason. Every other path is a measured input:
+    the classifier places a path outside the product only on a positive answer.
+    """
+    if name.split("/", 1)[0] == DOCUMENTATION_TREE:
+        return not name.endswith(".py")
+    return "/" not in name and name.lower().endswith(ROOT_DOCUMENTATION_SUFFIXES)
+
+
 #: The sentence a delivery that changes no measured input states in its record,
 #: so a reader sees why no baseline and after pair was taken rather than an
 #: absent measurement.
@@ -212,18 +246,25 @@ NO_MEASURED_INPUT_REASON = (
 )
 
 
-def changes_no_measured_input(paths: Iterable[str]) -> bool:
+def changes_no_measured_input(
+    paths: Iterable[str], tree: Path | str | None = None
+) -> bool:
     """Whether a delivery is confined to documentation, which no pair measures.
 
     The pair runs the tests, exercised by the product's source, against the
     environment its dependency pins build. Only a path this function can place
     outside all three is left out of the pair, so the rule fails toward
-    measuring: a document under ``docs/`` is documentation, while a file
-    anywhere else — a source module, a test, a pin, or a path this code cannot
-    classify — is a measured input and the delivery is measured as before. A
-    Python file under ``docs/`` is source a runner can import, so it is
-    measured too. A delivery that changed nothing is not this case: the
-    unchanged-run rule decides it.
+    measuring: a document under ``docs/`` or a prose file at the repository root
+    is documentation, while a file anywhere else — a source module, a test, a
+    pin, or a path this code cannot classify — is a measured input and the
+    delivery is measured as before. A Python file under ``docs/`` is source a
+    runner can import, so it is measured too. A delivery that changed nothing is
+    not this case: the unchanged-run rule decides it.
+
+    Given the delivered ``tree``, a Python file under ``docs/`` that no test in
+    it imports or names, such as a figure's drawing script, is documentation
+    too: no suite pair can measure it, so measuring it would only refuse the
+    delivery for want of a test to run.
     """
     seen = False
     for path in paths:
@@ -233,11 +274,38 @@ def changes_no_measured_input(paths: Iterable[str]) -> bool:
         if not name:
             continue
         seen = True
-        if name.split("/", 1)[0] != DOCUMENTATION_TREE:
-            return False
-        if name.endswith(".py"):
-            return False
+        if _is_documentation_path(name):
+            continue
+        if (
+            tree is not None
+            and name.split("/", 1)[0] == DOCUMENTATION_TREE
+            and not importer_population([name], Path(tree))
+            and not _tests_name_path(name, Path(tree))
+        ):
+            continue
+        return False
     return seen
+
+
+def _tests_name_path(name: str, tree: Path) -> bool:
+    """Whether any test in ``tree`` names ``name``, as a test running it by path would.
+
+    A test can exercise a script without importing it, by running it or loading
+    it from its path, and such a test names the file. An unreadable test tree
+    counts as naming it, so the file stays measured.
+    """
+    tests_root = tree / "tests"
+    if not tests_root.is_dir():
+        return False
+    needles = (name, Path(name).name)
+    try:
+        for path in tests_root.rglob("*.py"):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if any(needle in text for needle in needles):
+                return True
+    except OSError:
+        return True
+    return False
 
 
 #: A leading ``NAME=value`` token, which is the arm's environment rather than
@@ -386,6 +454,21 @@ def _handoff_measurement(function):
     return measured
 
 
+def landing_command(pointer: Mapping[str, Any]) -> str:
+    """The command a landing measures a run with.
+
+    A run's own gate declaration names the command its arms ran when that
+    differs from the project's arming, and promotion acceptance already judges
+    the arms against it. The landing measures with the same command, so a run
+    whose declared gate acceptance would accept is not measured, and refused,
+    under the project's template instead.
+    """
+    from reckon.crew.promotion_records import gate_declaration
+
+    declared = str(gate_declaration(pointer).get("command") or "").strip()
+    return declared or str(pointer.get("suite_command") or "").strip()
+
+
 def submit_measurement(
     request_path: Path, *, config: Mapping[str, Any], bound: float
 ) -> dict[str, Any]:
@@ -462,7 +545,7 @@ export PYTHONPATH={shlex.quote(str(source))}
         "status": "pending",
         "head": request["head"],
         "primary": request["primary"],
-        "command": request["pointer"]["suite_command"],
+        "command": landing_command(request["pointer"]),
     }
 
 
@@ -542,6 +625,12 @@ def read_measurement_job(job: Mapping[str, Any]) -> Measurement | None:
         error = "the job result names a different delivery"
     elif measured.population.get("main_sha") != job["primary"]:
         error = "the job result names a different primary"
+    recorded = str(record.get("unreadable") or "").strip()
+    if error and recorded:
+        # A result that is itself a refusal carries no delivery identity to
+        # match, so the mismatch only follows from it; its own reason is the
+        # cause a coordinator acts on and is named beside the mismatch.
+        error = f"{error}; the result itself records: {recorded}"
     if error:
         raise MeasurementJobError(
             f"measurement job {job_id} {RECEIPT_UNREADABLE}; log {log_path}: {error}"
@@ -1269,6 +1358,90 @@ def _workspace_members(text: str) -> tuple[str, ...]:
     )
 
 
+def relative_path_sources(tree: Path | str) -> tuple[str, ...]:
+    """The relative path sources one tree's ``pyproject.toml`` declares.
+
+    A project that keeps sibling checkouts declares them as local path sources
+    in ``[tool.uv.sources]``, written relative to its own root — ``../nova``.
+    Those paths resolve against the project the manifest belongs to, so a copy
+    of the tree anywhere else finds nothing there unless the arm recreates
+    them. Absolute paths, git and URL sources, and workspace sources declare no
+    path this resolution owns, so they are not returned.
+    """
+    root = Path(tree)
+    try:
+        text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return ()
+    return _relative_path_sources_in_text(text)
+
+
+def _relative_path_sources_in_text(text: str) -> tuple[str, ...]:
+    """The relative path sources one ``pyproject.toml`` body declares."""
+    data = _pyproject_toml(text)
+    tool = data.get("tool")
+    sources = tool.get("uv", {}).get("sources", {}) if isinstance(tool, Mapping) else {}
+    if not isinstance(sources, Mapping):
+        return ()
+    relative: list[str] = []
+
+    def add(value: object) -> None:
+        entries = value if isinstance(value, list) else [value]
+        for entry in entries:
+            if not isinstance(entry, Mapping):
+                continue
+            path = entry.get("path")
+            if not isinstance(path, str):
+                continue
+            candidate = path.strip()
+            if not candidate or candidate.startswith(("/", "~")):
+                continue
+            if "://" in candidate:
+                continue
+            if candidate not in relative:
+                relative.append(candidate)
+
+    for value in sources.values():
+        add(value)
+    return tuple(relative)
+
+
+def outside_path_sources(text: str) -> tuple[str, ...]:
+    """The relative ``tool.uv.sources`` paths a manifest resolves outside its tree.
+
+    A source such as ``imas-ink = { path = "../imas-ink" }`` names a sibling
+    checkout. A measured tree is built away from the checkout's siblings, so a
+    sync there cannot resolve it and fails before the arm's command runs.
+    """
+    return tuple(
+        path
+        for path in _relative_path_sources_in_text(text)
+        if os.path.normpath(path).split(os.sep)[0] == ".."
+    )
+
+
+def _unreachable_path_sources(
+    tree: Path | str, main_checkout: Path | str | None = None
+) -> tuple[str, ...]:
+    """The outside path sources ``tree``'s manifest names that it cannot reach.
+
+    A source is reachable when the project it names exists where the tree
+    resolves it, or — when the checkout the tree is measured against is known —
+    where that checkout resolves it, because the arm links it before syncing.
+    """
+    root = Path(tree)
+    try:
+        text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return ()
+    main = Path(main_checkout) if main_checkout is not None else None
+    return tuple(
+        path
+        for path in outside_path_sources(text)
+        if not (root / path).exists() and (main is None or not (main / path).exists())
+    )
+
+
 def declared_dependencies(tree: Path | str) -> frozenset[str]:
     """The distributions a tree's own packaging declares for itself.
 
@@ -1333,6 +1506,48 @@ def _revision_declared_dependencies(
     return frozenset(names)
 
 
+def _revision_relative_path_sources(
+    repo: Path, revision: str, *, timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS
+) -> tuple[str, ...]:
+    """The relative path sources a revision declares, read from the object store.
+
+    A partitioned arm has no local checkout at its revision, so its declaration
+    is read from git rather than from a tree. A revision with no manifest
+    declares nothing.
+    """
+    shown = _git(repo, "show", f"{revision}:pyproject.toml", timeout=timeout)
+    if shown.returncode:
+        return ()
+    return _relative_path_sources_in_text(shown.stdout)
+
+
+def _source_link_step(relative: str, main_checkout: Path, quote) -> str:
+    """The shell step that links one relative path source into an arm's tree.
+
+    The arm's tree is built fresh under the job's scratch, so a source written
+    relative to the project root — ``../nova`` — resolves to a path beside that
+    scratch that holds nothing. The step refuses first, naming the source and
+    the absolute path the main checkout resolves it to, and only then links the
+    revision's tree to that project.
+    """
+    expected = (main_checkout / relative).resolve()
+    steps: list[str] = []
+    parent = os.path.dirname(relative)
+    if parent not in ("", "."):
+        steps.append(f'mkdir -p "$scratch/tree"/{quote(parent)}')
+    message = (
+        f"the relative path source {relative!r} declared by this revision "
+        f"resolves to {expected}, and no project exists at that path"
+    )
+    steps.append(
+        f"[ -d {quote(str(expected))} ] || "
+        f"{{ printf '%s\\n' {quote(message)} >&2; exit 1; }}"
+    )
+    destination = f'"$scratch/tree"/{quote(relative)}'
+    steps.append(f"ln -sfn {quote(str(expected))} {destination}")
+    return "\n".join(steps) + "\n"
+
+
 def _site_packages(environment: Path) -> Iterator[Path]:
     """The site-packages directories an environment holds."""
     for pattern in ("lib/python*/site-packages", "lib64/python*/site-packages"):
@@ -1375,15 +1590,76 @@ def environment_covers(environment: Path, declared: Iterable[str]) -> bool:
     return required <= environment_distributions(environment)
 
 
-def needs_synced_environment(tree: Path | str, environment: Path) -> bool:
-    """Whether ``tree``'s revision declares a dependency ``environment`` lacks."""
+def needs_synced_environment(
+    tree: Path | str,
+    environment: Path,
+    *,
+    main_checkout: Path | str | None = None,
+) -> bool:
+    """Whether ``tree``'s revision declares a dependency ``environment`` lacks.
+
+    A sync is needed only where it can succeed: a manifest naming a path source
+    that the tree cannot reach from where the arm runs cannot be synced there,
+    so the tree keeps the primary environment, which the checkout that has that
+    sibling built. ``main_checkout`` names that checkout: a sibling present
+    beside it is reachable, because the arm links it before syncing.
+    """
     declared = declared_dependencies(tree)
-    return bool(declared) and not environment_covers(environment, declared)
+    if not declared or environment_covers(environment, declared):
+        return False
+    return not _unreachable_path_sources(tree, main_checkout)
+
+
+def resolve_relative_path_sources(
+    tree: Path | str, main_checkout: Path | str
+) -> tuple[Path, ...]:
+    """Make ``tree``'s relative path sources resolve where ``main_checkout``'s do.
+
+    A manifest declaring ``nova = { path = "../nova" }`` resolves that path
+    against the manifest's own root, so a tree copied away from its checkout
+    finds nothing there unless the arm recreates the locations. Each relative
+    source is linked where ``tree`` will look for it, to the project the main
+    checkout resolves it to. A source whose project is not beside the main
+    checkout cannot be resolved, and is refused here naming the source and the
+    absolute path that was looked for, rather than left for uv to report as a
+    bare distribution URL.
+
+    Returns the links this call created, so a caller that does not own the tree
+    can release them when its measurement ends. A location the tree already
+    holds is left as it is: a workspace member's own copy belongs to the
+    revision being measured.
+    """
+    root = Path(tree)
+    main = Path(main_checkout)
+    created: list[Path] = []
+    for relative in relative_path_sources(root):
+        expected = (main / relative).resolve()
+        if not expected.exists():
+            raise BaseCheckoutError(
+                f"the relative path source {relative!r} declared by {root} "
+                f"resolves to {expected} from the main checkout {main}, and no "
+                "project exists at that path"
+            )
+        link = root / relative
+        if link.exists() or link.is_symlink():
+            continue
+        try:
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(expected)
+        except OSError as exc:
+            raise BaseCheckoutError(
+                f"the relative path source {relative!r} declared by {root} "
+                f"resolves to {expected} from the revision's checkout, and cannot "
+                f"be linked at {link}: {type(exc).__name__}: {exc}"
+            ) from exc
+        created.append(link)
+    return tuple(created)
 
 
 def sync_environment(
     tree: Path | str,
     *,
+    main_checkout: Path | str | None = None,
     runner=None,
     timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS,
 ) -> Path:
@@ -1394,8 +1670,14 @@ def sync_environment(
     project's dependencies. ``--frozen`` is used when the revision committed its
     lock, so the environment installs exactly the pins the revision declares and
     the tree is never rewritten during a measurement.
+
+    ``main_checkout`` names the checkout whose sibling projects the tree's
+    relative path sources refer to; when it is given, those sources are linked
+    before uv resolves them.
     """
     root = Path(tree)
+    if main_checkout is not None:
+        resolve_relative_path_sources(root, main_checkout)
     target = root / ".venv"
     command = ["uv", "sync", "--project", str(root), "--quiet"]
     if (root / "uv.lock").is_file() or (root / "uv.lock").is_symlink():
@@ -1452,11 +1734,11 @@ def _link_environment(
     # the repository never asked for.
     if not environment.exists():
         return
-    if not needs_synced_environment(tree, environment):
+    if not needs_synced_environment(tree, environment, main_checkout=repo):
         with contextlib.suppress(OSError):
             link.symlink_to(environment)
         return
-    sync_environment(tree, runner=runner, timeout=timeout)
+    sync_environment(tree, main_checkout=repo, runner=runner, timeout=timeout)
 
 
 @dataclass
@@ -1466,6 +1748,7 @@ class _ArmEnvironment:
     built: bool = False
     path: Path | None = None
     replaced_link: Path | None = None
+    linked: tuple[Path, ...] = ()
 
     def overrides(self) -> dict[str, str]:
         """The variables an arm inherits so it resolves this environment."""
@@ -1477,7 +1760,11 @@ class _ArmEnvironment:
         }
 
     def release(self) -> None:
-        """Remove the environment this measurement built, restoring the link."""
+        """Remove the environment and source links this measurement created."""
+        for link in self.linked:
+            with contextlib.suppress(OSError):
+                if link.is_symlink():
+                    link.unlink()
         if not self.built or self.path is None:
             return
         shutil_rmtree(self.path)
@@ -1506,7 +1793,7 @@ def prepare_measured_tree(
     environment = resolved_environment(repo)
     if not environment.exists():
         return _ArmEnvironment()
-    if not needs_synced_environment(tree, environment):
+    if not needs_synced_environment(tree, environment, main_checkout=repo):
         return _ArmEnvironment()
     link = tree / ".venv"
     if link.exists() or link.is_symlink():
@@ -1515,11 +1802,16 @@ def prepare_measured_tree(
             # made it, and is not this measurement's to replace.
             return _ArmEnvironment()
         link.unlink()
+    # The tree may sit anywhere — a run's worktree, not beside its checkout —
+    # so its relative path sources are linked before uv resolves them, and the
+    # links are released with the environment that needed them.
+    linked = resolve_relative_path_sources(tree, repo)
     built = sync_environment(tree, runner=runner, timeout=timeout)
     return _ArmEnvironment(
         built=True,
         path=built,
         replaced_link=environment,
+        linked=linked,
     )
 
 
@@ -1751,6 +2043,270 @@ def arm_bound(
     return max(float(floor), float(multiple) * float(file_count) * seconds_per_file)
 
 
+def population_job_files(config: Mapping[str, Any] | None) -> int:
+    """How many population files one scheduler job may read."""
+    landing = (config or {}).get("landing") or {}
+    raw = landing.get("population_job_files", DEFAULT_POPULATION_JOB_FILES)
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw <= 0:
+        return DEFAULT_POPULATION_JOB_FILES
+    return int(raw)
+
+
+def population_concurrent_shares(config: Mapping[str, Any] | None) -> int:
+    """How many population shares are submitted to the scheduler at once.
+
+    One at a time by default. Submitted together, four eight-worker shares were
+    placed on one node and each ran about ten times slower than alone, so every
+    share overran its job bound; one at a time each finished inside it. A
+    project whose partition spreads jobs across nodes can raise it with
+    ``landing.population_concurrent_shares``.
+    """
+    landing = (config or {}).get("landing") or {}
+    raw = landing.get("population_concurrent_shares", 1)
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw <= 0:
+        return 1
+    return int(raw)
+
+
+def population_job_seconds(config: Mapping[str, Any] | None) -> float:
+    """The longest wall clock one population job is estimated to carry."""
+    landing = (config or {}).get("landing") or {}
+    raw = landing.get("population_job_seconds", DEFAULT_POPULATION_JOB_SECONDS)
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return DEFAULT_POPULATION_JOB_SECONDS
+    if not math.isfinite(raw) or raw <= 0:
+        return DEFAULT_POPULATION_JOB_SECONDS
+    return float(raw)
+
+
+def population_shares(
+    files: Iterable[str],
+    *,
+    job_files: int,
+    job_seconds: float,
+    seconds_per_file: float | None,
+) -> list[list[str]]:
+    """Divide one population into the file sets its jobs each read.
+
+    A population within one job's file count and projected wall clock is one
+    share, so an ordinary population runs exactly as it did before. A larger
+    population is divided into as many contiguous shares as either limit needs,
+    and the shares partition the population: every file is in exactly one.
+
+    The contiguous division is deterministic, so the base and head arms of one
+    population are divided the same way and their added-failure comparison is
+    unchanged. A projection is used only when the project has a measured rate;
+    without one the file count is the sole limit.
+    """
+    names = list(files)
+    count = len(names)
+    if count == 0:
+        return [[]]
+    jobs = max(1, math.ceil(count / job_files))
+    if seconds_per_file and seconds_per_file > 0 and job_seconds > 0:
+        projected = count * float(seconds_per_file)
+        jobs = max(jobs, math.ceil(projected / job_seconds))
+    jobs = min(jobs, count)
+    size = math.ceil(count / jobs)
+    return [names[start : start + size] for start in range(0, count, size)]
+
+
+#: The directory a src-layout project keeps its importable package under,
+#: relative to the checkout root.
+PACKAGE_SOURCE_DIRS = ("src",)
+
+#: Resolves each named top-level package to the file it would be imported
+#: from, without executing the package. A gate that names the main checkout's
+#: file rather than the tree's is measuring another revision's code.
+_PACKAGE_ORIGINS = """
+import importlib.util, json, sys
+names = json.loads(sys.argv[1])
+origins = {}
+for name in names:
+    try:
+        spec = importlib.util.find_spec(name)
+    except Exception as error:
+        origins[name] = "error: %s: %s" % (type(error).__name__, error)
+    else:
+        origins[name] = "" if spec is None else (spec.origin or "")
+print(json.dumps(origins))
+"""
+
+
+def tree_package_root(tree: Path | str) -> Path:
+    """The directory a tree's own package is imported from."""
+    root = Path(tree)
+    for name in PACKAGE_SOURCE_DIRS:
+        candidate = root / name
+        if candidate.is_dir():
+            return candidate
+    return root
+
+
+def tree_import_path(tree: Path | str, inherited: str = "") -> str:
+    """``tree``'s package root first on the import path, then what was inherited.
+
+    A shared environment holding an editable install of a project's main
+    checkout puts that checkout on the import path through site-packages. An
+    arm running in another tree then imports the main checkout's package, and
+    the gate measures a revision the delivery did not produce: a test of a
+    module the node added cannot even be collected, and a passing gate can pass
+    on the main branch's code. Preceding the shared entries with the tree's own
+    package root resolves the package from the tree under measurement.
+    """
+    root = Path(tree)
+    package_root = tree_package_root(root)
+    parts = [str(package_root)]
+    if package_root != root:
+        parts.append(str(root))
+    for entry in (inherited or "").split(os.pathsep):
+        if entry and entry not in parts:
+            parts.append(entry)
+    return os.pathsep.join(parts)
+
+
+def arm_import_environment(
+    tree: Path | str, declared: Mapping[str, str] | None
+) -> dict[str, str]:
+    """The environment an arm runs under, with its own tree first on the path."""
+    environment = {**os.environ, **(declared or {})}
+    environment["PYTHONPATH"] = tree_import_path(
+        tree, environment.get("PYTHONPATH", "")
+    )
+    return environment
+
+
+def main_checkout_packages(repo: Path | str) -> tuple[str, ...]:
+    """The top-level packages the project's main checkout provides."""
+    root = Path(repo)
+    roots = [root / name for name in PACKAGE_SOURCE_DIRS if (root / name).is_dir()]
+    if not roots:
+        roots = [root]
+    names: set[str] = set()
+    for import_root in roots:
+        try:
+            children = list(import_root.iterdir())
+        except OSError:
+            continue
+        for child in children:
+            if not child.is_dir() or not child.name.isidentifier():
+                continue
+            if child.name.startswith("_") or not (child / "__init__.py").is_file():
+                continue
+            names.add(child.name)
+    return tuple(sorted(names))
+
+
+#: A program name that starts a Python interpreter.
+_INTERPRETER_NAME = re.compile(r"(?:pythonw?|pypy)(?:\d+(?:\.\d+)*)?[dt]?")
+
+
+def arm_import_interpreter(
+    argv: Sequence[str],
+    tree: Path | str,
+    declared: Mapping[str, str] | None = None,
+) -> str:
+    """The interpreter an arm's own command starts, when it names one.
+
+    The package a landing arm imports is resolved against the interpreter it
+    runs, and the shared environment's editable install lives in that
+    interpreter's site-packages. The command's own tokens are read first, then
+    the environment the arm is given, then the tree's link to the shared
+    environment, so the reading is the arm's rather than the lander's.
+    """
+    for token in list(argv)[:4]:
+        name = Path(token).name
+        if name in {"env", "timeout", "uv", "run"}:
+            continue
+        if _INTERPRETER_NAME.fullmatch(name):
+            candidate = Path(token)
+            if "/" not in token:
+                return token
+            return str(candidate if candidate.is_absolute() else Path(tree) / token)
+        break
+    settings = declared or {}
+    candidates = []
+    project_environment = settings.get("UV_PROJECT_ENVIRONMENT") or settings.get(
+        "VIRTUAL_ENV"
+    )
+    if project_environment:
+        candidates.append(Path(project_environment) / "bin" / "python")
+    candidates.append(Path(tree) / ".venv" / "bin" / "python")
+    for candidate in candidates:
+        if candidate.exists():
+            return str(candidate)
+    return sys.executable
+
+
+def foreign_import_refusal(
+    tree: Path | str,
+    repo: Path | str | None,
+    declared: Mapping[str, str] | None = None,
+    argv: Sequence[str] = (),
+) -> str:
+    """The refusal stated when a gate would import another checkout's package.
+
+    Returns ``""`` when every package the main checkout provides resolves
+    ``inside`` the tree, and a reason naming both paths when one resolves to
+    the main checkout instead. The reading is taken with the same import path
+    the arm runs under, by resolving each name without executing it, so a gate
+    is refused before its tests run rather than passing on the main branch's
+    code. An interpreter that cannot be started, or a name that cannot be
+    resolved at all, states nothing about the tree: the arm runs and reports.
+    """
+    if repo is None:
+        return ""
+    root = Path(tree)
+    repository = Path(repo)
+    try:
+        if root.resolve() == repository.resolve():
+            return ""
+    except OSError:
+        return ""
+    if not root.is_dir():
+        return ""
+    names = main_checkout_packages(repository)
+    if not names:
+        return ""
+    environment = arm_import_environment(root, declared)
+    interpreter = arm_import_interpreter(argv, root, environment)
+    try:
+        finished = subprocess.run(
+            [interpreter, "-c", _PACKAGE_ORIGINS, json.dumps(list(names))],
+            cwd=str(root),
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=60.0,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if finished.returncode:
+        return ""
+    try:
+        origins = json.loads(finished.stdout or "{}")
+    except ValueError:
+        return ""
+    package_root = tree_package_root(root)
+    for name in names:
+        origin = str(origins.get(name) or "")
+        if not origin or origin.startswith("error:"):
+            continue
+        path = Path(origin)
+        try:
+            inside = path.resolve().is_relative_to(root.resolve())
+        except OSError:
+            inside = False
+        if not inside:
+            return (
+                f"the gate would import the package {name!r} from {path}, "
+                "which is outside the tree being landed; the tree's package "
+                f"root is {package_root}"
+            )
+    return ""
+
+
 def _arm(
     command: Sequence[str],
     tree: Path,
@@ -1775,13 +2331,19 @@ def _arm(
     """
     argv = list(command)
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    # A command that declares no environment is run exactly as before: the
-    # caller's own environment is inherited, unread and unrewritten.
-    extra = {"env": {**os.environ, **environment}} if environment else {}
-    if getattr(run, "partitioned", False):
-        extra["arm_log_path"] = str(log_path)
-        extra["arm_environment"] = environment or {}
     partitioned = getattr(run, "partitioned", False)
+    if partitioned:
+        # A partitioned arm builds its own tree on the node that runs it, so
+        # its import path is set from the tree it builds there.
+        extra = {
+            "arm_log_path": str(log_path),
+            "arm_environment": environment or {},
+        }
+    else:
+        # The arm runs at this tree, so this tree's package must be the one it
+        # imports: the shared environment may carry an editable install of the
+        # main checkout; that path is inherited beneath the tree's own root.
+        extra = {"env": arm_import_environment(tree, environment)}
     handle = (
         contextlib.nullcontext(None)
         if partitioned
@@ -1861,6 +2423,141 @@ def _arm(
             time_limit=str(getattr(finished, "time_limit", "") or ""),
             collected_nothing=collects_no_tests(output, int(finished.returncode)),
         )
+
+
+def _combine_share_arms(arms: Sequence[Arm], command: Sequence[str]) -> Arm:
+    """One population arm from the jobs a split population ran as.
+
+    An arm's failure ids are the union of its shares', so an arm's added
+    failures are the same whether its population ran as one job or several. A
+    share that timed out makes the whole arm timed out rather than clean,
+    because a partial log does not say which ids would have failed next, so no
+    id is taken from any share. The first share that could not be read as a
+    result makes the whole arm unreadable and supplies its own account.
+    """
+    elapsed = sum(arm.elapsed_seconds for arm in arms)
+    file_count = sum(arm.file_count for arm in arms)
+    jobs = ",".join(arm.job_id for arm in arms if arm.job_id)
+    limit = next((arm.time_limit for arm in arms if arm.time_limit), "")
+
+    def combined(**fields: Any) -> Arm:
+        return Arm(
+            tuple(command),
+            fields.pop("exit_status", None),
+            fields.pop("failure_ids", ()),
+            "; ".join(arm.log_path for arm in arms if arm.log_path),
+            elapsed_seconds=elapsed,
+            file_count=file_count,
+            job_id=jobs,
+            time_limit=limit,
+            **fields,
+        )
+
+    for arm in arms:
+        if arm.timed_out:
+            return combined(timed_out=True, node=arm.node)
+    for arm in arms:
+        if arm.storage_failure:
+            return combined(storage_failure=arm.storage_failure, node=arm.node)
+    for arm in arms:
+        if not arm.readable and not arm.collected_nothing:
+            return combined(
+                unreadable_reason=arm.unreadable_reason,
+                submission_failed=arm.submission_failed,
+                setup_failed=arm.setup_failed,
+                node=arm.node,
+            )
+    failures = tuple(
+        dict.fromkeys(test_id for arm in arms for test_id in arm.failure_ids)
+    )
+    return combined(
+        exit_status=1 if failures else 0,
+        failure_ids=failures,
+        collected_nothing=bool(arms) and all(arm.collected_nothing for arm in arms),
+        node=next((arm.node for arm in arms if arm.node), ""),
+    )
+
+
+def _population_arm(
+    armed_argv: Sequence[str],
+    files: Sequence[str],
+    *,
+    tree: Path,
+    log_path: Path,
+    runner,
+    variables: Mapping[str, str],
+    bound,
+    config: Mapping[str, Any] | None,
+    rate: float | None,
+    partition: str,
+) -> Arm:
+    """Run one population arm, split across jobs when it does.
+
+    A population within one job's file count and projected wall clock runs as
+    one job, exactly as before. A larger one is divided into contiguous shares
+    that partition it; each share is submitted as its own bounded job and the
+    arm's failure ids are their union. An in-place measure has no scheduler to
+    run the shares in parallel, so it keeps one command.
+    """
+    names = list(files)
+    shares = (
+        population_shares(
+            names,
+            job_files=population_job_files(config),
+            job_seconds=population_job_seconds(config),
+            seconds_per_file=rate,
+        )
+        if partition
+        else [names]
+    )
+    if len(shares) == 1:
+        command = [*armed_argv, *names, "-n", str(POPULATION_WORKERS)]
+        return _arm(
+            command,
+            tree,
+            log_path,
+            runner,
+            bound(len(names)),
+            variables,
+            file_count=len(names),
+        )
+
+    def run_share(index: int, share: Sequence[str]) -> Arm:
+        command = [*armed_argv, *share, "-n", str(POPULATION_WORKERS)]
+        # A retried landing measures into the same run directory, where an
+        # earlier attempt's share logs still stand; each share takes a fresh
+        # name the way the whole-arm log does.
+        from reckon.crew.promotion_gate import _unused_log_path
+
+        share_log = _unused_log_path(
+            log_path.with_name(f"{log_path.stem}.{index}{log_path.suffix}")
+        )
+        return _arm(
+            command,
+            tree,
+            share_log,
+            runner,
+            bound(len(share)),
+            variables,
+            file_count=len(share),
+        )
+
+    # Each share is its own scheduler job and the submit blocks until that job
+    # ends. How many run at once is a flight setting: together on one node they
+    # slowed each other past their job bound, so the default is one at a time,
+    # which an attempt owned across a service reload can now wait out.
+    from concurrent.futures import ThreadPoolExecutor
+    from contextvars import copy_context
+
+    workers = min(len(shares), population_concurrent_shares(config))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [
+            pool.submit(copy_context().run, run_share, index, share)
+            for index, share in enumerate(shares)
+        ]
+        arms = [future.result() for future in futures]
+    whole = [*armed_argv, *names, "-n", str(POPULATION_WORKERS)]
+    return _combine_share_arms(arms, whole)
 
 
 def partition_for_bound(
@@ -2275,6 +2972,10 @@ def _partition_runner(
         declares a dependency the primary lacks — a workspace package the run
         added — gets an environment synced to its own lock inside the arm's
         node-local tree, which the arm's own EXIT trap removes with the tree.
+        A revision naming a path source outside its tree is synced only when
+        that project exists beside the checkout the arm is measured against,
+        and links it first; a source that resolves nowhere keeps the primary
+        environment, and the log header names it.
         """
         declared = _declared(revision)
         if not declared or environment_covers(environment, declared):
@@ -2282,9 +2983,36 @@ def _partition_runner(
                 "printf '# environment: primary\\n'\n"
                 f'ln -s {quote(str(environment))} "$scratch/tree/.venv"\n'
             )
+        shown = _git(
+            shared_repo,
+            "show",
+            f"{revision}:pyproject.toml",
+            timeout=DEFAULT_MEASURE_TIMEOUT_SECONDS,
+        )
+        text = "" if shown.returncode else shown.stdout
+        unreachable = tuple(
+            path
+            for path in outside_path_sources(text)
+            if not (shared_repo / path).exists()
+        )
+        if unreachable:
+            named = ", ".join(unreachable)
+            header = (
+                "# environment: primary (a sync cannot resolve the path source "
+                f"{named} outside the tree)"
+            )
+            return (
+                f"printf '%s\\n' {quote(header)}\n"
+                f'ln -s {quote(str(environment))} "$scratch/tree/.venv"\n'
+            )
         frozen = " --frozen" if _locked(revision) else ""
+        sources = "".join(
+            _source_link_step(relative, shared_repo, quote)
+            for relative in _revision_relative_path_sources(shared_repo, revision)
+        )
         return (
             "printf '# environment: synced\\n'\n"
+            f"{sources}"
             'UV_PROJECT_ENVIRONMENT="$scratch/tree/.venv" '
             f'uv sync --project "$scratch/tree"{frozen} --quiet\n'
         )
@@ -2305,10 +3033,18 @@ def _partition_runner(
         quote = shlex.quote
         git = shlex.join(["git", "--git-dir", str(git_dir)])
         carry = "\n".join(_carry_line(git, relative, head_sha) for relative in carried)
-        assignments = options.pop("arm_environment")
+        assignments = dict(options.pop("arm_environment") or {})
+        # The arm's own tree must be first on the import path, so a declared
+        # PYTHONPATH is carried into the export below rather than left as an
+        # assignment that would replace it.
+        declared_import_path = assignments.pop("PYTHONPATH", "")
         invocation = shlex.join(
             ["env", *[f"{k}={v}" for k, v in assignments.items()], *command]
         )
+        import_path = 'export PYTHONPATH="$scratch/tree/src:$scratch/tree"'
+        if declared_import_path:
+            import_path += f":{shlex.quote(declared_import_path)}"
+        import_path += "${PYTHONPATH:+:$PYTHONPATH}"
         archive = _archive_step(git, revision, excluded)
         # The limit is the one this arm's own bound selects, so a tree older
         # than it cannot belong to a live job on the node.
@@ -2346,6 +3082,7 @@ git -C "$scratch/tree" read-tree {quote(revision)}
 {carry}
 {_environment_step(revision, quote)}
 cd "$scratch/tree"
+{import_path}
 printf '# command: %s\n' {quote(invocation)}
 set +e
 {invocation}
@@ -2800,6 +3537,24 @@ def _measure_run(
     stack.callback(measured_environment.release)
     variables = {**environment, **measured_environment.overrides()}
 
+    # The head arm must import the tree it runs in. A shared environment
+    # holding an editable install of the main checkout would otherwise serve
+    # that checkout's package, so the gate would measure another revision's
+    # code — passing on the main branch while the delivery fails, or the
+    # reverse. An in-place arm runs at this tree; a partitioned arm builds its
+    # own tree from its own revision, and sets its import path there.
+    if not partition:
+        foreign = foreign_import_refusal(tree, repo, variables, head_argv)
+        if foreign:
+            return Measurement(
+                command=command,
+                suite={},
+                population={},
+                unreadable=foreign,
+                head=head_sha,
+                project=project,
+            )
+
     # Take and read each arm in turn. The first arm that is unreadable for a
     # reason other than a node's storage ends the attempt: the delivery can no
     # longer be read from it, so no later arm is submitted.
@@ -2878,14 +3633,17 @@ def _measure_run(
             population_head = _unsubmitted_arm(population_head_command)
         else:
             population_base = (
-                _arm(
-                    population_base_command,
-                    base_tree,
-                    _unused_log_path(logs / "population-base.log"),
-                    runner,
-                    population_base_bound,
-                    variables,
-                    file_count=len(pop_base_tests),
+                _population_arm(
+                    base_argv,
+                    pop_base_files,
+                    tree=base_tree,
+                    log_path=_unused_log_path(logs / "population-base.log"),
+                    runner=runner,
+                    variables=variables,
+                    bound=bound,
+                    config=config,
+                    rate=rate,
+                    partition=partition,
                 )
                 if population_base_runs
                 else _empty_arm(population_base_command)
@@ -2901,14 +3659,17 @@ def _measure_run(
                 population_head = _unsubmitted_arm(population_head_command)
             else:
                 population_head = (
-                    _arm(
-                        population_head_command,
-                        tree,
-                        _unused_log_path(logs / "population-head.log"),
-                        runner,
-                        population_head_bound,
-                        variables,
-                        file_count=len(pop_head_tests),
+                    _population_arm(
+                        head_argv,
+                        pop_head_files,
+                        tree=tree,
+                        log_path=_unused_log_path(logs / "population-head.log"),
+                        runner=runner,
+                        variables=variables,
+                        bound=bound,
+                        config=config,
+                        rate=rate,
+                        partition=partition,
                     )
                     if population_head_runs
                     else _empty_arm(population_head_command)
@@ -3100,6 +3861,7 @@ def armed_observations(
     declared_duration: float | None = None,
     done_when: str = "",
     exclude_nodes: Iterable[str] = (),
+    repo: Path | str | None = None,
 ) -> dict[str, Any]:
     """Run the armed command at both revisions and return each as an observation.
 
@@ -3170,6 +3932,12 @@ def armed_observations(
             exclude_nodes=exclude_nodes,
         )
         runner.partitioned = True
+    if not partition:
+        # The after arm runs in this tree, so the tree's package must be the
+        # one it imports rather than the main checkout's editable install.
+        foreign = foreign_import_refusal(tree, repo, environment, argv)
+        if foreign:
+            return {"unreadable": foreign}
     scoped = _SCOPED_PLACEHOLDER in (command or "")
     base_tests, head_tests, left_out = arm_test_files(
         node_tests,

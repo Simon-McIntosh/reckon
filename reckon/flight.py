@@ -1925,6 +1925,21 @@ def _validate_landing(data: Mapping[str, Any], source: str | Path) -> None:
                 raise FlightConfigError(
                     source, f"landing.{key}", "must be positive and finite"
                 )
+        elif key == "population_job_files":
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise FlightConfigError(
+                    source, f"landing.{key}", "must be a positive integer"
+                )
+        elif key == "population_job_seconds":
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                or value <= 0
+            ):
+                raise FlightConfigError(
+                    source, f"landing.{key}", "must be positive and finite"
+                )
         elif key == "arm_excluded_paths":
             _validate_arm_excluded_paths(value, source)
         elif key == "gate_profiles":
@@ -2972,78 +2987,210 @@ def _locate_declared_command(
     return None, None
 
 
+def configured_model_aliases(backend: Mapping[str, Any]) -> tuple[str, ...]:
+    """The names a backend's model may appear under in a published document.
+
+    A launcher's dialect resolves the configured ``model`` to the identifier
+    the endpoint reports (``local/deepseek-v4.1-flash`` is served as
+    ``deepseek-v4.1-flash``), so a document may list either spelling. Both are
+    returned, the dialect's name first because it is what the endpoint itself
+    answers with. A dialect that cannot be resolved leaves the configured
+    ``model`` alone rather than failing the read: an unrecognised launcher
+    degrades the join, it does not stop the deployment being described.
+    """
+    from reckon import _backends
+
+    names: list[str] = []
+    try:
+        alias = _backends.dialect_for(backend).serving_model(backend)
+    except (_backends.BackendError, KeyError, TypeError):
+        alias = None
+    for name in (alias, backend.get("model")):
+        text = str(name or "").strip()
+        if text and text not in names:
+            names.append(text)
+    return tuple(names)
+
+
+def endpoints_document_reading(backend: Mapping[str, Any]) -> dict[str, Any]:
+    """Read a backend's published endpoints document, once for every reader.
+
+    The document is a local JSON file listing the live endpoints; it is read
+    directly and never over the network. ``state`` says what was established:
+
+    ``absent``      the backend declares no document
+    ``unreadable``  the declared file cannot be read
+    ``malformed``   it is not JSON, or carries no ``endpoints`` list
+    ``empty``       it lists no endpoints
+    ``read``        ``endpoints`` holds the listed entries
+
+    Every state other than ``read`` and ``empty`` is unknown rather than zero:
+    a deployment that publishes nothing is not evidence that it cannot serve.
+    ``aliases`` carries the model names this backend's model may be listed
+    under, so each caller joins on the same set instead of re-deriving it.
+    """
+    aliases = configured_model_aliases(backend)
+    reading: dict[str, Any] = {
+        "path": None,
+        "state": "absent",
+        "detail": "backend declares no endpoints document",
+        "endpoints": [],
+        "aliases": aliases,
+        "served_model_ids": [],
+    }
+    document = backend.get("endpoints_document")
+    if not document:
+        return reading
+    path = Path(str(document)).expanduser()
+    reading["path"] = str(path)
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        reading["state"] = "unreadable"
+        reading["detail"] = f"endpoints document {str(path)!r} cannot be read — {exc}"
+        return reading
+    try:
+        payload = json.loads(raw)
+    except ValueError as exc:
+        reading["state"] = "malformed"
+        reading["detail"] = f"endpoints document {str(path)!r} is not valid JSON — {exc}"
+        return reading
+    endpoints = payload.get("endpoints") if isinstance(payload, Mapping) else None
+    if not isinstance(endpoints, list):
+        reading["state"] = "malformed"
+        reading["detail"] = f"endpoints document {str(path)!r} has no 'endpoints' list"
+        return reading
+    reading["endpoints"] = endpoints
+    reading["served_model_ids"] = [
+        str(endpoint.get("model_id"))
+        for endpoint in endpoints
+        if isinstance(endpoint, Mapping)
+        and endpoint.get("model_id") is not None
+        and str(endpoint.get("model_id")) in aliases
+    ]
+    reading["state"] = "read" if endpoints else "empty"
+    reading["detail"] = (
+        f"endpoints document {str(path)!r} lists {len(endpoints)} endpoint(s)"
+    )
+    return reading
+
+
+def served_context_tokens(
+    backend: Mapping[str, Any], *, name: str = ""
+) -> dict[str, Any]:
+    """The narrowest context a backend's own endpoints are published to serve.
+
+    Only entries whose ``model_id`` is one of this backend's aliases are read: a
+    document may list several models, and the narrowest matching entry is the
+    one a request for this backend's model would land on. A pooled census across
+    models would answer with a neighbour's figure — a different lane's
+    deployment — so a backend naming no model at all reads unknown.
+    """
+    reading = endpoints_document_reading(backend)
+    subject = f"backend {name!r}" if name else "the configured model"
+    if reading["state"] == "empty":
+        return {
+            "state": "unknown",
+            "tokens": None,
+            "detail": f"endpoints document {reading['path']!r} lists no endpoints",
+        }
+    if reading["state"] != "read":
+        return {"state": "unknown", "tokens": None, "detail": reading["detail"]}
+    endpoints = reading["endpoints"]
+    aliases = reading["aliases"]
+    offered = [
+        str(endpoint.get("model_id"))
+        if isinstance(endpoint, Mapping) and endpoint.get("model_id") is not None
+        else "<no model id>"
+        for endpoint in endpoints
+    ]
+    if not aliases:
+        return {
+            "state": "unknown",
+            "tokens": None,
+            "detail": (
+                f"{subject} names no model to join against endpoints document "
+                f"{reading['path']!r}; offered: {', '.join(offered) or '<none>'}"
+            ),
+        }
+    served: list[int] = []
+    for endpoint in endpoints:
+        if not isinstance(endpoint, Mapping):
+            continue
+        model_id = endpoint.get("model_id")
+        if model_id is None or str(model_id) not in reading["served_model_ids"]:
+            continue
+        context = endpoint.get("max_context")
+        if isinstance(context, bool) or not isinstance(context, int):
+            continue
+        if context > 0:
+            served.append(context)
+    if not served:
+        return {
+            "state": "unknown",
+            "tokens": None,
+            "detail": (
+                f"endpoints document {reading['path']!r} publishes no max_context "
+                f"for {subject}; offered: {', '.join(offered) or '<none>'}"
+            ),
+        }
+    narrowest = min(served)
+    return {
+        "state": "served",
+        "tokens": narrowest,
+        "detail": (
+            f"endpoints document {reading['path']!r} serves a max_context of "
+            f"{narrowest} tokens for {subject} "
+            f"(configured model {', '.join(aliases) or '<unqualified>'})"
+        ),
+    }
+
+
 def _probe_serving(backend: Mapping[str, Any]) -> dict[str, Any]:
     """Report whether a backend's lane can serve, read from its declared document.
 
     A backend declaring no ``endpoints_document`` reports ``unknown``: absence of
-    a declaration is not evidence the lane is down. The document is a local JSON
-    file listing the live endpoints; it is read directly and never over the
-    network. An empty list reports ``not-serving``. A document listing at least
-    one endpoint whose ``model_id`` equals the backend's configured ``model``
-    reports ``serving``; the same document whose listed models match none of the
-    configured model reports ``mismatch``, so a lane that is up but serving the
-    wrong checkpoint is told apart from one that is down. A document that is
-    missing, unreadable or unparsable reports ``unknown`` rather than a guess.
+    a declaration is not evidence the lane is down. An empty document reports
+    ``not-serving``. A document listing an endpoint for this backend's model
+    reports ``serving``; the same document whose listed models match none of
+    them reports ``mismatch``, so a lane that is up but serving the wrong
+    checkpoint is told apart from one that is down. A document that is missing,
+    unreadable or unparsable reports ``unknown`` rather than a guess.
+
+    The document read and the model join are ``endpoints_document_reading``'s,
+    shared with the context-fit guard so the two never disagree about what a
+    published document says.
     """
-    document = backend.get("endpoints_document")
-    if not document:
-        return {
-            "serving": "unknown",
-            "serving_detail": "backend declares no endpoints document",
-        }
-    path = Path(str(document)).expanduser()
-    try:
-        raw = path.read_text(encoding="utf-8")
-    except OSError as exc:
-        return {
-            "serving": "unknown",
-            "serving_detail": f"endpoints document {str(path)!r} cannot be read — {exc}",
-        }
-    try:
-        payload = json.loads(raw)
-    except ValueError as exc:
-        return {
-            "serving": "unknown",
-            "serving_detail": (
-                f"endpoints document {str(path)!r} is not valid JSON — {exc}"
-            ),
-        }
-    endpoints = payload.get("endpoints") if isinstance(payload, Mapping) else None
-    if not isinstance(endpoints, list):
-        return {
-            "serving": "unknown",
-            "serving_detail": (
-                f"endpoints document {str(path)!r} has no 'endpoints' list"
-            ),
-        }
-    if not endpoints:
+    reading = endpoints_document_reading(backend)
+    state = reading["state"]
+    if state in {"absent", "unreadable", "malformed"}:
+        return {"serving": "unknown", "serving_detail": reading["detail"]}
+    path = reading["path"]
+    endpoints = reading["endpoints"]
+    if state == "empty":
         return {
             "serving": "not-serving",
-            "serving_detail": f"endpoints document {str(path)!r} lists no endpoints",
+            "serving_detail": f"endpoints document {path!r} lists no endpoints",
         }
-    from reckon import _backends
-
-    try:
-        configured_model = _backends.dialect_for(backend).serving_model(backend)
-    except _backends.BackendError:
-        configured_model = backend.get("model")
-    offered = [
-        endpoint.get("model_id") if isinstance(endpoint, Mapping) else None
-        for endpoint in endpoints
-    ]
-    if configured_model and configured_model in offered:
+    aliases = reading["aliases"]
+    configured_model = aliases[0] if aliases else None
+    if reading["served_model_ids"]:
         return {
             "serving": "serving",
             "serving_detail": (
-                f"endpoints document {str(path)!r} lists {len(endpoints)} endpoint(s), "
+                f"endpoints document {path!r} lists {len(endpoints)} endpoint(s), "
                 f"serving configured model {configured_model!r}"
             ),
         }
-    served = ", ".join(str(model) for model in offered if model is not None)
+    served = ", ".join(
+        str(endpoint.get("model_id"))
+        for endpoint in endpoints
+        if isinstance(endpoint, Mapping) and endpoint.get("model_id") is not None
+    )
     return {
         "serving": "mismatch",
         "serving_detail": (
-            f"endpoints document {str(path)!r} lists {len(endpoints)} endpoint(s), "
+            f"endpoints document {path!r} lists {len(endpoints)} endpoint(s), "
             f"none serving configured model {configured_model!r}; "
             f"offered: {served or '<endpoints carry no model id>'}"
         ),
@@ -3452,36 +3599,14 @@ def _path_coverage(
 ) -> tuple[dict[str, Any], float]:
     """Count the live runs standing on a critical path, and the hours left bare.
 
-    A path plan is covered when at least one run whose process is alive targets
-    it. The uncovered fraction of the path's elapsed length is the hours no
-    worker currently stands on, which is what ranks one project above another.
-    Liveness comes from the pointer's own classification, never from transition
-    events: a working run rewrites its manifest only when it finishes, so an
-    event-based reading calls a whole live fleet absent.
+    The derivation belongs to the roadmap, which owns the critical path it is
+    about, so the portfolio reads that one function rather than keeping a
+    second copy here: a local copy is two implementations of one figure, and
+    nothing fails when they drift apart.
     """
-    live_by_plan: dict[str, list[str]] = {}
-    for row in rows:
-        if row.get("process_alive") is not True:
-            continue
-        plan = str(row.get("plan") or "")
-        if plan:
-            live_by_plan.setdefault(plan, []).append(str(row.get("run_id") or ""))
-    total = len(path_plans)
-    covered_plans = [plan for plan in path_plans if live_by_plan.get(plan, [])]
-    runs = [
-        {"run_id": run_id, "plan": plan}
-        for plan in path_plans
-        for run_id in live_by_plan.get(plan, [])
-    ]
-    covered_fraction = len(covered_plans) / total if total else 1.0
-    coverage = {
-        "plans": total,
-        "covered_plans": len(covered_plans),
-        "covered_fraction": round(covered_fraction, 4),
-        "live_runs": len(runs),
-        "runs": runs,
-    }
-    return coverage, round(length_hours * (1.0 - covered_fraction), 3)
+    from reckon.roadmap import path_coverage
+
+    return path_coverage(path_plans, length_hours, rows)
 
 
 def _portfolio_live_rows(

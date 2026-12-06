@@ -130,19 +130,116 @@ def measure_drain(
         "two nodes authored in one turn and two nodes authored in separate turns "
         "are indistinguishable"
     )
-    report["held_launch"] = _unmeasured(
-        "a queue hold lives on the live request pointer, which is removed when the "
-        "run launches, so no durable record shows a request was held at its launch"
-    )
-    report["bumped_priority"] = _unmeasured(
-        "priority_override and priority_set_at live only on the live request "
-        "pointer; a promoted run record carries neither"
-    )
-    report["edited_digest"] = _unmeasured(
-        "the steering digest lives only on the live request pointer, so the text a "
-        "launched request ran cannot be compared with the text it was dispatched with"
-    )
+    report["held_launch"] = measure_held_launch(windowed)
+    report["bumped_priority"] = measure_bumped_priority(windowed)
+    report["edited_digest"] = measure_edited_digest(windowed)
     return report
+
+
+def _steering_of(run: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """The launch steering block a promoted row carries, or ``None`` if unread."""
+    block = run.get("steering")
+    return block if isinstance(block, Mapping) else None
+
+
+def measure_bumped_priority(runs: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Report the priority overrides the timed-out records launched under.
+
+    Each promoted row keeps the steering its launch recorded, so the requests a
+    coordinator bumped are read from the durable rows rather than from the live
+    queue, which empties as work launches. A row whose launch recorded no
+    steering block predates the record and is skipped rather than counted as an
+    unsteered run; a window in which no row carries one is unmeasured, since the
+    absence is the record's, not a finding that nothing was bumped.
+    """
+    rows = list(runs)
+    if not rows:
+        return _unmeasured("no completed run was read in the window")
+    steered = [row for row in rows if _steering_of(row) is not None]
+    if not steered:
+        return _unmeasured(
+            "no run in the window carries a launch steering record; the rows were "
+            "promoted before the launch kept one"
+        )
+    bumped = [
+        row for row in steered if _steering_of(row).get("priority_override") is not None
+    ]
+    return {
+        "status": "measured",
+        "basis": "the launch steering block on each promoted row",
+        "runs": len(steered),
+        "bumped": len(bumped),
+        "bump_times": sorted(
+            str(_steering_of(row).get("priority_override_set_at"))
+            for row in bumped
+            if _steering_of(row).get("priority_override_set_at")
+        ),
+    }
+
+
+def measure_held_launch(runs: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Report the runs whose request was held before it launched, and for how long.
+
+    The hold's start and end are read from the launch steering block, so a run
+    whose request was paused and released before admission reports the span it
+    waited, not only the release the live pointer kept.
+    """
+    rows = list(runs)
+    if not rows:
+        return _unmeasured("no completed run was read in the window")
+    steered = [row for row in rows if _steering_of(row) is not None]
+    if not steered:
+        return _unmeasured(
+            "no run in the window carries a launch steering record; the rows were "
+            "promoted before the launch steering was kept"
+        )
+    held = [row for row in steered if _steering_of(row).get("held")]
+    spans = [
+        int(_steering_of(row).get("held_seconds") or 0)
+        for row in held
+        if isinstance(_steering_of(row).get("held_seconds"), int)
+    ]
+    return {
+        "status": "measured",
+        "basis": "the launch steering block on each promoted row",
+        "runs": len(steered),
+        "held": len(held),
+        "held_seconds_total": sum(spans),
+        "held_seconds_max": max(spans) if spans else 0,
+    }
+
+
+def measure_edited_digest(runs: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Report the digests the edited requests launched on.
+
+    Each promoted row carries the digest of the text its worker read, so a run
+    whose steering was edited before launch is compared by digest rather than by
+    a live pointer the launch has already removed. The rows are reported as
+    distinct digests with the count of runs each covers, which is what a reader
+    matches against the text a request was dispatched with.
+    """
+    rows = list(runs)
+    if not rows:
+        return _unmeasured("no completed run was read in the window")
+    steered = [row for row in rows if _steering_of(row) is not None]
+    if not steered:
+        return _unmeasured(
+            "no run in the window carries a launch steering record; the rows were "
+            "promoted before the launch kept one"
+        )
+    edited = [row for row in steered if _steering_of(row).get("edited")]
+    digests: dict[str, int] = {}
+    for row in edited:
+        digest = str(_steering_of(row).get("launch_text_sha256") or "")
+        if digest:
+            digests[digest] = digests.get(digest, 0) + 1
+    return {
+        "status": "measured",
+        "basis": "the launch steering block on each promoted row",
+        "runs": len(steered),
+        "edited": len(edited),
+        "launched_text_sha256": dict(sorted(digests.items())),
+    }
 
 
 def measure_dag_order(
@@ -561,9 +658,9 @@ def measure_live_interventions(
 ) -> dict[str, Any]:
     """Report the interventions the live queue is carrying right now.
 
-    A priority override, a queue hold and a steering digest are each recorded on
-    the request pointer and nowhere else, so the queue at this moment is the only
-    place they can be observed. Their presence here is evidence the queue carries
+    A priority override, a queue hold and the stamp an edit leaves are each
+    recorded on the request pointer and nowhere else, so the queue at this
+    moment is the only place they can be observed. Their presence here is evidence the queue carries
     them; their disappearance at launch is why the launch cannot be checked
     against them afterwards.
     """
@@ -572,13 +669,15 @@ def measure_live_interventions(
         return _unmeasured("no live request pointer was read")
     return {
         "status": "measured",
-        "basis": "the live request pointers, which are removed when a run launches",
+        "basis": "the live request pointers still waiting in the queue",
         "requests": len(rows),
         "with_a_priority_override": sum(
             1 for row in rows if row.get("priority_override") is not None
         ),
         "held": sum(1 for row in rows if row.get("queue_hold")),
-        "edited": sum(1 for row in rows if row.get("steering_sha256")),
+        # An edit stamps ``edited_at`` on the pointer; the digest it wrote lives
+        # on the node block, so a digest field alone never shows an edit here.
+        "edited": sum(1 for row in rows if row.get("edited_at")),
     }
 
 

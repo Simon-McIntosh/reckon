@@ -1,0 +1,126 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": {
+    "tests/test_a_wave_of_landings_is_one_decision.py:105": "Fails for duplicate or missing duties even when a set comparison hides duplicates; independently expects three refused deliveries.",
+    "tests/test_a_wave_of_landings_is_one_decision.py:113": "Fails if the formerly empty lead-only offer returns or if the command addresses another run.",
+    "tests/test_a_wave_of_landings_is_one_decision.py:114": "Fails if resume advice loses its advice argument.",
+    "tests/test_a_wave_of_landings_is_one_decision.py:115": "Fails if a completion command is offered again.",
+    "tests/test_a_wave_of_landings_is_one_decision.py:116": "Fails if the repairable refusal is again escalated to a lead decision.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:112": "Fails when removing merged-head recognition restores the empty lead-only offer; independently requires the resume verb and fixture run identity.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:113": "Fails if the repair offer loses its advice argument.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:114": "Fails if the offer again composes crew complete.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:126": "Fails if cached normalization diverges from the shared composer; parity-only, with semantics independently checked at 112-114.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:127": "Fails if item.pop(decision_for) is removed because the fixture explicitly seeds that stale field.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:128": "Fails if item.pop(choices) is removed because the fixture explicitly seeds stale choices.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:131": "Fails if the live view loses or duplicates the refused duty.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:132": "Fails if live view advice differs from the shared composer; parity-only, not independent evidence of repair semantics.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:133": "Fails if the live repair offer retains a lead decision field.",
+    "tests/test_an_obligation_offers_no_guard_waiver.py:134": "Fails if the live reason drops or changes the stored guard; input-preservation coverage only, not proof of semantic classification."
+  },
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/obligations.py:_partition_acknowledged:2216",
+    "reckon/crew/obligations.py:_review_duty_item:3758",
+    "reckon/crew/recovery_classification.py:_promotion_command:4155"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T08:19:38Z",
+  "findings": [],
+  "item_verdicts": {
+    "call_sites": "Examined reckon/crew/obligations.py:_partition_acknowledged:2216, reckon/crew/obligations.py:_review_duty_item:3758, reckon/crew/recovery_classification.py:_promotion_command:4155",
+    "diff": "Read commits 8bd478aafc8ca0db6e14eef6525903860de6e590 and 6ea439168eeb7d941c030d36dc6dc7ee3b699dfe against previously reviewed f44e9d7cf88122b3d8b07ac26447daefa32f0928; the first corrects expectations and adds three cases, and the second repairs classification, cached metadata and bounded advice.",
+    "done_when": "Read source node.json and manifest.md; actual baseline_suite and after_suite logs report 85 and 95 passes with zero added failures, and the repair's identical-command pair reports 92 and 95 passes on all_debug.",
+    "goal": "Read dispatch-detail.json and live docs/plans/an-owed-obligation-nudges-its-session.html#s7; recovery_classification.py:4075-4084 now offers repair for merged-head gate refusals, answering the previous review's blocking finding.",
+    "manifest": "Read source manifest.md and its gate logs; final-head revision, four-failure negative control, cached-state reproduction and coordinator scope extension are recorded, while the older importer comparison is explicitly historical.",
+    "write_paths": "Read declared scope and manifest.md scope_extension; the incremental diff touches only reckon/crew/obligations.py, reckon/crew/recovery_classification.py, tests/test_an_obligation_offers_no_guard_waiver.py and authorized tests/test_a_wave_of_landings_is_one_decision.py."
+  },
+  "justifications": {
+    "durability": "tests/test_an_obligation_offers_no_guard_waiver.py:112 fails if merged-head recognition is removed, lines 127-128 fail if cached metadata clearing is removed, and tests/test_a_wave_of_landings_is_one_decision.py:105-118 retain the three-row, byte-bound and refusing-state protections.",
+    "evidence": "Source repair-review-base-1796457817954437105.log and repair-final-head-1796458465079844789.log end with 92/95 passed and EXIT=0, while repair-negative-control-1796457818817550273.log reports 4 failed, 91 passed and EXIT=1.",
+    "fit": "reckon/crew/recovery_classification.py:4075-4084 extends the existing shared refusal classifier and tests/test_an_obligation_offers_no_guard_waiver.py:96-134 uses the existing fixture and parametrization idiom without forbidden identifiers.",
+    "goal_fidelity": "reckon/crew/recovery_classification.py:4075-4084 offers resume advice for the recorded merged-head gate causes, and reckon/crew/obligations.py:2284-2286 clears stale lead-only metadata before applying that remedy.",
+    "reuse": "The added test at tests/test_an_obligation_offers_no_guard_waiver.py:104 extends the existing refusal test module and fixture, while production edits extend existing owners refused_landing_remedy and measured_remedy_items rather than adding a second composer.",
+    "scope_discipline": "The f44e9d7cf881..6ea439168eeb diff contains exactly the four declared review targets, with the wave test authorized by source manifest.md scope_extension."
+  },
+  "negative_control_evidence": {
+    "cached_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/cached-gate-reproduction.log",
+    "cached_quote": "assert 'decision_for' not in {'kind': 'landing-refused', ...}",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/repair-negative-control-1796457818817550273.log",
+    "summary": "4 failed, 91 passed in 54.24s"
+  },
+  "prior_finding_resolution": "Previous review f3896ab03ce is answered by independently required resume advice and the shared classifier/cache repair.",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read dispatch-detail.json and live docs/plans/an-owed-obligation-nudges-its-session.html#s7; recovery_classification.py:4075-4084 now offers repair for merged-head gate refusals, answering the previous review's blocking finding.\nVERDICT done_when: Read source node.json and manifest.md; actual baseline_suite and after_suite logs report 85 and 95 passes with zero added failures, and the repair's identical-command pair reports 92 and 95 passes on all_debug.\nVERDICT write_paths: Read declared scope and manifest.md scope_extension; the incremental diff touches only reckon/crew/obligations.py, reckon/crew/recovery_classification.py, tests/test_an_obligation_offers_no_guard_waiver.py and authorized tests/test_a_wave_of_landings_is_one_decision.py.\nVERDICT manifest: Read source manifest.md and its gate logs; final-head revision, four-failure negative control, cached-state reproduction and coordinator scope extension are recorded, while the older importer comparison is explicitly historical.\nVERDICT diff: Read commits 8bd478aafc8ca0db6e14eef6525903860de6e590 and 6ea439168eeb7d941c030d36dc6dc7ee3b699dfe against previously reviewed f44e9d7cf88122b3d8b07ac26447daefa32f0928; the first corrects expectations and adds three cases, and the second repairs classification, cached metadata and bounded advice.\nCALL_SITES: reckon/crew/obligations.py:_partition_acknowledged:2216, reckon/crew/obligations.py:_review_duty_item:3758, reckon/crew/recovery_classification.py:_promotion_command:4155\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/recovery_classification.py:4075-4084 offers resume advice for the recorded merged-head gate causes, and reckon/crew/obligations.py:2284-2286 clears stale lead-only metadata before applying that remedy.\nSCORE evidence: 20\nJUSTIFICATION evidence: Source repair-review-base-1796457817954437105.log and repair-final-head-1796458465079844789.log end with 92/95 passed and EXIT=0, while repair-negative-control-1796457818817550273.log reports 4 failed, 91 passed and EXIT=1.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The f44e9d7cf881..6ea439168eeb diff contains exactly the four declared review targets, with the wave test authorized by source manifest.md scope_extension.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_an_obligation_offers_no_guard_waiver.py:112 fails if merged-head recognition is removed, lines 127-128 fail if cached metadata clearing is removed, and tests/test_a_wave_of_landings_is_one_decision.py:105-118 retain the three-row, byte-bound and refusing-state protections.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/recovery_classification.py:4075-4084 extends the existing shared refusal classifier and tests/test_an_obligation_offers_no_guard_waiver.py:96-134 uses the existing fixture and parametrization idiom without forbidden identifiers.\nSCORE reuse: 20\nJUSTIFICATION reuse: The added test at tests/test_an_obligation_offers_no_guard_waiver.py:104 extends the existing refusal test module and fixture, while production edits extend existing owners refused_landing_remedy and measured_remedy_items rather than adding a second composer.\n",
+  "reuse_search": "Searched the reviewed revision for refusal-remedy definitions, merged-head guard producers, cached-refusal tests and the repair advice text; opened recovery_classification.py:4055-4089, obligations.py:2237-2286 and review_landing.py:189-196. No production definition is added; the one added test extends the existing test owner and shares its landing fixture.",
+  "review_run_id": "r-20261205T081854151200-review-of-an-owed-obligation-nudges-its-session-s7-6ea439168eeb",
+  "review_scope": "Incremental review since prior reviewed head f44e9d7cf881; source canonical suite delta retains dispatch base 7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe. No new importer-wide run was required by the repair brief; historical importer results are not asserted for this head.",
+  "review_text": "VERDICT goal: Read dispatch-detail.json and live docs/plans/an-owed-obligation-nudges-its-session.html#s7; recovery_classification.py:4075-4084 now offers repair for merged-head gate refusals, answering the previous review's blocking finding.\nVERDICT done_when: Read source node.json and manifest.md; actual baseline_suite and after_suite logs report 85 and 95 passes with zero added failures, and the repair's identical-command pair reports 92 and 95 passes on all_debug.\nVERDICT write_paths: Read declared scope and manifest.md scope_extension; the incremental diff touches only reckon/crew/obligations.py, reckon/crew/recovery_classification.py, tests/test_an_obligation_offers_no_guard_waiver.py and authorized tests/test_a_wave_of_landings_is_one_decision.py.\nVERDICT manifest: Read source manifest.md and its gate logs; final-head revision, four-failure negative control, cached-state reproduction and coordinator scope extension are recorded, while the older importer comparison is explicitly historical.\nVERDICT diff: Read commits 8bd478aafc8ca0db6e14eef6525903860de6e590 and 6ea439168eeb7d941c030d36dc6dc7ee3b699dfe against previously reviewed f44e9d7cf88122b3d8b07ac26447daefa32f0928; the first corrects expectations and adds three cases, and the second repairs classification, cached metadata and bounded advice.\nCALL_SITES: reckon/crew/obligations.py:_partition_acknowledged:2216, reckon/crew/obligations.py:_review_duty_item:3758, reckon/crew/recovery_classification.py:_promotion_command:4155\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/recovery_classification.py:4075-4084 offers resume advice for the recorded merged-head gate causes, and reckon/crew/obligations.py:2284-2286 clears stale lead-only metadata before applying that remedy.\nSCORE evidence: 20\nJUSTIFICATION evidence: Source repair-review-base-1796457817954437105.log and repair-final-head-1796458465079844789.log end with 92/95 passed and EXIT=0, while repair-negative-control-1796457818817550273.log reports 4 failed, 91 passed and EXIT=1.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The f44e9d7cf881..6ea439168eeb diff contains exactly the four declared review targets, with the wave test authorized by source manifest.md scope_extension.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_an_obligation_offers_no_guard_waiver.py:112 fails if merged-head recognition is removed, lines 127-128 fail if cached metadata clearing is removed, and tests/test_a_wave_of_landings_is_one_decision.py:105-118 retain the three-row, byte-bound and refusing-state protections.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/recovery_classification.py:4075-4084 extends the existing shared refusal classifier and tests/test_an_obligation_offers_no_guard_waiver.py:96-134 uses the existing fixture and parametrization idiom without forbidden identifiers.\nSCORE reuse: 20\nJUSTIFICATION reuse: The added test at tests/test_an_obligation_offers_no_guard_waiver.py:104 extends the existing refusal test module and fixture, while production edits extend existing owners refused_landing_remedy and measured_remedy_items rather than adding a second composer.\n",
+  "reviewed_base_sha": "f44e9d7cf88122b3d8b07ac26447daefa32f0928",
+  "reviewed_commits": [
+    "8bd478aafc8ca0db6e14eef6525903860de6e590",
+    "6ea439168eeb7d941c030d36dc6dc7ee3b699dfe"
+  ],
+  "reviewed_head_sha": "6ea439168eeb7d941c030d36dc6dc7ee3b699dfe",
+  "reviewed_run_id": "r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "self_comparison_analysis": "Lines 126 and 132 compare production surfaces for parity and receive no independent semantic credit; line 134 checks preservation of fixture guard text and would fail if that text were dropped, so it is not a tautology. Resume semantics are independently required at 112-114 and wave 113-116. No new assertion is true regardless of the relevant code behavior.",
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_refusal_names_its_remedy.py tests/test_a_refused_landing_is_owed_while_queued.py tests/test_a_wave_of_landings_is_one_decision.py tests/test_an_obligation_offers_no_guard_waiver.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/repair-final-head-1796458465079844789.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "observed_failure_ids": [],
+      "observed_summary": "95 passed in 55.52s",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "6ea439168eeb7d941c030d36dc6dc7ee3b699dfe"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_refusal_names_its_remedy.py tests/test_a_refused_landing_is_owed_while_queued.py tests/test_a_wave_of_landings_is_one_decision.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/baseline_suite-1796457903256261473.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "observed_failure_ids": [],
+      "observed_summary": "85 passed in 52.12s",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "7edf2f8fe8b545832c42ce1b351f2cb0d0335fbe"
+    },
+    "repair_review_base_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_refusal_names_its_remedy.py tests/test_a_refused_landing_is_owed_while_queued.py tests/test_a_wave_of_landings_is_one_decision.py tests/test_an_obligation_offers_no_guard_waiver.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T031148197685-an-owed-obligation-nudges-its-session-s7/repair-review-base-1796457817954437105.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "observed_failure_ids": [],
+      "observed_summary": "92 passed in 58.03s",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "f44e9d7cf88122b3d8b07ac26447daefa32f0928"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T08:29:11.128313+00:00",
+  "total": 120
+}

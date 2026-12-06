@@ -794,6 +794,13 @@ _HELP_CELL = "help"
 # so a reader sees the alarm beside the queue it belongs to.
 _STUCK_CELL = "stuck"
 _PROMOTION_CELL = "promotion queue"
+# The critical path's coverage, a figure beside the buckets rather than one of
+# them. It counts the live runs standing on the roadmap's critical path, which
+# can be zero while the fleet is full: work on plans the path does not run
+# through fills every bucket and advances nothing. The figure is the roadmap's
+# own derivation, carried on the transition event, and never a count this
+# renderer takes from the buckets beside it.
+_CRITICAL_PATH_CELL = "critical path"
 
 # The event still carries the historical count-field keys. The visible buckets
 # use pane words; a waiting count includes queued and externally waiting runs.
@@ -804,6 +811,7 @@ _COUNT_FIELD = {
     "waiting": "waiting",
     "stuck": "stuck",
     "promotion queue": "promotion_queued",
+    "critical path": "critical_path_coverage",
 }
 
 # Each counter is labelled with the lower-case initial of a pane word. The
@@ -821,6 +829,11 @@ STAT_LETTER = {
     "waiting": "q",
     "stuck": "s",
     "promotion queue": "p",
+    # Two characters, unlike every other label: ``c`` alone reads as a count of
+    # commits or of coordinators on a pane this pane already carries, while
+    # ``cp`` names the critical path and costs the row one column that
+    # :data:`STATS` accounts for.
+    "critical path": "cp",
 }
 
 # Each counter is its count right-aligned to a fixed digit width followed by the
@@ -835,18 +848,22 @@ STAT_LETTER = {
 # `10w 12r` is two tokens and `10w12r` is not a shape this block prints. A count
 # above the fixed width carries its extra digits and widens its own cell, and so
 # its row's block, rather than eliding the figure a reader came for.
-# Each label takes one character. The block's width includes the four spaces
-# between its five cells, leaving the reason on the same column on every row.
+# A label is its bucket's own letters, two for the critical path, so the block
+# measures itself from those labels rather than from a hand-counted constant and
+# the reason after it stays on the same column on every row.
 STAT_DIGITS = 2
-_MAX_CELLS = (*_CELLS, _WAIT_CELL, _PROMOTION_CELL, _STUCK_CELL)
+_MAX_CELLS = (*_CELLS, _WAIT_CELL, _PROMOTION_CELL, _STUCK_CELL, _CRITICAL_PATH_CELL)
 # The stuck cell's hue is the alarm the pane already paints a blocked word
 # in, read from the verdict palette so the two cannot drift apart. A count
 # of zero dims like every other empty counter; a count above zero is
 # painted in the alarm hue rather than left as text a busy pane scans past.
 STUCK_HUE = {theme: STATE_HUE[theme]["blocked"] for theme in STATE_HUE}
-STATS = sum(STAT_DIGITS + len(STAT_LETTER[label]) for label in _MAX_CELLS) + (
-    len(_MAX_CELLS) - 1
-) + 1 + STAT_DIGITS
+STATS = (
+    sum(STAT_DIGITS + len(STAT_LETTER[label]) for label in _MAX_CELLS)
+    + (len(_MAX_CELLS) - 1)
+    + 1
+    + STAT_DIGITS
+)
 
 # The fixed head every row carries: time, stage, job, transition, elapsed and
 # the five counters, each separated by the two-column gutter. A width below this
@@ -1827,6 +1844,11 @@ class _NoLiftClaim:
 NO_LIFT_CLAIM = _NoLiftClaim()
 
 
+def session_owns_run(event: Mapping[str, Any], session: str | None) -> bool:
+    """Whether the named session dispatched the run this row describes."""
+    return bool(session) and str(event.get("session") or "") == session
+
+
 class RowPolicy:
     """Decide which rows reach the pane, holding back the ones that ask for none.
 
@@ -2077,9 +2099,7 @@ class RowPolicy:
         """
         if is_baseline(event):
             return False
-        if self._own_session is None:
-            return False
-        if str(event.get("session") or "") != self._own_session:
+        if not session_owns_run(event, self._own_session):
             return False
         return kind in START_KINDS
 
@@ -2095,9 +2115,7 @@ class RowPolicy:
         """
         if is_baseline(event):
             return False
-        if self._own_session is None:
-            return False
-        if str(event.get("session") or "") != self._own_session:
+        if not session_owns_run(event, self._own_session):
             return False
         return kind in START_KINDS or kind == ARRIVAL_KIND
 
@@ -2538,6 +2556,13 @@ class RowPolicy:
         ``_reported`` bookkeeping, which is what makes a later re-derivation of a
         withheld row silent.
         """
+        if (
+            event.get("run_id")
+            and self._own_session is not None
+            and not session_owns_run(event, self._own_session)
+            and not self._is_observed(event)
+        ):
+            return []
         if is_submission_row(event):
             # A submission row names no state, so no hold, departure or round
             # trip speaks to it, and recording a word for its run would put a
@@ -3062,12 +3087,14 @@ class PaneRowPath:
         show_observer: bool = False,
         own_session: str | None = None,
         observed_sessions: Iterable[str] = (),
+        run_owners: Mapping[str, str] | None = None,
         lift_groups: Iterable[str] = (),
         lift_claim: Callable[[str, str], bool] | None = None,
     ) -> None:
         self._selects = selects
         self._show_observer = bool(show_observer)
         self._own_session = str(own_session) if own_session else None
+        self._run_owners = dict(run_owners or {})
         self._observed_sessions = frozenset(
             str(name) for name in observed_sessions if name
         )
@@ -3203,6 +3230,36 @@ class PaneRowPath:
         """The rows the pane receives for one event this follower read."""
         if event is None:
             return []
+        if event.get("event") in {"obligation-nudge", "plan-review-unanswered"}:
+            if event.get("session") != self._own_session:
+                return []
+            from reckon.crew.obligations import session_usage_paused
+
+            if session_usage_paused(str(self._own_session or "")):
+                return []
+            if event.get("event") == "obligation-nudge":
+                from reckon.crew.obligations import (
+                    nudge_owner_is_live,
+                    read_nudge_state,
+                )
+
+                if not nudge_owner_is_live(
+                    str(event.get("project") or ""), str(self._own_session or "")
+                ):
+                    return []
+                state = read_nudge_state(
+                    str(event.get("project") or ""), str(self._own_session or "")
+                )
+                if int(event.get("nudge_id") or 0) <= int(
+                    state.get("paused_through_nudge_id") or 0
+                ):
+                    return []
+            return [event]
+        # Compact replay rows can omit their owner. Explicit run selection
+        # supplies that context; an owner carried by the row always wins.
+        owner = self._run_owners.get(str(event.get("run_id") or ""))
+        if owner and not event.get("session"):
+            event = {**event, "session": owner}
         if self._selects is not None and not self._selects(event):
             return []
         return self._remember(self._in_order(self._policy.feed(event, now=now)))
@@ -3514,12 +3571,10 @@ class InFlightLine:
         composes the same text whatever order the pointers were read in, and a
         reordering alone never redraws the line.
         """
-        if not session:
-            return []
         found = [
             row
             for row in rows
-            if str(row.get("session") or "") == session
+            if session_owns_run(row, session)
             and _in_flight_word(row) in IN_FLIGHT_PHASES
         ]
         found.sort(key=lambda row: str(row.get("run_id") or ""))
@@ -3792,6 +3847,38 @@ class Ticker:
         cause before these optional cells. The row ends on its last cell with
         any trailing pad removed.
         """
+        if event.get("event") == "obligation-nudge":
+            counts = ", ".join(
+                f"{count} {kind}" for kind, count in event["counts"].items()
+            )
+            urgent = "; ".join(
+                f"{item['run_id']}: {item['reason']}; {item['next_command']}"
+                for item in event["urgent"]
+            )
+            reviews = ", ".join(
+                f"{item['run_id']} ({item['plan']})"
+                for item in event.get("reviews", ())
+            )
+            text = (
+                f"owed {counts}; oldest {event['oldest_age_seconds']}s; "
+                "reckon crew ack; "
+                f"{event['list_command']}"
+                + (f"; {urgent}" if urgent else "")
+                + (f"; reviews: {reviews}" if reviews else "")
+            )
+            return elide(" ".join(text.split()), self.width)
+        if event.get("event") == "plan-review-unanswered":
+            plan = str(event.get("plan") or "")
+            return self._clause_line(
+                event,
+                stage="review",
+                handle=plan,
+                hue_key=plan,
+                clause=(
+                    f"{plan_review_unanswered(event)} unanswered findings; "
+                    f"{event['held_count']} held requests"
+                ),
+            )
         if is_submission_row(event):
             return self._submission_line(event)
         if event.get(QUEUED_REFUSED_FIELD):
@@ -4199,6 +4286,28 @@ class Ticker:
             (f"{wall:>{WALL}}", wall_style),
         ]
 
+    def _coverage_cell(self, event: Mapping[str, Any]) -> tuple[str, Any]:
+        """The critical path's coverage, as the roadmap derived it.
+
+        The figure is the count of live runs standing on the project's critical
+        path, read from the roadmap's own coverage field. It is never taken from
+        the bucket counters beside it: the fleet's working count and the path's
+        coverage answer different questions, so a busy fleet whose work lies off
+        the path is exactly the case the cell exists to show.
+
+        An unmeasured reading is a dash and never a zero. A reading nobody took
+        would be restated as a measured "nobody stands on the path", which is
+        the one claim the cell must not fabricate. A measured zero is the figure
+        a reader has to act on — the fleet is working and the path is bare — so
+        it is painted in the alarm hue rather than dimmed like an empty bucket.
+        """
+        count = event.get("critical_path_coverage")
+        label = STAT_LETTER[_CRITICAL_PATH_CELL]
+        if isinstance(count, bool) or not isinstance(count, int):
+            return (f"{DIM_MARKER:>{STAT_DIGITS}}{label}", "dim")
+        style: Any = STUCK_HUE[self.theme] if not count else None
+        return (f"{count:>{STAT_DIGITS}}{label}", style)
+
     def _stats(self, event: Mapping[str, Any]) -> list[tuple[str, Any]]:
         """The fleet after this transition, as a grid whose digits line up.
 
@@ -4239,6 +4348,9 @@ class Ticker:
         for label in _MAX_CELLS:
             if cells:
                 cells.append((" ", None))
+            if label == _CRITICAL_PATH_CELL:
+                cells.append(self._coverage_cell(event))
+                continue
             count = int(event.get(_COUNT_FIELD.get(label, label)) or 0)
             if label == _STUCK_CELL and count:
                 # A stuck request is the one counter a reader must act on, so

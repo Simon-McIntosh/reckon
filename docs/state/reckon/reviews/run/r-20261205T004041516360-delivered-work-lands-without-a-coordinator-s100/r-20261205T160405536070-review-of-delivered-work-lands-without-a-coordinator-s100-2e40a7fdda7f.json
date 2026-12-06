@@ -1,0 +1,53 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "durability": {
+      "kind": "folded",
+      "node": "repair-of-delivered-work-lands-without-a-coordinator-s100-2e40a7fdda7f",
+      "recorded_at": "2026-12-05T16:58:35.227714+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-05T16:05:03Z",
+  "findings": [
+    {
+      "file": "tests/test_a_section_gate_command_reaches_the_lander.py",
+      "line": 232,
+      "severity": "non-blocking",
+      "text": "The repair commit 2e40a7fdda has no assertion: none of the four tests dispatches a dotted-spelled section or a section absent from the plan, so reinstating self.prose_for(section) at reckon/crew/dispatch_batch.py:478 leaves all four green and the wrong-vocabulary refusal it removed unguarded."
+    },
+    {
+      "file": "reckon/crew/dispatch_batch.py",
+      "line": 1354,
+      "severity": "non-blocking",
+      "text": "_QueueReads.answer still matches with normalize_section, which canonicalises 's5.1' to '\u00a75.1' and 's5-1' to '\u00a75-1', so a dotted-spelled entry that now passes the gate read reports no queue_answer on its row even though the gained commit's docstring promises the dotted form is resolved."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "read reckon/crew/dispatch_batch.py:section_derivation (called from _entry_node at :1988 and apply_section_defaults at :808), reckon/crew/dispatch_plan.py:653, reckon/crew/dispatching/requests.py:240 and reckon/crew/admission/reviews.py:_section_rederivation; the absent-section refusal vocabulary they reach is reckon/why_view.py:97.",
+    "diff": "read 857667020c..2e40a7fdda commit by commit: one commit, one file, 7 insertions and 3 deletions in _PlanRead.gate_command removing self.prose_for(section) and restating why an absent section yields nothing.",
+    "done_when": "tests/test_a_section_gate_command_reaches_the_lander.py is the named gate; own-gate-at-head.log (4 passed at 857667020c) and gate-head.log (2 failed, 137 passed at 857667020c, same two pre-existing ids at gate-base) record it; the delta commit adds no test of its own.",
+    "goal_fidelity": "read plan section s100 (docs/plans/delivered-work-lands-without-a-coordinator.html) and the one commit gained since the previous review, 2e40a7fdda: a section's declared gate command reaches its run and the lander, refused when not one shell command; this delta removes the prose pre-screen at reckon/crew/dispatch_batch.py:478 so a dotted spelling and an absent section are answered downstream as the goal requires.",
+    "manifest": "read the source run's manifest.md: status complete, four commits ffc1773c, 87d07df2, 85766702, 2e40a7fdda, with baseline/after arm JSON (complete, 2 failed 202 passed) and a negative control log.",
+    "write_paths": "the source node declared docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s100.html and docs/figures/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s100; the delta touches only reckon/crew/dispatch_batch.py, the module the section's deliverable names as its subject."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261205T160405536070-review-of-delivered-work-lands-without-a-coordinator-s100-2e40a7fdda7f",
+  "reviewed_base_sha": "857667020c52470dacb85c9222b9c9f3bd0bda0e",
+  "reviewed_head_sha": "2e40a7fdda7f97f470354f9c541a2d20ccbd6655",
+  "reviewed_run_id": "r-20261205T004041516360-delivered-work-lands-without-a-coordinator-s100",
+  "rubric": "code-review",
+  "scores": {
+    "durability": 7,
+    "evidence": 12,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:31:45.218072+00:00",
+  "total": 92
+}

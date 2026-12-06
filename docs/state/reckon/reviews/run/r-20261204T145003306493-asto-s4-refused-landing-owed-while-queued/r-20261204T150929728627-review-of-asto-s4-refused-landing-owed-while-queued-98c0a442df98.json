@@ -1,0 +1,72 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T150929728627-review-of-asto-s4-refused-landing-owed-while-queued-98c0a442df98/assertion-analysis.md",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/obligations.py:3529 _review_duty_item calls _review_duty_detail",
+    "reckon/crew/obligations.py:6280 obligations calls _review_duty_item",
+    "reckon/crew/obligation_snapshot.py:2520 session snapshot derivation calls _review_duty_item",
+    "reckon/mcp_views.py:4712 crew obligations view calls obligations"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-04T15:10:03Z",
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "reviewed 6bf70362ac73a396220500bbc7e868a053dcf2d1 and 98c0a442df98f0db7aebfe57419b018d6e2b7e25 separately against 6cd748ab9ebf930312be940550ac3c21132cb5e9; the former exposes queued refusals and preserves remedies, and the latter prevents the compact row budget from clipping this fixture's remedy.",
+    "done_when": "node.json requires queued visibility, clearing after landing and after a newer judgement, and an all_debug suite arm; tests/test_a_refused_landing_is_owed_while_queued.py:31-73 asserts those states and the final scoped and suite logs record their passing results.",
+    "goal": "dispatch-detail.json states that current refused admission landings must name their refusal and remedy even while acceptance is queued; reckon/crew/obligations.py:3749-3830 now preserves that duty and its existing settlement checks.",
+    "manifest": "manifest.md names both reviewed commits and final gate receipts, which independently record 19 passed for the scoped gate, 58 passed at base and 62 passed at head with EXIT=0.",
+    "write_paths": "dispatch-detail.json declares reckon/crew/obligations.py and tests/test_a_refused_landing_is_owed_while_queued.py, and the complete two-commit diff changes only those paths."
+  },
+  "justifications": {
+    "durability": "tests/test_a_refused_landing_is_owed_while_queued.py:36 fails if the unconditional queued early return is restored, :41 fails if the wrapper overwrites the remedy, and :54 and :73 fail if landed or replaced refusals persist after the tested positive preconditions.",
+    "evidence": "tests/test_a_refused_landing_is_owed_while_queued.py:31-73 reaches the public obligations view and the reviewed run's negative-control.log records four failures at base while scoped-gate-1796396623052865088.log and after_suite-1796396774932035078.log record completed passing head arms.",
+    "fit": "reckon/crew/obligations.py:3749-3830 narrows the existing early return and uses the surrounding Mapping and same_revision idioms, while the added test names and mechanism comments introduce no forbidden labels.",
+    "goal_fidelity": "reckon/crew/obligations.py:3749-3830 permits a current refused landing through the queued suppression while retaining same-revision, superseded-head, transient-record and landed-head checks.",
+    "reuse": "reckon/crew/obligations.py:3517 and :3676 extend the existing duty owner without adding production definitions, and the capability search of existing refused-landing and queue tests found tests/test_a_landing_refused_duty_clears_on_merge.py:36 owning the delivery fixture that the new tests import and extend.",
+    "scope_discipline": "the base-to-head diff touches only reckon/crew/obligations.py and tests/test_a_refused_landing_is_owed_while_queued.py, and retaining the remedy at obligations.py:3607 and :3818 directly implements the dispatched goal."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json states that current refused admission landings must name their refusal and remedy even while acceptance is queued; reckon/crew/obligations.py:3749-3830 now preserves that duty and its existing settlement checks.\nVERDICT done_when: node.json requires queued visibility, clearing after landing and after a newer judgement, and an all_debug suite arm; tests/test_a_refused_landing_is_owed_while_queued.py:31-73 asserts those states and the final scoped and suite logs record their passing results.\nVERDICT write_paths: dispatch-detail.json declares reckon/crew/obligations.py and tests/test_a_refused_landing_is_owed_while_queued.py, and the complete two-commit diff changes only those paths.\nVERDICT manifest: manifest.md names both reviewed commits and final gate receipts, which independently record 19 passed for the scoped gate, 58 passed at base and 62 passed at head with EXIT=0.\nVERDICT diff: reviewed 6bf70362ac73a396220500bbc7e868a053dcf2d1 and 98c0a442df98f0db7aebfe57419b018d6e2b7e25 separately against 6cd748ab9ebf930312be940550ac3c21132cb5e9; the former exposes queued refusals and preserves remedies, and the latter prevents the compact row budget from clipping this fixture's remedy.\nCALL_SITES: reckon/crew/obligations.py:3529 _review_duty_item calls _review_duty_detail, reckon/crew/obligations.py:6280 obligations calls _review_duty_item, reckon/crew/obligation_snapshot.py:2520 session snapshot derivation calls _review_duty_item, reckon/mcp_views.py:4712 crew obligations view calls obligations\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:3749-3830 permits a current refused landing through the queued suppression while retaining same-revision, superseded-head, transient-record and landed-head checks.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_a_refused_landing_is_owed_while_queued.py:31-73 reaches the public obligations view and the reviewed run's negative-control.log records four failures at base while scoped-gate-1796396623052865088.log and after_suite-1796396774932035078.log record completed passing head arms.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the base-to-head diff touches only reckon/crew/obligations.py and tests/test_a_refused_landing_is_owed_while_queued.py, and retaining the remedy at obligations.py:3607 and :3818 directly implements the dispatched goal.\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_refused_landing_is_owed_while_queued.py:36 fails if the unconditional queued early return is restored, :41 fails if the wrapper overwrites the remedy, and :54 and :73 fail if landed or replaced refusals persist after the tested positive preconditions.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/obligations.py:3749-3830 narrows the existing early return and uses the surrounding Mapping and same_revision idioms, while the added test names and mechanism comments introduce no forbidden labels.\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/obligations.py:3517 and :3676 extend the existing duty owner without adding production definitions, and the capability search of existing refused-landing and queue tests found tests/test_a_landing_refused_duty_clears_on_merge.py:36 owning the delivery fixture that the new tests import and extend.\n",
+  "review_run_id": "r-20261204T150929728627-review-of-asto-s4-refused-landing-owed-while-queued-98c0a442df98",
+  "reviewed_base_sha": "6cd748ab9ebf930312be940550ac3c21132cb5e9",
+  "reviewed_head_sha": "98c0a442df98f0db7aebfe57419b018d6e2b7e25",
+  "reviewed_run_id": "r-20261204T145003306493-asto-s4-refused-landing-owed-while-queued",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_evidence": {
+    "after_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T145003306493-asto-s4-refused-landing-owed-while-queued/after_suite-1796396774932035078.log",
+      "revision": "98c0a442df98f0db7aebfe57419b018d6e2b7e25",
+      "summary": "62 passed in 41.65s"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T145003306493-asto-s4-refused-landing-owed-while-queued/baseline_suite-1796396700097417420.log",
+      "revision": "6cd748ab9ebf930312be940550ac3c21132cb5e9",
+      "summary": "58 passed in 38.42s"
+    }
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-04T15:48:38.657222+00:00",
+  "total": 120
+}

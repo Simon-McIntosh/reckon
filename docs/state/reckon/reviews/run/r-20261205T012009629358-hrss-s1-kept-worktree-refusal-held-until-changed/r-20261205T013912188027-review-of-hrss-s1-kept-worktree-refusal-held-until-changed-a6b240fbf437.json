@@ -1,0 +1,98 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T013912188027-review-of-hrss-s1-kept-worktree-refusal-held-until-changed-a6b240fbf437/assertion-audit.md",
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/admission/attempts.py:_attempt_launch",
+    "reckon/crew/admission/selection.py:admit_once",
+    "reckon/crew/admission/holds.py:_dependency_guard",
+    "reckon/crew/obligations.py:_queued_plan_refusal",
+    "reckon/crew/obligations.py:_queued_row_item",
+    "reckon/crew/recovery_classification.py:_queued_failure_remedy",
+    "reckon/crew/routing.py:_create_worktree"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T01:41:45Z",
+  "findings": [
+    {
+      "file": "tests/test_a_permanent_refusal_is_raised_once.py",
+      "line": "91",
+      "recommended_disposition": {
+        "kind": "exempted",
+        "reason": "The preceding count assertion independently catches absent or misidentified duties; removing this redundant identity assertion does not strengthen the node measure."
+      },
+      "severity": "non-blocking",
+      "text": "non-blocking: item[\"run_id\"] == run_id cannot fail after len(duties) == 1 because _duties(run_id) already filters on that equality at lines 52-59; the preceding count assertion still detects a missing or misidentified duty, so this redundant assertion does not block landing."
+    }
+  ],
+  "gate_evidence": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_permanent_refusal_is_raised_once.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T012009629358-hrss-s1-kept-worktree-refusal-held-until-changed/scoped-gate-1796434551355224347.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "a6b240fbf437b741578616fcb2ffa3e3471c6981"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "failure_ids_from_log": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T012009629358-hrss-s1-kept-worktree-refusal-held-until-changed/baseline_suite-1796434279507656038.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3143.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "8cad1805975418ed19c2e758919a3f2e572c5de0"
+    }
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 7 production call site(s)",
+    "diff": "read 34df848b5ffdf48b3abe5bae5a10216646781943 and a6b240fbf437b741578616fcb2ffa3e3471c6981 separately; holds.py extends the dependency fingerprint and retry handling, launching.py classifies the kept-commit refusal, and the test supplies real registered-worktree coverage.",
+    "done_when": "docs/plans/a-held-request-says-so-to-someone-who-can-act.html \u00a71 requires a registered kept worktree, one duty, no retries, removal release and transient backoff; tests/test_a_permanent_refusal_is_raised_once.py:62-153 exercises each and scoped-gate-1796434551355224347.log records 61 passed.",
+    "goal": "dispatch-detail.json states that a kept-commit worktree refusal waits until the tree changes; reckon/crew/admission/launching.py:419 and holds.py:681 implement that behavior through the existing permanent-refusal owner.",
+    "manifest": "manifest.md names both commits, the final-head scoped log, the base negative control and the importer delta; I read the logs and confirmed 58 base passes, 61 head passes, and the same three importer failures at base and head.",
+    "write_paths": "the source manifest's orientation_write_paths includes all three paths changed by 8cad1805975418ed19c2e758919a3f2e572c5de0..a6b240fbf437b741578616fcb2ffa3e3471c6981, with no additional delivered path."
+  },
+  "justifications": {
+    "durability": "tests/test_a_permanent_refusal_is_raised_once.py:84-117 fails if permanent classification, retry suppression, one-duty behavior or removal release regresses, and :131 detects a missing HEAD dependency, but :91 is guaranteed by its helper's run-ID filter and contributes no independent protection.",
+    "evidence": "tests/test_a_permanent_refusal_is_raised_once.py:62-153 measures the specified lifecycle, negative-control.log records backoff and zero duties at base, and the final scoped and importer logs record zero added failures at the reviewed head.",
+    "fit": "reckon/crew/admission/holds.py:685 extends the local dependency-stamp idiom using _file_stamp and routing._launch_worktree_path, and launching.py:430 uses the existing PermanentLaunchRefusal without introducing forbidden source names.",
+    "goal_fidelity": "reckon/crew/admission/launching.py:419-435 turns the actual kept-commit refusal into PermanentLaunchRefusal, while holds.py:681 and :1813 watch the tree and suppress timed retries.",
+    "reuse": "capability searches found no existing launch-worktree dependency fingerprint; holds.py:685 extends the fingerprint owner, reuses routing.py:2596 for path identity and holds.py:580 for stat identity, while the tests reuse test_a_queued_launch_keeps_the_run_record.py fixtures and the existing obligation producer.",
+    "scope_discipline": "the commit-by-commit diff changes only reckon/crew/admission/holds.py, reckon/crew/admission/launching.py and tests/test_a_permanent_refusal_is_raised_once.py, all within the source manifest's declared paths and the goal's refusal lifecycle."
+  },
+  "negative_control_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T012009629358-hrss-s1-kept-worktree-refusal-held-until-changed/negative-control.log",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json states that a kept-commit worktree refusal waits until the tree changes; reckon/crew/admission/launching.py:419 and holds.py:681 implement that behavior through the existing permanent-refusal owner.\nVERDICT done_when: docs/plans/a-held-request-says-so-to-someone-who-can-act.html \u00a71 requires a registered kept worktree, one duty, no retries, removal release and transient backoff; tests/test_a_permanent_refusal_is_raised_once.py:62-153 exercises each and scoped-gate-1796434551355224347.log records 61 passed.\nVERDICT write_paths: the source manifest's orientation_write_paths includes all three paths changed by 8cad1805975418ed19c2e758919a3f2e572c5de0..a6b240fbf437b741578616fcb2ffa3e3471c6981, with no additional delivered path.\nVERDICT manifest: manifest.md names both commits, the final-head scoped log, the base negative control and the importer delta; I read the logs and confirmed 58 base passes, 61 head passes, and the same three importer failures at base and head.\nVERDICT diff: read 34df848b5ffdf48b3abe5bae5a10216646781943 and a6b240fbf437b741578616fcb2ffa3e3471c6981 separately; holds.py extends the dependency fingerprint and retry handling, launching.py classifies the kept-commit refusal, and the test supplies real registered-worktree coverage.\nCALL_SITES: reckon/crew/admission/attempts.py:_attempt_launch, reckon/crew/admission/selection.py:admit_once, reckon/crew/admission/holds.py:_dependency_guard, reckon/crew/obligations.py:_queued_plan_refusal, reckon/crew/obligations.py:_queued_row_item, reckon/crew/recovery_classification.py:_queued_failure_remedy, reckon/crew/routing.py:_create_worktree\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/admission/launching.py:419-435 turns the actual kept-commit refusal into PermanentLaunchRefusal, while holds.py:681 and :1813 watch the tree and suppress timed retries.\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_a_permanent_refusal_is_raised_once.py:62-153 measures the specified lifecycle, negative-control.log records backoff and zero duties at base, and the final scoped and importer logs record zero added failures at the reviewed head.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the commit-by-commit diff changes only reckon/crew/admission/holds.py, reckon/crew/admission/launching.py and tests/test_a_permanent_refusal_is_raised_once.py, all within the source manifest's declared paths and the goal's refusal lifecycle.\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_permanent_refusal_is_raised_once.py:84-117 fails if permanent classification, retry suppression, one-duty behavior or removal release regresses, and :131 detects a missing HEAD dependency, but :91 is guaranteed by its helper's run-ID filter and contributes no independent protection.\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/admission/holds.py:685 extends the local dependency-stamp idiom using _file_stamp and routing._launch_worktree_path, and launching.py:430 uses the existing PermanentLaunchRefusal without introducing forbidden source names.\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches found no existing launch-worktree dependency fingerprint; holds.py:685 extends the fingerprint owner, reuses routing.py:2596 for path identity and holds.py:580 for stat identity, while the tests reuse test_a_queued_launch_keeps_the_run_record.py fixtures and the existing obligation producer.\nFINDING tests/test_a_permanent_refusal_is_raised_once.py:91 non-blocking: item[\"run_id\"] == run_id cannot fail after len(duties) == 1 because _duties(run_id) already filters on that equality at lines 52-59; the preceding count assertion still detects a missing or misidentified duty, so this redundant assertion does not block landing.\n",
+  "review_run_id": "r-20261205T013912188027-review-of-hrss-s1-kept-worktree-refusal-held-until-changed-a6b240fbf437",
+  "review_text_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T013912188027-review-of-hrss-s1-kept-worktree-refusal-held-until-changed-a6b240fbf437/review.txt",
+  "reviewed_base_sha": "8cad1805975418ed19c2e758919a3f2e572c5de0",
+  "reviewed_head_sha": "a6b240fbf437b741578616fcb2ffa3e3471c6981",
+  "reviewed_run_id": "r-20261205T012009629358-hrss-s1-kept-worktree-refusal-held-until-changed",
+  "scores": {
+    "durability": 19,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T01:48:45.555480+00:00",
+  "total": 119
+}

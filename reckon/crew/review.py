@@ -134,6 +134,22 @@ POSITIVE_CONTROL_ELEMENTS: tuple[tuple[str, str], ...] = (
     (CONTROL_CHECK_KEY, "a control check"),
 )
 
+
+# ── The actor a dimension's repair is owed by ──────────────────────────────
+# A low dimension is owed by someone: the worker whose change it is, the
+# coordinator who wrote the brief, or the tooling that should have caught it.
+# The reviewer names it beside the score, because it sees the evidence when it
+# scores and a stored answer routes a repair without every reader guessing. A
+# reader may override the stored answer with a reason, and the override is
+# kept beside the reviewer's entry rather than replacing it, so a wrong
+# attribution is correctable without losing what the reviewer recorded.
+DIMENSION_OWNER_ACTORS: tuple[str, ...] = ("worker", "coordinator", "tooling")
+DIMENSION_OWNERS_KEY = "dimension_owners"
+DIMENSION_OWNER_OVERRIDES_KEY = "dimension_owner_overrides"
+_OWNER_RE = re.compile(
+    r"^OWNER\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$", re.IGNORECASE
+)
+
 # ── The declared review checks a repository adds to the checklist ───────────
 # A repository may declare questions a reviewer must answer about any node they
 # apply to, matched against the node's write paths by
@@ -508,6 +524,35 @@ ITEM_VERDICT_RUBRICS: frozenset[str] = frozenset(
         *PLAN_REVIEW_RUBRICS,
     }
 )
+
+
+# ── The rubric a dispatch role is scored under.
+
+# A review rubric is keyed by the role its run was dispatched with, because
+# every run already carries that role and keying on it needs nothing new
+# declared. An investigation leaves no diff and runs no suite, so it is scored
+# under the claims rubric; a role that lands a diff is scored on the six
+# dimensions. A role no entry names falls to the landed rubric, because every
+# other role that reaches an unlisted name writes a diff.
+LANDED_REVIEW_RUBRIC = "landed"
+REVIEW_RUBRIC_BY_ROLE: dict[str, str] = {
+    "implement": LANDED_REVIEW_RUBRIC,
+    "test": LANDED_REVIEW_RUBRIC,
+    "investigate": CLAIMS_RUBRIC,
+}
+
+
+def review_rubric_for_role(role: str) -> str:
+    """The rubric a run dispatched under ``role`` is scored under.
+
+    The role is the run's own dispatch role. A role that carries no entry is
+    read as the landed rubric rather than refused: an unlisted role still
+    lands a diff, and refusing it here would leave its review with no rubric
+    at all.
+    """
+    return REVIEW_RUBRIC_BY_ROLE.get(
+        str(role or "").strip().lower(), LANDED_REVIEW_RUBRIC
+    )
 
 # ── The figures one figure review judges ────────────────────────────────────
 # A run that changed several figures gets one figure review, whose brief
@@ -1632,6 +1677,7 @@ def parse_review(
     source_record = record
     scores: dict[str, int] = {}
     justifications: dict[str, str] = {}
+    dimension_owners: dict[str, str] = {}
     item_verdicts: dict[str, str] = {}
     findings: list[dict[str, str]] = []
     claims: list[dict[str, str]] = []
@@ -1703,6 +1749,13 @@ def parse_review(
                 else:
                     call_sites_seen = False
                     call_sites_emission = "empty"
+            continue
+        match = _OWNER_RE.match(line)
+        if match:
+            dimension = match.group(1).lower()
+            actor = match.group(2).strip().lower()
+            if dimension in REVIEW_DIMENSIONS and actor in DIMENSION_OWNER_ACTORS:
+                dimension_owners[dimension] = actor
             continue
         match = _REVISION_RE.match(line)
         if match and match.group(1).lower() in _REVISION_LABELS:
@@ -1802,6 +1855,8 @@ def parse_review(
         record["call_site_count"] = len(call_sites)
     if call_sites_emission == "empty":
         record["call_sites_emission"] = call_sites_emission
+    if dimension_owners:
+        record[DIMENSION_OWNERS_KEY] = dimension_owners
     # A record carrying claim verdicts is a claims record and is read under that
     # rubric: the landed-node dimensions are not what its reviewer measured, so
     # a completeness check keyed to them would call it absent. The rubric key is
@@ -1945,6 +2000,63 @@ def first_gated_promotions(
         if len(rows) >= limit:
             break
     return rows
+
+
+# ── Resolving a dimension's owning actor ───────────────────────────────────
+# The reviewer records the actor beside the score; a reader may override it
+# with a reason. The two are kept under separate keys so the reviewer's entry
+# survives the override and a later reader can see both what was recorded and
+# what was decided. One resolver reads them, so the obligations row, a repair
+# route and any surface that names the actor answer alike.
+
+
+def _owner_entry_valid(kind_field: str, entry: Any) -> str | None:
+    """The actor an owner or override entry names, or ``None`` when unusable.
+
+    An owner entry is the bare actor word; an override entry carries its actor
+    and the reason the reader gave. Both must name one of
+    :data:`DIMENSION_OWNER_ACTORS` in its declared spelling, and an override
+    must carry a non-empty reason, because an override with no reason is a
+    replacement with no account of why the reviewer's answer was wrong.
+    """
+    if not isinstance(entry, Mapping):
+        return str(entry or "").strip().lower() if entry else None
+    actor = str(entry.get("actor") or "").strip().lower()
+    if actor not in DIMENSION_OWNER_ACTORS:
+        return None
+    if kind_field == "reason" and not str(entry.get("reason") or "").strip():
+        return None
+    return actor
+
+
+def dimension_owner(record: Mapping[str, Any], dimension: str) -> str | None:
+    """The actor a scored dimension's repair routes to, or ``None``.
+
+    A reader's override, when it names a declared actor and carries its reason,
+    is the answer; otherwise the reviewer's own owner entry is. A dimension
+    with neither states no owner, which is recorded as an absence rather than
+    defaulted, so an unowned dimension stays visible as one no one answered
+    for. The name is matched in the schema's lower-case spelling.
+    """
+    name = str(dimension or "").strip().lower()
+    if name not in REVIEW_DIMENSIONS or not isinstance(record, Mapping):
+        return None
+    overrides = record.get(DIMENSION_OWNER_OVERRIDES_KEY)
+    if isinstance(overrides, Mapping):
+        override = _owner_entry_valid("reason", overrides.get(name))
+        if override is not None:
+            return override
+    owners = record.get(DIMENSION_OWNERS_KEY)
+    if isinstance(owners, Mapping):
+        actor = _owner_entry_valid("actor", owners.get(name))
+        if actor is not None:
+            return actor
+    return None
+
+
+def dimension_owner_override_valid(entry: Any) -> bool:
+    """Whether an override answers a dimension with an actor and a reason."""
+    return _owner_entry_valid("reason", entry) is not None
 
 
 # ── The plan-report grammar ─────────────────────────────────────────────────
@@ -5376,12 +5488,15 @@ def compose_run_review(
         pointer = read_pointer(name)
     except (CrewError, OSError, ValueError) as exc:
         raise CrewError(f"no live run {name!r} to review: {exc}") from exc
+    # A coordinator naming the run asks for its review whether or not it holds
+    # the run: a hold keeps the run from landing, not from being reviewed.
     return dispatch_review_for_run(
         pointer,
         config=config,
         launcher=launcher,
         prefer_local=prefer_local,
         dry_run=dry_run,
+        review_held=True,
     )
 
 

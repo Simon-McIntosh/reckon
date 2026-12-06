@@ -1,0 +1,45 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "derived from the reviewed run's own arm logs: base-arm.log at 8ef78f60ba records 9 failed, 683 passed, 6 errors and 15 unique FAILED/ERROR ids; head-arm.log at d262cc6de6 records 9 failed, 687 passed, 6 errors and the same 15 ids; comm of the sorted id sets reports no added and no fixed ids.",
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T16:19:21Z",
+  "findings": [
+    {
+      "file": "tests/test_the_audit_and_promotion_refuse_one_set.py",
+      "line": "126",
+      "severity": "non-blocking",
+      "text": "lines 126, 134, 153 and 158 assert that a path the test itself supplied through the monkeypatched committed-path stand-in appears in the finding or refusal, so those assertions hold whatever the code does; the guard is the adjacent independent kind literal at lines 127, 135 and 159, which is what reddens at the base."
+    },
+    {
+      "file": "reckon/crew/promotion_scope.py",
+      "line": "622",
+      "severity": "non-blocking",
+      "text": "promotion stopped calling _changed_artifacts_needing_acceptance (promotion_checks.py:3023 now calls _declaration_needed_paths), leaving it with no production caller and a path-only projection of the same predicate at promotion_scope.py:699; only test files import it, so the unification leaves a duplicate the one-owner rule would retire in the same change."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is one containment rule that both the write-time audit and promotion use, each refusal naming the path and its kind; reckon/crew/promotion_scope.py:699 `_declaration_needed_paths` is that one predicate, promotion_checks.py:3023 now calls it directly, and promotion_scope.py:833 `_named_with_kinds` prints `path (kind)`.\nVERDICT done_when: the done_when names tests/test_the_audit_and_promotion_refuse_one_set.py with four cases and a base arm on all_debug; the file carries exactly those four cases (lines 120-166), head-focus.log records 4 passed EXIT=0 at d262cc6de6, and base-focus.log records 3 failed 1 passed EXIT=1 at 8ef78f60, so the gate measures the stated condition.\nVERDICT write_paths: the declared paths are the evidence fragment under docs/evidence/fragments/a-run-changes-any-file-in-its-repository/ and its figures directory; the diff adds the fragment (9712ff9ec0, dd098172fc), and its production edits land in promotion_checks.py and promotion_scope.py plus the new test, which is this section's expected code scope.\nVERDICT manifest: read; it reports status complete, commits d262cc6de6 and 9712ff9ec0 and dd098172fc, four gate logs on disk, and zero added failures; I confirmed the arm summaries and the 15-vs-15 failure-id set against the logs.\nVERDICT diff: read 8ef78f60..dd098172 commit by commit; four paths, 257 insertions and 9 deletions, and the production delta is the promotion refusal now carrying the `(path, kind)` pairs the audit's classifier already produced.\nCALL_SITES: reckon/crew/promotion_checks.py:3135 (_landing_preconditions calls _landing_scope_products), reckon/crew/promotion_checks.py:3036 (_landing_scope_products calls _landing_scope_products' _accepted_scope_exceptions), reckon/crew/promotion.py:4217 (imports _landing_scope_products), reckon/crew/dispatch_sessions.py:520 (_orientation_substance calls the shared classifier)\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: promotion_checks.py:3023 asks _declaration_needed_paths for the pairs and promotion_scope.py:860 prints path (kind), so both surfaces refuse one set and name each path's kind as \u00a75 states.\nSCORE evidence: 19\nJUSTIFICATION evidence: base-arm.log and head-arm.log each carry the revision, literal command, module.__file__, cwd and a closing EXIT=, and the sorted FAILED/ERROR id sets are 15 and 15 with an empty comm delta.\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the diff touches only promotion_checks.py, promotion_scope.py, the new test and the declared evidence fragment, with no plan document, figure or lock written; the source edits are the section's expected scope but sit outside the two path grants the dispatch declared.\nSCORE durability: 18\nJUSTIFICATION durability: base-focus.log shows all three refusal cases reddening against 8ef78f60 and head-focus.log green at d262cc6de6, so reinstating the pre-change promotion call reddens the independent kind assertions at tests/test_the_audit_and_promotion_refuse_one_set.py:127,135,159.\nSCORE fit: 18\nJUSTIFICATION fit: promotion_scope.py:807-838 follows the module's existing helper-and-docstring idiom and its names state a mechanism, with no plan label or attribution in the added source.\nSCORE reuse: 17\nJUSTIFICATION reuse: the added helpers extend the existing _declaration_needed_kind owner rather than forking a classifier, but the change leaves _changed_artifacts_needing_acceptance at promotion_scope.py:622 with no production caller as a path-only duplicate of _declaration_needed_paths.\nFINDING tests/test_the_audit_and_promotion_refuse_one_set.py:126 non-blocking: lines 126, 134, 153 and 158 assert that a path the test itself supplied through the monkeypatched committed-path stand-in appears in the finding or refusal, so those assertions hold whatever the code does; the guard is the adjacent independent kind literal at lines 127, 135 and 159, which is what reddens at the base.\nFINDING reckon/crew/promotion_scope.py:622 non-blocking: promotion stopped calling _changed_artifacts_needing_acceptance (promotion_checks.py:3023 now calls _declaration_needed_paths), leaving it with no production caller and a path-only projection of the same predicate at promotion_scope.py:699; only test files import it, so the unification leaves a duplicate the one-owner rule would retire in the same change.\n",
+  "review_node": "review-of-a-run-changes-any-file-in-its-repository-s5-dd098172fc02",
+  "review_run_id": "r-20261205T161343925590-review-of-a-run-changes-any-file-in-its-repository-s5-dd098172fc02",
+  "reviewed_base_sha": "8ef78f60baaf968957065f12a3df6c347a9ee8de",
+  "reviewed_head_sha": "dd098172fc024f9fd47afcdcac525f9b611907c2",
+  "reviewed_run_id": "r-20261201T053853726477-a-run-changes-any-file-in-its-repository-s5",
+  "reviewer": {
+    "backend": "clive",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261205T161343925590-review-of-a-run-changes-any-file-in-its-repository-s5-dd098172fc02"
+  },
+  "scores": {
+    "durability": 18,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 17,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T16:43:43.773645+00:00",
+  "total": 107
+}

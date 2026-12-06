@@ -70,6 +70,10 @@ def test_recorded_classification_is_used_without_observing_logs(
                 # The classification travels on the row rather than being left
                 # to the reader to derive again from the same record.
                 "classification": "interrupted",
+                # The recorded event names no process reading, so liveness is
+                # the explicit unknown the roadmap's coverage derivation reads
+                # as "not alive" rather than as a death.
+                "process_alive": None,
                 "started_at": "",
                 "reason": "worker process ended",
                 "next_action": "resume the retained session",

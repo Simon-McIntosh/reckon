@@ -284,7 +284,12 @@ def test_a_review_duty_of_a_departed_run_is_gone_from_the_held_answer(
 def test_the_view_and_the_hook_drop_both_duties_without_the_station(
     repository: Path, runtime_root: Path, follower: None
 ) -> None:
-    """Both surfaces serve the station's answer, settled at the read."""
+    """Both surfaces serve the station's answer, settled at the read.
+
+    Two rows survive the settlement: the standing review duty the session owes,
+    and the index-lag wait it cannot shorten. Both are listed, and the header
+    counts only the duty.
+    """
     _conditions()
     _publish_station_answer(runtime_root, _duties())
 
@@ -296,7 +301,8 @@ def test_the_view_and_the_hook_drop_both_duties_without_the_station(
     assert DISPATCHED_RUN_ID not in checklist, checklist
     assert STANDING_RUN_ID in checklist, checklist
     assert "index-lags-head" in checklist, checklist
-    assert "2 outstanding" in checklist, checklist
+    assert "1 outstanding" in checklist, checklist
+    assert "2 outstanding" not in checklist, checklist
 
 
 def test_the_session_snapshot_is_settled_the_same_way(
@@ -349,7 +355,12 @@ def test_an_unreadable_pointer_keeps_the_duty(
 
 
 def test_the_settlement_recomputes_the_summary(config_home: Path) -> None:
-    """The header counts the rows actually shown, not the ones stored."""
+    """The header counts the duties shown, not the rows stored.
+
+    The departed run's review duty is settled away and the index-lag wait is
+    left listed, so the stored count of two moves to zero owed rather than to
+    the row count of one.
+    """
     rows = [
         _review_duty(run_id=DEPARTED_RUN_ID, node="departed-review-node"),
         _runless_duty(),
@@ -357,7 +368,7 @@ def test_the_settlement_recomputes_the_summary(config_home: Path) -> None:
     settled = obligation_snapshot.without_departed_run_duties(_payload(rows))
 
     assert [row["run_id"] for row in settled["obligations"]] == [""]
-    assert settled["summary"]["count"] == 1, settled["summary"]
+    assert settled["summary"]["count"] == 0, settled["summary"]
 
 
 def test_a_queued_review_duty_settles_the_same_way(config_home: Path) -> None:

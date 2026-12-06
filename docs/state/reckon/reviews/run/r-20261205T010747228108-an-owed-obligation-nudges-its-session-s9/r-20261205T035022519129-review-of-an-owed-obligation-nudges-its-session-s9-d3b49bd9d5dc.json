@@ -1,0 +1,52 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T05:08:37Z",
+  "findings": [
+    {
+      "file": "reckon/hooks/coordinator_obligations.py",
+      "line": "1057",
+      "severity": "non-blocking",
+      "text": "non-blocking: the trailer prints the owed-duty count under the label \"unreconciled runs\", so the figure names a different population than it counts; the node's manifest records this label as deliberately left unchanged."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": "6462",
+      "severity": "non-blocking",
+      "text": "non-blocking: summary[\"oldest_age_seconds\"] is still the max over every row including waits (likewise obligation_snapshot.py:2671), so a summary whose count is 0 can report a nonzero oldest age drawn from the wait the count excludes, the same figure/population mismatch this node removes for the count."
+    },
+    {
+      "file": "tests/test_a_wait_is_not_counted_as_owed.py",
+      "line": "201",
+      "severity": "non-blocking",
+      "text": "non-blocking: test_the_wait_vocabulary_has_one_implementation asserts that obligations.py and obligation_snapshot.py share one predicate but never that coordinator_obligations.py:244's _NON_BLOCKING_KINDS is that same object, so re-duplicating the vocabulary in the hook would pass the suite."
+    }
+  ],
+  "justifications": {
+    "durability": "tests/test_a_wait_is_not_counted_as_owed.py:149 fails if the header returns to len(items) and test_the_station_recounts_only_the_duties_owed catches station_obligations.py:302, but the hook's _NON_BLOCKING_KINDS at coordinator_obligations.py:244 is unguarded.",
+    "evidence": "the scoped-gate log records 64 passed at dadfa1dc and negative-control-base-wait.log records 3 failed at f04851d on the count, but the base stop hook already excluded run-queued waits, so that half of the declared negative control is unverified.",
+    "fit": "the new helpers follow the wrapping/docstring idiom of reckon/crew/obligations.py:558 and obligation_snapshot.py:1699, though the _owed_count alias at obligation_snapshot.py:1744 restates owed_count and coordinator_obligations.py:1057 keeps the trailer label \"unreconciled runs\".",
+    "goal_fidelity": "reckon/crew/obligations.py:6461 and reckon/hooks/coordinator_obligations.py:995 both count only owed duties while keeping the wait row listed, so the reported wait no longer inflates the outstanding figure on either surface.",
+    "reuse": "the predicate and its vocabulary now have one owner at reckon/crew/obligation_snapshot.py:1717, which obligations.py:566 re-exports and the hook's _row_is_actionable at coordinator_obligations.py:862 delegates to, replacing the previously duplicated set.",
+    "scope_discipline": "three of the eight changed paths (reckon/crew/obligation_snapshot.py and two existing tests) sit outside the declared write paths, each a minimal consequence of the shared count semantics and the single-owner repair."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal of \u00a79 is that a wait no action of the session shortens is listed but never counted as owed; reckon/crew/obligations.py:6461 counts owed duties, reckon/crew/station_obligations.py:302 recounts the same way, and reckon/hooks/coordinator_obligations.py:995 counts the actionable rows, so a lone wait renders 0 outstanding on its own collapsed line.\nVERDICT done_when: tests/test_a_wait_is_not_counted_as_owed.py is the named test and its result is recorded in the scoped-gate and after-suite logs (64 passed, EXIT=0 at dadfa1dc); the base control negative-control-base-wait.log shows the base renders 1 outstanding and 2 outstanding, so the count regression is demonstrated, but the done_when's \"the stop hook blocks\" clause is not reproduced because f04851d's hook already treated run-queued as non-blocking (coordinator_obligations.py:905 at base); the evidence fragment states that plainly.\nVERDICT write_paths: the diff changes the three declared code/test paths (reckon/crew/obligations.py, reckon/hooks/coordinator_obligations.py, tests/test_a_wait_is_not_counted_as_owed.py) and the declared evidence fragment; it also changes obligation_snapshot.py plus two existing tests, the consequential edits for the count semantics and the single-owner repair.\nVERDICT manifest: read; status complete, scoped gate 64 passed at dadfa1dc and baseline 58 passed at f04851d (both EXIT=0), plus station and single-owner controls at EXIT=1; every log ends with a matching EXIT line.\nVERDICT diff: read the six commits f04851d..d3b49bd; the repair commit dadfa1dc moves duty_is_owed/owed_count and the kind vocabulary into obligation_snapshot.py, re-exports them from obligations.py, delegates the hook's _row_is_actionable, and replaces station_obligations.py:302's len(rows) with owed_count, closing the previous round's blocking finding.\nCALL_SITES: reckon/crew/station_obligations.py:_with_sweep_failures, reckon/hooks/coordinator_obligations.py:_row_is_actionable, reckon/hooks/coordinator_obligations.py:format_checklist, reckon/hooks/coordinator_obligations.py:_blocking_items, reckon/crew/obligation_snapshot.py:_payload_for_state, reckon/crew/obligation_snapshot.py:without_departed_run_duties\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:6461 and reckon/hooks/coordinator_obligations.py:995 both count only owed duties while keeping the wait row listed, so the reported wait no longer inflates the outstanding figure on either surface.\nSCORE evidence: 16\nJUSTIFICATION evidence: the scoped-gate log records 64 passed at dadfa1dc and negative-control-base-wait.log records 3 failed at f04851d on the count, but the base stop hook already excluded run-queued waits, so that half of the declared negative control is unverified.\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: three of the eight changed paths (reckon/crew/obligation_snapshot.py and two existing tests) sit outside the declared write paths, each a minimal consequence of the shared count semantics and the single-owner repair.\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_wait_is_not_counted_as_owed.py:149 fails if the header returns to len(items) and test_the_station_recounts_only_the_duties_owed catches station_obligations.py:302, but the hook's _NON_BLOCKING_KINDS at coordinator_obligations.py:244 is unguarded.\nSCORE fit: 16\nJUSTIFICATION fit: the new helpers follow the wrapping/docstring idiom of reckon/crew/obligations.py:558 and obligation_snapshot.py:1699, though the _owed_count alias at obligation_snapshot.py:1744 restates owed_count and coordinator_obligations.py:1057 keeps the trailer label \"unreconciled runs\".\nSCORE reuse: 18\nJUSTIFICATION reuse: the predicate and its vocabulary now have one owner at reckon/crew/obligation_snapshot.py:1717, which obligations.py:566 re-exports and the hook's _row_is_actionable at coordinator_obligations.py:862 delegates to, replacing the previously duplicated set.\nFINDING reckon/hooks/coordinator_obligations.py:1057 non-blocking: the trailer prints the owed-duty count under the label \"unreconciled runs\", so the figure names a different population than it counts; the node's manifest records this label as deliberately left unchanged.\nFINDING reckon/crew/obligations.py:6462 non-blocking: summary[\"oldest_age_seconds\"] is still the max over every row including waits (likewise obligation_snapshot.py:2671), so a summary whose count is 0 can report a nonzero oldest age drawn from the wait the count excludes, the same figure/population mismatch this node removes for the count.\nFINDING tests/test_a_wait_is_not_counted_as_owed.py:201 non-blocking: test_the_wait_vocabulary_has_one_implementation asserts that obligations.py and obligation_snapshot.py share one predicate but never that coordinator_obligations.py:244's _NON_BLOCKING_KINDS is that same object, so re-duplicating the vocabulary in the hook would pass the suite.",
+  "review_run_id": "r-20261205T035022519129-review-of-an-owed-obligation-nudges-its-session-s9-d3b49bd9d5dc",
+  "reviewed_base_sha": "f04851d7b76934fe936c870ccb634b2cd76f993b",
+  "reviewed_head_sha": "d3b49bd9d5dc36c1347a0759d1ebf70630f8fcda",
+  "reviewed_run_id": "r-20261205T010747228108-an-owed-obligation-nudges-its-session-s9",
+  "scores": {
+    "durability": 17,
+    "evidence": 16,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T05:38:18.696316+00:00",
+  "total": 102
+}

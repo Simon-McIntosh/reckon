@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project"   content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-held-request-says-so-to-someone-who-can-act">
+  <meta name="plan-title" content="A Held Request Says So To Someone Who Can Act">
+  <meta name="plan-summary" content="A refusal no retry can clear stops retrying and is raised once, and a stored review that holds a session&#x27;s requests reaches that session&#x27;s pane.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="high">
+  <meta name="plan-effort-hours" content="3.0">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="deep">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-standalone" content="Two defects in how admission and the follow pane report held work; no other open plan&#x27;s work waits on it or feeds it.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;}">
+  <title>A Held Request Says So To Someone Who Can Act | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="8">
+<meta name="plan-modified" content="2026-12-05">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>Reported by imas-ambix-dc on 4 and 5 December 2026. Both defects hold queued work for hours, and nothing tells a session that could release it.</p>
+
+    <h2 id="s1">§1 — A refusal no retry can clear stops retrying and is raised once</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
+    <p><strong>Why.</strong> The request <code>r-20261204T043337302954-the-portfolio-reads-true-s6</code>, queued by the admission service, failed at every launch from 04:33Z to past 23:05Z on 4 December. Each attempt read <q>worktree creation failed: an earlier attempt left commit 050260451934 on the worktree … beyond its base HEAD; kept</q>, and the verdict store recorded 93 refusals and 181 <code>held-on-retry-backoff</code> verdicts for it, retrying about every 15 minutes. The leftover worktree was from 23 November and nothing would change it, so no retry could succeed. No session's obligations named it. Reckon already holds a request until its cause changes, and raises one duty for it, when a launch refusal is one no retry can cure; this refusal was not classed as one.</p>
+    <p><strong>Endpoint.</strong> A launch refused because the request's worktree path holds a kept worktree with a commit beyond the request's base is treated as a refusal no retry can cure: the request is held until that worktree changes, with no retry time, and the existing single duty for such a refusal reaches the sessions that coordinate the request's plan, naming the run, its project, the kept worktree, the commit it holds and the remedy. The hold's release condition includes that kept worktree, so the request launches at the next admission pass after the worktree is removed. A refusal that a retry can clear keeps its backoff.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_permanent_refusal_is_raised_once.py</code>, queues a request whose worktree path already holds a registered worktree with a commit beyond the request's base. After the first failed launch, the next admission pass holds the request until changed, with no retry time, and the plan's coordinator's obligations carry one item naming the run, project, worktree path and commit; a further pass records no further launch attempt and no second item. After that worktree is removed, the next pass launches the request and the item clears. A request refused for a cause a retry clears is still held on backoff. Negative control: at the base revision, the pass after the first failed launch holds the request on retry backoff, with no obligation naming the worktree.</p>
+    <p>Write paths: <code>reckon/crew/admission/selection.py</code>, <code>reckon/crew/obligations.py</code>, <code>tests/test_a_permanent_refusal_is_raised_once.py</code>.</p>
+
+    <h2 id="s2">§2 — A stored review that holds a session's requests reaches its pane</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
+    <p><strong>Why.</strong> Session <code>6b201041</code> (imas-ambix) queued sections 25 to 29 of serving-record-warehouse at 15:47Z on 4 December. Its content review was stored at 15:52Z with five findings, and three of the queued requests were held as plan-review-owed. The session's follow pane, alive throughout, drew no row from 15:48:59Z to 22:30:14Z, so the session learned of the review only when the lead typed and the prompt hook ran at 22:24Z. The requests waited six and a half hours on an answer nobody was asked for.</p>
+    <p><strong>Endpoint.</strong> Reckon already raises a plan-review-unanswered duty for the session that owes the answers; it reached session <code>6b201041</code> only through its prompt hook. When a plan review with unanswered findings is stored, the follow pane of the session that owes the answers draws one row from that duty, naming the plan, the number of unanswered findings and the number of that session's requests the review holds. While those requests stay held, the row is drawn again at a bounded interval, and drawing stops once every finding is answered.</p>
+    <p><strong>Done when.</strong> A new test, <code>tests/test_a_stored_review_reaches_its_sessions_pane.py</code>, queues two requests of one session's plan, stores a content review of that plan with three unanswered findings that holds both requests, and replays the follower: the pane draws one row naming the plan, three findings and two held requests. With the requests still held past the repeat interval, the row is drawn again. After every finding is answered, no further row is drawn. Another session's pane draws no row for the review. Negative control: at the base revision the pane draws no row when the review is stored.</p>
+    <p>Write paths: <code>reckon/crew/ticker.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>reckon/crew/plan_review.py</code>, <code>tests/test_a_stored_review_reaches_its_sessions_pane.py</code>.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-hrss-001" data-status="open" data-written-by="reckon-create" data-written-at="2026-12-05" data-recommends-skill="/reckon-build a-held-request-says-so-to-someone-who-can-act" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Review, then build both sections</h4>
+    <div class="r-fu-body"><p>Compose the content and design reviews, answer them, then queue both sections.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-held-request-says-so-to-someone-who-can-act §1 §2</pre>
+    </article>
+</section>
+  <section data-reckon="comments" id="comments" class="r-comments">
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261205T013912188027-review-of-hrss-s1-kept-worktree-refusal-held-until-changed-a6b240fbf437" data-who="reckon-build" data-when="2026-12-05T01:46:48Z">
+    <div class="r-comment-body"><p>Independent review parsed at base 8cad1805975418ed19c2e758919a3f2e572c5de0 and head a6b240fbf437b741578616fcb2ffa3e3471c6981; six dimensions scored, zero added failures, no blocking findings and one redundant test assertion recommended exempted.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261205T012009629358-hrss-s1-kept-worktree-refusal-held-until-changed" data-who="reckon-build" data-when="2026-12-05T01:38:56Z">
+    <div class="r-comment-body"><p>Kept-worktree commit refusals now hold until the worktree changes and reuse one coordinator duty naming project, run, path, commit and remedy; the regression proves 1 refused attempt, 1 duty, 0 repeat launches and 1 launch after removal, with 61 scoped tests passing and transient refusal backoff preserved.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-05T01:54:01.102679+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T012009629358-hrss-s1-kept-worktree-refusal-held-until-changed on the measured suite pair; <a href="/reckon/evidence/archive/a-held-request-says-so-to-someone-who-can-act-landed.html#hrss-s1-kept-worktree-refusal-held-until-changed">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261205T021337643372-review-of-hrss-s2-stored-review-reaches-its-pane-c60e1ea9204c" data-who="reckon-build" data-when="2026-12-05T02:19:16Z">
+    <div class="r-comment-body"><p>Independent revision-bound review parsed; six dimensions scored, no findings, zero added failures from the reviewed baseline_suite and after_suite logs; snapshot payload extension judged necessary.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261205T005348516480-hrss-s2-stored-review-reaches-its-pane" data-who="reckon-build" data-when="2026-12-05T01:58:02Z">
+    <div class="r-comment-body"><p>Stored review duties now notify only their owning pane with three unanswered findings and two held requests, repeat after 300 seconds while held, and stop after answers; regression 5/5 vs base 2/5, scoped gate 63 passed, importer delta 0 added failure ids (46 baseline, 45 head).</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-05T02:34:13.753299+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T005348516480-hrss-s2-stored-review-reaches-its-pane on the measured suite pair; <a href="/reckon/evidence/archive/a-held-request-says-so-to-someone-who-can-act-landed.html#hrss-s2-stored-review-reaches-its-pane">evidence</a></p></div>
+</div>
+</section>
+</main>
+</body>
+</html>

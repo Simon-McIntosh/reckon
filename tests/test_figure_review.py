@@ -57,7 +57,9 @@ def _flight(tmp_path: Path, *, images: bool) -> tuple[dict, Path]:
         "fences": {"time_budget": "25m", "needs_help_after_failures": 2},
     }
     if images:
-        config["backends"]["image-lane"] = _backend(bin_dir / "codex", images=True)
+        # A figure review draws only from an unmetered image lane, so the fixture
+        # names one the meteredness reader reports as unmetered.
+        config["backends"]["clive"] = _backend(bin_dir / "codex", images=True)
     return config, bin_dir
 
 
@@ -240,7 +242,7 @@ def test_changed_figure_dispatches_an_image_review_with_a_png(
     assert figure_report["dispatched"] is True, (
         figure_report.get("reason") or figure_report
     )
-    assert figure_report["backend"] == "image-lane"
+    assert figure_report["backend"] == "clive"
     image_arguments = [
         argv[index + 1]
         for argv in recorder.argv
@@ -254,7 +256,7 @@ def test_changed_figure_dispatches_an_image_review_with_a_png(
     assert str(project["repo"] / FIGURE) not in image_arguments
     figure_pointer = runs.read_pointer(figure_report["review_run_id"])
     assert figure_pointer["node"]["id"].endswith("-figure")
-    assert figure_pointer["backend"] == "image-lane"
+    assert figure_pointer["backend"] == "clive"
 
 
 def test_source_only_changes_keep_the_text_review(project: dict) -> None:

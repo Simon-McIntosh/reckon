@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-evidence-for" content="work-flows-to-the-lane">
+  <meta name="plan-verifies" content="reckon:work-flows-to-the-lane#s67">
+  <meta name="plan-recorded-at" content="2026-12-06">
+  <meta name="plan-verdict" content="negative">
+  <title>The remeasured lane window remains below its worker target</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<main class="plan-doc">
+<section id="work-flows-to-the-lane-s67-remeasure-s67">
+  <h1>The remeasured lane window remains below its worker target</h1>
+  <p>The four-hour window from <strong>2026-12-05 23:00 to 2026-12-06 03:00 UTC</strong>
+  carried a mean of <strong>8.38 working workers</strong>, below the required 12.
+  The median completion-to-promotion time and the observed shared-root admission count meet
+  their bounds. The identity reading is a <strong>single survivor sampled 7.7 minutes after
+  the close</strong>; the exact close count was not independently preserved.
+  This run delivers a completed measurement with a negative result and <strong>does not close
+  §67</strong>: its mean of <strong>8.38 against 12</strong> remains the unmet figure.
+  For the identity negative control, the accepted disposition uses the original committed receipt
+  because the inputs a replay would read have been pruned.</p>
+  <p>The window is the latest hour-aligned four-hour interval closed before dispatch, selected
+  before its figures were read. It starts after the three prerequisite repairs, all recorded done
+  by November 16. The unchanged census at revision
+  <code>5222d3ea54ee787c6edc06eb16905c9104c70e7b</code> supplied every figure through its own
+  <code>load_runs</code>, <code>worker_spans</code> and <code>census</code> functions.
+  One bounded job ran on <code>all_debug</code>, job <code>1364962</code>, and exited zero.</p>
+
+  <h2 id="work-flows-to-the-lane-s67-remeasure-bounds">The four figures against their bounds</h2>
+  <table>
+    <thead><tr><th>Quantity</th><th>Bound</th><th>Reading</th><th>Population and verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Time-weighted mean working workers</td><td>At least 12</td><td>8.38; peak 16</td>
+        <td>67 overlapping spans; 54 dispatches across 52 distinct project nodes; not met</td></tr>
+      <tr><td>Median completion to promotion, implement runs</td><td>At most 20 min</td>
+        <td>3.72 min (223.0 s); p90 40.25 min</td>
+        <td>21 completed implement runs, all 21 with landing records; met</td></tr>
+      <tr><td>Admission passes holding a shared-root claim</td><td>Zero</td><td>0 of 46</td>
+        <td>No claim paths held any request; no unnamed claim pointers; met in retained passes</td></tr>
+      <tr><td>Identity files at the close</td><td>Fewer than 100</td><td>1 survivor among 233 entries</td>
+        <td>Single survivor sampled 7.7 min after the close (03:07:40 UTC), filtered to modification
+        times before 03:00; below bound as observed, exact close not independently preserved</td></tr>
+    </tbody>
+  </table>
+  <figure id="work-flows-to-the-lane-s67-remeasure-trace">
+    <img src="/reckon/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure/working-workers.svg"
+      alt="Working workers during four hours, peaking at 16 with a mean of 8.38 below the required mean of 12">
+    <figcaption>Working-worker spans from the frozen census input, clipped to 23:00–03:00 UTC.
+    The exact event integral reproduces 8.38 and the event peak reproduces 16. Blue identifies
+    observed workers; the dashed mean and dotted minimum mean use the existing study colours.</figcaption>
+  </figure>
+
+  <h2 id="work-flows-to-the-lane-s67-remeasure-controls">Original-window negative control</h2>
+  <p>The same census functions ran over <strong>2026-11-14 21:00 to November 15 01:00 UTC</strong>.
+  The replay reads a promotion median of <strong>84.17 min</strong> over 16 of 16 surviving
+  implement records, above 20, and <strong>5 of 8</strong> admission passes holding shared-root
+  claims, above zero. Beside those two replayed figures, the accepted identity control is
+  <strong>§9's committed receipt of 27,854 identities</strong>, above the bound of 100,
+  because the inputs a replay would read have been pruned. This is the historical receipt,
+  not a figure produced by this replay. The replay itself reads <strong>0 survivors</strong>
+  with <code>reads_live_state: false</code>, explicitly labelled by the script as what survived
+  maintenance. The negative control therefore combines the two replayed failures with the
+  accepted committed identity receipt; the census script is unchanged.</p>
+  <p>The replay's mean is 10.49 over 72 surviving spans, against the original receipt's 23.55
+  over 148. Its implement cohort is 16 against the receipt's 39. Those populations have changed;
+  the current replay cannot certify the original population. The original receipt is
+  <a href="/reckon/evidence/fragments/work-flows-to-the-lane/wftl-the-lane-is-fed-while-coordinators-land.census.json">the committed original census</a>.
+  The precise two claim paths retained by the original admission snapshot are listed below;
+  both lie under <code>/home/ITER/mcintos/.config/reckon/crew</code> and are run-owned files.</p>
+  <table>
+    <thead><tr><th>Claim path</th><th>Holding pointers</th></tr></thead>
+    <tbody>
+      <tr><td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261114T121904732821-diiid-edge-current-refusal/review-records/r-20261114T121904732821-diiid-edge-current-refusal.figure.json</code></td><td>5</td></tr>
+      <tr><td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261114T150759286619-wave4-codex-anchored-the-crew-does-its-own-bo-s18/review-records/r-20261114T150759286619-wave4-codex-anchored-the-crew-does-its-own-bo-s18.json</code></td><td>1</td></tr>
+    </tbody>
+  </table>
+  <p>The paths contribute six pointers across five distinct passes. Run-owned files are permitted
+  to hold requests under the repair's ownership rule; this census deliberately retains its broader
+  crew-home classification to reproduce the original measurement.</p>
+
+  <h2 id="work-flows-to-the-lane-s67-remeasure-instrument">Instrument checks and limits</h2>
+  <p>The absent holds and small identity count have positive controls: the same functions report
+  <strong>1 of 1</strong> passes holding an injected crew-home shared path, <strong>150</strong>
+  identities placed in a temporary claims directory, and a mean and peak of <strong>13</strong>
+  for thirteen full-window worker spans. All assertions passed. No source guard was changed.</p>
+  <p>The frozen admission service log spans December 5 01:12:46 to December 6 03:06:14 UTC,
+  enclosing the selected window. Its union with the verdict log contains 46 in-window passes,
+  from 23:03:11 to 02:57:45; the largest gap including window edges is 752.97 s.
+  No conclusion about an unrecorded pass is inferred from that gap. The historical snapshot has
+  eight in-window passes and a largest gap of 5,417.95 s, reproducing the sparse original record.</p>
+  <p>The run-store reader reported that an index refresh could not write its read-only database
+  and answered from committed ledger files, combined with durable database rows by the census.
+  The result covers 16,935 retained runs (6,682 hot and 10,253 additional archived), 16,910 usable
+  worker spans and 7,021 landing records. The census uses
+  launch-to-exit spans when available and dispatch-to-completion otherwise; that fallback can
+  include time beyond execution. A completion written after this reading could change a cohort.</p>
+  <p>The identity function flags a reading within one hour as live; maintenance between the
+  window's end and the sample can still remove a file, so the exact close count remains
+  unproved. An identity snapshot at the end of a future window would avoid that limitation.</p>
+
+  <h2 id="work-flows-to-the-lane-s67-remeasure-artifacts">Reproduction and durable inputs</h2>
+  <p><a href="/reckon/evidence/fragments/work-flows-to-the-lane/work-flows-to-the-lane-s67-remeasure.census.json">Committed raw census output</a>
+  names the module, revision, script digest, working directory, source coverage, figures and controls.
+  The unchanged script is <code>scripts/lane_window_census.py</code>. The frozen span events and
+  a thin adapter are committed beside the SVG. The adapter passes those events, the recorded census,
+  style and preview path to the existing renderer at
+  <code>docs/figures/work-flows-to-the-lane/work-flows-to-the-lane-s67/working-workers.py</code>.
+  Live and frozen inputs share that owner's drawing, study colours, canvas, references and save guard;
+  the frozen trace checks its integral and peak against the receipt without rereading a changing ledger.</p>
+  <p>Reproduction driver <code>measure.py</code>, complete <code>measure.log</code> ending
+  <code>EXIT=0</code>, frozen <code>census-inputs.json</code>, three admission snapshots, and
+  rendered preview are in
+  <code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261206T030222222079-work-flows-to-the-lane-s67-remeasure</code>.
+  Run the driver with the main checkout's <code>.venv/bin/python</code> on <code>all_debug</code>;
+  replaying later against live data is a new measurement and may change retained populations.</p>
+</section>
+</main>
+</body>
+</html>

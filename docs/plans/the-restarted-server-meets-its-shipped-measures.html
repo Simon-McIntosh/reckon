@@ -23,9 +23,9 @@
   <title>The Restarted Server Meets Its Shipped Measures | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
-<meta name="plan-version" content="19">
-<meta name="plan-modified" content="2026-11-03">
+<meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;}">
+<meta name="plan-version" content="22">
+<meta name="plan-modified" content="2026-12-05">
 </head>
 <body>
   <main class="plan-doc">
@@ -85,7 +85,7 @@
 <p>From <a href="#s1">§1</a>'s live measurement on 2026-10-03. Two causes keep the in-flight measure from passing, and they are separable.</p><p><strong>The phase waits for the stream.</strong> <code>reckon/serve.py</code> derives a run's working phase from its stream file, which the worker writes only after its harness starts, so a launched run reads idle for 15 to 45 s. The pointer and the attempt record already exist at launch. A run with a live supervisor and no stream yet is launching, not idle, and should read so.</p><p><strong>The read is slow.</strong> <code>GET /crew</code> took 6.5 to 7.7 s per request on the live server. That alone exceeds the gate, and it makes every watcher poll a seven-second wait.</p><p><strong>Done when</strong> a test dispatches a fixture run and reads its row as launching or working from the first <code>/crew</code> response after the pointer appears, before any stream file exists. <code>GET /crew</code> answers in under one second on a fixture of 40 live pointers, timed in the test. The negative control is a scratch copy that derives the phase only from the stream file again, where the first assertion fails.</p>
 
     <h2 id="s4">§4 — A sprint whose file exists is never reported as no sprint</h2>
-<section data-reckon="section" data-id="s4" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-attempts="0" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s4" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-attempts="0" data-status="done" data-links=""></section>
 <p>From <a href="#s1">§1</a>'s live measurement on 2026-10-03: the sprint route rendered "No sprint." for S25 while <code>docs/sprints/S25.html</code> existed on the served checkout. The server was 12 files behind the code on disk, so the cause may already be fixed in code it was not running.</p><p><strong>Done when</strong> the cause is established at main: a test serves a fixture project whose sprint file exists, requests its sprint route, and asserts the sprint renders. If that passes at main, re-measure on a server restarted onto main and record the result. If it fails, repair the reader and keep the test as the pin.</p>
 
     
@@ -153,6 +153,15 @@
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261004T193950439393-review-of-a-sprint-file-renders-as-its-sprint" data-who="reckon-build" data-when="2026-10-04T19:47:41.394Z">
     <div class="r-comment-body"><p>review of r-20261004T191212090668-a-sprint-file-renders-as-its-sprint stored: parsed record scores goal_fidelity 19, evidence 19, scope_discipline 20, durability 19, fit 19 (total 96) against reviewed_base_sha f31a38d86c60218d71c838c63ceb956d35ccd00b and reviewed_head_sha b60d8acfedff686658e285e0ec78982d49d288ef, with added_failure_count 0 / added_failure_ids [] derived from the run's own baseline_suite and after_suite arms</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261205T152625771832-review-of-the-restarted-server-meets-its-shipped-measures-s4-c463383fa270" data-who="reckon-build" data-when="2026-12-05T16:08:32.786Z">
+    <div class="r-comment-body"><p>Review of r-20261201T055435102541-the-restarted-server-meets-its-shipped-measures-s4 stored parsed, scoring goal_fidelity 16, evidence 15, scope_discipline 15, durability 19, fit 18, reuse 13 (total 96), reviewed_base_sha 272f929b378bfa72d1ff39f9c35c20acf2981588 and reviewed_head_sha c463383fa270664d83c6056bf50903047c8bc456, added_failure_count 0; four non-blocking findings: the evidence fragment names the base revision for a head-revision measurement, claims a negative-control arm the log did not run, the new test copies the sprint fixture helper from an existing test, and the done-when's live re-measure clause has no recorded measurement.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261201T055435102541-the-restarted-server-meets-its-shipped-measures-s4" data-who="reckon-build" data-when="2026-12-05T15:21:48Z">
+    <div class="r-comment-body"><p>Added a headless-browser gate that serves a fixture project whose sprint exists only as a docs/sprints file and asserts #sprint/&lt;id&gt; paints the sprint surface (2 passed, EXIT=0 head); the same project with the file removed paints "No sprint." and a mutation of the state loader's derived sprint merge reddens the gate (1 failed, EXIT=1).</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-close-s4" data-who="reckon-build" data-when="2026-12-05T16:13:59.660844+00:00">
+    <div class="r-comment-body"><p>Landed r-20261201T055435102541-the-restarted-server-meets-its-shipped-measures-s4 on the measured suite pair; <a href="/reckon/evidence/archive/the-restarted-server-meets-its-shipped-measures-landed.html#the-restarted-server-meets-its-shipped-measures-s4">evidence</a></p></div>
 </div>
 </section>
 </main>

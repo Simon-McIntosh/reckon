@@ -39,6 +39,15 @@ from reckon.crew.recovery_review_dispatch import REPAIR_DISPATCH_FIELD
 
 WIDTH = 180
 
+# One counter cell, as the row prints it: a count right-aligned in its cell
+# followed by its bucket's letters. The coverage cell prints the block's
+# absence marker in place of a count until the roadmap's figure is measured,
+# so that marker is a token too — an unmeasured figure is a cell the row still
+# carries, and the order it holds is what these cases read.
+COUNTER_TOKEN = re.compile(
+    rf"(?:\d+|{re.escape(ticker_module.DIM_MARKER)})([wrhdqps]|cp)"
+)
+
 
 def _snapshot(
     run_id: str,
@@ -137,8 +146,10 @@ def test_a_delivered_run_with_a_live_repair_attempt_counts_as_working() -> None:
     assert idle["unpromoted"] == 1, idle
 
 
-def test_the_row_carries_seven_right_aligned_cells_in_the_order_w_r_h_d_q_p_s() -> None:
-    """The row renders seven counter cells, letters in order, at one fixed width.
+def test_the_row_carries_eight_right_aligned_cells_in_the_order_w_r_h_d_q_p_s_cp() -> (
+    None
+):
+    """The row renders eight counter cells, letters in order, at one fixed width.
 
     Every cell renders even on a fleet holding no review and no stuck request,
     so the block never changes shape as that work starts and stops and the
@@ -146,14 +157,16 @@ def test_the_row_carries_seven_right_aligned_cells_in_the_order_w_r_h_d_q_p_s() 
     block's fixed digit width, so the letters hold their columns across one-
     and two-digit fleets. The promotion queue's cell carries the oldest
     request's position beside its count, because a queue figure alone does not
-    say how long the head of it has waited.
+    say how long the head of it has waited. The critical path's coverage has no
+    row to be absent from either: a fleet with no live run on the path renders
+    the cell's zero in the alarm hue, which is the reading the cell exists for.
     """
     counts, rows = _reading(
         _snapshot("r-work", "north", "working"),
         _snapshot("r-review", "review-of-r-work-abc123", "working", role="review"),
     )
     line = _render(rows[0])
-    assert re.findall(r"\d+([wrhdqps])", line) == [
+    assert COUNTER_TOKEN.findall(line) == [
         "w",
         "r",
         "h",
@@ -161,11 +174,12 @@ def test_the_row_carries_seven_right_aligned_cells_in_the_order_w_r_h_d_q_p_s() 
         "q",
         "p",
         "s",
+        "cp",
     ], line
 
     plain, plain_rows = _reading(_snapshot("r-work", "north", "working"))
     assert plain.get("reviewing", 0) == 0
-    assert re.findall(r"\d+([wrhdqps])", _render(plain_rows[0])) == [
+    assert COUNTER_TOKEN.findall(_render(plain_rows[0])) == [
         "w",
         "r",
         "h",
@@ -173,6 +187,7 @@ def test_the_row_carries_seven_right_aligned_cells_in_the_order_w_r_h_d_q_p_s() 
         "q",
         "p",
         "s",
+        "cp",
     ]
 
     assert ticker_module._MAX_CELLS == (
@@ -183,6 +198,7 @@ def test_the_row_carries_seven_right_aligned_cells_in_the_order_w_r_h_d_q_p_s() 
         "waiting",
         "promotion queue",
         "stuck",
+        "critical path",
     )
     assert ticker_module._COUNT_FIELD["in review"] == "reviewing"
     assert ticker_module._COUNT_FIELD["promotion queue"] == "promotion_queued"
@@ -200,6 +216,7 @@ def test_the_row_carries_seven_right_aligned_cells_in_the_order_w_r_h_d_q_p_s() 
             "promotion_queued": 6,
             "oldest_promotion_position": 5,
             "stuck": 5,
+            "critical_path_coverage": 0,
         }
     )
     texts = [text for text, _ in cells if text != " "]
@@ -211,6 +228,7 @@ def test_the_row_carries_seven_right_aligned_cells_in_the_order_w_r_h_d_q_p_s() 
         f"{4:>{digits}}q",
         f"{6:>{digits}}p@{5:>{digits}}",
         f"{5:>{digits}}s",
+        f"{0:>{digits}}cp",
     ]
     assert len("".join(text for text, _ in cells)) == ticker_module.STATS
     assert counts["reviewing"] == 1

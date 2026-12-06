@@ -421,6 +421,130 @@ def _is_node_contract_refusal(failure: Any) -> bool:
     return _NODE_CONTRACT_REFUSAL in text and _CAPACITY_REFUSAL_REMEDY not in text
 
 
+#: The class the admission raises for a plan fact that stops a request, and the
+#: phrases a direct dispatch states for the same three causes. A refusal naming
+#: any of them is cleared only by editing the plan (or dropping the request), so
+#: retrying it on a back-off can do nothing but repeat it.
+PERMANENT_LAUNCH_REFUSAL_CLASS = "PermanentLaunchRefusal"
+_DECLARED_DONE_REFUSAL = "is declared done, so its work is already on the branch"
+_TERMINAL_PLAN_REFUSAL = "so a dispatch of it can never launch"
+_REMOVED_SECTION_REFUSAL = "no longer exists in plan"
+
+
+class PermanentLaunchRefusal(CrewError):  # noqa: N818 - named as the refusal states it
+    """A launch refused until its plan or kept worktree changes."""
+
+
+def _is_permanent_launch_refusal(failure: Any) -> bool:
+    """Whether a recorded failure is a plan fact no later pass can clear.
+
+    The section is declared done, the plan is terminal, or the section no longer
+    exists. None of these moves when time passes or a lane frees, so a retry on
+    a back-off can only refuse the request again and tell nobody. A store lock,
+    a missing review and a busy claim each name a condition a later pass can
+    clear, so none of them is caught here and all keep their retry back-off.
+    """
+    if not failure:
+        return False
+    text = _failure_text(failure)
+    if text.startswith(PERMANENT_LAUNCH_REFUSAL_CLASS):
+        return True
+    return any(
+        phrase in text
+        for phrase in (
+            _DECLARED_DONE_REFUSAL,
+            _TERMINAL_PLAN_REFUSAL,
+            _REMOVED_SECTION_REFUSAL,
+        )
+    )
+
+
+def _section_recorded(state: Mapping[Any, Any], section: str) -> bool:
+    """Whether the plan still carries a section record for ``section``."""
+    from reckon.ledger import normalize_section
+
+    wanted = normalize_section(section)
+    for record in state.get("sections") or ():
+        if (
+            isinstance(record, Mapping)
+            and normalize_section(str(record.get("id") or "")) == wanted
+        ):
+            return True
+    return False
+
+
+def _permanent_plan_refusal(pointer: Mapping[str, Any]) -> tuple[str, str]:
+    """The plan-side fact that stops this request launching, and its remedy.
+
+    Returns ``("", "")`` when the request may launch. The cause is a fact about
+    the plan document the request names, so it is read from the plan rather than
+    guessed from an earlier attempt: a section declared done, a plan whose
+    status is terminal, or a section the plan no longer carries. A role that
+    reads work rather than adds it is never refused, and a measurement run still
+    replays a landed section — the same rules a direct dispatch applies.
+    """
+    node = runs.node_definition(pointer)
+    plan = str(pointer.get("plan") or node.get("plan") or "")
+    section = str(node.get("section") or "")
+    repo = str(pointer.get("repo") or "")
+    project = str(pointer.get("project") or "")
+    if not plan or not repo:
+        return "", ""
+    role = str(node.get("role") or "").strip().lower()
+    from ..dispatching.measurement import (
+        MEASUREMENT_LANDING_ROLES,
+        section_declaration_of,
+    )
+
+    if role not in MEASUREMENT_LANDING_ROLES:
+        return "", ""
+    options = pointer.get("dispatch_options")
+    measure_only = ""
+    if isinstance(options, Mapping):
+        measure_only = str(options.get("measure_only") or "").strip()
+    from reckon import _store
+    from reckon.lifecycle import TERMINAL_STATUSES
+
+    try:
+        state, _version = _store.read_plan(project, plan, root=Path(repo))
+    except Exception:  # noqa: BLE001 - an unreadable plan is no refusal here
+        return "", ""
+    if not isinstance(state, Mapping) or not state:
+        return "", ""
+    status = str(state.get("status") or "").strip().lower()
+    if status in TERMINAL_STATUSES:
+        reason = (
+            f"plan {plan!r} is terminal (status {status!r}), so a dispatch of "
+            "it can never launch"
+        )
+        remedy = (
+            f"reopen plan {plan!r} or dispatch its successor, then queue the "
+            "request again"
+        )
+        return reason, remedy
+    if not section:
+        return "", ""
+    declarations = state.get("section_declarations")
+    if not isinstance(declarations, Mapping) or not declarations:
+        return "", ""
+    key, declared = section_declaration_of(state, section)
+    if not key and not _section_recorded(state, section):
+        reason = f"section {section!r} no longer exists in plan {plan!r}"
+        remedy = f"restore section {section!r} in plan {plan!r} or drop the request"
+        return reason, remedy
+    if declared == "done" and not measure_only:
+        reason = (
+            f"section {section!r} of plan {plan!r} is declared done, so its "
+            "work is already on the branch"
+        )
+        remedy = (
+            f"reopen section {section!r} of plan {plan!r} — declare it "
+            "implementable again and commit — or drop the request"
+        )
+        return reason, remedy
+    return "", ""
+
+
 #: The node fields the contract check reads, and the whole of what a refusal can
 #: be about. The fingerprint is taken over these alone so a request's unrelated
 #: fields moving (a queue rank, a hold) does not release a parked refusal.
@@ -554,7 +678,31 @@ def _dependency_guard(
         "host-config": _file_stamp(host_config),
         "project-config": _file_stamp(project_config),
         "code": _service._admit_code_stamp(),
+        "worktree": _launch_worktree_stamp(pointer),
     }
+
+
+def _launch_worktree_stamp(pointer: Mapping[str, Any]) -> str:
+    """Observe the launch path's presence and the commit a kept tree holds."""
+    from reckon.crew import routing
+
+    node = pointer.get("node") or {}
+    repo = str(pointer.get("repo") or "")
+    session = str(pointer.get("session") or "")
+    worker = str(node.get("id") or "")
+    if not repo or not session or not worker:
+        return "none"
+    tree = routing._launch_worktree_path(Path(repo), session, worker)
+    stamp = _file_stamp(str(tree))
+    if stamp == "absent":
+        return stamp
+    head = subprocess.run(
+        ["git", "-C", str(tree), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return f"{tree}:{stamp}:{head.stdout.strip() if head.returncode == 0 else 'unreadable'}"
 
 
 def _report_queued_failure(pointer: Mapping[str, Any]) -> None:
@@ -1068,8 +1216,10 @@ def _is_until_changed_failure(failure: Any) -> bool:
     if "CompetenceLimit:" in _failure_text(failure):
         return True
     # What counts as a node-contract refusal is ``_is_node_contract_refusal``'s
-    # to decide, so a change there reaches every reader through one edit.
-    return _is_node_contract_refusal(failure)
+    # to decide, so a change there reaches every reader through one edit. A plan
+    # fact that refuses the launch outright is cured the same way — by editing
+    # the plan document the guard fingerprints — so it is held too.
+    return _is_node_contract_refusal(failure) or _is_permanent_launch_refusal(failure)
 
 
 def _review_record_refusal_subject(pointer: Mapping[str, Any]) -> str:
@@ -1420,6 +1570,11 @@ def _until_changed_hold(
         return None
     if guard != _dependency_guard(pointer, config_for):
         return None
+    if _is_permanent_launch_refusal(failure):
+        return (
+            f"last attempt was refused: {_failure_text(failure)}; "
+            "not retried until its plan, brief, route, code or kept worktree changes"
+        )
     return (
         "last attempt was refused by the node's own size or contract; "
         "not retried until its plan, brief, route or code changes"
@@ -1655,7 +1810,10 @@ def _stamp_failure(
     # report marker is set once and never moved by a later attempt.
     record.setdefault("failure_reported_at", moment.isoformat())
     record["failure_attempts"] = attempts
-    record["retry_at"] = (moment + _retry_delay(attempts)).isoformat()
+    if _is_permanent_launch_refusal(failure):
+        record.pop("retry_at", None)
+    else:
+        record["retry_at"] = (moment + _retry_delay(attempts)).isoformat()
     if guard is not None:
         record["failure_guard"] = dict(guard)
     if _is_plan_visibility_refusal(failure):

@@ -1,0 +1,87 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "8449ea45d5cdcd60aab4cf69f13643de6ec55236",
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew_run_commands.py:4648 crew_complete --land",
+    "reckon/crew/promotion_requests.py:979 _carried_delivery_settlement",
+    "reckon/crew/queue_landing.py:3216 admission landing pass"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T17:45:11Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-06T01:20:39.646246+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261205T153518712260-delivered-work-lands-without-a-coordinator-s104",
+      "section": "\u00a7104"
+    },
+    "1": {
+      "kind": "deferred",
+      "recorded_at": "2026-12-06T01:20:39.646246+00:00",
+      "rule": "landing-defers-non-blocking-findings",
+      "run": "r-20261205T153518712260-delivered-work-lands-without-a-coordinator-s104",
+      "section": "\u00a7104"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_requests.py",
+      "line": "975",
+      "severity": "non-blocking",
+      "text": "the options.get('regenerate_paths') read that carries a coordinator-named regenerated path through a queued (--no-wait) promotion to the admission pass has no test; both delivered tests drive the CLI --wait path where _settle_a_carried_landing settles first, so a regression on this line would silently reintroduce the original refusal for the queued route."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s104.html",
+      "line": "72",
+      "severity": "non-blocking",
+      "text": "the fragment calls 9d44f8bf6f 'the node's final head' but the reviewed head is 77885d5334; the after arm ran at an intermediate revision, which is sound because the two later commits touch only this fragment, so this is a label accuracy issue rather than an evidence gap."
+    }
+  ],
+  "head_log_revision": "9d44f8bf6f0839083c5190c004452ae21d0a7a12",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "diff": "read all five commits from 8449ea45 to 77885d5334: two implementation commits, one lint commit, and two evidence commits; the code change is one new function plus a filtered marker pass and a click option, all inside reckon/ and the single new test.",
+    "done_when": "the done_when names tests/test_a_run_already_on_the_primary_lands_as_carried.py; the manifest records that gate at a1c1d278 and node-tests.log shows 5 passed in 3.56s, EXIT=0, with the two controls present in the file.",
+    "goal": "the node's goal is that a run whose head the primary branch already carries lands as carried with no merge and no landing measure, exempting a declared regenerated path from the line-survival check; reckon/crew_run_commands.py:5646 _settle_a_carried_landing implements exactly that and returns the ordinary merge path otherwise.",
+    "manifest": "read; status complete, commits a1c1d278 and later, changed_paths names all five delivered paths, baseline_suite and after_suite each record 30 failed / 1304 passed with an identical failure-id set, and the negative control log is named.",
+    "write_paths": "the declared paths are only the evidence fragment and a figures directory; the diff's code and test files lie outside them, but the section deliverable names the test file and requires the implementation, so the change is inside the section's expected scope even though dispatch under-declared the write paths."
+  },
+  "justifications": {
+    "durability": "tests/test_a_run_already_on_the_primary_lands_as_carried.py:167 and :215 assert the carried settlement and regeneration exemption, :232 asserts the ordinary change is refused and :254 the off-primary control, but promotion_requests.py:975's option read has no test.",
+    "evidence": "node-tests.log records 5 passed in 3.56s at a1c1d278, negative-control-base.log records 2 failed in 1.49s with the plan's own words, and the two arm logs carry 30 failed / 1304 passed each with the FAILED-line diff empty.",
+    "fit": "the change reuses the existing regenerate_paths node vocabulary at reckon/crew_run_commands.py:4301 and follows the module's click-option and docstring idiom, and ruff over the changed files adds no finding beyond the pre-existing N802 at crew_run_commands.py:5687.",
+    "goal_fidelity": "reckon/crew_run_commands.py:4648 settles a carried head with no merge and no measure, and reckon/crew/queue_landing.py:164-166 exempts a declared regenerated path while every other changed path still reaches the survival refusal.",
+    "reuse": "the settlement calls the existing queue_landing.settle_a_carried_delivery and pending_landing.record_a_carried_delivery, and surviving_change_refusals owns the survival judgement, so no capability is forked.",
+    "scope_discipline": "every path in the diff is the section's deliverable and its test plus the evidence fragment; the declared write paths named only docs artefacts, so the source and test reach outside them but nothing unrelated was touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a run whose head the primary branch already carries lands as carried with no merge and no landing measure, exempting a declared regenerated path from the line-survival check; reckon/crew_run_commands.py:5646 _settle_a_carried_landing implements exactly that and returns the ordinary merge path otherwise.\nVERDICT done_when: the done_when names tests/test_a_run_already_on_the_primary_lands_as_carried.py; the manifest records that gate at a1c1d278 and node-tests.log shows '5 passed in 3.56s', EXIT=0, with the two controls present in the file.\nVERDICT write_paths: the declared paths are only the evidence fragment and a figures directory; the diff's code and test files lie outside them, but the section deliverable names the test file and requires the implementation, so the change is inside the section's expected scope even though dispatch under-declared the write paths.\nVERDICT manifest: read; status complete, commits a1c1d278 and later, changed_paths names all five delivered paths, baseline_suite and after_suite each record 30 failed / 1304 passed with an identical failure-id set, and the negative control log is named.\nVERDICT diff: read all five commits from 8449ea45 to 77885d5334: two implementation commits, one lint commit, and two evidence commits; the code change is one new function plus a filtered marker pass and a click option, all inside reckon/ and the single new test.\nCALL_SITES: reckon/crew_run_commands.py:4648 crew_complete --land, reckon/crew/promotion_requests.py:979 _carried_delivery_settlement, reckon/crew/queue_landing.py:3216 admission landing pass\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew_run_commands.py:4648 settles a carried head with no merge and no measure, and reckon/crew/queue_landing.py:164-166 exempts a declared regenerated path while every other changed path still reaches the survival refusal.\nSCORE evidence: 19\nJUSTIFICATION evidence: node-tests.log records '5 passed in 3.56s' at a1c1d278, negative-control-base.log records '2 failed in 1.49s' with the plan's own words, and the two arm logs carry '30 failed, 1304 passed' each with the FAILED-line diff empty.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: every path in the diff is the section's deliverable and its test plus the evidence fragment; the declared write paths named only docs artefacts, so the source and test reach outside them but nothing unrelated was touched.\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_run_already_on_the_primary_lands_as_carried.py:167 and :215 assert the carried settlement and regeneration exemption, :232 asserts the ordinary change is refused and :254 the off-primary control, but promotion_requests.py:975's option read has no test.\nSCORE fit: 18\nJUSTIFICATION fit: the change reuses the existing regenerate_paths node vocabulary at reckon/crew_run_commands.py:4301 and follows the module's click-option and docstring idiom, and ruff over the changed files adds no finding beyond the pre-existing N802 at crew_run_commands.py:5687.\nSCORE reuse: 20\nJUSTIFICATION reuse: the settlement calls the existing queue_landing.settle_a_carried_delivery and pending_landing.record_a_carried_delivery, and surviving_change_refusals owns the survival judgement, so no capability is forked.\nFINDING reckon/crew/promotion_requests.py:975 non-blocking: the options.get('regenerate_paths') read that carries a coordinator-named regenerated path through a queued (--no-wait) promotion to the admission pass has no test; both delivered tests drive the CLI --wait path where _settle_a_carried_landing settles first, so a regression on this line would silently reintroduce the original refusal for the queued route.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s104.html:72 non-blocking: the fragment calls 9d44f8bf6f 'the node's final head' but the reviewed head is 77885d5334; the after arm ran at an intermediate revision, so the label misstates the revision a reader would reconcile against the log.\n",
+  "review_run_id": "r-20261205T174405996674-review-of-delivered-work-lands-without-a-coordinator-s104-77885d533453",
+  "reviewed_base_sha": "8449ea45d5cdcd60aab4cf69f13643de6ec55236",
+  "reviewed_head_sha": "77885d533453c79c45b36d1e9d20c48b8e6f941f",
+  "reviewed_run_id": "r-20261205T153518712260-delivered-work-lands-without-a-coordinator-s104",
+  "reviewer": {
+    "backend": "claude-local",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261205T174405996674-review-of-delivered-work-lands-without-a-coordinator-s104-77885d533453"
+  },
+  "reviewer_run_id": "r-20261205T174405996674-review-of-delivered-work-lands-without-a-coordinator-s104-77885d533453",
+  "scores": {
+    "durability": 16,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T18:11:18.854289+00:00",
+  "total": 110
+}

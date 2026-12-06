@@ -1,0 +1,99 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T06:10:57Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:93",
+      "id": "done_when-1",
+      "reason": "a fixture exercising one of four enumerated states lets a wrong classifier through, and the unexercised blocked state is exactly the silent run this section exists to report.",
+      "text": "\u00a78's endpoint names four stopped states (blocked, failed, refused, stopped by a session) but its done-when drives only refused, so a classifier that recognises only a refusal passes every asserted case and never reports a blocked or failed run \u2014 the section's own named silent case, and the very state \u00a78's Why and the reopen record cite",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/an-owed-obligation-nudges-its-session.html:93",
+      "id": "done_when-2",
+      "reason": "the undriven arm is the same false-positive class as the reverted landing (a run with work in flight reported as unread), and without a fixture the node cannot show its guard fires.",
+      "text": "\u00a78's reader definition (:92) has a third arm, \"a review or landing of it is in flight\", but the done-when drives only the obligations arm and the lead-decision arm, so a node that ignores an in-flight review or repair round passes and would name an actively-repaired stopped run as unread on every tick, showing that false claim to every live session of the project",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "3347c3f52d341ce9523c80a24e8832239bb80172",
+  "plan_fingerprint": "51136fbf2739bf04e306b67a849dc1712652e9972c643bf7ca46009658be5433",
+  "plan_slug": "an-owed-obligation-nudges-its-session",
+  "plan_version": 30,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "c44174484090826c386fc498fd40217fb2e181c8",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a78's fixture now adds a blocked run and a failed run with no reader, and both must be named",
+      "reason": "",
+      "when": "2026-12-05T06:36:48.437230+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "c44174484090826c386fc498fd40217fb2e181c8",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "\u00a78's fixture now adds a stopped run whose review or repair is in flight, which must not be named",
+      "reason": "",
+      "when": "2026-12-05T06:36:54.091986+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "c44174484090826c386fc498fd40217fb2e181c8",
+      "commit_basis": "edit",
+      "note": "\u00a78's fixture now adds a blocked run and a failed run with no reader, and both must be named",
+      "reason": "",
+      "when": "2026-12-05T06:36:48.437230+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "",
+      "commit": "c44174484090826c386fc498fd40217fb2e181c8",
+      "commit_basis": "edit",
+      "note": "\u00a78's fixture now adds a stopped run whose review or repair is in flight, which must not be named",
+      "reason": "",
+      "when": "2026-12-05T06:36:54.091986+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/an-owed-obligation-nudges-its-session/r-20261205T061015017477-plan-review-of-an-owed-obligation-nudges-its-session.json",
+  "review_run_id": "r-20261205T061015017477-plan-review-of-an-owed-obligation-nudges-its-session",
+  "reviewed_blob_sha": "c6440193339e2c602c40e2df9bfe384a32a4635c",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 \u00a78 cites no href or section anchor to resolve, and the test filename it names is a proposed new file rather than a pointer, so there is nothing to check against a surface.",
+    "done_when": "a finding \u2014 \u00a78's done-when (:93) drives only a refused stopped run while the endpoint (:92) enumerates four stopped states, and it drives only two of the endpoint's three reader arms.",
+    "evidence_paths": "pass \u2014 \u00a78's fixture is a repository test under `tests/` and its code paths under `reckon/crew/`, both durable and openable; no scratch or node-local path is named.",
+    "naming": "pass \u2014 the new test's filename and the section's vocabulary carry no plan labels, stage names or ticket numbers.",
+    "reasoning": "pass \u2014 the Why's \"a stopped run, refused or blocked, that no live session carried\" matches the reopen record (:179) which documents the reverted landing's false positives and missing run identity; the endpoint's records (stopped states on a run, obligations carrying it, a lead decision, an in-flight review or landing) are all derivable from signals the base already tracks (`_current_review_in_flight`, the dispatch `stopped` phase, manifest `blocked`/`failed`), and the section prescribes no implementation.",
+    "single_goal": "pass \u2014 \u00a78 delivers one thing: one informational item naming the stopped runs that have no reader.",
+    "wiring": "pass \u2014 the plan's only declared section dependency (s2 on s1) points at the right node, and \u00a78 declares and needs none: its report consumes only per-project run states and readers the station tick derives."
+  },
+  "section_digests": {
+    "_document": "09262a7d48b333be6189acfec39c1933da76e566e90ea0a66f7c8134dbe6266c",
+    "s1": "ac5a76cfde10e98cdabf8f213c4d80e7b6313a5f88b5a2b69e3186b62dea949d",
+    "s2": "bef9e321dd5bd022360060acac432c121f5845ff6121f8fdf636f4942cb162b5",
+    "s3": "bdebd41d4d1c483fc234a82c57076064013cb0f4af70a439c0aa96158295aaaf",
+    "s4": "bb32cf229c7ca7d0911c61fed86f614d6a3f6b5dd54ec9dab1d418265081b9d8",
+    "s5": "74633e88d1bbfd1a765a909ca45a41a796dcd5f7bf24c1ad0709a7e8564ff6c9",
+    "s6": "f6a300dbecddbdcf3b2a57850dd6775925ecd4cd8de137282eafc63ef591d498",
+    "s7": "a0cfafb8e54be7ece7a548cca5ddf1acd89c369296178eb59b4449c9ed0ccd0e",
+    "s8": "7de7eae7e8257a2bb4ef5082e783c939925ec9d7feb09b9add2fa78afe34b0a0",
+    "s9": "8f8cda30911e6bce3bb8cc31e8fe73cbd75690c3119a2ab764066851621694df"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T06:21:13.979435+00:00",
+  "total": null
+}

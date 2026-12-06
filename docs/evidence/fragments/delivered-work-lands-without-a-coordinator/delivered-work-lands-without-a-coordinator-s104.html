@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="delivered-work-lands-without-a-coordinator">
+  <meta name="plan-evidence-for" content="delivered-work-lands-without-a-coordinator">
+  <title>A run already on the primary lands as carried | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <section id="delivered-work-lands-without-a-coordinator-s104">
+      <header>
+        <p class="eyebrow">Execution evidence &middot; fragment</p>
+        <h2>A run already on the primary lands as carried</h2>
+      </header>
+      <p id="delivered-work-lands-without-a-coordinator-s104-landing">
+        A run merged by hand reaches <code>crew complete --land</code> with its
+        head already an ancestor of the primary branch. Two refusals followed.
+        The admission pass read the merge's rewrite of a generated file as a
+        change the branch had dropped, and answered &ldquo;the primary branch
+        carries this run's head but not its change&rdquo;. The completion
+        path had the opposite failure: <code>land_merge</code> pushes
+        an ancestor head without a survival check, so the same run landed by
+        pushing and by nothing else, and the landing measure found no test files
+        because the change against a branch that already holds it is empty.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s104-declared">
+        A path a node declared as regenerated at dispatch
+        (<code>--regenerate-path</code>, carried on the node record) and a path
+        the coordinator names on the completion (the same flag, forwarded into
+        the promotion request's options so a queued promotion carries it) are
+        now left out of the line-survival comparison. Every other changed path
+        is still judged, so the refusal above narrows to what it was meant to
+        catch. With those paths exempt, a carried head settles through the
+        release path an automatic landing uses: no merge commit is built, no
+        landing measure runs, and the pointer is retired. A head that is not on
+        the primary branch keeps the ordinary measure-and-merge path.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s104-refusal">
+        The refusal is shown rather than assumed. The test that drops an
+        ordinary changed path after the merge runs the same completion and
+        reads exit status and output: the command fails, prints
+        <code>carries this run's head but not its change</code> and names
+        <code>src/ordinary.py</code>, asks for no measure, leaves
+        <code>main</code> where it was and keeps the run's pointer. The
+        off-primary control asserts the opposite: the measure is asked for once,
+        the ordinary change reaches <code>main</code>, and a merge commit
+        exists.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s104-negative">
+        The negative control runs the same test file at the base revision
+        <code>8449ea45d5</code>, in a tree extracted from that revision with the
+        test file copied in. The declared-regenerated case fails there before
+        anything settles, and the landing-pass case fails with the words the
+        plan names: <code>whichpath/generated.html: the change's
+        '&lt;!-- generated: head --&gt;' did not survive the merge</code>
+        (<code>assert 'removed' == 'carried'</code>). The head revision answers
+        <code>carried</code> for that same pointer.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s104-arms">
+        Matched arms ran the tests importing the changed modules
+        (<code>grep -rl -E 'queue_landing|promotion_requests|crew_run_commands'
+        tests --include='*.py'</code>, 140 files, the node's own test file
+        excluded because it fails at base by design) as an
+        <code>all_debug</code> job submitted with
+        <code>env -u SLURM_JOB_ID -u SLURM_JOBID sbatch</code>. The base arm at
+        <code>8449ea45d5</code> gave <code>30 failed, 1304 passed in 345.29s
+        (0:05:45)</code>, <code>EXIT=1</code>. The after arm at the node's final
+        head <code>9d44f8bf6f</code> gave <code>30 failed, 1304 passed in
+        355.17s (0:05:55)</code>, <code>EXIT=1</code>. The two failure-id lists
+        are identical: no failure was added and none was fixed, so the node's
+        diff changes nothing the population sees. The node's own gate at
+        <code>a1c1d2789a72</code> reported <code>5 passed in 3.56s</code>, and
+        the negative control failed at the base revision in a tree extracted
+        from <code>8449ea45d5cdcd60aab4cf69f13643de6ec55236</code>. The failures
+        are shared-state and timing cases that
+        also fail at the base revision under the same eight-worker run.
+      </p>
+      <p id="delivered-work-lands-without-a-coordinator-s104-tool">
+        The first after arm, at <code>fa216fb4</code>, added eight failures and
+        found a real defect the node's own test file could not see: the MCP tool
+        calls the completion callback directly rather than through click, so a
+        new option with no default raised a missing-argument error for every
+        tool-driven completion. The parameter now has a default, the flag was
+        renamed to the vocabulary dispatch already uses
+        (<code>--regenerate-path</code>), and the after arm above was re-run at
+        the head after that fix.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

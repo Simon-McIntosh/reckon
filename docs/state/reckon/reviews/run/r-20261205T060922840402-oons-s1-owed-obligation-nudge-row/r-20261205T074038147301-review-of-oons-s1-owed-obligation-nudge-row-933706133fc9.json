@@ -1,0 +1,88 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_audit": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T074038147301-review-of-oons-s1-owed-obligation-nudge-row-933706133fc9/assertions.md",
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/obligation_snapshot.py:sweep",
+    "reckon/crew/station_obligations.py:refresh",
+    "reckon/crew_follow_commands.py:_follow_watch_lines._tick",
+    "reckon/crew_follow_commands.py:_ObligationNudges.poll",
+    "reckon/crew_follow_commands.py:_StoredReviewNotices.poll",
+    "reckon/crew/ticker.py:PaneRowPath.feed",
+    "reckon/crew/ticker.py:Ticker.render"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-05T07:41:28Z",
+  "figure_inspection": {
+    "rendered": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T074038147301-review-of-oons-s1-owed-obligation-nudge-row-933706133fc9/reviewed-scheduling.png",
+    "source": "docs/figures/an-owed-obligation-nudges-its-session/oons-s1-owed-obligation-nudge-row/scheduling.svg",
+    "verdict": "Readable at full size; no clipping or overlapping labels."
+  },
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-oons-s1-owed-obligation-nudge-row-933706133fc9",
+      "recorded_at": "2026-12-05T08:06:32.490776+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/ticker.py",
+      "line": "3838",
+      "severity": "blocking",
+      "text": "blocking: The obligation-nudge branch returns all counts, the full list command and every urgent run/cause/remedy without consulting self.width or the existing bounded rendering helpers; with long identifiers or several urgent runs it wraps across pane lines, violating the ticker's one-line contract and the requested one-row nudge behavior, and the new rendering tests assert substrings only so cannot catch this regression."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 7 production call site(s)",
+    "diff": "Read 6aac992a9a7fe0f6850a7e6c3f20e537334db135..933706133fc914d43ee68d99fa178ba6110b117b commit by commit; changes comprise the shared scheduler, producer integration, follower delivery, rendering, tests and a readable scheduling.svg figure.",
+    "done_when": "node.json requires simulated-time grace, coalescing, every backoff step, action reset and hourly cap plus base/head/importer gates; tests/test_an_owed_obligation_nudges_its_session.py exercises those schedule conditions and the recorded scoped gates pass, while the importer gate remains red.",
+    "goal": "The goal in dispatch-detail.json is one backed-off row for the whole owed set; reckon/crew/obligations.py:668 implements that schedule, but reckon/crew/ticker.py:3838 returns unbounded text that can consume multiple pane lines.",
+    "manifest": "The reviewed run's manifest.md names all five delivered commits, exact base/head suite logs, a failing base negative control and a separate known-present notice control, and discloses its importer gate limitation.",
+    "write_paths": "The nine-path diff includes two paths beyond the eight declared ones, reckon/crew/obligation_snapshot.py:2759 and reckon/crew/station_obligations.py:542, whose minimal producer calls are necessary to the stated goal and permitted by the dispatch fence."
+  },
+  "justifications": {
+    "durability": "tests/test_an_owed_obligation_nudges_its_session.py:145 asserts literal 600/1200/2400/4800/7200-second boundaries and the real base refusal control fails, but its rendering assertions never bound visible width; assertion-by-assertion counterfactuals are recorded in assertions.md.",
+    "evidence": "baseline_suite-1796454934258132659.log records 69 passed and after_suite-1796455009182025519.log records 99 passed with EXIT=0, while negative-control.log records the refused-landing assertion failing at base and the manifest separately records a red importer gate.",
+    "fit": "reckon/crew/obligations.py:764 uses the existing exclusive_lock and atomic JSON store idioms and introduces mechanism-based names, but reckon/crew/ticker.py:3838 bypasses Ticker.render's documented one-line width invariant.",
+    "goal_fidelity": "reckon/crew/obligations.py:668 schedules the requested whole-set row, but reckon/crew/ticker.py:3838 bypasses the width constraint and undermines its single-row presentation.",
+    "reuse": "Capability searches for backoff, coalescing and notice claims found the existing notice owner in reckon/crew_follow_commands.py:1287, which this change replaces and extends, while the opened reckon/crew/fleet_supervisor.py:2205 owns service restart timing rather than session owed-set scheduling.",
+    "scope_discipline": "reckon/crew/obligation_snapshot.py:2759 and reckon/crew/station_obligations.py:542 are the two additional producer hooks required by node.json, and the remaining seven changed paths implement or verify the declared goal."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal in dispatch-detail.json is one backed-off row for the whole owed set; reckon/crew/obligations.py:668 implements that schedule, but reckon/crew/ticker.py:3838 returns unbounded text that can consume multiple pane lines.\nVERDICT done_when: node.json requires simulated-time grace, coalescing, every backoff step, action reset and hourly cap plus base/head/importer gates; tests/test_an_owed_obligation_nudges_its_session.py exercises those schedule conditions and the recorded scoped gates pass, while the importer gate remains red.\nVERDICT write_paths: The nine-path diff includes two paths beyond the eight declared ones, reckon/crew/obligation_snapshot.py:2759 and reckon/crew/station_obligations.py:542, whose minimal producer calls are necessary to the stated goal and permitted by the dispatch fence.\nVERDICT manifest: The reviewed run's manifest.md names all five delivered commits, exact base/head suite logs, a failing base negative control and a separate known-present notice control, and discloses its importer gate limitation.\nVERDICT diff: Read 6aac992a9a7fe0f6850a7e6c3f20e537334db135..933706133fc914d43ee68d99fa178ba6110b117b commit by commit; changes comprise the shared scheduler, producer integration, follower delivery, rendering, tests and a readable scheduling.svg figure.\nCALL_SITES: reckon/crew/obligation_snapshot.py:sweep, reckon/crew/station_obligations.py:refresh, reckon/crew_follow_commands.py:_follow_watch_lines._tick, reckon/crew_follow_commands.py:_ObligationNudges.poll, reckon/crew_follow_commands.py:_StoredReviewNotices.poll, reckon/crew/ticker.py:PaneRowPath.feed, reckon/crew/ticker.py:Ticker.render\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:668 schedules the requested whole-set row, but reckon/crew/ticker.py:3838 bypasses the width constraint and undermines its single-row presentation.\nSCORE evidence: 17\nJUSTIFICATION evidence: baseline_suite-1796454934258132659.log records 69 passed and after_suite-1796455009182025519.log records 99 passed with EXIT=0, while negative-control.log records the refused-landing assertion failing at base and the manifest separately records a red importer gate.\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: reckon/crew/obligation_snapshot.py:2759 and reckon/crew/station_obligations.py:542 are the two additional producer hooks required by node.json, and the remaining seven changed paths implement or verify the declared goal.\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_an_owed_obligation_nudges_its_session.py:145 asserts literal 600/1200/2400/4800/7200-second boundaries and the real base refusal control fails, but its rendering assertions never bound visible width; assertion-by-assertion counterfactuals are recorded in assertions.md.\nSCORE fit: 16\nJUSTIFICATION fit: reckon/crew/obligations.py:764 uses the existing exclusive_lock and atomic JSON store idioms and introduces mechanism-based names, but reckon/crew/ticker.py:3838 bypasses Ticker.render's documented one-line width invariant.\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for backoff, coalescing and notice claims found the existing notice owner in reckon/crew_follow_commands.py:1287, which this change replaces and extends, while the opened reckon/crew/fleet_supervisor.py:2205 owns service restart timing rather than session owed-set scheduling.\nFINDING reckon/crew/ticker.py:3838 blocking: The obligation-nudge branch returns all counts, the full list command and every urgent run/cause/remedy without consulting self.width or the existing bounded rendering helpers; with long identifiers or several urgent runs it wraps across pane lines, violating the ticker's one-line contract and the requested one-row nudge behavior, and the new rendering tests assert substrings only so cannot catch this regression.\n",
+  "review_run_id": "r-20261205T074038147301-review-of-oons-s1-owed-obligation-nudge-row-933706133fc9",
+  "reviewed_base_sha": "6aac992a9a7fe0f6850a7e6c3f20e537334db135",
+  "reviewed_head_sha": "933706133fc914d43ee68d99fa178ba6110b117b",
+  "reviewed_run_id": "r-20261205T060922840402-oons-s1-owed-obligation-nudge-row",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 17,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "source_suite_arms": {
+    "after_suite": {
+      "completed": true,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T060922840402-oons-s1-owed-obligation-nudge-row/after_suite-1796455009182025519.log",
+      "revision": "933706133fc914d43ee68d99fa178ba6110b117b"
+    },
+    "baseline_suite": {
+      "completed": true,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T060922840402-oons-s1-owed-obligation-nudge-row/baseline_suite-1796454934258132659.log",
+      "revision": "6aac992a9a7fe0f6850a7e6c3f20e537334db135"
+    }
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-05T07:50:26.718245+00:00",
+  "total": 108
+}

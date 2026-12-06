@@ -27,6 +27,7 @@ from typing import Any
 
 from reckon import flight
 
+from . import harness_sessions as _harness_sessions
 from . import session_host as _session_host
 from .follower_registration import _follower_liveness, follower_lock_path
 from .runs import _unattended_seconds, parse_utc
@@ -232,6 +233,7 @@ class LostSessionReads:
         self._answers: dict[tuple[str, str], dict[str, Any]] = {}
         self._live_sessions: set[str] | None = None
         self._census_pairs: set[tuple[str, str]] | None = None
+        self._ended_sessions: set[str] | None = None
 
     def _reading(self, key: tuple[str, str]) -> dict[str, Any]:
         """The pair's answer, derived once. Its derivation is one named read."""
@@ -242,6 +244,10 @@ class LostSessionReads:
             )
         if self._census_pairs is None:
             self._census_pairs = live_census_pairs()
+        if self._ended_sessions is None:
+            self._ended_sessions = _harness_sessions.ended(
+                {session for _project, session in self._by_pair} | {key[1]}
+            )
         return session_lost(
             key[0],
             key[1],
@@ -250,6 +256,7 @@ class LostSessionReads:
             after_hours=self._after_hours,
             live_sessions=self._live_sessions,
             census_pairs=self._census_pairs,
+            harness_ended=key[1] in self._ended_sessions,
             config=self._config,
         )
 
@@ -302,6 +309,7 @@ def session_lost(
     config: Mapping[str, Any] | None = None,
     live_sessions: set[str] | None = None,
     census_pairs: set[tuple[str, str]] | None = None,
+    harness_ended: bool | None = None,
 ) -> dict[str, Any]:
     """Whether one session is lost, with the instant it was last heard.
 
@@ -311,10 +319,20 @@ def session_lost(
     a caller asking about several sessions so one walk and one census answer
     them all; left ``None``, each is read here for this session alone.
 
+    ``harness_ended`` says the session's own harness process has ended, which a caller
+    asking about several sessions supplies from one harness read so they share it.
+
     The answer is the latest of: a follower attached now, a live session host
     naming the pair, a live process carrying the session id, the session's own
     last lease or release stamp, and -- for a session that never registered a
     follower -- its oldest live record.
+
+    A session whose own harness has ended is heard by none of the follower
+    readings. Its id outlives the process, so another session can arm a
+    follower in its name whose lease renews forever, and a ``crew follow``
+    process carries the id as an argument as readily as a resumed worker does.
+    Neither is the session speaking, so such a session is dated by its work
+    alone and ages lost exactly as one that never registered a follower.
     """
 
     from .admission.queueing import SERVICE_SESSION
@@ -332,16 +350,29 @@ def session_lost(
     records = [pointer for pointer in pointers if isinstance(pointer, Mapping)]
     moment = datetime.now(tz=UTC) if now is None else now
     now_seconds = moment.timestamp()
+    from .obligations import session_usage_paused
+
+    if session_usage_paused(session):
+        return {
+            **_answer(session, last_heard=None, now_seconds=now_seconds, after_hours=0),
+            "classification": "paused",
+        }
     threshold = (
         float(after_hours)
         if after_hours is not None
         else lost_session_after_hours(config)
     )
 
-    if session:
+    if harness_ended is None:
+        ended = _harness_sessions.ended({session}) if session else set()
+        harness_ended = session in ended
+
+    if session and not harness_ended:
         # A follower attached right now is heard, whatever its lease stamp says:
         # the registration's own reader decides it, so a held lock and a live
-        # process count exactly where they count for the watcher's sweep.
+        # process count exactly where they count for the watcher's sweep. A
+        # session whose own harness has ended is not heard by this: the
+        # follower may have been armed by a different session's process.
         if _follower_liveness(follower_lock_path(project, session)).get("live"):
             return _answer(
                 session,
@@ -368,7 +399,9 @@ def session_lost(
         if carries:
             # A process carries the session id now. Its start time is not read:
             # a resumed session keeps its id across processes and a process
-            # started ten days ago may hold a session heard a minute ago.
+            # started ten days ago may hold a session heard a minute ago. This
+            # is not evidence either when the session's own harness has ended:
+            # a proxy follower's ``--session`` argument names the id too.
             return _answer(
                 session,
                 last_heard=now_seconds,
@@ -377,7 +410,12 @@ def session_lost(
             )
 
     instants: list[float] = []
-    unattended = _unattended_seconds(project, session, now_seconds=now_seconds)
+    unattended = _unattended_seconds(
+        project,
+        session,
+        now_seconds=now_seconds,
+        follower_counts=not harness_ended,
+    )
     if unattended is not None:
         instants.append(now_seconds - unattended)
     else:

@@ -602,7 +602,14 @@ def test_a_measurement_that_exceeds_its_bound_refuses_and_leaves_no_checkout(
     landed = _land(monkeypatch)
 
     def slow(
-        argv, *, cwd=None, capture_output=True, text=True, check=False, timeout=None
+        argv,
+        *,
+        cwd=None,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=None,
+        **_kwargs,
     ):
         raise subprocess.TimeoutExpired(argv, timeout or 0)
 

@@ -287,6 +287,68 @@ def _node_field(pointer: Mapping[str, Any], key: str) -> str:
     return ""
 
 
+def _launch_text(pointer: Mapping[str, Any]) -> dict[str, Any]:
+    """The queued revision, section change and source of each launch field.
+
+    Section digests use the review reader's definition, and launch authority
+    uses the release path's re-derivation. Missing evidence stays unknown; an
+    unreadable section must never be reported as unchanged or as a fallback
+    to stored fields when release would refuse it.
+    """
+    from pathlib import Path
+
+    from reckon._plan_html import section_record_id
+    from reckon.crew import dispatch_batch, plan_review
+
+    result: dict[str, Any] = {
+        "plan_revision": pointer.get("plan_revision"),
+        "section_changed": None,
+        "launch_source": "not-applicable",
+        "launch_fields": {},
+    }
+    node = pointer.get("node") or {}
+    section = str(node.get("section") or "")
+    plan = str(pointer.get("plan") or "")
+    if not plan or not section:
+        return result
+    marks = dict(node.get("section_derived") or {})
+    try:
+        repo = Path(str(pointer.get("repo") or ""))
+        digests = plan_review._section_digests(repo / "docs" / "plans" / f"{plan}.html")
+        current = digests.get(section_record_id(section))
+        if current is None:
+            result["launch_source"] = "unavailable"
+            result["section_error"] = "the plan declares no such section"
+            return result
+        recorded = (pointer.get("review_contract") or {}).get("section_digest")
+        if recorded:
+            result["section_changed"] = recorded != current
+        values, _ = (
+            dispatch_batch.rederived_section_fields(
+                project=str(pointer.get("project") or ""),
+                plan=plan,
+                section=section,
+                repo_root=repo,
+                marked=marks,
+                stored=node,
+            )
+            if marks
+            else ({}, {})
+        )
+    except (OSError, ValueError, dispatch_batch.BatchEntryRefusedError) as exc:
+        result["launch_source"] = "unavailable"
+        result["section_error"] = str(exc)
+        return result
+    fields = (*dispatch_batch.SECTION_SUPPLIED_NODE_FIELDS, "estimated_hours")
+    result["launch_fields"] = {
+        name: "current-section" if name in values else "stored-fields"
+        for name in fields
+    }
+    sources = set(result["launch_fields"].values())
+    result["launch_source"] = sources.pop() if len(sources) == 1 else "mixed"
+    return result
+
+
 def _row(
     pointer: Mapping[str, Any],
     *,
@@ -318,6 +380,7 @@ def _row(
         "phase": phase,
         "priority": _priority(pointer),
     }
+    row.update(_launch_text(pointer))
     hold = _hold(pointer)
     if hold is not None and str(hold.get("verdict") or "") not in TURN_WAITING_HOLDS:
         # A hold of its own is the request's next step, and the fair-share
@@ -475,6 +538,13 @@ def queue_view(
     config = flight_module.resolve(project, checkout_path=checkout_path).config
     budget = flight_module.queue_priority_budget(config)
     promotions = _promotions(project, session or "", moment=moment)
+    from reckon.crew.obligations import set_aside_obligations
+
+    set_aside = [
+        row
+        for row in set_aside_obligations(project, pointers=pointers, now=moment)
+        if not session or row["session"] == session
+    ]
     waiting_by_cause = _wait_summary(requests)
     running = _running(pointers, project)
     # The fault is a fact about this read, so it is decided here and published
@@ -501,12 +571,14 @@ def queue_view(
         "reviews": reviews,
         "sessions": _sessions(named, pointers=pointers, budget=budget),
         "promotions": promotions,
+        "set_aside": set_aside,
         "running": running,
         "fault": fault,
         "counts": {
             "requests": len(requests),
             "reviews": len(reviews),
             "promotions": promotions["waiting"],
+            "set_aside": len(set_aside),
             "waiting_by_cause": waiting_by_cause,
         },
     }

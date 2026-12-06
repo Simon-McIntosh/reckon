@@ -140,7 +140,6 @@ from reckon.crew.routing import (
 )
 from reckon.crew.runs import (
     _drain_row,
-    _live_worktree_claims,
     _manifest_freshness,
     _pointer_lock,
     _shared_write_paths,
@@ -1044,6 +1043,7 @@ def complete(
     accepted_paths: Mapping[str, str] | None = None,
     no_impl_change: str = "",
     live_run_waiver: str = "",
+    unmerged_waiver: Mapping[str, Any] | None = None,
     plan_link: str = "",
     unplanned_reason: str = "",
     recorded_merge: str = "",
@@ -1511,13 +1511,24 @@ def complete(
                     _domain_gate,
                 ]
             )
-            suite_delta = _evaluate_suite_delta(
-                run_id,
-                record,
-                waiver_reason=suite_delta_waiver,
-                gate_verdict=verdict,
-                dry_run=dry_run,
-                gate_cited=not ledger.gate_check_missing_fields(gate_check),
+            project_arms_no_suite = not str(record.get("suite_command") or "").strip()
+            # A project whose configuration arms no suite has no pair to read.
+            # A run-level gate declaration names what the run ran, but that is
+            # the run's own gate, not an armed suite: the completion's gate
+            # command, log and exit status are the whole evidence, and there is
+            # no baseline to measure the head against. The row says so beside a
+            # null delta rather than recording an absent pair.
+            suite_delta = (
+                None
+                if project_arms_no_suite
+                else _evaluate_suite_delta(
+                    run_id,
+                    record,
+                    waiver_reason=suite_delta_waiver,
+                    gate_verdict=verdict,
+                    dry_run=dry_run,
+                    gate_cited=not ledger.gate_check_missing_fields(gate_check),
+                )
             )
             if dry_run:
                 return _dry_run_report(
@@ -1565,6 +1576,7 @@ def complete(
                 commit_list_shortfall=commit_list_shortfall,
                 no_impl_change=no_impl_change,
                 live_run_waived=live_run_waived,
+                unmerged_waived=unmerged_waiver,
                 plan_link=plan_link,
                 unplanned_reason=unplanned_reason,
                 promoted_by=promoted_by,
@@ -1639,6 +1651,7 @@ _DRY_RUN_REASON_FLAGS = (
     "--waive-resume-path",
     "--waive-negative-control",
     "--waive-live-run",
+    "--waive-unmerged-promotion",
     "--no-commit",
 )
 _DRY_RUN_REASON_PLACEHOLDER = "recorded by the dry run"
@@ -2723,6 +2736,7 @@ def _complete_locked(
     commit_list_shortfall: Mapping[str, Any] | None = None,
     no_impl_change: str = "",
     live_run_waived: Mapping[str, str] | None = None,
+    unmerged_waived: Mapping[str, Any] | None = None,
     plan_link: str = "",
     unplanned_reason: str = "",
     landing: Mapping[str, Any] | None = None,
@@ -3208,6 +3222,7 @@ def _complete_locked(
             gate_check=gate_check,
             require_gate_check=require_gate_check,
             suite_delta=suite_delta,
+            project_arms_no_suite=not str(record.get("suite_command") or "").strip(),
             resume_remedy=resume_remedy,
             outside_scope_paths=outside_scope_paths,
             predecessor_run=predecessor,
@@ -3315,6 +3330,12 @@ def _complete_locked(
         # live worker from the accidental orphan this refusal exists to prevent.
         if live_run_waived is not None:
             run["live_run_waiver"] = dict(live_run_waived)
+        # A run recorded as delivered while its commits sit on no branch carries
+        # the caller's own statement of why, so a later reader can tell a
+        # deliberate unmerged delivery from one promoted before the guard
+        # existed or through a path that never asked.
+        if unmerged_waived is not None:
+            run["unmerged_waiver"] = dict(unmerged_waived)
         if worktree_retention is not None:
             run["worktree_retention"] = dict(worktree_retention)
         watch_override = record.get("watch_override")
@@ -3572,16 +3593,25 @@ def _complete_locked(
         # no declaration, and a declaration a coordinator wrote while the
         # landing was in flight is not rolled back with the landing's comment.
         from reckon.crew.promotion_scope import _close_a_landed_section
+        from reckon.crew.recovery_review_delivery import _is_review_run
 
-        section_closure = _close_a_landed_section(
-            project=project,
-            plan=str(node.get("plan") or ""),
-            section=str(node.get("section") or ""),
-            run_id=run_id,
-            checkout=checkout,
-            verdict=str(gate).strip().lower(),
-            head=promoted_revision,
-        )
+        # A review run's head is the reviewed node's, asserted from that node's
+        # tree and never landed by the reviewer, so a section-close check
+        # against it would ask the remote whether the reviewed work has landed
+        # and read the branch to answer a question this promotion never posed.
+        # The declaration belongs to the node that lands the work.
+        if record and _is_review_run(record):
+            section_closure = {"closed": False, "reason": "review_run"}
+        else:
+            section_closure = _close_a_landed_section(
+                project=project,
+                plan=str(node.get("plan") or ""),
+                section=str(node.get("section") or ""),
+                run_id=run_id,
+                checkout=checkout,
+                verdict=str(gate).strip().lower(),
+                head=promoted_revision,
+            )
 
         # Return capture metadata while the pointer still exists. Session
         # ownership has already been copied onto the committed ledger row.
@@ -4013,9 +4043,19 @@ def sweep_promoted_revisions(
     happens later, or happens and then drops the content. This sweep answers
     both questions per promoted run:
 
-    * is the recorded revision an ancestor of ``target_head``; and
+    * is the recorded revision an ancestor of ``target_head`` — and, where the
+      row carries the run's own citations, how many of them are; and
     * does a marker the change introduced survive in ``target_head`` — or, for a
       change whose purpose was a removal, is the removed marker still gone?
+
+    The ancestry half reads every commit the row cites, not only the tip, because
+    a merge can carry some of a run's commits and leave the rest behind. A run
+    whose first commit is on the branch and whose second is not has had its work
+    half carried across, and reporting that as ``not-an-ancestor`` — the same
+    answer as a run nothing has been merged from. The two need different
+    repairs, so the sweep names them separately and lists the commits still
+    missing. A row promoted before citations were recorded has none, and its
+    recorded revision is the only claim to test.
 
     ``markers`` carries what only a caller can know about a change: the literal
     that proves the content landed and whether its passing answer is presence or
@@ -4087,9 +4127,29 @@ def sweep_promoted_revisions(
             "node": str(record.get("node") or ""),
             "promoted_revision": revision,
             "reasons": [],
+            "missing_commits": [],
             "markers": [],
         }
-        if not _commit_resolves_in(checkout, revision):
+        presented = [
+            str(commit).strip()
+            for commit in (record.get("commits") or ())
+            if str(commit).strip()
+        ]
+        if presented:
+            missing, unreadable = _commits_not_in_head(checkout, target, presented)
+            finding["missing_commits"] = missing
+            if unreadable:
+                finding["reasons"].append("unresolvable-revision")
+            readable = len(presented) - len(unreadable)
+            if missing:
+                # Every readable cited commit absent is a run nothing merged;
+                # some present and some absent is work half carried across.
+                finding["reasons"].append(
+                    "not-an-ancestor"
+                    if len(missing) == readable
+                    else "partially-merged"
+                )
+        elif not _commit_resolves_in(checkout, revision):
             finding["reasons"].append("unresolvable-revision")
         elif not _revision_is_ancestor(checkout, revision, target):
             finding["reasons"].append("not-an-ancestor")
@@ -4124,6 +4184,28 @@ def sweep_promoted_revisions(
         "findings": findings,
         "unresolved_markers": unresolved,
     }
+
+
+def _commits_not_in_head(
+    checkout: Path, target: str, commits: Sequence[str]
+) -> tuple[list[str], list[str]]:
+    """Split a run's cited commits into those missing from ``target`` and unreadable.
+
+    A commit the checkout cannot resolve and a commit it can resolve but the
+    target head does not carry are different facts with different repairs: one
+    names a citation that does not belong to this repository, the other work
+    that was not merged. Both are reported rather than folded into a single
+    absent answer, because a broken citation read as unmerged work sends a
+    coordinator looking for a merge that could never have carried it.
+    """
+    missing: list[str] = []
+    unreadable: list[str] = []
+    for commit in commits:
+        if not _commit_resolves_in(checkout, commit):
+            unreadable.append(commit)
+        elif not _revision_is_ancestor(checkout, commit, target):
+            missing.append(commit)
+    return missing, unreadable
 
 
 def _marker_present_in(

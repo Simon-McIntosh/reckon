@@ -62,6 +62,10 @@ def _event(**overrides):
         "effort": "xhigh",
         "spend_wall_seconds": 3421.0,
         "spend_generation_rate": 38.0,
+        # A measured figure, so the counter block's absences stay the ones this
+        # file counts: an unmeasured coverage would put a second dash there and
+        # blur the reading of the elapsed cell these tests are about.
+        "critical_path_coverage": 2,
     }
     event.update(overrides)
     return event
