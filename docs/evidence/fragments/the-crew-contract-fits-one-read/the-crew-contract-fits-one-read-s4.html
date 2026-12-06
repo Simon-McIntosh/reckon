@@ -136,8 +136,8 @@
    <table>
     <thead><tr><th>Arm</th><th>Revision</th><th>Files</th><th>Result</th></tr></thead>
     <tbody>
-     <tr><td>baseline</td><td><code>bee04f7fb92b</code></td><td>440</td><td>82 failed, 4204 passed, 4 skipped, 1 error, EXIT=1</td></tr>
-     <tr><td>after (repaired head)</td><td><code>9ea85109df</code></td><td>475</td><td>88 failed, 4385 passed, 4 skipped, 1 error, EXIT=1</td></tr>
+     <tr><td>baseline</td><td><code>bee04f7fb92b</code></td><td>440</td><td>82 failed, 4204 passed, 4 skipped, 1 error in 13424.70s (3:43:44), EXIT=1</td></tr>
+     <tr><td>after (repaired head)</td><td><code>9ea85109df</code></td><td>475</td><td>88 failed, 4385 passed, 4 skipped, 2 warnings, 1 error in 14569.02s (4:02:49), EXIT=1</td></tr>
      <tr><td>broad skill suite</td><td><code>9ea85109df</code></td><td>13</td><td>166 passed, EXIT=0</td></tr>
      <tr><td>negative control</td><td><code>89e6f1aa71</code>, one pinned sentence changed</td><td>1</td><td>1 failed, 72 passed, EXIT=1</td></tr>
     </tbody>
@@ -151,7 +151,8 @@
    arm's own 82 failures are pre-existing at the base revision and are carried unchanged
    into the head. The logs are <code>gate-baseline-repair.log</code> and
    <code>gate-after-repair.log</code>; the reproduction log is
-   <code>main-tip-added-failures.log</code>.</p>
+   <code>main-tip-added-failures.log</code>, which reports
+   <code>18 failed, 240 passed in 1026.25s (0:17:06)</code> and exits 1.</p>
    <p>The landing conflict on <code>reckon/ledger.py</code>,
    <code>reckon/schema/flight-defaults</code> and <code>skills/reckon-build/SKILL.md</code>
    was repaired by merge at <code>9ea85109df</code>: the ledger and schema take the
