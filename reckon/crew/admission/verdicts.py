@@ -826,7 +826,12 @@ def _pass_verdict_record(
         "reads": result.get("reads"),
         "reads_by_source": result.get("reads_by_source"),
         "resident_bytes": result.get("resident_bytes"),
-        "memory_bound_bytes": ADMIT_MEMORY_BOUND_BYTES,
+        "memory_bound_bytes": result.get(
+            "memory_bound_bytes", ADMIT_MEMORY_BOUND_BYTES
+        ),
+        "landings_in_flight": result.get("landings_in_flight"),
+        "retained_holders": list(result.get("retained_holders") or ()),
+        "memory_release": result.get("memory_release"),
         "lane": lane,
         "code_stamp": code_stamp,
         "gate": result.get("gate"),

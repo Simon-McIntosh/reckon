@@ -188,31 +188,70 @@ def resident_bytes() -> int | None:
     return None
 
 
-def _release_pass_memory() -> int | None:
-    """Hand back what a pass freed and report the resident figure that follows.
+def memory_bound_bytes() -> int:
+    """The resident figure a pass must end at or below.
+
+    ``RECKON_ADMIT_MEMORY_BOUND_BYTES`` lowers it, which is how a test drives a
+    pass over the bound on a workstation whose working set is far under the
+    stated figure; a value that is not a positive integer leaves the stated
+    bound in force, because an unreadable override is not a reason to unbound a
+    service.
+    """
+    raw = os.environ.get("RECKON_ADMIT_MEMORY_BOUND_BYTES", "").strip()
+    if raw:
+        try:
+            value = int(raw)
+        except ValueError:
+            value = 0
+        if value > 0:
+            return value
+    return ADMIT_MEMORY_BOUND_BYTES
+
+
+def _close_pass_memory(result: dict[str, Any]) -> int | None:
+    """Record what a pass leaves held, drop what it can, and read the resident set.
 
     A pass decodes pointer records, run documents and plan text, then frees
     them; the allocator keeps the emptied arenas, so without this the resident
     set tracks the largest pass ever run rather than the memory the service
-    still holds. A reading still above the stated bound drops the process-wide
-    parse memo as well: the memo is the cross-pass cache that saves re-parsing,
-    so it is kept while the service is inside its bound and given up only when
-    keeping it is not affordable.
+    still holds. Several stores the pass fills outlive the pass as well, and
+    they are the ones that set the figure: they are the cross-pass caches that
+    save re-parsing, so they are kept while the service is inside its bound and
+    given up only when keeping them is not affordable.
+
+    A pass that ends above the bound names the largest of those stores, each
+    with the bytes it holds, on its own row, and then drops them; the row also
+    records the figure before and after that release, so a reading over the
+    bound that the release could not bring down names what it is still holding
+    rather than only reporting a number.
     """
     import gc
 
-    from reckon import file_memo
     from reckon.crew.station import release_freed_memory
 
+    from . import retained
+
+    bound = memory_bound_bytes()
     gc.collect()
     release_freed_memory()
     resident = resident_bytes()
-    if resident is not None and resident > ADMIT_MEMORY_BOUND_BYTES:
-        file_memo.clear()
-        gc.collect()
-        release_freed_memory()
-        resident = resident_bytes()
-    return resident
+    result["memory_bound_bytes"] = bound
+    result["resident_bytes"] = resident
+    if resident is None or resident <= bound:
+        return resident
+    result["retained_holders"] = retained.largest_holdings()
+    release = retained.release_all()
+    gc.collect()
+    release_freed_memory()
+    after = resident_bytes()
+    result["resident_bytes"] = after
+    result["memory_release"] = {
+        "bound_bytes": bound,
+        "before_bytes": resident,
+        "after_bytes": after,
+        **release,
+    }
+    return after
 
 
 def node_disk_admission_hold() -> dict[str, Any] | None:
@@ -591,7 +630,10 @@ def admit_until_stopped(
             ended=ended,
             landing=landing,
         )
-        result["resident_bytes"] = _release_pass_memory()
+        result["landings_in_flight"] = promotions.live_count() + (
+            1 if worker.busy else 0
+        )
+        _close_pass_memory(result)
         _verdicts._record_pass_verdicts(result, lane=lane, code_stamp=stamp)
         return result
     passes = 0
@@ -673,7 +715,10 @@ def admit_until_stopped(
                     ended=ended,
                     landing=landing,
                 )
-                admitted["resident_bytes"] = _release_pass_memory()
+                admitted["landings_in_flight"] = promotions.live_count() + (
+                    1 if worker.busy else 0
+                )
+                _close_pass_memory(admitted)
                 _verdicts._publish_pass_verdicts(
                     _verdicts._record_pass_verdicts(
                         admitted, lane=lane, code_stamp=code_stamp
