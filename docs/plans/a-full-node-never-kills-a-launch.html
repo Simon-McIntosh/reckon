@@ -24,7 +24,7 @@
   <title>A Full Node Never Kills A Launch | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="4">
+<meta name="plan-version" content="5">
 <meta name="plan-modified" content="2026-12-07">
 <meta name="plan-informs" content="crew-state-stays-bounded,crew-runtime-positive-controls">
 </head>
@@ -37,8 +37,8 @@
 
     <h2 id="s2">§2 — A launch is never started on a node without room to create its scratch</h2>
 <section data-reckon="section" data-id="s2" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
-    <p><strong>Deliverable.</strong> The scratch floor is judged on the node a launch will run on, not on the host that composes it. A placed launch whose target node has less free scratch space than the floor is not started there. It is held with a verdict naming that node, its free bytes and the floor, or placed on another node of the reservation that has room. A held request launches again once the node is back above the floor. An unplaced launch keeps the existing check on its own host.</p>
-    <p><strong>Done when</strong> a test with the composing host reported above the floor and the target node reported below it shows no worker process started and the hold verdict naming the target node, its free bytes and the floor. The same test with the target node above the floor starts the worker. The floor is the existing flight setting with its shipped default, and the test reads it. Negative control: at the base revision the case with the composing host above the floor and the target node below it starts the step, and the step fails creating its scratch directory.</p>
+    <p><strong>Deliverable.</strong> The scratch floor is judged on the node a launch will run on, not on the host that composes it, for every placement route. A launch that joins the reservation as a step, whose node is known before it starts, is not started while that node has less free scratch space than the floor: the request stays queued with a hold verdict naming the node, its free bytes and the floor, and launches once the node is back above the floor. A launch submitted as its own scheduler job, whose node is known only once the job starts, checks that node on arrival; below the floor it creates no scratch directory, starts no worker, and returns the request to the queue with the same verdict. A launch that runs on its composing host keeps the existing check there.</p>
+    <p><strong>Done when</strong> a test shows four cases. With the composing host reported above the floor and the reservation node below it, no worker starts, the request stays queued, and its hold verdict names the reservation node, its free bytes and the floor. Reporting that node above the floor on a later admission pass launches the same request. With the reservation node above the floor from the start, the worker starts. An own-job launch whose node reports below the floor on arrival starts no worker, creates no scratch directory, and leaves its request queued with the verdict. The floor is the existing flight setting with its shipped default, and the test reads it. Negative control: at the base revision the case with the composing host above the floor and the reservation node below it starts the step, and the step fails creating its scratch directory.</p>
 
     <h2 id="s3">§3 — A delivered run's large scratch is reclaimed once its worker has exited</h2>
 <section data-reckon="section" data-id="s3" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
