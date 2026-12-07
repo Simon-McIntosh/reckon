@@ -270,20 +270,22 @@ def test_a_failure_is_durable_and_is_a_session_obligation(repository, monkeypatc
     assert failures[0]["run_id"] == run_id
     assert "injected promotion failure" in failures[0]["reason"]
     assert requests.failure_obligations(PROJECT, "another-session") == []
-    state = SimpleNamespace(
+    # The real state class, so a field added to the sweep reaches this case
+    # with its default rather than as a missing attribute.
+    state = obligation_snapshot.FleetState(
         project=PROJECT,
         now=datetime.now(UTC),
-        reviews_in_flight={},
-        pointers={},
+        config={},
+        grace=0.0,
+        floors={},
         rows=[],
+        pointers={},
+        acknowledged={},
+        reviews_in_flight={},
         sub_floor={},
         held_worktrees={},
-        merged_sections={},
-        unlanded_source=[],
-        promotion_index=None,
-        findings=[],
-        acknowledged={},
         unreconciled={},
+        findings=[],
     )
     published = obligation_snapshot.payload_for(state, SESSION)
     failures = [
