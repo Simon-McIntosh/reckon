@@ -1736,13 +1736,22 @@ def git_pins(tree: Path | str) -> tuple[GitPin, ...]:
     return tuple(pin for pin in pins if pin.name)
 
 
-#: The sentences a build emits when an offline resolution could not reach a
-#: dependency's git source. Each is uv's own wording for a fetch it could not
-#: make without the network, so a build that fails for any other reason — a
-#: defective build hook, a missing compiler — does not read as one.
+#: The sentences uv prints when an offline resolution could not reach what it
+#: needed. Each is uv's own wording for work it could not do without the
+#: network, so a build that fails for any other reason — a defective build
+#: hook, a missing compiler — does not read as one. ``network was disabled``
+#: is also the hint uv prints for an uncached registry wheel, so it marks an
+#: offline failure without saying which kind; the sentences below decide that.
 _UNREACHABLE_GIT_SOURCE = re.compile(
     r"Git operation failed|failed to fetch commit|network was disabled|"
     r"failed to clone|failed to update git|failed to check out"
+)
+
+#: The package uv names when an offline resolution cannot find it in the cache:
+#: ``Because <name> was not found in the cache``. This is how a registry wheel
+#: reports the same condition as a git revision the cache lacks.
+_CACHE_MISS_DEPENDENCY = re.compile(
+    r"Because\s+`?(?P<name>[A-Za-z0-9._-]+)\s+was not found in the cache"
 )
 
 #: The dependency and source a failed offline build names, as uv prints them:
@@ -1772,19 +1781,20 @@ def _pin_matches(pin: GitPin, name: str, address: str, revision: str) -> bool:
     return bool(revision and pin.revision and revision == pin.revision)
 
 
-def unavailable_git_pin(detail: str, tree: Path | str) -> str:
-    """Why an offline build could not reach a pinned dependency, or ``""``.
+def unavailable_offline_dependency(detail: str, tree: Path | str) -> str:
+    """Why an offline build could not fetch a dependency, or ``""``.
 
-    Name the dependency and the pin it asks for, so a reader knows which pin
-    the cache lacks. A build failure that names no git source is not this: it
-    is the arm's own error and is raised as one.
+    The reason names the dependency the build itself named, so a reader knows
+    what the cache lacks. A lock's git pin is reported as a pin only when the
+    build's own sentence is that pin's fetch: an uncached registry wheel fails
+    with the same offline hint, and reporting the lock's pin for it sends the
+    coordinator to the wrong cache entry. A build failure that names no
+    dependency at all is the arm's own error and is raised as one.
     """
     text = detail or ""
     if not _UNREACHABLE_GIT_SOURCE.search(text):
         return ""
     pins = git_pins(tree)
-    if not pins:
-        return ""
     named: list[GitPin] = []
     for match in _FAILED_GIT_DEPENDENCY.finditer(text):
         address, revision = _split_git_source(match.group("source"))
@@ -1799,23 +1809,36 @@ def unavailable_git_pin(detail: str, tree: Path | str) -> str:
                 and pin not in named
             ):
                 named.append(pin)
-    if not named:
-        for pin in pins:
-            if _requirement_name(pin.name) in text.lower() and pin not in named:
-                named.append(pin)
-    if not named and len(pins) == 1:
-        # uv's sentence truncated before its dependency name is still the only
-        # pin the lock holds. A lock with several pins stays unnamed, because
-        # naming the wrong one sends the coordinator to the wrong cache entry.
-        named = [pins[0]]
-    if not named:
-        return ""
-    named_text = ", ".join(f"`{pin.name}` at {pin.pin}" for pin in named)
-    return (
-        f"the pinned dependency {named_text} is not available offline, so the "
-        "arm built no environment; sync the repository once with network access "
-        "to cache that revision"
-    )
+    if named:
+        named_text = ", ".join(f"`{pin.name}` at {pin.pin}" for pin in named)
+        return (
+            f"the pinned dependency {named_text} is not available offline, so the "
+            "arm built no environment; sync the repository once with network "
+            "access to cache that revision"
+        )
+    fetch = _FAILED_GIT_DEPENDENCY.search(text)
+    if fetch:
+        # A git source the build named that the lock does not record as a pin:
+        # still that dependency's fetch, so it is named from the build's own
+        # sentence rather than from the lock.
+        address, revision = _split_git_source(fetch.group("source"))
+        at = f" at revision `{revision}`" if revision else f" from {address}"
+        return (
+            f"the git dependency `{fetch.group('name')}`{at} is not available "
+            "offline, so the arm built no environment; sync the repository once "
+            "with network access to cache that revision"
+        )
+    missing = _CACHE_MISS_DEPENDENCY.search(text)
+    if missing:
+        name = missing.group("name")
+        version = re.search(rf"\b{re.escape(name)}==(?P<version>[^\s,]+)", text)
+        asked = f"`{name}=={version.group('version')}`" if version else f"`{name}`"
+        return (
+            f"the dependency {asked} is not in the local cache, so the arm built "
+            "no environment; sync the repository once with network access to "
+            "cache it"
+        )
+    return ""
 
 
 def sync_environment(
@@ -1863,9 +1886,9 @@ def sync_environment(
     )
     if finished.returncode:
         detail = f"{finished.stdout or ''}{finished.stderr or ''}".strip()
-        pin = unavailable_git_pin(detail, root)
+        pin = unavailable_offline_dependency(detail, root)
         if pin:
-            raise GitPinUnavailableError(pin)
+            raise OfflineDependencyUnavailableError(pin)
         raise BaseCheckoutError(
             f"could not build the environment {root} declares: {detail}"
         )
@@ -3582,7 +3605,7 @@ exit "$status"
 
 
 def _arm_unmeasured_pin(arm: Arm, tree: Path | str) -> str:
-    """Why an arm's setup could not reach a pinned dependency, or ``""``.
+    """Why an arm's setup could not fetch a dependency offline, or ``""``.
 
     A partitioned arm builds its own environment on the node that runs it, so
     the uv failure is in the arm's log rather than in a raised exception. It is
@@ -3595,7 +3618,7 @@ def _arm_unmeasured_pin(arm: Arm, tree: Path | str) -> str:
     if arm.log_path:
         with contextlib.suppress(OSError):
             text = Path(arm.log_path).read_text(encoding="utf-8", errors="replace")
-    return unavailable_git_pin(text or arm.unreadable_reason, tree)
+    return unavailable_offline_dependency(text or arm.unreadable_reason, tree)
 
 
 def arm_refusal(
@@ -3877,7 +3900,7 @@ def _measure_run(
                 repo or tree, tree, runner=runner, timeout=timeout
             )
         )
-    except GitPinUnavailableError as exc:
+    except OfflineDependencyUnavailableError as exc:
         # The arm never reached the code, so nothing about the delivery was
         # measured. Naming the dependency and its pin is the whole record.
         return Measurement(
@@ -4557,12 +4580,13 @@ class BaseCheckoutError(ValueError):
     """The base checkout could not be built, so there is nothing to measure."""
 
 
-class GitPinUnavailableError(BaseCheckoutError):
-    """A lock pins a dependency the offline build cannot reach from the cache.
+class OfflineDependencyUnavailableError(BaseCheckoutError):
+    """An offline build could not fetch a dependency from the host's cache.
 
-    The tree is sound and the delivery is not what stopped the arm: the host's
-    cache lacks the pinned revision. It is recorded as unmeasured, naming the
-    dependency and its pin, rather than as a failed gate.
+    The tree is sound and the delivery is not what stopped the arm: the cache
+    lacks a package or a git revision the lock names. It is recorded as
+    unmeasured, naming the dependency the build reported and its pin when the
+    build reported one, rather than as a failed gate.
     """
 
 

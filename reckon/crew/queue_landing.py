@@ -1752,6 +1752,12 @@ def _measure_delivery(
                         "candidate_sha": measured_head,
                     },
                 )
+            except landing_measure.OfflineDependencyUnavailableError:
+                # A build that could not fetch what its lock names took no
+                # verdict. It is a ValueError as its base class, so it would
+                # otherwise be reported as an unreadable measurement's own
+                # error; the handler below records it as unmeasured.
+                raise
             except (OSError, ValueError) as exc:
                 # A checkout that could not be built is entered above this
                 # handler, so only a measurement's own error is reported as
@@ -1764,10 +1770,11 @@ def _measure_delivery(
                     head=head,
                     project=project,
                 )
-    except landing_measure.GitPinUnavailableError as exc:
+    except landing_measure.OfflineDependencyUnavailableError as exc:
         # The tree could not be given an environment because the host's cache
-        # does not hold a revision its lock pins. Nothing about the delivery
-        # was read, so it is recorded as unmeasured rather than refused.
+        # does not hold the package or git revision its lock names. Nothing
+        # about the delivery was read, so it is recorded as unmeasured rather
+        # than refused.
         measured = landing_measure.Measurement(
             command=command,
             suite={},
