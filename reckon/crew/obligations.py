@@ -529,6 +529,13 @@ WAIT_UNBUILT_DUTY_KIND = stranded_wait.WAIT_UNBUILT_DUTY_KIND
 # without reading the discard store.
 UPSTREAM_RETIRED_DUTY_KIND = "wait-retired-upstream"
 
+# A request whose hold names no actor that will lift it: not the admission
+# service, a live session, a run in flight, or a lead decision. The queue view
+# counts such a request as unreleased rather than as an ordinary hold, and this
+# row carries the same reading as a project duty so a live session sees it even
+# when the request's own dispatcher has ended and cannot be shown it.
+UNRELEASED_HOLD_DUTY_KIND = "hold-unreleased"
+
 # A run the dispatcher placed on a default lane because its pick failed rather
 # than answered. The route is not the router's reading of the run, so the row
 # names the step the pick gave up in and the lane the run therefore takes. It is
@@ -6710,6 +6717,88 @@ def plan_review_owed_items(
     return items
 
 
+def unreleased_hold_items(
+    live_pointers: Iterable[Mapping[str, Any]],
+    *,
+    project: str,
+    now: datetime,
+) -> list[dict[str, Any]]:
+    """One row per plan whose held requests name no actor that will release them.
+
+    The queue view reports such a request as unreleased rather than counting it
+    as an ordinary hold. That reading is owed to the project as well: the hold's
+    dispatcher may have ended, so a view built for one session would never show
+    it, while any live session working the project can still dispatch the work
+    or release the request.
+    """
+    from reckon.crew import queue_view, recovery_classification
+    from reckon.crew.admission import releaser as releaser_module
+    from reckon.crew.admission.holds import _is_node_contract_refusal
+
+    pointers = [
+        pointer
+        for pointer in live_pointers
+        if str(pointer.get("project") or project) == project
+    ]
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
+    for pointer in pointers:
+        # A request an admission pass refused already carries its own duty, one
+        # that names the refusal behind it. That duty is not an unreleased hold
+        # however the request's hold record composes, and raising a second one
+        # for the same request would report a wait as an orphan. A node
+        # contract refusal is read here as well as through the remedy: that
+        # reader deliberately withholds a remedy for it, because the contract
+        # duty publishes the repair, so the remedy alone cannot see it.
+        if recovery_classification._queued_failure_remedy(pointer) is not None:
+            continue
+        if _is_node_contract_refusal(pointer.get("failure")):
+            continue
+        hold = queue_view._hold(pointer)
+        if hold is None:
+            # A parked request whose record composes no hold still names the
+            # session that parked it; one naming no session is unreleased, and
+            # the queue view reads it the same way.
+            if str(pointer.get("phase") or "") != queue_admission.HELD_PHASE:
+                continue
+            if releaser_module.parked_releaser(pointer, pointers) is not None:
+                continue
+        else:
+            if str(hold.get("verdict") or "") in queue_view.TURN_WAITING_HOLDS:
+                continue
+            if releaser_module.releaser_of(pointer, hold, live=pointers) is not None:
+                continue
+        plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
+        grouped.setdefault(plan, []).append(pointer)
+
+    items: list[dict[str, Any]] = []
+    for plan, held in grouped.items():
+        started = [
+            parse_utc((pointer.get("queue_hold") or {}).get("started_at"))
+            or parse_utc(pointer.get("queued_at"))
+            for pointer in held
+        ]
+        ages = [int((now - moment).total_seconds()) for moment in started if moment]
+        first = held[0]
+        run_id = str(first.get("run_id") or "")
+        items.append(
+            {
+                "kind": UNRELEASED_HOLD_DUTY_KIND,
+                "run_id": run_id,
+                "node": str((first.get("node") or {}).get("id") or ""),
+                "plan": plan,
+                "held_count": len(held),
+                "age_seconds": max(0, min(ages)) if ages else 0,
+                "reason": releaser_module.unreleased_reason(first),
+                "next_command": (
+                    f"dispatch a coordinator for plan {plan!r}, or release the "
+                    f"request: reckon crew queue release --run {run_id} "
+                    f"--reason '<why>'"
+                ),
+            }
+        )
+    return items
+
+
 @operational_read
 def obligations(
     project: str, session: str, *, fields: Iterable[str] | None = None
@@ -7402,6 +7491,11 @@ def _obligations_view(
     if index_lag is not None:
         items.append(index_lag)
     items.extend(_unlanded_source_items(project))
+    # A held request no actor will release is the project's duty rather than its
+    # dispatcher's: the dispatcher may have ended, and any live session working
+    # the project can still dispatch the work or release the request. It is
+    # appended last so a run that already owns a duty keeps its own row first.
+    items.extend(unreleased_hold_items(live_pointers, project=project, now=now))
     # The lander's refusal and the promotion request's failure are two readings
     # of one attempt, so the session is shown one duty for it rather than one
     # per reading; the station's own sweep failure is a different cause and
