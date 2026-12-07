@@ -1,0 +1,58 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/admission/queueing.py:352",
+    "reckon/crew/admission/release.py:652",
+    "reckon/crew/dispatch_batch.py:1750"
+  ],
+  "completed_at": "",
+  "control_check": "At the base revision the first case also queues the second section: reddened \u2014 re-running the new test against base 599cb92 gave 2 failed (test_one_pass_files_the_sections_and_holds_the_reserved_one, test_an_idle_wait_files_nothing_for_the_reserved_section) and 1 passed (the coordinator case), matching the declared control and negative-control.log.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-07T21:50:14Z",
+  "findings": [],
+  "gate_rerun": "/home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_reserved_section_is_filed_by_hand_only.py at merged tree 35b4b9d01ccd7147c2335527c7ef5e3c4738ab2b (9c37707f46 x 15cd300091): passed \u2014 3 passed in 1.32s (also 3 passed at 15cd300091 alone), log gate-rerun-at-merged-tree.log.",
+  "item_verdicts": {
+    "call_sites": "reckon/crew/admission/queueing.py:352 (automatic=True plan fill), reckon/crew/admission/release.py:652 (idle-wait filing), and reckon/crew/dispatch_batch.py:1750 (derive_section_todos consumed by the guard).",
+    "diff": "Read commit by commit against base 599cb92: bbaa618 adds the parse/state/dispatch change across six files and 15cd3 regenerates the plan schema; both are within the goal.",
+    "done_when": "The done_when names tests/test_a_reserved_section_is_filed_by_hand_only.py with three cases and matched arms; the manifest records 3 passed at head, 2 failed / 1 passed at base, and the arms at 14 failed / 3401 passed each, and a re-run at the merged tree returned 3 passed.",
+    "goal": "The node goal is that a section reserved for hand dispatch is never filed by the service; reckon/crew/dispatch_batch.py:1817 adds exactly that guard on the automatic path while leaving the coordinator path unchanged.",
+    "manifest": "Read; it records the commits, the landing line, test counts at head and base, matched arm counts, and names arm-head-final.log, arm-base.log and negative-control.log.",
+    "write_paths": "The manifest declares docs/evidence/fragments/...-s63.html and docs/figures/...-s63; the delivered diff touches neither and changes only mergeable source, test and generated-schema files."
+  },
+  "justifications": {
+    "durability": "tests/test_a_reserved_section_is_filed_by_hand_only.py:181 and :206 redden when the guard is removed (confirmed at base: 2 failed / 1 passed), and :281 reddens if the guard wrongly applies to automatic=False; all three assertions read live pointers independent of the values the test supplied.",
+    "evidence": "The node's gate tests/test_a_reserved_section_is_filed_by_hand_only.py:181 asserts the reserved section is unfiled in an automatic pass, :206 the idle wait files nothing, and :281 the coordinator files all three; re-run at the merged tree returned 3 passed.",
+    "fit": "reckon/crew/dispatch_batch.py:1817 is a sibling guard to the existing removal (:1829) and discarded (:1877) guards on the same automatic path, and the meta is threaded through read_state/write_state as plan-section-declarations already is.",
+    "goal_fidelity": "reckon/crew/dispatch_batch.py:1817 gates automatic filing on section.get(\"reserved\") while leaving automatic=False untouched, and reckon/_plan_html.py:1317 reads plan-section-reserved into each section todo, so both automatic callers skip a reserved section and a coordinator's dispatch still files it.",
+    "reuse": "The change extends the owners it belongs to: derive_section_todos (reckon/_plan_html.py:1297) gains a reserved flag and queue_plan (reckon/crew/dispatch_batch.py:1688) gains one guard; a search for an existing hand-dispatch/reserved mechanism found only the distinct descope mechanism (reckon/_plan_html.py:982), which drops work rather than reserving it.",
+    "scope_discipline": "Every changed path in 599cb92..15cd3 is a mergeable source, test or generated-schema file; none of the declared exclusive paths (docs/evidence/fragments/..., docs/figures/...) was touched and nothing beyond the goal was added."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal is that a reserved-for-hand-dispatch section is never filed by the service; reckon/crew/dispatch_batch.py:1817 implements it.\nVERDICT done_when: three cases in tests/test_a_reserved_section_is_filed_by_hand_only.py cover the done_when; the manifest and a re-run record 3 passed at head and 2 failed at base.\nVERDICT write_paths: the diff touches none of the declared exclusive paths and only mergeable source, test and generated-schema files.\nVERDICT manifest: read; it names commits, test counts, arm counts and the three logs.\nVERDICT diff: read commit by commit; bbaa618 adds the change and 15cd3 regenerates the schema, both within the goal.\nCALL_SITES: reckon/crew/admission/queueing.py:352, reckon/crew/admission/release.py:652, reckon/crew/dispatch_batch.py:1750\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_batch.py:1817 gates automatic filing on section.get(\"reserved\") and leaves automatic=False untouched.\nOWNER goal_fidelity: worker\nSCORE evidence: 19\nJUSTIFICATION evidence: tests/test_a_reserved_section_is_filed_by_hand_only.py:181 rejects the reserved section from an automatic pass and the merged-tree re-run returned 3 passed.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: every path in 599cb92..15cd3 is mergeable and none of the declared docs paths was touched.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_reserved_section_is_filed_by_hand_only.py:206 reddens at base (2 failed / 1 passed) when the guard is absent.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/dispatch_batch.py:1817 is a sibling to the existing removal and discarded guards on the same automatic path.\nOWNER fit: worker\nSCORE reuse: 18\nJUSTIFICATION reuse: the change extends derive_section_todos (reckon/_plan_html.py:1297) and queue_plan (reckon/crew/dispatch_batch.py:1688); no distinct reserved owner exists.\nOWNER reuse: worker\nREDERIVED: 3 passed re-derived from arm-head-final.log (\"3 passed\") and zero added failure ids from the matched 14-failure arms.\nGATE_RERUN: pytest tests/test_a_reserved_section_is_filed_by_hand_only.py at merged tree 35b4b9d: passed \u2014 3 passed in 1.32s.\nCONTROL_CHECK: at base the first case also queues the second section: reddened \u2014 2 failed / 1 passed at base 599cb92.\n",
+  "rederived_number": "The node claims 3 passed for tests/test_a_reserved_section_is_filed_by_hand_only.py at head; re-derived from the run's arm-head-final.log summary line (\"3 passed in 1.41s\" on the node gate re-run at the merged tree 35b4b9d, and \"14 failed, 3401 passed\" in arm-head-final.log against \"14 failed, 3401 passed\" in arm-base.log) gives 3 passed and zero added failure ids.",
+  "review_run_id": "r-20261207T214942469463-review-of-a-queue-holds-the-whole-plan-s63-15cd300091c2",
+  "reviewed_base_sha": "599cb92d08517532f34f6a75d3566561102bde1f",
+  "reviewed_head_sha": "15cd300091c287e564c9b9aca8282e7d078d56f5",
+  "reviewed_run_id": "r-20261207T204524258135-a-queue-holds-the-whole-plan-s63",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T22:07:17.559810+00:00",
+  "total": 110
+}
