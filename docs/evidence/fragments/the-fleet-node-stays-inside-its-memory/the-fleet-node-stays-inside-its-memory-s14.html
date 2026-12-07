@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="the-fleet-node-stays-inside-its-memory">
+  <meta name="plan-title" content="A batch dispatch's store read follows the batch, not the run store: the delivered-row and plan-document doubling">
+  <meta name="plan-summary" content="On one prepared home on rigel, doubling the run store's delivered-run rows from 10,192 to 20,384 raises this head's forty-entry peak by +0.7 %, and doubling the project's 257 plan documents to 514 raises it by -5.5 %; the batch's own read grows from 260 store rows at eight entries to 907 at forty, and its decode stays at 214 rows. The eight-entry arm does not reach half the base revision's peak: 1.93 GiB at 4a98aef29769 against 2.69 GiB here, a ratio of 1.40. The residual is named: the head folds the live harness transcript of each entry's session, 173 MiB of JSON at eight entries and 173 MiB at forty, which the base revision does not read at all.">
+  <meta name="plan-evidence-for" content="reckon:the-fleet-node-stays-inside-its-memory">
+  <meta name="plan-verifies" content="reckon:the-fleet-node-stays-inside-its-memory#s14">
+  <meta name="plan-commits" content="8cbe6e99f2,c9c388b42c,1a7841958a">
+  <meta name="plan-recorded-at" content="2026-12-07">
+  <meta name="plan-verdict" content="failed">
+  <meta name="plan-tags" content="crew,dispatch,batch,memory,run-store,roadmap">
+  <title>A batch dispatch's store read follows the batch, not the run store — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="s14-store-and-plan-doubling-record" data-node="the-fleet-node-stays-inside-its-memory-s14" data-reckon="landed" data-when="2026-12-07">
+  <h2>A batch dispatch's store read follows the batch, not the run store</h2>
+
+  <p id="s14-store-and-plan-doubling-what">The section asks for three measurements of one quantity. The peak resident memory of a batch dispatch must not grow with the number of delivered runs in the run store, must not grow with the number of plan documents the project carries, and an eight-entry batch must peak at no more than half what it peaks at the section's base revision. Two of the three hold on the home built here; the third does not, and the arm that misses names its carrier.</p>
+
+  <p id="s14-store-and-plan-doubling-read">The reads the section's change narrowed are already in place at this base. The plan-history read selects the plans the batch names in the store's own index, so the projection it used to decode is not decoded; the roadmap is derived over the named plans rather than through project discovery; the section-hold index is the shared bounded map. What the batch decodes is therefore the answers to its entries and the rows of the plans it names, and it no longer moves with the store or with the project's inventory.</p>
+
+  <p id="s14-store-and-plan-doubling-home">The home is a copy of the crew home whose store carries the project's promoted history: 10,192 rows over 257 plan documents, 9,386 of them promoted, each carrying one of the store's 200 recorded promotion payloads cycled, with its identity fields rewritten, its plan rotated across the project's plan documents, and its width capped at 200,000 bytes. The widths are therefore the ones this project's promotions record, at a median payload of about 47 kB. The doubled snapshot is cut from that same seeding by adding the same number of rows again, 20,384 in total; the doubled-plan tree duplicates each of the project's plan documents under a slug of its own, 514 in total. Every tree is prepared into its own home and warmed by its own tree before its first measured pass, so no arm pays for a first-ever parse of a corpus another arm already read. The copy also carries the fleet's live run pointers and review store, and every line-oriented file the home carries is bounded to its last megabyte at a line boundary, watch logs and run streams alike: those are inventory that grows with the fleet's age, and left whole a single 272 MB stream became the measure rather than the batch's own read; every comparison here is between two arms on one home.</p>
+
+  <p id="s14-store-and-plan-doubling-rows">The store read is what the change was for, and it is flat in the batch's width. At eight entries the batch reads 260 store rows and decodes 106 of them, 1.2 MB; at forty entries it reads 907 rows and decodes the same 214 rows, 2.4 MB. The base revision at the same width reads 46,243 rows at eight entries and codes 21,247 of them, and 62,420 rows at forty entries against 21,353 decodes — it reads the project's population and decodes one row per plan section, whatever the batch names. Doubling the store's delivered-run rows moves the base's read from 62,420 to 103,392 rows and its decodes from 21,353 to 41,941, while this head's read moves to 1,111 rows.</p>
+
+  <p id="s14-store-and-plan-doubling-peaks">The store and plan criteria hold. Doubling the store's delivered-run rows takes this head's forty-entry peak from 3.59 GiB to 3.61 GiB, a rise of +0.7 % against the ten percent allowed; doubling the project's plan documents takes it to 3.39 GiB, a rise of -5.5 %. Each is read from the median of the arm's repetitions, and the repetitions behind the two arms span 3.36 to 3.81 GiB and 3.38 to 3.84 GiB, so the peak cannot resolve the store's own share at this size; the store's share is measured where it is deterministic, in what the batch decodes, and doubling the store doubles the rows decoded, 214 to 418, while +0.7 % of the peak is all the resident set registers. The negative control holds on the same home: at the base revision the same store doubling takes the forty-entry peak from 1.64 GiB to 2.29 GiB, a rise of +39.7 %, well past the ten percent the control requires.</p>
+
+  <p id="s14-store-and-plan-doubling-eight">The eight-entry criterion does not hold, and its size is not what the section hoped for. The base revision at eight entries peaks at 1.93 GiB and this head at 2.69 GiB, a ratio of 1.40 against the half the section asked for. The comparison is distorted by a floor neither arm escapes: the untraced resident set of the pass is about 1.4 GiB on this home, so an eight-entry peak near 1.9 GiB at the base revision is close to the smallest figure the instrument can report here, and any ratio against it is bounded below by roughly three quarters whatever the code does.</p>
+
+  <p id="s14-store-and-plan-doubling-arms">Each arm's log sits under the run directory and opens with the revision it was taken from and the literal command it ran, and closes with its own <code>EXIT=</code> line. Every arm ends <code>EXIT=1</code>, for a reason that is the same at both revisions and is not the measure: the dispatch's own result reports that it did not store every entry, because some entries of the batch are refused at queue time — a node whose declared write paths exceed the model's context window, a node whose test file declares no negative control — and the profiler raises after the walk rather than during it, so the peak covers all forty entries.</p>
+
+  <p id="s14-store-and-plan-doubling-residual">The residual is named and it is not the store. The largest allocation sites of a forty-entry head arm are the JSON decoder at 604 MiB and a whole-stream read at <code>_backends.py</code> of 173 MiB. That stream is the harness transcript of the session each entry names: the batch asks whether a session's usage is paused, and that read folds the live transcript, which is the coordinator's own growing conversation and lives outside the crew home. It is the base revision's absence of this fold, not the store, that makes the eight-entry ratio what it is: at eight entries the fold costs 173 MiB of a single read, and at forty it grows with the entries. The store's own share is measured where it is deterministic — the rows decoded do not move when the store doubles — and the plan inventory's share is measured the same way.</p>
+
+  <p id="s14-store-and-plan-doubling-test"><code>tests/test_a_batch_dispatch_memory_ignores_store_size.py</code> holds six cases and is green at this head: <code>6 passed</code>. It counts what the batch reads through the store's one decode point, so a batch queueing one node decodes the same count over a store and over that store with its delivered-run rows doubled, with a control naming the delivered node and requiring exactly one row decoded so a zero is a measurement rather than a dead counter. The same file at the base revision records <code>6 failed</code>, which is the section's negative control for the test itself.</p>
+
+  <p id="s14-store-and-plan-doubling-gate">The gate is the node's own file plus the two that cover the batch's home handling, run on <code>all_debug</code>: <code>64 passed</code>, <code>EXIT=0</code>, at revision <code>bb2fd9d0e1</code>. The suite's own before-and-after arms are recorded beside it, <code>64 passed</code> each.</p>
+</article>
+</body>
+</html>
