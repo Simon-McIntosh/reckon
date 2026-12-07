@@ -30,8 +30,11 @@ revisions, <code>tests/test_queue_admission_split_keeps_its_surface.py</code>,
 failure id is the same in both arms,
 <code>test_a_wait_that_cannot_resolve_is_removed.py::test_a_request_whose_upstream_plan_is_superseded_is_retired</code>,
 whose assertion finds no <code>wait-retired-upstream</code> duty in the obligations view. It reproduces identically on the
-base extraction, so this change adds no failure to that population; the failure precedes the change and is not repaired
-here.</p>
+base extraction, so this change adds no failure to that population; the failure precedes the change. It was then traced
+and repaired separately: the duty builder that reports an upstream retirement reads its row from the discard marker, and
+the pass that drops duties for discarded runs removed the one row that names the departure. That filter now keeps the
+retirement row, and the same file passes 8 of 8. With the exemption reverted the retirement case fails again, so the
+repaired check is the one the defect fails.</p>
 <p id="an-ownerless-plan-review-hold-reaches-a-coordinator-controls">Negative control: the new regression file run against
 a clean <code>git archive</code> extraction of the base revision fails four of its five cases, including the case whose
 assertion is that the held request reaches no session. The importer population's single failing id is its own control:

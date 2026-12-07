@@ -2713,6 +2713,12 @@ def _without_discarded_runs(
     discarded: dict[str, bool] = {}
     kept: list[Mapping[str, Any]] = []
     for item in items:
+        if item.get("kind") == UPSTREAM_RETIRED_DUTY_KIND:
+            # The retirement duty is read from the marker itself, so the
+            # discard it reports would otherwise delete the one row that
+            # tells its owner the request departed and why.
+            kept.append(item)
+            continue
         run_id = str(item.get("run_id") or "")
         if run_id:
             if run_id not in discarded:
