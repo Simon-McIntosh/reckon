@@ -1,0 +1,93 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T04:17:42Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-full-node-never-kills-a-launch/r-20261207T041718866686-plan-review-of-a-full-node-never-kills-a-launch/plan.html:40",
+      "id": "reasoning-1",
+      "reason": "without stating what places the reading producer (a sampler step, or an equivalent) into a bare reservation, the new clause queues the only actor able to start one and the follow-up launch is unreachable.",
+      "text": "the deliverable asserts the reservation node publishes the same disk reading and adds that a dispatch creating the reservation is queued under the unreadable-reading verdict while no reading exists, but a reservation is `salloc --no-shell` with no shell step (reckon/crew/placement.py:53-56), so nothing runs there to statvfs its /tmp and publish; the only sampling service starts on its own host from fleet-supervisor, and its reading is rejected unless it names the fleet record's node and job (reckon/crew/fleet_supervisor.py:793-800). The plan names no producer of the first reading on a fresh reservation, so the queued request has nothing that can ever clear it",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-full-node-never-kills-a-launch/r-20261207T041718866686-plan-review-of-a-full-node-never-kills-a-launch/plan.html:41",
+      "id": "done_when-1",
+      "reason": "an implementation that queues the creating dispatch and never relaunches it passes all seven cases even though the deliverable says it launches once a reading above the reserve exists.",
+      "text": "the seven cases cover the below-reserve hold, the stale verdict and the new unreadable hold, and give a release case only for the already-queued step request (\"A later admission pass with the reservation node reported above the reserve launches the same request\"); none shows the reservation-creating dispatch, queued for want of a reading, launching once that node reports above the reserve",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "ef213f92273f02bf769ebc9175d750caa90d9364",
+  "plan_fingerprint": "c1233a2aa431890594cdd41364129d345689c7e536c478e8af86e3f2293112b8",
+  "plan_slug": "a-full-node-never-kills-a-launch",
+  "plan_version": 10,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "ef213f92273f02bf769ebc9175d750caa90d9364",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a72 now requires the reservation itself to publish its node's reading from the moment it is granted, with no worker launch needed; the worker settles what runs there",
+      "reason": "",
+      "when": "2026-12-07T04:22:28.644568+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "ef213f92273f02bf769ebc9175d750caa90d9364",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "the done-when now shows the reservation-creating dispatch launching once the granted node's first reading is above the reserve",
+      "reason": "",
+      "when": "2026-12-07T04:22:31.848539+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "ef213f92273f02bf769ebc9175d750caa90d9364",
+      "commit_basis": "edit",
+      "note": "the done-when now shows the reservation-creating dispatch launching once the granted node's first reading is above the reserve",
+      "reason": "",
+      "when": "2026-12-07T04:22:31.848539+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "ef213f92273f02bf769ebc9175d750caa90d9364",
+      "commit_basis": "edit",
+      "note": "\u00a72 now requires the reservation itself to publish its node's reading from the moment it is granted, with no worker launch needed; the worker settles what runs there",
+      "reason": "",
+      "when": "2026-12-07T04:22:28.644568+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/.config/reckon/crew/reviews/reckon/plan-a-full-node-never-kills-a-launch.v10.json",
+  "review_run_id": "r-20261207T041718866686-plan-review-of-a-full-node-never-kills-a-launch",
+  "reviewed_blob_sha": "43dbe681715246a4b2a3d4d2b2560d6cd5522895",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 \u00a72 cites no file or symbol, and the two plans it names under plan-informs both exist (docs/plans/crew-state-stays-bounded.html carries id=\"s8\"; docs/plans/crew-runtime-positive-controls.html exists).",
+    "done_when": "a finding \u2014 the seven cases in \u00a72's done-when never exercise the release of the request queued under the unreadable-reading verdict on the reservation-creating dispatch, so the deliverable's \"launches once a reading above the reserve exists\" is unmeasured for that branch.",
+    "evidence_paths": "pass \u2014 \u00a72 names no temporary or session-scratch evidence path; its measure is a test, which lives in the repository.",
+    "naming": "pass \u2014 \u00a72 introduces no symbol, file or comment carrying a plan label, stage name or ticket number.",
+    "reasoning": "a finding \u2014 \u00a72 now requires the reservation node to publish a disk reading and queues the dispatch that creates the reservation until one exists, but a reservation is `salloc --no-shell` (reckon/crew/placement.py:53-56; the live record names job 1355657 with only that option), so no process runs on that node except the worker steps the hold refuses, and the sole sampler is `fleet-health` started by fleet-supervisor on its own host (reckon/crew/fleet_supervisor.py:1745-1779, call at :4291) publishing a reading that must match the fleet record's node and job (reckon/crew/fleet_supervisor.py:793-800).",
+    "single_goal": "pass \u2014 \u00a72 carries one deliverable, the scratch-headroom floor read on the node a step lands on, across three placement routes.",
+    "wiring": "pass \u2014 \u00a72 needs no dependency it lacks; the plan-informs targets `crew-state-stays-bounded` (with its `id=\"s8\"`) and `crew-runtime-positive-controls` both resolve under docs/plans/."
+  },
+  "section_digests": {
+    "_document": "2becbdc17b671a06549bf8ffb818ba5bf950d3f916f1dcea84314bf0ee18d0ff",
+    "s1": "6ad21b59a79de69771ffd28231827e42cd9e472474e835dbf94c2dbe339ace38",
+    "s2": "c30ba342f7cde079e1d07f9bb7857f1c5ad9db1254b899a054af68ac44ad71a6",
+    "s3": "10aa46d2b796a3863af159b6387899d5631e006b90573812d29db24981e83e5f"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T04:21:40.815802+00:00",
+  "total": null
+}
