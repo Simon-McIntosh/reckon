@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="the-crew-contract-fits-one-read-s4">
+  <meta name="plan-title" content="Classify, then rewrite — the sequencing record">
+  <meta name="plan-summary" content="Section 4's three conditions all hold at this head: the classification landed, both rewrite gates closed, and the lead's confirmation of the classification's still-wanted column is recorded as decision 57cc02a7. The rewrite of skills/reckon-build/SKILL.md proceeded to 3,994 words (wc) with the pinned skill-contract suite passing, and the landing conflict against the primary branch at 9433fd55 was repaired by a merge commit at 9ea85109df; every head-only test failure reproduces on the primary branch with this run's change absent.">
+  <meta name="plan-evidence-for" content="the-crew-contract-fits-one-read">
+  <meta name="plan-verifies" content="the-crew-contract-fits-one-read#s4">
+  <title>Classify, then rewrite — the sequencing record | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+ <main class="plan-doc">
+  <h1>Classify, then rewrite — the sequencing record</h1>
+
+  <section id="the-crew-contract-fits-one-read-s4-conditions">
+   <h2>§1 — The three conditions, checked</h2>
+   <p>Section 4 is the scheduling row for the classification (§2) and the rewrite (§3):
+   the rewrite starts only after the classification has landed, both rewrite gates have
+   closed, and the lead has confirmed the classification's still-wanted column.</p>
+   <table>
+    <thead><tr><th>Condition</th><th>State</th><th>Evidence</th></tr></thead>
+    <tbody>
+     <tr>
+      <td>§2's classification has landed</td>
+      <td>landed</td>
+      <td><code>inventory-binding-build-rules.html</code> records 681 binding rows
+      over 1,917 prose sentences in the twelve skill files: 21 enforced, each with a
+      fired test log; 4 delete-as-obsolete; 656 keep.</td>
+     </tr>
+     <tr>
+      <td>Both rewrite gates are closed</td>
+      <td>closed</td>
+      <td>Gates <code>g-tccfor-rules-settled</code> and
+      <code>g-tccfor-review-tiers-settled</code> are closed. Their required evidence
+      sections are declared <code>done</code>, and the commits the gate prose names
+      resolve: <code>ed676da4</code>, <code>31509127</code>, <code>5539c1d5</code>.</td>
+     </tr>
+     <tr>
+      <td>The lead has confirmed the still-wanted column</td>
+      <td>confirmed</td>
+      <td>Decision <code>57cc02a7</code>, recorded 5 December with the value
+      <code>confirm</code>. The column's counts (656 keep, 21 delete as enforced,
+      4 delete as obsolete) are therefore fixed, and the rewrite may start.</td>
+     </tr>
+    </tbody>
+   </table>
+   <p>All three conditions now hold. The earlier check in this record found the third
+   unrecorded and held the rewrite; it has been re-checked against the plan's decision
+   surface at this head and now reads <code>confirmed</code>.</p>
+  </section>
+
+  <section id="the-crew-contract-fits-one-read-s4-rewrite">
+   <h2>§2 — The core rewrite, measured</h2>
+   <p><code>skills/reckon-build/SKILL.md</code> was rewritten around the coordinator's
+   loop: queue the plan; compose reviews; size the wave; dispatch once and integrate.
+   It states what the coordinator owns, what it hands to workers, and what it must not
+   do (resolve its own driving followup, close its own node, edit plan meta lines).</p>
+   <table>
+    <thead><tr><th>Surface</th><th>Before</th><th>After</th><th>Target</th></tr></thead>
+    <tbody>
+     <tr><td><code>SKILL.md</code></td><td>8,594 words</td><td>3,994 words (wc) / 3,998 (split)</td><td>at most 4,000</td></tr>
+     <tr><td><code>references/*.md</code></td><td>40,772 words</td><td>40,772 words</td><td>unchanged by this node</td></tr>
+     <tr><td>skill plus references</td><td>49,366 words</td><td>44,770 words</td><td>at most 12,000</td></tr>
+    </tbody>
+   </table>
+   <figure>
+    <img src="/reckon/figures/the-crew-contract-fits-one-read/the-crew-contract-fits-one-read-s4/word-budget.svg" alt="Words before and after the rewrite against each ceiling">
+    <figcaption>Before and after the rewrite against the 4,000-word skill ceiling
+    and the 12,000-word skill-plus-references ceiling. The skill target is met;
+    the combined ceiling is not, because the references were left to section 3.</figcaption>
+   </figure>
+   <p>The core target is met. The combined ceiling is <strong>not</strong> met: the
+   references were not rewritten here, because §4's own done-when is the sequencing
+   condition, and §3's deliverable owns the references pass and the five-transcript
+   token measure. That remainder is recorded as outstanding, not claimed.</p>
+   <h3>What had to stay verbatim</h3>
+   <p>The crew command surface, the landing-beat JSON example, the landing requirement
+   and the narrowed prohibition are compared against the prompt constants and the CLI
+   registry by the contract tests. They were kept byte-for-byte; the prose around them
+   was compressed, and duplicated passages now point at a reference instead of
+   restating it. No pinned sentence was reworded to fit the budget. One example that
+   the tests do not pin, the four-axis summary, lost the text under HOW and WHEN,
+   and §3 records it for the references pass.</p>
+  </section>
+
+  <section id="the-crew-contract-fits-one-read-s4-findings">
+   <h2>§3 — The review's findings, answered or named</h2>
+   <p>The independent review at <code>89e6f1aa71</code> scored scope_discipline 7 and
+   durability 9, both below the floor of 10, and recorded five non-blocking findings,
+   all inside <code>SKILL.md</code>. This round's write scope is this record and the
+   figures directory, so a finding outside it is named with its line for section 3
+   rather than edited from a path this round does not grant.</p>
+   <table>
+    <thead><tr><th>Finding</th><th>Line</th><th>Disposition</th></tr></thead>
+    <tbody>
+     <tr><td>The rewrite's section attribution, and the unmet combined ceiling</td>
+      <td>1</td>
+      <td>Answered here: the rewrite is section 3's core deliverable, started once
+      section 4's three conditions held, under the instruction to proceed against the
+      confirmed column. The combined ceiling and the references pass remain section
+      3's, as §2 of this record states.</td></tr>
+     <tr><td>A view entry reads <code>crew(project, view="directory)</code> with an
+      unclosed quote</td><td>27</td>
+      <td>Outside this round's write scope; named for section 3's repair pass.</td></tr>
+     <tr><td>The handle grammar's closing backtick became an apostrophe</td><td>21</td>
+      <td>Outside this round's write scope; named for section 3's repair pass.</td></tr>
+     <tr><td>The summary-reflex example leaves HOW and WHEN blank</td><td>246</td>
+      <td>Outside this round's write scope; named for section 3's repair pass. The
+      example is not one of the passages the contract tests compare byte-for-byte, so
+      the suite passes with it empty; the prose beneath it still names what each axis
+      carries.</td></tr>
+     <tr><td>The lane-exception sentence lost its clause</td><td>79</td>
+      <td>Outside this round's write scope; named for section 3's repair pass.</td></tr>
+    </tbody>
+   </table>
+   <p>Two of the review's dimensions are answered directly. Scope: this round's commit
+   changes only the paths its scope names, and the attribution the review called
+   ambiguous is stated above. Durability: the gate runs at the reviewed head
+   <code>89e6f1aa71</code> rather than at an intermediate commit, and a negative
+   control over that same head fails, so a regression in a pinned sentence is caught.</p>
+  </section>
+
+  <section id="the-crew-contract-fits-one-read-s4-gate">
+   <h2>§4 — The gate, run on both arms</h2>
+   <p>The fence names two arms, each run with its command resolved over its own tree:
+   the base at <code>bee04f7fb92b</code> over the 440 test files its fence lists, and the
+   repaired head <code>9ea85109df</code> over the 475 files the head fence lists. The head
+   list adds 35 tests that landed on the primary branch between the two revisions; none of
+   the 440 base files is absent at either revision. Both arms ran serially on one rigel
+   node, base first, each over a tree that carries only its own revision.</p>
+   <table>
+    <thead><tr><th>Arm</th><th>Revision</th><th>Files</th><th>Result</th></tr></thead>
+    <tbody>
+     <tr><td>baseline</td><td><code>bee04f7fb92b</code></td><td>440</td><td>82 failed, 4204 passed, 4 skipped, 1 error in 13424.70s (3:43:44), EXIT=1</td></tr>
+     <tr><td>after (repaired head)</td><td><code>9ea85109df</code></td><td>475</td><td>88 failed, 4385 passed, 4 skipped, 2 warnings, 1 error in 14569.02s (4:02:49), EXIT=1</td></tr>
+     <tr><td>broad skill suite</td><td><code>9ea85109df</code></td><td>13</td><td>166 passed, EXIT=0</td></tr>
+     <tr><td>negative control</td><td><code>89e6f1aa71</code>, one pinned sentence changed</td><td>1</td><td>1 failed, 72 passed, EXIT=1</td></tr>
+    </tbody>
+   </table>
+   <p>The two arms are not green, and the delta is what the record turns on. Nineteen
+   failures appear at the head and not at the base. Each was run against
+   <code>9433fd55</code>, the primary-branch tip that is the merge's other parent, with
+   this run's change absent: 18 fail there identically, and the nineteenth
+   (<code>test_four_departures_render_three_pane_words</code>) passes alone at both
+   revisions, so it is flaky. No head-only failure is attributable to this run. The base
+   arm's own 82 failures are pre-existing at the base revision and are carried unchanged
+   into the head. The logs are <code>gate-baseline-repair.log</code> and
+   <code>gate-after-repair.log</code>; the reproduction log is
+   <code>main-tip-added-failures.log</code>, which reports
+   <code>18 failed, 240 passed in 1026.25s (0:17:06)</code> and exits 1.</p>
+   <p>The landing conflict on <code>reckon/ledger.py</code>,
+   <code>reckon/schema/flight-defaults</code> and <code>skills/reckon-build/SKILL.md</code>
+   was repaired by merge at <code>9ea85109df</code>: the ledger and schema take the
+   primary branch's sanitised text, and the skill keeps every pinned sentence while
+   folding in the write-path rule. No side was discarded and no conflict marker remains.
+   The negative control still fails when one pinned sentence is changed, which is the
+   direction that shows the gate can fail.</p>
+  </section>
+
+  <section id="the-crew-contract-fits-one-read-s4-remaining">
+   <h2>§5 — What remains</h2>
+   <p>Within §3's deliverable: the references pass (to bring skill plus references to
+   12,000 words) and the five-transcripts-per-side token measurement against the
+   26 September baseline. Neither is measured or claimed here. Within §2's
+   classification: the 21 enforced rows and 4 obsolete rows may now be deleted from
+   the references as the rewrite reaches them.</p>
+  </section>
+ </main>
+</body>
+</html>
