@@ -1,0 +1,93 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T04:00:02Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-full-node-never-kills-a-launch/r-20261207T035629515179-plan-review-of-a-full-node-never-kills-a-launch/plan.html:40",
+      "id": "reasoning-1",
+      "reason": "a node implementing the section literally adds the reading to the admission hold and passes its gate while direct step launches still die at mkdir.",
+      "text": "\u00a72 puts the reservation-node reading on the admission hold, but a direct dispatch is not a queued request: only a dispatch the lane had no room for is queued (reckon/crew/dispatching/preparation.py:305,1376,1564), and a dispatch with room calls _launch_dispatch (preparation.py:1836) and joins the reservation as a step (dispatch_launch.py:1886-1906: \"every dispatch joins the allocation\"), while the only disk guard on that direct path is require_worker_scratch_headroom (dispatch_plan.py:632), which reads the composing host. So the incident's own case \u2014 a launch placed with room while the reservation node was full \u2014 still starts on that node, and the heading \"A launch is never started on a node without room to create its scratch\" is not reached.",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-full-node-never-kills-a-launch/r-20261207T035629515179-plan-review-of-a-full-node-never-kills-a-launch/plan.html:41",
+      "id": "done_when-1",
+      "reason": "with no sampler landed the fallback holds every step launch indefinitely, and the stated test would still pass because it injects the reading.",
+      "text": "the done-when's three cases all supply the reservation node's reading and test only the hold; nothing measures the reservation node publishing a reading, and nothing exercises the declared no-reading fallback. The deliverable has two halves \u2014 sample that node, hold on it \u2014 and only the hold is gated.",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "b86d8f14c5c79480136277a082ed69305a40160f",
+  "plan_fingerprint": "8e64c96f749ff761bb5777df17eda85288669e30cb56f9ee1fe19a7552defdea",
+  "plan_slug": "a-full-node-never-kills-a-launch",
+  "plan_version": 8,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "b86d8f14c5c79480136277a082ed69305a40160f",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "\u00a72 now covers the direct dispatch: a dispatch with lane room that would join the reservation while its node is below the reserve is queued under the same hold instead of launched",
+      "reason": "",
+      "when": "2026-12-07T04:08:59.869632+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "b86d8f14c5c79480136277a082ed69305a40160f",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "the done-when now measures the reservation node publishing its reading and the stale-reading case, besides the hold, the relaunch and the direct dispatch",
+      "reason": "",
+      "when": "2026-12-07T04:09:02.603151+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "b86d8f14c5c79480136277a082ed69305a40160f",
+      "commit_basis": "edit",
+      "note": "the done-when now measures the reservation node publishing its reading and the stale-reading case, besides the hold, the relaunch and the direct dispatch",
+      "reason": "",
+      "when": "2026-12-07T04:09:02.603151+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "b86d8f14c5c79480136277a082ed69305a40160f",
+      "commit_basis": "edit",
+      "note": "\u00a72 now covers the direct dispatch: a dispatch with lane room that would join the reservation while its node is below the reserve is queued under the same hold instead of launched",
+      "reason": "",
+      "when": "2026-12-07T04:08:59.869632+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/.config/reckon/crew/reviews/reckon/plan-a-full-node-never-kills-a-launch.v8.json",
+  "review_run_id": "r-20261207T035629515179-plan-review-of-a-full-node-never-kills-a-launch",
+  "reviewed_blob_sha": "097dad5ecb727a3e498000c4912e431db33885db",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 \"the existing node tmp reserve setting with its shipped default\" resolves at reckon/_flight_schema.py:746 (node_tmp_reserve_bytes, default 8 GiB) and reckon/crew/fleet_supervisor.py:399,724; the two cited plans resolve, and \u00a72 cites no href.",
+    "done_when": "a finding \u2014 \u00a72's done-when never measures the reservation node publishing a reading, and never exercises the no-reading fallback the deliverable declares.",
+    "evidence_paths": "pass \u2014 \u00a72 names no scratch or session path; the measure is a repository test, so nothing it delivers lives on a path that does not survive the run.",
+    "naming": "pass \u2014 \u00a72 names no symbol, file or function, and carries no plan label, ticket number or changelog prose.",
+    "reasoning": "a finding \u2014 \u00a72's gate attaches to the admission service, which holds only queued requests, so a direct dispatch that has lane room places its step and starts it without ever consulting the reservation node's disk.",
+    "single_goal": "pass \u2014 \u00a72 carries one deliverable (the reservation node's disk gates step launches); the composing-host clause and the own-job exclusion are scope boundaries, not a second goal.",
+    "wiring": "pass \u2014 plan-informs names crew-state-stays-bounded and crew-runtime-positive-controls, both of which resolve under docs/plans/ and carry plan-status active; \u00a72 declares no depends-on it needs."
+  },
+  "section_digests": {
+    "_document": "2becbdc17b671a06549bf8ffb818ba5bf950d3f916f1dcea84314bf0ee18d0ff",
+    "s1": "6ad21b59a79de69771ffd28231827e42cd9e472474e835dbf94c2dbe339ace38",
+    "s2": "ee8cdfc39c2869e563b5a241667147b8bbc13c373769857a05ddcd0f9194c17e",
+    "s3": "10aa46d2b796a3863af159b6387899d5631e006b90573812d29db24981e83e5f"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T04:06:55.328592+00:00",
+  "total": null
+}
