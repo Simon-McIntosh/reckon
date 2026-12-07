@@ -773,6 +773,12 @@ _ENVIRONMENTAL_GUARDS = (
     "landing measure unreadable: the base checkout could not be built",
 )
 
+#: The refusal a measurement states when its arm never reached the code, so no
+#: verdict was taken. It names what the build lacked — a lock pin the cache does
+#: not hold — and is retried like the other environmental guards
+#: (:func:`_is_environmental`).
+_UNMEASURED_GUARD = "landing measure unmeasured: "
+
 
 def _is_environmental(guard: str) -> bool:
     """Whether a guard states an environmental failure rather than a finding.
@@ -785,6 +791,13 @@ def _is_environmental(guard: str) -> bool:
     """
     text = str(guard or "")
     if text.startswith(_ENVIRONMENTAL_GUARDS):
+        return True
+    if text.startswith(_UNMEASURED_GUARD):
+        # A measurement that could not be taken belongs to the host: an arm's
+        # build could not reach a dependency its lock pins: a cache, a node's
+        # disk or the node itself. Nothing about the delivery was read, so
+        # another attempt once the back-off has elapsed is what a reader owes
+        # it, and the refusal names what the build lacked.
         return True
     if (
         text.startswith("landing measure unreadable: ")
@@ -1270,6 +1283,10 @@ def _stored_measurement(
         return None
     if str(record.get("unreadable") or ""):
         return None
+    if str(record.get("unmeasured") or ""):
+        # A measurement that took no verdict is retried rather than reused: the
+        # build's missing input may have arrived since.
+        return None
     if primary:
         population = record.get("population")
         if not isinstance(population, Mapping) or not population.get("candidate_sha"):
@@ -1747,6 +1764,18 @@ def _measure_delivery(
                     head=head,
                     project=project,
                 )
+    except landing_measure.GitPinUnavailableError as exc:
+        # The tree could not be given an environment because the host's cache
+        # does not hold a revision its lock pins. Nothing about the delivery
+        # was read, so it is recorded as unmeasured rather than refused.
+        measured = landing_measure.Measurement(
+            command=command,
+            suite={},
+            population={},
+            unmeasured=str(exc),
+            head=head,
+            project=project,
+        )
     except landing_measure.BaseCheckoutError as exc:
         measured = landing_measure.Measurement(
             command=command,
@@ -1999,6 +2028,12 @@ def _measure_guard(measured: Any) -> str:
     """The refusal a measurement states, or "" when the run may land."""
     if measured is None:
         return "landing measure unreadable: the run has no population measurement"
+    unmeasured = str(getattr(measured, "unmeasured", "") or "")
+    if unmeasured:
+        # The arm never reached the code, so the measurement took no verdict.
+        # It is owed to a coordinator who can supply what the build lacked,
+        # not charged to the delivery as a gate it failed.
+        return f"landing measure unmeasured: {unmeasured}"
     if measured.unreadable:
         return f"landing measure unreadable: {measured.unreadable}"
     if not measured.real:
