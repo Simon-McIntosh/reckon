@@ -19,12 +19,12 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="Two defects in how admission and the follow pane report held work; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;}">
   <title>A Held Request Says So To Someone Who Can Act | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="8">
-<meta name="plan-modified" content="2026-12-05">
+<meta name="plan-version" content="9">
+<meta name="plan-modified" content="2026-12-07">
 </head>
 <body>
   <main class="plan-doc">
@@ -43,6 +43,13 @@
     <p><strong>Endpoint.</strong> Reckon already raises a plan-review-unanswered duty for the session that owes the answers; it reached session <code>6b201041</code> only through its prompt hook. When a plan review with unanswered findings is stored, the follow pane of the session that owes the answers draws one row from that duty, naming the plan, the number of unanswered findings and the number of that session's requests the review holds. While those requests stay held, the row is drawn again at a bounded interval, and drawing stops once every finding is answered.</p>
     <p><strong>Done when.</strong> A new test, <code>tests/test_a_stored_review_reaches_its_sessions_pane.py</code>, queues two requests of one session's plan, stores a content review of that plan with three unanswered findings that holds both requests, and replays the follower: the pane draws one row naming the plan, three findings and two held requests. With the requests still held past the repeat interval, the row is drawn again. After every finding is answered, no further row is drawn. Another session's pane draws no row for the review. Negative control: at the base revision the pane draws no row when the review is stored.</p>
     <p>Write paths: <code>reckon/crew/ticker.py</code>, <code>reckon/crew_follow_commands.py</code>, <code>reckon/crew/plan_review.py</code>, <code>tests/test_a_stored_review_reaches_its_sessions_pane.py</code>.</p>
+
+    <h2 id="s3">§3 — A request held on a plan review its owner cannot answer reaches someone who can</h2>
+<section data-reckon="section" data-id="s3" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<p><strong>Why.</strong> On 7 December 2026 the local lane sat idle, with 0 running and 18 free worker slots, while every admission pass for over two hours launched nothing. The queue held 26 requests owned by the admission service, put there by an automatic fill that has since been disabled. Ten of them, nova and imas-codex sections, were held because their plan owed a content review. No session composes or answers a plan review for a request the admission service owns, so the hold never lifted: the oldest implement request had waited about 44 hours and the oldest review about 48.7 hours. Several of those plans had no live coordinator at all.</p>
+<p><strong>Endpoint.</strong> A queued request held because its plan owes a content review, whose recorded owner cannot compose or answer that review (the admission service, or an ended or lost session), is handed to the plan's live coordinator: the review owed appears in that coordinator's obligations naming the held requests, and once a review is stored the request launches under that coordinator's session. When the plan has no live coordinator, the request is set aside with its reason in the queue view, listed apart from parked dispatch requests, and recorded once on the station view; nothing is put to the lead. Each admission pass record carries the oldest wait among requests held this way, so an indefinite hold is visible from the pass itself.</p>
+<p><strong>Done when.</strong> A new test, <code>tests/test_an_ownerless_plan_review_hold_reaches_the_coordinator.py</code>, queues a request owned by the admission service in a plan that owes a content review, in two arrangements. With one live coordinator of the plan, that coordinator's obligations list the owed review naming the request, and after a review is stored the next admission pass launches the request under the coordinator's session. With no live coordinator, the request is listed as set aside with its reason in the queue view, apart from parked dispatch requests, is recorded exactly once on the station view across two passes, and no lead decision is raised. In both, the pass record carries the held request's wait. Negative control: at the base revision the request stays held across passes with no obligation reaching any session.</p>
+<p>Write paths: <code>reckon/crew/admission/verdicts.py</code>, <code>reckon/crew/admission/selection.py</code>, <code>reckon/crew/obligations.py</code>, <code>reckon/crew/queue_view.py</code>, <code>tests/test_an_ownerless_plan_review_hold_reaches_the_coordinator.py</code>.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
