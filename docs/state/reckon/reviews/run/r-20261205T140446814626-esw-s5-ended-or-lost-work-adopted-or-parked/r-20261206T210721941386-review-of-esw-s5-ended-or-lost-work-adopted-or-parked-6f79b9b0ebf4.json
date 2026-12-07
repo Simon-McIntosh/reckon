@@ -1,0 +1,109 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261206T210721941386-review-of-esw-s5-ended-or-lost-work-adopted-or-parked-6f79b9b0ebf4/assertion-analysis.json",
+  "call_site_count": 8,
+  "call_sites": [
+    "reckon/crew/admission/selection.py:admit_once",
+    "reckon/crew/admission/launching.py:record_orphaned_refusal call sites at 1091 and 1163",
+    "reckon/crew/obligations.py:orphaned_refusal_readings",
+    "reckon/crew/obligations.py:set_aside_obligations",
+    "reckon/crew/obligations.py:_record_set_aside_obligations",
+    "reckon/crew/queue_view.py:queue_view",
+    "reckon/crew/queue_landing.py:land_once",
+    "reckon/crew_run_commands.py:crew_decision_answer"
+  ],
+  "completed_at": "",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-06T21:08:52Z",
+  "evidence": {
+    "added_failure_count": 0,
+    "added_failure_ids": [],
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_lost_sessions_work_is_raised.py tests/test_a_producer_sweeps_only_on_change.py tests/test_a_silent_session_is_escalated_once.py tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py tests/test_an_orphaned_refusal_skips_onlookers.py tests/test_the_admission_service_session_is_never_lost.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T140446814626-esw-s5-ended-or-lost-work-adopted-or-parked/final-normalized-after.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3142.iter.org",
+      "observed_failure_ids": [],
+      "observed_summary": "131 passed in 52.15s",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "6f79b9b0ebf417206f77e4b03da87ee951d7b87d"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_lost_sessions_work_is_raised.py tests/test_a_producer_sweeps_only_on_change.py tests/test_a_silent_session_is_escalated_once.py tests/test_an_orphaned_refusal_skips_onlookers.py tests/test_the_admission_service_session_is_never_lost.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "exit_status": 0,
+      "failure_count": 0,
+      "failure_ids": [],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T140446814626-esw-s5-ended-or-lost-work-adopted-or-parked/final-normalized-baseline.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "observed_failure_ids": [],
+      "observed_summary": "125 passed in 52.78s",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "ff9f65b88df3d121a8e2643110611f4543291e8d"
+    },
+    "failure_reader_positive_control": {
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261205T140446814626-esw-s5-ended-or-lost-work-adopted-or-parked/negative-control-receipted.log",
+      "observed_failure_count": 3,
+      "observed_failure_ids": [
+        "tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py::test_an_ended_refusal_is_set_aside_once_and_moves_to_a_dispatcher",
+        "tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py::test_lost_implement_work_is_adopted_by_plan_or_set_aside",
+        "tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py::test_setting_aside_lost_work_does_not_hold_another_landing"
+      ]
+    }
+  },
+  "findings": [],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 8 production call site(s)",
+    "diff": "read the six commits from 49ff311fe24592178dcf111f17e29a602fa0e9c6 through 6f79b9b0ebf417206f77e4b03da87ee951d7b87d against ff9f65b88df3d121a8e2643110611f4543291e8d; the changes retain work, preserve retry refusals and recorded-duty dispositions, and strengthen the corresponding guards without unrelated product changes.",
+    "done_when": "node.json:done_when and the live plan section s5 are covered by tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py and the preserved unmounted-project test; final-normalized-scoped.log records 145 passed with EXIT=0, and negative-control-receipted.log records three base-revision failures at the no-lead assertion.",
+    "goal": "dispatch-detail.json:admit_request.node.goal requires coordinator adoption or reasoned queue retention without lead decisions; reckon/crew/lost_session_work.py:472 implements that routing and :145 withdraws legacy escalations.",
+    "manifest": "manifest.md names all six commits and the actual gate logs; final-normalized-baseline.log records 125 passed, final-normalized-after.log records 131 passed, and both carry the exact revisions, imported module, working directory and EXIT=0.",
+    "write_paths": "the 14 delivered source/test paths include five beyond the supplied expected list, all mergeable and necessary to admission refresh, shared refusal classification, or migration of retired expectations; no undeclared exclusive evidence, figure, plan, or dependency path changed."
+  },
+  "justifications": {
+    "durability": "tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py:31 fails when escalation returns, :139 and :145 fail when adoption or retention breaks, :188 fails when landing is held, and :213 exercises explicit refusal of adoption and retirement of ended refusals; assertion-analysis.json records failure conditions for all 52 added or changed assertions.",
+    "evidence": "final-normalized-baseline.log and final-normalized-after.log identify the reviewed base/head and completed 125/131-pass arms, while negative-control-receipted.log shows the three no-lead assertions failing on the base and final-normalized-scoped.log records all 145 focused checks passing.",
+    "fit": "reckon/crew/lost_session_work.py:139 uses the existing atomic JSON writer, :169 and :869 use the shared exclusive lock, and the added definitions use mechanism-based names consistent with their owning module.",
+    "goal_fidelity": "reckon/crew/lost_session_work.py:472 adopts lost implement work by its reachable plan coordinator or retains it with a reason, :865 permits per-record disposition, and :855 removes the blanket landing hold.",
+    "reuse": "capability searches found plan_coordinator.py:resolve_plan_coordinators, queue_view.py:_row, obligations.py:_record_set_aside_obligations, admission/queueing.py:adopt_service_runs and the existing answer_decision owner; lost_session_work.py extends its own disposition owner and reuses those resolver, renderer, station, pointer-mutation and departure mechanisms rather than creating parallel owners.",
+    "scope_discipline": "the base/head diff changes only the 14 source/test paths, with reckon/crew/admission/selection.py:253 and reckon/crew/recovery_classification.py:348 supplying required integration behavior and no exclusive path modified."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json:admit_request.node.goal requires coordinator adoption or reasoned queue retention without lead decisions; reckon/crew/lost_session_work.py:472 implements that routing and :145 withdraws legacy escalations.\nVERDICT done_when: node.json:done_when and the live plan section s5 are covered by tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py and the preserved unmounted-project test; final-normalized-scoped.log records 145 passed with EXIT=0, and negative-control-receipted.log records three base-revision failures at the no-lead assertion.\nVERDICT write_paths: the 14 delivered source/test paths include five beyond the supplied expected list, all mergeable and necessary to admission refresh, shared refusal classification, or migration of retired expectations; no undeclared exclusive evidence, figure, plan, or dependency path changed.\nVERDICT manifest: manifest.md names all six commits and the actual gate logs; final-normalized-baseline.log records 125 passed, final-normalized-after.log records 131 passed, and both carry the exact revisions, imported module, working directory and EXIT=0.\nVERDICT diff: read the six commits from 49ff311fe24592178dcf111f17e29a602fa0e9c6 through 6f79b9b0ebf417206f77e4b03da87ee951d7b87d against ff9f65b88df3d121a8e2643110611f4543291e8d; the changes retain work, preserve retry refusals and recorded-duty dispositions, and strengthen the corresponding guards without unrelated product changes.\nCALL_SITES: reckon/crew/admission/selection.py:admit_once, reckon/crew/admission/launching.py:record_orphaned_refusal call sites at 1091 and 1163, reckon/crew/obligations.py:orphaned_refusal_readings, reckon/crew/obligations.py:set_aside_obligations, reckon/crew/obligations.py:_record_set_aside_obligations, reckon/crew/queue_view.py:queue_view, reckon/crew/queue_landing.py:land_once, reckon/crew_run_commands.py:crew_decision_answer\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/lost_session_work.py:472 adopts lost implement work by its reachable plan coordinator or retains it with a reason, :865 permits per-record disposition, and :855 removes the blanket landing hold.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: final-normalized-baseline.log and final-normalized-after.log identify the reviewed base/head and completed 125/131-pass arms, while negative-control-receipted.log shows the three no-lead assertions failing on the base and final-normalized-scoped.log records all 145 focused checks passing.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the base/head diff changes only the 14 source/test paths, with reckon/crew/admission/selection.py:253 and reckon/crew/recovery_classification.py:348 supplying required integration behavior and no exclusive path modified.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py:31 fails when escalation returns, :139 and :145 fail when adoption or retention breaks, :188 fails when landing is held, and :213 exercises explicit refusal of adoption and retirement of ended refusals; assertion-analysis.json records failure conditions for all 52 added or changed assertions.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/lost_session_work.py:139 uses the existing atomic JSON writer, :169 and :869 use the shared exclusive lock, and the added definitions use mechanism-based names consistent with their owning module.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches found plan_coordinator.py:resolve_plan_coordinators, queue_view.py:_row, obligations.py:_record_set_aside_obligations, admission/queueing.py:adopt_service_runs and the existing answer_decision owner; lost_session_work.py extends its own disposition owner and reuses those resolver, renderer, station, pointer-mutation and departure mechanisms rather than creating parallel owners.\nOWNER reuse: worker\n",
+  "review_run_id": "r-20261206T210721941386-review-of-esw-s5-ended-or-lost-work-adopted-or-parked-6f79b9b0ebf4",
+  "reviewed_base_sha": "ff9f65b88df3d121a8e2643110611f4543291e8d",
+  "reviewed_head_sha": "6f79b9b0ebf417206f77e4b03da87ee951d7b87d",
+  "reviewed_run_id": "r-20261205T140446814626-esw-s5-ended-or-lost-work-adopted-or-parked",
+  "rubric": "landed",
+  "scope_note": "Assigned review tree HEAD is 71c05666f4d6f55c6982b767740797d404cffc8a; all subject source and production owners were read through exact reviewed-head git objects, without switching the read-only worktree.",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T03:06:02.180581+00:00",
+  "total": 120
+}
