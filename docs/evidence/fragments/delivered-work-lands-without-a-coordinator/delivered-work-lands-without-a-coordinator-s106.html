@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A failure the primary branch already carries is not charged to a delivery</title>
+</head>
+<body>
+  <main class="evidence-fragment">
+    <h2 id="delivered-work-lands-without-a-coordinator-s106-finding">A failure the primary branch already carries is not charged to a delivery</h2>
+
+    <p>The landing measure compared two readings: the primary-branch head it merges onto, and the merged candidate. A delivery whose own base predated a primary commit that broke a test has a base arm that passed that test, so the merged head's failure on it had no base reading to excuse it and was charged to the delivery. On 7 December that held a landing about 85 minutes while the primary's own test was repaired and the merged-head arm rerun, and it had held earlier landings the same sprint.</p>
+
+    <h3 id="delivered-work-lands-without-a-coordinator-s106-arms">The three readings</h3>
+    <ul>
+      <li>The delivery's base is now read as a third arm, in a narrow re-run of each candidate id rather than a second full suite. An id that already fails there is not a failure the delivery introduced, whatever the primary head shows.</li>
+      <li>A head failure the primary arm already shows is recorded as the branch's own, mapped to the primary revision that carries it. It is reported with the delivery and no longer refuses the landing.</li>
+      <li>An id that fails at the merged head while passing at both bases is still refused as added, and the refusal names the delivery-base reading beside the primary one, so a reader can see which arm excused what. A delivery that adds a failing test is still refused: the delivery's base does not carry that file, so its arm scores the id as not failing there (0/1), and the merged head's failure is charged by the same rule as any other.</li>
+    </ul>
+    <p>The production caller supplies both revisions: the current primary head as the comparison arm and the run's own dispatch base as the delivery base.</p>
+
+    <h3 id="delivered-work-lands-without-a-coordinator-s106-evidence">Evidence</h3>
+    <p><code>tests/test_a_failure_the_primary_carries_is_not_charged.py</code> runs on a synthesised repository whose primary branch has moved past the delivery's base and gained a failing test, and it exercises the measure through the production call. The focused gate at <code>1f08e59e7d</code> reports "3 passed in 7.15s", exit 0.</p>
+    <p>The base revision cannot express the three-arm reading at all — the gate there reports "3 failed in 1.09s", each a call that does not accept the delivery base — so the declared negative control was shown in the arm pair that produced the incident: the delivery's own base against the merged head. There a delivery that does not touch the primary's failing test is charged for it: <code>real=('tests/test_contract.py::test_inherited',)</code> and the refusal reads "added suite regression: tests/test_contract.py::test_inherited failed 1/1 at head and 0/1 at base". The same delivery through the three-arm call lands and names the failure as the primary's own.</p>
+    <p>The 118 test files that import the changed modules were run on an <code>all_debug</code> partition: "13 failed, 867 passed in 1004.37s (0:16:44)". The same 13 ids were re-run at the base revision <code>bc8950b14e</code>: "13 failed in 71.68s (0:01:11)". Every failure the changed tree carries is also a failure at base, so the change adds none; they are listed in the run's <code>failed-ids.txt</code> and none names a module this change touches.</p>
+
+    <h3 id="delivered-work-lands-without-a-coordinator-s106-scope">What this does not change</h3>
+    <p>The measure still refuses a delivery that breaks a test passing at both bases, and it still refuses one that adds a failing test. It does not decide whether a primary-carried failure should be repaired before a delivery lands; it only stops charging that repair to the delivery.</p>
+  </main>
+</body>
+</html>

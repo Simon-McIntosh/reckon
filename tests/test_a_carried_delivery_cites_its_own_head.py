@@ -104,3 +104,55 @@ def test_a_fast_forwarded_head_carries_itself(monkeypatch, repository) -> None:
 
     assert row["commits"] == [head]
     assert row["suite_delta"]["recorded_merge"] == head
+
+
+def test_a_store_only_row_stages_nothing_outside_the_checkout(
+    monkeypatch, repository, tmp_path
+) -> None:
+    """A row written only to the run store has no checkout path to commit.
+
+    The store lives outside the repository, so staging it fails with git's
+    "outside repository" refusal and the carried delivery is never settled.
+    """
+    head = _commit(repository, "work.txt")
+    store = tmp_path / "elsewhere" / "run_store.db"
+    store.parent.mkdir()
+    store.write_bytes(b"")
+    monkeypatch.setattr(
+        recovery_review_dispatch, "_review_head_and_tree", lambda _p: (head, "")
+    )
+    staged: list[list[Path]] = []
+
+    def commit_landing_writes(**kwargs):
+        staged.append([Path(path) for path in kwargs["paths"]])
+
+    monkeypatch.setattr(
+        promotion_scope, "_commit_landing_writes", commit_landing_writes
+    )
+    written = {}
+
+    def append_run(project, row, root=None):
+        written["row"] = dict(row)
+        return {"path": str(store), "commit_paths": []}
+
+    from reckon import ledger
+
+    monkeypatch.setattr(ledger, "append_run", append_run)
+    monkeypatch.setattr(
+        pending_landing, "_promoted_row", lambda *_a, **_k: written["row"]
+    )
+    pointer = {
+        "run_id": "r-carried-store-row",
+        "project": "carried-project",
+        "repo": str(repository),
+        "role": "implement",
+        "node": {"id": "carried-node", "plan": "a-plan", "section": "s1"},
+    }
+
+    row, refusal = pending_landing.record_a_carried_delivery(
+        pointer, "r-carried-store-row"
+    )
+
+    assert refusal == "", refusal
+    assert row["commits"] == [head]
+    assert all(store not in paths for paths in staged), staged

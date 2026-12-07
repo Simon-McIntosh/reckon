@@ -302,6 +302,19 @@ def _context_fit_shortfall(resolution: Any, repo: Path) -> str:
     )
 
 
+def _reservation_disk_hold_from(exc: BaseException) -> dict[str, Any] | None:
+    """The hold a launch refused under because the reservation node was full.
+
+    Read off the exception rather than caught by class at the call site, so the
+    dispatch path names the placement module only when a launch has actually
+    refused on it and a configured launch that never places a step does not
+    import it at all.
+    """
+    from reckon.crew.placement import ReservationDiskHeld
+
+    return exc.hold if isinstance(exc, ReservationDiskHeld) else None
+
+
 def _queue_a_held_request(
     *,
     run_id: str,
@@ -1833,77 +1846,127 @@ def dispatch(
         ]
         wave_id = _resolved_wave_id(project, session, wave)
 
-    record = _launch_dispatch(
-        accept_directory_claim=accept_directory_claim,
-        accepted_directory_claims=accepted_directory_claims,
-        adjacent_peers=adjacent_peers,
-        admission_launch=admission_launch,
-        admitted_from=admitted_from,
-        agent=agent,
-        attempt=attempt,
-        attempt_marker=attempt_marker,
-        authority=authority,
-        backend=backend,
-        backend_name=backend_name,
-        backend_override=backend_override,
-        base=base,
-        brief=brief,
-        budget_fallback=budget_fallback,
-        budget_warnings=budget_warnings,
-        candidate_paths=candidate_paths,
-        candidate_repositories=candidate_repositories,
-        census_tests=census_tests,
-        claim_registered_at=claim_registered_at,
-        comment=comment,
-        competence=competence,
-        compose_fence=compose_fence,
-        config=config,
-        default_backend_override=default_backend_override,
-        deferred_shadow_selection=deferred_shadow_selection,
-        directory=directory,
-        dispatch_base=dispatch_base,
-        dispatch_options=dispatch_options,
-        disregarded_claims=disregarded_claims,
-        due=due,
-        effective_member=effective_member,
-        fence_waiver=fence_waiver,
-        fences=fences,
-        held_selection=held_selection,
-        launch_kind=launch_kind,
-        launcher=launcher,
-        ledger_root=ledger_root,
-        lineage=lineage,
-        local=local,
-        node=node,
-        orchestrator_assessment=orchestrator_assessment,
-        pace_record=pace_record,
-        paired_masks=paired_masks,
-        paired_shadow_run_id=paired_shadow_run_id,
-        peers=peers,
-        picker_selection=picker_selection,
-        plan_review_waiver=plan_review_waiver,
-        primary=primary,
-        project=project,
-        released_follower_warning=released_follower_warning,
-        repairs=repairs,
-        repo_root=repo_root,
-        request_pointer=request_pointer,
-        resolution=resolution,
-        reuse_session=reuse_session,
-        run_id=run_id,
-        session=session,
-        session_delivery=session_delivery,
-        session_resolution=session_resolution,
-        shadow_lineage=shadow_lineage,
-        stacked_admissions=stacked_admissions,
-        suite_command=suite_command,
-        section_gate_command=declared_gate,
-        urgency=urgency,
-        backlog=backlog,
-        watcher_waiver=watcher_waiver,
-        wave_id=wave_id,
-        worktree_identity=worktree_identity,
-    )
+    try:
+        record = _launch_dispatch(
+            accept_directory_claim=accept_directory_claim,
+            accepted_directory_claims=accepted_directory_claims,
+            adjacent_peers=adjacent_peers,
+            admission_launch=admission_launch,
+            admitted_from=admitted_from,
+            agent=agent,
+            attempt=attempt,
+            attempt_marker=attempt_marker,
+            authority=authority,
+            backend=backend,
+            backend_name=backend_name,
+            backend_override=backend_override,
+            base=base,
+            brief=brief,
+            budget_fallback=budget_fallback,
+            budget_warnings=budget_warnings,
+            candidate_paths=candidate_paths,
+            candidate_repositories=candidate_repositories,
+            census_tests=census_tests,
+            claim_registered_at=claim_registered_at,
+            comment=comment,
+            competence=competence,
+            compose_fence=compose_fence,
+            config=config,
+            default_backend_override=default_backend_override,
+            deferred_shadow_selection=deferred_shadow_selection,
+            directory=directory,
+            dispatch_base=dispatch_base,
+            dispatch_options=dispatch_options,
+            disregarded_claims=disregarded_claims,
+            due=due,
+            effective_member=effective_member,
+            fence_waiver=fence_waiver,
+            fences=fences,
+            held_selection=held_selection,
+            launch_kind=launch_kind,
+            launcher=launcher,
+            ledger_root=ledger_root,
+            lineage=lineage,
+            local=local,
+            node=node,
+            orchestrator_assessment=orchestrator_assessment,
+            pace_record=pace_record,
+            paired_masks=paired_masks,
+            paired_shadow_run_id=paired_shadow_run_id,
+            peers=peers,
+            picker_selection=picker_selection,
+            plan_review_waiver=plan_review_waiver,
+            primary=primary,
+            project=project,
+            released_follower_warning=released_follower_warning,
+            repairs=repairs,
+            repo_root=repo_root,
+            request_pointer=request_pointer,
+            resolution=resolution,
+            reuse_session=reuse_session,
+            run_id=run_id,
+            session=session,
+            session_delivery=session_delivery,
+            session_resolution=session_resolution,
+            shadow_lineage=shadow_lineage,
+            stacked_admissions=stacked_admissions,
+            suite_command=suite_command,
+            section_gate_command=declared_gate,
+            urgency=urgency,
+            backlog=backlog,
+            watcher_waiver=watcher_waiver,
+            wave_id=wave_id,
+            worktree_identity=worktree_identity,
+        )
+    except Exception as exc:
+        hold = _reservation_disk_hold_from(exc)
+        if hold is None or admission_launch or shadow_lineage:
+            # A request the admission pass is launching is already queued and
+            # the launch's own unwind restored it, so it waits where it is; a
+            # shadow lineage stores no request at all. Either way the launch's
+            # own refusal is what the caller reads.
+            raise
+        lane_allowance = {
+            **lane_allowance,
+            "held": True,
+            "reason": str(hold.get("reason") or exc),
+            "detail": str(hold.get("reason") or exc),
+        }
+        held = _queue_a_held_request(
+            run_id=run_id,
+            project=project,
+            node=node,
+            repo_root=repo_root,
+            session=session,
+            backend_name=backend_name,
+            launch_kind=launch_kind,
+            lane_allowance=lane_allowance,
+            dispatch_options=dispatch_options,
+            config=config,
+            admitted_from=admitted_from,
+            backlog=backlog,
+            is_local=is_local,
+        )
+        if held_selection is not None:
+            from reckon.crew.picker.outcomes import record_picker_hold
+
+            record_picker_hold(
+                project=project,
+                node=node.id,
+                plan=node.plan,
+                selection=held_selection,
+                reason=_picker_refusal_reasons(held_selection),
+                run_id=str(held.queued["run_id"]),
+                queued=True,
+            )
+        _arrange_dispatch_follower(
+            project,
+            session,
+            launch_kind,
+            watch_required=watch_required,
+            watch_override=watch_override,
+        )
+        raise held from exc
     if measure_only:
         record = _mark_measurement_run(run_id, record, reason=measure_only)
     return record

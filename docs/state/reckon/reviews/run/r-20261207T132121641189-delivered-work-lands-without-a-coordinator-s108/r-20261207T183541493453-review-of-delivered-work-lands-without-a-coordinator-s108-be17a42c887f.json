@@ -1,0 +1,45 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T18:36:14Z",
+  "findings": [
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": "781",
+      "severity": "non-blocking",
+      "text": "non-blocking: _UNMEASURED_GUARD duplicates landing_measure.UNMEASURED_GUARD_PREFIX (landing_measure.py:366) while the merge-resolution guard at :2049 emits the constant: _is_environmental classifies a guard by the local literal, so a future edit to the constant would silently stop an unmeasured refusal being retried."
+    },
+    {
+      "file": "tests/test_a_git_pinned_dependency_is_measured.py",
+      "line": "612",
+      "severity": "non-blocking",
+      "text": "non-blocking: this is the only assertion pinning the exact guard the merge's unmeasured branch composes, and the recorded head arm (head-command-round2.txt, 224 files) omits this file, so reverting that branch would not redden the evidence the landing rests on."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T132121641189-delivered-work-lands-without-a-coordinator-s108/head-arm.log",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the arm logs open with pytest progress rather than the revision and literal command the section's done_when requires, leaving the revision to sibling files scoped-base-rev.txt and head-command-round2.txt, so a reader opening the log alone cannot tell which tree it measured."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal, read from plan section s108, is to record a gate or arm that could not start in the landing tree as unmeasured, quoting the launcher's line and naming the command rather than the worker; at the gained head be17a42c, reckon/crew/queue_landing.py:2052-2064 emits that guard for an arm-level could-not-start refusal and :2044-2049 emits primary's measurement-level unmeasured reason, and I executed both branches against an extraction of that head, each producing a guard under `landing measure unmeasured:`.\nVERDICT done_when: the done_when names tests/test_a_gate_that_cannot_start_is_unmeasured.py; the manifest records the head arm at be17a42c88 over this worktree and the base arm at 2439713c5d, and their logs (base-arm.log, head-arm.log) carry 42 failure ids each with an empty diff, so the landed pair adds no failure, though neither arm log opens with the revision and literal command the done_when's log-format clause requires.\nVERDICT write_paths: the source node declared the s108 evidence fragment and its figure directory; the gained merge be17a42c adds only reckon/crew/landing_measure.py and reckon/crew/queue_landing.py relative to its primary parent, both mergeable source files, and the only unmergeable content on the node's side is the declared evidence fragment, with no undeclared unmergeable path.\nVERDICT manifest: read; its status is complete and it names commits 803ab2beec8a, d50b2752b713, 3cc3024210db and be17a42c887f, both arm logs and negative-control.log; it carries no baseline_suite or after_suite keys, so reviewed_base_sha and reviewed_head_sha are read from the record pair 3cc3024210..be17a42c and added_failure_count from the two arm logs directly.\nVERDICT diff: read be17a42c against both parents; landing_measure.py merged cleanly with no conflict hunk, the only line the merge itself authored in the two named files is reckon/crew/queue_landing.py:2049 (the unmeasured return now uses landing_measure.UNMEASURED_GUARD_PREFIX rather than a literal), and nothing from either side is dropped.\nCALL_SITES: reckon/crew/queue_landing.py:_promoted_candidate, reckon/crew/queue_landing.py:_verified_measurement, reckon/crew/queue_landing.py:measure_landing_group, reckon/crew/queue_landing.py:_land_deliveries, reckon/crew/promotion_gate.py:1493, reckon/crew/recovery_classification.py:4079\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:2044-2064 now states the unmeasured guard for both a measurement-level unmeasured reason and an arm-level could-not-start refusal, which I exercised against the reviewed head and which preserves the s108 reading while adding primary's.\nOWNER goal_fidelity: worker\nSCORE evidence: 15\nJUSTIFICATION evidence: the manifest records the be17a42c88 head arm with 32 failed and 10 errors against the base arm's identical 42 ids, but the arm logs open with pytest progress rather than the revision and literal command the done_when requires, and the head-arm command omits tests/test_a_git_pinned_dependency_is_measured.py, the only file asserting the guard the merge composes.\nOWNER evidence: coordinator\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: relative to its primary parent the merge adds only mergeable source and the declared s108 evidence fragment, and relative to its node parent it adds only primary's own landed work, so no undeclared unmergeable path is touched.\nOWNER scope_discipline: worker\nSCORE durability: 15\nJUSTIFICATION durability: the merge's own authored line at reckon/crew/queue_landing.py:2049 is text-identical to the literal it replaces and is pinned only by tests/test_a_git_pinned_dependency_is_measured.py:612, which the recorded head arm did not run; the reclaimed-arm line at landing_measure.py:2501 named by the prior review remains untested.\nOWNER durability: worker\nSCORE fit: 15\nJUSTIFICATION fit: the resolved guard follows the module's shared-prefix idiom at landing_measure.py:365-366, but reckon/crew/queue_landing.py:781 keeps a local _UNMEASURED_GUARD literal of the same prefix that :2049 no longer uses.\nOWNER fit: worker\nSCORE reuse: 16\nJUSTIFICATION reuse: the merge extends landing_measure.UNMEASURED_GUARD_PREFIX rather than forking a reader, and the only duplicated definition in the gained range is the literal at reckon/crew/queue_landing.py:781 beside landing_measure.py:366.\nOWNER reuse: worker\nFINDING reckon/crew/queue_landing.py:781 non-blocking: _UNMEASURED_GUARD duplicates landing_measure.UNMEASURED_GUARD_PREFIX (landing_measure.py:366) while the merge-resolution guard at :2049 emits the constant: _is_environmental classifies a guard by the local literal, so a future edit to the constant would silently stop an unmeasured refusal being retried.\nFINDING tests/test_a_git_pinned_dependency_is_measured.py:612 non-blocking: this is the only assertion pinning the exact guard the merge's unmeasured branch composes, and the recorded head arm (head-command-round2.txt, 224 files) omits this file, so reverting that branch would not redden the evidence the landing rests on.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T132121641189-delivered-work-lands-without-a-coordinator-s108/head-arm.log:1 non-blocking: the arm logs open with pytest progress rather than the revision and literal command the section's done_when requires, leaving the revision to sibling files scoped-base-rev.txt and head-command-round2.txt, so a reader opening the log alone cannot tell which tree it measured.\n",
+  "review_run_id": "r-20261207T183541493453-review-of-delivered-work-lands-without-a-coordinator-s108-be17a42c887f",
+  "reviewed_base_sha": "3cc3024210dbc255760412c056a8faaa21f5fd11",
+  "reviewed_head_sha": "be17a42c887f3ce0e8b5ca505fe90088d3dde99a",
+  "reviewed_run_id": "r-20261207T132121641189-delivered-work-lands-without-a-coordinator-s108",
+  "rubric": "landed",
+  "scores": {
+    "durability": 15,
+    "evidence": 15,
+    "fit": 15,
+    "goal_fidelity": 19,
+    "reuse": 16,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T18:46:01.109733+00:00",
+  "total": 99
+}

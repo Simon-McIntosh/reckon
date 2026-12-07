@@ -20,11 +20,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="reckon-tooling,crew">
   <meta name="plan-standalone" content="No live plan waits on this one and it waits on none. It extends two landed mechanisms: the scratch-headroom guard from crew-runtime-positive-controls and the scratch retention from crew-state-stays-bounded section 8; both are named under plan-informs.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;}">
   <title>A Full Node Never Kills A Launch | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="15">
+<meta name="plan-version" content="16">
 <meta name="plan-modified" content="2026-12-07">
 <meta name="plan-informs" content="crew-state-stays-bounded,crew-runtime-positive-controls">
 </head>
@@ -36,7 +36,7 @@
     <p>A floor already exists, but it measures the wrong machine. The scratch-headroom guard landed under crew-runtime-positive-controls refuses a dispatch or resume when the scratch filesystem has less free space than max(5 GiB, 10% of total), and names the reclaimable bytes by owner. It reads the filesystem of the host that composes the launch. A placed launch then runs as a scheduler step on a reservation node, and the step itself creates the run's scratch directory on that node. The fleet node had room, so the guard passed, while the reservation node's <code>/tmp</code> was full and the step died at <code>mkdir</code>. The error text in the incident is the step's own directory creation.</p>
 
     <h2 id="s2">§2 — A launch is never started on a node without room to create its scratch</h2>
-<section data-reckon="section" data-id="s2" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s2" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> The admission service already holds every queued request while the fleet node's local disk is under its reserve, from the disk sample that node publishes. A launch that joins the reservation as a step has its scratch directory created on the reservation node, and when that node is not the fleet node nothing samples or gates its disk. The reservation publishes its node's disk reading from the moment the allocation is granted, before any worker joins it and without one, and the reservation node is held the same way as the fleet node: while its scratch filesystem is below the existing node tmp reserve, step launches stay queued under the existing node-disk hold verdict naming that node, its free bytes and the reserve, and they launch once the node is back above it. A direct dispatch that has room in the lane and would join the reservation is held the same way: it is queued under that verdict rather than launched. A dispatch that itself creates the reservation reads the node it is granted before starting its step; while that node has published no reading yet, the request is queued under the existing unreadable-reading verdict and launches once a reading above the reserve exists. A reservation node that publishes no reading is treated as the existing stale or unreadable node-disk reading is treated. No new floor setting and no new verdict kind is added. A launch that runs on the host that composes it keeps the existing check on that host. A launch submitted as its own scheduler job is out of scope: its scratch directory is made on the composing host while its worker runs on the node the job is given, which is a different defect from a full node and is owed a plan of its own.</p>
     <p><strong>Done when</strong> a test with the reservation placed on a node other than the fleet record's node shows eight cases. The reservation node publishes a disk reading naming itself, which the hold then reads. With the fleet node's reading above the reserve and the reservation node's below it, no step launches, the queued request stays queued, and its hold is the existing node-disk verdict naming the reservation node, its free bytes and the reserve. A later admission pass with the reservation node reported above the reserve launches the same request. A direct dispatch with lane room made while the reservation node is below the reserve is queued under that verdict and starts no worker. With the reservation node's reading stale, the hold is the existing stale-reading verdict naming that node. A dispatch that creates the reservation on a node with no reading yet starts no worker and is queued under the unreadable-reading verdict naming the granted node. When that node's first reading arrives above the reserve, the same request launches. With the reservation node above the reserve from the start, the step launches. The reserve is the existing node tmp reserve setting with its shipped default, and the test reads it. Negative control: at the base revision the case with the fleet node above the reserve and the reservation node below it launches the step.</p>
 
@@ -56,6 +56,12 @@
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261207T052021157857-review-of-a-full-node-never-kills-a-launch-s2-1f32a329edeb" data-who="reckon-build" data-when="2026-12-07T05:27:49.261Z">
+    <div class="r-comment-body"><p>reviewed run r-20261207T033343545551-a-full-node-never-kills-a-launch-s2 at base cd3e4da3bb and head 1f32a329ed: parsed, six dimensions scored (goal_fidelity 17, evidence 18, scope_discipline 19, durability 15, fit 18, reuse 19, total 106), 0 added failures, two non-blocking findings (the sampler arming at grant is untested so removing it leaves the eight cases green; the admission hold's project parameter has no production caller so a project-keyed reservation is held only at composition), no blocking finding.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-07T18:44:08.204500+00:00">
+    <div class="r-comment-body"><p>Landed r-20261207T033343545551-a-full-node-never-kills-a-launch-s2 on the measured suite pair; <a href="/reckon/evidence/archive/a-full-node-never-kills-a-launch-landed.html#a-full-node-never-kills-a-launch-s2">evidence</a></p></div>
+</div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261207T042051021506-review-of-a-full-node-never-kills-a-launch-s3-fc619cd5a784" data-who="reckon-build" data-when="2026-12-07T04:33:07.327Z">
     <div class="r-comment-body"><p>reviewed run r-20261207T033416905260-a-full-node-never-kills-a-launch-s3 at base b86d8f14c5 and head fc619cd5a7: parsed, six dimensions scored (goal_fidelity 18, evidence 18, scope_discipline 19, durability 17, fit 18, reuse 13, total 103), 0 added failures, two non-blocking findings (a freed-bytes assertion comparing against the test's own census input at tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py:652, and a second per-run receipt writer at reckon/crew/gc.py:2118 rather than extending the existing receipt owner), no blocking finding.</p></div>
 </div>
@@ -64,9 +70,6 @@
 </div>
 <div class="r-comment" data-section="s3" data-id="c-close-s3" data-who="reckon-build" data-when="2026-12-07T04:53:31.329524+00:00">
     <div class="r-comment-body"><p>Landed r-20261207T033416905260-a-full-node-never-kills-a-launch-s3 on the measured suite pair; <a href="/reckon/evidence/archive/a-full-node-never-kills-a-launch-landed.html#a-full-node-never-kills-a-launch-s3">evidence</a></p></div>
-</div>
-<div class="r-comment" data-section="s2" data-id="c-run-r-20261207T052021157857-review-of-a-full-node-never-kills-a-launch-s2-1f32a329edeb" data-who="reckon-build" data-when="2026-12-07T05:27:49.261Z">
-    <div class="r-comment-body"><p>reviewed run r-20261207T033343545551-a-full-node-never-kills-a-launch-s2 at base cd3e4da3bb and head 1f32a329ed: parsed, six dimensions scored (goal_fidelity 17, evidence 18, scope_discipline 19, durability 15, fit 18, reuse 19, total 106), 0 added failures, two non-blocking findings (the sampler arming at grant is untested so removing it leaves the eight cases green; the admission hold&#x27;s project parameter has no production caller so a project-keyed reservation is held only at composition), no blocking finding.</p></div>
 </div>
 </section>
 </main>

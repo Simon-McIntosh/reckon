@@ -1,0 +1,33 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T17:49:14Z",
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "2501",
+      "severity": "non-blocking",
+      "text": "non-blocking: the merge adds unmeasured_reason=could_not_start_line(text, status, ids) to _ReusableArms.find, the only new logic the gained merge commit contributes, and no test exercises a reclaimed arm log whose launcher never ran; deleting that line leaves tests/test_a_reclaimed_measure_keeps_its_finished_arms.py and tests/test_a_gate_that_cannot_start_is_unmeasured.py green, so a regression in the reclaimed-arm path would go uncaught."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal, read from plan section s108, is to record a gate or arm that could not start in the landing tree as unmeasured, quoting the launcher's line and naming the command rather than the worker; at the reviewed head reckon/crew/landing_measure.py:395 (could_not_start_line) and reckon/crew/queue_landing.py:2004 (_measure_guard) carry it, and the gained merge resolution keeps it intact.\nVERDICT done_when: the done-when names tests/test_a_gate_that_cannot_start_is_unmeasured.py; I re-ran that file at the reviewed head 3cc3024210 in a scratch extraction and it passed 7 tests with EXIT=0, and the source run's own base-arm.log and head-arm.log carry identical failure ids (42 each, 1681 vs 1688 passed) so the landed pair adds no failure.\nVERDICT write_paths: the source node declared the s108 evidence fragment and its figure directory; the gained merge commit touches only reckon/crew/landing_measure.py and reckon/crew/queue_landing.py, both mergeable source files, and no undeclared unmergeable path.\nVERDICT manifest: read; it records commits 803ab2beec, d50b2752b7 and 3cc3024210, both arms' logs, and the negative control, and its checkpoint states the merge into primary c85b8ea; it carries no baseline_suite/after_suite JSON keys, so the added-failure pair is derived from the named base-arm.log and head-arm.log arms.\nVERDICT diff: read the gained merge commit 3cc3024210 against both parents; relative to its node-side parent d50b2752b7 the merge adds primary's reclaimed-arm and prose-arm work, relative to its primary parent it adds the node's unmeasured gate reading (+120 lines in landing_measure.py, +36 in queue_landing.py), and the two sides compose as a clean union with no node-side behaviour dropped.\nCALL_SITES: reckon/crew/landing_measure.py:2668 (_arm sets unmeasured_reason), reckon/crew/landing_measure.py:2501 (_ReusableArms.find), reckon/crew/landing_measure.py:2709 (_combine_share_arms), reckon/crew/landing_measure.py:3577 (arm_refusal), reckon/crew/landing_measure.py:3528 (arm_refusal definition), reckon/crew/queue_landing.py:2004 (_measure_guard called from :1973, :2524, :2551, :2961, :3525), reckon/crew/queue_landing.py:820 (_reproducible_measurement_kind called from :853, :876), reckon/crew/review_landing.py:181, reckon/crew/promotion_gate.py:1493\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: the merge preserves reckon/crew/landing_measure.py:395 (could_not_start_line) and reckon/crew/queue_landing.py:2017 (unmeasured guard naming the command) and folds the same reading into primary's reclaimed-arm path at landing_measure.py:2501.\nOWNER goal_fidelity: worker\nSCORE evidence: 17\nJUSTIFICATION evidence: tests/test_a_gate_that_cannot_start_is_unmeasured.py passes 7 tests at the reviewed head 3cc3024210 with EXIT=0 when I re-ran it, and the source base-arm.log and head-arm.log share all 42 failure ids so added_failure_count is 0.\nOWNER evidence: worker\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: the gained commit 3cc3024210 is a merge whose node-side delta is confined to the two named files, and the merge vs its primary parent shows no change outside reckon/crew/landing_measure.py and reckon/crew/queue_landing.py.\nOWNER scope_discipline: worker\nSCORE durability: 14\nJUSTIFICATION durability: the merge's only new logic at landing_measure.py:2501 (unmeasured_reason in _ReusableArms.find) has no test, and the collection-error case at tests/test_a_gate_that_cannot_start_is_unmeasured.py:192 never emits COLLECTION_ERROR because _stub (:58) overwrites it with a synthetic FAILED line when head_failure is set.\nOWNER durability: worker\nSCORE fit: 16\nJUSTIFICATION fit: the added constants and helpers follow the module's idiom, but arm_refusal at landing_measure.py:3601 checks submission_failed after unmeasured_reason at :3577, so a scheduler submission failure matching the comment's 'No such file or directory' pattern at landing_measure.py:344 would be read as unmeasured despite the comment saying it keeps its own reading.\nOWNER fit: worker\nSCORE reuse: 16\nJUSTIFICATION reuse: the gained commit's additions extend landing_measure.py's own arm reader and queue_landing.py's own guard rather than forking a capability, and no other owner for the gate-start reading exists in the searched reckon/crew tree.\nOWNER reuse: worker\nFINDING reckon/crew/landing_measure.py:2501 non-blocking: the merge adds unmeasured_reason=could_not_start_line(text, status, ids) to _ReusableArms.find, the only new logic the gained merge commit contributes, and no test exercises a reclaimed arm log whose launcher never ran; deleting that line leaves tests/test_a_reclaimed_measure_keeps_its_finished_arms.py and tests/test_a_gate_that_cannot_start_is_unmeasured.py green, so a regression in the reclaimed-arm path would go uncaught.\n",
+  "review_run_id": "r-20261207T174844290153-review-of-delivered-work-lands-without-a-coordinator-s108-3cc3024210db",
+  "reviewed_base_sha": "d50b2752b71372c3e5cddb45f8aade4cf0782f19",
+  "reviewed_head_sha": "3cc3024210dbc255760412c056a8faaa21f5fd11",
+  "reviewed_run_id": "r-20261207T132121641189-delivered-work-lands-without-a-coordinator-s108",
+  "rubric": "landed",
+  "scores": {
+    "durability": 14,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 16,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T18:20:00.000000+00:00",
+  "total": 101
+}

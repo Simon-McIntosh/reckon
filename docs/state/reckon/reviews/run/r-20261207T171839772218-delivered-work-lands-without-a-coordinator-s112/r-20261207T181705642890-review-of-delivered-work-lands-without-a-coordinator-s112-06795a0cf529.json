@@ -1,0 +1,84 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew_run_commands.py:4572",
+    "reckon/crew_run_commands.py:4767",
+    "reckon/crew/recovery_review_acceptance.py:876",
+    "reckon/crew/recovery_review_acceptance.py:1431",
+    "reckon/mcp.py:3190",
+    "reckon/crew/promotion_requests.py:2124"
+  ],
+  "completed_at": "",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-07T18:18:07Z",
+  "findings": [
+    {
+      "file": "reckon/crew_run_commands.py",
+      "id": "f6c17c29e68",
+      "line": "4572",
+      "severity": "non-blocking",
+      "text": "non-blocking: the complete verb's held refusal and the held return at :4767 are exercised by no test, so a regression there would ship green."
+    },
+    {
+      "file": "reckon/crew/promotion.py",
+      "id": "fea10cbca77",
+      "line": "862",
+      "severity": "non-blocking",
+      "text": "non-blocking: this helper and reckon/crew/promotion_requests.py:521 duplicate one capability \u2014 resolve the promoted revision, ask the live hold, name its reason \u2014 across two modules instead of one owner."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T171839772218-delivered-work-lands-without-a-coordinator-s112/negative-control-base.log",
+      "id": "f3536d601b7",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the base arm's log opens with pytest's own output rather than a header naming its revision and command, so the revision the two failures were measured at is recoverable only from the manifest's note."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 6 production call site(s)",
+    "diff": "read commit 06795a0cf5 against 1c51910426 \u2014 five files, +477 and 8 deletions, all source and test beneath reckon/crew and tests, and each hunk implements a hold check, a refusal, a park or a duty row.",
+    "done_when": "the done-when names tests/test_a_held_delivery_is_not_retried.py on a temporary crew home with four bullets; tests/test_a_held_delivery_is_not_retried.py:198 covers the ten passes and the four assertions at :214 to :224 cover the phase, the single row, the surviving acknowledgement and the release at :229, and the manifest records the gate run with 58 passed, EXIT=0.",
+    "goal": "plan \u00a7112 requires that a completion filed before a delivery hold is not retried, that a forced completion is refused without raising promotion-failed or sweep-failed and without moving the attempt or phase an acknowledgement records, that the obligations show one run-held row naming the hold, and that a released hold lets the request proceed; reckon/crew/promotion_requests.py:567 parks the request on the hold, reckon/crew/promotion.py:1252 refuses a held completion before any write, reckon/crew/obligations.py:4621 returns the run-held row, and tests/test_a_held_delivery_is_not_retried.py:214 shows the ten passes take nothing, so all four are present.",
+    "manifest": "read; it reports the gate command, four logged runs, the negative-control log with EXIT=1, and a complete status with a landing record naming the parked request, the held refusal and the deferrable row.",
+    "write_paths": "the node declared an evidence fragment under docs/evidence/fragments and a figure directory, and every path in the diff is a source or test file \u2014 a kind the rule says is never declared and is in scope \u2014 while no declared exclusive path was touched."
+  },
+  "justifications": {
+    "durability": "tests/test_a_held_delivery_is_not_retried.py:214 fails if the request is retried and :247 fails if a forced completion moves the run, and the negative control shows both red at the base revision, but no assertion reaches the two held branches at reckon/crew_run_commands.py:4572.",
+    "evidence": "gate-node-test.log records 58 passed and EXIT=0 for the command the manifest names, but its first line is the command alone, so the revision and tree the gate ran at are not recorded where the log contract puts them.",
+    "fit": "reckon/crew/obligations.py:4520 reuses the existing \"run-held\" kind, the helpers sit beside the code they extend, and no name carries a plan, ticket or release label.",
+    "goal_fidelity": "reckon/crew/promotion.py:1252 returns the held result before any precondition is judged, and reckon/crew/promotion_requests.py:567 parks the request on the live hold, which is the deliverable's whole content.",
+    "reuse": "reckon/crew/resume.py:126 already owns \"the reason a held run names\" and both helpers call hold_reason, but reckon/crew/promotion.py:862 and reckon/crew/promotion_requests.py:521 are two near-identical wrappers of one capability in sibling modules.",
+    "scope_discipline": "all five changed paths are reckon/crew/promotion_requests.py, reckon/crew/promotion.py, reckon/crew/obligations.py, reckon/crew_run_commands.py and tests/test_a_held_delivery_is_not_retried.py, none of which is one of the two declared exclusive paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: plan \u00a7112 requires that a completion filed before a delivery hold is not retried, that a forced completion is refused without raising promotion-failed or sweep-failed and without moving the attempt or phase an acknowledgement records, that the obligations show one run-held row naming the hold, and that a released hold lets the request proceed; reckon/crew/promotion_requests.py:567 parks the request on the hold, reckon/crew/promotion.py:1252 refuses a held completion before any write, reckon/crew/obligations.py:4621 returns the run-held row, and tests/test_a_held_delivery_is_not_retried.py:214 shows the ten passes take nothing, so all four are present.\nVERDICT done_when: the done-when names tests/test_a_held_delivery_is_not_retried.py on a temporary crew home with four bullets; tests/test_a_held_delivery_is_not_retried.py:198 covers the ten passes and the four assertions at :214 to :224 cover the phase, the single row, the surviving acknowledgement and the release at :229, and the manifest records the gate run with 58 passed, EXIT=0.\nVERDICT write_paths: the node declared an evidence fragment under docs/evidence/fragments and a figure directory, and every path in the diff is a source or test file \u2014 a kind the rule says is never declared and is in scope \u2014 while no declared exclusive path was touched.\nVERDICT manifest: read; it reports the gate command, four logged runs, the negative-control log with EXIT=1, and a complete status with a landing record naming the parked request, the held refusal and the deferrable row.\nVERDICT diff: read commit 06795a0cf5 against 1c51910426 \u2014 five files, +477 and 8 deletions, all source and test beneath reckon/crew and tests, and each hunk implements a hold check, a refusal, a park or a duty row.\nCALL_SITES: reckon/crew_run_commands.py:4572, reckon/crew_run_commands.py:4767, reckon/crew/recovery_review_acceptance.py:876, reckon/crew/recovery_review_acceptance.py:1431, reckon/mcp.py:3190, reckon/crew/promotion_requests.py:2124\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/promotion.py:1252 returns the held result before any precondition is judged, and reckon/crew/promotion_requests.py:567 parks the request on the live hold, which is the deliverable's whole content.\nSCORE evidence: 15\nJUSTIFICATION evidence: gate-node-test.log records 58 passed and EXIT=0 for the command the manifest names, but its first line is the command alone, so the revision and tree the gate ran at are not recorded where the log contract puts them.\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: all five changed paths are reckon/crew/promotion_requests.py, reckon/crew/promotion.py, reckon/crew/obligations.py, reckon/crew_run_commands.py and tests/test_a_held_delivery_is_not_retried.py, none of which is one of the two declared exclusive paths.\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_held_delivery_is_not_retried.py:214 fails if the request is retried and :247 fails if a forced completion moves the run, and the negative control shows both red at the base revision, but no assertion reaches the two held branches at reckon/crew_run_commands.py:4572.\nSCORE fit: 17\nJUSTIFICATION fit: reckon/crew/obligations.py:4520 reuses the existing \"run-held\" kind, the helpers sit beside the code they extend, and no name carries a plan, ticket or release label.\nSCORE reuse: 17\nJUSTIFICATION reuse: reckon/crew/resume.py:126 already owns \"the reason a held run names\" and both helpers call hold_reason, but reckon/crew/promotion.py:862 and reckon/crew/promotion_requests.py:521 are two near-identical wrappers of one capability in sibling modules.\nOWNER goal_fidelity: worker\nOWNER evidence: worker\nOWNER scope_discipline: worker\nOWNER durability: worker\nOWNER fit: worker\nOWNER reuse: worker\nFINDING reckon/crew_run_commands.py:4572 non-blocking: the complete verb's held refusal and the held return at :4767 are exercised by no test, so a regression there would ship green.\nFINDING reckon/crew/promotion.py:862 non-blocking: this helper and reckon/crew/promotion_requests.py:521 duplicate one capability \u2014 resolve the promoted revision, ask the live hold, name its reason \u2014 across two modules instead of one owner.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T171839772218-delivered-work-lands-without-a-coordinator-s112/negative-control-base.log:1 non-blocking: the base arm's log opens with pytest's own output rather than a header naming its revision and command, so the revision the two failures were measured at is recoverable only from the manifest's note.",
+  "review_run_id": "r-20261207T181705642890-review-of-delivered-work-lands-without-a-coordinator-s112-06795a0cf529",
+  "reviewed_base_sha": "1c5191042671b76310d68f84f3f1465eadf721b0",
+  "reviewed_head_sha": "06795a0cf529017570566a950feb6a046b8d5298",
+  "reviewed_run_id": "r-20261207T171839772218-delivered-work-lands-without-a-coordinator-s112",
+  "rubric": "landed",
+  "scores": {
+    "durability": 15,
+    "evidence": 15,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 17,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T18:31:37.089836+00:00",
+  "total": 100
+}

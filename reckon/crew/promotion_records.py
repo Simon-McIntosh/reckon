@@ -2479,12 +2479,9 @@ def _evaluate_suite_delta(
                 "added_failure_ids": added,
             }
         if primary_suite and primary_suite.get("status") != "waived":
-            uncovered = ledger.added_failure_ids(primary_suite, {"failure_ids": added})
-            inherited = {
-                failure_id: primary_suite["revision"]
-                for failure_id in added
-                if failure_id not in uncovered
-            }
+            inherited = ledger.inherited_failure_ids(
+                primary_suite, added, primary_suite["revision"]
+            )
             effective_baseline = {
                 **normalized_baseline,
                 "failure_ids": [*normalized_baseline["failure_ids"], *inherited],

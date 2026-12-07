@@ -273,7 +273,33 @@ def _close_pass_memory(result: dict[str, Any]) -> int | None:
     return after
 
 
-def node_disk_admission_hold() -> dict[str, Any] | None:
+def node_disk_admission_hold(project: str | None = None) -> dict[str, Any] | None:
+    """The disk hold a queued request waits under, or None.
+
+    Two nodes can sit under a launch: the fleet node every worker lives on, and
+    the node the placement reservation was granted, which is a different node
+    when the fleet is held on one node and workers run as steps of an
+    allocation elsewhere. Both publish the same reading, so both are held the
+    same way, and the queue waits while either is below the reserve.
+    """
+    hold = _fleet_node_disk_hold()
+    if hold is not None:
+        return hold
+    return _reservation_node_disk_hold(project)
+
+
+def _reservation_node_disk_hold(project: str | None = None) -> dict[str, Any] | None:
+    """The hold the reservation's own node imposes, or None."""
+    from reckon.crew import placement
+
+    try:
+        reservation = placement.read_reservation(project)
+    except (OSError, ValueError):
+        return None
+    return placement.reservation_node_disk_hold(reservation)
+
+
+def _fleet_node_disk_hold() -> dict[str, Any] | None:
     """Read the target fleet disk locally or through its published sample."""
     import json
     import socket
