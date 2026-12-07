@@ -1,0 +1,61 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1851 _scheduled_measurement",
+    "reckon/crew/queue_landing.py:3650 _land_deliveries",
+    "reckon/crew/landing_measure.py:438 _promotion_measurement_slot",
+    "reckon/crew/landing_measure.py:3889 armed_observations",
+    "reckon/flight.py:1901 _validate_landing"
+  ],
+  "completed_at": "",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-07T13:08:20Z",
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 455,
+      "severity": "non-blocking",
+      "text": "reckon/crew/landing_measure.py:455 non-blocking: _promotion_measurement_slot measures the width with measurement_width() and no config, so the project-resolved config that armed_observations receives at reckon/crew/landing_measure.py:3889 never reaches the slot bound; a project-layer landing.measurement_width lifts the submission gate in queue_landing._scheduled_measurement but not the in-process armed-observation bound, contradicting the deliverable's 'host or project layer sets it'."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T122603999315-delivered-work-lands-without-a-coordinator-s109/focused-regression.log",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "focused-regression.log:1 non-blocking: the gate log's '# revision:' header names the base a616daf7 while the tree carried the uncommitted change that landed as f86d616d, so the log's revision does not identify the code it measured; the new test file and the red base arm still prove the change was exercised, but a reader matching the log's revision against the promoted head cannot."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "queue_landing._scheduled_measurement (measurement_width(config)), queue_landing._land_deliveries (measurements_in_flight), landing_measure._promotion_measurement_slot and armed_observations, and flight._validate_landing.",
+    "diff": "One commit f86d616d changes four files: the width reader and slot bound, the submission gate and pass row, the landing-key validator, and the new test.",
+    "done_when": "The done-when names tests/test_landings_measure_at_the_lander_width.py and its four bullets; the test asserts each bullet and the manifest and width-gate.log record 9 passed at head.",
+    "goal": "The goal is a flight-config measurement width with promotion-width fallback, env override, and a pass-row in-flight count; reckon/crew/landing_measure.py:384 adds it and queue_landing.py:3650 reports the count.",
+    "manifest": "The source manifest records 52 passed focused gate, 9 passed width gate, and a 6-failed base negative control, with the log paths on disk.",
+    "write_paths": "The node declared an evidence fragment and a figure directory, neither of which a source change must write; the diff touches only reckon/crew/landing_measure.py, queue_landing.py, flight.py and the new test, none of which is an exclusive path."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261207T130744884689-review-of-delivered-work-lands-without-a-coordinator-s109-f86d616d21e7",
+  "reviewed_base_sha": "a616daf7e7162c94043d7c6d4baf4b5dce8200c2",
+  "reviewed_head_sha": "f86d616d21e7ec8b841c734a160329de5d8fe44c",
+  "reviewed_run_id": "r-20261207T122603999315-delivered-work-lands-without-a-coordinator-s109",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 17,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 18,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T13:35:00+00:00",
+  "total": 110
+}
