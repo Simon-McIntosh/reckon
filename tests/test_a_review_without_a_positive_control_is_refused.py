@@ -201,3 +201,46 @@ def test_a_figure_rubric_is_not_asked_for_the_text_rubrics_control() -> None:
         "rubric": review_module.FIGURE_REVIEW_RUBRIC,
     }
     assert review_module.positive_control_shortfall(record) == []
+
+
+def _write_review_brief(run_id: str, text: str) -> None:
+    from reckon.crew.runs import run_dir
+
+    brief = run_dir(f"review-of-{run_id}") / "brief.md"
+    brief.parent.mkdir(parents=True, exist_ok=True)
+    brief.write_text(text, encoding="utf-8")
+
+
+def test_a_review_whose_brief_never_asked_is_not_held_to_the_control(
+    repository: Path, tmp_path: Path
+) -> None:
+    """A review composed before its brief asked for the lines still promotes.
+
+    Holding it to lines nobody asked for leaves the run promotable to the
+    composer, which declines a fresh review, and unpromotable to the gate.
+    """
+    run_id = "r-20260921T060800000000-asked-nothing"
+    _write_pointer(repository, tmp_path, run_id)
+    _write_review_brief(run_id, "SCORE <dimension>: <integer 0..20>\n")
+    _store_review(run_id, _emitted(()))
+
+    crew.complete(run_id, gate="passed", root=repository)
+
+    assert _row(repository, run_id)["review"]["status"] == "parsed"
+
+
+def test_a_review_whose_brief_asked_is_still_held_to_the_control(
+    repository: Path, tmp_path: Path
+) -> None:
+    run_id = "r-20260921T060900000000-asked"
+    _write_pointer(repository, tmp_path, run_id)
+    _write_review_brief(
+        run_id,
+        "REDERIVED: <the number>\nGATE_RERUN: <command>\nCONTROL_CHECK: <mutation>\n",
+    )
+    _store_review(run_id, _emitted(()))
+
+    with pytest.raises(crew.CrewError) as refusal:
+        crew.complete(run_id, gate="passed", root=repository)
+
+    assert "positive control" in str(refusal.value)

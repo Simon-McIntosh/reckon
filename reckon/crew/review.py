@@ -146,9 +146,7 @@ POSITIVE_CONTROL_ELEMENTS: tuple[tuple[str, str], ...] = (
 DIMENSION_OWNER_ACTORS: tuple[str, ...] = ("worker", "coordinator", "tooling")
 DIMENSION_OWNERS_KEY = "dimension_owners"
 DIMENSION_OWNER_OVERRIDES_KEY = "dimension_owner_overrides"
-_OWNER_RE = re.compile(
-    r"^OWNER\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$", re.IGNORECASE
-)
+_OWNER_RE = re.compile(r"^OWNER\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$", re.IGNORECASE)
 
 # ── The declared review checks a repository adds to the checklist ───────────
 # A repository may declare questions a reviewer must answer about any node they
@@ -553,6 +551,7 @@ def review_rubric_for_role(role: str) -> str:
     return REVIEW_RUBRIC_BY_ROLE.get(
         str(role or "").strip().lower(), LANDED_REVIEW_RUBRIC
     )
+
 
 # ── The figures one figure review judges ────────────────────────────────────
 # A run that changed several figures gets one figure review, whose brief
@@ -1931,6 +1930,42 @@ _POSITIVE_CONTROL_TESTS: dict[str, Callable[[str], bool]] = {
     GATE_RERUN_KEY: _gate_rerun_states_a_result,
     CONTROL_CHECK_KEY: _control_check_states_a_reddening,
 }
+
+#: The line prefix a review brief carries when it asks the reviewer for the
+#: positive-control elements; its absence from a readable brief means the review
+#: was composed before the brief asked.
+POSITIVE_CONTROL_ASK = "REDERIVED:"
+
+#: The review block key recording that the review's brief never asked for the
+#: positive control; present only as ``False``, so a block without it is held to
+#: the rule.
+POSITIVE_CONTROL_ASKED_KEY = "positive_control_asked"
+
+
+def brief_asked_for_positive_control(record: Mapping[str, Any] | None) -> bool:
+    """Whether the brief a review was composed from asked for its positive control.
+
+    A review can only be held to lines its brief asked for. A review composed
+    before the brief carried the ask states none of them through no fault of the
+    reviewer, and refusing it leaves the run promotable to the composer, which
+    then declines a fresh review, and unpromotable to the gate: a deadlock with
+    no route through. The review's own run directory holds the brief it was
+    given, so that file decides. A record naming no review run, or a brief that
+    cannot be read, is taken as having asked, so the rule relaxes only on
+    positive evidence that the ask was never made.
+    """
+    run_id = str((record or {}).get("review_run_id") or "").strip()
+    if not run_id:
+        return True
+    from reckon.crew.runs import run_dir
+
+    try:
+        text = (run_dir(run_id) / "brief.md").read_text(
+            encoding="utf-8", errors="replace"
+        )
+    except OSError:
+        return True
+    return POSITIVE_CONTROL_ASK in text
 
 
 def positive_control_shortfall(record: Mapping[str, Any] | None) -> list[str]:

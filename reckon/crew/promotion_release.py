@@ -1275,7 +1275,17 @@ def _review_for_promotion(
     # promoted revision is never carried as the stale one.
     if stale and same_revision(stale, promoted_revision):
         stale = ""
-    return review_module.ledger_block(stored), stale
+    block = review_module.ledger_block(stored)
+    # The block keeps no reference to the review run, so whether that review's
+    # brief asked for the positive control is read here, from the record that
+    # still names it, and recorded on the block only when it was never asked.
+    if (
+        block is not None
+        and isinstance(stored, Mapping)
+        and not review_module.brief_asked_for_positive_control(stored)
+    ):
+        block[review_module.POSITIVE_CONTROL_ASKED_KEY] = False
+    return block, stale
 
 
 def _record_tree(record: Mapping[str, Any]) -> Path | None:
