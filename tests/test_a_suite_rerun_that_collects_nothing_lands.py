@@ -341,10 +341,8 @@ def test_a_rerun_that_collects_a_failing_test_refuses_naming_it(
     assert "tests/test_new.py::test_new" in refusal, refusal
 
 
-def test_a_rerun_that_reports_a_usage_error_refuses_naming_its_exit_status(
-    tmp_path: Path,
-) -> None:
-    """A usage error is a command that ran and could not be read, not an empty tree."""
+def test_a_rerun_that_reports_a_usage_error_is_unmeasured(tmp_path: Path) -> None:
+    """A usage line means pytest never read the command, so nothing ran."""
     base, head = _trees(tmp_path)
 
     measured = _measure(
@@ -354,10 +352,11 @@ def test_a_rerun_that_reports_a_usage_error_refuses_naming_its_exit_status(
         head,
     )
 
-    assert measured.unreadable == (
-        "the base arm ran and exited 4 without a readable result"
-    ), measured.unreadable
-    assert "did not run" not in measured.unreadable
+    assert measured.unreadable.startswith("could not start (base arm):"), (
+        measured.unreadable
+    )
+    assert "ERROR: usage:" in measured.unreadable, measured.unreadable
+    assert "exited 4" not in measured.unreadable
 
 
 def test_a_rerun_that_never_starts_refuses_naming_its_recorded_reason(

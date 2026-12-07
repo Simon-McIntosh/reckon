@@ -713,7 +713,10 @@ def accept_clean_review(
             )
         if implementation and not result.get("held"):
             review_landing.record_refusal(
-                pointer, head, str(result.get("reason") or "landing refused")
+                pointer,
+                head,
+                str(result.get("reason") or "landing refused"),
+                command=str((gate_check or {}).get("command") or ""),
             )
         return result
 

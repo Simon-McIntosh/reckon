@@ -1,0 +1,62 @@
+<section id="delivered-work-lands-without-a-coordinator-s108-landing">
+  <h2>A gate that cannot start is unmeasured, not failed</h2>
+
+  <p>At revision <code>803ab2beec8a3b83fddf3b0d4c4bce52ed2a4868</code> a gate
+  command that never started in the landing tree is recorded as
+  <code>landing measure unmeasured:</code>, quoting the launcher's own line and
+  naming the recorded command; against revision
+  <code>2439713c5d45274683722d0507bd37affa8d01f3</code> the same gate is refused
+  as <code>landing measure unreadable:</code> and the remedy offers only
+  <em>Repair the run</em>.</p>
+
+  <p><strong>What changed.</strong> The lander re-runs a run's recorded gate
+  command in its own synced checkout. When the scheduler refuses a script the
+  tree does not hold, the launcher reports a missing file, or pytest rejects the
+  command's own arguments, nothing ran and the exit status belongs to the
+  launcher rather than to the tree. <code>landing_measure</code> now reads those
+  lines from the arm's own output and records them as a
+  <code>could not start</code> reason. The measurement's guard reports it as
+  unmeasured, quoting the line first and then naming the command; the refusal is
+  held on the command and revision it depends on, so a pass does not spend
+  another measurement on an unchanged command; and the obligation hands the
+  coordinator <code>crew declare-gate</code> for that command instead of the
+  generic repair advice. The merged-head gate replay and the promotion gate
+  report the same reading, so the landing pass and the coordinator's own path
+  cannot disagree about one delivery.</p>
+
+  <p><strong>What does not change.</strong> A gate that started and failed is
+  judged as before: a real added failure is refused as a suite regression, an
+  arm that exited non-zero with a collected id is read and confirmed, and an arm
+  whose output says no tests ran still proceeds. A submission the scheduler
+  refused — an unknown partition or flag — keeps its own
+  <em>never reached the scheduler</em> reading, because the job was refused
+  rather than the command being unstartable.</p>
+
+  <h3 id="delivered-work-lands-without-a-coordinator-s108-measured">Measured</h3>
+
+  <p>The test file drives the landing pass on a temporary crew home and
+  repository, with the suite runner stubbed and promotion stubbed to refuse, so
+  nothing here races the fleet or merges anything. It runs green at the head and
+  the negative control runs the same missing-script gate against the base
+  product code, where the gate is refused as failed.</p>
+
+  <ul>
+    <li>Gate at revision <code>803ab2beec8a3b83fddf3b0d4c4bce52ed2a4868</code>
+    (<code>gate.log</code>): <code>17 passed in 14.51s</code>, <code>EXIT=0</code>.</li>
+    <li>Negative control at revision
+    <code>2439713c5d45274683722d0507bd37affa8d01f3</code>
+    (<code>negative-control.log</code>): the missing-script gate records
+    <code>landing measure unreadable: the head arm ran and exited 127 without a
+    readable result</code>, the run does not land, and the remedy is
+    <code>set_aside</code> with <em>Repair the run</em>, <code>EXIT=0</code>.</li>
+  </ul>
+
+  <p>The suites that import the changed modules were run at the base revision as
+  well as at the head. Three cases in
+  <code>tests/test_the_landing_pass_measures_and_lands.py</code> and one in
+  <code>tests/test_crew_obligations.py</code> fail identically at both
+  revisions, so this change adds no failure there. The one case whose
+  expectation the new reading changes — a pytest usage error, previously
+  <em>ran and exited 4</em> — now asserts the <code>ERROR: usage:</code> line is
+  unmeasured, which is this node's deliverable.</p>
+</section>

@@ -8,6 +8,7 @@ import json
 import os
 import posixpath
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -839,12 +840,17 @@ def _reproducible_measurement_kind(guard: str) -> str:
     moment one is recorded.
     """
     text = str(guard or "")
-    prefix = "landing measure unreadable: "
-    if not text.startswith(prefix):
-        return ""
-    for reason in _REPRODUCIBLE_MEASUREMENT_GUARDS:
-        if text.startswith(prefix + reason):
-            return reason
+    for prefix in (
+        landing_measure.UNREADABLE_GUARD_PREFIX,
+        landing_measure.UNMEASURED_GUARD_PREFIX,
+    ):
+        if not text.startswith(prefix):
+            continue
+        for reason in _REPRODUCIBLE_MEASUREMENT_GUARDS:
+            if text.startswith(prefix + reason) or (
+                prefix == landing_measure.UNMEASURED_GUARD_PREFIX and reason in text
+            ):
+                return reason
     return ""
 
 
@@ -2034,7 +2040,7 @@ def _unarmed_landing_refusal(run_id: str, head: str = "") -> tuple[str, str]:
 def _measure_guard(measured: Any) -> str:
     """The refusal a measurement states, or "" when the run may land."""
     if measured is None:
-        return "landing measure unreadable: the run has no population measurement"
+        return f"{landing_measure.UNREADABLE_GUARD_PREFIX}the run has no population measurement"
     unmeasured = str(getattr(measured, "unmeasured", "") or "")
     if unmeasured:
         # The arm never reached the code, so the measurement took no verdict.
@@ -2042,7 +2048,21 @@ def _measure_guard(measured: Any) -> str:
         # not charged to the delivery as a gate it failed.
         return f"landing measure unmeasured: {unmeasured}"
     if measured.unreadable:
-        return f"landing measure unreadable: {measured.unreadable}"
+        refusal = str(measured.unreadable)
+        if refusal.startswith("could not start"):
+            # The command never started in the landing tree, so nothing was
+            # measured. The guard names the command and the launcher's own
+            # line, and tells the coordinator the command must be made
+            # runnable from the repository rather than sending them, or the
+            # worker, to repair a delivery that never ran.
+            return (
+                f"{landing_measure.UNMEASURED_GUARD_PREFIX}"
+                f"{landing_measure.REASON_GATE_COULD_NOT_START}: {refusal}; the "
+                f"command {shlex.quote(str(measured.command))} must be made "
+                "runnable from the repository, for example by declaring one "
+                "with `reckon crew declare-gate`"
+            )
+        return f"{landing_measure.UNREADABLE_GUARD_PREFIX}{refusal}"
     if not measured.real:
         return ""
     details = []
