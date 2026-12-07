@@ -660,6 +660,21 @@ def memo_entries() -> int:
         return len(_CACHE)
 
 
+def memo_snapshot() -> list[tuple[Any, ...]]:
+    """The memo's entries and its bounded maps, for a census of what it holds.
+
+    The values are the memo's own, and the lock is held only to copy the list of
+    them: a caller sizing what the process retains must not wait on the memo's
+    readers, and a value could only be dropped by a writer between the copy and
+    the census, which makes the census read low rather than wrong.
+    """
+    with _LOCK:
+        entries = list(_CACHE.values())
+        for helper in _MAPS:
+            entries.extend(helper._entries.values())
+    return entries
+
+
 def clear() -> None:
     """Drop every memoised parse and every bounded map."""
 

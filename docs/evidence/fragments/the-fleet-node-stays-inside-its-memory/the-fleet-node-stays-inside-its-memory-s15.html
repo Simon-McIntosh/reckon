@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="the-fleet-node-stays-inside-its-memory-s15">
+  <meta name="plan-title" content="The pass row names what it holds, and the caches are not the overrun">
+  <meta name="plan-summary" content="An over-bound admission pass now writes the largest stores it still holds with their sizes, plus the bytes no store accounts for and the number of landings in flight, and then drops the named stores. A test proves both arms on a synthesised crew home, and at the base revision the same test fails. The live service still ends every pass over its bound: 20 consecutive rows read 3.39 to 3.55 GB against 2 GiB. A census of the registered stores filled through the pass's own readers, over all 14 mounted projects and 642 plans, measures 291 MB in total (parse memo 219 MB, plan reads 70.8 MB, plan listings 1.5 MB) in a process resident at 660 MB, so the release can move the live figure by at most about 291 MB and the remaining holder is in-flight landing data, not a cache.">
+  <meta name="plan-evidence-for" content="reckon:the-fleet-node-stays-inside-its-memory">
+  <meta name="plan-verifies" content="reckon:the-fleet-node-stays-inside-its-memory#s15">
+  <meta name="plan-recorded-at" content="2026-12-07">
+  <meta name="plan-verdict" content="partial">
+  <meta name="plan-tags" content="admission,memory,verdict-row,resident-set,retained-stores,parse-memo">
+  <title>The pass row names what it holds, and the caches are not the overrun — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="the-fleet-node-stays-inside-its-memory-s15-record" data-node="the-fleet-node-stays-inside-its-memory-s15" data-reckon="landed" data-when="2026-12-07">
+  <h2>The pass row names what it holds, and the caches are not the overrun</h2>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s15-what">A pass that ends above its bound already wrote its resident figure and the bound, and the service already dropped the parse memo when it was over. What the row did not say was which data the pass kept, so an overrun could not be traced from the log. The row now carries <code>retained_holders</code> (the largest stores still holding data, each with its size), <code>resident_unattributed_bytes</code> (resident minus what every registered store holds, taken before the release) and <code>landings_in_flight</code> (promotion threads alive plus the landing worker's resolve, from the record itself), and it then drops the stores it named so the next row is measured against what is actually kept. A store named in the row and never dropped would keep setting the figure, so naming and releasing share one table, <code>reckon/crew/admission/retained.py</code>.</p>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s15-verdict"><strong>The naming half is delivered; the bound is not met, and this record says why.</strong> Twenty consecutive live rows before landing read 3.39 to 3.55 GB against 2 GiB, and none carried a holder or a landing count. The census below measures every registered store at the fleet's real size and finds 291 MB in total, which is the most the release can remove; the over-bound remainder is therefore about 3.1 GB of data the table does not name, and the row says so rather than implying a cache it could drop. Section 15 stays open: its first done-when clause wants 20 live rows at or below the bound with at least three landings in flight.</p>
+
+  <table id="the-fleet-node-stays-inside-its-memory-s15-table">
+    <caption>Registered stores at fleet scale, filled through the pass's own readers, in a cold process on <code>all_debug</code>.</caption>
+    <thead>
+      <tr><th>Store</th><th>Bytes</th><th>How it was filled</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>parse memo</td><td>219,121,865</td><td>every plan of every mounted project read through <code>_read_plan_reusing</code>; 3,870 memo entries</td></tr>
+      <tr><td>plan reads</td><td>70,785,815</td><td>the same 642 plans, 14 projects, 58.7 s</td></tr>
+      <tr><td>plan listings</td><td>1,462,395</td><td><code>_project_plan_paths</code> for every mounted project</td></tr>
+      <tr><td><strong>total</strong></td><td><strong>291,370,075</strong></td><td>resident in the same process: 665,202,688</td></tr>
+    </tbody>
+  </table>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s15-live">The live reading is twenty rows of the running service's verdict log, <time>2026-12-07T08:47:50Z</time> to <time>2026-12-07T09:28:20Z</time>: resident 3,376,025,600 to 3,555,422,208 against the bound's 2,147,483,648, every row over it, and holding about 3.4 GB across passes that already clear the memo and hand freed memory back. The plan's own Why text records that the same service is 3.67 GB anonymous and 0.2 MB file-backed, and that the plan-coordinator read peaks at about 0.6 GB alone and falls to 0.48 GB once the memo clears. The census here agrees with that smaller figure and rules out the registered stores as the lever: dropping all three buys at most 291 MB at any realistic fleet size, which moves a 3.4 GB pass to a 3.1 GB pass, not to 2 GiB. The remaining holder has to be the work the three landing threads keep in flight, which is why the row now carries <code>landings_in_flight</code> and why the next node must name what a landing thread holds rather than what a cache keeps.</p>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s15-rehearsal">The release mechanism was rehearsed with three real passes over a prepared home on <code>all_debug</code>, reported by reading the rows the service wrote rather than the in-process dict. Pass 1 planted 117,964,800 bytes of plan state; the row named <code>plan reads</code> at 124,056,135 bytes, then <code>parse memo</code> 32,194 and <code>plan listings</code> 184, so the largest is ranked first; before the release it read 197,971,968 bytes, with 73,883,455 named as unattributed; after the release 78,114,816, and all three stores are recorded as dropped with nothing failed. Pass 2 found 56 bytes in it and dropped them. Pass 3, with the bound raised to 10<sup>12</sup>, wrote no holder, no remainder and no release, and kept the stores, which is the in-bound arm.</p>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s15-provenance">Two arms, each an <code>all_debug</code> job submitted with <code>env -u SLURM_JOB_ID … sbatch --wait</code>, each log under the run directory opening with its revision and literal command and ending in <code>EXIT=</code>. The head arm, <code>4bba092b9a</code>, ran <code>tests/test_an_over_bound_admission_pass_names_its_holder.py</code> from the worktree and reported <code>2 passed in 1.46s</code>, <code>EXIT=0</code>. The base arm, <code>bb2fd9d0e1</code>, ran the same file against an archive of that revision and reported <code>2 failed in 1.43s</code>, <code>EXIT=1</code>: the over-bound row names no holder, and the in-bound row has no <code>retained_holders</code> key at all — the node's declared negative control. An earlier attempt at the base arm passed both tests and was discarded as a measurement defect: the job was started from the submitting directory, so pytest put that tree on <code>sys.path</code> and imported the head's package, which is why each log now records <code>cd</code> to the tree under test and the test path in full. The census and the rehearsal ran the same way, each log naming its revision, its tree and its literal command on one first line and ending in <code>EXIT=0</code>.</p>
+
+  <p id="the-fleet-node-stays-inside-its-memory-s15-arms">Two matched arms ran the eight test files that import the changed modules, one per revision, with one command. The base at <code>bb2fd9d0e1</code> reported <code>2 failed, 94 passed, 5 warnings in 485.03s (0:08:05)</code>; the head's first run reported 4, so three ids were added. They were read as a defect in the change rather than as a red base, and they were one: the pass asked its landing worker for a busy state that only the class the service builds for itself carries, so a pass composed with a stand-in raised on every tick. The count is now read through a helper that treats an absent attribute as no landing thread, and the head arm at <code>4bba092b9a</code> reported <code>1 failed, 95 passed, 5 warnings in 487.49s (0:08:07)</code> — <code>test_a_failure_is_durable_and_is_a_session_obligation</code>, the one the base also reddens — so the change adds no failure id against the base.</p>
+</article>
+</body>
+</html>

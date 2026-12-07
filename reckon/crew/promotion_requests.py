@@ -1946,6 +1946,17 @@ class PromotionService:
         with self._tick_lock:
             return any(thread.is_alive() for thread in self._threads)
 
+    def live_count(self) -> int:
+        """How many promotions this instance started are still running.
+
+        The admission row reports it beside the resident set, because the load
+        under which a pass ends over its bound is the load landings put on it: a
+        reading with nothing landing says something different from the same
+        reading taken with three landings in flight.
+        """
+        with self._tick_lock:
+            return sum(1 for thread in self._threads if thread.is_alive())
+
     def wait_for_in_flight(self, timeout: float | None = None) -> list[str]:
         """Wait for this instance's promotions, returning those still running.
 
