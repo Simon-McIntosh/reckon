@@ -24,6 +24,7 @@ from reckon.crew.node import (
 )
 from reckon.crew.reports import (
     parse_manifest,
+    prose_suite_arm,
 )
 from reckon.crew.routing import (
     RECLAIMABLE_CLASSES,
@@ -2189,14 +2190,50 @@ def _evaluate_suite_delta(
         # read; each label's pair is judged on its own so one population's
         # failures are never compared against another population's baseline.
         return _evaluate_labelled_suite_delta(manifest, suite_command=suite_command)
-    baseline = manifest.get("baseline_suite")
-    after = manifest.get("after_suite")
+    baseline, prose_missing_baseline = prose_suite_arm(
+        manifest.get("baseline_suite"),
+        name="baseline_suite",
+        manifest_path=record.get("manifest_path"),
+    )
+    after, prose_missing_after = prose_suite_arm(
+        manifest.get("after_suite"),
+        name="after_suite",
+        manifest_path=record.get("manifest_path"),
+    )
+    prose_missing = [
+        field for field in (prose_missing_baseline, prose_missing_after) if field
+    ]
     measured_by_landing = False
     missing: list[str] = []
     if not manifest_present:
         missing.append("manifest")
     elif not fresh:
         missing.append("fresh_manifest")
+    if prose_missing:
+        # A prose arm is read from the log it cites, and that log is the
+        # evidence the arm claims. When the log is missing, unheaded or
+        # unterminated there is nothing to read the arm as, so the landing
+        # refuses naming the part the log lacks rather than measuring a pair on
+        # the arm's behalf: the run chose to describe an arm, and the sentence
+        # it wrote points at evidence that is not there.
+        held = {
+            "baseline_suite": baseline if isinstance(baseline, Mapping) else None,
+            "after_suite": after if isinstance(after, Mapping) else None,
+        }
+        _record_refusal(
+            {
+                "status": "refused",
+                "suite_command": suite_command,
+                "missing_fields": prose_missing,
+                "added_failure_ids": [],
+                "held_arms": held,
+            }
+        )
+        raise ledger.SuiteDeltaError(
+            "armed promotion requires complete baseline and after suite evidence; "
+            "missing " + ", ".join(prose_missing),
+            missing_fields=prose_missing,
+        )
     # A scope whose tests the change creates has nothing to measure against: the
     # base tree holds none of the node's test files, so the base arm measured an
     # empty suite. That is a complete measurement of nothing rather than an

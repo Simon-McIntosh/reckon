@@ -1360,6 +1360,113 @@ def suite_observation(value: Any) -> Mapping[str, Any] | None:
     return value if isinstance(value, Mapping) else None
 
 
+# A prose arm cites the log its run wrote as a whitespace-delimited token ending
+# in ``.log``, so the citation is read by that suffix rather than by a label a
+# worker may or may not have written beside it.
+_PROSE_ARM_LOG_CITATION = re.compile(r"[^\s,;\"'`()<>\[\]{}]+\.log\b")
+
+# The two header lines a self-describing arm log opens with. They are read in
+# the log's leading ``#`` block, which is where the capture and the landing both
+# write them before the runner's own output begins.
+_PROSE_ARM_LOG_REVISION = re.compile(r"^#\s*revision:\s*(\S+)\s*$", re.IGNORECASE)
+_PROSE_ARM_LOG_COMMAND = re.compile(r"^#\s*command:\s*(\S.*?)\s*$", re.IGNORECASE)
+
+
+def prose_suite_arm(
+    value: Any,
+    *,
+    name: str,
+    manifest_path: str | Path | None,
+) -> tuple[Mapping[str, Any] | None, str]:
+    """Read a suite arm written as prose from the headed log it cites.
+
+    The plan's landing defect: workers record an arm as a sentence — "base arm
+    at <rev>: 32 failed, 1137 passed, EXIT=1, log logs/base.log" — while the log
+    it cites already carries the revision, the command, the ``FAILED`` ids and
+    the terminal ``EXIT=`` line a JSON arm would supply. Reading the arm from
+    that log is what stops the prose form being refused for evidence the run
+    actually produced.
+
+    The citation resolves against the manifest's own run directory and must stay
+    inside it, so a sentence naming a log elsewhere is not accepted as this
+    run's evidence. The log must open with ``# revision:`` and ``# command:``
+    and end in a terminal ``EXIT=<n>`` line; each absence is refused naming the
+    part, which is the field the caller reports.
+
+    Returns the observation and ``""`` when the log supplies one, and ``None``
+    and the missing field's name otherwise. A value that is already a mapping is
+    returned untouched, so a JSON arm is read exactly as before.
+    """
+    if isinstance(value, Mapping):
+        return value, ""
+    if not isinstance(value, str):
+        return None, ""
+    if value.strip().lower() in _NONE_VALUES:
+        # An arm recorded as explicitly absent states no evidence to read; the
+        # caller's missing-field check judges it, not a log read.
+        return None, ""
+    citation = _PROSE_ARM_LOG_CITATION.search(value)
+    if citation is None:
+        return None, f"{name}.log"
+    token = citation.group(0).strip("\"'`")
+    if not manifest_path:
+        return None, f"{name}.log"
+    root = Path(manifest_path).expanduser().parent.resolve()
+    path = Path(token).expanduser()
+    if not path.is_absolute():
+        path = Path(manifest_path).expanduser().parent / path
+    try:
+        resolved = path.resolve()
+        if not resolved.is_relative_to(root):
+            return None, f"{name}.log"
+        text = resolved.read_text(encoding="utf-8")
+    except (OSError, UnicodeError, ValueError):
+        return None, f"{name}.log"
+    revision = ""
+    command = ""
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if _is_fence_prologue(line):
+            continue
+        if not line.startswith("#"):
+            break
+        revision_match = _PROSE_ARM_LOG_REVISION.match(line)
+        if revision_match is not None:
+            revision = revision_match.group(1)
+            continue
+        command_match = _PROSE_ARM_LOG_COMMAND.match(line)
+        if command_match is not None:
+            command = command_match.group(1)
+    if not revision:
+        return None, f"{name}.log_revision"
+    if not command:
+        return None, f"{name}.log_command"
+    exit_status = _terminal_exit_status(text)
+    if exit_status is None:
+        return None, f"{name}.log_exit"
+    from reckon.crew import promotion_evidence
+
+    described = promotion_evidence._text_the_receipt_describes(text)
+    failure_ids = review_module.gate_log_failure_ids(described)
+    if failure_ids is None:
+        return None, f"{name}.failure_ids"
+    ordered = sorted(failure_ids)
+    return (
+        {
+            "revision": revision,
+            "command": command,
+            "exit_status": exit_status,
+            "log_path": str(resolved),
+            "completed": True,
+            "failure_count": len(ordered),
+            "failure_ids": ordered,
+        },
+        "",
+    )
+
+
 def _is_flat_suite_record(observation: Mapping[str, Any]) -> bool:
     """Whether a parsed observation carries a flat record's required fields.
 
