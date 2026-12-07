@@ -3,10 +3,10 @@
 The landing measure builds each arm's environment with the network off, so an
 arm installs exactly what the cache holds rather than whatever a registry
 served that minute. A project whose lock pins a dependency to a git revision is
-the case that broke: measured on 7 December 2026, the measure for imas-codex
-``names-follow-the-rules`` §8 ended before any test ran because the cache held
-no checkout of ``imas-standard-names`` at tag ``v0.12.0rc5``, and the delivery
-was refused as a failure it had not caused.
+the case that broke: measured on 7 December 2026, an imas-codex landing measure
+ended before any test ran because the cache held no checkout of
+``imas-standard-names`` at tag ``v0.12.0rc5``, and the delivery was refused as
+a failure it had not caused.
 
 The cases here pin the three outcomes that must stay distinct:
 
