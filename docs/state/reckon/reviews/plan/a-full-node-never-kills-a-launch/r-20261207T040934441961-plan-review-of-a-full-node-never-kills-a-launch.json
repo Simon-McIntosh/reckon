@@ -1,0 +1,43 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T04:09:58Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-full-node-never-kills-a-launch.html:41",
+      "id": "done_when-1",
+      "reason": "the section's universal claim and its measure both stop short of the reservation-creating route, so a node built to the done-when would leave the cold-start dispatch gated by nothing.",
+      "text": "the direct-dispatch case is worded \"would join the reservation\" and the test places the reservation on a known node, but the first dispatch to ask creates the allocation (`ensure_reservation` submits the allocation under its lock, `reckon/crew/placement.py:1002-1050`, and `reckon/crew/dispatch_launch.py:1878` says dispatch is how most sessions arm it), so its node is unknown until after the step launch is composed; such a dispatch can still start on a full node and every one of the six cases passes",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "112ed9c89ef584be2c328e05abe8ba78f63f4a78",
+  "plan_fingerprint": "b33bbada7b19397b194e8e36536ddb46987804bf118154f715fd1dad88ccfccc",
+  "plan_slug": "a-full-node-never-kills-a-launch",
+  "plan_version": 9,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T040934441961-plan-review-of-a-full-node-never-kills-a-launch",
+  "reviewed_blob_sha": "45cc925ed07c0286a8e7ceeedd871160a601b095",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `crew-state-stays-bounded` \u00a78 resolves at `docs/plans/crew-state-stays-bounded.html:195` (declared `done`), `crew-runtime-positive-controls` exists and the guard it names (`require_worker_scratch_headroom`, `reckon/crew/dispatch_launch.py:1082`) is present, and the cited reserve/verdict mechanisms (`node_tmp_reserve_bytes`, `node-disk-reserve`, `node-disk-stale`) all exist.",
+    "done_when": "a finding \u2014 the six cases at `docs/plans/a-full-node-never-kills-a-launch.html:41` presuppose an already-existing reservation node, so no case measures a dispatch that must create the reservation.",
+    "evidence_paths": "pass \u2014 the plan names no evidence or gate-log path, so nothing rests in a scratchpad or node-local temporary directory.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or version tags appear in the section text, and no changelog prose is written.",
+    "reasoning": "pass \u2014 the stated root cause matches the evidence (the guard reads the composing host's scratch root at `reckon/crew/dispatch_launch.py:1082-1091` while the placed step creates its scratch on the reservation node), and the records the section delivers are obtainable; the one unaddressed route is recorded as the done_when finding.",
+    "single_goal": "pass \u2014 \u00a72's sampling, hold and direct-dispatch rules all serve the one goal of not starting a launch on a node without room to create its scratch.",
+    "wiring": "pass \u2014 `plan-standalone` correctly states the plan waits on none, and `plan-informs` names two plans that both resolve (`docs/plans/crew-state-stays-bounded.html`, `docs/plans/crew-runtime-positive-controls.html`), whose landed mechanisms \u00a72 and \u00a73 extend."
+  },
+  "section_digests": {
+    "_document": "2becbdc17b671a06549bf8ffb818ba5bf950d3f916f1dcea84314bf0ee18d0ff",
+    "s1": "6ad21b59a79de69771ffd28231827e42cd9e472474e835dbf94c2dbe339ace38",
+    "s2": "96dca8c5b05fdad3a34cfa7f47298f605919128976014f8e474aea44c030efe5",
+    "s3": "10aa46d2b796a3863af159b6387899d5631e006b90573812d29db24981e83e5f"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T04:16:22.420635+00:00",
+  "total": null
+}
