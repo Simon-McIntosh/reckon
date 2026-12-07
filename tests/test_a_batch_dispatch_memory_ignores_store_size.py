@@ -629,6 +629,43 @@ def test_a_written_window_with_no_decisive_record_still_folds_the_stream(
     assert obligations._usage_pause_from_tail(transcript) is None
 
 
+def test_the_widened_pause_read_stops_at_the_ceiling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A tail holding no decisive record never reads past the ceiling.
+
+    The window widens fourfold per pass, so a ceiling tested after the read
+    would let the widest pass open four times the bound the constant states.
+    Every pass is clamped to the ceiling before it seeks, and the widest read
+    is exactly that bound.
+    """
+    from reckon.crew import obligations
+
+    session = "44444444-4444-4444-4444-444444444444"
+    filler = json.dumps({"type": "user", "message": {"content": "w" * 2048}})
+    transcript = _transcript(tmp_path, session, [filler] * 30000)
+    assert transcript.stat().st_size > obligations._USAGE_PAUSE_TAIL_CEILING * 2
+
+    opened: list[_CountingHandle] = []
+    original_open = Path.open
+
+    def counting_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        handle = original_open(self, *args, **kwargs)
+        if self == transcript:
+            counted = _CountingHandle(handle)
+            opened.append(counted)
+            return counted
+        return handle
+
+    monkeypatch.setattr(Path, "open", counting_open)
+
+    assert obligations._usage_pause_from_tail(transcript) is None
+    assert opened, "the pause read opened no transcript"
+    assert max(handle.read_bytes for handle in opened) == (
+        obligations._USAGE_PAUSE_TAIL_CEILING
+    )
+
+
 def test_the_transport_read_does_not_open_the_whole_stream(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -710,6 +710,7 @@ def _usage_pause_from_tail(transcript: Path) -> bool | None:
     size = transcript.stat().st_size
     window = _USAGE_PAUSE_TAIL_BYTES
     while True:
+        window = min(window, _USAGE_PAUSE_TAIL_CEILING)
         start = max(0, size - window)
         with transcript.open("rb") as handle:
             handle.seek(start)
