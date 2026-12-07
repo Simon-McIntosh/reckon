@@ -302,6 +302,9 @@ DUTY_ROW_FIELDS = (
     # The session that dispatched a request no live process carries, so an
     # orphaned refusal names the dispatcher whose end stranded it.
     "ended_session",
+    # The session a re-charged duty was recorded under, set beside the row's
+    # new owner so a reader sees who could not act on it, and why.
+    "original_owner",
     # A producer-gone duty's own evidence: the probe, the value it is stuck on,
     # the terminal states it is waiting for and how long the value has stood
     # still, so a coordinator sees why nothing will lift the wait.
@@ -1505,6 +1508,27 @@ _VIEW_REVIEWS_IN_FLIGHT: ContextVar[Mapping[str, Any] | None] = ContextVar(
 _VIEW_ADMISSION_COORDINATORS: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
     "reckon_obligations_view_admission_coordinators", default=None
 )
+#: The live session each project charges an inherited duty to, resolved once
+#: per view and once per sweep. Choosing the recipient reads the project's
+#: dispatch history, which is one answer for every duty of one project in one
+#: pass, and that read is what makes the answer worth holding.
+_VIEW_LATEST_DISPATCHERS: ContextVar[dict[str, str] | None] = ContextVar(
+    "reckon_obligations_view_latest_dispatchers", default=None
+)
+_SWEEP_LATEST_DISPATCHERS: ContextVar[dict[str, str] | None] = ContextVar(
+    "reckon_obligations_sweep_latest_dispatchers", default=None
+)
+#: The harness's reachability answer for each session one view or sweep asks
+#: about. The resolver is now asked once per duty rather than once per kind, so
+#: reading the session records on every ask would turn one view into hundreds
+#: of directory reads. The harness's answer is a fact about the process table
+#: that a view may treat as fixed for its own length.
+_VIEW_SESSION_REACHABILITY: ContextVar[dict[str, bool | None] | None] = ContextVar(
+    "reckon_obligations_view_session_reachability", default=None
+)
+_SWEEP_SESSION_REACHABILITY: ContextVar[dict[str, bool | None] | None] = ContextVar(
+    "reckon_obligations_sweep_session_reachability", default=None
+)
 # The coordinators one sweep resolves, shared by every session's slice of it.
 # Each slice publishes its own snapshot and so its own view cache, but every
 # slice of one sweep reads the same fleet state, so the answer is the same for
@@ -1535,9 +1559,13 @@ def admission_coordinators_shared() -> Iterator[None]:
         return
     token = _SWEEP_ADMISSION_COORDINATORS.set({})
     resolutions_token = _SWEEP_COORDINATOR_RESOLUTIONS.set({})
+    dispatchers_token = _SWEEP_LATEST_DISPATCHERS.set({})
+    reachability_token = _SWEEP_SESSION_REACHABILITY.set({})
     try:
         yield None
     finally:
+        _SWEEP_SESSION_REACHABILITY.reset(reachability_token)
+        _SWEEP_LATEST_DISPATCHERS.reset(dispatchers_token)
         _SWEEP_COORDINATOR_RESOLUTIONS.reset(resolutions_token)
         _SWEEP_ADMISSION_COORDINATORS.reset(token)
 
@@ -1587,11 +1615,15 @@ def live_pointer_snapshot(
     # this listing; it outlives nothing.
     reviews_token = _VIEW_REVIEWS_IN_FLIGHT.set(None)
     coordinators_token = _VIEW_ADMISSION_COORDINATORS.set({})
+    dispatchers_token = _VIEW_LATEST_DISPATCHERS.set({})
+    reachability_token = _VIEW_SESSION_REACHABILITY.set({})
     # A reader that asks for one run by id answers from the memo the listing
     # filled: a pointer whose stat identity has not moved is decoded once.
     try:
         yield listing
     finally:
+        _VIEW_SESSION_REACHABILITY.reset(reachability_token)
+        _VIEW_LATEST_DISPATCHERS.reset(dispatchers_token)
         _VIEW_ADMISSION_COORDINATORS.reset(coordinators_token)
         _VIEW_REVIEWS_IN_FLIGHT.reset(reviews_token)
         _VIEW_LIVE_POINTERS.reset(token)
@@ -3045,10 +3077,22 @@ def _session_reachability(sessions: Iterable[str]) -> dict[str, bool | None]:
         return {}
     from reckon.crew import harness_sessions
 
-    return {
-        session: address.get("reachable")
-        for session, address in harness_sessions.addresses(wanted).items()
-    }
+    cache = _SWEEP_SESSION_REACHABILITY.get()
+    if cache is None:
+        cache = _VIEW_SESSION_REACHABILITY.get()
+    if cache is None:
+        return {
+            session: address.get("reachable")
+            for session, address in harness_sessions.addresses(wanted).items()
+        }
+    missing = wanted - cache.keys()
+    if missing:
+        for session, address in harness_sessions.addresses(missing).items():
+            cache[session] = address.get("reachable")
+        # A session the harness keeps no record for is unknown, never ended.
+        for session in missing - cache.keys():
+            cache[session] = None
+    return {session: cache.get(session) for session in wanted}
 
 
 def orphaned_refusal_readings(
@@ -4128,19 +4172,72 @@ def _coordinator_resume_in_flight(
     return _attempt_kind(pointer, attempt) == "resume"
 
 
-def duty_charge_session(
+def _latest_project_dispatcher(project: str) -> str:
+    """The live session that dispatched most recently in this project.
+
+    Dispatch recency comes from both places a run's dispatch is recorded: the
+    ledger keeps every promoted run, and the live pointer directory keeps the
+    runs still in flight. Reading one of them alone answers nothing for the
+    other's runs, which is exactly the fleet a re-charged duty comes from — an
+    ended session's runs are promoted, and a live session's are not.
+
+    A session counts only when the harness reports its process alive. A duty
+    charged to a session that cannot act is set aside in a place its coordinator
+    cannot see, which is the defect this resolver exists to repair; and a
+    session with no record is unknown rather than live, so it is not chosen.
+    """
+    cache = _SWEEP_LATEST_DISPATCHERS.get()
+    if cache is None:
+        cache = _VIEW_LATEST_DISPATCHERS.get()
+    if cache is None:
+        cache = {}
+    if project in cache:
+        return cache[project]
+    from reckon.crew import directory
+
+    latest: dict[str, datetime] = {}
+    for stamps in (
+        directory.last_dispatch_by_session(project),
+        {
+            str(pointer.get("session") or ""): str(
+                pointer.get("dispatched_at") or pointer.get("created_at") or ""
+            )
+            for pointer in _live_pointers(project)
+            if str(pointer.get("project") or "") == project
+        },
+    ):
+        for session, stamp in stamps.items():
+            instant = parse_utc(stamp)
+            if not session or instant is None:
+                continue
+            if session not in latest or instant > latest[session]:
+                latest[session] = instant
+    reachable = _session_reachability(latest)
+    live = [session for session in latest if reachable.get(session) is True]
+    chosen = max(live, key=lambda session: latest[session]) if live else ""
+    cache[project] = chosen
+    return chosen
+
+
+def duty_charge_reading(
     row: Mapping[str, Any], pointer: Mapping[str, Any] | None
-) -> str | None:
-    """The session a classified row's duty is charged to.
+) -> dict[str, Any]:
+    """How one classified row's duty is charged, and what it inherited.
+
+    The answer is the session a view lists the duty to, the session it was
+    recorded under, and the one sentence a reader needs to understand why the
+    two differ. ``session`` may be the empty string, which lists an ownerless
+    row to every session, or ``None``, which sets the duty aside.
 
     A delivered run another coordinator holds is charged to the session that
-    placed the hold: the landing decision is that session's, and the session
-    that dispatched the run may not release another coordinator's hold, so
-    charging it there showed the holder nothing to act on and sent the
-    dispatcher at a command it could not run. A hold recorded before holds
-    carried a session id names none, and its duty stays with the dispatcher as
-    it always did. Admission-owned duties go to the plan's reachable
-    coordinator; ``None`` means the duty is set aside and no session is charged.
+    placed the hold: the landing decision is that session's, and the refused
+    landing's remedy is why it may outrank the recorded owner. A duty whose
+    recorded owner is the admission service or a session that has ended is
+    work nobody present can act on, so it is re-charged: to the plan's live
+    coordinator where there is one, and otherwise to the live session that
+    dispatched most recently in the run's project. A live owner keeps its own
+    duty, and a session the harness keeps no record for is unknown rather than
+    ended, so it also keeps it.
     """
     owner = str(row.get("session") or "")
     from reckon.crew.dispatch_batch import ADMISSION_SERVICE_SESSION
@@ -4148,20 +4245,74 @@ def duty_charge_session(
 
     if pointer is not None:
         owner = hold_session(pointer) or owner
+    reading: dict[str, Any] = {
+        "session": owner,
+        "owner": owner,
+        "inherited": False,
+        "reason": "",
+    }
     if session_usage_paused(owner):
-        return owner
+        return reading
     refusal = recovery_classification.refused_landing_remedy(pointer or {})
-    if owner != ADMISSION_SERVICE_SESSION and not (
-        refusal and refusal.get("set_aside")
+    set_aside_refusal = bool(refusal and refusal.get("set_aside"))
+    if not set_aside_refusal:
+        if not owner:
+            # An ownerless row is counted toward every session rather than
+            # charged to one, and that reading is unchanged.
+            return reading
+        if owner != ADMISSION_SERVICE_SESSION:
+            reachable = _session_reachability([owner]).get(owner)
+            if reachable is not False:
+                return reading
+    if (
+        not set_aside_refusal
+        and owner
+        and owner != ADMISSION_SERVICE_SESSION
+        and (row.get("session_refusal") or row.get("contract_refusal"))
     ):
-        return owner
+        # A refused request keeps the reading that names its refusal, and an
+        # ended dispatcher's refusal already reaches every live dispatcher of
+        # the project through the orphaned-refusal duty. Re-charging the same
+        # request here would list it twice, once under a remedy that names a
+        # session that will never act on it.
+        return reading
     project = str(row.get("project") or (pointer or {}).get("project") or "")
     plan = str(row.get("plan") or (pointer or {}).get("plan") or "")
     if not plan:
         plan = str(((pointer or {}).get("node") or {}).get("plan") or "")
-    # Keep the dispatcher responsible when no plan can supply a replacement.
-    if not plan and owner != ADMISSION_SERVICE_SESSION:
-        return owner
+    if owner == ADMISSION_SERVICE_SESSION:
+        recorded = "the admission service"
+    elif owner:
+        recorded = f"session {owner!r}, which has ended"
+    else:
+        recorded = "a session no longer recorded"
+    if not plan:
+        # No plan can supply a coordinator, so the project's own dispatcher is
+        # the one reader left who can act on the duty.
+        if set_aside_refusal:
+            if owner not in ("", ADMISSION_SERVICE_SESSION):
+                return reading
+            reading["session"] = None
+            reading["reason"] = (
+                f"recorded under {recorded}, and the landing's set-aside decision "
+                "needs a live coordinator of its plan"
+            )
+            return reading
+        dispatcher = _latest_project_dispatcher(project)
+        if not dispatcher:
+            reading["session"] = None
+            reading["reason"] = (
+                f"recorded under {recorded}, and the project has no live session "
+                "to take it"
+            )
+            return reading
+        reading["session"] = dispatcher
+        reading["inherited"] = dispatcher != owner
+        reading["reason"] = (
+            f"recorded under {recorded}; charged to the session that dispatched "
+            "most recently in this project"
+        )
+        return reading
     cache = _SWEEP_ADMISSION_COORDINATORS.get()
     if cache is None:
         cache = _VIEW_ADMISSION_COORDINATORS.get()
@@ -4171,22 +4322,60 @@ def duty_charge_session(
         cache[project] = _plan_coordinator_sessions(project, live_only=True)
     coordinator = cache[project].get(plan.split("#", 1)[0])
     if coordinator:
-        return coordinator
-    return None
+        reading["session"] = coordinator
+        reading["inherited"] = coordinator != owner
+        reading["reason"] = (
+            f"recorded under {recorded}; charged to the live coordinator of "
+            f"plan {plan!r}"
+        )
+        return reading
+    if set_aside_refusal:
+        # A refused landing whose remedy is set aside is the plan's decision,
+        # which only that plan's coordinator can take; no other session's
+        # dispatch history makes it theirs.
+        reading["session"] = None
+        reading["reason"] = (
+            f"recorded under {recorded}, and plan {plan!r} has no live coordinator "
+            "to take the landing's set-aside decision"
+        )
+        return reading
+    dispatcher = _latest_project_dispatcher(project)
+    if not dispatcher:
+        reading["session"] = None
+        reading["reason"] = (
+            f"recorded under {recorded}, and plan {plan!r} has no live coordinator "
+            "and the project no live session to take it"
+        )
+        return reading
+    reading["session"] = dispatcher
+    reading["inherited"] = dispatcher != owner
+    reading["reason"] = (
+        f"recorded under {recorded}; plan {plan!r} has no live coordinator, so it "
+        "is charged to the session that dispatched most recently in this project"
+    )
+    return reading
 
 
-def _unaddressed_admission_duty(
+def duty_charge_session(
+    row: Mapping[str, Any], pointer: Mapping[str, Any] | None
+) -> str | None:
+    """The session a classified row's duty is charged to, or none when set aside."""
+    return duty_charge_reading(row, pointer)["session"]
+
+
+def _unaddressed_set_aside_duty(
     project: str,
     row: Mapping[str, Any],
     pointer: Mapping[str, Any] | None,
     *,
     now: datetime,
 ) -> dict[str, Any] | None:
-    """The same actionable duty a live coordinator would receive.
+    """The same actionable duty a live session would receive.
 
     The ordinary duty builder decides whether there is anything to answer. A
     queued request or an automatic review in flight has nothing to set aside
-    merely because its plan currently has no live coordinator.
+    merely because its plan currently has no live coordinator and no live
+    session of the project can take it.
     """
     classification = str(row.get("classification") or "")
     if classification in REVIEW_CLASSIFICATION_KINDS:
@@ -4216,28 +4405,48 @@ def set_aside_obligations(
     These rows are derived from current refusals, not a second store of work.
     Repair or retirement removes the refusal; a live plan coordinator takes
     the duty through the ordinary ownership resolver without changing its guard.
+
+    A duty recorded under the admission service or a session that has ended is
+    re-charged by that resolver when any live session of the project can take
+    it — the plan's coordinator, or the session that dispatched most recently.
+    What remains here is the duty nobody can be charged: no live coordinator
+    for its plan, and no live session dispatching in its project.
     """
     from reckon.crew.admission.queueing import SERVICE_SESSION
     from reckon.crew.promotion import discard_recorded
 
     moment = now or _utc_now()
     live = list(pointers) if pointers is not None else _live_pointers(project)
-    coordinators = _plan_coordinator_sessions(project, live_only=True)
     classified = None
     aside = []
     for pointer in live:
         if str(pointer.get("project") or "") != project:
             continue
         run_id = str(pointer.get("run_id") or "")
+        owner = str(pointer.get("session") or "")
         plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
-        if (
-            not run_id
-            or session_usage_paused(str(pointer.get("session") or ""))
-            or coordinators.get(plan.split("#", 1)[0])
-            or discard_recorded(run_id)
-        ):
+        if not run_id or session_usage_paused(owner) or discard_recorded(run_id):
             continue
+        ended_owner = bool(owner) and _session_reachability([owner]).get(owner) is False
         refusal = recovery_classification.refused_landing_remedy(pointer)
+        # A refused landing whose remedy is set aside is the plan's decision,
+        # so it is listed here whatever session recorded it: only a live
+        # coordinator of that plan can release it.
+        plan_decision = bool(refusal and refusal.get("set_aside"))
+        if not (owner == SERVICE_SESSION or ended_owner or plan_decision):
+            continue
+        if classified is None:
+            classified = {
+                str(row.get("run_id") or ""): row for row in _classified_rows(project)
+            }
+        # The ownership resolver is the one reader that decides a duty's
+        # session. A duty it charges to a live session is not set aside, and a
+        # second copy of that rule here is how a row comes to read both.
+        if duty_charge_reading(
+            {**classified.get(run_id, {}), "session": owner, "project": project},
+            pointer,
+        )["session"]:
+            continue
         item = None
         if refusal and refusal.get("set_aside"):
             item = {
@@ -4246,8 +4455,10 @@ def set_aside_obligations(
                     (pointer.get("admission_landing") or {}).get("guard") or ""
                 ),
             }
-        elif pointer.get("session") == SERVICE_SESSION:
-            if queue_admission.held_on_plan_review(pointer):
+        else:
+            if owner == SERVICE_SESSION and queue_admission.held_on_plan_review(
+                pointer
+            ):
                 # The service filed this request for the plan, so the session
                 # that filed it cannot compose the review nor answer a stored
                 # one, and the plan has no live coordinator to do either. A
@@ -4277,7 +4488,7 @@ def set_aside_obligations(
                     }
                 row = classified.get(run_id)
                 if row is not None:
-                    item = _unaddressed_admission_duty(
+                    item = _unaddressed_set_aside_duty(
                         project, row, pointer, now=moment
                     )
         if item is not None:
@@ -7413,8 +7624,12 @@ def _obligations_view(
         if held_path:
             item["held_path"] = held_path
         items.append(item)
+    inherited: dict[str, Mapping[str, Any]] = {}
     for row in classified:
-        owner = duty_charge_session(row, pointers.get(str(row.get("run_id") or "")))
+        reading = duty_charge_reading(row, pointers.get(str(row.get("run_id") or "")))
+        owner = reading["session"]
+        if reading.get("inherited"):
+            inherited[str(row.get("run_id") or "")] = reading
         # A pointer with no recorded owner is counted toward every session by
         # the closure, because an absent owner cannot prove the run belongs to
         # a peer. Listing it only for an exact owner match is what let a
@@ -7510,6 +7725,19 @@ def _obligations_view(
             kind = CLASSIFICATION_DUTY_KINDS.get(classification, "")
         if kind:
             items.append(_live_item(row, kind=kind, now=now))
+    # A duty charged to a session other than the one it was recorded under says
+    # so on its own row: the new owner needs to know both who could not act on
+    # it and why it reached them, or the row reads as work they dispatched.
+    for item in items:
+        reading = inherited.get(str(item.get("run_id") or ""))
+        if reading is None:
+            continue
+        item["original_owner"] = str(reading["owner"])
+        reason = str(reading.get("reason") or "")
+        existing = str(item.get("reason") or "")
+        item["reason"] = (
+            f"{existing}; {reason}" if existing and reason else (existing or reason)
+        )
     # A request the admission pass parks — waiting on an upstream section, or
     # held for a lane, an allowance or a retry back-off — is counted by the
     # closure for as long as its pointer stands, because it holds a write fence
