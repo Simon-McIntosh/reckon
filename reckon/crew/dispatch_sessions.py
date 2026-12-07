@@ -454,12 +454,29 @@ def _orientation_substance(
     # source, test or document file delivered beside the declared one is not a
     # defect. What still refuses is the class a merge cannot reconcile and a
     # location outside the run's own repository, and the refusal names which.
+    run_id = str(record.get("run_id") or "")
     return [
-        f"committed path outside declared scope: {path} ({kind})"
+        scope_finding(path, kind, run_id)
         for path, kind in _declaration_needed_paths(
             outside, record=record, tree=worktree
         )
     ]
+
+
+def scope_finding(path: str, kind: str, run_id: str) -> str:
+    """The orientation finding for one committed path the run did not declare.
+
+    The finding names the remedy, because the manifest's own path fields look
+    like the place to declare a companion path and are not what this check
+    reads: the run's declared write scope is, and ``crew widen`` adds to it.
+    """
+    finding = f"committed path outside declared scope: {path} ({kind})"
+    if not run_id:
+        return finding
+    return (
+        f"{finding}; declare it with "
+        f"`reckon crew widen --run {run_id} --write-path {path}`"
+    )
 
 
 def _apply_orientation_check(
