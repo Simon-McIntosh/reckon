@@ -489,3 +489,141 @@ def test_the_lane_rate_read_asks_the_store_for_the_fields_it_rates(
     ]
     assert rows is not None and rows
     assert "budget" not in rows[0]
+
+
+class _CountingHandle:
+    """A file handle that records how many bytes were actually read."""
+
+    def __init__(self, handle: Any) -> None:
+        self._handle = handle
+        self.read_bytes = 0
+
+    def read(self, *args: Any) -> bytes:
+        data = self._handle.read(*args)
+        self.read_bytes += len(data)
+        return data
+
+    def __enter__(self) -> _CountingHandle:
+        self._handle.__enter__()
+        return self
+
+    def __exit__(self, *exc: Any) -> Any:
+        return self._handle.__exit__(*exc)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._handle, name)
+
+
+def _transcript(tmp_path: Path, session: str, lines: list[str]) -> Path:
+    transcript = tmp_path / f"{session}.jsonl"
+    transcript.write_text("\n".join(lines) + "\n")
+    return transcript
+
+
+def _point_the_reader_at(
+    tmp_path: Path, session: str, transcript: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from reckon.crew import directory, harness_sessions
+
+    monkeypatch.setattr(
+        harness_sessions,
+        "_records",
+        lambda: [
+            (transcript, {"sessionId": session, "cwd": str(tmp_path)}),
+        ],
+    )
+    monkeypatch.setattr(
+        directory, "_session_transcripts", lambda sessions: {session: transcript}
+    )
+
+
+def test_the_pause_read_does_not_open_the_whole_transcript(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A session's pause state is decided at the transcript's end.
+
+    The transcript is the coordinator's whole conversation. Reading it whole to
+    answer one boolean made every batch pay the conversation's size; the read
+    now opens its last megabyte, and the whole-stream fold is never reached for
+    a transcript whose newest decisive record is inside that window.
+    """
+    from reckon import _backends
+    from reckon.crew import obligations
+
+    session = "11111111-1111-1111-1111-111111111111"
+    filler = json.dumps({"type": "user", "message": {"content": "x" * 2048}})
+    lines = [filler] * 12000
+    lines.append(json.dumps({"type": "assistant", "message": {"content": []}}))
+    transcript = _transcript(tmp_path, session, lines)
+    assert transcript.stat().st_size > 16 * 1024 * 1024
+
+    _point_the_reader_at(tmp_path, session, transcript, monkeypatch)
+
+    def whole_read(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("the pause read folded the whole transcript")
+
+    monkeypatch.setattr(_backends, "cached_stream_fold", whole_read)
+
+    opened: list[_CountingHandle] = []
+    original_open = Path.open
+
+    def counting_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        handle = original_open(self, *args, **kwargs)
+        if self == transcript:
+            counted = _CountingHandle(handle)
+            opened.append(counted)
+            return counted
+        return handle
+
+    monkeypatch.setattr(Path, "open", counting_open)
+
+    assert obligations.session_usage_paused(session) is False
+    assert opened, "the pause read opened no transcript"
+    assert sum(handle.read_bytes for handle in opened) <= (
+        obligations._USAGE_PAUSE_TAIL_BYTES
+    )
+
+
+def test_a_refusal_at_the_transcript_end_is_read_from_the_tail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A rejection written last pauses, and is answered without the history."""
+    from reckon import _backends
+    from reckon.crew import obligations
+
+    session = "22222222-2222-2222-2222-222222222222"
+    filler = json.dumps({"type": "user", "message": {"content": "y" * 2048}})
+    lines = [filler] * 12000
+    lines.append(
+        json.dumps(
+            {"type": "rate_limit_event", "rate_limit_info": {"status": "rejected"}}
+        )
+    )
+    transcript = _transcript(tmp_path, session, lines)
+    _point_the_reader_at(tmp_path, session, transcript, monkeypatch)
+
+    def whole_read(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("the pause read folded the whole transcript")
+
+    monkeypatch.setattr(_backends, "cached_stream_fold", whole_read)
+
+    assert obligations.session_usage_paused(session) is True
+
+
+def test_a_written_window_with_no_decisive_record_still_folds_the_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A tail holding no rate-limit or assistant record answers nothing.
+
+    The window widens to its ceiling and then defers to the whole-stream fold,
+    so a stream whose decision lies further back keeps the answer it had.
+    """
+    from reckon.crew import obligations
+
+    session = "33333333-3333-3333-3333-333333333333"
+    filler = json.dumps({"type": "user", "message": {"content": "z" * 2048}})
+    lines = [filler] * 12000
+    transcript = _transcript(tmp_path, session, lines)
+    _point_the_reader_at(tmp_path, session, transcript, monkeypatch)
+
+    assert obligations._usage_pause_from_tail(transcript) is None

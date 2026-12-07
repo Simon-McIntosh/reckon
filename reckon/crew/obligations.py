@@ -688,12 +688,78 @@ def _usage_pause_fold(paused: bool, events: Sequence[Mapping[str, Any]]) -> bool
     return paused
 
 
+#: The transcript bytes one pause read opens at, and the widest window it
+#: widens to. A transcript is a whole conversation and grows without bound, so
+#: the state that decides a pause sits at its end; a window that holds no
+#: decisive record is widened before the stream is read whole.
+_USAGE_PAUSE_TAIL_BYTES = 1 << 20
+_USAGE_PAUSE_TAIL_CEILING = 8 << 20
+
+
+def _usage_pause_from_tail(transcript: Path) -> bool | None:
+    """The pause state the newest decisive record in a transcript's tail implies.
+
+    Only the newest rate-limit or assistant record decides: later records of
+    either kind supersede earlier ones, so a tail that carries one answers the
+    question without the conversation behind it. Returns ``None`` when the
+    window holds no such record, which is the caller's signal to fall back to
+    the whole-stream fold rather than to guess.
+    """
+    from reckon import _backends
+
+    size = transcript.stat().st_size
+    window = _USAGE_PAUSE_TAIL_BYTES
+    while True:
+        start = max(0, size - window)
+        with transcript.open("rb") as handle:
+            handle.seek(start)
+            data = handle.read()
+        if start:
+            # The window opens mid-record; the bytes before the first newline
+            # are the tail of a record the window cannot read whole.
+            _before, newline, data = data.partition(b"\n")
+            if not newline:
+                data = b""
+        events, _malformed = _backends.parse_events(
+            data.decode("utf-8", errors="replace").splitlines()
+        )
+        decided: bool | None = None
+        for event in events:
+            name = event.get("type")
+            if name == "rate_limit_event":
+                info = event.get("rate_limit_info")
+                status = info.get("status") if isinstance(info, Mapping) else None
+                if status == "rejected":
+                    decided = True
+                elif status in {"allowed", "allowed_warning"}:
+                    decided = False
+            elif name == "assistant":
+                if event.get("isApiErrorMessage"):
+                    if event.get("error") == "rate_limit":
+                        decided = True
+                else:
+                    decided = False
+        if decided is not None:
+            return decided
+        if start == 0:
+            # The window is the whole stream, so it holds no decisive record
+            # and the seed the fold starts from is the answer.
+            return False
+        if window >= _USAGE_PAUSE_TAIL_CEILING:
+            return None
+        window *= 4
+
+
 def session_usage_paused(session: str) -> bool:
     """Read the session's own usage refusal, never a worker lane's budget.
 
     The directory owns newest-transcript selection across working directories.
-    The named stream fold reads only appended bytes after its first observation;
-    a user prompt or tool result cannot masquerade as a served request.
+    The answer is read from the transcript's newest decisive record rather than
+    folded over the whole conversation: the transcript is the session's entire
+    history, and a caller that only needs to know whether the session is paused
+    must not pay for its size. Only a window holding no decisive record falls
+    back to the whole-stream fold, which keeps the answer unchanged where the
+    tail alone cannot give one.
     """
     from reckon import _backends
     from reckon.crew import directory, harness_sessions
@@ -710,6 +776,12 @@ def session_usage_paused(session: str) -> bool:
     transcript = directory._session_transcripts([session]).get(session)
     if transcript is None:
         return False
+    try:
+        decided = _usage_pause_from_tail(transcript)
+    except OSError:
+        decided = None
+    if decided is not None:
+        return decided
     return _backends.cached_stream_fold(
         transcript, "session-usage-pause", _usage_pause_fold, False
     )
