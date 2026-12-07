@@ -1,0 +1,59 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T03:11:13Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-full-node-never-kills-a-launch.html:40",
+      "id": "reasoning-1",
+      "reason": "a node reading the section must either build placement search across a one-member reservation or silently drop half the deliverable, and the author can settle it in one clause.",
+      "text": "the deliverable offers \u201cplaced on another node of the reservation that has room\u201d as an alternative to the hold, but the reservation is a single node: `reservation_options` submits one allocation with no `--nodes` (reckon/crew/placement.py:333-348) and a placed worker joins it by `--jobid` as a step (reckon/crew/dispatch_launch.py:1809-1830), while \u00a71 of this same plan states \u201cWorkers run on one reservation node\u201d \u2014 so that branch names no node that exists",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-full-node-never-kills-a-launch.html:40",
+      "id": "reasoning-2",
+      "reason": "without naming the route the author leaves a live path with the original defect inside a plan that claims to close it, and a worker cannot tell scope from oversight.",
+      "text": "the deliverable\u2019s dichotomy (\u201ca placed launch\u201d versus \u201can unplaced launch keeps the existing check on its own host\u201d) leaves out the own-job placement: a step whose declared memory exceeds the reservation ceiling is submitted as its own job on a debug partition (reckon/crew/dispatch_launch.py:1780-1800), its node is chosen at submit time, and its supervisor creates the run\u2019s scratch on that node \u2014 the same composing-host-versus-landing-host defect, uncovered and unexcluded by a section whose title is the universal \u201cA launch is never started on a node without room to create its scratch\u201d",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-full-node-never-kills-a-launch.html:41",
+      "id": "done_when-1",
+      "reason": "as written a worker cannot tell whether to build a persistent hold or to keep the refusal, and the node\u2019s gate would pass while that promise went unmeasured.",
+      "text": "the deliverable states \u201cA held request launches again once the node is back above the floor\u201d, but the current guard raises `TmpHeadroomError` during plan resolution (reckon/crew/dispatch_plan.py:632, reckon/crew/dispatch_launch.py:1082-1091), a terminal refusal that writes no queue entry, and the done-when contains no case that shows a hold being taken and relaunched",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "860a8d0f54b69b2d2661babc1900ad94202440bf",
+  "plan_fingerprint": "334d3c918adc11bbee9d5c2a072379fcb5cec29ed9b50ec81edeef5fc77d8bf0",
+  "plan_slug": "a-full-node-never-kills-a-launch",
+  "plan_version": 4,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T031033737038-plan-review-of-a-full-node-never-kills-a-launch",
+  "reviewed_blob_sha": "fb1de33af9b5f4da1426bb218dbb823e61a13ae5",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the only cross-references are `plan-informs` slugs and \u00a78 of crew-state-stays-bounded, which resolve; the section cites no file, symbol or commit.",
+    "done_when": "a finding \u2014 \u00a72\u2019s deliverable promises a held request relaunches once the node recovers, and its done-when carries no case that produces the hold or the relaunch.",
+    "evidence_paths": "pass \u2014 \u00a72 and \u00a73 name no log or evidence path, so none sits in a session scratchpad or a node-local temporary directory.",
+    "naming": "pass \u2014 \u00a72\u2019s text names no symbol, file, function or plan-stage label, and carries no changelog prose.",
+    "reasoning": "a finding \u2014 \u00a72\u2019s placement model contradicts the plan\u2019s own statement that workers run on one reservation node, and it omits the own-job placement route, so the endpoint it states is not reachable for every launch it promises to cover.",
+    "single_goal": "pass \u2014 \u00a72 names one deliverable, the scratch floor judged on the node the launch will run on.",
+    "wiring": "pass \u2014 `plan-informs` names `crew-state-stays-bounded` (docs/plans/crew-state-stays-bounded.html \u00a78, `data-status=\"done\"`, the scratch-retention mechanism) and `crew-runtime-positive-controls` (docs/plans/crew-runtime-positive-controls.html, which carries the /tmp-headroom guard as one of its taken items), both resolve, and no plan in docs/plans/ names this slug in a `depends-on`/`blocks`."
+  },
+  "section_digests": {
+    "_document": "2becbdc17b671a06549bf8ffb818ba5bf950d3f916f1dcea84314bf0ee18d0ff",
+    "s1": "6ad21b59a79de69771ffd28231827e42cd9e472474e835dbf94c2dbe339ace38",
+    "s2": "efb33e03707fb7ce673f69df66ac262a7410f8c25b8830404a830fae6ab24938",
+    "s3": "f3edcf913a4dee949e26aacc29ffbacbd45902852d08ab166d07bf2ffb62b6ef"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T03:17:54.577924+00:00",
+  "total": null
+}
