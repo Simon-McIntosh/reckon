@@ -1,10 +1,7 @@
 ---
 name: reckon-build
 description: >-
-  Execute a complete Reckon plan without implementing inline. Resolves a plan slug, sprint id, handle or `graph:<handle>`. All targets are coordinator-only, a one-node
-  plan included: build the DAG, delegate every implementation, investigation,
-  test, pipeline and repair node through isolated worktrees by default, then audit, integrate, record and clean up. Requests to use local workers name the lane with `--local` on every dispatch, selecting the backend
-  named by `local_backend`. Plan text uses reckon-edit; sprint state uses reckon-sprint.
+  Execute a complete Reckon plan without implementing inline. Resolves a plan slug, sprint id, handle or `graph:<handle>`. All targets are coordinator-only, a one-node plan included: build the DAG, delegate every implementation, investigation, test, pipeline and repair node through isolated worktrees, then audit, integrate, record and clean up. Local workers are named with `--local`, selecting `local_backend`. Plan text uses reckon-edit; sprint state uses reckon-sprint.
 allowed-tools: Read Write Edit Bash(*) Grep Agent mcp__reckon__read_plan mcp__reckon__edit_plan mcp__reckon__roadmap mcp__reckon__audit mcp__reckon__crew
 ---
 
@@ -17,53 +14,27 @@ You coordinate; you do not implement. This core is the queue-first loop, the ref
 
 `roadmap(project="graph:<handle>", view="raw")` gives the canonical plan-level graph. Report `schedule_override.deferred`.
 
-**All targets are coordinator-only, a one-node plan included.** Every task is a worker node, a one-item wave included. It MUST NOT write product source or tests, run the pipeline, or repair worker code; inline fallback is the reported exception only with no capable worker backend. The coordinator checkpoints the DAG, creates worktrees, dispatches, audits, integrates, cleans up and reports. Redrawing a figure the lead is reviewing runs through `reckon-plot`, which owns that loop.
+**All targets are coordinator-only, a one-node plan included.** Every task is a worker node, a one-item wave included. You MUST NOT write product source or tests, run the pipeline, or repair worker code; inline fallback is the reported exception only with no capable worker backend. The coordinator checkpoints the DAG, creates worktrees, dispatches, audits, integrates, cleans up and reports. Figure redraw in a live review runs through `reckon-plot`.
 
-Crew views: `crew(project, view="live")`, `crew(project, view="scopes")`, `crew(project, view="drain")`, `crew(project, view="ledger")`, `crew(project, view="summary")`, `crew(project, view="flight")`, `crew(project, view="records")`, `crew(project, view="budget")`, `crew(project, view="lanes")`, `crew(project, view="models")`, `crew(project, view="runs")`, `crew(project, view="scores")`, `crew(project, view="forgotten")`, `crew(project, view="routing")`, `crew(project, view="findings")`, `crew(project, view="directory)` `crew(view="directory")`, `crew(project, view="queue")`, `crew(project, view="decisions")`, `crew(project, view="review-need")`, `crew(project, view="velocity")`, `crew(view="fleet")` and `crew(view="obligations", session=<session>)`. On `live`, `phase` keeps pointers in one phase and `mine` keeps only the named session's rows.
-
-## Prototype before the plan
-
-While the lead chooses a concept, prototype first; write the plan once what
-remains is small sequential work.
-
-- **A prototype study is a brief, not a section.** Dispatch each with
-  `reckon crew dispatch --brief <file>` and an unplanned reason: one question,
-  one script, one record, a few figures, a negative control. Several run at
-  once; hold the plan's sections meanwhile.
-- **Steer a running study** with `reckon crew tell`, and resume one that stops
-  on a ruling with the ruling.
-- **Reviews of prototype studies are waived only on the lead's word**, recorded
-  with the waiver flag on `crew complete` and the lead's words as reason;
-  sections that change product source keep theirs.
-- **Draw the deciding pictures in the session** (reckon-plot), on one research
-  page.
-- **Bring few questions.** Decide what a coordinator can decide; put a design
-  choice as options with a recommendation.
-- **Honour the lead's lane direction**: which lane fills first and which takes
-  which work. Name the lane on each batch entry with its reason.
-- **A session queuing a new sprint's plans dispatches one section singly
-  first**, because the check asks whether the session works in the plan's
-  sprint.
-- **Then plan by function**: split a failing design into assemblies with
-  interface budgets, one plan each (reckon-create), queued at full width.
+Crew views taking a project: `crew(project, view="live")`, `"scopes"`, `"drain"`, `"ledger"`, `"summary"`, `"flight"`, `"records"`, `"budget"`, `"lanes"`, `"models"`, `"runs"`, `"scores"`, `"forgotten"`, `"routing"`, `"findings"`, `"queue"`, `"decisions"`, `"review-need"`, `"plan-review"` and `"velocity"`; without one, `crew(view="directory")`, `crew(view="fleet")` and `crew(view="obligations", session=<session>)`. On `live`, `phase` keeps pointers in one phase and `mine` only the named session's rows.
 
 ## Read
-Read the plan, code and prior evidence: every section, decision, follow-up, `plan-depends-on` and deferral of the plan HTML. Call `roadmap(project)` first and require the target in `ready_now`; resolve every error-level wiring finding.
+Read every section, decision, follow-up, `plan-depends-on` and deferral of the plan HTML, plus the code and prior evidence. Call `roadmap(project)` first and require the target in `ready_now`; resolve every error-level wiring finding.
 
-Call `read_plan(resource={...}, view="raw")` for the plan and `view="schema"` for the contract.
+Call `read_plan(resource={...}, view="raw")` for the plan and `view="schema"` for the contract; read `view="summary"` before `view="raw"`.
 
-Classify every section against the code as `implementable`, `deferred`, or `done`, then **Persist that DAG-build classification before dispatch** with one version-safe `edit_plan` write to `section_declarations`, mapping every authored section to one of the three; the store refuses when it is unset. Re-read and require it to match the plan, since omitting it means the remainder is unknown, never zero. Read `view="summary"` before `view="raw"`.
+Classify every section against the code as `implementable`, `deferred` or `done`, then **persist that DAG-build classification before dispatch** with one version-safe `edit_plan` write to `section_declarations`, mapping every authored section to one of the three; the store refuses when it is unset. Re-read and require it to match the plan: omitted means unknown, never zero.
 
 ## Queue the whole plan
 Queue the whole plan first, before any review is composed or answered; then answer and steer.
 
-Queue every reviewed plan you are orchestrating at its full width: queue all of them in one beat, naming no lane so the picker routes each request, and queue only what you own. Never queue another session's plan, an unowned or superseded one, or a superseded sprint; name it to the lead instead.
+Queue every plan you own at its full width in one beat, naming no lane so the picker routes each request. Never queue another session's plan, an unowned or superseded one, or a superseded sprint; name it to the lead.
 
 ```bash
 reckon crew dispatch --project <project> --plan <slug> --session <session>
 ```
 
-With no `--section` that call queues every implementable section with its done-when and waits; do not size sections into nodes by hand or write a batch file to queue a plan. A section with a live or landed implement run is skipped and named; `--dry-run` reads the rows. `crew dispatch --batch <file>` only supplies a field a section lacks. The set may include sections whose upstream has not landed: a declared section wait parks its node `awaiting-upstream` until it has passed review and landed, and the queue orders only waits declared in `plan-section-depends-on`.
+With no `--section` that call queues every implementable section with its done-when and waits; do not size sections into nodes by hand or write a batch file to queue a plan. A section with a live or landed implement run is skipped and named; `--dry-run` reads the rows. `crew dispatch --batch <file>` only supplies a field a section lacks. The set may include sections whose upstream has not landed: a declared section wait parks its node `awaiting-upstream` until it has passed review and landed, and the queue orders only waits declared in `plan-section-depends-on`. A section you know to be wrong is queued and held with a reason, never left out.
 
 ## Answer reviews as they land
 A plan owes one design review, the prior-art and depth search for reusable machinery, before its first implementation node; a dispatch whose plan lacks one queues that node held with `plan-review-owed` until a stored review answers every finding. Compose it once:
@@ -76,14 +47,26 @@ Read it back with `crew(project, view="plan-review", plan=<slug>)`; the reuse ma
 
 **A coordinator does not compose that content review, and does not waive the gate.** Hand the plan back to its writer; where that is unreachable, the producer's backstop composes it. An unanswered review holds a section, not the queue.
 
-Answer findings as they land, acted on or declined with a reason: `reckon crew review --project <project> --plan <slug> --answer <finding> --acted --note "<what changed>"`, or `--declined "<reason>"`. **Answer rather than edit**: a held request releases when its review is stored; no re-dispatch.
+Answer findings as they land, acted on or declined with a reason: `--answer <finding> --acted --note "<what changed>"`, or `--declined "<reason>"`, on the same review call. **Answer rather than edit**: a held request releases when its review is stored; no re-dispatch.
 
-The plan is the passing surface: work that changes a plan's product carries its plan; findings go record, commit, dispatch, in that order. A probe, measurement, review or investigation may instead carry a **brief**, `reckon crew dispatch --brief <file>`, meeting the same eight node properties; large inputs travel by reference.
+Work that changes a plan's product carries its plan; findings go record, commit, dispatch, in that order. A probe, measurement, review or investigation may carry a **brief**, `reckon crew dispatch --brief <file>`, meeting the same eight properties; large inputs travel by reference.
+
+## Prototype before the plan
+
+While the lead chooses a concept, prototype first; write the plan once what remains is small sequential work.
+
+- **A prototype study is a brief, not a section.** Dispatch each with `reckon crew dispatch --brief <file>` and an unplanned reason: one question, one script, one record, a few figures, a negative control. Several run at once; hold the plan's sections meanwhile.
+- **Steer a running study** with `reckon crew tell`, and resume one that stops on a ruling with the ruling.
+- **Reviews of prototype studies are waived only on the lead's word**, recorded with the waiver flag on `crew complete` and the lead's words as reason; sections that change product source keep theirs.
+- **Draw the deciding pictures in the session** (reckon-plot), on one research page.
+- **Bring few questions.** Decide what a coordinator can decide; put a design choice as options with a recommendation.
+- **Honour the lead's lane direction**: which lane fills first and which takes which work, named on each batch entry with its reason. A session queuing a new sprint's plans dispatches one section singly first, because the check asks whether the session works in the plan's sprint.
+- **Then plan by function**: split a failing design into assemblies with interface budgets, one plan each (reckon-create), queued at full width.
 
 ## Shape the wave
-The unit of dispatch is the section's deliverable: one node unless two of its parts must run in parallel. A node declares no write paths for source or test files, because a run may change any file and concurrent edits meet at the merge. Exclusive scope remains only for a path a textual merge cannot reconcile: a plan document, a cumulative evidence record, generated state, a figure topic directory, a dependency lock, or a directory claim.
+The unit of dispatch is the section's deliverable: one node unless two of its parts must run in parallel. A node declares no write paths for source or test files, because a run may change any file and concurrent edits meet at the merge. Exclusive scope remains only for a path a textual merge cannot reconcile: a plan document, a cumulative evidence record, generated state, a figure topic directory, a section's own dependency lock, or a directory claim.
 
-Read `crew view live` and steer the queue rather than feeding it: `reckon crew view queue --project <project>`, then `reckon crew queue edit --run <id>`, `reckon crew queue hold --run <id> --reason <why>`, `reckon crew queue release --run <id> --reason <why>`, `reckon crew queue reprioritise --run <id> --priority <integer>`, or `reckon crew queue drop --run <id> --reason <why>`.
+Read `crew view live` and steer the queue rather than feeding it: `reckon crew view queue --project <project>`, then `reckon crew queue edit --run <id>`, or `hold`, `release`, `reprioritise` or `drop` on the same run with `--reason <why>` or `--priority <integer>`.
 
 A node is well-formed BEFORE it is sent: Single goal, Fully specified, Demonstrable, Closed, Scoped, Bounded and Independently verifiable all hold; `reckon crew dispatch --dry-run` enforces the same checks and exits 2 naming every failing property. Dispatch needs nothing installed in the dispatched repository; commit the plan before dispatching it; a goal containing `;` is not one deliverable. A node needs no `--write-path` for source or test files; declare one only for those exclusive kinds. Every refusal answers with a JSON document on stdout carrying `error` and `detail`.
 
@@ -92,7 +75,7 @@ Dispatch ensures one live producer before a worktree exists. Peer scopes come fr
 #### Lane routing
 Do not dispatch background work to an orchestrator lane: it runs the orchestrators; background work there costs orchestrator capacity, and saturating it stops every session rather than one node. Read [references/lane-routing.md](references/lane-routing.md) first.
 
-The lane is the picker's to choose: a dispatch that names no lane is routed by the picker, and a lane a coordinator names is never overridden. Naming a lane is the exception, not the default, local workers may name `--local`, which selects the backend in `local_backend` and refuses when it is unset. Reviews stay off metered lanes through `review_excluded_backends`, so an unnamed review runs locally or holds. The context-fit refusal rejects a node exceeding the lane's window before a worktree exists rather than the node dying mid-run.
+The lane is the picker's to choose, but a lane is only named for a real requirement. A dispatch that names no lane is routed by the picker, and a lane a coordinator names is never overridden. Naming a lane is the exception, not the default; local workers may name `--local`, which selects the backend in `local_backend` and refuses when it is unset, and a list name with its reason whenever the work must run there. Reviews stay off metered lanes through `review_excluded_backends`, so an unnamed review runs locally or holds. The context-fit refusal rejects a node exceeding the lane's window before a worktree exists rather than the node dying mid-run.
 
 #### Refusals the tool raises
 
@@ -106,11 +89,11 @@ The lane is the picker's to choose: a dispatch that names no lane is routed by t
 | `plan-unavailable` | 4 | Commit the plan. |
 | `competence-refusal` | 5 | Route to capability. |
 | `unreconciled-runs` | 6 | Reconcile it, or waive. |
-| `scope-conflict` | 7 | Only an exclusive path conflicts: a plan document, a cumulative evidence record, generated state, a figure topic directory, a dependency lock, or a directory claim.  |
+| `scope-conflict` | 7 | Only an exclusive path conflicts: a plan document, a cumulative evidence record, generated state, a figure topic directory, a dependency lock, or a directory claim. |
 | `watcher-required` | 8 | Arm the `attach_line`; avoid `--no-watch`. |
 | `member-in-flight` | 9 | Wait. |
 | `queue-full` | 75 | Project bound: `queue.max_requests`. |
-| `lane-paused` | 75 | Paused; nothing queued. |
+| `lane-paused` | 75 | Paused; nothing queued; the one hold to respect. |
 
 Carrier rules are in [references/worker-protocol.md](references/worker-protocol.md).
 
@@ -120,6 +103,8 @@ Carrier rules are in [references/worker-protocol.md](references/worker-protocol.
 reckon crew ack --run <id> --notice <notice-id> --reason <why> --until <iso-time>
 reckon crew attach --run <id> --task <task-id>
 reckon crew budget --lift --group <group> (--multiple <m> | --drain-by <time> | --uncapped) [--global | --session <id>; also --project <name>] [--from <time>] [--until reset|<iso>|<duration>] [--clock seven_day|five_hour] --reason <why> [--pretty]
+reckon crew budget --lift --clear --group <group> [--session <id> | --project <name>] [--id <lift>]
+reckon crew budget --list [--group <group>] [--pretty] | --check --project <project> --role <role>
 reckon crew check --manifest --run <id>
 reckon crew census [--apply]
 reckon crew complete --run <id> --gate <verdict> --commit <sha> --outcome <text> --tests-added <n> --scope-changed
@@ -130,24 +115,23 @@ reckon crew decision choose --id <decision> --option <value> --session <session>
 reckon crew decision release --session <session> [--id <decision>]
 reckon crew declare-gate --run <id> [--project <project>] [--command "<suite command>"] [--partition <partition>]
 reckon crew directory --project <project> --run <id> --node <node>
-reckon crew dispatch --project <project> --plan <slug> --section <section> --role <role> --node <node> --goal <goal> --done-when <measure> --write-path <path> --peer <other-node>=<their-paths> --time-budget <duration> --session <session> --set <override> --dry-run --member <member> --manifest <path> --allow-unreconciled-runs --no-watch
 reckon crew discard --run <id>
+reckon crew dispatch --project <project> --plan <slug> --section <section> --role <role> --node <node> --goal <goal> --done-when <measure> --write-path <path> --peer <other-node>=<their-paths> --time-budget <duration> --session <session> --set <override> --dry-run --member <member> --manifest <path> --allow-unreconciled-runs --no-watch
 reckon crew drain --project <project> --leave <id>=<disposition>
-reckon crew follow --project <project>
+reckon crew follow --project <project> --session <session>
 reckon crew gc
 reckon crew gate (--pause <reason> | --open) [--pretty]
 reckon crew hold --run <id> --reason <why>
 reckon crew release --run <id> --reason <why>
-reckon crew member add
-reckon crew member list --project <project>
+reckon crew member add | list --project <project>
 reckon crew merge --project <project> --head <sha> --message <subject> --body <text> --candidate <sha>
 reckon crew observe --run <id>
-reckon crew budget --lift --clear --group <group> [--session <id> | --project <name>] [--id <lift>]
-reckon crew budget --list [--group <group>] [--pretty] | --check --project <project> --role <role>
 reckon crew pick --project <project> --role <role> --spec-level <level> --goal <goal> --done-when <measure> --replay <n> --outcomes --since <ISO> --all-projects --checkout-path <path>
 reckon crew placement --ensure --session <session> --project <project>
 reckon crew promotions [--window <seconds>] [--pretty]
 reckon crew queue edit --run <id>
+reckon crew queue hold --run <id> --reason <why>
+reckon crew queue release --run <id> --reason <why>
 reckon crew queue reprioritise --run <id> --priority <integer>
 reckon crew queue drop --run <id> [--reason <why>]
 reckon crew record-merge --run <id> --merge <sha> --reason <why>
@@ -159,11 +143,10 @@ reckon crew repair --review --run <id> --record <path> --set <field=value> --rea
 reckon crew review --project <project> --plan <slug> --rubric <rubric> --session <session> --local --answer <finding> --acted --declined <reason>
 reckon crew shadow
 reckon crew stop
-reckon crew watch --project <project> --stop
 reckon crew supersede-review --project <project> --run <id> --reason <text>
 reckon crew tell --run <id> <message>
 reckon crew verify-gate --project <project> --run <id> --checkout-path <path>
-reckon crew watch --project <project> [--stall-window <duration>]
+reckon crew watch --project <project> [--stall-window <duration>] [--stop]
 reckon crew view <name> [--project <project>] [--since <iso>] [--until <iso>] [--fields <block>] [--pretty]
 reckon crew widen --run <id> --write-path <path>
 reckon flight --project <project>
@@ -183,7 +166,6 @@ Land the reviewed head with `reckon crew merge --project <project> --head <sha> 
 
 The landing beat ticks a section with three `edit_plan` ops, not a hand edit. After ticking a section, its `section_declarations` entry reads `done`. `{op:'append_evidence', plan, anchor, title, body}` writes the anchored record, `{op:'set', path, value}` ticks the declaration, and `{op:'append', target, item}` writes a `c-close-<section>` comment carrying the result and the href `/<project>/evidence/archive/<plan>-landed.html#<anchor>`. Write the ops with `"path": "commits"` and `"target": "comments"`, body `gate <gate-name> <verdict>; section <closure-state>`.
 
-<!-- landing-beat-examples -->
 ```json
 [
   {"op": "append_evidence", "plan": "my-plan", "anchor": "s2-data-prep",
@@ -212,20 +194,19 @@ Close the section when its deliverable is in the tree, not when its last sliver 
 
 An exempt open followup records which exemption it claims: `authority-required` (spend, an outward-facing effect, or an irreversible action), `dissent-reopen` (asks to reopen a locked decision), or `foreign-owner` (a different plan or repository). Do not set `shipped` or `done` while a foldable followup is open. Every stored followup prompt and user-facing handoff is one line: `/reckon-build <slug> [§n]`. The live plan owns all semantic guidance.
 
-
 ## One producer for the project, one follower for your session
 A producer turns pointer changes into transitions; a follower delivers yours. That producer is not your wake-up.
 
 **Session-host delivery comes first; arming the follower by hand is the fallback.** Where a session host runs, on Claude Code, with the `reckon-crew-host` plugin linked, dispatch arms the follower and **nothing re-arms it**, because the host holds it. Confirm `session_attached`, not merely producer liveness.
 
-**Where no session host delivers it, arm the follower yourself: a Codex session, a Claude session without the plugin, or a `-p` session. Arm the `attach_line`, `reckon crew follow --project <project> --session S`, through the host's primitive named in `references/orchestrator-harness/<harness>.md`, and re-arm when it ends. The follower produces lines, not an exit; a shell must never be a wake-up. The Monitor fallback is `--lifetime 29m`, or `9m` in a `-p` session.
+**Where no session host delivers it, arm the follower yourself: a Codex session, a Claude session without the plugin, or a `-p` session.** Arm the `attach_line`, `reckon crew follow --project <project> --session S`, through the host's primitive named in `references/orchestrator-harness/<harness>.md`, and re-arm when it ends. The follower produces lines, not an exit; a shell must never be a wake-up. The Monitor fallback is `--lifetime 29m`, or `9m` in a `-p` session.
 
 Exactly one monitor per session. A session arms and attaches exactly ONE monitor, one per session. A second follower on the same session is a defect, not redundancy. To watch more than your own runs, name them on the one follower with `--observe-session`. Never arm a second follower.
 
-**The monitor is how you track work; a shell is the exception.** Watch the pane rather than polling: each row is a transition, and `0w 0q` with `h` or `d` means nothing moves. Take run names from `crew view obligations`. See `references/sprint-orchestration.md` §17.
+**The monitor is how you track work; a shell is the exception.** Watch the pane rather than polling: each row is a transition, and `0w 0q` with `h` or `d` means nothing moves. Take run names from `crew view obligations`.
 
 ## Concurrency — the router gate is the bound; the queue holds the rest
-The local lane's concurrency bound is the serve's router gate: requests past it wait in the router's queue and hold no card, and the admit service launches a queued worker as a slot frees. Do not ration dispatch to the running count or hold work because the lane looks full.
+The local lane's concurrency bound is the router gate: requests past it wait in the router's queue and hold no card, and the admit service launches a queued worker as a slot frees. Do not ration dispatch to the running count.
 
 - **Queue, then steer.** Queue every implementable section in one whole-plan dispatch and steer it with `crew queue edit`, `hold`, `release`, `reprioritise` and `drop`; a `"queued": true` dispatch is done.
 - **Priority moves a request forward, not past the gate.**
@@ -236,12 +217,12 @@ The local lane's concurrency bound is the serve's router gate: requests past it 
 Every dispatch still gets a disposable worker; reuse the members a project already has and register none.
 
 ### Priority: set it on what others wait for, change it while it waits
-Any priority sorts ahead of every request without one; to defer work, hold it. **Change it in flight.** Use 90–100 for lead-priority work, 60–80 for the critical-path section the next wave waits on, 30–50 for an ordinary section wanted early.
+Any priority sorts ahead of every request without one; to defer work, hold it. **Change it while it waits.** Use 90–100 for lead-priority work, 60–80 for the critical-path section the next wave waits on, 30–50 for an ordinary section wanted early.
 
 **Take work out of the queue when it is no longer wanted.** `crew queue hold` pauses a request, `crew queue release` restores its place, and `crew queue drop` removes it for good, with the descope recorded on the plan.
 
 ## Advisory fleet-size guide
-This table is advisory; none of them is a slot pool.
+This table is advisory: none is a slot pool.
 
 | Items | Strategy |
 |---|---|
@@ -256,8 +237,8 @@ Report at dispatch, completion and when a wave is held: four lines, one per axis
 Dispatching wave 2
 WHAT   §3 (impl-a) · §4 (impl-b) · §5 (impl-c)
 WHY    §3 unblocks §4 and §5; all three read the gate
-HOW   
-WHEN   
+HOW    three worktree workers in parallel, isolated, no shared tree
+WHEN   about 20 minutes; closes when the gate reads green
 ```
 
 `WHAT` names nodes; the `WHY` axis carries that gate's evidence; at completion or a hold it carries the figure; `HOW` states runtime and isolation; `WHEN` a duration and the closing gate.
@@ -272,7 +253,7 @@ A full local lane is not a budget hold. Dispatch every ready node through the pi
 
 A group is held while its burn, utilisation over the elapsed window fraction, exceeds its `pace_multiple`. The bookend reserve (`bookend_reserve_pct`, default 20%) withholds the rest of the window from every role but review and verify, and is not withheld on a group whose every member `review_excluded_backends` lists.
 
-A lift raises one group's pace multiple or removes the hold: `reckon crew budget --lift --group <group> --multiple <m>`, `--drain-by <time>` or `--uncapped`, scoped `--global`, `--project <name>` or `--session <id>. It ends at the clock's reset, the stated end, or `reckon crew budget --lift --clear`.
+A lift raises one group's pace multiple or removes the hold: `reckon crew budget --lift --group <group> --multiple <m>`, `--drain-by <time>` or `--uncapped`, scoped `--global`, `--project <name>` or `--session <id>`. It ends at the clock's reset, the stated end, or `reckon crew budget --lift --clear`.
 
 ### 4d. The closure fence
 Authored here and nowhere else. The obligations view is the inbox: `crew(view="obligations", session=<session>)` lists every duty this session still owes; work it to empty, or acknowledge each with `reckon crew ack --run <run-id> --reason "<why>" --until <iso-time>`, before the turn ends. The installed hook refuses a Stop while an item is unacknowledged. Before the closing summary run `crew(project, view="drain")`, write all three figures, and read them back:
