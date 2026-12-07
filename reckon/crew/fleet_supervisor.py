@@ -545,8 +545,15 @@ def _published_sampler_pid(environ: Mapping[str, str] | None = None) -> int | No
     return int(raw)
 
 
-def node_disk_pressure(sample: Mapping[str, Any]) -> dict[str, Any] | None:
-    """One pressure obligation shared by admission and both obligation readers."""
+def node_disk_pressure(
+    sample: Mapping[str, Any], *, label: str = "Fleet"
+) -> dict[str, Any] | None:
+    """One pressure obligation shared by admission and both obligation readers.
+
+    ``label`` names the role of the node the reading came from, so a reading
+    published by a reservation's own sampler is reported against the reservation
+    node rather than as if the fleet node had run out of space.
+    """
     if not sample.get("under_reserve"):
         return None
     largest = (
@@ -600,7 +607,7 @@ def node_disk_pressure(sample: Mapping[str, Any]) -> dict[str, Any] | None:
         "run_id": "",
         "age_seconds": 0,
         "reason": (
-            f"Fleet node {sample['node']} mount {sample['mount']} has "
+            f"{label} node {sample['node']} mount {sample['mount']} has "
             f"{sample['free_bytes']} free bytes below its {sample['reserve_bytes']} "
             f"byte reserve. Largest entries by owner{qualifier}: {largest}{scratch_detail}"
         ),
@@ -769,8 +776,6 @@ def published_node_disk_sample(
     No fleet record means no known target. Once a target is known, missing,
     malformed, mismatched or expired readings cannot stand in for usable space.
     """
-    from reckon._timestamps import parse_utc
-
     directory = state_directory(environ)
     try:
         fleet = json.loads((directory / RECORD_NAME).read_text())
@@ -788,12 +793,40 @@ def published_node_disk_sample(
         raise NodeDiskSampleError(
             "unreadable", f"{target} is unreadable: {exc}"
         ) from exc
+    return validated_published_disk_sample(
+        sample,
+        target=target,
+        node=str(fleet.get("node") or ""),
+        job_id=str(fleet.get("job_id") or ""),
+        now=now,
+        max_age_seconds=max_age_seconds,
+    )
+
+
+def validated_published_disk_sample(
+    sample: Any,
+    *,
+    target: str,
+    node: str,
+    job_id: str,
+    now: datetime | None = None,
+    max_age_seconds: int | None = None,
+) -> dict[str, Any]:
+    """Refuse a published reading that cannot stand in for usable space.
+
+    The one reader of a published node-disk record, shared by the fleet node's
+    sample and the reservation node's, so a reading accepted for one is judged
+    by the same rules for the other: it must be an object, name the job and node
+    it was read for, carry a readable timestamp inside the freshness limit, and
+    hold figures that agree with their own reserve verdict.
+    """
+    from reckon._timestamps import parse_utc
+
     if not isinstance(sample, dict):
         raise NodeDiskSampleError("unreadable", f"{target} is not an object")
     if (
-        str(sample.get("job_id") or "") != str(fleet.get("job_id") or "")
-        or str(sample.get("node") or "").split(".")[0]
-        != str(fleet.get("node") or "").split(".")[0]
+        str(sample.get("job_id") or "") != str(job_id)
+        or str(sample.get("node") or "").split(".")[0] != str(node or "").split(".")[0]
     ):
         raise NodeDiskSampleError(
             "unreadable", f"{target} belongs to another job or node"

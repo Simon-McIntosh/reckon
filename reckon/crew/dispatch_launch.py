@@ -1812,6 +1812,14 @@ def apply_backend_placement(
     reservation = placement_module.read_reservation(project)
     step_placed = bool(reservation and placement_module.reservation_alive(reservation))
     if step_placed:
+        # A step runs its scratch on the reservation's node, so that node's
+        # published reading gates the launch exactly as the fleet node's gates
+        # admission. Raised here, before any argv is composed, so a dispatch
+        # that asked for this launch can queue the request under the same
+        # verdict rather than start a worker the node has no room for.
+        disk_hold = placement_module.reservation_node_disk_hold(reservation)
+        if disk_hold is not None:
+            raise placement_module.ReservationDiskHeld(disk_hold)
         # The reservation is held and its job id is published, so this worker
         # runs inside it as an overlapping step rather than as an allocation of
         # its own. The id is resolved from the shared state rather than taken on
