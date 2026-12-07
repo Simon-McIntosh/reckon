@@ -1,0 +1,130 @@
+{
+  "absent_items": [],
+  "accepted_edits": [
+    {
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "digests": {
+        "s3": "2cb218ff5c12a7e07c47047cbf13ecdfe4acf5edc98025064c66311300801de4"
+      },
+      "reason": "each edit makes exactly the change its acted finding asked: the recursive corpus in the done-when and the confirmation stated in the plan",
+      "units": [
+        "s3"
+      ],
+      "when": "2026-12-07T08:48:17.288844+00:00"
+    }
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T08:31:55Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-crew-contract-fits-one-read/r-20261207T083126080682-plan-review-of-the-crew-contract-fits-one-read/plan.html:71",
+      "id": "anchors_resolve-1",
+      "reason": "the plan claims a gating confirmation by pointing at an unopenable record; the author either records the decision in the plan or states the confirmation some other way a reader can check.",
+      "text": "\u00a73 says \"\u00a72's still-wanted column is confirmed (decision 57cc02a7-043e-4e58-83d2-0447d242e160 \u2026)\" but that decision id has no record: the snapshot holds no `class=\"r-dec\" element (other plans in `docs/plans/` do) and the id appears nowhere else in the repository, so the go/no-go precondition now rests on a citation no reader can open",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-crew-contract-fits-one-read/r-20261207T083126080682-plan-review-of-the-crew-contract-fits-one-read/plan.html:71",
+      "id": "done_when-1",
+      "reason": "the same non-recursive denominator sits under the \"at most 12,000 words\" ceiling, so a rewrite can pass the word gate with 4,123 words of references (5,410 tokens for `claude-code.md` alone, per \u00a73's own baseline comment) outside the measure; naming the corpus changes both the current figure and the ceiling's scope.",
+      "text": "\"the skill with its references at 41,017 words\" equals `SKILL.md` (3,998) plus `references/*.md` (37,019) and omits the 4,123 words under `references/orchestrator-harness/` (`claude-code.md` 3,673, `codex-cli.md` 450); the recursive total is 45,140, and (\u00a71, line 36) defines the figure the plan has always used as \"counting every file in the skill directory\", whose 26 September value was 34,714",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/the-crew-contract-fits-one-read/r-20261207T083126080682-plan-review-of-the-crew-contract-fits-one-read/plan.html:66",
+      "id": "wiring-1",
+      "reason": "\u00a75 is already `done` and its test passes at this head, so adding the declared wait would not change \u00a73's dispatch today; it matters only if \u00a75 is later reopened.",
+      "text": "\u00a73's done-when adds \"tests/test_cited_commands_exist.py passes over the rewritten skill and references\", a file \u00a75 delivers, but `plan-section-depends-on` (line 24) declares only `s3: [the-crew-contract-fits-one-read#s6]`; the section consumes a delivered upstream artifact with no declared wait",
+      "type": "wiring",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "39db8ca89f418c398343b785a9fb8b42e6f149e7",
+  "plan_fingerprint": "430be76219c3d7f2926090a0179c9c9f2dfef1584bc388caa6973a91e94ad41d",
+  "plan_slug": "the-crew-contract-fits-one-read",
+  "plan_version": 62,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "39db8ca89f418c398343b785a9fb8b42e6f149e7",
+      "commit_basis": "edit",
+      "finding": "anchors_resolve-1",
+      "note": "\u00a73 now states the confirmation itself (who, when, under which ruling) and names the crew decision store as where its record is kept, rather than resting on a bare id",
+      "reason": "",
+      "when": "2026-12-07T08:47:31.367063+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "39db8ca89f418c398343b785a9fb8b42e6f149e7",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "\u00a73 now counts every file in the skill directory recursively, 45,140 words on 7 December, and states that the 12,000-word ceiling covers that same corpus",
+      "reason": "",
+      "when": "2026-12-07T08:47:34.935818+00:00"
+    },
+    {
+      "action": "declined",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "finding": "wiring-1",
+      "reason": "\u00a75 is done and its test passes at this head, so a declared wait would order nothing; reopening \u00a75 would itself re-review \u00a73's dependency",
+      "when": "2026-12-07T08:47:38.611181+00:00"
+    }
+  ],
+  "responses": {
+    "anchors_resolve-1": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "39db8ca89f418c398343b785a9fb8b42e6f149e7",
+      "commit_basis": "edit",
+      "note": "\u00a73 now states the confirmation itself (who, when, under which ruling) and names the crew decision store as where its record is kept, rather than resting on a bare id",
+      "reason": "",
+      "when": "2026-12-07T08:47:31.367063+00:00"
+    },
+    "done_when-1": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "39db8ca89f418c398343b785a9fb8b42e6f149e7",
+      "commit_basis": "edit",
+      "note": "\u00a73 now counts every file in the skill directory recursively, 45,140 words on 7 December, and states that the 12,000-word ceiling covers that same corpus",
+      "reason": "",
+      "when": "2026-12-07T08:47:34.935818+00:00"
+    },
+    "wiring-1": {
+      "action": "declined",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "reason": "\u00a75 is done and its test passes at this head, so a declared wait would order nothing; reopening \u00a75 would itself re-review \u00a73's dependency",
+      "when": "2026-12-07T08:47:38.611181+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/.config/reckon/crew/reviews/reckon/plan-the-crew-contract-fits-one-read.v62.json",
+  "review_run_id": "r-20261207T083126080682-plan-review-of-the-crew-contract-fits-one-read",
+  "reviewed_blob_sha": "161c35eee3bff830e4cf6fcac092812390e246f1",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 decision `57cc02a7-043e-4e58-83d2-0447d242e160`, cited as the confirmation that lets the rewrite start, resolves nowhere: the plan HTML holds no `r-dec` element and `grep -rl` over `docs/`, `reckon/`, `tests/` and `skills/` finds the id only in this sentence.",
+    "done_when": "a finding \u2014 the 41,017-word figure the new sentence states, and the 12,000-word ceiling beside it, count `SKILL.md` plus `references/*.md` only, while the plan's own \u00a71 counts \"every file in the skill directory\"; the tree measures 45,140 words recursively.",
+    "evidence_paths": "pass \u2014 the token baseline is recorded in `docs/evidence/fragments/the-crew-contract-fits-one-read/crew-contract-token-baseline.html`, which exists, and the parity and cited-commands tests are repository files.",
+    "naming": "pass \u2014 the added text introduces no plan labels, stage names or ticket numbers into code, symbols or comments.",
+    "reasoning": "pass \u2014 the root-cause/evidence match, the reachability of each record and measure, and the no-implementation-named check all hold: the new clauses name figures and tests, not a code path or a step sequence, and `tests/test_cited_commands_exist.py` currently passes (7 passed in 4.84s at the review base), so that endpoint is real.",
+    "single_goal": "pass \u2014 the rewrite, the cited-commands gate and the command-table pointer all serve one endpoint: one skill that is the sole home of the command surface.",
+    "wiring": "a finding \u2014 \u00a73's done-when now consumes `tests/test_cited_commands_exist.py`, delivered by \u00a75, but `plan-section-depends-on` declares only `s3: [\"the-crew-contract-fits-one-read#s6\"]`; \u00a75 is already `done`, so the absent wait does not hold the queue today."
+  },
+  "section_digests": {
+    "_document": "eed908f7842ee0b1ac7d733be7bef7e0450e0d1ceb43abca174831d31cdad7d5",
+    "s1": "e03f606afdb78e6b308ef1299a7b868ec09052b4842de46205b30106103e5991",
+    "s2": "698a2a8583161b33608967bafc3c61641856bd4c995bb3e303796723932345e7",
+    "s3": "9219a24ad696b5796d55a48d06ec7d225101eb5b5bf2ad2df23765e62d1395df",
+    "s4": "bc54d1886f4d3949bffdaf93118a6be518f17b34653992dc9521ee8e03739257",
+    "s5": "95d4a0d36eb30c97a5b87808054674881dfdefa98686eb6381ce45c0fe2e23dc",
+    "s6": "b4f5205f18f237f17ca8af96b7bcefa61fc82a4c5053722ed99742c44986dc92"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T08:43:01.600975+00:00",
+  "total": null
+}
