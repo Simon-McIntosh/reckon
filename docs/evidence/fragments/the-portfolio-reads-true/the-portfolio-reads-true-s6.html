@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="the-portfolio-reads-true">
+  <meta name="plan-evidence-for" content="reckon:the-portfolio-reads-true">
+  <meta name="plan-verifies" content="reckon:the-portfolio-reads-true#s6">
+  <meta name="plan-verdict" content="blocked">
+  <meta name="plan-recorded-at" content="2026-12-05">
+  <title>The portfolio round measured against its pruning fence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <h1 id="the-portfolio-reads-true-s6-title">The portfolio round, measured against the pruning fence</h1>
+
+    <p id="the-portfolio-reads-true-s6-count">The round reads every non-shipped plan of reckon through the
+      reader the portfolio subject owns (<code>portfolio_review_subject</code>), which counts a plan as
+      non-shipped when its status is neither <code>shipped</code> nor <code>done</code>. On 2026-12-05 that
+      reads <strong>80</strong> plans, against <strong>63</strong> at the 2026-10-10 baseline recorded by
+      the health review of that date. The section's fence is <strong>50</strong>.</p>
+
+    <figure id="the-portfolio-reads-true-s6-figure">
+      <img src="/reckon/figures/the-portfolio-reads-true/the-portfolio-reads-true-s6/portfolio-count-against-the-fence.svg"
+           alt="Horizontal bars: 80 non-shipped plans now, 70 after every close the store guard admits, 63 at the 2026-10-10 baseline, 56 after every close the roadmap's readiness reader calls closable, against a fence of 50.">
+      <figcaption id="the-portfolio-reads-true-s6-figure-caption">Non-shipped reckon plans (status neither
+        shipped nor done) on 2026-12-05, at the 2026-10-10 baseline, and after every plan a close can reach
+        under two readers: the store's close guard, and the roadmap's looser <code>readiness</code> column.
+        The dashed line is the section's fence of 50. The best case under the looser reader still misses the
+        plan.</figcaption>
+    </figure>
+
+    <h2 id="the-portfolio-reads-true-s6-ceiling">The fence is unreachable by closing what the store admits</h2>
+    <p id="the-portfolio-reads-true-s6-ceiling-body">Of the 80 non-shipped plans, the store's close guard
+      (<code>validate_landing_patch</code>) admits a close to <code>done</code> for <strong>10</strong>. The
+      other 70 are refused, and the refusals are not incidental: 60 name sections still open (48 only that,
+      11 also a landed section with no account, 1 all three gaps), 6 name a landed section with no account of
+      its landing, and 4 leave no continuation. Closing every admissible plan therefore lands at
+      <strong>70</strong> — 20 above the fence.</p>
+    <p id="the-portfolio-reads-true-s6-readiness-gap">The roadmap's own <code>readiness</code> reader is
+      looser than the store: it calls 24 plans <code>closable</code> against the store's 10, and the two sets
+      disagree in both directions. Four are admitted by both; 20 wear the <code>closable</code> label and
+      the store refuses them; 6 the store admits read <code>unknown</code>. Even counting every closable the
+      roadmap names, the count lands at <strong>56</strong>, still six above the fence. That gap is a
+      separate instrument finding, reported under the round's outside-scope notes rather than repaired
+      here.</p>
+
+    <h2 id="the-portfolio-reads-true-s6-s22">S22 carries 31 non-shipped members</h2>
+    <p id="the-portfolio-reads-true-s6-s22-body">Sprint S22 lists 53 items and is still open. Of those, 31 are
+      non-shipped (24 <code>active</code>, 4 <code>superseded</code>, 1 <code>in-progress</code>,
+      1 <code>abandoned</code>, 1 <code>draft</code>). Closing S22 requires moving each of those 31 into an
+      advancing sprint or the backlog, then closing the sprint — 31 index writes plus their plan
+      <code>sprint</code> writes.</p>
+
+    <h2 id="the-portfolio-reads-true-s6-terminal">Nine plans are terminal yet still counted</h2>
+    <p id="the-portfolio-reads-true-s6-terminal-body">Nine plans carry a terminal status that the counter does
+      not recognise as shipped — 7 <code>superseded</code> and 2 <code>abandoned</code>. A plan already
+      marked superseded or abandoned is not open work, but the counter counts it, so the reading overstates
+      the live population by nine. Whether the counter should read any terminal status as shipped is a
+      decision the round does not settle; it is recorded, not made here.</p>
+
+    <h2 id="the-portfolio-reads-true-s6-wiring">The roadmap adds no error-level wiring finding</h2>
+    <p id="the-portfolio-reads-true-s6-wiring-body"><code>reckon roadmap --project reckon</code> reports one
+      error-level finding, <code>invalid-section-dependency</code> on a
+      <code>section_depends_on['s2']</code> ref that names no target. It is present at the dispatch base and
+      is not introduced by this node; this node changes no product source and no plan.</p>
+
+    <h2 id="the-portfolio-reads-true-s6-blocker">Why the round could not be applied</h2>
+    <p id="the-portfolio-reads-true-s6-blocker-body">Applying dispositions means writing
+      <code>docs/plans/*.html</code> (close, re-sprint the 31 S22 members) and <code>docs/state/</code>
+      (the round's record and sprint close). This node's write grant covers the evidence fragment and figure
+      directory only, and the dispatch's parallel-safety rule forbids a worker mutating the shared project
+      index, sprint state, or any plan other than the one it lands against. The node therefore composes the
+      round and returns its disposition data rather than applying it. The 80-row disposition table is written
+      to the run directory (<code>artifacts/dispositions.md</code> and <code>artifacts/dispositions.json</code>)
+      beside this fragment. The coordinator applies it through <code>reckon-edit</code> and
+      <code>reckon-sprint</code>; merging and retiring plans changes what other sessions read and belongs
+      with the lead.</p>
+
+    <h2 id="the-portfolio-reads-true-s6-control">Negative control</h2>
+    <p id="the-portfolio-reads-true-s6-control-body">The count is a positive control on a reader known to see
+      content: the same reader returns 80, and nine of those are visibly terminal, so the reader is not
+      returning an empty or uniform column. The close ceiling is not asserted from absence: naming each of
+      the 70 refused plans with the store's own refusal text (open sections, missing landing account, missing
+      continuation) reproduces the refusal, and the 10 admitted plans are listed by name. A close to
+      <code>done</code> was the status tested, which is the same guard <code>shipped</code> reads.</p>
+  </main>
+</body>
+</html>
