@@ -2056,9 +2056,11 @@ def record_a_carried_delivery(
         written = ledger.append_run(project, row, root=repository)
     except (OSError, ValueError, ledger.LedgerError) as exc:
         return None, f"the run's ledger row could not be written: {exc}"
-    paths = [
-        Path(str(path)) for path in written.get("commit_paths") or [written["path"]]
-    ]
+    # A store-only append names the run store as its ``path`` and returns an
+    # empty ``commit_paths``: the store lives outside the checkout, so there is
+    # nothing to commit. Only an append that omits ``commit_paths`` falls back
+    # to its file path.
+    paths = [Path(str(path)) for path in written.get("commit_paths", [written["path"]])]
     try:
         _commit_landing_writes(
             run_id=run_id,
