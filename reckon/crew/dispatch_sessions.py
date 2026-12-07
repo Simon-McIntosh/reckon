@@ -2632,7 +2632,21 @@ def terminate(run_id: str) -> dict[str, Any]:
         record["detail"] += f"; {record['stopped_attempt_work']['detail']}"
         return record
 
-    return _mutate_pointer(run_id, stop)
+    result = _mutate_pointer(run_id, stop)
+    # A started section stays out of the automatic fill until a coordinator
+    # dispatches it again, exactly as a dropped request does. The stop already
+    # happened, so a record that cannot be written is reported beside the
+    # outcome rather than raised: the run must not read as unstopped.
+    from reckon.crew import removals
+
+    try:
+        removal = removals.record_for_request(result, kind=removals.KIND_STOP)
+    except Exception as error:  # noqa: BLE001 - the stop stands either way
+        removal = None
+        result["removal_error"] = str(error)
+    if removal is not None:
+        result["removal"] = removal
+    return result
 
 
 def _record_stopped_attempt_exit(run_id: str, record: Mapping[str, Any]) -> bool:

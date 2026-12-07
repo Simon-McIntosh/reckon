@@ -1,0 +1,200 @@
+"""Plan sections a coordinator has taken out of the automatic fill.
+
+Dropping a waiting request and stopping a launched run are both a coordinator's
+decision that a plan section must not be worked on again until they say
+otherwise. The fill re-reads a plan whenever the plan file moves, so a removal
+kept nowhere but in the absence of a request is undone by the next edit to the
+plan: the section is filed again minutes later under a session that never asked
+for it.
+
+One record per project holds those decisions, keyed by plan and section, and
+carries the kind of removal, the reason given, the session that made it and
+when. The fill reads it before filing a section; an explicit dispatch of the
+section and an operator's release both remove it. The plan file itself is never
+edited by a removal, and the section's declaration stays as written.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+#: A request withdrawn before it launched.
+KIND_DROP = "drop"
+#: A run that had begun the section and was ended.
+KIND_STOP = "stop"
+KINDS = (KIND_DROP, KIND_STOP)
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _normalized_section(section: Any) -> str:
+    from reckon.ledger import normalize_section
+
+    return normalize_section(str(section or ""))
+
+
+def removal_path(project: str) -> Path:
+    """The file one project's removals are recorded in.
+
+    A removal is steering state rather than a request, so it lives beside the
+    live pointers under the crew home and is never committed. One file per
+    project keeps two removals of one plan from rewriting each other and gives
+    the fill one stat to decide whether anything is removed at all.
+    """
+    from reckon.crew.run_paths import crew_home
+
+    readable = re.sub(r"[^A-Za-z0-9._-]", "-", project).strip("-") or "project"
+    digest = hashlib.sha256(project.encode()).hexdigest()[:12]
+    return crew_home() / "removals" / f"{readable}-{digest}.json"
+
+
+def removals(project: str) -> dict[str, dict[str, dict[str, Any]]]:
+    """Every removal of one project, keyed by plan then by section.
+
+    An unreadable file answers no removals rather than an error: the file is
+    written atomically, so a reader that cannot parse it is looking at
+    something nobody wrote, and keeping work out of the queue on that basis
+    would hold a section for a reason no coordinator gave.
+    """
+    path = removal_path(project)
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(loaded, dict):
+        return {}
+    answer: dict[str, dict[str, dict[str, Any]]] = {}
+    for plan, sections in loaded.items():
+        if not isinstance(sections, dict):
+            continue
+        answer[str(plan)] = {
+            str(section): record
+            for section, record in sections.items()
+            if isinstance(record, dict)
+        }
+    return answer
+
+
+def plan_removals(project: str, plan: str) -> dict[str, dict[str, Any]]:
+    return dict(removals(project).get(str(plan)) or {})
+
+
+def removal_for(project: str, plan: str, section: Any) -> dict[str, Any] | None:
+    """The removal covering one plan section, or ``None`` when none does."""
+    return plan_removals(project, plan).get(_normalized_section(section))
+
+
+def _write(project: str, records: Mapping[str, Any]) -> None:
+    path = removal_path(project)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(f".{os.getpid()}.tmp")
+    temporary.write_text(
+        json.dumps(dict(records), sort_keys=True, indent=2) + "\n", encoding="utf-8"
+    )
+    os.replace(temporary, path)
+
+
+def record(
+    project: str,
+    plan: str,
+    section: Any,
+    *,
+    kind: str,
+    reason: str = "",
+    session: str = "",
+    at: str = "",
+) -> dict[str, Any] | None:
+    """Keep one plan section out of the automatic fill.
+
+    No record is written when the project, plan or section is unknown: the
+    fill can only honour a removal it can match, and a record with an empty
+    key would hold nothing while reading as though it held something.
+    """
+    from reckon.node_exclusive_lock import exclusive_lock
+
+    project = str(project or "")
+    plan = str(plan or "")
+    section = _normalized_section(section)
+    if not project or not plan or not section:
+        return None
+    entry = {
+        "project": project,
+        "plan": plan,
+        "section": section,
+        "kind": kind if kind in KINDS else KIND_DROP,
+        "reason": str(reason or ""),
+        "session": str(session or ""),
+        "removed_at": at or _now(),
+    }
+    path = removal_path(project)
+    with exclusive_lock(path.with_suffix(".lock")):
+        records = removals(project)
+        records.setdefault(plan, {})[section] = dict(entry)
+        _write(project, records)
+    return entry
+
+
+def record_for_request(
+    request: Mapping[str, Any], *, kind: str, reason: str = "", at: str = ""
+) -> dict[str, Any] | None:
+    """Record a removal for the plan section a request or run names.
+
+    The plan and section are read the same way the queue readers read them: a
+    dispatched run keeps its plan in the flat field, in the node, or in the
+    dispatch options, depending on the launch path, so all three are asked.
+    """
+    node = request.get("node")
+    node = node if isinstance(node, Mapping) else {}
+    plan = (
+        str(request.get("plan") or "").strip()
+        or str(node.get("plan") or "").strip()
+        or str((request.get("dispatch_options") or {}).get("plan_slug") or "").strip()
+    )
+    section = node.get("section") or request.get("section")
+    return record(
+        str(request.get("project") or ""),
+        plan,
+        section,
+        kind=kind,
+        reason=reason,
+        session=str(request.get("session") or ""),
+        at=at,
+    )
+
+
+def release(
+    project: str, plan: str, section: Any, *, reason: str = ""
+) -> dict[str, Any] | None:
+    """Remove one section's removal, returning the record it removed.
+
+    ``None`` means the section was not removed, which a caller reports rather
+    than treating as a release.
+    """
+    from reckon.node_exclusive_lock import exclusive_lock
+
+    plan = str(plan or "")
+    section = _normalized_section(section)
+    if not project or not plan or not section:
+        return None
+    path = removal_path(project)
+    with exclusive_lock(path.with_suffix(".lock")):
+        records = removals(project)
+        sections = records.get(plan) or {}
+        removed = sections.pop(section, None)
+        if removed is None:
+            return None
+        if sections:
+            records[plan] = sections
+        else:
+            records.pop(plan, None)
+        _write(project, records)
+    return {**removed, "released_at": _now(), "release_reason": reason}

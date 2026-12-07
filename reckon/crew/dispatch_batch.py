@@ -1724,7 +1724,7 @@ def queue_plan(
     every plan repeats the same work once per plan.
     """
     from reckon import _plan_html
-    from reckon.crew import runs
+    from reckon.crew import removals, runs
     from reckon.crew.plan_coordinator import coordinator_in_force
     from reckon.crew.routing import resolved_time_ceiling
 
@@ -1790,6 +1790,21 @@ def queue_plan(
         declaration = section.get("declaration")
         if declaration != "implementable":
             row["reason"] = declaration or "undeclared"
+            continue
+        removal = (
+            None if not automatic else removals.removal_for(project, plan, identity)
+        )
+        if removal is not None:
+            # A section a coordinator dropped or stopped stays out of the
+            # automatic fill whatever the plan file does afterwards. Only an
+            # explicit dispatch or a release lifts the removal, and both write
+            # that decision where this read finds it.
+            row["reason"] = (
+                f"a {removal['kind']} keeps this section out of the automatic "
+                f"fill ({removal.get('reason') or 'no reason recorded'}); a "
+                "coordinator dispatches it again"
+            )
+            row["removal"] = removal
             continue
         # The declaration, not a past landing, is the authority on whether a
         # section is finished: a section still declared implementable is open
@@ -2019,7 +2034,7 @@ def _queue_batch(
     ``ok`` field is true only when every entry was stored, while a refused
     entry leaves the rest of the batch stored either way.
     """
-    from reckon.crew import queue_admission, section_holds
+    from reckon.crew import queue_admission, removals, section_holds
     from reckon.crew.dispatch import queue_requests as queue_one
     from reckon.crew.dispatch_admission import node_context_fit_finding
     from reckon.crew.runs import list_live, new_run_id, read_pointer, run_dir
@@ -2240,6 +2255,24 @@ def _queue_batch(
             actual_id, row = next(iter(stored.items()))
             phase = str(row.get("phase") or "")
             stored_by_node[node.id] = actual_id
+            already = actual_id != run_id
+            if (
+                not dry_run
+                and not already
+                and phase in ({"queued"} | WAITING_UPSTREAM_PHASES)
+                and removals.removal_for(project, node.plan, node.section) is not None
+            ):
+                # A coordinator who dispatches a section explicitly has answered
+                # the removal that held it: the request is now the record of
+                # what is wanted, so the section may be filed again after this
+                # request is gone. The read above keeps a dispatch that has
+                # nothing to lift from creating the removal store's lock file.
+                removals.release(
+                    project,
+                    node.plan,
+                    node.section,
+                    reason="a coordinator dispatched the section explicitly",
+                )
             if dry_run:
                 # A preview writes no pointer, so it keeps the row it read for
                 # each entry here: an entry waiting on a sibling then resolves
@@ -2247,7 +2280,6 @@ def _queue_batch(
                 preview_pointers.append(
                     {"run_id": actual_id, "project": project, "phase": phase}
                 )
-            already = actual_id != run_id
             waits = list(row.get("waits") or ())
             # What the waits resolve to, read through the same derivation the
             # admission pass uses. A real dispatch has already applied it to the
