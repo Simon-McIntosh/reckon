@@ -1481,12 +1481,15 @@ class _QueueReads:
                 if held_whole or normalize_section(identity) in held:
                     row.update(may=False, reason=QUEUE_ANSWER_HOLD)
         decisions = self._decisions(read, plan)
+        # A decision's own scope is read from the plan's markup, which spells a
+        # section ``s4``, while a section row is matched by its canonical id.
+        # Both sides are normalised here so a scoped decision holds the section
+        # it names however it was written.
+        deciding = {normalize_section(one) for one in decisions["sections"]}
         for identity, row in answers.items():
             if not row["may"]:
                 continue
-            if decisions["holds_whole_plan"] or (
-                normalize_section(identity) in decisions["sections"]
-            ):
+            if decisions["holds_whole_plan"] or normalize_section(identity) in deciding:
                 row.update(may=False, reason=QUEUE_ANSWER_DECISION)
         config = self.config_for(project) if self.config_for is not None else None
         if not self._review_gate_enforces(config):
@@ -1699,6 +1702,7 @@ def queue_plan(
     live: Sequence[Mapping[str, Any]] | None = None,
     ownership: Mapping[str, Any] | None = None,
     automatic: bool = False,
+    only_sections: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Queue a plan's implementable sections, reporting every authored section.
 
@@ -1722,12 +1726,25 @@ def queue_plan(
     pass the live pointers and the project's coordinator resolution it has
     already read. Both answer for the whole project, so reading them again for
     every plan repeats the same work once per plan.
+
+    ``only_sections`` narrows the call to the sections it names: the others are
+    not read, not queued and not reported. A caller that has a reason to queue
+    some of a plan's work and not the rest — the idle-wait filing, which files
+    only the section a wait names — says so here rather than filtering the rows
+    afterwards, because filtering after the fact would already have queued the
+    work it meant to leave alone.
     """
     from reckon import _plan_html
-    from reckon.crew import runs
+    from reckon.crew import removals, runs
+    from reckon.crew.node import normalize_section
     from reckon.crew.plan_coordinator import coordinator_in_force
     from reckon.crew.routing import resolved_time_ceiling
 
+    wanted = (
+        None
+        if only_sections is None
+        else {normalize_section(one) for one in only_sections}
+    )
     plans = _Plans(Path(repo_root).expanduser().resolve())
     read = plans.read(project, plan)
     sections = _plan_html.derive_section_todos(read.document, read.state)
@@ -1758,8 +1775,14 @@ def queue_plan(
     # queued row names the node the section already carries.
     landed_named: dict[str, str] = {}
     config = None
+    # A section whose request a coordinator discarded leaves no live pointer and
+    # no promoted row, so the same read is made once for the plan when this is
+    # an automatic filing rather than section by section.
+    discarded: frozenset[str] | None = None
     for section in sections:
         identity = section["id"]
+        if wanted is not None and normalize_section(identity) not in wanted:
+            continue
         node_id = f"{plan}-{identity}"
         row = {
             "index": len(rows),
@@ -1791,6 +1814,21 @@ def queue_plan(
         if declaration != "implementable":
             row["reason"] = declaration or "undeclared"
             continue
+        removal = (
+            None if not automatic else removals.removal_for(project, plan, identity)
+        )
+        if removal is not None:
+            # A section a coordinator dropped or stopped stays out of the
+            # automatic fill whatever the plan file does afterwards. Only an
+            # explicit dispatch or a release lifts the removal, and both write
+            # that decision where this read finds it.
+            row["reason"] = (
+                f"a {removal['kind']} keeps this section out of the automatic "
+                f"fill ({removal.get('reason') or 'no reason recorded'}); a "
+                "coordinator dispatches it again"
+            )
+            row["removal"] = removal
+            continue
         # The declaration, not a past landing, is the authority on whether a
         # section is finished: a section still declared implementable is open
         # work, so a run that has landed does not cover it and the section
@@ -1821,6 +1859,19 @@ def queue_plan(
             # left implementable or was stopped, discarded or dropped. Each is
             # a coordinator's work to dispatch again, and a stop must stay a
             # stop rather than come back on the next pass.
+            if discarded is None:
+                from reckon.crew.promotion import discarded_sections
+
+                discarded = discarded_sections(plan, project=project)
+            if normalize_section(identity) in discarded:
+                # A discarded request that never launched leaves only its
+                # marker, so neither the live set nor the store names it.
+                row["reason"] = (
+                    "an automatic filing does not re-queue a section whose "
+                    "request was discarded; a coordinator dispatches it again"
+                )
+                row["discarded"] = True
+                continue
             attempted = next(
                 (
                     candidate
@@ -2019,7 +2070,7 @@ def _queue_batch(
     ``ok`` field is true only when every entry was stored, while a refused
     entry leaves the rest of the batch stored either way.
     """
-    from reckon.crew import queue_admission, section_holds
+    from reckon.crew import queue_admission, removals, section_holds
     from reckon.crew.dispatch import queue_requests as queue_one
     from reckon.crew.dispatch_admission import node_context_fit_finding
     from reckon.crew.runs import list_live, new_run_id, read_pointer, run_dir
@@ -2240,6 +2291,24 @@ def _queue_batch(
             actual_id, row = next(iter(stored.items()))
             phase = str(row.get("phase") or "")
             stored_by_node[node.id] = actual_id
+            already = actual_id != run_id
+            if (
+                not dry_run
+                and not already
+                and phase in ({"queued"} | WAITING_UPSTREAM_PHASES)
+                and removals.removal_for(project, node.plan, node.section) is not None
+            ):
+                # A coordinator who dispatches a section explicitly has answered
+                # the removal that held it: the request is now the record of
+                # what is wanted, so the section may be filed again after this
+                # request is gone. The read above keeps a dispatch that has
+                # nothing to lift from creating the removal store's lock file.
+                removals.release(
+                    project,
+                    node.plan,
+                    node.section,
+                    reason="a coordinator dispatched the section explicitly",
+                )
             if dry_run:
                 # A preview writes no pointer, so it keeps the row it read for
                 # each entry here: an entry waiting on a sibling then resolves
@@ -2247,7 +2316,6 @@ def _queue_batch(
                 preview_pointers.append(
                     {"run_id": actual_id, "project": project, "phase": phase}
                 )
-            already = actual_id != run_id
             waits = list(row.get("waits") or ())
             # What the waits resolve to, read through the same derivation the
             # admission pass uses. A real dispatch has already applied it to the

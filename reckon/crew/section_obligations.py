@@ -111,6 +111,18 @@ def clear_plan_reads() -> None:
     _PLAN_READS.clear()
 
 
+def plan_reads_snapshot() -> list[_PlanReads]:
+    """The parsed plans this process still holds, for a census of its memory.
+
+    The store is held for the life of the process because the sweep it serves
+    would otherwise re-parse every plan on every turn, so a long-lived service
+    accumulates the plan set of every project it has read. A caller sizing the
+    service's resident set needs the held states themselves; a list of them is
+    copied here so the census does not hold the lock its readers take.
+    """
+    return list(_PLAN_READS.values())
+
+
 def _read_plan_reusing(project: str, plan: str, checkout: Path) -> tuple[dict, int]:
     """Read one plan's state, re-parsing it only while it has changed.
 

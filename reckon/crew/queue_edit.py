@@ -907,12 +907,22 @@ def drop(
     call's first read and its discard is refused rather than removed.
     """
     from reckon import crew as crew_module
+    from reckon.crew import removals
 
     record = _read_request(run_id, project)
     _refuse_unless_waiting(record, "drop")
     phase = _phase_of(record)
     result = crew_module.discard(run_id, allowed_phases=WAITING_PHASES)
-    return {"run_id": run_id, "dropped_phase": phase, "reason": reason, **result}
+    removal = removals.record_for_request(
+        record, kind=removals.KIND_DROP, reason=reason
+    )
+    return {
+        "run_id": run_id,
+        "dropped_phase": phase,
+        "reason": reason,
+        "removal": removal,
+        **result,
+    }
 
 
 def _selected_requests(

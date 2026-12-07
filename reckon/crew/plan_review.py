@@ -4590,6 +4590,23 @@ def _plan_fact_map(project: str) -> dict[str, tuple[float, str]]:
     return _PLAN_FACTS.setdefault(project, {})
 
 
+def plan_cache_snapshot() -> tuple[Any, ...]:
+    """What the plan listing and fact caches still hold, for a memory census.
+
+    Both are keyed by project and kept for the life of the process, so a
+    long-lived service accumulates the listing and facts of every project it
+    has weighed. A caller sizing the service's resident set reads them here
+    rather than reaching into the module's own names.
+    """
+    return (list(_PLAN_LISTINGS.values()), dict(_PLAN_FACTS))
+
+
+def clear_plan_caches() -> None:
+    """Drop the listing and fact caches, so a later pass walks the tree again."""
+    _PLAN_LISTINGS.clear()
+    _PLAN_FACTS.clear()
+
+
 def _plan_status(path: Path) -> str:
     """The status a plan declares, as the pass compares it."""
     return str(_plan_html.parse_meta(path).get("status") or "").strip().lower()

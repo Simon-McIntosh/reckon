@@ -835,8 +835,7 @@ def _reproducible_measurement_kind(guard: str) -> str:
             continue
         for reason in _REPRODUCIBLE_MEASUREMENT_GUARDS:
             if text.startswith(prefix + reason) or (
-                prefix == landing_measure.UNMEASURED_GUARD_PREFIX
-                and reason in text
+                prefix == landing_measure.UNMEASURED_GUARD_PREFIX and reason in text
             ):
                 return reason
     return ""
@@ -2161,11 +2160,18 @@ def _suite_arms(pointer: Mapping[str, Any]) -> Mapping[str, Any]:
     manifest = _fresh_manifest(pointer)
     if manifest is None:
         return {}
-    return {
-        name: manifest[name]
-        for name in ("baseline_suite", "after_suite")
-        if manifest.get(name) is not None
-    }
+    arms: dict[str, Any] = {}
+    for name in ("baseline_suite", "after_suite"):
+        value = manifest.get(name)
+        if value is None:
+            continue
+        observation, _missing = reports.prose_suite_arm(
+            value,
+            name=name,
+            manifest_path=pointer.get("manifest_path"),
+        )
+        arms[name] = observation if observation is not None else value
+    return arms
 
 
 def _manifest_suite_guard(arms: Mapping[str, Any]) -> str:

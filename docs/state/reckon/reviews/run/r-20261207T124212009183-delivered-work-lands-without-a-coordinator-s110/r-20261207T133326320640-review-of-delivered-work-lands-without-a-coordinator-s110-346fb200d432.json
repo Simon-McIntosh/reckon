@@ -1,0 +1,71 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/promotion_records.py:_evaluate_suite_delta",
+    "reckon/crew/queue_landing.py:_suite_arms"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T13:34:09Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "a coverage gap on the landing-side wiring, not a defect; the prose arms of today's hand landings exercise that path live",
+      "recorded_at": "2026-12-07T14:51:15.156026+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "a fixture weakness in the revision assertions, not a defect in the reader",
+      "recorded_at": "2026-12-07T14:51:18.429495+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": 2148,
+      "severity": "non-blocking",
+      "text": "the shared reader is wired into _suite_arms so the landing's red-suite guard reads a prose arm, but no test exercises this path; reverting the _suite_arms change leaves every new test green, so the landing half of the change has no assertion that fails if it regresses."
+    },
+    {
+      "file": "tests/test_a_prose_arm_is_read_from_its_log.py",
+      "line": 204,
+      "severity": "non-blocking",
+      "text": "the revision assertions compare against the same fixture values (base at line 204, head at line 206) that also reach the code as the record's base_sha and as the worktree head, so a reader that took an arm's revision from the record or the tree instead of the log header would still pass; the command assertion at line 205 carries the header-parse guard."
+    }
+  ],
+  "justifications": {
+    "durability": "Reverting the promotion_records.py resolution reddens the new tests, but reverting the queue_landing.py _suite_arms wiring leaves every test green because no test exercises that path.",
+    "evidence": "The gate ran tests/test_a_prose_arm_is_read_from_its_log.py on a temporary crew home; logs/base-arm.log shows 5 failed / 46 passed / EXIT=1 with exactly the five new cases failing, and logs/head-arm.log shows 51 passed / EXIT=0.",
+    "fit": "reckon/crew/reports.py:1370 places the reader beside suite_observation and it reuses _terminal_exit_status, _is_fence_prologue and gate_log_failure_ids, following the module's existing log-reading idiom.",
+    "goal_fidelity": "reckon/crew/reports.py:1383 prose_suite_arm returns revision, command, exit_status, completed, failure_count and failure_ids from the cited headed, terminated log, which is exactly the JSON arm shape the deliverable names.",
+    "reuse": "The reader extends reports.suite_observation's capability and calls the existing owners for exit status, fence prologue, receipt scoping and failure ids; only the capability of parsing a prose citation is new.",
+    "scope_discipline": "The diff touches only reckon/crew/reports.py, promotion_records.py, queue_landing.py and the new test, all mergeable source/test paths; no declared exclusive path is changed."
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261207T133326320640-review-of-delivered-work-lands-without-a-coordinator-s110-346fb200d432",
+  "reviewed_base_sha": "b37f125b8118807acf430fcb6fa0c81fc8fc289d",
+  "reviewed_head_sha": "346fb200d432240e3e68f070438d280c90b7540d",
+  "reviewed_run_id": "r-20261207T124212009183-delivered-work-lands-without-a-coordinator-s110",
+  "rubric": "landed",
+  "scores": {
+    "durability": 15,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 17,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T13:46:32.481445+00:00",
+  "total": 106
+}
