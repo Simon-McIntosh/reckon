@@ -240,6 +240,11 @@ def _close_pass_memory(result: dict[str, Any]) -> int | None:
     if resident is None or resident <= bound:
         return resident
     result["retained_holders"] = retained.largest_holdings()
+    # The gap between the resident set and what the named stores account for is
+    # named rather than hidden: a figure far above the holders says the
+    # resident set is not retained data, so the next reader looks at what the
+    # pass and its threads allocate rather than at a cache that could be dropped.
+    result["resident_unattributed_bytes"] = max(0, resident - retained.total_bytes())
     release = retained.release_all()
     gc.collect()
     release_freed_memory()

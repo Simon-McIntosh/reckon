@@ -140,6 +140,11 @@ def _plan_review_bytes() -> int:
     return deep_bytes(plan_review.plan_cache_snapshot(), max_objects=CENSUS_OBJECTS)
 
 
+def total_bytes() -> int:
+    """What every registered store holds together, in bytes."""
+    return sum(holding.bytes() for holding in holdings())
+
+
 def largest_holdings(limit: int = REPORTED_HOLDINGS) -> list[dict[str, Any]]:
     """The largest stores still holding data, largest first.
 

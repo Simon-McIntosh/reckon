@@ -831,6 +831,7 @@ def _pass_verdict_record(
         ),
         "landings_in_flight": result.get("landings_in_flight"),
         "retained_holders": list(result.get("retained_holders") or ()),
+        "resident_unattributed_bytes": result.get("resident_unattributed_bytes"),
         "memory_release": result.get("memory_release"),
         "lane": lane,
         "code_stamp": code_stamp,

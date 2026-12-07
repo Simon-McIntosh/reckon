@@ -105,6 +105,12 @@ def test_an_over_bound_pass_names_the_largest_data_it_holds(
     assert "plan reads" in holders, row
     assert holders["plan reads"] >= planted, row
     assert row["resident_bytes"] > row["memory_bound_bytes"]
+    # What no store accounts for is named as a remainder, so a figure far above
+    # the holders reads as "not retained data" rather than vanishing.
+    named = sum(int(holder["bytes"]) for holder in row["retained_holders"])
+    assert row["resident_unattributed_bytes"] == max(
+        0, row["memory_release"]["before_bytes"] - named
+    ), row
     # The release the row reports dropped the store it named: the pass does not
     # report a figure it cannot account for while keeping it.
     assert section_obligations.plan_reads_snapshot() == []
@@ -124,5 +130,6 @@ def test_a_pass_inside_the_bound_names_no_holder(
     assert row["resident_bytes"] <= row["memory_bound_bytes"]
     assert row["retained_holders"] == [], row
     assert row["memory_release"] is None
+    assert row["resident_unattributed_bytes"] is None
     # Inside the bound the store is kept: it is the cache that saves re-parsing.
     assert section_obligations.plan_reads_snapshot() != []
