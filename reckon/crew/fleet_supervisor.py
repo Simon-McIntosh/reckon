@@ -758,6 +758,33 @@ def reclaim_node_scratch(environ: Mapping[str, str] | None = None) -> int:
     return 0
 
 
+def published_scratch_census(
+    environ: Mapping[str, str] | None = None,
+) -> dict[str, Any] | None:
+    """The scratch sizes this host last published, or ``None`` when it published none.
+
+    The settling pass reclaims an over-budget copy of a run whose worker has
+    exited, and it runs ahead of every launch and resume. It therefore may not
+    walk a live tree to size it: the walk belongs to the sampler on the host
+    that holds the copies, and its result rides the published reading. A
+    reading written by another host is not this host's census, and a reader
+    that took it would reclaim a copy it has never seen.
+    """
+    directory = state_directory(environ)
+    try:
+        sample = json.loads((directory / NODE_DISK_RECORD).read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(sample, dict) or sample.get("node") != _short_hostname():
+        return None
+    census = sample.get("crew_scratch")
+    if not isinstance(census, dict) or not census.get("root"):
+        return None
+    # The census itself carries no observation time; the reading it rode in does,
+    # and a receipt that names its bytes should name the moment they were taken.
+    return {**census, "utc": str(sample.get("utc") or "")}
+
+
 def published_node_disk_sample(
     environ: Mapping[str, str] | None = None,
     *,
