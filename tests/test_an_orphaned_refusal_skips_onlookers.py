@@ -1,4 +1,4 @@
-"""An ended dispatcher's refusal reaches project dispatchers or one lead decision."""
+"""An ended dispatcher's refusal reaches project dispatchers or the queue."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def _onlooker() -> None:
 
 
 def _decisions() -> list[dict]:
-    return lost_session_work.open_decisions()
+    return lost_session_work.set_aside_work()
 
 
 def test_a_follower_only_session_is_not_charged(fleet: Path) -> None:
@@ -81,7 +81,7 @@ def test_a_follower_only_session_is_not_charged(fleet: Path) -> None:
 def test_concurrent_refusals_preserve_both_writers(fleet: Path, monkeypatch) -> None:
     _ended()
     _refuse(fleet, "r-seed", fixture.ENDED_SESSION)
-    read_decisions = lost_session_work.open_decisions
+    read_decisions = lost_session_work.set_aside_work
     seed = read_decisions()[0]["orphaned_refusals"][0]
     snapshots = Barrier(2, timeout=10)
 
@@ -90,7 +90,7 @@ def test_concurrent_refusals_preserve_both_writers(fleet: Path, monkeypatch) -> 
         snapshots.wait()
         return records
 
-    monkeypatch.setattr(lost_session_work, "open_decisions", same_snapshot)
+    monkeypatch.setattr(lost_session_work, "set_aside_work", same_snapshot)
 
     def record(run_id):
         lost_session_work.refresh_orphaned_refusals(
@@ -115,18 +115,14 @@ def test_concurrent_refusals_preserve_both_writers(fleet: Path, monkeypatch) -> 
 
 
 def test_a_refusal_write_holds_the_session_lock(fleet: Path, monkeypatch) -> None:
-    from reckon.crew import lead_decisions
-
     _ended()
     _refuse(fleet, "r-seed", fixture.ENDED_SESSION)
     seed = _decisions()[0]["orphaned_refusals"][0]
-    store = lead_decisions.record_decision_at
+    store = lost_session_work._write_work_record
     refused = []
 
     def guarded_store(*args, **kwargs):
-        path = lost_session_work.decision_path(fixture.ENDED_SESSION).with_suffix(
-            ".lock"
-        )
+        path = lost_session_work.work_path(fixture.ENDED_SESSION).with_suffix(".lock")
         with (
             pytest.raises(LockHeld, match="lock held"),
             exclusive_lock(path, blocking=False),
@@ -135,7 +131,7 @@ def test_a_refusal_write_holds_the_session_lock(fleet: Path, monkeypatch) -> Non
         refused.append(path)
         return store(*args, **kwargs)
 
-    monkeypatch.setattr(lead_decisions, "record_decision_at", guarded_store)
+    monkeypatch.setattr(lost_session_work, "_write_work_record", guarded_store)
     lost_session_work.refresh_orphaned_refusals(
         fixture.PROJECT,
         [{**seed, "run_id": "r-second"}],
@@ -145,7 +141,7 @@ def test_a_refusal_write_holds_the_session_lock(fleet: Path, monkeypatch) -> Non
     assert len(refused) == 1
 
 
-def test_the_decision_is_raised_at_refusal_before_the_lost_threshold(
+def test_the_refusal_is_set_aside_before_the_lost_threshold(
     fleet: Path,
 ) -> None:
     _ended()
@@ -166,7 +162,7 @@ def test_the_decision_is_raised_at_refusal_before_the_lost_threshold(
     from reckon.crew.lead_decisions import read_decisions
 
     view = read_decisions(fixture.PROJECT)
-    assert view["decisions"][0]["orphaned_refusals"][0]["run_id"] == "r-ended-review"
+    assert view["decisions"] == []
     own = obligations.obligations(fixture.PROJECT, fixture.ENDED_SESSION)
     assert any(row["run_id"] == "r-ended-review" for row in own["obligations"])
 
@@ -205,9 +201,7 @@ def test_a_ledger_only_dispatcher_takes_the_refusals_and_withdraws_the_decision(
         is None
     )
     assert _decisions() == []
-    closed = json.loads(
-        lost_session_work.decision_path(fixture.ENDED_SESSION).read_text()
-    )
+    closed = json.loads(lost_session_work.work_path(fixture.ENDED_SESSION).read_text())
     assert closed["choice"] == "withdrawn", closed
     assert closed["orphaned_refusals"] == []
 
@@ -238,8 +232,9 @@ def test_the_refusal_joins_the_same_decision_when_implement_work_is_lost(
     remaining = _decisions()[0]
     assert remaining["orphaned_refusals"] == []
     assert remaining["records"][0]["run_id"] == "r-implement"
-    assert lost_session_work.skip_lost_session_landings(
-        runs.read_pointer("r-implement")
+    assert (
+        lost_session_work.skip_lost_session_landings(runs.read_pointer("r-implement"))
+        == ""
     )
 
 

@@ -114,14 +114,7 @@ def test_the_service_requests_stay_in_the_launch_queue(queue) -> None:
 
 
 def test_a_decision_raised_for_the_service_is_closed_as_void(queue) -> None:
-    """A decision a store already holds for the service stops holding its work.
-
-    The landing pass reads open decisions from the store rather than from the
-    pass's own reading, so a decision raised before the service was exempt
-    would keep skipping the service's landings. The next raise closes it with
-    no answer, and the coordinator's decision, raised in the same pass, stays
-    open: the closing is aimed at the service's record alone.
-    """
+    """Void a legacy service decision while retaining only lost coordinator work."""
     service_row = queue[0]
     path = lost_session_work.decision_path(SERVICE_SESSION)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -139,7 +132,7 @@ def test_a_decision_raised_for_the_service_is_closed_as_void(queue) -> None:
         ),
         encoding="utf-8",
     )
-    assert lost_session_work.skip_lost_session_landings(service_row)
+    assert lost_session_work.skip_lost_session_landings(service_row) == ""
 
     reads = lost_sessions.LostSessionReads(pointers=queue, now=NOW)
     answers = reads.answers([(PROJECT, SERVICE_SESSION), (PROJECT, COORDINATOR)])
@@ -151,6 +144,11 @@ def test_a_decision_raised_for_the_service_is_closed_as_void(queue) -> None:
     assert raised["voided"] == [lost_session_work.decision_id(SERVICE_SESSION)]
     assert closed["choice"] == lost_session_work.VOID_CHOICE
     assert closed["held_requests"] == [service_row["run_id"]]
-    assert lost_session_work.sessions_with_open_decision() == {COORDINATOR}
+    assert lost_session_work.open_decisions() == []
+    retained = lost_session_work.set_aside_work()
+    assert [record["session"] for record in retained] == [COORDINATOR]
+    assert [item["run_id"] for item in retained[0]["records"]] == [
+        "r-coordinator-request"
+    ]
     assert lost_session_work.skip_lost_session_landings(service_row) == ""
-    assert lost_session_work.skip_lost_session_landings(queue[1])
+    assert lost_session_work.skip_lost_session_landings(queue[1]) == ""

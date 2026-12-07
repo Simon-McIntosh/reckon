@@ -143,7 +143,7 @@ def test_a_project_with_no_live_dispatcher_leaves_the_lane_reader_alone(
     assert _orphan_row(payload, "r-ended") is None, payload["obligations"]
     from reckon.crew import lost_session_work
 
-    decisions = lost_session_work.open_decisions()
+    decisions = lost_session_work.set_aside_work()
     assert len(decisions) == 1, decisions
     assert decisions[0]["orphaned_refusals"][0]["run_id"] == "r-ended"
 

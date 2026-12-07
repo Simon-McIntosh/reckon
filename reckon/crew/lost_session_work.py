@@ -1,22 +1,10 @@
-"""Raise a lost session's implement work as one decision for the lead.
+"""Route lost implement work to its plan coordinator or set it aside.
 
-A session nothing has heard for the flight threshold is lost. Its reviews are
-retired by the pass that finds them, because nothing composes a review under a
-session that is gone. Implement work is different: no reflex composes it again,
-so dropping it would lose the work silently. It is raised instead -- one open
-decision per lost session, listing every record the session still owns with the
-project, plan, section, phase and age, and the work each one holds back.
-
-The decision is written once and updated in place as the list changes; a pass
-that finds the same list writes nothing. It is answered per record: adopt moves
-a record's ownership to a live session, retire removes a request with a discard
-record or records a run's disposition without promoting it. Until it is
-answered, the session's implement requests launch nothing and its landing groups
-are skipped, without a refusal being recorded against any of them on each pass.
-
-A record the classifier already reads as promoted needs no answer: its pointer
-is retired by the pass, with the reason recorded, and it is left out of the
-decision.
+Reviews remain the review retirement rule's responsibility. Requests without a
+reachable coordinator stay visible in the queue, where a coordinator can adopt
+or retire each record. Refusals of ended dispatchers are retained separately
+until a live project dispatcher can answer them. Neither kind is a lead decision
+and neither holds back another delivery from the same session.
 """
 
 from __future__ import annotations
@@ -126,6 +114,53 @@ def sessions_with_open_decision() -> set[str]:
     }
 
 
+def work_path(session: str) -> Path:
+    """The queue's durable disposition record, separate from lead decisions."""
+    return crew_home() / "set-aside-work" / f"{decision_id(session)}.json"
+
+
+def set_aside_work() -> list[dict[str, Any]]:
+    """Open queue disposition records, never entries in the lead's store."""
+    return [
+        record
+        for path in sorted((crew_home() / "set-aside-work").glob("*.json"))
+        if (record := _read(path)) is not None and _is_open(record)
+    ]
+
+
+def _require_project(project: str) -> None:
+    from .lead_decisions import mounted_project_docs
+
+    if project not in mounted_project_docs():
+        raise ValueError("project must name a mounted project")
+
+
+def _write_work_record(record: Mapping[str, Any]) -> None:
+    from reckon import _store
+
+    _require_project(str(record.get("project") or ""))
+    _store.write_json_atomically(work_path(str(record[SESSION_FIELD])), dict(record))
+
+
+def _withdraw_lead_decision(session: str, *, moment: datetime) -> None:
+    """Withdraw an outstanding escalation when its work reaches the queue."""
+    from .lead_decisions import close_decision_at
+
+    path = decision_path(session)
+    with exclusive_lock(path.with_suffix(".lock")):
+        record = _read(path)
+        if record is not None and _is_open(record):
+            close_decision_at(
+                {
+                    **record,
+                    "choice": "withdrawn",
+                    "answered_at": moment.isoformat(),
+                    "outcome": "Work is routed to coordinators or set aside in the queue.",
+                },
+                decision_id=decision_id(session),
+            )
+
+
 def refresh_orphaned_refusals(
     project: str,
     items: Sequence[Mapping[str, Any]],
@@ -133,91 +168,67 @@ def refresh_orphaned_refusals(
     moment: datetime,
     run_ids: set[str] | None = None,
 ) -> None:
-    """Refresh refusal rows without putting the session's other work on hold.
-
-    A view refresh replaces this project's rows. A refusal writer replaces only
-    the request it just recorded. Rows from other projects and implement work
-    already raised for the session are preserved in either case. Discovery can
-    be concurrent; each session's merge reads its record again under its lock.
-    """
-    from .lead_decisions import close_decision_at, record_decision_at
-
+    """Merge refusal rows under their session lock, without holding landings."""
     grouped: dict[str, list[dict[str, Any]]] = {}
     for item in items:
         session = str(item.get("ended_session") or "")
         grouped.setdefault(session, []).append({**item, "project": project})
-    existing = {str(record[SESSION_FIELD]): record for record in open_decisions()}
-    affected = set(grouped) | {
-        session
-        for session, record in existing.items()
-        if any(
-            row.get("project") == project
-            for row in record.get("orphaned_refusals") or ()
-        )
-    }
+    existing = {str(record[SESSION_FIELD]): record for record in set_aside_work()}
+    affected = (
+        set(grouped)
+        | {
+            session
+            for session, record in existing.items()
+            if any(
+                row.get("project") == project
+                for row in record.get("orphaned_refusals") or ()
+            )
+        }
+        | {
+            str(record[SESSION_FIELD])
+            for record in open_decisions()
+            if any(
+                row.get("project") == project
+                for row in record.get("orphaned_refusals") or ()
+            )
+        }
+    )
     for session in sorted(affected):
-        path = decision_path(session)
+        path = work_path(session)
         with exclusive_lock(path.with_suffix(".lock")):
-            previous = _read(path)
-            if previous is not None and not _is_open(previous):
-                previous = None
+            previous = _read(path) or {}
             kept = [
                 row
-                for row in (previous or {}).get("orphaned_refusals") or ()
+                for row in previous.get("orphaned_refusals") or ()
                 if row.get("project") != project
                 or (run_ids is not None and row.get("run_id") not in run_ids)
             ]
             refusals = sorted(
                 kept + grouped.get(session, []), key=lambda row: row["run_id"]
             )
-            if previous is None:
-                if not refusals:
-                    continue
-                first = refusals[0]
-                record = {
-                    "project": project,
-                    "session": session,
-                    "plan": first["plan"],
-                    "section": first["section"],
-                    "question": f"Session {session!r} has ended and left refused requests with no live project dispatcher. Adopt or retire them.",
-                    "context": "Each refusal carries its recorded reason and remedy. Other landings remain eligible until the session is judged lost.",
-                    "options": list(OPTIONS),
-                    "recommended": RETIRE,
-                    SESSION_FIELD: session,
-                    "records": [],
-                    "answers": {},
-                    "choice": "",
-                    "held_requests": [],
-                    "held_runs": [],
-                    "held_sections": [],
-                }
-            else:
-                record = dict(previous)
 
             def stable(rows):
                 return [
-                    {key: value for key, value in row.items() if key != "age_seconds"}
-                    for row in rows
+                    {k: v for k, v in row.items() if k != "age_seconds"} for row in rows
                 ]
 
-            if previous is not None and stable(
-                previous.get("orphaned_refusals") or []
-            ) == stable(refusals):
-                continue
-            record.update(orphaned_refusals=refusals, modified=moment.isoformat())
-            if not refusals and not record.get("records"):
-                record.update(
-                    choice="withdrawn",
-                    answered_at=moment.isoformat(),
-                    outcome="Live project dispatchers now own the refusals, or the requests no longer stand.",
+            if stable(previous.get("orphaned_refusals") or []) != stable(refusals):
+                _write_work_record(
+                    {
+                        **previous,
+                        "id": decision_id(session),
+                        "project": project,
+                        "session": session,
+                        SESSION_FIELD: session,
+                        "records": previous.get("records") or [],
+                        "orphaned_refusals": refusals,
+                        "modified": moment.isoformat(),
+                        "choice": ""
+                        if refusals or previous.get("records")
+                        else "withdrawn",
+                    }
                 )
-                close_decision_at(record, decision_id=decision_id(session))
-            else:
-                record_decision_at(
-                    record,
-                    decision_id=decision_id(session),
-                    recorded_at=(previous or {}).get("recorded_at"),
-                )
+        _withdraw_lead_decision(session, moment=moment)
 
 
 def record_orphaned_refusal(pointer: Mapping[str, Any], *, moment: datetime) -> None:
@@ -448,6 +459,16 @@ def record_stalled_session_work(
     return identity
 
 
+def _adopt(run_id: str, session: str, *, previous: str) -> None:
+    def move(current: dict[str, Any]) -> dict[str, Any]:
+        if current.get("session") != previous:
+            raise ValueError(f"run {run_id!r} changed ownership before adoption")
+        current.update(session=session, adopted_from=previous)
+        return current
+
+    runs._mutate_pointer(run_id, move)
+
+
 def raise_lost_session_work(
     live: Sequence[Mapping[str, Any]],
     *,
@@ -455,140 +476,123 @@ def raise_lost_session_work(
     moment: datetime | None = None,
     config: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Record or update one open decision per lost session's implement work.
+    """Adopt implement work by plan, or retain it for coordinator disposition.
 
-    ``answers`` is the lost-session read the pass already took, one dict per
-    session. Only a session read lost is raised. A review request of a lost
-    session is left to the review rule; an already-promoted pointer is retired
-    here, with the reason recorded; a request the pass retired as stranded is
-    already absent from ``live`` and is not listed.
-
-    Returns the decision ids written this pass, those already open and
-    unchanged, the sessions whose decision is open (so the pass can suppress
-    their launches), the promoted pointers it retired, and decision failures
-    per affected run. A failed write keeps that session's requests suppressed
-    while the pass continues raising other sessions' decisions.
+    Project lookup and storage failures are isolated per request, so an
+    unmounted project's work cannot stop the rest of an admission pass.
     """
-    now = datetime.now(tz=UTC) if moment is None else moment
+    from .obligations import _session_reachability
+    from .plan_coordinator import resolve_plan_coordinators
+
+    now = moment or datetime.now(UTC)
     voided = close_void_service_decision(now)
     lost = {
-        str(answer.get("session") or ""): answer
-        for answer in answers
-        if answer.get("lost") and str(answer.get("session") or "")
+        str(a.get("session") or "")
+        for a in answers
+        if a.get("lost") and a.get("session")
     }
-    written: list[str] = []
-    unchanged: list[str] = []
-    retired: list[str] = []
-    raised_sessions: list[str] = []
-    errors: list[dict[str, Any]] = []
-    for session, answer in sorted(lost.items()):
-        rows: list[dict[str, Any]] = []
-        rows_discarded: list[str] = []
+    written, unchanged, retired, adopted, errors = [], [], [], [], []
+    suppressed = set()
+    coordinators: dict[str, dict[str, Any]] = {}
+    recorded_duties: dict[str, set[tuple[str, str]]] = {}
+    for session in sorted(lost):
+        rows = []
         for pointer in _group(live, session):
-            phase = str(pointer.get("phase") or "")
-            if phase == "retired":
-                continue
             run_id = str(pointer.get("run_id") or "")
-            recorded = {
-                str(item.get("run_id") or "")
-                for record in stalled_work(str(pointer.get("project") or ""))
-                if record["session"] == session
-                for item in record["obligations"]
-            }
-            if run_id in recorded:
+            if (
+                not run_id
+                or not runs.pointer_path(run_id).is_file()
+                or _role(pointer) == REVIEW_ROLE
+            ):
                 continue
-            if not run_id or not runs.pointer_path(run_id).is_file():
-                continue
-            if _role(pointer) == REVIEW_ROLE:
+            project = str(pointer.get("project") or "")
+            if project not in recorded_duties:
+                recorded_duties[project] = {
+                    (str(record.get("session") or ""), str(item.get("run_id") or ""))
+                    for record in stalled_work(project)
+                    for item in record["obligations"]
+                }
+            if (session, run_id) in recorded_duties[project]:
                 continue
             if _already_promoted(pointer):
-                retired_id = _retire_promoted(pointer, moment=now)
-                if retired_id:
-                    retired.append(retired_id)
-                    rows_discarded.append(retired_id)
+                retired.append(_retire_promoted(pointer, moment=now))
                 continue
-            if phase not in RAISED_PHASES:
+            if str(pointer.get("phase") or "") not in RAISED_PHASES:
                 continue
-            rows.append(_row(pointer, now))
-        if not rows:
-            continue
-        raised_sessions.append(session)
-        path = decision_path(session)
-        existing = _read(path)
-        rows.sort(key=lambda row: row["run_id"])
-        if existing is not None and _is_open(existing):
-            # Age moves continuously, so it is not part of the identity of the
-            # list: a decision whose records are the same ones is not rewritten
-            # just because a later pass reads an older age. It is refreshed when
-            # the list itself changes.
-            if _signature(existing.get("records") or ()) == _signature(rows):
-                unchanged.append(str(existing.get("id") or decision_id(session)))
-                continue
-            record = {
-                **existing,
-                "records": rows,
-                "held_requests": [row["run_id"] for row in rows],
-                "held_sections": sorted(
-                    {row["section"] for row in rows if row["section"]}
-                ),
-                "last_heard_at": answer.get("last_heard_at"),
-                "lost_since": answer.get("lost_since"),
-                "question": f"Session {session!r} is lost. Adopt each record into a live session, or retire it.",
-                "modified": now.isoformat(),
-            }
-            recorded_at = existing.get("recorded_at")
-        else:
-            first = rows[0]
-            record = {
-                "source": "crew",
-                "project": first["project"],
-                "session": session,
-                "plan": first["plan"],
-                "section": first["section"],
-                "question": (
-                    f"Session {session!r} was last heard at "
-                    f"{answer.get('last_heard_at')}, longer ago than "
-                    "lost_session.after_hours. Its implement work is left with "
-                    "nobody to answer it. Adopt each record into a live session, "
-                    "or retire it."
-                ),
-                "context": (
-                    "A dropped review is composed again by the reflex under a "
-                    "live session; nothing composes a dropped implement request "
-                    "again, so dropping it would lose the work silently."
-                ),
-                "options": list(OPTIONS),
-                "recommended": RETIRE,
-                "recommended_by": session,
-                "recommendation_source": "unknown",
-                "risk": "the work is lost if retired without adoption",
-                "lead_action": (
-                    "answer each record: adopt names a live session, retire "
-                    "removes the request or records the run's disposition"
-                ),
-                "choice": "",
-                "modified": now.isoformat(),
-                SESSION_FIELD: session,
-                "last_heard_at": answer.get("last_heard_at"),
-                "lost_since": answer.get("lost_since"),
-                "records": rows,
-                "held_requests": [row["run_id"] for row in rows],
-                "held_runs": [],
-                "held_sections": sorted(
-                    {row["section"] for row in rows if row["section"]}
-                ),
-                "answers": {},
-            }
-            recorded_at = None
-        from .lead_decisions import record_decision_at
-
+            plan, _ = _identity(pointer)
+            try:
+                if project not in coordinators:
+                    _require_project(project)
+                    resolved = resolve_plan_coordinators(
+                        project,
+                        pointers=[p for p in live if p.get("project") == project],
+                        now=now,
+                    )
+                    named = {
+                        str(row.get("coordinator") or "")
+                        for row in resolved["plans"].values()
+                        if row.get("live")
+                    }
+                    reachable = _session_reachability(named)
+                    coordinators[project] = {
+                        slug: row["coordinator"]
+                        for slug, row in resolved["plans"].items()
+                        if row.get("live")
+                        and reachable.get(str(row.get("coordinator") or "")) is True
+                        and row.get("coordinator") not in lost
+                    }
+                coordinator = coordinators[project].get(plan)
+                if coordinator:
+                    _adopt(run_id, coordinator, previous=session)
+                    adopted.append(run_id)
+                else:
+                    rows.append(
+                        {
+                            **_row(pointer, now),
+                            "reason": f"session {session!r} is lost and plan {plan!r} has no live coordinator",
+                        }
+                    )
+                    suppressed.add(session)
+            except Exception as exc:  # noqa: BLE001 - isolate the request and retain its cause.
+                suppressed.add(session)
+                errors.append(
+                    {
+                        "run_id": run_id,
+                        "project": project,
+                        "session": session,
+                        "detail": f"{type(exc).__name__}: {exc}",
+                    }
+                )
+        path = work_path(session)
         try:
-            stored = record_decision_at(
-                record, decision_id=decision_id(session), recorded_at=recorded_at
-            )
-        except Exception as exc:  # noqa: BLE001 - return each session's failure to admission.
-            # Decision storage validates projects and can fail independently
-            # of admission. Preserve the cause for the pass's verdict log.
+            with exclusive_lock(path.with_suffix(".lock")):
+                previous = _read(path) or {}
+                rows.sort(key=lambda row: row["run_id"])
+                if _signature(previous.get("records") or []) == _signature(rows):
+                    if rows:
+                        unchanged.append(decision_id(session))
+                elif rows or previous.get("records"):
+                    _write_work_record(
+                        {
+                            **previous,
+                            "id": decision_id(session),
+                            "project": rows[0]["project"]
+                            if rows
+                            else previous["project"],
+                            "session": session,
+                            SESSION_FIELD: session,
+                            "records": rows,
+                            "orphaned_refusals": previous.get("orphaned_refusals")
+                            or [],
+                            "choice": ""
+                            if rows or previous.get("orphaned_refusals")
+                            else "answered",
+                            "modified": now.isoformat(),
+                        }
+                    )
+                    written.append(decision_id(session))
+            _withdraw_lead_decision(session, moment=now)
+        except Exception as exc:  # noqa: BLE001 - storage failure must not stop admission.
             errors.extend(
                 {
                     "run_id": row["run_id"],
@@ -598,16 +602,56 @@ def raise_lost_session_work(
                 }
                 for row in rows
             )
-            continue
-        written.append(str(stored["id"]))
     return {
         "written": written,
         "unchanged": unchanged,
-        "sessions": raised_sessions,
+        "sessions": sorted(suppressed),
+        "adopted": adopted,
         "retired": retired,
         "voided": [voided] if voided else [],
         "errors": errors,
     }
+
+
+def set_aside_rows(
+    project: str, *, pointers: Sequence[Mapping[str, Any]], now: datetime
+) -> list[dict[str, Any]]:
+    """Render retained work through the queue's ordinary request row shape."""
+    from .directory import dispatching_sessions
+    from .obligations import _session_reachability
+    from .queue_view import _row as queue_row
+
+    by_id = {
+        str(p.get("run_id") or ""): p for p in pointers if p.get("project") == project
+    }
+    dispatchers = dispatching_sessions(project, pointers)
+    has_dispatcher = any(
+        value is True for value in _session_reachability(dispatchers).values()
+    )
+    aside = []
+    for record in set_aside_work():
+        sources = [(row, "lost-session-work") for row in record.get("records") or ()]
+        if not has_dispatcher:
+            sources += [
+                (row, "orphaned-refusal")
+                for row in record.get("orphaned_refusals") or ()
+            ]
+        for item, kind in sources:
+            pointer = by_id.get(str(item.get("run_id") or ""))
+            if pointer is None or pointer.get("session") != record[SESSION_FIELD]:
+                continue
+            row = queue_row(pointer, moment=now, placement={}, waits=[], live=pointers)
+            row.pop("waited_seconds", None)
+            row.update(
+                status="set-aside",
+                kind=kind,
+                plan=item.get("plan") or row["plan"],
+                reason=item["reason"],
+                next_command=item.get("next_command")
+                or f"reckon crew decision answer --id {record['id']} --answers '<JSON object keyed by run id>'",
+            )
+            aside.append(row)
+    return sorted(aside, key=lambda row: row["run_id"])
 
 
 #: The three forms an answer arrives in, named in a refusal.
@@ -713,6 +757,11 @@ def answer_decision(
     closed, so it leaves the open view; the answers themselves are the audit.
     """
     now = datetime.now(tz=UTC) if moment is None else moment
+    path = crew_home() / "set-aside-work" / f"{record_id}.json"
+    if path.is_file():
+        return _answer_set_aside(
+            record_id, answers, answered_by=answered_by, moment=now
+        )
     path = _decisions_dir() / f"{record_id}.json"
     record = _read(path)
     if record is None:
@@ -809,20 +858,65 @@ def skip_lost_session_landings(
     *,
     sessions: Iterable[str] | None = None,
 ) -> str:
-    """Why a lost session's landing is skipped, or the empty string.
-
-    A landing group containing a lost session's member is skipped as one group,
-    with one reason, rather than refused on every pass: the work cannot be
-    promoted by a session nobody can answer for, and the decision already names
-    it.
-    """
-    open_sessions = (
-        set(sessions) if sessions is not None else sessions_with_open_decision()
-    )
-    session = str(pointer.get("session") or "")
-    if session and session in open_sessions:
-        return (
-            f"the run's session {session!r} is lost and its work waits on the "
-            "lead's decision; nothing lands under it until the decision is answered"
-        )
+    """Retained requests hold no other delivery from their session."""
     return ""
+
+
+def _answer_set_aside(
+    record_id: str, answers: Mapping[str, Any], *, answered_by: str, moment: datetime
+) -> dict[str, Any]:
+    path = crew_home() / "set-aside-work" / f"{record_id}.json"
+    with exclusive_lock(path.with_suffix(".lock")):
+        record = _read(path)
+        if record is None or not _is_open(record):
+            raise ValueError(f"no open set-aside record {record_id!r}")
+        entries = _answer_entries(answers)
+        eligible = {row["run_id"] for row in record.get("records") or ()}
+        for run_id in entries:
+            if run_id not in eligible:
+                raise ValueError(
+                    f"run {run_id!r} is not set-aside implement work; ended refusals move only to project dispatchers"
+                )
+            pointer = runs.read_pointer(run_id)
+            if not pointer or pointer.get("session") != record[SESSION_FIELD]:
+                raise ValueError(
+                    f"no live run {run_id!r} owned by this set-aside record"
+                )
+        _refuse_unlive_adopters(entries)
+        adopted, retired = [], []
+        for run_id, entry in sorted(entries.items()):
+            if entry["action"] == ADOPT:
+                _adopt(run_id, entry["session"], previous=record[SESSION_FIELD])
+                adopted.append(run_id)
+            else:
+                _discard(
+                    run_id,
+                    reason="retired by a coordinator's disposition of set-aside work",
+                    fields={
+                        SESSION_FIELD: record[SESSION_FIELD],
+                        "retired_reason": "answered-retire",
+                        "retired_at": moment.isoformat(),
+                    },
+                )
+                retired.append(run_id)
+        remaining = [
+            row for row in record.get("records") or () if row["run_id"] not in entries
+        ]
+        _write_work_record(
+            {
+                **record,
+                "records": remaining,
+                "answers": {**(record.get("answers") or {}), **entries},
+                "answered_by": answered_by,
+                "modified": moment.isoformat(),
+                "choice": ""
+                if remaining or record.get("orphaned_refusals")
+                else "answered",
+            }
+        )
+    return {
+        "ok": True,
+        "decision_id": record_id,
+        "adopted": adopted,
+        "retired": retired,
+    }
