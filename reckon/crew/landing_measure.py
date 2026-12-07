@@ -61,6 +61,7 @@ from functools import wraps
 from pathlib import Path
 from typing import Any
 
+from reckon import ledger
 from reckon.clones import changed_paths
 from reckon.crew.dispatch_launch import worker_scratch_root
 from reckon.crew.node import CrewError, duration_refusal, parse_duration
@@ -3763,11 +3764,9 @@ def _measure_run(
     # A head failure the base arm already shows is one the primary-branch head
     # carries: the branch's own, reported with the revision that carries it
     # rather than charged to the delivery.
-    inherited = {
-        test_id: base_sha
-        for test_id in dict.fromkeys(added_head)
-        if test_id not in uncovered
-    }
+    inherited = ledger.inherited_failure_ids(
+        {"failure_ids": added_base}, added_head, base_sha
+    )
     isolated: dict[str, dict[str, list[bool]]] = {}
     delivery_base_isolated: dict[str, list[bool]] = {}
     delivery_base_argv: list[str] = []

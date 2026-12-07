@@ -17,6 +17,7 @@ not charged.
 
 from __future__ import annotations
 
+import contextlib
 import subprocess
 import sys
 from pathlib import Path
@@ -145,7 +146,10 @@ def test_a_delivery_that_does_not_touch_the_primary_failure_lands_as_carried(
     measured = _measure(delivery, head, monkeypatch)
     assert measured.unreadable == "", measured.as_dict()
     assert measured.real == (), measured.as_dict()
-    assert measured.inherited_failure_ids == {INHERITED: delivery["primary"]}
+    assert set(measured.inherited_failure_ids) == {INHERITED}, measured.as_dict()
+    assert measured.inherited_failure_ids[INHERITED] == delivery["primary"], (
+        measured.as_dict()
+    )
     assert queue_landing._measure_guard(measured) == "", measured.as_dict()
 
 
@@ -157,7 +161,11 @@ def test_a_delivery_that_breaks_a_clean_test_is_refused_with_the_primary_named(
     measured = _measure(delivery, head, monkeypatch)
     assert measured.unreadable == "", measured.as_dict()
     assert measured.real == (ADDED,), measured.as_dict()
-    assert measured.inherited_failure_ids == {INHERITED: delivery["primary"]}
+    assert ADDED not in measured.inherited_failure_ids, measured.as_dict()
+    assert set(measured.inherited_failure_ids) == {INHERITED}, measured.as_dict()
+    assert measured.inherited_failure_ids[INHERITED] == delivery["primary"], (
+        measured.as_dict()
+    )
     guard = queue_landing._measure_guard(measured)
     assert guard.startswith("added suite regression: ")
     assert ADDED in guard
@@ -174,5 +182,84 @@ def test_a_failure_the_delivery_base_already_carried_is_not_charged(
     measured = _measure(delivery, head, monkeypatch)
     assert measured.unreadable == "", measured.as_dict()
     assert measured.real == (), measured.as_dict()
+    # The primary head repaired this failure, so it carries none of it: a
+    # reading that attributes every head failure to the primary would name it.
+    assert PRE_EXISTING not in measured.inherited_failure_ids, measured.as_dict()
+    assert set(measured.inherited_failure_ids) == {INHERITED}, measured.as_dict()
     assert measured.delivery_base_isolated.get(PRE_EXISTING) == [True]
     assert queue_landing._measure_guard(measured) == "", measured.as_dict()
+
+
+def test_the_lander_arms_the_delivery_base_beside_the_primary_head(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The production caller hands the measure both revisions it needs.
+
+    The three-arm reading is only taken when the landing pass supplies the
+    delivery's own base beside the primary head; the arms above call the
+    measure directly, so this holds the wiring itself.
+    """
+    seen: list[dict[str, object]] = []
+    primary = "a" * 40
+    delivery_base = "b" * 40
+    head = "c" * 40
+
+    def measure_run(**kwargs):
+        seen.append(kwargs)
+        return landing_measure.Measurement(
+            command=str(kwargs.get("command") or ""),
+            suite={},
+            population={},
+            head=str(kwargs.get("head_sha") or ""),
+            project=str(kwargs.get("project") or ""),
+        )
+
+    @contextlib.contextmanager
+    def scratch(*args, **kwargs):
+        arm = tmp_path / "arm"
+        arm.mkdir(exist_ok=True)
+        yield arm
+
+    @contextlib.contextmanager
+    def candidate(*args, **kwargs):
+        arm = tmp_path / "candidate"
+        arm.mkdir(exist_ok=True)
+        yield head, arm
+
+    from reckon.crew import delivery_scope
+
+    monkeypatch.setattr(landing_measure, "measure_run", measure_run)
+    monkeypatch.setattr(landing_measure, "base_tree_for_measure", scratch)
+    monkeypatch.setattr(landing_measure, "candidate_checkout", candidate)
+    monkeypatch.setattr(
+        landing_measure, "delivered_paths", lambda *args, **kwargs: [TEST_FILE]
+    )
+    monkeypatch.setattr(landing_measure, "measures_on_partition", lambda config: False)
+    monkeypatch.setattr(queue_landing, "_primary_revision", lambda pointer: primary)
+    monkeypatch.setattr(queue_landing, "_measure_config", lambda pointer: {})
+    monkeypatch.setattr(queue_landing, "_measure_timeout", lambda pointer: 900.0)
+    monkeypatch.setattr(queue_landing, "_landed_elsewhere", lambda *a, **k: False)
+    monkeypatch.setattr(queue_landing, "_record_suite_evidence", lambda *a, **k: None)
+    monkeypatch.setattr(queue_landing, "_measurement_record", lambda run_id: None)
+    monkeypatch.setattr(queue_landing.runs, "run_dir", lambda run_id: tmp_path / "run")
+    monkeypatch.setattr(
+        delivery_scope,
+        "derive",
+        lambda pointer, **kwargs: {"test_files": [TEST_FILE]},
+    )
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    pointer = {
+        "run_id": "r-wiring",
+        "project": "proj",
+        "repo": str(repo),
+        "base_sha": delivery_base,
+        "suite_command": COMMAND,
+    }
+    measured = queue_landing._measure_delivery(pointer, "r-wiring", head, str(repo))
+
+    assert measured.unreadable == "", measured.as_dict()
+    assert seen, measured.as_dict()
+    assert seen[0]["base_sha"] == primary
+    assert seen[0]["delivery_base_sha"] == delivery_base

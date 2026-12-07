@@ -14,7 +14,7 @@
     <ul>
       <li>The delivery's base is now read as a third arm, in a narrow re-run of each candidate id rather than a second full suite. An id that already fails there is not a failure the delivery introduced, whatever the primary head shows.</li>
       <li>A head failure the primary arm already shows is recorded as the branch's own, mapped to the primary revision that carries it. It is reported with the delivery and no longer refuses the landing.</li>
-      <li>An id that fails at the merged head while passing at both bases is still refused as added, and the refusal names the delivery-base reading beside the primary one, so a reader can see which arm excused what. A delivery that adds a failing test is still refused, because the delivery's base does not carry that file and the arm reports no reading of it rather than a passing one.</li>
+      <li>An id that fails at the merged head while passing at both bases is still refused as added, and the refusal names the delivery-base reading beside the primary one, so a reader can see which arm excused what. A delivery that adds a failing test is still refused: the delivery's base does not carry that file, so its arm scores the id as not failing there (0/1), and the merged head's failure is charged by the same rule as any other.</li>
     </ul>
     <p>The production caller supplies both revisions: the current primary head as the comparison arm and the run's own dispatch base as the delivery base.</p>
 
