@@ -37,15 +37,22 @@ version: 1
 # of 3,105 codex runs resumed one. A reflex review resumed a session that had
 # just died looping in compaction. New work gets a new session; continuing the
 # SAME run (crew resume) does not read this key and is unaffected.
+#
+# Lifted 2026-12-07. Reuse now keys on the task: a session lives on its run
+# record, and a dispatch continues one only for the same (project, plan, node)
+# or a re-review of the same run. The guards on that rule are on main
+# (tests/test_session_lives_on_its_run.py and
+# tests/test_session_resumes_only_its_own_task.py), so a new node composes no
+# prior session whatever this key says.
 
 # Session reuse is set once on each lane, never on a per-model name: the lane's
 # session_reuse rides onto every entry a lane expansion builds, so a combined
 # <lane>-<model> name would restate it without changing the resolved value.
 backends:
   claude:
-    session_reuse: false
+    session_reuse: true
   clive:
-    session_reuse: false
+    session_reuse: true
     lane_document: ~/public/imas-ambix/lane.json
     # Measured 2026-10-21 on the local lane itself, by the two probe runs
     # r-20261021T005536425849-clive-opens-probe-image-1 and
@@ -58,7 +65,7 @@ backends:
     # needs its own measurement.
     input_modalities: [text, image]
   codex:
-    session_reuse: false
+    session_reuse: true
     # Measured 2026-10-16 by run
     # r-20261016T125551870973-a-codex-lane-describes-an-attached-figure on model
     # gpt-6-sol: shown a figure whose content it had not been told, it named the
