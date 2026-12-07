@@ -1,0 +1,71 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T07:44:00Z",
+  "findings": [
+    {
+      "anchor": "plan.html:22",
+      "id": "wiring-1",
+      "reason": "correcting the slug is a one-line plan edit that preserves the declared ordering relationship.",
+      "text": "`plan-after` names `the-fleet-node-stays-inside-its-service`, while the only such plan in any mounted project is `the-fleet-node-stays-in-service.html`; the ordering pointer resolves to nothing, so a reader following it finds no plan.",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:23",
+      "id": "done_when-1",
+      "reason": "the declarations are the surface a coordinator and the admit queue act on, so declaring these done suppresses the \u00a711 fleet re-read the plan itself requires and the \u00a714 node the open followup still names.",
+      "text": "`plan-section-declarations` now marks s11 and s14 `done`, but the plan's own records say both are open: \u00a711's landed evidence record and its run comment state \"the closure condition \u2014 a kill count of zero \u2014 is not met and the section stays open\" (23 kills in the 72-hour window, none zero), and `f-tfnsim-s14` is still open naming `/reckon-build \u2026 \u00a714` as the remaining work because \u00a714's last recorded measure was \"verdict partial \u2026 store-doubling (+17.1 %) and plan-doubling (+15.7 %) remain over the 10 % allowed\".",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "plan.html:141",
+      "id": "done_when-2",
+      "reason": "the precondition must reproduce the load that caused the overrun, or the bound is certified on a window in which the defect is absent.",
+      "text": "\u00a715's live arm requires \"at least one landing in flight over those passes\", while its own Why says the overrun arose with \"three landing threads in flight throughout\" and admits the pass row records no in-flight count; with launches on each pass, \"at least one\" is met by ordinary traffic, so the arm can pass on a quiet window that does not reproduce the condition that produced 3.0 GB.",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2624688603c07e46d725a44f3d9c2005816d4548",
+  "plan_fingerprint": "d0e01ab63c71a73218ae7f4e6ab91dd4936c137876cf35f814eb8f4a563c3a15",
+  "plan_slug": "the-fleet-node-stays-inside-its-memory",
+  "plan_version": 61,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T074329195524-plan-review-of-the-fleet-node-stays-inside-its-memory",
+  "reviewed_blob_sha": "ed400e5f0b8e918e597a49d2002caf9a23bc31bd",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every href and section anchor in the reviewed units resolves, with extensionless hrefs read as `<path>.html`, and `a-worker-or-its-job-cannot-overwrite-shared-files#s7` and this plan's own `#s7` both exist.",
+    "done_when": "two findings \u2014 the section declarations mark s11 and s14 done against records that say both are open, and \u00a715's live arm asks for one landing in flight where the evidence identifies three.",
+    "evidence_paths": "pass \u2014 \u00a715 and \u00a714 write each arm's log under the run directory, and \u00a715's live record is the published `admission-verdicts.jsonl`, which exists and carries the rows it describes.",
+    "naming": "pass \u2014 \u00a715 describes mechanisms; no plan label, stage name, ticket number or changelog prose appears in the new section.",
+    "reasoning": "pass \u2014 \u00a715 declines to name a holder its evidence does not identify, its endpoint is checkable from the published pass row, it prescribes no code path or function (the named test is a prove-by-test deliverable), and the \"3 GB is live data\" reading is sound because the pass does hand freed heap back to the cited bound.",
+    "single_goal": "pass \u2014 each node states one endpoint; \u00a715's holder-naming arm is the instrument for its bound and both arms are exercised by its own done-when.",
+    "wiring": "a finding \u2014 the `plan-after` relationship names `the-fleet-node-stays-inside-its-service`, which is a plan that does not exist."
+  },
+  "section_digests": {
+    "_document": "37b84041996dc81037b12cc40cd6f3ca76bcecdad1e52e1a4941b7e6c9ea8eb4",
+    "s1": "bd4e46820d70a6901e2d82e4fd6386ec7b4fa86f0a54637a0bb22960399f70df",
+    "s10": "4a13c11c1e14c10049882930c77d89def15230051f81a97593bb783a653df453",
+    "s11": "2cedcb676942cd7a60f31c28a745cde686b2b3a65e6cbd434cd29a2fd4e8d5b9",
+    "s12": "ddd6d97387a749dadcad375aaa0ea9769a572635102cc5afb2759e6be06f68ca",
+    "s13": "29e55a1e47ef0a2ca65ccd487bb35f8edbbe8321ce8f4ca134a585eb77032469",
+    "s14": "938613cea0ef5733f289d6d7e2c281a5fc63d513388a1f86ee56c2aac2290a79",
+    "s15": "81396ab512add7943fe10fd2ee39cc286c85ae2cf9862f4517750a3ca3d7fe1c",
+    "s2": "e099a2cd38a025736e9e56d3728e4dddd0af9c52fc9a6715bbe53227288061de",
+    "s3": "198ecdb48c79a8e9327ee799e8ae423ad669b99caf5958eb17c4847fcaf6e528",
+    "s4": "f42cb9988f1651a81cf2a1997f16268ade2b7f46d203317d149e6e78087c8290",
+    "s5": "67913abf218447de7e81d67433a233675314c3ed29e2230e27f332dd33e09425",
+    "s6": "ad9cca097874b1a2c042499a7c033b9ec7993c818128b94e9b0b3533a9639b17",
+    "s7": "6c2cc89d6c033f4fbe71d654feb65918a822615cf9d78209cb44ce8ea4632243",
+    "s8": "3cbfa830d773262697cdeff997fdf0db88e7a0f00b369b346a49e088bab77000",
+    "s9": "87b1728646dee5714df7f9c7b104c9bc9a01cdbf9f98244f0af5553ab8e7c5a6"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T08:01:52.564137+00:00",
+  "total": null
+}
