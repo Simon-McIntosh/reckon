@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The stopgap's lift is guarded; the two flips are outside a worker's fence</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+</head>
+<body>
+  <main>
+    <h2 id="new-work-gets-a-new-worker-s9">The stopgap's lift is guarded; the two flips are outside a worker's fence</h2>
+
+    <p id="new-work-gets-a-new-worker-s9-state">Sections 3 and 4 have landed their
+    code: dispatch and observe leave roster members byte-identical, a session is
+    resolved from the committed rows and live pointers of the same task, a
+    same-task dispatch withholds a session owned by another harness, and a
+    dispatch naming no member runs under a disposable identity. What remained of
+    this section was the stopgap's lift: <code>session_reuse</code> returns to
+    <code>true</code> on the backends whose harness can resume, held in the host
+    layer at <code>~/.config/reckon/flight.yaml</code> (six entries) and the
+    project layer at <code>docs/state/reckon/flight.yaml:46,48,61</code>. Neither
+    config lies in this node's write scope: the project one is control state the
+    dispatch declares read-only, and the host one sits outside the repository
+    altogether. The lift is therefore the coordinator's act, and this node landed
+    the guard it depends on instead.</p>
+
+    <h3 id="new-work-gets-a-new-worker-s9-repro">Reproduction</h3>
+    <p id="new-work-gets-a-new-worker-s9-repro-body">At base
+    <code>78972b6f60</code>, the three-file gate reported <code>1 failed,
+    19 passed in 51.47s</code>:
+    <code>test_resume_starts_fresh_when_the_current_harness_has_no_session</code>
+    failed at <code>assert plan.dialect == "claude"</code> with
+    <code>'codex' == 'claude'</code>. The cause was the case, not the code: its
+    lane-change launcher wrote no stream, so the move was refused —
+    <code>"the lane change to backend 'beta' was accepted but started no worker;
+    the run stays on backend 'alpha'"</code> — and the resume then correctly
+    composed the harness the run was still on. A case that never moves the run
+    could not test a moved run.</p>
+
+    <h3 id="new-work-gets-a-new-worker-s9-change">What the change does</h3>
+    <p id="new-work-gets-a-new-worker-s9-change-body">Two test changes, no
+    product source. The launcher now writes an empty destination stream, so the
+    move lands and the case asserts the landed receipt
+    (<code>backend == "beta"</code>, <code>lane_change.session == "fresh"</code>)
+    before checking that the resume starts fresh on the destination harness with
+    a recorded withholding reason. A new case in
+    <code>tests/test_session_resumes_only_its_own_task.py</code> adds the fourth
+    reuse decision the lift must keep: a plan review is keyed by the plan it
+    reviews, so a review of a second plan composes no session while a re-review
+    of the first composes its own.</p>
+
+    <h3 id="new-work-gets-a-new-worker-s9-measure">Measure</h3>
+    <p id="new-work-gets-a-new-worker-s9-measure-revs">The head gate ran at
+    <code>a37310a47f8f</code>; the plan-review control ran at
+    <code>78972b6f60</code>; the harness-boundary control ran at
+    <code>3f948768ad8f</code>, each control with its mutation applied to
+    <code>reckon/crew/dispatch_sessions.py</code> in the worktree.</p>
+    <table id="new-work-gets-a-new-worker-s9-measure-table">
+      <thead><tr><th>Arm</th><th>Command</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Head gate, three files</td>
+            <td><code>pytest -q tests/test_session_resumes_only_its_own_task.py tests/test_lane_change_keeps_resume_identity.py tests/test_session_lives_on_its_run.py</code></td>
+            <td><code>20 passed in 57.15s</code>, <code>EXIT=0</code></td></tr>
+        <tr><td>Negative control: plan-review slug read through the run-review prefix</td>
+            <td>the new case alone</td>
+            <td><code>1 failed, 10 deselected in 6.75s</code>, <code>EXIT=1</code></td></tr>
+        <tr><td>Negative control: harness boundary ignored on a fresh move</td>
+            <td>the repaired case alone</td>
+            <td><code>1 failed in 4.94s</code>, <code>EXIT=1</code></td></tr>
+      </tbody>
+    </table>
+
+    <p id="new-work-gets-a-new-worker-s9-outside">Outside this node's scope: the
+    two layer flips, and the launched-argv reading of the first re-review and
+    the first new node, which needs live dispatches after the flip (and the
+    after-census needs at least fifty dispatches after section 3).</p>
+  </main>
+</body>
+</html>

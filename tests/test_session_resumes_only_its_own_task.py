@@ -268,6 +268,31 @@ def test_a_review_of_a_different_run_starts_fresh(home: Path, repo: Path) -> Non
     assert _resume_carried(list(other_review["argv"])) is None
 
 
+def test_a_plan_review_is_keyed_by_the_plan_it_reviews(
+    home: Path,
+    repo: Path,
+) -> None:
+    first = _dispatch(home, repo, f"plan-review-of-{PLAN}", role="review")
+    assert first["session_id"] is None
+    _complete(first, REVIEW_SESSION)
+
+    other_plan = _dispatch(
+        home,
+        repo,
+        f"plan-review-of-{PLAN_B}",
+        role="review",
+        plan=PLAN_B,
+    )
+
+    assert other_plan["session_id"] is None
+    assert _resume_carried(list(other_plan["argv"])) is None
+
+    again = _dispatch(home, repo, f"plan-review-of-{PLAN}", role="review")
+
+    assert again["session_id"] == REVIEW_SESSION
+    assert _resume_carried(list(again["argv"])) == REVIEW_SESSION
+
+
 # ── case 4: a session too large to continue is not composed ─────────────────
 
 
