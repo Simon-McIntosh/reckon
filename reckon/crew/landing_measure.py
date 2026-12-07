@@ -61,6 +61,7 @@ from functools import wraps
 from pathlib import Path
 from typing import Any
 
+from reckon import ledger
 from reckon.clones import changed_paths
 from reckon.crew.dispatch_launch import worker_scratch_root
 from reckon.crew.node import CrewError, duration_refusal, parse_duration
@@ -871,6 +872,13 @@ class Measurement:
     #: kept them.
     scope: dict[str, Any] = field(default_factory=dict)
     real: tuple[str, ...] = ()
+    #: Failures the merged head shows that the primary-branch head shows as
+    #: well, each mapped to the primary revision that carries it. They are the
+    #: branch's own and are not charged to the delivery.
+    inherited_failure_ids: dict[str, str] = field(default_factory=dict)
+    #: Each candidate failure's narrow re-run at the delivery's own base, so a
+    #: test already failing there is not read as one the delivery added.
+    delivery_base_isolated: dict[str, list[bool]] = field(default_factory=dict)
     unreadable: str = ""
     #: Why nothing about the delivery was measured, when the arm never reached
     #: the code: a lock pins a dependency the offline build could not reach.
@@ -909,10 +917,17 @@ class Measurement:
             "isolated": self.isolated,
             "no_measured_input_changed": self.no_measured_input_changed,
             "real": list(self.real),
+            "delivery_base_isolated": {
+                test_id: list(values)
+                for test_id, values in self.delivery_base_isolated.items()
+            },
+            "inherited_failure_ids": dict(self.inherited_failure_ids),
             "flakes": [
                 test_id
                 for test_id in self.isolated
-                if test_id not in self.real and not self.unreadable
+                if test_id not in self.real
+                and not self.unreadable
+                and not any(self.delivery_base_isolated.get(test_id) or ())
             ],
             "unreadable": self.unreadable,
             "unmeasured": self.unmeasured,
@@ -951,6 +966,24 @@ class Measurement:
                 if isinstance(arms, Mapping)
             },
             real=tuple(str(test_id) for test_id in record.get("real") or ()),
+            delivery_base_isolated={
+                str(test_id): [bool(value) for value in values]
+                for test_id, values in (
+                    record.get("delivery_base_isolated") or {}
+                ).items()
+                if isinstance(values, list)
+            }
+            if isinstance(record.get("delivery_base_isolated"), Mapping)
+            else {},
+            inherited_failure_ids={
+                str(test_id): str(revision)
+                for test_id, revision in (
+                    record.get("inherited_failure_ids") or {}
+                ).items()
+                if str(test_id).strip()
+            }
+            if isinstance(record.get("inherited_failure_ids"), Mapping)
+            else {},
             scope=dict(record.get("scope") or {}),
             unreadable=str(record.get("unreadable") or ""),
             unmeasured=str(record.get("unmeasured") or ""),
@@ -3413,6 +3446,8 @@ def _partition_runner(
     test_files: Iterable[str],
     config: Mapping[str, Any] | None = None,
     exclude_nodes: Iterable[str] = (),
+    delivery_base_sha: str = "",
+    delivery_base_tree: Path | None = None,
 ):
     """Submit each arm as an independent job with its own revision checkout.
 
@@ -3512,8 +3547,13 @@ def _partition_runner(
             f'uv sync --project "$scratch/tree"{frozen} --quiet\n'
         )
 
+    revisions = {base_tree: base_sha}
+    if delivery_base_tree is not None and delivery_base_sha:
+        revisions[delivery_base_tree] = delivery_base_sha
+
     def run(command, **options):
-        revision = base_sha if Path(options["cwd"]) == base_tree else head_sha
+        cwd = Path(options["cwd"])
+        revision = revisions.get(cwd, head_sha)
         timeout = options["timeout"]
         # A gate profile's default time is the shortest bound its job may carry.
         # The submission's own ``--time`` is raised the same way below, so the
@@ -3897,6 +3937,7 @@ def _measure_run(
     head_sha: str,
     base_tree: Path,
     logs_dir: Path,
+    delivery_base_sha: str = "",
     test_files: Iterable[str] = (),
     run=None,
     repeats: int = REPEATS,
@@ -4010,6 +4051,18 @@ def _measure_run(
             tree,
         )
     )
+    # A failure is charged to the delivery only when it passes at the
+    # delivery's own base as well as at the primary-branch head, so the
+    # delivery's base is a revision that matters whenever it differs from the
+    # primary the merge is built on.
+    delivery_base_runs = (
+        bool(delivery_base_sha.strip()) and delivery_base_sha != base_sha
+    )
+    delivery_base_tree = (
+        Path(logs_dir) / "delivery-base-arm"
+        if delivery_base_runs and partition
+        else None
+    )
     if partition:
         runner = _partition_runner(
             runner,
@@ -4019,6 +4072,8 @@ def _measure_run(
             head_sha=head_sha,
             partition=partition,
             long_partition=long_partition,
+            delivery_base_sha=delivery_base_sha if delivery_base_runs else "",
+            delivery_base_tree=delivery_base_tree,
             # A partitioned arm builds its own tree from its own revision, so
             # it already holds every file that revision carries. Carrying the
             # head's copies into the base arm is what made a base arm run a
@@ -4277,14 +4332,51 @@ def _measure_run(
     added = list(
         dict.fromkeys(test_id for test_id in added_head if test_id in uncovered)
     )
+    # A head failure the base arm already shows is one the primary-branch head
+    # carries: the branch's own, reported with the revision that carries it
+    # rather than charged to the delivery.
+    inherited = ledger.inherited_failure_ids(
+        {"failure_ids": added_base}, added_head, base_sha
+    )
     isolated: dict[str, dict[str, list[bool]]] = {}
+    delivery_base_isolated: dict[str, list[bool]] = {}
+    delivery_base_argv: list[str] = []
+    delivery_run_files: list[str] = []
+    if delivery_base_runs and not unreadable and added:
+        # The delivery's own base is read only for the ids that would otherwise
+        # be charged: a full base arm there would re-run a suite the primary
+        # arm already ran. Only a narrow re-run is needed to tell a failure the
+        # delivery introduced from one its own base already carried.
+        if delivery_base_tree is None:
+            delivery_base_tree = stack.enter_context(
+                base_checkout(repo or tree, delivery_base_sha, timeout)
+            )
+        delivery_tests, _unused_head, _unused_left = arm_test_files(
+            node_tests,
+            base_tree=delivery_base_tree,
+            tree=tree,
+            base_revision=delivery_base_sha if partition else "",
+            head_revision=head_sha if partition else "",
+            repo=(repo or tree) if partition else None,
+        )
+        delivery_population, _unused_pop_head, _unused_pop_left = arm_test_files(
+            files,
+            base_tree=delivery_base_tree,
+            tree=tree,
+            base_revision=delivery_base_sha if partition else "",
+            head_revision=head_sha if partition else "",
+            repo=(repo or tree) if partition else None,
+        )
+        delivery_run_files = _distinct_files(delivery_tests, delivery_population)
+        delivery_base_argv = _scoped_arm_argv(command, delivery_tests, node_tests)
 
     def narrowed(test_id: str, arm_tree: Path, arm: str, n: int) -> tuple[bool, str]:
-        run_files, arm_argv = (
-            (base_run_files, base_argv)
-            if arm == "base"
-            else (head_run_files, head_argv)
-        )
+        if arm == "base":
+            run_files, arm_argv = base_run_files, base_argv
+        elif arm == "delivery":
+            run_files, arm_argv = delivery_run_files, delivery_base_argv
+        else:
+            run_files, arm_argv = head_run_files, head_argv
         if not _names_test(run_files, test_id):
             # This arm's tree does not carry the id's file, so it never ran the
             # test: no reading of it exists here, rather than a failed one.
@@ -4311,10 +4403,34 @@ def _measure_run(
                     unreadable = problem
                 results[arm].append(failed)
         isolated[test_id] = results
+        if delivery_base_runs and delivery_base_tree is not None and not unreadable:
+            delivery_results = []
+            for n in range(1, repeats + 1):
+                failed, problem = narrowed(test_id, delivery_base_tree, "delivery", n)
+                if problem and not unreadable:
+                    unreadable = problem
+                delivery_results.append(failed)
+            delivery_base_isolated[test_id] = delivery_results
+
+    def _charges_head(test_id: str, results: Mapping[str, list[bool]]) -> bool:
+        """Whether this id fails more often at the head than at every base.
+
+        The delivery's own base is compared the same way the primary-branch
+        head is: an id that already fails there is not a failure the delivery
+        added, so it is not charged.
+        """
+        head_failures = sum(results["head"])
+        if not _is_real(sum(results["base"]), head_failures):
+            return False
+        delivery = delivery_base_isolated.get(test_id)
+        if delivery is None:
+            return True
+        return _is_real(sum(delivery), head_failures)
+
     real = tuple(
         test_id
         for test_id, results in isolated.items()
-        if _is_real(sum(results["base"]), sum(results["head"]))
+        if _charges_head(test_id, results)
     )
     measured = Measurement(
         command=command,
@@ -4323,6 +4439,8 @@ def _measure_run(
         isolated=isolated,
         execution=execution,
         real=real,
+        inherited_failure_ids=inherited,
+        delivery_base_isolated=delivery_base_isolated,
         unreadable=unreadable,
         head=head_sha,
         project=project,
@@ -4342,6 +4460,7 @@ def _measure_run(
             head_sha=head_sha,
             base_tree=base_tree,
             logs_dir=logs_dir,
+            delivery_base_sha=delivery_base_sha,
             test_files=test_files,
             run=run,
             repeats=repeats,

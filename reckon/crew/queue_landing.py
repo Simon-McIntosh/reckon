@@ -1734,6 +1734,7 @@ def _measure_delivery(
                     head_sha=measured_head,
                     base_tree=base_tree,
                     logs_dir=logs,
+                    delivery_base_sha=base_sha,
                     test_files=derived["test_files"],
                     timeout=timeout,
                     stored=stored,
@@ -2068,9 +2069,15 @@ def _measure_guard(measured: Any) -> str:
     details = []
     for test_id in measured.real:
         results = measured.isolated.get(test_id) or {"base": [], "head": []}
+        delivery = measured.delivery_base_isolated.get(test_id)
+        at_delivery = (
+            f", {sum(delivery)}/{len(delivery)} at the delivery's base"
+            if delivery
+            else ""
+        )
         details.append(
             f"{test_id} failed {sum(results['head'])}/{len(results['head'])} at head "
-            f"and {sum(results['base'])}/{len(results['base'])} at base"
+            f"and {sum(results['base'])}/{len(results['base'])} at base{at_delivery}"
         )
     logs = [
         str(arm["log_path"])
@@ -2078,9 +2085,15 @@ def _measure_guard(measured: Any) -> str:
         for name in ("base", "head")
         if isinstance(arm := pair.get(name), Mapping) and arm.get("log_path")
     ]
+    inherited = [
+        f"{test_id} at {revision}"
+        for test_id, revision in measured.inherited_failure_ids.items()
+    ]
+    inherited_note = "; the primary's own: " + ", ".join(inherited) if inherited else ""
     return (
         "added suite regression: "
         + "; ".join(details)
+        + inherited_note
         + ("; logs: " + ", ".join(logs) if logs else "")
     )
 

@@ -715,6 +715,34 @@ def added_failure_ids(
     return sorted(failure_ids_covered(baseline_ids, after_ids))
 
 
+def inherited_failure_ids(
+    covering: Mapping[str, Any] | None,
+    head_ids: Iterable[str],
+    revision: str,
+) -> dict[str, str]:
+    """Attribute each head failure the covering arm also shows.
+
+    A head failure that the covering arm — the primary-branch head a promotion
+    or landing is compared against — already shows is that branch's own. The
+    promotion gate and the landing measure both report it with the revision
+    that carries it instead of charging it to the delivery. One coverage rule
+    serves both, so the two callers cannot disagree about which id was
+    inherited.
+    """
+    from reckon.crew.review import failure_ids_covered
+
+    distinct = list(dict.fromkeys(head_ids))
+    covering_ids = (
+        set(covering.get("failure_ids") or [])
+        if isinstance(covering, Mapping)
+        else set()
+    )
+    uncovered = failure_ids_covered(covering_ids, distinct)
+    return {
+        failure_id: revision for failure_id in distinct if failure_id not in uncovered
+    }
+
+
 def failure_attribution_missing_fields(
     attribution: Any,
     after: Mapping[str, Any] | None,
