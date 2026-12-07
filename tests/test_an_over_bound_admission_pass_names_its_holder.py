@@ -7,9 +7,9 @@ data the pass kept, so the overrun could not be traced from the log alone.
 
 A row that ends above the bound now names the largest stores the process still
 holds, each with the bytes it holds, and the release it then runs drops them.
-The checks are the ones the plan's done-when names: a pass that retains a
-structure larger than a lowered bound writes a row naming that structure with
-its size, and a pass inside the bound writes no holder.
+The checks are the two the deliverable names: a pass that retains a structure
+larger than a lowered bound writes a row naming that structure with its size,
+and a pass inside the bound writes no holder.
 
 The crew home is synthesised, so nothing here reads or writes the operator's.
 """
