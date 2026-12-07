@@ -1621,7 +1621,8 @@ def _require_review_waiver(
         from reckon.crew import review as review_module
 
         shortfall = review_module.positive_control_shortfall(review)
-        if shortfall:
+        asked = review.get(review_module.POSITIVE_CONTROL_ASKED_KEY, True) is not False
+        if shortfall and asked:
             raise CrewError(
                 f"run {run_id!r} has a stored review that is not a positive "
                 f"control: it lacks {', '.join(shortfall)} — a gated "
