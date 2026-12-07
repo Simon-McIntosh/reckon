@@ -2096,7 +2096,7 @@ def _measure_guard(measured: Any) -> str:
         # The arm never reached the code, so the measurement took no verdict.
         # It is owed to a coordinator who can supply what the build lacked,
         # not charged to the delivery as a gate it failed.
-        return f"landing measure unmeasured: {unmeasured}"
+        return f"{landing_measure.UNMEASURED_GUARD_PREFIX}{unmeasured}"
     if measured.unreadable:
         refusal = str(measured.unreadable)
         if refusal.startswith("could not start"):
