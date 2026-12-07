@@ -604,22 +604,6 @@ def reservation_node_disk_sample(
     )
 
 
-def _fleet_node_disk_reading(node: str) -> dict[str, Any]:
-    """The current fleet-node reading, or the unreadable verdict when absent.
-
-    A reservation on the fleet node is held through the reading the fleet's own
-    sampler publishes, because that is the reading already being taken there.
-    """
-    from reckon.crew import fleet_supervisor as supervisor
-
-    sample = supervisor.published_node_disk_sample()
-    if sample is None:
-        raise supervisor.NodeDiskSampleError(
-            "unreadable", f"Fleet node {node} disk sample has not been published"
-        )
-    return sample
-
-
 def reservation_node_disk_hold(
     record: Mapping[str, Any] | None,
 ) -> dict[str, Any] | None:
@@ -628,22 +612,19 @@ def reservation_node_disk_hold(
     A record with no job holds nothing, and a record that names no node is one
     published before the reservation recorded the node it was granted, so it is
     held no further than it already was. A reservation whose node is the fleet
-    node is read through the fleet node's own published reading, because that is
-    the reading already being sampled there.
+    node imposes nothing here: that node's reading is the one the admission
+    service already holds every launch on, so reading it again would only report
+    the same condition twice.
     """
     from reckon.crew import fleet_supervisor as supervisor
 
     if not record or not str(record.get("job_id") or "").strip():
         return None
     node = _short_node_name(record.get("node"))
-    if not node:
+    if not node or node == _fleet_record_node():
         return None
     try:
-        sample = (
-            _fleet_node_disk_reading(node)
-            if node == _fleet_record_node()
-            else reservation_node_disk_sample(record)
-        )
+        sample = reservation_node_disk_sample(record)
     except supervisor.NodeDiskSampleError as exc:
         return supervisor.node_disk_reading_obligation(exc)
     if sample is None:
