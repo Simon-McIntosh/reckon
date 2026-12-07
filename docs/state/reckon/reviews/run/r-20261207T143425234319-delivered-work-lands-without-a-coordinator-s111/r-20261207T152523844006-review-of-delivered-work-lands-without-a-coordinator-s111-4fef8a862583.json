@@ -1,0 +1,76 @@
+{
+  "added_failure_basis": "The reviewed run is unarmed, so its manifest carries no baseline_suite/after_suite. Its own gate logs are the matched arms: gate-importers.log records 3 failed in 58 collected at base 3fd8e2955e plus working tree, and base-arm-modules.log records the same 3 ids failing with the base content. The head set is contained in the base set, so the delivery adds no failure.",
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:_measure_delivery",
+    "reckon/crew/queue_landing.py:_measure_guard",
+    "reckon/crew/queue_landing.py:_is_environmental",
+    "reckon/crew/queue_landing.py:_stored_measurement",
+    "reckon/crew/landing_measure.py:_measure_run",
+    "reckon/crew/landing_measure.py:sync_environment",
+    "reckon/crew/landing_measure.py:_partition_runner"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T15:26:05Z",
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 1806,
+      "severity": "non-blocking",
+      "text": "A single-pin lock misclassifies an uncached registry package as a missing git pin: the fallback at reckon/crew/landing_measure.py:1806 names the lock's only GitPin whenever any unreachable-git marker matched, and 'network was disabled' is uv's own hint for an offline registry cache miss (measured: 'hint: Packages were unavailable because the network was disabled.'). A project with one git pin and any uncached wheel is recorded unmeasured with the wrong dependency named, sending the coordinator to the git pin while the real missing input is a registry package."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": 3584,
+      "severity": "non-blocking",
+      "text": "The partitioned-arm classifier _arm_unmeasured_pin (reckon/crew/landing_measure.py:3584), the queue_landing except GitPinUnavailableError branch, and the refusal to reuse a stored unmeasured record (reckon/crew/queue_landing.py:1286) have no test: the added file covers the in-place path and the two pure helpers only. Rigel/all_debug measurements are partitioned, so a regression on the primary path would restore the original defect while the suite stays green."
+    },
+    {
+      "file": "tests/test_a_git_pinned_dependency_is_measured.py",
+      "line": 8,
+      "severity": "non-blocking",
+      "text": "The test module's docstring carries an RC tag and an incident narrative ('at tag ``v0.12.0rc5``', 'measured on 7 December 2026, an imas-codex landing measure'), which the binding naming rule forbids in source comments; the failing schema a lock can hold belongs in mechanism terms, without the release tag or the incident's provenance."
+    },
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s111.html",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "The node's declared exclusive path docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s111.html was declared and never written, so the section has no per-node evidence fragment to splice into the cumulative landed record."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "pass - read both commits against 3fd8e2955e: 3 paths, +685/-7; the second commit only rewrites the test docstring, and the first carries the offline flag, the pin classifier, the unmeasured field and its readers.",
+    "done_when": "pass - the plan's done-when names tests/test_a_git_pinned_dependency_is_measured.py; the manifest records 6 passed in 1.43s with EXIT=0 at reviewed head 4fef8a8625, and the three named cases each have a test (cached pin builds and measures, absent pin is unmeasured naming the dependency and its pin, no pin builds as before).",
+    "goal": "pass - read plan section 111's deliverable and the diff; reckon/crew/landing_measure.py:1743-1820 plus 3584 and 3860-3885 build every arm with UV_OFFLINE=1 and record a lock pin the cache cannot reach as unmeasured on both the in-place and partitioned paths.",
+    "manifest": "pass - read; status complete, the six-case gate recorded with its log path, a real negative control (2 failed, 4 passed, EXIT=1 under the declared mutation), and the run's three importer failures attributed to base with a base-arm log.",
+    "write_paths": "pass - the declared exclusive paths are an evidence fragment and a figures directory; neither appears in the diff, and the three changed paths (reckon/crew/landing_measure.py, reckon/crew/queue_landing.py, tests/test_a_git_pinned_dependency_is_measured.py) are mergeable source and test files that belong to this section's work."
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: read plan section 111's deliverable and the diff; reckon/crew/landing_measure.py:1743-1820 and 3584 make every arm build offline and record a lock pin the cache cannot reach as unmeasured rather than as a failed gate, on both the in-place and partitioned paths.\nVERDICT done_when: the plan's done-when names tests/test_a_git_pinned_dependency_is_measured.py; the manifest records 6 passed in 1.43s with EXIT=0 at reviewed head 4fef8a8625, and each of the three named cases has a test.\nVERDICT write_paths: the declared exclusive paths are an evidence fragment and a figures directory; neither appears in the diff, and the three changed paths are mergeable source and test files in this section's scope.\nVERDICT manifest: read; status complete, six cases green with a log, a real negative control at EXIT=1, and three importer failures attributed to base with a base-arm log.\nVERDICT diff: read both commits against 3fd8e2955e, 3 paths +685/-7; the second is a docstring-only scrub of a plan reference.\nCALL_SITES: reckon/crew/queue_landing.py:_measure_delivery, reckon/crew/queue_landing.py:_measure_guard, reckon/crew/queue_landing.py:_is_environmental, reckon/crew/queue_landing.py:_stored_measurement, reckon/crew/landing_measure.py:_measure_run, reckon/crew/landing_measure.py:sync_environment, reckon/crew/landing_measure.py:_partition_runner\nSCORE goal_fidelity: 16\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:1863-1872 raises GitPinUnavailableError only when the offline build names a lock pin, and *_measure_run* at 3860-3885 and 3940-3975 record it as unmeasured, but the single-pin fallback at 1806 can name the wrong dependency.\nOWNER goal_fidelity: worker\nSCORE evidence: 16\nJUSTIFICATION evidence: gate-node-test.log records 6 passed and EXIT=0 at 4fef8a8625, negative-control-base.log records 2 failed and EXIT=1 under the declared mutation, and gate-importers.log's 3 head failures are the same 3 in base-arm-modules.log, so added failures are 0.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff touches only reckon/crew/landing_measure.py, reckon/crew/queue_landing.py and tests/test_a_git_pinned_dependency_is_measured.py, all mergeable and inside the section, and writes neither declared exclusive path.\nOWNER scope_discipline: worker\nSCORE durability: 12\nJUSTIFICATION durability: tests/test_a_git_pinned_dependency_is_measured.py:284 and :350 redden under the declared mutation, but the partitioned classifier at reckon/crew/landing_measure.py:3584 and the stored-record skip at reckon/crew/queue_landing.py:1286 have no test.\nOWNER durability: worker\nSCORE fit: 14\nJUSTIFICATION fit: the modules follow the surrounding comment-heavy idiom, but tests/test_a_git_pinned_dependency_is_measured.py:6-8 carries an RC tag and an incident narrative the naming rule forbids in a docstring.\nOWNER fit: worker\nSCORE reuse: 18\nJUSTIFICATION reuse: git_pins and unavailable_git_pin extend sync_environment, the module's own owner of environment building, and reuse _requirement_name and _normalise_distribution at reckon/crew/landing_measure.py:1311-1330 rather than forking them.\nOWNER reuse: worker\nFINDING reckon/crew/landing_measure.py:1806 non-blocking: a one-pin lock turns any offline registry cache miss into the pin's name, because the fallback fires on 'network was disabled' with no check that the build named this pin.\nFINDING reckon/crew/landing_measure.py:3584 non-blocking: the partitioned-arm classifier and the stored-record skip have no test, so a regression on the primary measuring path keeps the suite green.\nFINDING tests/test_a_git_pinned_dependency_is_measured.py:8 non-blocking: the module docstring carries an RC tag and an incident provenance that the naming rule keeps out of source.\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s111.html:1 non-blocking: the declared evidence fragment was never written, so the section has no per-node fragment to splice.",
+  "review_run_id": "r-20261207T152523844006-review-of-delivered-work-lands-without-a-coordinator-s111-4fef8a862583",
+  "reviewed_base_sha": "3fd8e2955e7a245420bf025d6e6cb5e9b7399e94",
+  "reviewed_head_sha": "4fef8a8625836b64c8ddf04ea5fcc98aeccdcca8",
+  "reviewed_run_id": "r-20261207T143425234319-delivered-work-lands-without-a-coordinator-s111",
+  "rubric": "landed",
+  "scores": {
+    "durability": 12,
+    "evidence": 16,
+    "fit": 14,
+    "goal_fidelity": 16,
+    "reuse": 18,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T15:39:12.324573+00:00",
+  "total": 94
+}
