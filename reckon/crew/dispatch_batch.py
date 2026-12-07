@@ -2260,11 +2260,13 @@ def _queue_batch(
                 not dry_run
                 and not already
                 and phase in ({"queued"} | WAITING_UPSTREAM_PHASES)
+                and removals.removal_for(project, node.plan, node.section) is not None
             ):
                 # A coordinator who dispatches a section explicitly has answered
                 # the removal that held it: the request is now the record of
                 # what is wanted, so the section may be filed again after this
-                # request is gone.
+                # request is gone. The read above keeps a dispatch that has
+                # nothing to lift from creating the removal store's lock file.
                 removals.release(
                     project,
                     node.plan,
