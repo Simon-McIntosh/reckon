@@ -1,0 +1,43 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T03:27:13Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-full-node-never-kills-a-launch/r-20261207T032637332268-plan-review-of-a-full-node-never-kills-a-launch/plan.html:40",
+      "id": "reasoning-1",
+      "reason": "a node built to this endpoint would leave the own-job route measuring the composer's filesystem while the worker runs elsewhere, and the done-when has no case that would notice it, so the exclusion should either cover own-job launches or name the residual route explicitly as out of scope.",
+      "text": "\u00a72 says \"Every other launch, a launch submitted as its own scheduler job included, has its scratch directory created by the host that composes it, and keeps the existing check on that host\", but an own-job launch is `srun` with no `--jobid=` (reckon/crew/dispatch_launch.py:1782-1807 via placement.own_job_prefix), which allocates its own node, so the scratch directory `ensure_worker_scratch` makes on the composing host (dispatch_launch.py:1399-1403, keyed on `argv_uses_step` in process_signal.py:687-690) is not on the node the worker runs on; the plan thereby narrows away the own-job route using the creation host as a proxy for the run host, which is the same wrong-machine defect \u00a71 states the plan exists to fix",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "b1c0af4abe1e026e8633c39557202f1ec4e148e1",
+  "plan_fingerprint": "b0e75390d6e8aa4a291b3e7148d25600790b1b10714c26016c219f1cecde1b99",
+  "plan_slug": "a-full-node-never-kills-a-launch",
+  "plan_version": 6,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T032637332268-plan-review-of-a-full-node-never-kills-a-launch",
+  "reviewed_blob_sha": "1c4893b3d16cb6f3b1cf71cf4005e5c58a7b89c3",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the only external pointers are the two informed plans and crew-state-stays-bounded \u00a78, all of which resolve; \u00a72 names no file, symbol or commit.",
+    "done_when": "pass \u2014 \u00a72's done-when names a below-floor hold that stays queued and launches on a later admission pass, an above-floor start, a floor read from the existing flight setting, and a negative control (base revision starts the step, which fails creating its scratch directory) that can fail.",
+    "evidence_paths": "pass \u2014 the plan names no scratch or temporary evidence path; \u00a72 is a test measure and the dispatch fixes where its log lives.",
+    "naming": "pass \u2014 \u00a72 introduces no symbol, filename or comment, and carries no plan label, ticket number or version tag.",
+    "reasoning": "a finding \u2014 \u00a72 excludes own-job launches on the claim that their scratch directory is created by the composing host, but their worker runs on a separately allocated node, so the retained check still reads a filesystem the worker does not use.",
+    "single_goal": "pass \u2014 \u00a72 delivers one property, that the scratch floor is judged on the node where the run's scratch is made.",
+    "wiring": "pass \u2014 plan-informs names crew-state-stays-bounded and crew-runtime-positive-controls, both resolve under docs/plans/ and their cited sections (s8, the scratch-headroom section) are declared done, and plan-standalone no longer claims a closed plan."
+  },
+  "section_digests": {
+    "_document": "2becbdc17b671a06549bf8ffb818ba5bf950d3f916f1dcea84314bf0ee18d0ff",
+    "s1": "6ad21b59a79de69771ffd28231827e42cd9e472474e835dbf94c2dbe339ace38",
+    "s2": "1b97d49c9e515d8f9fa0b5ba9ab718de3e324afacf1dea3e40bd8f406e626cb9",
+    "s3": "f3edcf913a4dee949e26aacc29ffbacbd45902852d08ab166d07bf2ffb62b6ef"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T03:30:39.969702+00:00",
+  "total": null
+}
