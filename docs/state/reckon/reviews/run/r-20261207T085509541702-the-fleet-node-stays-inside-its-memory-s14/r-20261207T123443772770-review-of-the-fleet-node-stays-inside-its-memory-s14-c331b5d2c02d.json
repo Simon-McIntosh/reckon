@@ -1,0 +1,37 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T12:35:11Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s14.html",
+      "line": "39",
+      "severity": "non-blocking",
+      "text": "the residual paragraph says the transcript fold 'at forty it grows with the entries', but the arm logs it cites (arm-head-8-1.log and arm-head-40-1.log) show the whole-stream site at _backends.py:3942 at 173 MiB and a second site at _backends.py:3945 at 248 MiB in BOTH the eight- and forty-entry arms, so the fold is constant across the batch's width; the page's own summary at line 10 states 173 MiB at both widths, contradicting line 39, and the 'largest allocation sites' sentence omits the 248 MiB site, which is larger than the 173 MiB one it names."
+    },
+    {
+      "file": "manifest.md",
+      "line": "5",
+      "severity": "blocking",
+      "text": "status is 'complete' while the run's own blockers field (line 25) states done-when criterion (a) is unmet (the eight-entry peak ratio is 1.40 against the 0.5 the section requires); a run whose done-when is unmet is 'blocked', not 'complete', and promoting it as complete records a failed criterion as satisfied."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261207T123443772770-review-of-the-fleet-node-stays-inside-its-memory-s14-c331b5d2c02d",
+  "reviewed_base_sha": "bb2fd9d0e14e41043c433d24954e2559fe311706",
+  "reviewed_head_sha": "c331b5d2c02d44db7c7c6024df7e55c287fc979b",
+  "reviewed_run_id": "r-20261207T085509541702-the-fleet-node-stays-inside-its-memory-s14",
+  "scores": {
+    "durability": 13,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 10,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T12:43:23.079207+00:00",
+  "total": 97
+}
