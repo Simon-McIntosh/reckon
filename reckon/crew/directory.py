@@ -548,7 +548,7 @@ def _ready_idle_rows_from_owners(
     return rows
 
 
-def _last_dispatch_by_session(project: str) -> dict[str, str]:
+def last_dispatch_by_session(project: str) -> dict[str, str]:
     """Each session's most recent dispatch, from the ledger's own rows.
 
     The plan-coordinator resolver reads the same rows to decide which dispatch
@@ -576,7 +576,7 @@ def dispatching_sessions(
     project: str, pointers: Iterable[Mapping[str, Any]]
 ) -> set[str]:
     """Sessions that dispatched in this project, including completed runs."""
-    return set(_last_dispatch_by_session(project)) | {
+    return set(last_dispatch_by_session(project)) | {
         str(pointer["session"])
         for pointer in pointers
         if pointer.get("session") and pointer.get("project") == project
@@ -620,7 +620,7 @@ def _census_facts(project: str | None) -> dict[tuple[str, str], dict[str, Any]]:
         return {}
     dispatches: dict[str, dict[str, str]] = {}
     for name in sorted({name for name, _session in settled}):
-        dispatches[name] = _last_dispatch_by_session(name)
+        dispatches[name] = last_dispatch_by_session(name)
     facts: dict[tuple[str, str], dict[str, Any]] = {}
     for (name, session), settled_at in settled.items():
         entry: dict[str, Any] = {"census_source": "session-host"}
