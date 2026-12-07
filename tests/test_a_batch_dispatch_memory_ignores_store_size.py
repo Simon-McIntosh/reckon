@@ -627,3 +627,44 @@ def test_a_written_window_with_no_decisive_record_still_folds_the_stream(
     _point_the_reader_at(tmp_path, session, transcript, monkeypatch)
 
     assert obligations._usage_pause_from_tail(transcript) is None
+
+
+def test_the_transport_read_does_not_open_the_whole_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run's messaging address is read from the stream's opening event.
+
+    The address is written once, in the init record a stream begins with, while
+    the stream itself runs to tens of megabytes of requests and results. Reading
+    every live run's stream to its end to find it made the batch pay the whole
+    fleet's stream size for a field it never uses.
+    """
+    from reckon.crew import directory
+
+    stream = tmp_path / "stream.jsonl"
+    opening = json.dumps(
+        {"type": "system", "subtype": "init", "messaging_socket_path": "/run/crew.sock"}
+    )
+    filler = json.dumps({"type": "user", "message": {"content": "w" * 2048}})
+    stream.write_text("\n".join([opening, *[filler] * 12000]) + "\n")
+    assert stream.stat().st_size > 16 * 1024 * 1024
+
+    opened: list[_CountingHandle] = []
+    original_open = Path.open
+
+    def counting_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        handle = original_open(self, *args, **kwargs)
+        if self == stream:
+            counted = _CountingHandle(handle)
+            opened.append(counted)
+            return counted
+        return handle
+
+    monkeypatch.setattr(Path, "open", counting_open)
+
+    row = directory._observed_transport({"log_path": str(stream)})
+    assert row is not None and row["address"] == "/run/crew.sock"
+    assert opened, "the transport read opened no stream"
+    assert max(handle.read_bytes for handle in opened) <= (
+        directory._OBSERVED_TRANSPORT_HEAD_BYTES
+    )

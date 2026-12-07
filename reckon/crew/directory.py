@@ -41,6 +41,14 @@ _TRANSCRIPT_ROOT = Path.home() / ".claude" / "projects"
 #: a forward scan gives.
 _TRANSCRIPT_TAIL_SIZES = (256 * 1024, 1024 * 1024, 4 * 1024 * 1024)
 
+#: How far into a run's stream the messaging address is looked for. The address
+#: is written once, in the stream's own opening event, so the read a row needs is
+#: that event's line and never the request and result records that follow it: a
+#: stream runs to tens of megabytes while its address sits in the first few
+#: kilobytes, and reading to the end of every live run's stream to find it is
+#: most of what a directory pass costs.
+_OBSERVED_TRANSPORT_HEAD_BYTES = 256 * 1024
+
 #: The catalogue key carrying each model's context window, keyed by model-id
 #: prefix and valued in tokens. Routing configuration rather than source: a
 #: checkout that carries no catalogue reports a session's window unmeasured
@@ -312,19 +320,26 @@ def _observed_transport(record: Mapping[str, Any]) -> dict[str, str] | None:
             continue
         try:
             with stream.open(encoding="utf-8", errors="replace") as events:
-                for line in events:
-                    try:
-                        event = json.loads(line)
-                    except ValueError:
-                        continue
-                    if not isinstance(event, Mapping):
-                        continue
-                    address = str(event.get("messaging_socket_path") or "").strip()
-                    if address:
-                        observed = address
-                        observed_in = str(stream)
+                head = events.read(_OBSERVED_TRANSPORT_HEAD_BYTES)
         except OSError:
             continue
+        lines = head.splitlines()
+        # A window that stops inside a line leaves one fragment at its end, and
+        # that fragment does not parse: it is dropped rather than read as an
+        # event that never closed.
+        if head and not head.endswith("\n"):
+            lines = lines[:-1]
+        for line in lines:
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(event, Mapping):
+                continue
+            address = str(event.get("messaging_socket_path") or "").strip()
+            if address:
+                observed = address
+                observed_in = str(stream)
     if observed is None or observed_in is None:
         return None
     return {
