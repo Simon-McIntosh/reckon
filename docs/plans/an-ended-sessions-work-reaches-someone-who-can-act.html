@@ -19,12 +19,12 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="A defect in how the obligations and the lost-session sweep judge an ended session; no other open plan&#x27;s work waits on it or feeds it.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s5&quot;:[&quot;an-ended-sessions-work-reaches-someone-who-can-act#s1&quot;]}">
   <title>An Ended Session's Work Reaches Someone Who Can Act | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="42">
+<meta name="plan-version" content="43">
 <meta name="plan-modified" content="2026-12-07">
 </head>
 <body>
@@ -60,7 +60,7 @@
 <p>Write paths: <code>tests/conftest.py</code>, <code>tests/test_no_test_writes_the_real_crew_home.py</code>, and the leaking tests the node identifies, which it names in its manifest.</p>
 
     <h2 id="s5">§5 — An ended or lost session&#x27;s work is adopted or set aside, never put to the lead</h2>
-<section data-reckon="section" data-id="s5" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s5" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="elevated" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> The lead ruled on 5 December 2026, relayed by reckon-69: <q>why do I need escalations - this is a poor design, I do not need to be in the loop - you sort it out</q>. Section 2, landed at 864837422d, lists an ended session's refusal in a lead decision when no live session has dispatched in the project, and reckon raises a lost session's implement work as one decision for the lead, which section 1 relies on.</p>
 <p><strong>Endpoint.</strong> No ended or lost session's work raises a decision for the lead. A refusal of an ended session, when no live session has dispatched in the project, is set aside with its reason in the queue view, listed apart from parked dispatch requests, and recorded once on the station view, and moves to a dispatching session's obligations when one appears. A lost session's implement work is adopted by a live coordinator of its plan, or, when the plan has none, set aside with its reason in the queue view, where a coordinator can adopt or retire it. A lost session's reviews are still retired as before. Setting work aside holds back none of the session's other landings.</p>
 <p><strong>Done when.</strong> A new test, <code>tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py</code>, gives a project an ended session's refused request with no live dispatching session, and a lost session's queued implement requests in a plan with one live coordinator and in two plans with none, beside a promotable run of that lost session. No lead decision is raised for any of them, and the promotable run still lands. Across two admission passes the refusal is listed as set aside in the queue view, apart from parked dispatch requests, and recorded exactly once on the station view; the implement request in the coordinated plan is in that coordinator's obligations; the two in plans with no coordinator are each set aside with their reason. When a dispatching session appears, the refusal moves to its obligations. A coordinator adopts one of the two set-aside implement requests, which then moves to its obligations and leaves the set-aside list, and retires the other, which leaves the queue view; the ended session's refusal is neither adopted nor retired, only moved to a dispatching session's obligations. A lost session in an unmounted project still gets the verdict-log row section 3 delivered, and <code>tests/test_an_unmounted_lost_run_does_not_stop_admission.py</code> keeps passing. Negative control: at the base revision each raises or joins a lead decision.</p>
@@ -137,6 +137,9 @@
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20261205T140446814626-esw-s5-ended-or-lost-work-adopted-or-parked" data-who="reckon-build" data-when="2026-12-06T21:03:56Z">
     <div class="r-comment-body"><p>Lost implement work is adopted by a live plan coordinator or set aside for per-record disposition; ended refusals reach returning project dispatchers through direct and published obligations, with one station record and no lead decision or blanket landing hold. Recorded duties retain their existing disposition. Exact-base negative control: 3 failed; final scoped gate: 145 passed; canonical base/head: 125/131 passed; complete importer pair: identical 49 failing/error ids, zero added (2002/2008 passed).</p></div>
+</div>
+<div class="r-comment" data-section="s5" data-id="c-close-s5" data-who="reckon-build" data-when="2026-12-07T03:30:16.837981+00:00">
+    <div class="r-comment-body"><p>Landed r-20261205T140446814626-esw-s5-ended-or-lost-work-adopted-or-parked on the measured suite pair; <a href="/reckon/evidence/archive/an-ended-sessions-work-reaches-someone-who-can-act-landed.html#esw-s5-ended-or-lost-work-adopted-or-parked">evidence</a></p></div>
 </div>
 </section>
 </main>
