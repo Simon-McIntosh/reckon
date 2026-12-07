@@ -6528,21 +6528,25 @@ def _unanswerable_plan_review(project: str, plan: str) -> int:
     A review is open while its findings still await an answer, are not
     superseded and its unit has not landed. The count is the set-aside reason:
     with no live coordinator of the plan, no session is going to answer them,
-    so the requests the review holds wait on work nobody has.
+    so the requests the review holds wait on work nobody has. Which reviews
+    count as open, and which of their findings hold anything, are the answer
+    stage's own reads, so this reason cannot disagree with the stage that would
+    have answered them.
     """
-    from reckon.crew import plan_review, review_lifecycle
+    from reckon.crew import plan_review
+    from reckon.crew.admission import answer_compose
 
+    plan_path = answer_compose._plan_path(project, plan)
+    if plan_path is None:
+        return 0
     try:
         reviews = plan_review.list_plan_reviews(project, plan_slug=plan)
-        states = review_lifecycle.review_lifecycles(project)
     except (OSError, ValueError):
         return 0
-    unanswered = 0
-    for record in reviews:
-        if states.get(str(record.get("review_path") or "")) != review_lifecycle.OPEN:
-            continue
-        unanswered += len(plan_review.unanswered_findings(record))
-    return unanswered
+    return sum(
+        len(answer_compose._open_findings(record, plan_path))
+        for record in answer_compose._live_open_reviews(reviews, plan_path)
+    )
 
 
 def _plan_coordinator_sessions(
@@ -6694,24 +6698,6 @@ def plan_review_unanswered_items_by_session(
     return items
 
 
-def _service_filed_pointer(pointer: Mapping[str, Any]) -> bool:
-    """Whether the admission service filed this request rather than a session.
-
-    The service records itself as the request's session for a plan that has no
-    coordinator, and as its ``queued_by`` for one whose recorded
-    coordinator is between turns. Either spelling is the service filing the
-    request; a session's own dispatch carries neither.
-    """
-    from reckon.crew.admission.queueing import SERVICE_SESSION
-
-    if str(pointer.get("session") or "") == SERVICE_SESSION:
-        return True
-    options = pointer.get("dispatch_options")
-    return isinstance(options, Mapping) and (
-        str(options.get("queued_by") or "") == SERVICE_SESSION
-    )
-
-
 def held_plan_review_requests(
     live_pointers: Iterable[Mapping[str, Any]],
     *,
@@ -6732,6 +6718,8 @@ def held_plan_review_requests(
     the duty names the held request rather than leaving it in a queue the
     service reads only as held.
     """
+    from reckon.crew.admission import review_compose
+
     coordinators: dict[str, str] | None = None
     review_holds: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for pointer in live_pointers:
@@ -6739,7 +6727,7 @@ def held_plan_review_requests(
             continue
         plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
         if str(pointer.get("session") or "") != session:
-            if not _service_filed_pointer(pointer):
+            if not review_compose._is_service_filed(pointer):
                 continue
             if coordinators is None:
                 coordinators = _plan_coordinator_sessions(project, live_only=True)

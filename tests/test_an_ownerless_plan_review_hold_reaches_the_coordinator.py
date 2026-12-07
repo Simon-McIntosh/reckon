@@ -150,6 +150,23 @@ def test_the_live_coordinator_is_owed_the_services_held_request(
     assert rows[0]["held_count"] == 1
 
 
+def test_the_routing_reads_the_shared_service_filed_rule(
+    project, coordinator_is, monkeypatch
+):
+    """The routing asks the rule the compose stage asks, rather than its own copy."""
+    from reckon.crew.admission import review_compose
+
+    coordinator_is(live=True)
+    monkeypatch.setattr(review_compose, "_is_service_filed", lambda pointer: False)
+    rows = obligations.plan_review_owed_items(
+        [_service_request(waited_for=3600.0)],
+        session=COORDINATOR,
+        project=PROJECT,
+        now=NOW,
+    )
+    assert rows == [], "a copy of the rule kept routing after the shared one refused"
+
+
 def test_a_launched_service_run_delivers_to_the_plan_coordinator(
     project, coordinator_is
 ):
@@ -185,6 +202,23 @@ def test_a_hold_on_an_unanswerable_review_is_set_aside(project, coordinator_is):
     assert row["status"] == "set-aside"
     assert row["kind"] == obligations.PLAN_REVIEW_UNANSWERABLE_KIND
     assert "unanswered finding" in row["reason"]
+
+
+def test_the_set_aside_reason_reads_the_answer_stages_open_findings(
+    project, coordinator_is, monkeypatch
+):
+    """The set-aside count is the answer stage's own read of an open review."""
+    from reckon.crew.admission import answer_compose
+
+    _store_unanswered_review()
+    coordinator_is(live=False)
+    monkeypatch.setattr(answer_compose, "_open_findings", lambda record, plan_path: [])
+    rows = obligations.set_aside_obligations(
+        PROJECT, pointers=[_service_request(waited_for=3600.0)], now=NOW
+    )
+    assert [
+        row for row in rows if row["kind"] == obligations.PLAN_REVIEW_UNANSWERABLE_KIND
+    ] == [], "a second copy of the open-findings read kept the reason"
 
 
 class _StationStore:
