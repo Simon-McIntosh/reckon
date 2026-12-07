@@ -1,0 +1,82 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "No added failure. The reviewed run recorded no armed baseline/after suite pair (classification.json baseline_suite and after_suite are null), so the count is derived from the two gate logs it does carry: the head arm gate-scratch.log (revision 4f499dc75ad6a4, 1 failed, 126 passed) fails only test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views, and the base arm negative-control.log (revision b86d8f14c5, 2 failed) fails that same id plus the over-bound case that the head arm passes; the head failure is therefore pre-existing and no failure is added.",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/dispatch_launch.py:1169",
+    "reckon/crew/dispatch_launch.py:1635",
+    "reckon/crew/gc.py:2841",
+    "reckon/crew/landing_measure.py:4443",
+    "reckon/crew/fleet_supervisor.py:739"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T04:24:12Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "the census is the size source the section requires, so asserting the census value reaches the entry, result and receipt is the measure; no tree is sized on the launch path by design",
+      "recorded_at": "2026-12-07T04:37:04.948009+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "the receipt uses the existing scratch-removal field vocabulary; folding its writer into the release receipt's owner is a behaviour-neutral narrowing, not a defect in this delivery",
+      "recorded_at": "2026-12-07T04:37:07.145711+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py",
+      "line": "652",
+      "severity": "non-blocking",
+      "text": "non-blocking: entry[\"bytes\"], result[\"bytes_freed\"], receipt[\"scratch_bytes\"] and receipt[\"scratch_removed_paths\"] (lines 652-653, 660-663) are each compared against _worked_bytes()+1, the exact size the test published into the census at line 645; the assertions prove the census value travels to the entry but not that the code sized anything, so a regression that echoed a caller-supplied number would pass them. The independent size check lives in test_the_census_publishes_a_live_runs_size, which compares against the real file's stat size."
+    },
+    {
+      "file": "reckon/crew/gc.py",
+      "line": "2118",
+      "severity": "non-blocking",
+      "text": "non-blocking: _write_scratch_removal_receipt composes and writes a new per-run receipt (scratch-removal.json) with the scratch_removed/scratch_removed_paths/scratch_bytes/scratch_host vocabulary that promotion_release._write_release_receipt (promotion_release.py:672) already owns and that dispatch_launch.remove_worker_scratch (dispatch_launch.py:1215) produces, rather than extending either owner; the plan's \u00a73 wording asks for the removal to be recorded through the existing scratch-removal receipt, and no production reader was added for the second file."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "Read commit by commit from b86d8f14c5 to fc619cd5a7: d2ed883042 adds the census reader published_scratch_census, the census-sizing branch in garbage_collect_orphan_scratch, the reclaim classification and receipt in settle_run_scratch, and six tests; 4f499dc75a and fc619cd5a7 add and correct the evidence fragment only.",
+    "done_when": "The plan's \u00a73 done-when names four arms plus a negative control; tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py:637-697, 700-760 covers removal, worker-alive retention, within-budget retention and fresh-resume, and negative-control.log shows the over-bound arm red at base with the changed modules restored.",
+    "goal": "\u00a73 of docs/plans/a-full-node-never-kills-a-launch.html:43-46 asks that a delivered run's over-budget scratch on its node be reclaimed once its worker has exited while its live pointer remains; reckon/crew/gc.py:2243-2248 now classifies a live-pointer copy as reclaimable when the census size exceeds the per-run budget and recovery_liveness.local_liveness proves the worker exited.",
+    "manifest": "manifest.md:5,11-22 reports complete, names commits d2ed883042 4f499dc75a fc619cd5a7, the four-arm gate at 4f499dc75ad6 (126 passed, 1 pre-existing failure) and the negative control at b86d8f14c5 (2 failed), and places the obligation_snapshot AttributeError under outside_scope.",
+    "write_paths": "The node declared docs/evidence/fragments/a-full-node-never-kills-a-launch/a-full-node-never-kills-a-launch-s3.html and the matching figures directory; the diff changes that evidence fragment and three source/test files, and the review contract puts a source or test file outside the exclusive-path rule so those edits are in scope."
+  },
+  "justifications": {
+    "durability": "tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py:649 and 691 fail if the reclaim stops happening or a live worker's copy is taken, and negative-control.log proves the over-bound arm reddens when the removed behaviour is reinstated at base.",
+    "evidence": "gate-scratch.log header names revision 4f499dc75ad654fd73a2981dda6669c368dc5d0c, its command and EXIT=1 with 126 passed, and negative-control.log at b86d8f14c5 shows the over-bound assertion red, so the done-when arms are measured and recorded rather than claimed.",
+    "fit": "reckon/crew/gc.py:2020-2136 follows the surrounding idiom of module-level frozensets and constants, lazy imports of the owning modules, and behaviour-named helpers, and introduces no plan, stage or ticket identifier.",
+    "goal_fidelity": "reckon/crew/gc.py:2243-2248 and 2090-2097 reclaim a live-pointer copy only when the published census size exceeds WORKER_SCRATCH_BUDGET_BYTES and local_liveness proves the worker exited, while a no-size, within-budget or alive reading keeps it, which is the \u00a73 deliverable.",
+    "reuse": "The census reader extends the published-reading owner (fleet_supervisor.py:761 beside published_node_disk_sample), liveness wraps recovery_liveness.local_liveness, sizing reuses _scratch_activity and WORKER_SCRATCH_BUDGET_BYTES, but gc.py:2118 introduces a second per-run receipt writer rather than extending promotion_release.py:672.",
+    "scope_discipline": "The three commits touch only reckon/crew/gc.py, reckon/crew/fleet_supervisor.py, the node's test file and the declared evidence fragment, with no plan state, followup or unrelated file changed."
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: \u00a73 of docs/plans/a-full-node-never-kills-a-launch.html:43-46 asks that a delivered run's over-budget scratch be reclaimed once its worker has exited while its live pointer remains; reckon/crew/gc.py:2243-2248 now reclaims exactly that copy when the census size exceeds the per-run budget and local_liveness proves the exit.\nVERDICT done_when: the \u00a73 done-when names four arms plus a negative control, and tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py:637-760 covers removal, live-worker retention, within-budget retention and fresh resume while negative-control.log shows the over-bound arm red at base.\nVERDICT write_paths: the node declared the evidence fragment and figures directory; the diff changes that fragment and three source/test files, which the review contract treats as in scope because a source or test file is never an exclusive path.\nVERDICT manifest: manifest.md:5,11-22 reports complete with commits d2ed883042 4f499dc75a fc619cd5a7, the four-arm gate at 4f499dc75ad6 (126 passed, 1 pre-existing failure) and the base control at b86d8f14c5 (2 failed).\nVERDICT diff: read commit by commit; d2ed883042 adds the census reader, the live-run sizing branch, the reclaim classification and receipt plus six tests, and 4f499dc75a and fc619cd5a7 add and correct only the evidence fragment.\nCALL_SITES: reckon/crew/dispatch_launch.py:1169, reckon/crew/dispatch_launch.py:1635, reckon/crew/gc.py:2841, reckon/crew/landing_measure.py:4443, reckon/crew/fleet_supervisor.py:739\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/gc.py:2243-2248 together with the classifier at gc.py:2090-2097 keeps a copy with no published size, a within-budget copy and a live worker's copy, and reclaims only the proved-exit over-budget case.\nOWNER goal_fidelity: worker\nSCORE evidence: 18\nJUSTIFICATION evidence: gate-scratch.log names revision 4f499dc75ad6, its literal command and EXIT=1 with 126 passed, and negative-control.log at b86d8f14c5 records the over-bound assertion red.\nOWNER evidence: worker\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: the three commits change only reckon/crew/gc.py, reckon/crew/fleet_supervisor.py, the node's test file and the declared evidence fragment, with no plan or followup state touched.\nOWNER scope_discipline: worker\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py:649 and 691 fail if the reclaim stops or a live copy is taken, and the base-arm log shows the over-bound assertion red with the behaviour restored, though the freed-bytes assertions at 652-663 rest on the value the test published.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/gc.py:2020-2136 matches the module's existing constants, lazy owner imports and behaviour-named helpers and carries no plan, stage or ticket label.\nOWNER fit: worker\nSCORE reuse: 13\nJUSTIFICATION reuse: the census reader extends fleet_supervisor.py:761, liveness wraps recovery_liveness.local_liveness and sizing reuses _scratch_activity and WORKER_SCRATCH_BUDGET_BYTES, but gc.py:2118 adds a second per-run receipt writer instead of extending promotion_release.py:672.\nOWNER reuse: worker\nFINDING tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py:652 non-blocking: the freed-bytes assertions compare against the same _worked_bytes()+1 the test published into the census rather than an independent size source, so they would pass a regression that echoed a caller-supplied number; the independent check is test_the_census_publishes_a_live_runs_size.\nFINDING reckon/crew/gc.py:2118 non-blocking: _write_scratch_removal_receipt composes a new scratch-removal.json beside the run, duplicating the receipt vocabulary owned by promotion_release._write_release_receipt and dispatch_launch.remove_worker_scratch, rather than extending either owner, and no production reader consumes the new file.\n",
+  "review_run_id": "r-20261207T042051021506-review-of-a-full-node-never-kills-a-launch-s3-fc619cd5a784",
+  "reviewed_base_sha": "b86d8f14c5c79480136277a082ed69305a40160f",
+  "reviewed_head_sha": "fc619cd5a7843426aadb95814bb4cabb076da4ef",
+  "reviewed_run_id": "r-20261207T033416905260-a-full-node-never-kills-a-launch-s3",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 13,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T04:35:00+00:00",
+  "total": 103
+}
