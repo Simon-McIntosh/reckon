@@ -1,0 +1,51 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T03:20:36Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-full-node-never-kills-a-launch.html:41",
+      "id": "done_when-1",
+      "reason": "without a positive arm the measure cannot separate the intended hold from a route that never starts a worker at all, which is the half of the change most likely to be a no-op.",
+      "text": "the own-job arm tests only the below-floor outcome (\"starts no worker, creates no scratch directory, and leaves its request queued with the verdict\") and never shows an own-job launch whose node is above the floor starting its worker, so an implementation that refuses or fails every own-job launch passes the four cases",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-full-node-never-kills-a-launch.html:40",
+      "id": "reasoning-1",
+      "reason": "a builder told to gate scratch creation on the arrival node, on a route whose scratch creation is unestablished, cannot tell whether the check precedes a real creation or guards nothing, and would ship a check that cannot fire.",
+      "text": "the deliverable extends the floor \"for every placement route\" and states that an own-job launch \"below the floor \u2026 creates no scratch directory\", which is only meaningful if one is created on that node above the floor; the plan's sole evidence is the reservation step, where a node-side wrapper creates the run's scratch before the fence executes, and nothing in the plan or its citations establishes that an own-job launch does the same on the node the job lands on",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "1e4b903a679a234a30f222e4ec2fd579131c7641",
+  "plan_fingerprint": "15f0ee67cbae6f8f427167914c67096f56751b23442e3b7cb80d2d4d80212189",
+  "plan_slug": "a-full-node-never-kills-a-launch",
+  "plan_version": 5,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T032008140383-plan-review-of-a-full-node-never-kills-a-launch",
+  "reviewed_blob_sha": "3285f9730ce0fd6d2baa0bfa08cabaae3bba6e55",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 \u00a72 cites no file, section, commit or href (`data-links=\"\"` is empty), so there is no anchor that could fail to resolve.",
+    "done_when": "a finding \u2014 the own-job case asserts only the below-floor refusal, so a build that refuses every own-job launch (or never reaches the positive path) satisfies the measure.",
+    "evidence_paths": "pass \u2014 \u00a72 names no evidence or log path, so it points at no scratchpad, node-local temporary directory or non-durable location.",
+    "naming": "pass \u2014 \u00a72 introduces no symbol, filename or comment, and carries no plan label, stage name, ticket number or version tag; \"flight setting\" is existing project vocabulary, not an implementation name.",
+    "reasoning": "a finding \u2014 the own-job arm of the deliverable is asserted without any evidence for that route: \u00a71's evidence is exclusively the reservation step failing at `mkdir`, and the plan never establishes that an own-job launch creates the run's scratch directory on the node it lands on.",
+    "single_goal": "pass \u2014 \u00a72 states one deliverable, the scratch floor read on the node the launch lands on, across the three placement routes.",
+    "wiring": "pass \u2014 \u00a72 declares no depends-on, and `plan-informs` names `crew-state-stays-bounded` (its \u00a78 is `done`) and `crew-runtime-positive-controls` (active); both files resolve at those paths and neither is superseded or closed."
+  },
+  "section_digests": {
+    "_document": "2becbdc17b671a06549bf8ffb818ba5bf950d3f916f1dcea84314bf0ee18d0ff",
+    "s1": "6ad21b59a79de69771ffd28231827e42cd9e472474e835dbf94c2dbe339ace38",
+    "s2": "d4f7a890ac75e3cfd8ceb85d49337ae6cc6bb138ff5e0e289139b8c6a2a2c6c2",
+    "s3": "f3edcf913a4dee949e26aacc29ffbacbd45902852d08ab166d07bf2ffb62b6ef"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T03:24:52.457900+00:00",
+  "total": null
+}
