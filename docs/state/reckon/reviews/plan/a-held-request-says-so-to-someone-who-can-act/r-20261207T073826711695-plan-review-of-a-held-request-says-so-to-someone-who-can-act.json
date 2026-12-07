@@ -1,0 +1,43 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T07:39:21Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-held-request-says-so-to-someone-who-can-act.html:49",
+      "id": "reasoning-1",
+      "reason": "the Why asserts a broken mechanism that is already working for plans with a live coordinator, so a node could build a second unanswered duty or an unnecessary re-route of the existing one, where the gap the endpoint actually names is only that the live coordinator's owed-review duty must name the held requests.",
+      "text": "the Why's second remaining case is stated as \"once a composed review carries unanswered findings, no session answers them for a request the admission service owns\", but plan_review_unanswered_items_by_session (reckon/crew/obligations.py:6551-6595) resolves the duty's session as `coordinators.get(slug) or record.session`, so a live plan coordinator already receives the unanswered-findings duty for a service-filed request; only a plan with no live coordinator (duty addressed to a recorded-but-ended session, or to the service as composer) has no session to act",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "67b609123cf919373d5ee0a44402c3911bc62811",
+  "plan_fingerprint": "910d708c9dbfe8849dbb8b2140259d92ac106ad335c1bf6ff68353a23d5189dd",
+  "plan_slug": "a-held-request-says-so-to-someone-who-can-act",
+  "plan_version": 10,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T073826711695-plan-review-of-a-held-request-says-so-to-someone-who-can-act",
+  "reviewed_blob_sha": "54d098d7d12cc942e338e4ea1073859f22e03704",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 every one of the four cited modules (reckon/crew/admission/verdicts.py, reckon/crew/admission/selection.py, reckon/crew/obligations.py, reckon/crew/queue_view.py) exists at the base revision; the test file is new and is not expected to resolve.",
+    "done_when": "pass \u2014 each of the two arrangements has a head assertion that can fail (the owed-review duty naming the request; the set-aside row counted once across two passes) and its own base-revision negative control.",
+    "evidence_paths": "pass \u2014 \u00a73 names no scratch path; its artifacts are repository tests named under tests/ and module paths under reckon/crew/, both durable.",
+    "naming": "pass \u2014 the new test name and the plan's terms describe the behaviour (\"ownerless plan review hold\") and carry no plan label, stage name, ticket number or version tag.",
+    "reasoning": "a finding \u2014 the Why states without qualification that once a composed review carries unanswered findings \"no session answers them for a request the admission service owns\", but plan_review_unanswered_items_by_session in reckon/crew/obligations.py already routes that duty to the plan's recorded coordinator, including a live one, regardless of who owns the request.",
+    "single_goal": "pass \u2014 one deliverable: a request held on a plan review its owner cannot answer reaches someone who can act; the live-coordinator and no-coordinator arrangements are two cases of that one goal, not two deliverables.",
+    "wiring": "pass \u2014 the plan declares no depends-on, informs or gates relationship, and none is missing: \u00a73 builds only on admission machinery that already exists, and \u00a71 and \u00a72 have landed."
+  },
+  "section_digests": {
+    "_document": "ded9ed49b3838bacd86015c62e5eb87636c1ea7f453f33a547a839ad6edc234f",
+    "s1": "e5496da7bdbd7f79a28b2a65d6f7ea54231d84403e1e1db07fd77be227b789e2",
+    "s2": "833f39a65db5ca6307455b990a8aaeeff1c17faea6b23c9fa883b501d46a5453",
+    "s3": "3711f592a196f9f139c0addf3fcb864d935e8b64388ad30875b48344df16eb6c"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T07:49:41.838904+00:00",
+  "total": null
+}
