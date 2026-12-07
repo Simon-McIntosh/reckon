@@ -205,10 +205,16 @@ REASON_NO_NODE_TEST_FILES = (
     "the armed command measures the node's own test files, and the node names none"
 )
 REASON_NO_BASE_REVISION = "the run records no base revision to compare against"
+#: A command that never started in the landing tree: the scheduler refused its
+#: script, the shell could not find a file it names, or the test runner rejected
+#: the command. Nothing ran, so the same tree and command repeat it until one
+#: of them moves.
+REASON_GATE_COULD_NOT_START = "the gate command could not start in the landing tree"
 REPRODUCIBLE_REFUSAL_REASONS = (
     REASON_ARMED_NO_SUITE_COMMAND,
     REASON_NO_NODE_TEST_FILES,
     REASON_NO_BASE_REVISION,
+    REASON_GATE_COULD_NOT_START,
 )
 
 #: The tree a project keeps its documentation and its plan records in. A
@@ -322,6 +328,44 @@ _NO_TESTS_COLLECTED_STATUSES = frozenset({4, 5})
 _NO_TESTS_RAN = re.compile(r"(?mi)^(?:no tests ran\b|collected 0 items\b)")
 _USAGE_ERROR = re.compile(r"(?mi)^ERROR: usage:")
 
+#: The phrases a launcher or scheduler writes when it never started the command
+#: it was given, so nothing ran and the exit status is the launcher's rather
+#: than a verdict on the tree. Anchored to the writer's own line start: a test
+#: is free to assert on these words inside a FAILED line or a traceback, and
+#: that failure is the delivery's.
+_COULD_NOT_START = (
+    # sbatch refusing a script it cannot open: "sbatch: error: Unable to open
+    # file gate_arm.sh", and its fatal form.
+    re.compile(r"^sbatch: (?:error|fatal): Unable to open \S+"),
+    # A scheduler flag or partition it cannot resolve is a submission failure,
+    # not a command that could not start, and keeps its own reading.
+    re.compile(
+        r"^sbatch: (?:error|fatal): (?:.*: )?"
+        r"(?:No such file or directory|command not found)\b"
+    ),
+    # The shell reporting a program or script it could not find:
+    # "bash: missing.sh: No such file or directory", "sh: 1: gate.sh: not found"
+    # and the "bash: line 1: ...: command not found" form.
+    re.compile(r"^[^\s:]+: (?:line \d+: )?(?:\d+: )?[^\s:][^:\n]*: (?:No such file or directory|command not found|not found)\b"),
+    # An interpreter naming a script it cannot open.
+    re.compile(r"^[^\s:]+: can't open file [^:]+: \[Errno 2\]"),
+    # pytest could not read the command it was handed, and pytest could not
+    # find a path the command names in this tree.
+    re.compile(r"^ERROR: usage:"),
+    re.compile(r"^ERROR: file or directory not found:"),
+)
+
+#: The prefixes the landing's own refusal carries for a measurement that
+#: started (``unreadable``) and one that never started (``unmeasured``). The
+#: distinction is what tells a coordinator to look at the command rather than
+#: at the delivery, so it is stated in the guard text a reader opens.
+UNREADABLE_GUARD_PREFIX = "landing measure unreadable: "
+UNMEASURED_GUARD_PREFIX = "landing measure unmeasured: "
+
+#: The phrase the merged-head gate's refusal carries when its command never
+#: started, so the obligation can name the command instead of the worker.
+MERGED_GATE_COULD_NOT_START = "merged-head gate could not start"
+
 
 def collects_no_tests(output: str, exit_status: int | None) -> bool:
     """Whether one arm ran and collected no test at all.
@@ -344,6 +388,45 @@ def collects_no_tests(output: str, exit_status: int | None) -> bool:
     if _USAGE_ERROR.search(text):
         return False
     return bool(_NO_TESTS_RAN.search(text))
+
+
+def could_not_start_line(
+    output: str, exit_status: int | None, failure_ids: Sequence[str] = ()
+) -> str:
+    """The line a launcher wrote when it never started the command, or "".
+
+    A command re-run in the landing tree may not start at all: the scheduler
+    refuses a script the tree does not hold, a launcher reports a file the tree
+    lacks, or pytest rejects the command's own arguments. Nothing ran, so the
+    exit status says nothing about the code, and the arm must be read as
+    unmeasured rather than failed — a reader sent to repair the delivery would
+    be repairing the wrong thing.
+
+    An arm that named failing test ids ran, whatever else it printed, so it is
+    never unmeasured. The test runner's own collection errors name no id and
+    are excluded by the patterns: those are a tree that could not load the
+    code, which is the delivery's to answer.
+    """
+    if failure_ids or exit_status in (None, 0):
+        return ""
+    for line in (output or "").splitlines():
+        stripped = line.strip()
+        if any(pattern.match(stripped) for pattern in _COULD_NOT_START):
+            return stripped
+    return ""
+
+
+def unmeasured_guard(guard: str) -> bool:
+    """Whether a landing guard states a gate whose command never started."""
+    text = str(guard or "")
+    return UNMEASURED_GUARD_PREFIX in text or (
+        MERGED_GATE_COULD_NOT_START in text.casefold()
+    )
+
+
+def unmeasured_reason(name: str, line: str) -> str:
+    """The refusal an arm states when its command never started."""
+    return f"could not start ({name} arm): {line}"
 
 
 _RUN = subprocess.run
@@ -681,6 +764,11 @@ class Arm:
     #: holds none of the tests the command names. Such an arm has nothing to
     #: measure rather than a result that could not be read.
     collected_nothing: bool = False
+    #: The line the launcher or scheduler wrote when the command never started.
+    #: Non-empty means the arm measured nothing at all: the exit status is the
+    #: launcher's, not a verdict on the tree, so a reader must not take it for
+    #: a failed gate or a collection error.
+    unmeasured_reason: str = ""
 
     @property
     def readable(self) -> bool:
@@ -714,6 +802,7 @@ class Arm:
             "node": self.node,
             "storage_failure": self.storage_failure,
             "collected_nothing": self.collected_nothing,
+            "unmeasured_reason": self.unmeasured_reason,
         }
 
 
@@ -2401,10 +2490,11 @@ def _arm(
         # own failure and reports no test ids: a reader sees an arm that could
         # not run, naming the node, rather than a suite that failed.
         failed_storage = storage_failure(output)
+        named_ids = () if failed_storage else failing_ids(output)
         return Arm(
             tuple(argv),
             int(finished.returncode),
-            () if failed_storage else failing_ids(output),
+            named_ids,
             str(log_path),
             unreadable_reason=str(getattr(finished, "unreadable_reason", "") or ""),
             submission_failed=bool(getattr(finished, "submission_failed", False)),
@@ -2422,6 +2512,9 @@ def _arm(
             job_id=str(getattr(finished, "job_id", "") or ""),
             time_limit=str(getattr(finished, "time_limit", "") or ""),
             collected_nothing=collects_no_tests(output, int(finished.returncode)),
+            unmeasured_reason=could_not_start_line(
+                output, int(finished.returncode), named_ids
+            ),
         )
 
 
@@ -2459,6 +2552,16 @@ def _combine_share_arms(arms: Sequence[Arm], command: Sequence[str]) -> Arm:
     for arm in arms:
         if arm.storage_failure:
             return combined(storage_failure=arm.storage_failure, node=arm.node)
+    for arm in arms:
+        if arm.unmeasured_reason:
+            # One share that never started means the whole arm measured
+            # nothing: the remaining shares' failure ids are the other shares',
+            # and no comparison can be taken against an arm that did not run.
+            return combined(
+                unmeasured_reason=arm.unmeasured_reason,
+                unreadable_reason=arm.unreadable_reason,
+                node=arm.node,
+            )
     for arm in arms:
         if not arm.readable and not arm.collected_nothing:
             return combined(
@@ -3311,6 +3414,12 @@ def arm_refusal(
         # read: the landing proceeds on the run's own recorded pair, clean or
         # waived, and the importer population still decides the landing.
         return "", ""
+    if arm.unmeasured_reason:
+        # The command never started, so the arm measured nothing. Quoting the
+        # launcher's own line is the whole reading: an exit status here is the
+        # launcher's, not a verdict on the tree, and a reader must not be sent
+        # to repair a delivery whose command could not run.
+        return unmeasured_reason(name, arm.unmeasured_reason), ""
     if arm.timed_out:
         # The job and its limit are named inside the guard so a reader learns
         # which submitted arm the scheduler stopped; the guard still ends on its

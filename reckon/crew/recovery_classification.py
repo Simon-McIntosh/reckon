@@ -4074,6 +4074,23 @@ def refused_landing_remedy(record: Mapping[str, Any]) -> dict[str, Any] | None:
         return {"next_command": f"reckon crew observe --run {run_id}"}
     guard = str(landing.get("guard") or "").strip()
     remedy = str(landing.get("remedy") or "").strip()
+    from . import landing_measure
+
+    if landing_measure.unmeasured_guard(guard):
+        # The gate's command never started in the landing tree, so nothing was
+        # measured and no repair to the delivery or the worker can change that.
+        # The disposition is a command made runnable from the repository, and
+        # the offer names the command to declare rather than advising a resume
+        # that would meet the same unstartable command again.
+        command = str(landing.get("command") or "").strip()
+        if command:
+            return {
+                "next_command": (
+                    f"reckon crew declare-gate --run {run_id} "
+                    f"--command {shlex.quote(command)}"
+                )
+            }
+        return {"next_command": f"reckon crew observe --run {run_id}"}
     if (
         guard.startswith("red-suite:")
         or "merged-head gate" in guard.casefold()

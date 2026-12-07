@@ -1255,6 +1255,9 @@ def _rerun_gate_at_integrated_revision(
         "finding": None,
     }
     replay_text: str | None = None
+    #: The launcher's own line when the replayed command never started, so the
+    #: finding below states an unmeasured replay rather than a merge divergence.
+    unmeasured_line = ""
     prose = gate_command_prose(command)
     if not command:
         reason = "no gate command is stored to re-run"
@@ -1482,6 +1485,30 @@ def _rerun_gate_at_integrated_revision(
                         f"the replay exited {status} and wrote no log, so its "
                         "output cannot be read as a verdict on the run"
                     )
+                from reckon.crew.landing_measure import (
+                    MERGED_GATE_COULD_NOT_START,
+                    could_not_start_line,
+                )
+
+                unstarted = could_not_start_line(
+                    replay_text, status, _control_failure_ids(replay_text)
+                )
+                if unstarted:
+                    # The launcher never ran the command, so nothing was
+                    # measured here. Reporting a failed gate would charge the
+                    # merge for a command this tree cannot start, so the replay
+                    # is unmeasured and the command is what a coordinator is
+                    # sent to.
+                    unmeasured_line = unstarted
+                    report["gate_started"] = False
+                    report["integrated_verdict"] = "not-run"
+                    report["replay_failure"] = (
+                        f"{MERGED_GATE_COULD_NOT_START}: "
+                        f"the gate command {replayed!r} printed {unstarted!r}, so "
+                        "nothing was measured at the merged head. Make the command "
+                        "runnable from the repository, for example by declaring "
+                        "one with `reckon crew declare-gate`"
+                    )
                 if status == _SHELL_PROGRAM_NOT_FOUND_STATUS:
                     # 127 is a gate that never started, not a gate that ran and
                     # failed: the shell could not find the program it was told to
@@ -1527,6 +1554,23 @@ def _rerun_gate_at_integrated_revision(
         missing_program=report.get("missing_program"),
         tree=report.get("checkout_tree"),
     )
+    if unmeasured_line:
+        report["finding"] = {
+            "base_verdict": "passed",
+            "integrated_verdict": "not-run",
+            "integrated_revision": report["integrated_revision"],
+            "exit_status": report["exit_status"],
+            "reason": report["reason"],
+            "message": (
+                "the gate could not be started at the merged revision "
+                f"{report['integrated_revision'][:12]}: the command printed "
+                f"{unmeasured_line!r}, so nothing was measured at the merged head. "
+                "This is not a finding about the merge. Make the gate command "
+                "runnable from the repository, for example by declaring one with "
+                "`reckon crew declare-gate`"
+            ),
+            "gate_not_started": True,
+        }
     # ``ok`` reads the verdict, not the measurement: only a replay that finished
     # and passed is a success. A replay cut short by the bound, or one that never
     # started, produced no status; one that completed failing carries a red

@@ -178,8 +178,11 @@ def replay_candidate(
         runner,
         timeout,
     )
+    unmeasured = arm.unmeasured_reason
     verdict = (
-        "passed"
+        "unmeasured"
+        if unmeasured
+        else "passed"
         if arm.readable and arm.exit_status == 0
         else "failed"
         if arm.readable
@@ -196,8 +199,13 @@ def replay_candidate(
         # passed: the record keeps that distinction while both readers accept
         # it and can name the excuse.
         verdict = "excused"
+    recorded_command = str(gate_check.get("command") or command)
     reason = (
-        "merged-head gate failed: " + ", ".join(arm.failure_ids)
+        f"{landing_measure.MERGED_GATE_COULD_NOT_START}: "
+        f"the gate command {shlex.quote(recorded_command)} could not run in the "
+        f"landing tree: {unmeasured}"
+        if unmeasured
+        else "merged-head gate failed: " + ", ".join(arm.failure_ids)
         if arm.failure_ids
         else arm.unreadable_reason
         or (
@@ -225,6 +233,8 @@ def replay_candidate(
         "reason": measured_elsewhere or reason,
         "finding": None
         if measured_elsewhere
+        else _unmeasured_finding(candidate, recorded_command, unmeasured)
+        if unmeasured
         else _merged_gate_finding(
             "passed",
             verdict,
@@ -240,6 +250,33 @@ def replay_candidate(
         report["measured_elsewhere"] = measured_elsewhere
     runs._write_json(directory / "gate-report.json", report)
     return report
+
+
+def _unmeasured_finding(
+    candidate: str, command: str, line: str
+) -> dict[str, Any]:
+    """The finding for a merged-head gate whose command never started.
+
+    Nothing was measured at the merged head, so the finding must not send a
+    reader to look for code the merge changed: the disposition is a command
+    nothing in the landing tree can start.
+    """
+    return {
+        "base_verdict": "passed",
+        "integrated_verdict": "unmeasured",
+        "integrated_revision": candidate,
+        "reason": line,
+        "message": (
+            "the gate could not be started at the merged revision "
+            f"{candidate[:12]}: the command {command!r} printed {line!r}, so the "
+            "launcher never ran it and nothing was measured at the merged head. "
+            "This is not a finding about the merge. Make the gate command "
+            "runnable from the repository, for example by declaring one with "
+            "`reckon crew declare-gate`, rather than looking for a code change "
+            "the merge did not make"
+        ),
+        "gate_not_started": True,
+    }
 
 
 def _gate_paths(command: str) -> list[str]:
@@ -311,8 +348,15 @@ def _declared_elsewhere(
     )
 
 
-def record_refusal(pointer: Mapping[str, Any], head: str, reason: str) -> None:
-    """Publish one refusal through the landing obligation's existing writer."""
+def record_refusal(
+    pointer: Mapping[str, Any], head: str, reason: str, *, command: str = ""
+) -> None:
+    """Publish one refusal through the landing obligation's existing writer.
+
+    The gate command the refusal judged is kept on the record, so an obligation
+    over a command that could not start names the command to declare rather
+    than a worker to repair.
+    """
     from reckon.crew import queue_landing
 
     run_id = str(pointer["run_id"])
@@ -326,6 +370,7 @@ def record_refusal(pointer: Mapping[str, Any], head: str, reason: str) -> None:
         status="refused",
         remedy=remedy,
         previous=pointer.get("admission_landing"),
+        command=command,
     )
 
 
