@@ -1,0 +1,77 @@
+{
+  "added_failure_basis": "The reviewed run is unarmed, so its manifest carries no baseline_suite/after_suite JSON. Its own suite arms are the matched pair: suite-base.log at base 3fd8e2955e (12 failed, 850 passed, EXIT=1) and suite-head.log at head b7bcc32ccd (12 failed, 862 passed, EXIT=1). Extracting the FAILED lines from each and comparing them with comm gives an empty head-minus-base set and an empty base-minus-head set, so the delivery adds no failure id; the 12 extra passes are this node's own added test file. The prior review of this run at head 4fef8a8625 recorded the same 0 added failures over the same base arm.",
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:_measure_delivery",
+    "reckon/crew/queue_landing.py:_measure_guard",
+    "reckon/crew/queue_landing.py:_is_environmental",
+    "reckon/crew/queue_landing.py:_stored_measurement",
+    "reckon/crew/landing_measure.py:_measure_run",
+    "reckon/crew/landing_measure.py:sync_environment",
+    "reckon/crew/landing_measure.py:_arm_unmeasured_pin",
+    "reckon/crew/landing_measure.py:prepare_measured_tree"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T17:03:05Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "a per-node evidence fragment is optional; the landing records its own line, run record and gate log",
+      "recorded_at": "2026-12-07T17:43:27.898979+00:00"
+    },
+    "1": {
+      "kind": "exempted",
+      "reason": "the coordinator measures this head with its own headed arms and gate",
+      "recorded_at": "2026-12-07T17:43:31.749184+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s111.html",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "The declared exclusive evidence fragment was never written: it is absent from the node's tree at b7bcc32, so the section has no per-node fragment to splice into the cumulative landed record. Carried from the review at 4fef8a8625 and still true at this head."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T143425234319-delivered-work-lands-without-a-coordinator-s111/suite-base.log",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "The base and after suite arm logs open with a COMMAND: line and carry no revision line, so the revision each arm measured cannot be read from the log a later reader opens; section 111's done-when asks each arm's log to open with its revision and literal command. The revisions appear only in the manifest's artifacts line."
+    }
+  ],
+  "item_verdicts": {
+    "diff": "pass - read the increment b7bcc32 in full (3 paths, +327/-64) against 4fef8a8625 and the range stat against 3fd8e295; the increment removes the single-pin fallback, adds the registry-miss branch, re-raises the unmeasured exception past the generic ValueError handler, and adds the missing partitioned-arm and stored-record tests.",
+    "done_when": "pass - the plan's done-when names tests/test_a_git_pinned_dependency_is_measured.py; the manifest records 12 passed with EXIT=0, and each named case has a test (cached pin measures at :260, absent pin unmeasured at :285, no pin builds at :340, registry miss at :443, partitioned-arm log at :486, stored-record retry at :616).",
+    "goal": "pass - read plan section 111's deliverable and the increment; reckon/crew/landing_measure.py:1784-1848 names the dependency the build itself reported, states a lock pin only when the build's sentence is that pin's fetch, names a registry package uv reports absent from the same offline cache, and no longer substitutes a single pin the build did not name.",
+    "manifest": "pass - read; status complete, the 12-passed gate recorded with its log, suite arms at both revisions with identical failure sets, and the run worktree at b7bcc32 with a clean tree.",
+    "write_paths": "pass - the declared exclusive paths are an evidence fragment and a figures directory; the diff changes only reckon/crew/landing_measure.py, reckon/crew/queue_landing.py and tests/test_a_git_pinned_dependency_is_measured.py, all mergeable and inside this section's scope, and writes neither declared path."
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: read plan section 111 and the increment b7bcc32 against base 3fd8e295; reckon/crew/landing_measure.py:1784-1848 names the dependency the offline build itself reported, states a git pin only when the build's sentence is that pin's fetch, names a registry package uv reports absent from the same cache, and no longer substitutes the lock's single pin when the build named none.\nVERDICT done_when: the plan's done-when names tests/test_a_git_pinned_dependency_is_measured.py; the manifest records 12 passed with EXIT=0, and the named cases plus the registry-miss, partitioned-arm and stored-record cases each have a test at tests/test_a_git_pinned_dependency_is_measured.py:260,285,313,340,443,486,616.\nVERDICT write_paths: the declared exclusive paths are an evidence fragment and a figures directory; the diff changes only reckon/crew/landing_measure.py, reckon/crew/queue_landing.py and tests/test_a_git_pinned_dependency_is_measured.py, all mergeable and inside this section's scope, and writes neither declared path.\nVERDICT manifest: read status complete; gate-node-test.log shows 12 passed EXIT=0, suite-base.log 12 failed/850 passed and suite-head.log 12 failed/862 passed with identical FAILED sets, and the run worktree head is b7bcc32 with a clean tree.\nVERDICT diff: read the increment b7bcc32 in full (3 paths, +327/-64) against 4fef8a8625 and the range stat against 3fd8e295; the increment removes the single-pin fallback, adds the registry-miss branch, re-raises the unmeasured exception past the generic ValueError handler, and adds the missing partitioned-arm and stored-record tests.\nCALL_SITES: reckon/crew/queue_landing.py:_measure_delivery, reckon/crew/queue_landing.py:_measure_guard, reckon/crew/queue_landing.py:_is_environmental, reckon/crew/queue_landing.py:_stored_measurement, reckon/crew/landing_measure.py:_measure_run, reckon/crew/landing_measure.py:sync_environment, reckon/crew/landing_measure.py:_arm_unmeasured_pin, reckon/crew/landing_measure.py:prepare_measured_tree\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:1784-1848 returns a reason naming the build's own dependency and states a pin only when the build named that pin, and the single-pin fallback is gone.\nOWNER goal_fidelity: worker\nSCORE evidence: 16\nJUSTIFICATION evidence: gate-node-test.log records 12 passed and EXIT=0 and the two arm logs at base 3fd8e295 and head b7bcc32 carry identical 12-id FAILED sets, but neither log opens with its revision.\nOWNER evidence: worker\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the three changed paths are mergeable files inside the section's scope, and the declared exclusive fragment is still absent from the tree at b7bcc32.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_git_pinned_dependency_is_measured.py:443 reddens on reinstating the single-pin fallback, :486 on dropping the partitioned-arm log read, and :616 on removing the stored-record skip.\nOWNER durability: worker\nSCORE fit: 17\nJUSTIFICATION fit: the added regex constants and the unavailable_offline_dependency docstring follow the idiom at reckon/crew/landing_measure.py:1753-1784 and carry no plan, release-candidate tag or incident reference.\nOWNER fit: worker\nSCORE reuse: 19\nJUSTIFICATION reuse: unavailable_offline_dependency extends the module's own offline-failure classifier at reckon/crew/landing_measure.py:1784 and reuses _FAILED_GIT_DEPENDENCY, _split_git_source and _requirement_name; a search of reckon/ for another uv cache-miss parser found none.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s111.html:1 non-blocking: the declared exclusive evidence fragment was never written and is absent from the tree at b7bcc32, so the section has no per-node fragment to splice into the cumulative landed record.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T143425234319-delivered-work-lands-without-a-coordinator-s111/suite-base.log:1 non-blocking: the base and after arm logs open with COMMAND: and no revision line, so section 111's done-when (each arm log opens with its revision and literal command) is not met by the log a reader opens; the revisions appear only in the manifest.",
+  "review_run_id": "r-20261207T170239291274-review-of-delivered-work-lands-without-a-coordinator-s111-b7bcc32ccd96",
+  "reviewed_base_sha": "3fd8e2955e7a245420bf025d6e6cb5e9b7399e94",
+  "reviewed_head_sha": "b7bcc32ccd96238c9cb4407571a1ab2d11720b85",
+  "reviewed_run_id": "r-20261207T143425234319-delivered-work-lands-without-a-coordinator-s111",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 16,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T17:16:09.614085+00:00",
+  "total": 105
+}

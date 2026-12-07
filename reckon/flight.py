@@ -1925,7 +1925,7 @@ def _validate_landing(data: Mapping[str, Any], source: str | Path) -> None:
                 raise FlightConfigError(
                     source, f"landing.{key}", "must be positive and finite"
                 )
-        elif key == "population_job_files":
+        elif key in {"measurement_width", "population_job_files"}:
             if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
                 raise FlightConfigError(
                     source, f"landing.{key}", "must be a positive integer"

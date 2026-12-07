@@ -1,0 +1,172 @@
+{
+  "absent_items": [],
+  "accepted_edits": [
+    {
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "digests": {
+        "s14": "e17c0e84f1234dfa17b2269ddcee53a23807334824d25d322941e737ab693dac"
+      },
+      "reason": "each edit makes the change its acted finding asked for in s14: halving restored, a minimum home size, and the small-home figures cited with their run and job",
+      "units": [
+        "s14"
+      ],
+      "when": "2026-12-07T17:04:50.011699+00:00"
+    }
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T16:53:09Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/plan-review-of-the-fleet-node-stays-inside-its-memory/docs/plans/the-fleet-node-stays-inside-its-memory.html:138",
+      "id": "reasoning-1",
+      "reason": "a worker reading \u00a714 would accept a criterion that passes on a small prepared home while the production-scale home still sits at 11.71 GiB head, and the real floor-blocking argument would only apply after the production-scale head is shown to be dominated by an irreducible floor.",
+      "text": "the restatement says halving criterion (a) would mean halving a ~0.8 GiB resident floor, but that arithmetic only binds on the fresh home where base is 1.646 GiB; on the home where \u00a78 measured and missed the bound (base 14.16 GiB, head 11.71 GiB, 12,266 delivered rows) a 0.8 GiB floor is ~7 % of the head, above-floor memory is ~10.9 GiB, and halving head to ~7.08 GiB remains feasible \u2014 so the stated reason for relaxing criterion (a) does not hold on the case the section was written for",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/plan-review-of-the-fleet-node-stays-inside-its-memory/docs/plans/the-fleet-node-stays-inside-its-memory.html:138",
+      "id": "done_when-1",
+      "reason": "without the fresh home's delivered-row counts and an explanation of why doubling a small store grows 7.4 % while doubling the home the bound was set on grows 89 %, the section can close on a pass that does not reproduce the scaling it exists to bound.",
+      "text": "the paragraph reports the store-doubling arm at +7.4 % on a \"fresh prepared home\" but the section's recorded measurement on 12,266\u219224,532 delivered rows was +89 % against the same 10 % allowance, and the fresh home's row counts are never stated, so the same criterion passes on a small store and fails on the larger one with no reconciliation",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/plan-review-of-the-fleet-node-stays-inside-its-memory/docs/plans/the-fleet-node-stays-inside-its-memory.html:136",
+      "id": "done_when-2",
+      "reason": "an arm that has passed on every recorded home and names no falsifier measures nothing, and a worker cannot show criterion (a) fires.",
+      "text": "after the restatement, criterion (a) asks only that the head be no higher than the base measured beside it, and the section's single negative control (plan.html:137) falsifies only the store-doubling arm, so criterion (a) has no declared negative control and on both cited homes (0.83 and 0.655) it has never failed",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/plan-review-of-the-fleet-node-stays-inside-its-memory/docs/plans/the-fleet-node-stays-inside-its-memory.html:138",
+      "id": "evidence_paths-1",
+      "reason": "a later reader cannot open the measurement that changed the criterion, and the done-when's own requirement that each arm's log sit under the run directory with its revision does not reach this paragraph's numbers.",
+      "text": "the 1.646 GiB base, 1.079 GiB head, 0.655 ratio, +7.4 % store-doubling and +3.7 % plan-doubling figures carry no revision and no log path, yet they are the only basis on which criterion (a) is restated",
+      "type": "evidence_paths",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "a49dbf1731c317fa1e800b86b05f44fbfcecfdfd",
+  "plan_fingerprint": "5043742ec8e7ba4a57d9f607be294ff33c06e24588aafbd91e21ed2cb4102511",
+  "plan_slug": "the-fleet-node-stays-inside-its-memory",
+  "plan_version": 70,
+  "project": "reckon",
+  "response_events": [
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "a49dbf1731c317fa1e800b86b05f44fbfcecfdfd",
+      "commit_basis": "edit",
+      "finding": "reasoning-1",
+      "note": "the restatement is withdrawn: criterion (a) is halving again, because on a home the size the section was written for the floor is ~7 % of the head and halving stays feasible",
+      "reason": "",
+      "when": "2026-12-07T17:03:54.345891+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "a49dbf1731c317fa1e800b86b05f44fbfcecfdfd",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "the done-when now requires every arm on a prepared home with at least 12,266 delivered-run rows, the store size \u00a78 measured, and states each home's row count",
+      "reason": "",
+      "when": "2026-12-07T17:03:58.949833+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "a49dbf1731c317fa1e800b86b05f44fbfcecfdfd",
+      "commit_basis": "edit",
+      "finding": "done_when-2",
+      "note": "with halving restored, criterion (a) is falsifiable again; the base-revision eight-entry ratio on the large home is the control it must beat",
+      "reason": "",
+      "when": "2026-12-07T17:04:03.732897+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "a49dbf1731c317fa1e800b86b05f44fbfcecfdfd",
+      "commit_basis": "edit",
+      "finding": "evidence_paths-1",
+      "note": "the dated note now cites the run and the job its figures came from, and states those figures were taken on a small home and do not decide the section",
+      "reason": "",
+      "when": "2026-12-07T17:04:08.487829+00:00"
+    }
+  ],
+  "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "a49dbf1731c317fa1e800b86b05f44fbfcecfdfd",
+      "commit_basis": "edit",
+      "note": "the done-when now requires every arm on a prepared home with at least 12,266 delivered-run rows, the store size \u00a78 measured, and states each home's row count",
+      "reason": "",
+      "when": "2026-12-07T17:03:58.949833+00:00"
+    },
+    "done_when-2": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "a49dbf1731c317fa1e800b86b05f44fbfcecfdfd",
+      "commit_basis": "edit",
+      "note": "with halving restored, criterion (a) is falsifiable again; the base-revision eight-entry ratio on the large home is the control it must beat",
+      "reason": "",
+      "when": "2026-12-07T17:04:03.732897+00:00"
+    },
+    "evidence_paths-1": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "a49dbf1731c317fa1e800b86b05f44fbfcecfdfd",
+      "commit_basis": "edit",
+      "note": "the dated note now cites the run and the job its figures came from, and states those figures were taken on a small home and do not decide the section",
+      "reason": "",
+      "when": "2026-12-07T17:04:08.487829+00:00"
+    },
+    "reasoning-1": {
+      "action": "acted",
+      "by": "474f3b90-27bf-44f7-a494-028d588b48ea",
+      "commit": "a49dbf1731c317fa1e800b86b05f44fbfcecfdfd",
+      "commit_basis": "edit",
+      "note": "the restatement is withdrawn: criterion (a) is halving again, because on a home the size the section was written for the floor is ~7 % of the head and halving stays feasible",
+      "reason": "",
+      "when": "2026-12-07T17:03:54.345891+00:00"
+    }
+  },
+  "review_path": "/home/ITER/mcintos/Code/reckon/docs/state/reckon/reviews/plan/the-fleet-node-stays-inside-its-memory/r-20261207T165235534366-plan-review-of-the-fleet-node-stays-inside-its-memory.json",
+  "review_run_id": "r-20261207T165235534366-plan-review-of-the-fleet-node-stays-inside-its-memory",
+  "reviewed_blob_sha": "4ab98deb3b3f6fb8c8c3676c67e16c81248cfdb8",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited base `4a98aef297` resolves to a commit, `tests/test_a_batch_dispatch_memory_ignores_store_size.py` exists and counts decoded rows through the one decode point, and all three write-path modules (`reckon/crew/dispatch_batch.py`, `reckon/crew/section_holds.py`, `reckon/roadmap.py`) exist.",
+    "done_when": "a finding \u2014 the restated criterion (a) at plan.html:136/138 has no negative control after the change, and the store-doubling arm is reported at a store scale that contradicts the one where the section's own bound was measured and missed.",
+    "evidence_paths": "a finding \u2014 the 7 December figures at plan.html:138 are stated with no log path or revision, and they are the sole basis for weakening criterion (a).",
+    "naming": "pass \u2014 the added text introduces no plan label, ticket number or version tag into a code symbol, and no code-facing changelog prose.",
+    "reasoning": "a finding \u2014 the floor argument used to relax criterion (a) holds only on the fresh home (base 1.646 GiB); on the home where the bound was measured and missed (base 14.16 GiB) a ~0.8 GiB floor is about 7 % of the head and does not block halving, so the relaxation is justified by evidence that does not apply at the scale it governs.",
+    "single_goal": "pass \u2014 \u00a714 still names one deliverable (batch-dispatch peak bounded by the batch, not the store); the restatement adds a criterion, not a second goal.",
+    "wiring": "pass \u2014 s14 is declared as a dependency of s11 (`plan-section-depends-on` at plan.html:24) and its own body continues \u00a78, which is `done`, so no gating edge is missing."
+  },
+  "section_digests": {
+    "_document": "37b84041996dc81037b12cc40cd6f3ca76bcecdad1e52e1a4941b7e6c9ea8eb4",
+    "s1": "bd4e46820d70a6901e2d82e4fd6386ec7b4fa86f0a54637a0bb22960399f70df",
+    "s10": "4a13c11c1e14c10049882930c77d89def15230051f81a97593bb783a653df453",
+    "s11": "2cedcb676942cd7a60f31c28a745cde686b2b3a65e6cbd434cd29a2fd4e8d5b9",
+    "s12": "ddd6d97387a749dadcad375aaa0ea9769a572635102cc5afb2759e6be06f68ca",
+    "s13": "29e55a1e47ef0a2ca65ccd487bb35f8edbbe8321ce8f4ca134a585eb77032469",
+    "s14": "3e8ba99a537343f4dd260fa90a20bbbbebde8364ca62903960d991e4b91b974a",
+    "s15": "2d26457946943f4935a9252837cb0b96fddf95d51662fb3e2f9cdd2e2b98084e",
+    "s2": "e099a2cd38a025736e9e56d3728e4dddd0af9c52fc9a6715bbe53227288061de",
+    "s3": "198ecdb48c79a8e9327ee799e8ae423ad669b99caf5958eb17c4847fcaf6e528",
+    "s4": "f42cb9988f1651a81cf2a1997f16268ade2b7f46d203317d149e6e78087c8290",
+    "s5": "67913abf218447de7e81d67433a233675314c3ed29e2230e27f332dd33e09425",
+    "s6": "ad9cca097874b1a2c042499a7c033b9ec7993c818128b94e9b0b3533a9639b17",
+    "s7": "6c2cc89d6c033f4fbe71d654feb65918a822615cf9d78209cb44ce8ea4632243",
+    "s8": "3cbfa830d773262697cdeff997fdf0db88e7a0f00b369b346a49e088bab77000",
+    "s9": "87b1728646dee5714df7f9c7b104c9bc9a01cdbf9f98244f0af5553ab8e7c5a6"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T16:58:51.196382+00:00",
+  "total": null
+}

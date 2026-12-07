@@ -774,6 +774,12 @@ _ENVIRONMENTAL_GUARDS = (
     "landing measure unreadable: the base checkout could not be built",
 )
 
+#: The refusal a measurement states when its arm never reached the code, so no
+#: verdict was taken. It names what the build lacked — a lock pin the cache does
+#: not hold — and is retried like the other environmental guards
+#: (:func:`_is_environmental`).
+_UNMEASURED_GUARD = "landing measure unmeasured: "
+
 
 def _is_environmental(guard: str) -> bool:
     """Whether a guard states an environmental failure rather than a finding.
@@ -786,6 +792,13 @@ def _is_environmental(guard: str) -> bool:
     """
     text = str(guard or "")
     if text.startswith(_ENVIRONMENTAL_GUARDS):
+        return True
+    if text.startswith(_UNMEASURED_GUARD):
+        # A measurement that could not be taken belongs to the host: an arm's
+        # build could not reach a dependency its lock pins: a cache, a node's
+        # disk or the node itself. Nothing about the delivery was read, so
+        # another attempt once the back-off has elapsed is what a reader owes
+        # it, and the refusal names what the build lacked.
         return True
     if (
         text.startswith("landing measure unreadable: ")
@@ -1276,6 +1289,10 @@ def _stored_measurement(
         return None
     if str(record.get("unreadable") or ""):
         return None
+    if str(record.get("unmeasured") or ""):
+        # A measurement that took no verdict is retried rather than reused: the
+        # build's missing input may have arrived since.
+        return None
     if primary:
         population = record.get("population")
         if not isinstance(population, Mapping) or not population.get("candidate_sha"):
@@ -1741,6 +1758,12 @@ def _measure_delivery(
                         "candidate_sha": measured_head,
                     },
                 )
+            except landing_measure.OfflineDependencyUnavailableError:
+                # A build that could not fetch what its lock names took no
+                # verdict. It is a ValueError as its base class, so it would
+                # otherwise be reported as an unreadable measurement's own
+                # error; the handler below records it as unmeasured.
+                raise
             except (OSError, ValueError) as exc:
                 # A checkout that could not be built is entered above this
                 # handler, so only a measurement's own error is reported as
@@ -1753,6 +1776,19 @@ def _measure_delivery(
                     head=head,
                     project=project,
                 )
+    except landing_measure.OfflineDependencyUnavailableError as exc:
+        # The tree could not be given an environment because the host's cache
+        # does not hold the package or git revision its lock names. Nothing
+        # about the delivery was read, so it is recorded as unmeasured rather
+        # than refused.
+        measured = landing_measure.Measurement(
+            command=command,
+            suite={},
+            population={},
+            unmeasured=str(exc),
+            head=head,
+            project=project,
+        )
     except landing_measure.BaseCheckoutError as exc:
         measured = landing_measure.Measurement(
             command=command,
@@ -1899,9 +1935,9 @@ def _scheduled_measurement(
             return measured
         # A finished job for another head still releases its slot, but cannot
         # stand as evidence about the delivery now being judged.
-    if len(active) >= landing_measure.measurement_width():
-        return None
     config = _measure_config(pointer)
+    if len(active) >= landing_measure.measurement_width(config):
+        return None
     directory = runs.run_dir(run_id) / "landing-measure" / uuid.uuid4().hex
     directory.mkdir(parents=True, exist_ok=True)
     request_path = directory / "request.json"
@@ -2005,6 +2041,12 @@ def _measure_guard(measured: Any) -> str:
     """The refusal a measurement states, or "" when the run may land."""
     if measured is None:
         return f"{landing_measure.UNREADABLE_GUARD_PREFIX}the run has no population measurement"
+    unmeasured = str(getattr(measured, "unmeasured", "") or "")
+    if unmeasured:
+        # The arm never reached the code, so the measurement took no verdict.
+        # It is owed to a coordinator who can supply what the build lacked,
+        # not charged to the delivery as a gate it failed.
+        return f"{landing_measure.UNMEASURED_GUARD_PREFIX}{unmeasured}"
     if measured.unreadable:
         refusal = str(measured.unreadable)
         if refusal.startswith("could not start"):
@@ -3667,7 +3709,15 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
             if remedy:
                 refused["remedy"] = remedy
             obligations.append(refused)
-    result = {"landed": landed, "obligations": obligations, "deferred": deferred}
+    result = {
+        "landed": landed,
+        "obligations": obligations,
+        "deferred": deferred,
+        # A pass row reports how much of the measurement width this pass is
+        # using, so a fleet landing two an hour while sixteen are ready is read
+        # from its own record rather than inferred from timestamps.
+        "measurements_in_flight": len(active_measurements),
+    }
     if requested:
         result["promotion_requested"] = requested
     if deferred_reasons:

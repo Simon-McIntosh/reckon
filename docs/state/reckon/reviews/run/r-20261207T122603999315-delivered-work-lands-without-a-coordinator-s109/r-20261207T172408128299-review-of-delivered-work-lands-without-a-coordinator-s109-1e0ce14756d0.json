@@ -1,0 +1,66 @@
+{
+  "added_failure_count": 3,
+  "added_failure_ids": [
+    "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[landing]",
+    "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[promotion]",
+    "tests/test_hot_path_reads_only_live_runs.py::test_history_does_not_change_the_open_population[station]"
+  ],
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1851 _scheduled_measurement",
+    "reckon/crew/queue_landing.py:2956 _land_deliveries",
+    "reckon/crew/landing_measure.py:438 _promotion_measurement_slot",
+    "reckon/crew/landing_measure.py:3889 armed_observations",
+    "reckon/flight.py:1905 _validate_landing"
+  ],
+  "completed_at": "",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "coordinator",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-07T17:24:35Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "exempted",
+      "reason": "rerun alone at main 7d7110b35a and at the merged head 7beda3d52c, the [landing], [promotion] and [station] cases pass at both; the file's only failure, [obligations], fails identically at both revisions and is main's own",
+      "recorded_at": "2026-12-07T17:38:39.694736+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "tests/test_hot_path_reads_only_live_runs.py",
+      "line": 187,
+      "severity": "non-blocking",
+      "text": "tests/test_hot_path_reads_only_live_runs.py:187 non-blocking: the after_suite arm at 1e0ce147 names three failing ids ([landing], [promotion], [station]) absent from the baseline arm, so reckon/ledger.py:696 added_failure_ids yields 3 and the landing's red-suite guard holds the run; hot-path-head.log shows the three pass in isolation at head (3 passed, 1 failed) and the test file is unchanged across the range, so they read as timing flakes the coordinator must clear rather than an added regression."
+    }
+  ],
+  "item_verdicts": {
+    "call_sites": "queue_landing._scheduled_measurement (measurement_width(config)), queue_landing._land_deliveries (measurements_in_flight), landing_measure._promotion_measurement_slot and armed_observations, and flight._validate_landing.",
+    "diff": "Commit 1e0ce147 adds measurements_in_flight: 0 to four exact-dict assertions of the landing pass row at test_a_refusal_is_judged_again_when_it_changes.py:255,373 and test_a_reproducible_landing_refusal_is_not_retried.py:197,305, which is exactly the key reckon/crew/queue_landing.py:3650 adds.",
+    "done_when": "The plan's done-when names tests/test_landings_measure_at_the_lander_width.py; width-gate.log records 9 passed EXIT=0 at a616daf7 and the worker's manifest records the two matched arms, but focused-regression.log:1 names the base revision while measuring a working tree carrying the change.",
+    "goal": "The node goal is a landed review of the commits this run gained since it was reviewed at f86d616d2; the range a616daf7..1e0ce147 contains two commits, and 1e0ce147 changes only tests/test_a_refusal_is_judged_again_when_it_changes.py and tests/test_a_reproducible_landing_refusal_is_not_retried.py.",
+    "manifest": "The source manifest (manifest.md) records status complete, both commits, a 52-passed focused gate, a 9-passed width gate, a 6-failed base negative control and complete baseline_suite/after_suite arms; its checkpoint states the three head-only ids are hot-path flakes passing in isolation.",
+    "write_paths": "The node declared an evidence fragment and a figure directory, neither of which a source change must write; the gained commit 1e0ce147 touches only the two test files the review goal names, and the landed range touches only reckon/crew/landing_measure.py, reckon/crew/queue_landing.py, reckon/flight.py and three test files, none an exclusive path."
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261207T172408128299-review-of-delivered-work-lands-without-a-coordinator-s109-1e0ce14756d0",
+  "reviewed_base_sha": "a616daf7e7162c94043d7c6d4baf4b5dce8200c2",
+  "reviewed_head_sha": "1e0ce14756d05ce7f1c6a43b1296c63a57dd0ca7",
+  "reviewed_run_id": "r-20261207T122603999315-delivered-work-lands-without-a-coordinator-s109",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 15,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 19,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T17:40:00+00:00",
+  "total": 109
+}

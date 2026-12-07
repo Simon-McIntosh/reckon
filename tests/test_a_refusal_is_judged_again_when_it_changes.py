@@ -248,7 +248,12 @@ def test_an_unchanged_refusal_is_not_judged_a_second_time(
     second = queue_landing.land_once()
 
     assert first["obligations"], first
-    assert second == {"landed": [], "obligations": [], "deferred": []}
+    assert second == {
+        "landed": [],
+        "obligations": [],
+        "deferred": [],
+        "measurements_in_flight": 0,
+    }
     assert len(judged) == 1
     assert runs.read_pointer(RUN)["admission_landing"]["status"] == "refused"
 
@@ -365,6 +370,7 @@ def test_a_commit_entry_no_revision_can_be_read_from_is_refused_visibly(
         "landed": [],
         "obligations": [],
         "deferred": [],
+        "measurements_in_flight": 0,
     }
 
 
