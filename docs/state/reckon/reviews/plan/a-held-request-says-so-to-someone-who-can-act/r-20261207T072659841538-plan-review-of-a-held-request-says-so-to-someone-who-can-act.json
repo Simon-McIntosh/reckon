@@ -1,0 +1,59 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T07:27:26Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-held-request-says-so-to-someone-who-can-act.html:49",
+      "id": "reasoning-1",
+      "reason": "the second arrangement's endpoint (\"no live coordinator -> set aside\") would mark a request set-aside while the same pass is composing and about to release its review, so a node would write a false state for the case the Why generalised from.",
+      "text": "the Why states \"No session composes or answers a plan review for a service-filed request, so the hold never lifted\" and that \"Several of those plans had no live coordinator at all\", but `reckon/crew/admission/review_compose.py` already does this: `compose_unowned_plan_reviews` selects precisely the service-filed requests held on their plan's review (`_held_for_review`) and, for a plan with no live coordinator (`_plan_has_live_coordinator` returns False), composes the review the hold names under the request's own session, and `_release_plan_review_holds` in `admission/reviews.py` releases the hold at the next pass once it is stored. The defect that actually remains is narrower: a plan with a *live* coordinator gets no duty (the session filter in `held_plan_review_requests`), and a hold whose detail names \"unanswered findings\" is deliberately skipped by `_named_composition`, so no one answers it. The Why's blanket account blames the no-coordinator case, which the pass composes.",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-held-request-says-so-to-someone-who-can-act.html:51",
+      "id": "done_when-1",
+      "reason": "without a control on the second arm the guard it adds is not shown to fire, and the arrangement whose premise the Why gets wrong is the one left unmeasured.",
+      "text": "the negative control reads \"at the base revision the request stays held across passes with no obligation reaching any session\", which is true of the no-coordinator arrangement at the base and equally true at the head (no coordinator exists to receive a duty), so the control cannot fail for that arm; only the live-coordinator arm gets a discriminating control, and the second arm's distinguishing assertions (the set-aside row, the station record, no lead decision) are never shown to differ from the base",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-held-request-says-so-to-someone-who-can-act.html:50",
+      "id": "reasoning-2",
+      "reason": "a worker must either rebind the session on an automatically filed request (a large ownership change the Why never argues) or drop the clause, so the section does not yet state one endpoint.",
+      "text": "the Endpoint ends \"once a review is stored the request launches under that coordinator's session\", but the request carries the admission service's session as its recorded owner and nothing in the plan says that field is rebound; the release path restores the request's prior phase and leaves its session as it was, so the state named is not obtainable from the system the plan describes",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "9d90d3baa38e12e1591147d16d21cde8e64dac2a",
+  "plan_fingerprint": "aed1966769ea55a62bd2acedccecf8bfac5a4926fa122853869596bbe3711f84",
+  "plan_slug": "a-held-request-says-so-to-someone-who-can-act",
+  "plan_version": 9,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T072659841538-plan-review-of-a-held-request-says-so-to-someone-who-can-act",
+  "reviewed_blob_sha": "80ec61e244e5161e543e48fbf0e4222aab63a271",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `reckon/crew/admission/verdicts.py`, `reckon/crew/admission/selection.py`, `reckon/crew/obligations.py` and `reckon/crew/queue_view.py` all exist in the tree, and the new test file is correctly named as one to be created.",
+    "done_when": "a finding \u2014 \u00a73's negative control only discriminates its first arrangement; the second (no live coordinator) stays held with no obligation in both arms.",
+    "evidence_paths": "pass \u2014 \u00a73 names no scratch or temporary path; the write paths are repository files and the gate evidence belongs on the run's durable directory as \u00a71/\u00a72 already did.",
+    "naming": "pass \u2014 the new symbols the section implies (`set aside`, `station view`, `pass record`) are plain mechanism words with no plan labels, ticket numbers or version tags, and the test filename states the behaviour.",
+    "reasoning": "a finding \u2014 \u00a73's Why claims nothing composes a plan review for a service-filed request, but the admission pass already composes exactly that review when the plan has no live coordinator. `_document`'s change (declarations to done and implementable, version/modified, six landed comments) agrees with the evidence cited by \u00a71 and \u00a72 and needs no further finding.",
+    "single_goal": "pass \u2014 \u00a73 has one goal, that a request held on a plan review its recorded owner cannot answer surfaces where someone can act; the set-aside listing is the no-coordinator arm of that same goal, not a second deliverable.",
+    "wiring": "pass \u2014 \u00a73 declares no relation and none is missing: its unit element carries `data-links=\"\"` like the landed \u00a71/\u00a72, and the plan-level standalone declaration (unchanged since the last review) is still the accurate reading; the shared write paths (`selection.py`, `obligations.py`) resolve."
+  },
+  "section_digests": {
+    "_document": "ded9ed49b3838bacd86015c62e5eb87636c1ea7f453f33a547a839ad6edc234f",
+    "s1": "e5496da7bdbd7f79a28b2a65d6f7ea54231d84403e1e1db07fd77be227b789e2",
+    "s2": "833f39a65db5ca6307455b990a8aaeeff1c17faea6b23c9fa883b501d46a5453",
+    "s3": "976765ee400b3609bc71f2bda5ea8a28f8e29983b9e5002597614be22c587ddd"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T07:36:11.995275+00:00",
+  "total": null
+}
