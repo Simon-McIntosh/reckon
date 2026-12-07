@@ -24,7 +24,7 @@
   <title>A Full Node Never Kills A Launch | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="12">
+<meta name="plan-version" content="13">
 <meta name="plan-modified" content="2026-12-07">
 <meta name="plan-informs" content="crew-state-stays-bounded,crew-runtime-positive-controls">
 </head>
@@ -57,7 +57,10 @@
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261207T042051021506-review-of-a-full-node-never-kills-a-launch-s3-fc619cd5a784" data-who="reckon-build" data-when="2026-12-07T04:33:07.327Z">
-    <div class="r-comment-body"><p>reviewed run r-20261207T033416905260-a-full-node-never-kills-a-launch-s3 at base b86d8f14c5 and head fc619cd5a7: parsed, six dimensions scored (goal_fidelity 18, evidence 18, scope_discipline 19, durability 17, fit 18, reuse 13, total 103), 0 added failures, two non-blocking findings (a freed-bytes assertion comparing against the test&#x27;s own census input at tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py:652, and a second per-run receipt writer at reckon/crew/gc.py:2118 rather than extending the existing receipt owner), no blocking finding.</p></div>
+    <div class="r-comment-body"><p>reviewed run r-20261207T033416905260-a-full-node-never-kills-a-launch-s3 at base b86d8f14c5 and head fc619cd5a7: parsed, six dimensions scored (goal_fidelity 18, evidence 18, scope_discipline 19, durability 17, fit 18, reuse 13, total 103), 0 added failures, two non-blocking findings (a freed-bytes assertion comparing against the test's own census input at tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py:652, and a second per-run receipt writer at reckon/crew/gc.py:2118 rather than extending the existing receipt owner), no blocking finding.</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261207T033416905260-a-full-node-never-kills-a-launch-s3" data-who="reckon-build" data-when="2026-12-07T04:20:22.371Z">
+    <div class="r-comment-body"><p>settle_run_scratch now reclaims a run&#x27;s scratch copy while its live pointer remains, when the worker of that run has provably exited on this host and the copy&#x27;s size, read from the host&#x27;s published scratch census rather than by walking the tree, exceeds the per-run scratch budget; each removal writes scratch-removal.json beside the run record with the paths, the bytes freed and the census time, and the focused gate over the settlement, resume, landing and census surfaces ran 126 passed and 1 failed at 4f499dc75ad, the failure being the pre-existing obligation_snapshot one that also fails at the base revision, while this node&#x27;s test file is 24 passed.</p></div>
 </div>
 </section>
 </main>
