@@ -1,0 +1,79 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/admission/service.py:admit_until_stopped",
+    "reckon/crew/admission/verdicts.py:_pass_verdict_record",
+    "reckon/crew/admission/landing.py:_LandingWorker.busy",
+    "reckon/crew/promotion_requests.py:PromotionService.live_count"
+  ],
+  "completed_at": "",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "coordinator",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-07T10:22:28Z",
+  "findings": [
+    {
+      "file": "tests/test_an_over_bound_admission_pass_names_its_holder.py",
+      "line": "104",
+      "severity": "non-blocking",
+      "text": "non-blocking: neither test asserts that the pass row carries landings_in_flight or its value, so the done-when's requirement that each row record the landings in flight is unguarded and could regress silently."
+    },
+    {
+      "file": "reckon/crew/admission/retained.py",
+      "line": "143",
+      "severity": "non-blocking",
+      "text": "non-blocking: _close_pass_memory measures every registered store three times per over-bound pass (largest_holdings, total_bytes, then release_all), so a service that is always over bound pays three deep censuses of up to CENSUS_OBJECTS objects on every pass."
+    },
+    {
+      "file": "reckon/file_memo.py",
+      "line": "663",
+      "severity": "non-blocking",
+      "text": "non-blocking: memo_snapshot reaches into helper._entries, a private attribute of the bounded-map helper, coupling the census to an internal the helper does not export."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read commit by commit against bb2fd9d0e1; it adds reckon/crew/admission/retained.py, the censuses and release in service.py, the four row fields in verdicts.py, snapshot/clear helpers in three cache owners, the 135-line test, and the evidence fragment, and every change serves the naming deliverable.",
+    "done_when": "the done-when's second clause is measured and recorded \u2014 tests/test_an_over_bound_admission_pass_names_its_holder.py runs 2 passed at the head (arm-head.log, EXIT=0) and 2 failed at the base (arm-base.log, EXIT=1), and the eight-file importer arms add no failure id (base 2 failed / 94 passed, head 1 failed / 95 passed); its first clause is measured and recorded as unmet rather than claimed.",
+    "goal": "the node goal has two halves \u2014 a pass ends within its memory bound with landings in flight, and an over-bound pass names what it holds with its size; reckon/crew/admission/service.py:225 (_close_pass_memory) delivers only the second half, and the worker itself records at docs/evidence/fragments/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s15.html that 20 live rows still read 3.38 to 3.56 GB against 2 GiB.",
+    "manifest": "read; the source manifest records status complete, seven commits from 67081c4b46 to 16caf0d8e9, the gate command and its logs, baseline_suite and after_suite with failure ids, and a blockers line stating the bound clause is unmet.",
+    "write_paths": "the declared exclusive paths were the s15 evidence fragment and the s15 figure directory; the fragment is present in the diff and no figure was owed, while the seven source/test files also changed are mergeable and in scope, so no undeclared exclusive path was written."
+  },
+  "justifications": {
+    "durability": "tests/test_an_over_bound_admission_pass_names_its_holder.py:104-118 guards the holders, the remainder and the release, but no assertion reads the landings_in_flight field the done_when requires each row to carry.",
+    "evidence": "arm-head.log ends EXIT=0 with 2 passed and arm-base.log ends EXIT=1 with 2 failed, while the importer arms redden the same single id at base and head, so the change adds no failure id.",
+    "fit": "reckon/crew/admission/retained.py:1-20 documents the table's purpose and reckon/crew/admission/verdicts.py:826-835 adds the row keys beside the existing ones, while file_memo.py:663 reaches a helper's private _entries.",
+    "goal_fidelity": "reckon/crew/admission/service.py:225 names the stores and drops them, but the bound clause is unmet at 3.38 to 3.56 GB against 2 GiB per the fragment's live reading.",
+    "reuse": "no deep-size owner existed (a grep for getsizeof/tracemalloc over reckon/ and tests/ returned nothing), and the change extends the three cache owners with snapshot/clear rather than duplicating them.",
+    "scope_discipline": "the diff's seven source/test paths are the ones the deliverable implies and the only exclusive paths declared (the fragment and the figure directory) were respected."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal has two halves \u2014 a pass ends within its memory bound with landings in flight, and an over-bound pass names what it holds with its size; reckon/crew/admission/service.py:225 (_close_pass_memory) delivers only the second half, and the worker itself records at docs/evidence/fragments/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s15.html that 20 live rows still read 3.38 to 3.56 GB against 2 GiB.\nVERDICT done_when: the done-when's second clause is measured and recorded \u2014 tests/test_an_over_bound_admission_pass_names_its_holder.py runs 2 passed at the head (arm-head.log, EXIT=0) and 2 failed at the base (arm-base.log, EXIT=1), and the eight-file importer arms add no failure id (base 2 failed / 94 passed, head 1 failed / 95 passed); its first clause is measured and recorded as unmet rather than claimed.\nVERDICT write_paths: the declared exclusive paths were the s15 evidence fragment and the s15 figure directory; the fragment is present in the diff and no figure was owed, while the seven source/test files also changed are mergeable and in scope, so no undeclared exclusive path was written.\nVERDICT manifest: read; the source manifest records status complete, seven commits from 67081c4b46 to 16caf0d8e9, the gate command and its logs, baseline_suite and after_suite with failure ids, and a blockers line stating the bound clause is unmet.\nVERDICT diff: read commit by commit against bb2fd9d0e1; it adds reckon/crew/admission/retained.py, the censuses and release in service.py, the four row fields in verdicts.py, snapshot/clear helpers in three cache owners, the 135-line test, and the evidence fragment, and every change serves the naming deliverable.\nCALL_SITES: reckon/crew/admission/service.py:admit_until_stopped, reckon/crew/admission/verdicts.py:_pass_verdict_record, reckon/crew/admission/landing.py:_LandingWorker.busy, reckon/crew/promotion_requests.py:PromotionService.live_count\nSCORE goal_fidelity: 10\nJUSTIFICATION goal_fidelity: reckon/crew/admission/service.py:225 names the stores and drops them, but the bound clause is unmet at 3.38 to 3.56 GB against 2 GiB per the fragment's live reading.\nOWNER goal_fidelity: coordinator\nSCORE evidence: 16\nJUSTIFICATION evidence: arm-head.log ends EXIT=0 with 2 passed and arm-base.log ends EXIT=1 with 2 failed, while the importer arms redden the same single id at base and head, so the change adds no failure id.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff's seven source/test paths are the ones the deliverable implies and the only exclusive paths declared (the fragment and the figure directory) were respected.\nOWNER scope_discipline: worker\nSCORE durability: 14\nJUSTIFICATION durability: tests/test_an_over_bound_admission_pass_names_its_holder.py:104-118 guards the holders, the remainder and the release, but no assertion reads the landings_in_flight field the done_when requires each row to carry.\nOWNER durability: worker\nSCORE fit: 17\nJUSTIFICATION fit: reckon/crew/admission/retained.py:1-20 documents the table's purpose and reckon/crew/admission/verdicts.py:826-835 adds the row keys beside the existing ones, while file_memo.py:663 reaches a helper's private _entries.\nOWNER fit: worker\nSCORE reuse: 18\nJUSTIFICATION reuse: no deep-size owner existed (a grep for getsizeof/tracemalloc over reckon/ and tests/ returned nothing), and the change extends the three cache owners with snapshot/clear rather than duplicating them.\nOWNER reuse: worker\nFINDING tests/test_an_over_bound_admission_pass_names_its_holder.py:104 non-blocking: neither test asserts that the pass row carries landings_in_flight or its value, so the done-when's requirement that each row record the landings in flight is unguarded and could regress silently.\nFINDING reckon/crew/admission/retained.py:143 non-blocking: _close_pass_memory measures every registered store three times per over-bound pass (largest_holdings, total_bytes, then release_all), so a service that is always over bound pays three deep censuses of up to CENSUS_OBJECTS objects on every pass.\nFINDING reckon/file_memo.py:663 non-blocking: memo_snapshot reaches into helper._entries, a private attribute of the bounded-map helper, coupling the census to an internal the helper does not export.",
+  "review_run_id": "r-20261207T102151331942-review-of-the-fleet-node-stays-inside-its-memory-s15-16caf0d8e926",
+  "reviewed_base_sha": "bb2fd9d0e14e41043c433d24954e2559fe311706",
+  "reviewed_head_sha": "16caf0d8e9266e57a2a3e8d43f915ebbf8a259c3",
+  "reviewed_run_id": "r-20261207T085517480514-the-fleet-node-stays-inside-its-memory-s15",
+  "rubric": "landed",
+  "scores": {
+    "durability": 14,
+    "evidence": 16,
+    "fit": 17,
+    "goal_fidelity": 10,
+    "reuse": 18,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T10:36:04.585963+00:00",
+  "total": 93
+}

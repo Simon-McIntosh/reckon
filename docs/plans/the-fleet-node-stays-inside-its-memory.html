@@ -25,7 +25,7 @@
   <title>The Fleet Node Stays Inside Its Memory | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="63">
+<meta name="plan-version" content="64">
 <meta name="plan-modified" content="2026-12-07">
 </head>
 <body>
@@ -382,6 +382,9 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261117T111352964502-the-admission-service-holds-steady-memory" data-who="reckon-build" data-when="2026-11-17T13:01:27Z">
     <div class="r-comment-body"><p>Each section verdict now reads only its own plan's runs: readiness._ledger_run_rows calls ledger.load(project, plan=slug) and caches under (project, plan), so the store narrows in SQL before any row is decoded. On a copy of the live crew home, 100 consecutive admission passes at 13b1d2bdc8 held resident at 1304825856 B after the hundredth against 1304825856 B after the tenth (growth_ratio 1.0, within_twenty_percent true, under_four_gib true, peak_resident_bytes 2045972480 in 656.0 s), decoding 441.9 run_store rows per pass where the base revision decoded 21148.7 on the same input over three passes, at a resident peak of 4619415552 B against the head's 2009300992 B.</p></div>
+</div>
+<div class="r-comment" data-section="s15" data-id="c-run-r-20261207T102151331942-review-of-the-fleet-node-stays-inside-its-memory-s15-16caf0d8e926" data-who="reckon-build" data-when="2026-12-07T10:32:15.698Z">
+    <div class="r-comment-body"><p>Review of r-20261207T085517480514-the-fleet-node-stays-inside-its-memory-s15 read bb2fd9d0e1..16caf0d8e9 and stored a parsed record at both declared paths: scores goal_fidelity 10, evidence 16, scope_discipline 18, durability 14, fit 17, reuse 18; added_failure_count 0; three non-blocking findings; the over-bound pass row&#x27;s naming half is delivered and the section&#x27;s 20-consecutive-rows bound clause is unmet and reported as such.</p></div>
 </div>
 </section>
 </main>
