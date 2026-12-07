@@ -444,3 +444,30 @@ def test_a_tree_whose_sibling_source_exists_still_syncs(sibling_delivery, tmp_pa
     (tree.parent / "sibling").mkdir(exist_ok=True)
 
     assert landing_measure.needs_synced_environment(tree, sibling_delivery["primary"])
+
+
+def test_an_arm_sync_installs_dependencies_without_building_the_project(
+    adding_delivery, tmp_path
+):
+    """An arm installs only what the revision declares, never the project itself.
+
+    The tree is first on the arm's import path, so building the project needs
+    only its build backend, which an offline cache need not hold: a project whose
+    backend was never cached failed every arm in setup before its tests ran.
+    """
+    _head_worktree(adding_delivery, tmp_path)
+    head_tree = adding_delivery["head_tree"]
+    _, recorder, _ = _measure(adding_delivery, tmp_path)
+
+    synced = [sync for sync in recorder.syncs if Path(sync["cwd"]) == head_tree]
+    assert synced
+    assert all("--no-install-project" in sync["argv"] for sync in synced)
+
+
+def test_a_partitioned_arm_sync_does_not_build_the_project(adding_delivery, tmp_path):
+    _, recorder = _measure_partitioned(adding_delivery, tmp_path)
+
+    head_script = recorder.script_for(adding_delivery["head"])
+    sync_lines = [line for line in head_script.splitlines() if "uv sync" in line]
+    assert sync_lines
+    assert all("--no-install-project" in line for line in sync_lines)

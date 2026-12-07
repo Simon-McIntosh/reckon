@@ -2031,7 +2031,11 @@ def sync_environment(
     if main_checkout is not None:
         resolve_relative_path_sources(root, main_checkout)
     target = root / ".venv"
-    command = ["uv", "sync", "--project", str(root), "--quiet"]
+    # The arm's own tree is first on its import path, so only the declared
+    # dependencies are installed. Building the project itself needs its build
+    # backend, which an offline cache need not hold: a project whose backend was
+    # never cached failed every arm in setup before its tests ran.
+    command = ["uv", "sync", "--project", str(root), "--no-install-project", "--quiet"]
     if (root / "uv.lock").is_file() or (root / "uv.lock").is_symlink():
         command.append("--frozen")
     environment = {
@@ -3555,7 +3559,7 @@ def _partition_runner(
             "printf '# environment: synced\\n'\n"
             f"{sources}"
             'UV_OFFLINE=1 UV_PROJECT_ENVIRONMENT="$scratch/tree/.venv" '
-            f'uv sync --project "$scratch/tree"{frozen} --quiet\n'
+            f'uv sync --project "$scratch/tree" --no-install-project{frozen} --quiet\n'
         )
 
     revisions = {base_tree: base_sha}
