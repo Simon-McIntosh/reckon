@@ -27,6 +27,7 @@ from reckon import _plan_html, crew
 from reckon.crew import promotion, promotion_checks
 from reckon.crew import review as review_module
 from reckon.crew.runs import _write_json, pointer_path
+from tests.helpers.review import with_positive_control
 
 PROJECT = "proj"
 PLAN = "plan-a"
@@ -145,8 +146,10 @@ def _stored_review(run_id: str) -> None:
     at promotion until a complete review is stored, and that refusal would fire
     ahead of the fold this file measures; the review is setup, not subject.
     """
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(
@@ -251,7 +254,9 @@ def test_a_live_writer_is_ended_first_and_its_receipt_is_folded(
             handle.write(_terminal_lines())
 
     monkeypatch.setattr(promotion_checks, "process_alive", fake_alive)
-    monkeypatch.setattr(promotion_checks, "_signal_process_group", release_when_signalled)
+    monkeypatch.setattr(
+        promotion_checks, "_signal_process_group", release_when_signalled
+    )
     _fast_settle(monkeypatch)
 
     _stored_review(run_id)
@@ -303,7 +308,9 @@ def test_a_live_writer_that_never_emits_a_receipt_keeps_the_fallback(
         state["alive"] = False
 
     monkeypatch.setattr(promotion_checks, "process_alive", fake_alive)
-    monkeypatch.setattr(promotion_checks, "_signal_process_group", signal_without_receipt)
+    monkeypatch.setattr(
+        promotion_checks, "_signal_process_group", signal_without_receipt
+    )
     _fast_settle(monkeypatch)
 
     began = time.monotonic()
@@ -396,7 +403,9 @@ def test_a_writer_that_never_stops_cannot_hang_the_folded_promotion(
         state["alive"] = False
 
     monkeypatch.setattr(promotion_checks, "process_alive", fake_alive)
-    monkeypatch.setattr(promotion_checks, "_signal_process_group", signal_then_keep_writing)
+    monkeypatch.setattr(
+        promotion_checks, "_signal_process_group", signal_then_keep_writing
+    )
     monkeypatch.setattr(promotion_checks, "_STREAM_SETTLE_POLL_SECONDS", 0.01)
     monkeypatch.setattr(promotion_checks, "_STREAM_SETTLE_QUIESCENCE_SECONDS", 0.05)
     monkeypatch.setattr(promotion_checks, "_STREAM_SETTLE_MAX_SECONDS", 0.5)

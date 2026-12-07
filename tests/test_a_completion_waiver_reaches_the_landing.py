@@ -35,6 +35,7 @@ from reckon.crew.node import CrewError
 from reckon.crew.runs import _write_json, pointer_path
 from tests.helpers.git import git as _git
 from tests.helpers.landing_repository import in_place_scheduler
+from tests.helpers.review import with_positive_control
 
 PROJECT = "waived-landing-fixture"
 PLAN = "waived-landing-target"
@@ -208,8 +209,10 @@ def _write_run(
 
 
 def _store_review(run: dict[str, object]) -> None:
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

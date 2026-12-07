@@ -35,6 +35,7 @@ from reckon.cli import main as cli_main
 from reckon.crew import recovery_review_subject as subject_module
 from reckon.crew import review as review_module
 from reckon.crew.runs import _write_json, pointer_path, run_dir
+from tests.helpers.review import with_positive_control
 
 PROJECT = "waived-reach-fixture"
 PLAN = "waived-reach-target"
@@ -188,8 +189,10 @@ def _write_run(repository: Path, tmp_path: Path, run_id: str) -> tuple[str, str]
 
 def _record(run_id: str, base_sha: str, head_sha: str, **changes: object) -> dict:
     """A review record of the run's head, as the reviewer would write it."""
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

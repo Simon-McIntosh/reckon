@@ -29,6 +29,7 @@ from reckon import _plan_html
 from reckon.crew import findings as findings_module
 from reckon.crew import landing_measure, queue_landing, review_dispositions, runs
 from reckon.crew import review as review_module
+from tests.helpers.review import with_positive_control
 
 PROJECT = "landing-fixture"
 PLAN = "delivery-plan"
@@ -233,10 +234,12 @@ def _accept(
         if per_dimension is not None
         else dict.fromkeys(review_module.REVIEW_DIMENSIONS, score)
     )
-    text = "\n".join(
-        (
-            *(f"FINDING tests/test_alpha.py:3 {line}" for line in findings),
-            *(f"SCORE {dimension}: {value}" for dimension, value in scores.items()),
+    text = with_positive_control(
+        "\n".join(
+            (
+                *(f"FINDING tests/test_alpha.py:3 {line}" for line in findings),
+                *(f"SCORE {dimension}: {value}" for dimension, value in scores.items()),
+            )
         )
     )
     parsed = review_module.parse_review(text)

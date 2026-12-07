@@ -27,6 +27,7 @@ from reckon.crew import recovery, runs
 from reckon.crew import review as review_module
 from reckon.crew.runs import _write_json, pointer_path
 from tests.conftest import EXECUTABLE_GATE_COMMAND
+from tests.helpers.review import with_positive_control
 
 # `reckon.crew` carries a `dispatch` function that shadows the submodule of the
 # same name, so the module is fetched by name rather than by attribute.
@@ -195,8 +196,11 @@ def _store_review(
     score: int = 20,
     timestamp: str | None = None,
 ) -> Path:
-    emitted = "\n".join(
-        f"SCORE {dimension}: {score}" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: {score}"
+            for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

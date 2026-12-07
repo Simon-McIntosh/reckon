@@ -29,6 +29,7 @@ from reckon.cli import main as cli_main
 from reckon.crew import review as review_module
 from reckon.crew.reports import audit_manifest, parse_manifest
 from reckon.crew.runs import _write_json, pointer_path
+from tests.helpers.review import with_positive_control
 
 PROJECT = "proj"
 PLAN = "plan-a"
@@ -271,8 +272,10 @@ def _write_suite_manifest(
 
 def _stored_review(run_id: str) -> None:
     """Attach a complete independent review so a suite-delta policy is what fires."""
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

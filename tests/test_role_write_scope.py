@@ -31,6 +31,7 @@ from reckon.crew.runs import (
 )
 from tests.conftest import EXECUTABLE_GATE_COMMAND
 from tests.helpers.git import git as _git
+from tests.helpers.review import with_positive_control
 
 PROJECT = "sample"
 
@@ -80,7 +81,8 @@ def _node(
         done_when="pytest tests/example.py reports 3 passed",
         write_paths=write_paths,
         time_budget="20m",
-        manifest_path=manifest_path or str(run_dir("r-role-scope-node") / "manifest.md"),
+        manifest_path=manifest_path
+        or str(run_dir("r-role-scope-node") / "manifest.md"),
         spec_level="exact",
     )
 
@@ -439,8 +441,10 @@ def _stored_review(run_id: str) -> None:
     measure: one asserts the role-scope refusal that sits behind it, the other
     the landing acceptance. Storing the review is setup, not subject.
     """
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

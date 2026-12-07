@@ -24,6 +24,7 @@ from tests.helpers.landing_repository import (
     _write_origin_and_checkout,
     install_in_place_scheduler,
 )
+from tests.helpers.review import with_positive_control
 
 DOCUMENT = "docs/evidence/fragments/one-plan/evidence.html"
 SOURCE = "reckon/example_module.py"
@@ -99,9 +100,11 @@ def _delivery(
     runs._write_json(runs.pointer_path(run_id), pointer)
     if with_review:
         review = review_module.parse_review(
-            "\n".join(
-                f"SCORE {dimension}: 20"
-                for dimension in review_module.REVIEW_DIMENSIONS
+            with_positive_control(
+                "\n".join(
+                    f"SCORE {dimension}: 20"
+                    for dimension in review_module.REVIEW_DIMENSIONS
+                )
             )
         )
         review.update(

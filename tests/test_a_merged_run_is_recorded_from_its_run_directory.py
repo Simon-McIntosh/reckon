@@ -33,6 +33,7 @@ from tests.helpers.landing_repository import (
     PROJECT,
     _write_origin_and_checkout,
 )
+from tests.helpers.review import with_positive_control
 
 SECTION = "§4"
 
@@ -139,8 +140,10 @@ def pointer_record(run_id, repository, worktree, manifest, base) -> dict:
 
 
 def stored_review(run_id: str) -> None:
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

@@ -1607,6 +1607,31 @@ def _require_review_waiver(
                 cite_reviewed_head=cite_reviewed_head,
             )
         )
+    # A stored review is not by itself the positive control a gated promotion
+    # requires: the record must show that the reviewer re-derived a number the
+    # node claims, re-ran the node's gate at the head it read, and confirmed the
+    # declared negative control reddens for the claimed reason. A record that
+    # scores well and carries none of those is an approval, and a promotion
+    # resting on it is the formality this rule exists to refuse. The check runs
+    # only where a review was presented: the unreviewed refusal above already
+    # names the review a run without one owes, and a waiver answers that case.
+    # A waiver cannot stand in for a review that is present, because the
+    # promotion then rests on the record rather than on the absence of one.
+    if review is not None and str(review.get("status") or "") == "parsed":
+        from reckon.crew import review as review_module
+
+        shortfall = review_module.positive_control_shortfall(review)
+        if shortfall:
+            raise CrewError(
+                f"run {run_id!r} has a stored review that is not a positive "
+                f"control: it lacks {', '.join(shortfall)} — a gated "
+                "promotion requires the review to re-derive at least one number "
+                "the node claims from the committed receipt, re-run the node's "
+                "gate at the head it read, and confirm the declared negative "
+                "control reddens for the claimed reason. Re-store the review "
+                "with the REDERIVED, GATE_RERUN and CONTROL_CHECK lines its "
+                "brief asks for"
+            )
     if reason:
         raise CrewError(
             f"run {run_id!r} has no unreviewed promotion for "

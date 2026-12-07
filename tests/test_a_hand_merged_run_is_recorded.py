@@ -31,6 +31,7 @@ from tests.helpers.landing_repository import (
     PROJECT,
     _write_origin_and_checkout,
 )
+from tests.helpers.review import with_positive_control
 
 
 @pytest.fixture()
@@ -104,8 +105,10 @@ def pointer_record(run_id, repository, worktree, manifest, base) -> dict:
 
 
 def stored_review(run_id: str) -> None:
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(
@@ -197,8 +200,10 @@ def test_a_merge_of_a_reviewed_head_is_recorded_against_that_review(
 ) -> None:
     """A stored review of the head is honoured after a --no-ff merge."""
     run = merged_run
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

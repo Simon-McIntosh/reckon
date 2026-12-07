@@ -42,6 +42,7 @@ from tests.helpers.landing_repository import (
     PROJECT,
     _write_origin_and_checkout,
 )
+from tests.helpers.review import with_positive_control
 
 RUN_ID = "r-20261002T120000000000-acceptance-target"
 GATE_COMMAND = "sh gate.sh"
@@ -133,9 +134,11 @@ def _store_review(
     reconstruction a legacy record would use, so which record the sweep selects
     cannot depend on which commit the review's timestamp happens to resolve to.
     """
-    emitted = "\n".join(
-        f"SCORE {dimension}: {values[dimension]}"
-        for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: {values[dimension]}"
+            for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     if findings:

@@ -20,6 +20,7 @@ import pytest
 from reckon import _plan_html, crew, ledger
 from reckon.crew import review as review_module
 from reckon.crew.runs import _write_json, pointer_path
+from tests.helpers.review import with_positive_control
 
 PROJECT = "proj"
 PLAN = "plan-a"
@@ -146,8 +147,10 @@ def _stored_review(run_id: str) -> None:
     complete review is stored, so the evidence field the promotion records is
     what these tests measure; the review is setup, not subject.
     """
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(

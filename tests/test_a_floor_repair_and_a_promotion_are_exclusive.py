@@ -42,6 +42,7 @@ from tests.helpers.landing_repository import (
     PROJECT,
     _write_origin_and_checkout,
 )
+from tests.helpers.review import with_positive_control
 
 RUN_ID = "r-20261112T220000000000-floor-repair-target"
 GATE_COMMAND = "sh gate.sh"
@@ -180,9 +181,11 @@ def _store_review(
     """
     scores = dict.fromkeys(review_module.REVIEW_DIMENSIONS, 20)
     scores[LOW_DIMENSION] = LOW_SCORE
-    emitted = "\n".join(
-        f"SCORE {dimension}: {scores[dimension]}"
-        for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: {scores[dimension]}"
+            for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     if findings:

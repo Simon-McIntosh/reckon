@@ -967,7 +967,12 @@ def _review_brief_text(
         required_fields = [
             "Required: project, reviewed_run_id, review_run_id, reviewed_base_sha, reviewed_head_sha,",
             "scores (" + ", ".join(review_module.REVIEW_DIMENSIONS) + "),",
-            "added_failure_count, added_failure_ids, findings, status.",
+            "added_failure_count, added_failure_ids, findings, status,",
+            "rederived_number (a number the run claims, re-derived from the committed receipt),",
+            "gate_rerun (the node's gate run at the head this review read, and its result),",
+            "control_check (the declared negative control, and whether it reddened).",
+            "The last three are the positive control a gated promotion requires; a record",
+            "without them is refused by crew complete, naming the missing element.",
         ]
     lines.extend(
         [

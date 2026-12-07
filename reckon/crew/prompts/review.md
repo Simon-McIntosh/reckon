@@ -73,6 +73,33 @@ durability score rests on such an assertion, say so in its JUSTIFICATION. This
 is a reading, not an experiment — the reading bound above still holds, so you do
 not modify the node to test it.
 
+## The positive control: exercise the run's own evidence
+
+A promotion gated on a review requires the review to be a positive control,
+not an approval. Read the run's manifest and its committed receipt, then do
+three things and record each one as its own line:
+
+- **Re-derive one number the node claims.** Take a figure the run states — a
+  test count, a score, a measured value, the size of a change — and re-read it
+  from the committed receipt or the run's own files, not from the worker's
+  summary. Record the number, the value you derived, and where you read it.
+- **Re-run the node's gate at the merged head.** The landing replays the gate
+  over the merge itself, and the review runs on the detached head that merge
+  will build on, so run the gate command the manifest names at the revision
+  this review reads — the merge is the landing's own replay, not a step you
+  perform. Record the command, the revision, and whether it passed or failed.
+- **Confirm the declared negative control.** Apply the mutation the node
+  declared, and check that the tests that redden are the ones the node claims
+  redden, for the reason it claims. Where the run's red log is the record, read
+  it against the declaration; where the declaration and the log name different
+  mutations, say so as a blocking finding. Record the declared mutation and
+  whether it reddened.
+
+An independent review that cannot do one of these says so in the line and emits
+a FINDING; an omitted line is read as the element never having been checked,
+and the promotion is refused naming it. This bound is narrower than the reading
+bound above: re-running one gate is a single command, not the full suite.
+
 ## The six dimensions
 
 Score the landed change on each dimension with an integer from 0 to 20,
@@ -129,6 +156,9 @@ SCORE <dimension>: <integer 0..20>
 JUSTIFICATION <dimension>: <one sentence citing a path or a line>
 OWNER <dimension>: <worker, coordinator or tooling>
 FINDING <file>:<line> <severity>: <what is wrong and why it matters>
+REDERIVED: <the number and its re-derived value, and the receipt path or line you read it from>
+GATE_RERUN: <the gate command> at <revision>: <passed|failed> — <what it reported>
+CONTROL_CHECK: <the declared mutation>: <reddened|did not redden> — <the failure ids or why>
 ```
 
 **Name who owes each dimension.** Emit one `OWNER <dimension>: <actor>` line

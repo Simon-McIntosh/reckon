@@ -25,6 +25,7 @@ from reckon import _plan_html, crew
 from reckon.crew import promotion, promotion_checks
 from reckon.crew import review as review_module
 from reckon.crew.runs import _write_json, pointer_path
+from tests.helpers.review import with_positive_control
 
 PROJECT = "proj"
 PLAN = "plan-a"
@@ -98,8 +99,10 @@ def _stored_review(run_id: str) -> None:
     that refusal would fire ahead of the settle this file measures; the review
     is setup, not subject.
     """
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(
@@ -253,7 +256,9 @@ def test_a_terminal_record_landing_after_exit_is_folded_into_the_row(
         return settled_mtime
 
     monkeypatch.setattr(
-        promotion_checks, "_newest_stream_mtime", writer_finishes_after_first_observation
+        promotion_checks,
+        "_newest_stream_mtime",
+        writer_finishes_after_first_observation,
     )
     monkeypatch.setattr(promotion_checks, "process_alive", lambda pid: False)
     _fast_settle(monkeypatch)

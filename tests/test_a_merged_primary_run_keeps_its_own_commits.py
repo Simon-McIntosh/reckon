@@ -14,6 +14,7 @@ from reckon.crew import review as review_module
 from reckon.crew.obligations import obligations
 from reckon.crew.runs import _write_json, pointer_path
 from tests.helpers.git import git
+from tests.helpers.review import with_positive_control
 
 PROJECT = "merged-history"
 SESSION = "history-owner"
@@ -99,8 +100,11 @@ def merged_run(tmp_path, monkeypatch, request):
     }
     _write_json(pointer_path(run_id), record)
     review = review_module.parse_review(
-        "\n".join(
-            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        with_positive_control(
+            "\n".join(
+                f"SCORE {dimension}: 20"
+                for dimension in review_module.REVIEW_DIMENSIONS
+            )
         )
     )
     review.update(

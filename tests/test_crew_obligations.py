@@ -14,6 +14,7 @@ import reckon.crew.dispatch_sessions as dispatch_sessions_module
 from reckon.crew import recovery, runs
 from reckon.crew import review as review_module
 from tests.helpers.git import git as _git
+from tests.helpers.review import with_positive_control
 
 obligations_module = importlib.import_module("reckon.crew.obligations")
 
@@ -370,8 +371,10 @@ def test_blocked_recovery_causes_keep_their_distinct_kind(
 
 
 def _store_complete_review(run_id: str, *, base: str, head: str) -> None:
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     record = review_module.parse_review(emitted)
     record.update(
@@ -469,8 +472,10 @@ def test_a_legacy_review_record_of_the_current_head_is_review_ready(
         },
     }
     runs._write_json(runs.pointer_path(run_id), pointer)
-    emitted = "\n".join(
-        f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+    emitted = with_positive_control(
+        "\n".join(
+            f"SCORE {dimension}: 20" for dimension in review_module.REVIEW_DIMENSIONS
+        )
     )
     review = review_module.parse_review(emitted)
     review.update(
