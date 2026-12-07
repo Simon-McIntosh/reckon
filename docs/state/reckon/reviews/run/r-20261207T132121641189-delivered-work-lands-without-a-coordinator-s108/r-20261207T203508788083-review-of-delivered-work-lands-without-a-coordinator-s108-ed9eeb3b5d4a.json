@@ -1,0 +1,42 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "reverting _measure_guard's could-not-start branch to the base 'landing measure unreadable' reading: reddened \u2014 tests/test_a_gate_that_cannot_start_is_unmeasured.py::test_a_scheduler_refusing_its_script_is_unmeasured, ::test_a_launcher_reporting_a_missing_file_is_unmeasured and ::test_a_pytest_usage_error_holds_the_landing failed on assert guard.startswith('landing measure unmeasured:'), 3 failed and 4 passed with EXIT=1 (negative-control-run.log); the file was restored and the worktree is clean",
+  "dispatched_at": "2026-12-07T20:38:02Z",
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "4408",
+      "severity": "non-blocking",
+      "text": "non-blocking: the narrowed arm passes revision=base_sha if arm == 'base' else head_sha, so the new 'delivery' arm is labelled with the delivered head rather than delivery_base_sha. An in-place arm writes a log header naming the head revision, and _fails/_arm uses that revision as the _ReusableArms lookup key, so on a reclaimed measure _ReusableArms.find(head_sha, delivery_base_argv, 1) can serve a head-arm log as the delivery-base reading whenever the two commands match, excusing a real regression the three-arm reading exists to catch. The delivery arm should pass delivery_base_sha."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T132121641189-delivered-work-lands-without-a-coordinator-s108/fence-1-tests.txt",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the recorded head-arm fence lists 226 test files and omits tests/test_a_failure_the_primary_carries_is_not_charged.py, the file added by the gained commit that asserts the three-arm rule; neither base-arm.log nor head-arm.log names it, so the gate the landing rests on never exercised the change's own assertions. This review re-ran the file at the head it read (gate-review-head.log) and its four tests pass, so the omission is evidence coverage, not a failing change."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_failure_the_primary_carries_is_not_charged.py tests/test_a_gate_that_cannot_start_is_unmeasured.py at 55cc98c941ecf2722fe69226f1eb738a331814d3: passed \u2014 11 passed in 11.17s (gate-review-head.log)",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the gained change, brought onto this run by merge ed9eeb3b from primary commit 1f08e59e7d, charges a suite failure only when it fails at the merged head and passes at both the primary head and the delivery's own base; reckon/crew/queue_landing.py:1737 passes delivery_base_sha=base_sha and landing_measure.py:4073-4086,4430-4449 read it as a third arm, and the landed code does what the goal states.\nVERDICT done_when: the source node's done_when defers to plan \u00a7108, whose named gate is tests/test_a_gate_that_cannot_start_is_unmeasured.py (run and passed at the head this review read), but the gained change's own assertions are in tests/test_a_failure_the_primary_carries_is_not_charged.py, which the recorded head-arm fence (fence-1-tests.txt, 226 files) omits, so the run's recorded gate did not measure the gained change's assertions.\nVERDICT write_paths: the source node declared only the s108 evidence fragment and its figure directory; the gained diff touches no exclusive path \u2014 reckon/crew/queue_landing.py, landing_measure.py, ledger.py, promotion_records.py and tests/... are mergeable source and test files, and a change to one is in scope.\nVERDICT manifest: read; status complete, it names commits 803ab2beec8a, d50b2752b713, 3cc3024210db, be17a42c887f and ed9eeb3b5d4a with base-arm.log and head-arm.log; the logs carry 32 failed / 1681 passed / 10 errors at base and 32 failed / 1715 passed / 10 errors at head, 42 failure ids each with an empty diff, which I re-derived directly.\nVERDICT diff: read be17a42c..ed9eeb3b commit by commit in queue_landing.py; the merge ed9eeb3b carried primary's three-arm reading in unchanged, kept the run's unmeasured could-not-start branch, and its only queue_landing.py additions are the delivery_base_sha kwarg at :1737 and the delivery-base and inherited-failure detail at :2069-2097.\nCALL_SITES: reckon/crew/queue_landing.py:1737, reckon/crew/queue_landing.py:2010, reckon/crew/queue_landing.py:2579, reckon/crew/queue_landing.py:2606, reckon/crew/queue_landing.py:3016, reckon/crew/queue_landing.py:3580, reckon/crew_run_commands.py:5828\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:1737 with landing_measure.py:4430-4449 charges a failure only when it fails at the head and passes at both bases, which is the gained commit's stated goal.\nOWNER goal_fidelity: worker\nSCORE evidence: 14\nJUSTIFICATION evidence: the recorded head arm (head-arm.log) does not name tests/test_a_failure_the_primary_carries_is_not_charged.py and fence-1-tests.txt omits it, so the gate the landing rests on never ran the change's own assertions; this review re-ran them and they pass.\nOWNER evidence: tooling\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the gained commit's only authored lines are in reckon/crew/queue_landing.py and landing_measure.py, both mergeable source, and no declared exclusive path is touched.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: removing delivery_base_sha at reckon/crew/queue_landing.py:1737 reddens tests/test_a_failure_the_primary_carries_is_not_charged.py::test_the_lander_arms_the_delivery_base_beside_the_primary_head, and reverting _charges_head at landing_measure.py:4430 reddens ::test_a_failure_the_delivery_base_already_carried_is_not_charged.\nOWNER durability: worker\nSCORE fit: 17\nJUSTIFICATION fit: the merge adopts the shared landing_measure.UNMEASURED_GUARD_PREFIX at reckon/crew/queue_landing.py:2060 and the code follows module idiom, though the pre-existing local _UNMEASURED_GUARD literal at :781 remains.\nOWNER fit: worker\nSCORE reuse: 19\nJUSTIFICATION reuse: landing_measure.py:4353 calls the shared ledger.inherited_failure_ids owner that promotion_records.py:2482 also uses, so the attribution rule is not forked.\nOWNER reuse: worker\nFINDING reckon/crew/landing_measure.py:4408 non-blocking: the delivery arm carries head_sha as its revision, mislabelling its log header and enabling a reclaimed measure's reuse lookup to serve a head-arm log as the delivery-base reading when the commands match.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T132121641189-delivered-work-lands-without-a-coordinator-s108/fence-1-tests.txt:1 non-blocking: the recorded head-arm fence omits tests/test_a_failure_the_primary_carries_is_not_charged.py, so the landing gate never ran the gained change's own assertions.\n",
+  "rederived_number": "the head arm's 1715 passed and the pair's 42 failure ids: re-derived from base-arm.log and head-arm.log last lines the same 32 failed / 1681 passed / 10 errors at base and 32 failed / 1715 passed / 10 errors at head, with 42 ids in base-arm-failures.txt, 42 in head-arm-failures.txt and an empty diff between them",
+  "review_run_id": "r-20261207T203508788083-review-of-delivered-work-lands-without-a-coordinator-s108-ed9eeb3b5d4a",
+  "reviewed_base_sha": "be17a42c887f3ce0e8b5ca505fe90088d3dde99a",
+  "reviewed_head_sha": "ed9eeb3b5d4a81974b149b3d6e07d5bebdc17b4d",
+  "reviewed_run_id": "r-20261207T132121641189-delivered-work-lands-without-a-coordinator-s108",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 14,
+    "fit": 17,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T20:58:46.543679+00:00",
+  "total": 105
+}
