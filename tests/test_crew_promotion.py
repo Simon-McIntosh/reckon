@@ -1955,11 +1955,14 @@ def test_rerun_catches_a_contract_landing_after_the_workers_base(
     integrated = _git(repository, "rev-parse", "HEAD")
     assert integrated != base
 
+    # The replay keeps its log: a red exit whose output was discarded cannot
+    # be read as a verdict, so it would report not-run rather than failed.
     rerun = promotion.rerun_gate_at_integrated_revision(
         repository=repository,
         gate_check={"command": "sh gate.sh", "exit_status": 0, "log_digest": "x"},
         base_verdict="passed",
         integrated_revision=integrated,
+        replay_log_path=repository.parent / "replay.log",
     )
 
     assert rerun["base_verdict"] == "passed"
