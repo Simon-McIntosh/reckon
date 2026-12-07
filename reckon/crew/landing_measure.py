@@ -2241,11 +2241,17 @@ def measure_timeout(config: Mapping[str, Any] | None) -> float:
 #: The longest wall clock each partition admits, in seconds, with ``None``
 #: meaning the partition admits any length. A partition declared in neither this
 #: table nor ``landing.partition_max_seconds`` is unbounded, because an unread
-#: ceiling cannot justify refusing a declaration.
+#: ceiling cannot justify refusing a declaration. A partition named neither
+#: here nor in the config whose name ends in ``_debug`` takes
+#: ``DEBUG_PARTITION_MAX_SECONDS``: every debug partition on the cluster caps
+#: a job at one hour, and a longer request there is never started — it pends
+#: with ``PartitionTimeLimit`` while the landing waits on it.
 DEFAULT_PARTITION_MAX_SECONDS: dict[str, float | None] = {
     "all_debug": 3600.0,
     "rigel": None,
 }
+DEBUG_PARTITION_SUFFIX = "_debug"
+DEBUG_PARTITION_MAX_SECONDS = 3600.0
 
 _UNBOUNDED_SPELLINGS = frozenset({"unlimited", "unbounded", "none", "infinite"})
 
@@ -2260,8 +2266,9 @@ def partition_max_seconds(
 
     Read from the config key ``landing.partition_max_seconds``, a mapping of
     partition name to a number of seconds or an unbounded spelling. A partition
-    the config does not name is read from the shipped table, and one neither
-    names is unbounded: an unknown ceiling admits, it never refuses. A ceiling
+    the config does not name is read from the shipped table, then from the debug
+    partitions' one-hour rule, and one none of them names is unbounded: an
+    unknown ceiling admits, it never refuses. A ceiling
     the config does name but whose value cannot be read is refused, because a
     typo there must not quietly remove the limit the declaration is checked
     against. The duration is read by the one crew parser every other reader
@@ -2286,7 +2293,11 @@ def partition_max_seconds(
                 + duration_refusal(raw)
                 + f"; or unbounded as one of {accepted}"
             ) from None
-    return DEFAULT_PARTITION_MAX_SECONDS.get(partition)
+    if partition in DEFAULT_PARTITION_MAX_SECONDS:
+        return DEFAULT_PARTITION_MAX_SECONDS[partition]
+    if partition.endswith(DEBUG_PARTITION_SUFFIX):
+        return DEBUG_PARTITION_MAX_SECONDS
+    return None
 
 
 def admitting_partition(
