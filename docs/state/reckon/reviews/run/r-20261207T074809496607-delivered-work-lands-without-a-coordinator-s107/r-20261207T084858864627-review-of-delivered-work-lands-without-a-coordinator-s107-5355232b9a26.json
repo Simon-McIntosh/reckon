@@ -1,0 +1,83 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "derived from the reviewed run's own arm logs on disk: logs/baseline-failing-ids.log (base tree, 10 failed / 2 passed, EXIT=1) and logs/changed-failing-ids.log (delivered worktree, 10 failed / 2 passed, EXIT=1) name the identical 10 FAILED ids; the set difference in both directions is empty, so 0 failures are added. The two arms' commands differ only in tree and import path.",
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1707 (landing pass calls landing_measure.measure_run, which builds _ReusableArms over the run's landing-measure log directory)",
+    "reckon/crew/promotion_records.py:1682 (armed observations, which passes revision but no reuse)",
+    "reckon/crew/promotion_evidence.py:1692 (control-mutation observation, which passes revision but no reuse)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T08:49:26Z",
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "770",
+      "severity": "non-blocking",
+      "text": "the isolated reading is stored as bare booleans per repeat, so Arm.reused never reaches the landing record for an isolated arm and a reader cannot tell whether an isolated repeat was reused or rerun, although the deliverable says each arm is named as reused or rerun."
+    },
+    {
+      "file": "tests/test_a_reclaimed_measure_keeps_its_finished_arms.py",
+      "line": "163",
+      "severity": "non-blocking",
+      "text": "every measure this file builds passes PARTITIONED, so the in-place branch at reckon/crew/landing_measure.py:2488 that writes an in-place arm's revision and command header is never exercised; a regression that stopped writing that header would silently disable reuse for every non-partitioned landing with no test reddening."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T074809496607-delivered-work-lands-without-a-coordinator-s107/manifest.md",
+      "line": "16",
+      "severity": "non-blocking",
+      "text": "the tests field is a prose summary rather than the literal command a shell was handed, so promotion cannot fill its gate receipt from the line; the focused-gate.log command header is the only re-runnable record of the gate."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "diff": "read commit 5355232b9a against base bc8950b1: one production file (+181/-1) adding the reuse index, the receipt and command-header helpers, the reuse hook in _arm and revision/reuse wiring at five call sites, plus a 326-line test file and a one-signature change to an existing fake.",
+    "done_when": "the done_when names tests/test_a_reclaimed_measure_keeps_its_finished_arms.py over a temporary crew home and repository, covering both interruption scenarios, the revision and command mismatches, and the suite-arm reuse of the second interruption; the file's six cases map to those assertions and logs/focused-gate.log records 12 passed EXIT=0, so the gate asserts the stated measure.",
+    "goal": "the node goal is that a reclaimed landing measure reuses an arm whose log was complete before the interruption and records each arm as reused or rerun; reckon/crew/landing_measure.py:2352-2430 builds the block index, :2465 reads a matching arm back instead of running it, and Arm.reused is serialised at :722, so the goal is met for the suite, population and isolated arms, though the isolated reused flag is dropped at :770.",
+    "manifest": "read in full; it reports complete, names commit 5355232b9a and three changed paths, records the focused gate 12/12, the base arms at 10 failed against 10 failed, and the negative control at 5 of 6 red, all of which I confirmed against the log files on disk.",
+    "write_paths": "the declared paths are the evidence fragment docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s107.html and the figure directory docs/figures/.../s107; neither is a path a merge cannot reconcile that this change touches, and the diff's three source and test paths are all mergeable and in scope."
+  },
+  "justifications": {
+    "durability": "tests/test_a_reclaimed_measure_keeps_its_finished_arms.py reddens on the reinstated regression \u2014 logs/negative-control-base-revision.log shows the four reuse cases and the fresh-measure case failing at the base revision \u2014 but every measure it builds passes PARTITIONED at line 163, so the in-place header branch at reckon/crew/landing_measure.py:2488 that enables reuse for a non-partitioned landing is never exercised.",
+    "evidence": "tests/test_a_reclaimed_measure_keeps_its_finished_arms.py passes 6/6 in logs/focused-gate.log and the base-revision arm logs/negative-control-base-revision.log shows 5 of 6 red, but the matched suite arms in logs/baseline-failing-ids.log and logs/changed-failing-ids.log opened with a bare `command:` line rather than a revision header, ran in place rather than as the sbatch all_debug jobs the done_when names, and the manifest's tests field is prose rather than a literal command.",
+    "fit": "the module keeps its existing shape \u2014 a private helper class and module-level constants beside _arm; the added names _ReusableArms, _arm_receipt, _reusable_arm_identity and reused describe the mechanism and carry no plan, ticket or version identifier.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:2352 indexes the run's complete arm logs once per attempt, :2465 returns an earlier reading when its revision and command match, and :2428-2430 refuses a log that is incomplete or names another revision, command or a storage failure; the reused flag reaches suite and population arms, though Measurement.as_dict:770 drops it for isolated arms.",
+    "reuse": "a search of reckon/crew for an existing arm-log reuse found only Measurement.from_dict (which rebuilds a whole stored measurement) and promotion_gate._unused_log_path (which names a fresh log); neither re-reads an individual finished arm log, so _ReusableArms is the owner of this capability and the change adds no duplicate.",
+    "scope_discipline": "the diff against bc8950b1 touches only reckon/crew/landing_measure.py and two test files, none of them a declared exclusive path; the two declared evidence and figure paths were not written, which is an unused expectation rather than an out-of-scope change."
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a reclaimed landing measure reuses an arm whose log was complete before the interruption and records each arm as reused or rerun; reckon/crew/landing_measure.py:2352-2430 builds the block index, :2465 reads a matching arm back instead of running it, and Arm.reused is serialised at :722, so the goal is met for the suite, population and isolated arms, though the isolated reused flag is dropped at :770.\nVERDICT done_when: the done_when names tests/test_a_reclaimed_measure_keeps_its_finished_arms.py over a temporary crew home and repository, covering both interruption scenarios, the revision and command mismatches, and the suite-arm reuse of the second interruption; the file's six cases map to those assertions and logs/focused-gate.log records 12 passed EXIT=0, so the gate asserts the stated measure.\nVERDICT write_paths: the declared paths are the evidence fragment docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s107.html and the figure directory docs/figures/.../s107; neither is a path a merge cannot reconcile that this change touches, and the diff's three source and test paths are all mergeable and in scope.\nVERDICT manifest: read in full; it reports complete, names commit 5355232b9a and three changed paths, records the focused gate 12/12, the base arms at 10 failed against 10 failed, and the negative control at 5 of 6 red, all of which I confirmed against the log files on disk.\nVERDICT diff: read commit 5355232b9a against base bc8950b1: one production file (+181/-1) adding the reuse index, the receipt and command-header helpers, the reuse hook in _arm and revision/reuse wiring at five call sites, plus a 326-line test file and a one-signature change to an existing fake.\nCALL_SITES: reckon/crew/queue_landing.py:1707, reckon/crew/promotion_records.py:1682, reckon/crew/promotion_evidence.py:1692\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:2352 indexes the run's complete arm logs once per attempt, :2465 returns an earlier reading when its revision and command match, and :2428-2430 refuses a log that is incomplete or names another revision, command or a storage failure; the reused flag reaches suite and population arms, though Measurement.as_dict:770 drops it for isolated arms.\nOWNER goal_fidelity: worker\nSCORE evidence: 14\nJUSTIFICATION evidence: tests/test_a_reclaimed_measure_keeps_its_finished_arms.py passes 6/6 in logs/focused-gate.log and the base-revision arm logs/negative-control-base-revision.log shows 5 of 6 red, but the matched suite arms in logs/baseline-failing-ids.log and logs/changed-failing-ids.log opened with a bare `command:` line rather than a revision header, ran in place rather than as the sbatch all_debug jobs the done_when names, and the manifest's tests field is prose rather than a literal command.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff against bc8950b1 touches only reckon/crew/landing_measure.py and two test files, none of them a declared exclusive path; the two declared evidence and figure paths were not written, which is an unused expectation rather than an out-of-scope change.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_reclaimed_measure_keeps_its_finished_arms.py reddens on the reinstated regression \u2014 logs/negative-control-base-revision.log shows the four reuse cases and the fresh-measure case failing at the base revision \u2014 but every measure it builds passes PARTITIONED at line 163, so the in-place header branch at reckon/crew/landing_measure.py:2488 that enables reuse for a non-partitioned landing is never exercised.\nOWNER durability: worker\nSCORE fit: 19\nJUSTIFICATION fit: the module keeps its existing shape \u2014 a private helper class and module-level constants beside _arm; the added names _ReusableArms, _arm_receipt, _reusable_arm_identity and reused describe the mechanism and carry no plan, ticket or version identifier.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: a search of reckon/crew for an existing arm-log reuse found only Measurement.from_dict (which rebuilds a whole stored measurement) and promotion_gate._unused_log_path (which names a fresh log); neither re-reads an individual finished arm log, so _ReusableArms is the owner of this capability and the change adds no duplicate.\nOWNER reuse: worker\nFINDING reckon/crew/landing_measure.py:770 non-blocking: the isolated reading is stored as bare booleans per repeat, so Arm.reused never reaches the landing record for an isolated arm and a reader cannot tell whether an isolated repeat was reused or rerun, although the deliverable says each arm is named as reused or rerun.\nFINDING tests/test_a_reclaimed_measure_keeps_its_finished_arms.py:163 non-blocking: every measure this file builds passes PARTITIONED, so the in-place branch at reckon/crew/landing_measure.py:2488 that writes an in-place arm's revision and command header is never exercised; a regression that stopped writing that header would silently disable reuse for every non-partitioned landing with no test reddening.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T074809496607-delivered-work-lands-without-a-coordinator-s107/manifest.md:16 non-blocking: the tests field is a prose summary rather than the literal command a shell was handed, so promotion cannot fill its gate receipt from the line; the focused-gate.log command header is the only re-runnable record of the gate.",
+  "review_node": "review-of-delivered-work-lands-without-a-coordinator-s107-5355232b9a26",
+  "review_run_id": "r-20261207T084858864627-review-of-delivered-work-lands-without-a-coordinator-s107-5355232b9a26",
+  "reviewed_base_sha": "bc8950b14eb0e5af0d2e2c77a2c1caf2af3d2414",
+  "reviewed_head_sha": "5355232b9a2699454f5b21095fa3fab92f0e570c",
+  "reviewed_run_id": "r-20261207T074809496607-delivered-work-lands-without-a-coordinator-s107",
+  "reviewer": {
+    "backend": "clive",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261207T084858864627-review-of-delivered-work-lands-without-a-coordinator-s107-5355232b9a26"
+  },
+  "scores": {
+    "durability": 18,
+    "evidence": 14,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T09:01:42.236646+00:00",
+  "total": 107
+}
