@@ -1,0 +1,59 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-06T22:06:00Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-full-node-never-kills-a-launch.html:39",
+      "id": "done_when-1",
+      "reason": "a node built exactly as written would add a guard that already exists and its gate would be red at base as written, so \u00a72 must be re-scoped to the route that let the incident's launches bypass the landed guard (or dropped as already delivered).",
+      "text": "\u00a72's done-when declares that \"at the base revision the below-floor case starts the worker and its launch fails at the scratch directory\", but at the base revision (`565c8785cd`) `require_worker_scratch_headroom` (`reckon/crew/dispatch_launch.py:1082`, called at `dispatch_plan.py:632` and `dispatch_sessions.py:1416`) raises `TmpHeadroomError` below a floor of max(5 GiB, 10% of total) before worktree creation, and `tests/test_dispatch_refuses_without_tmp_headroom.py` already pins that refusal \u2014 so the stated negative control is unattainable and the measure it is meant to falsify cannot fail in the direction the node would claim",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-full-node-never-kills-a-launch.html:34",
+      "id": "reasoning-1",
+      "reason": "naming the bypassing route (as `crew-state-stays-bounded` \u00a78 does for a skipped release) changes \u00a72 from \"implement a floor\" to \"make the existing floor reach the route that missed it\", which is a different node and a different measure.",
+      "text": "\u00a71 argues from a false premise: \"nothing stops a launch being placed on a node with no room to start it\" is contradicted by the same base-revision guard, landed in `16122248f7` (2026-11, inside `crew-runtime-positive-controls`), which refuses below the floor and names free bytes, floor and reclaimable bytes by owner; so the plan's cited incident (two launches dying at `mkdir` with ENOSPC) is evidence that some launch route bypasses that guard, not that no guard exists",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-full-node-never-kills-a-launch.html:22",
+      "id": "wiring-1",
+      "reason": "with the relationships undeclared, the node for \u00a72 cannot see that the guard it would build is already landed and the roadmap cannot tell that \u00a72 is delivery-verification rather than new work.",
+      "text": "`plan-standalone` states the plan \"waits on none\" and extends a plan \"closed, which is complete\", but `docs/plans/crew-state-stays-bounded.html` carries `plan-status: active` (all sections `done`), and \u00a72's landing history lives in a different plan (`crew-runtime-positive-controls`); a reader of the roadmap and a dispatched node see neither relationship",
+      "type": "wiring",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "565c8785cdd7fdbaebecba4036526c242f23e315",
+  "plan_fingerprint": "36abf31b7007bdc89893c36c07ea81a3941fc091e421e4b75569ba4f86c8f687",
+  "plan_slug": "a-full-node-never-kills-a-launch",
+  "plan_version": 1,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261206T220523394175-plan-review-of-a-full-node-never-kills-a-launch",
+  "reviewed_blob_sha": "ed7e5a896c0122597e41b603c48a47aeee90fefb",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `crew-state-stays-bounded` \u00a78 (`id=\"s8\"`) exists and is `data-status=\"done\"`, and `/tmp/reckon-crew-scratch/` is the real scratch root (`WORKER_SCRATCH_ROOT_NAME` in `reckon/crew/dispatch_launch.py:926`).",
+    "done_when": "a finding \u2014 \u00a72's negative control cannot be produced: at the base revision `require_worker_scratch_headroom` already refuses below the floor, so the below-floor case does not start a worker and cannot fail at the scratch directory.",
+    "evidence_paths": "pass \u2014 the plan names no gate-log or evidence path at all, so nothing points at a session scratchpad or a node-local temporary path.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or changelog prose reach the text; the only concrete path named is a real runtime path.",
+    "reasoning": "a finding \u2014 \u00a71's root-cause claim (\"nothing stops a launch being placed on a node with no room to start it\") is refuted by the base revision, whose dispatch path already measures the scratch filesystem against a configured floor and refuses below it; \u00a73's reasoning is otherwise supported by the cited retention rule.",
+    "single_goal": "pass \u2014 \u00a72 delivers one admission guard and \u00a73 one reclaim-on-exit rule; \u00a73's three cases are three arms of one mechanism, not separate deliverables.",
+    "wiring": "a finding \u2014 the plan declares itself standalone (`plan-standalone`), yet \u00a72's deliverable is already landed under another plan's landed work (commit 16122248f7, `crew-runtime-positive-controls` s25 scratch-headroom sweep), and its cited extension target `crew-state-stays-bounded` is `plan-status: active`, not closed."
+  },
+  "section_digests": {
+    "_document": "48917cb75a5048966a12028663d6b67c3b66f5a259c408a9d0215c644d4e8773",
+    "s1": "6907b997f5e605a8272aa2025eea4b02ec405c5017de8a4c175598558622e138",
+    "s2": "7c281821a4dd138cc35964f71bdcbdcfa8c96990e913658d63478b7b0b56d149",
+    "s3": "f3edcf913a4dee949e26aacc29ffbacbd45902852d08ab166d07bf2ffb62b6ef"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T03:06:41.167601+00:00",
+  "total": null
+}
