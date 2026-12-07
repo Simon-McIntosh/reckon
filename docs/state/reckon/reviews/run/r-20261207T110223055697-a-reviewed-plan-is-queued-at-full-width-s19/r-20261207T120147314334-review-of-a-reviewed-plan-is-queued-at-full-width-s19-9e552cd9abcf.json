@@ -1,0 +1,73 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/admission/queueing.py:352",
+    "reckon/crew/admission/release.py:635",
+    "reckon/crew_run_commands.py:3509",
+    "reckon/crew_run_commands.py:3654"
+  ],
+  "completed_at": "",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-07T12:02:24Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/release.py",
+      "line": "645",
+      "severity": "non-blocking",
+      "text": "non-blocking: the stranded-wait release path the deliverable names is covered only by sharing the automatic=True gate at reckon/crew/dispatch_batch.py:1794 and is not driven by tests/test_work_taken_out_of_the_queue_stays_out.py, so a later change that filed from the release by another route would regress untested."
+    },
+    {
+      "file": "reckon/crew/queue_edit.py",
+      "line": "916",
+      "severity": "non-blocking",
+      "text": "non-blocking: the removal write in drop is unguarded, unlike the guarded write in reckon/crew/dispatch_sessions.py:2643, so a removal-store write error after a successful discard makes drop raise while leaving the request discarded with no removal recorded and the next fill free to apply the section again."
+    }
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read commit by commit from 9d1d1a0f6a01 to 9e552cd9abc; commit 0a207726b1 adds reckon/crew/removals.py and wires drop, stop, the fill and the explicit-dispatch lift, and 9e552cd9ab reads the removal store before taking its lock, changing 3 lines and deleting 1.",
+    "done_when": "the done_when names tests/test_work_taken_out_of_the_queue_stays_out.py and logs/n19-gate.log records that run at head 9e552cd9ab as 1 passed EXIT=0, with matched base and head arms over the same 128 importing files; I independently diffed the FAILED id sets and the head set is a strict subset of the base set with zero additions.",
+    "goal": "the node's goal is that a dropped request or stopped run keeps its plan section out of every automatic filing until a coordinator dispatches it again; reckon/crew/removals.py:106 persists the removal and reckon/crew/dispatch_batch.py:1794 makes the fill honour it, with the stranded-wait release reaching the same gate at reckon/crew/admission/release.py:645.",
+    "manifest": "read; it records status complete, both commits, the five changed paths, the literal gate command with its log paths, the negative-control log, and the matched base (32 failed) and head (30 failed) suites.",
+    "write_paths": "the declared exclusive paths are a plan evidence fragment and a figures directory, and the diff touches neither; the five changed paths are source and test files, which a merge reconciles and which are in this section's expected scope for the removal store and its fill wiring."
+  },
+  "justifications": {
+    "durability": "tests/test_work_taken_out_of_the_queue_stays_out.py:329 asserts that the pass after the plan edit queues nothing and the negative-control arm disables the removal read at reckon/crew/dispatch_batch.py:1794 so that assertion reddens with the dropped section re-filed, and lines 359-360 read the persistent store rather than the dispatch result.",
+    "evidence": "logs/n19-gate.log records 1 passed EXIT=0 at head and logs/n19-negative-control.log records 1 failed EXIT=1 when the fill's removal read is disabled, while logs/matched-base.log and logs/matched-head.log add no failure, though the stranded-wait release path is not directly exercised.",
+    "fit": "reckon/crew/removals.py:45 and :60 follow the crew-home, atomic-write and exclusive_lock idiom of reckon/crew/decision_answers.py:79, though the module-level function removals at :60 shadows the module name its callers import.",
+    "goal_fidelity": "reckon/crew/dispatch_batch.py:1794 gates the fill's filing on the removal read and reckon/crew/admission/release.py:645 passes automatic=True on the stranded-wait release, so both automatic paths the deliverable names consult the removal.",
+    "reuse": "reckon/crew/section_holds.py derives section holds from live pointers and ledger rows and owns no persisted removal decision, so reckon/crew/removals.py is the first owner of that capability and reuses reckon.node_exclusive_lock.exclusive_lock rather than re-implementing a lock.",
+    "scope_discipline": "git diff 9d1d1a0f6a01..9e552cd9abc changes only reckon/crew/removals.py, dispatch_batch.py, dispatch_sessions.py, queue_edit.py and the new test, so no plan HTML, declaration, state index or lock file is touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a dropped request or stopped run keeps its plan section out of every automatic filing until a coordinator dispatches it again; reckon/crew/removals.py:106 persists the removal and reckon/crew/dispatch_batch.py:1794 makes the fill honour it, with the stranded-wait release reaching the same gate at reckon/crew/admission/release.py:645.\nVERDICT done_when: the done_when names tests/test_work_taken_out_of_the_queue_stays_out.py and logs/n19-gate.log records that run at head 9e552cd9ab as 1 passed EXIT=0, with matched base and head arms over the same 128 importing files; I independently diffed the FAILED id sets and the head set is a strict subset of the base set with zero additions.\nVERDICT write_paths: the declared exclusive paths are a plan evidence fragment and a figures directory, and the diff touches neither; the five changed paths are source and test files, which a merge reconciles and which are in this section's expected scope for the removal store and its fill wiring.\nVERDICT manifest: read; it records status complete, both commits, the five changed paths, the literal gate command with its log paths, the negative-control log, and the matched base (32 failed) and head (30 failed) suites.\nVERDICT diff: read commit by commit from 9d1d1a0f6a01 to 9e552cd9abc; commit 0a207726b1 adds reckon/crew/removals.py and wires drop, stop, the fill and the explicit-dispatch lift, and 9e552cd9ab reads the removal store before taking its lock, changing 3 lines and deleting 1.\nCALL_SITES: reckon/crew/admission/queueing.py:352, reckon/crew/admission/release.py:635, reckon/crew_run_commands.py:3509, reckon/crew_run_commands.py:3654\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_batch.py:1794 gates the fill's filing on the removal read and reckon/crew/admission/release.py:645 passes automatic=True on the stranded-wait release, so both automatic paths the deliverable names consult the removal.\nOWNER goal_fidelity: worker\nSCORE evidence: 18\nJUSTIFICATION evidence: logs/n19-gate.log records 1 passed EXIT=0 at head and logs/n19-negative-control.log records 1 failed EXIT=1 when the fill's removal read is disabled, while logs/matched-base.log and logs/matched-head.log add no failure, though the stranded-wait release path is not directly exercised.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff 9d1d1a0f6a01..9e552cd9abc changes only reckon/crew/removals.py, dispatch_batch.py, dispatch_sessions.py, queue_edit.py and the new test, so no plan HTML, declaration, state index or lock file is touched.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_work_taken_out_of_the_queue_stays_out.py:329 asserts that the pass after the plan edit queues nothing and the negative-control arm disables the removal read at reckon/crew/dispatch_batch.py:1794 so that assertion reddens with the dropped section re-filed, and lines 359-360 read the persistent store rather than the dispatch result.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/removals.py:45 and :60 follow the crew-home, atomic-write and exclusive_lock idiom of reckon/crew/decision_answers.py:79, though the module-level function removals at :60 shadows the module name its callers import.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/section_holds.py derives section holds from live pointers and ledger rows and owns no persisted removal decision, so reckon/crew/removals.py is the first owner of that capability and reuses reckon.node_exclusive_lock.exclusive_lock rather than re-implementing a lock.\nOWNER reuse: worker\nFINDING reckon/crew/admission/release.py:645 non-blocking: the stranded-wait release path the deliverable names is covered only by sharing the automatic=True gate at reckon/crew/dispatch_batch.py:1794 and is not driven by tests/test_work_taken_out_of_the_queue_stays_out.py, so a later change that filed from the release by another route would regress untested.\nFINDING reckon/crew/queue_edit.py:916 non-blocking: the removal write in drop is unguarded, unlike the guarded write in reckon/crew/dispatch_sessions.py:2643, so a removal-store write error after a successful discard makes drop raise while leaving the request discarded with no removal recorded and the next fill free to apply the section again.",
+  "review_run_id": "r-20261207T120147314334-review-of-a-reviewed-plan-is-queued-at-full-width-s19-9e552cd9abcf",
+  "reviewed_base_sha": "9d1d1a0f6a010c7e633b649ba22a588c6744b7af",
+  "reviewed_head_sha": "9e552cd9abcfa49829af8a28ee277d51e027aedf",
+  "reviewed_run_id": "r-20261207T110223055697-a-reviewed-plan-is-queued-at-full-width-s19",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T12:18:16.219994+00:00",
+  "total": 115
+}
