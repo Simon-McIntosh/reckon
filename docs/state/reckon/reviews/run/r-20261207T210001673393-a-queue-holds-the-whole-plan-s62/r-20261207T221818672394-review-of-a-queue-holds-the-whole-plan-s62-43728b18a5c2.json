@@ -1,0 +1,64 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "the reviewed run's declared negative control - at base revision the first and second runs appear in neither S1's nor S2's obligations view - reddened for that reason: an independent extraction of 7515dfb4169953162bde6dd7c87b44332b6b5711 with the delivered test copied in ran 3 failed, 2 passed, and test_a_service_run_of_an_uncoordinated_plan_reaches_the_latest_dispatcher and test_an_ended_sessions_run_of_an_uncoordinated_plan_reaches_the_latest_dispatcher each failed at the (False, False) assertion with EXIT=1 (control_base.log in the review run directory).",
+  "dispatched_at": "2026-12-07T22:21:11Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": 4193,
+      "severity": "non-blocking",
+      "text": "_latest_project_dispatcher re-builds the union of directory.last_dispatch_by_session(project) and the live pointers' sessions inline, which is the same population directory.dispatching_sessions (reckon/crew/directory.py:575) owns; the helper returns only a set of ids, so the new resolver still needs the per-session stamps it reads, but the union is now spelled in two places and can drift if one source is added later."
+    },
+    {
+      "file": "arm_head.log",
+      "line": 208,
+      "severity": "non-blocking",
+      "text": "the head arm's revision line ends with a hard-coded parenthetical '(working tree modified: reckon/crew/directory.py reckon/crew/obligations.py; untracked tests/test_work_with_no_live_owner_reaches_one.py)' that arm_head.sh prints unconditionally rather than from git status; at run time HEAD was the committed tree 43728b18a5 (commit 22:43:24+0100, arm run from the clean worktree), so the line asserts a state it did not observe and a reader is told the arm measured uncommitted content when it measured the commit."
+    },
+    {
+      "file": "arm_head.log",
+      "line": 1,
+      "severity": "non-blocking",
+      "text": "both arm logs open with 'command:' and place their 'revision:' line after the 200-line test-file argument list (arm_base.log:208, arm_head.log:208), whereas the section's done_when asks each arm log to open with its revision and literal command; the measurement_module line beside the revision still proves which tree was imported, so the result is recoverable but not in the shape the done_when specifies."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=/tmp/reckon-crew-scratch/r-20261207T221818672394-review-of-a-queue-holds-the-whole-plan-s62-43728b18a5c2/head-tree /home/ITER/mcintos/Code/reckon/.venv/bin/python -P -m pytest -p no:cacheprovider -q --timeout=300 /tmp/reckon-crew-scratch/r-20261207T221818672394-review-of-a-queue-holds-the-whole-plan-s62-43728b18a5c2/head-tree/tests/test_work_with_no_live_owner_reaches_one.py at 43728b18a5c2bd464c692a52db99be22c8ee34e2: passed - 5 passed in 1.62s, EXIT=0; the run printed module.__file__ as the extraction's reckon/crew/obligations.py, so it exercised the reviewed revision (gate_head.log in the review run directory).",
+  "item_verdicts": {
+    "call_sites": "reckon/crew/obligation_snapshot.py:2550 calls duty_charge_session, so a re-charged duty reaches the snapshot's per-session slice; reckon/crew/obligations.py:7629 (_obligations_view) reads duty_charge_reading directly and sets original_owner; reckon/crew/queue_view.py:553 consumes set_aside_obligations; reckon/crew/directory.py:579 dispatching_sessions and :623 _census_facts use the now-public last_dispatch_by_session.",
+    "diff": "Read 43728b18a5 against 7515dfb416 commit by commit: directory.py makes _last_dispatch_by_session public as last_dispatch_by_session; obligations.py adds duty_charge_reading, the live-recency resolver, two cache pairs of ContextVars, and delegates set_aside_obligations to the same resolver; the test file adds five cases matching the done-when bullets.",
+    "done_when": "The done_when (docs/plans/a-queue-holds-the-whole-plan.html:342-347) names five cases over a temporary crew home with S1, S2, plan A and plan C; tests/test_work_with_no_live_owner_reaches_one.py:184-260 has one test per case, and I re-ran them at 43728b18 for 5 passed, EXIT=0.",
+    "goal": "The node goal is that a delivered/blocked run the admission service filed, or whose dispatching session ended, reach a session that can act; reckon/crew/obligations.py:4222-4357 charges it to the plan's live coordinator when one exists and to the project's most recent live dispatcher otherwise.",
+    "manifest": "The source manifest.md (r-20261207T210001673393) records commits 43728b18a5, the three changed paths, the delivered-test gate command, both arm logs, the negative-control log and the module/cwd it imported; its stated 35/1306 against 41/1295 matches the arm logs, though its head arm log line 208 carries a hard-coded 'working tree modified' parenthetical.",
+    "write_paths": "The node declared docs/evidence/fragments/a-queue-holds-the-whole-plan/a-queue-holds-the-whole-plan-s62.html and a docs/figures directory; the diff touches neither and changes only reckon/crew/directory.py, reckon/crew/obligations.py and tests/test_work_with_no_live_owner_reaches_one.py, all mergeable files in scope for the section."
+  },
+  "justifications": {
+    "durability": "tests/test_work_with_no_live_owner_reaches_one.py:188-243 assert that the service and ended-session runs appear in S2's obligations view and not S1's, and :219-236 asserts the ended-session run of a coordinated plan reaches S1; these fail at base revision 7515dfb (3 failed, 2 passed), which is the declared negative control, so they redden if the re-charge regresses.",
+    "evidence": "tests/test_work_with_no_live_owner_reaches_one.py has one test per done-when bullet and passed 5/5 when re-run at 43728b18; the source manifest records the matched arms, and the two arm logs at their summary lines give base 41 failed/1295 passed and head 35 failed/1306 passed, from which added_failure_count 0 is re-derived, so the gate measures the stated measure.",
+    "fit": "reckon/crew/obligations.py:1512-1530 adds per-view and per-sweep ContextVars that mirror the existing _VIEW_ADMISSION_COORDINATORS/_SWEEP_ADMISSION_COORDINATORS idiom, and the new names (_latest_project_dispatcher, duty_charge_reading, original_owner) state the mechanism with no plan, sprint or version label.",
+    "goal_fidelity": "reckon/crew/obligations.py:4222-4357 duty_charge_reading re-charges a duty recorded under the admission service or an ended session to the plan's live coordinator first and otherwise to _latest_project_dispatcher, which chooses the live session of the run's project that dispatched most recently; the test file exercises every done-when bullet at 43728b18.",
+    "reuse": "reckon/crew/obligations.py:4187-4214 _latest_project_dispatcher builds its ledger-plus-live-pointer session map inline rather than calling directory.dispatching_sessions (reckon/crew/directory.py:575), which returns the same union as a set because it needs per-session stamps the helper does not return; it does extend directory.last_dispatch_by_session, so the overlap is a partial re-spelling rather than a fork.",
+    "scope_discipline": "The diff changes reckon/crew/directory.py, reckon/crew/obligations.py and tests/test_work_with_no_live_owner_reaches_one.py, none of which is an exclusive-path kind, so a merge reconciles them; the node's two declared evidence/figure paths are untouched and the section's done_when names no evidence fragment, leaving no undeclared exclusive path touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is to charge an ownerless duty to a live session that can act; reckon/crew/obligations.py:4222-4357 does that, plan's live coordinator first and otherwise the project's most recent live dispatcher.\nVERDICT done_when: the done_when names tests/test_work_with_no_live_owner_reaches_one.py and lists five cases; the file carries one test per case and I re-ran them at 43728b18 for 5 passed, EXIT=0.\nVERDICT write_paths: the node declared an evidence fragment and a figure directory; the diff touches neither, changing only two source files and one test file, all mergeable and in scope.\nVERDICT manifest: read; it records commit 43728b18a5, the three paths, the delivered-test command, both arm logs and the negative-control log, and its 35/1306-vs-41/1295 claim matches the arm logs.\nVERDICT diff: read 43728b18a5 against 7515dfb416 commit by commit; it makes one directory helper public, splits the charge resolver into a reading, adds two cache pairs and delegates set-aside to the same resolver, plus the five-case test.\nCALL_SITES: reckon/crew/obligation_snapshot.py:2550, reckon/crew/obligations.py:7629, reckon/crew/queue_view.py:553, reckon/crew/directory.py:579\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/obligations.py:4300-4357 charges a service or ended-session duty to the plan coordinator or the latest live project dispatcher.\nOWNER goal_fidelity: worker\nSCORE evidence: 17\nJUSTIFICATION evidence: tests/test_work_with_no_live_owner_reaches_one.py has one case per done-when bullet and re-ran 5 passed at 43728b18, though the arms' log shape deviates from the done-when.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff touches only reckon/crew/directory.py, reckon/crew/obligations.py and tests/test_work_with_no_live_owner_reaches_one.py, none an exclusive-path kind.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_work_with_no_live_owner_reaches_one.py:197 and :216 assert the (False, True) view membership that fails at base revision 7515dfb.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/obligations.py:1512-1530 mirrors the existing _VIEW/_SWEEP ContextVar idiom and the new names state the mechanism with no plan label.\nOWNER fit: worker\nSCORE reuse: 15\nJUSTIFICATION reuse: reckon/crew/obligations.py:4193 re-spells the union directory.dispatching_sessions (reckon/crew/directory.py:575) already owns, while extending directory.last_dispatch_by_session.\nOWNER reuse: worker\nFINDING reckon/crew/obligations.py:4193 non-blocking: _latest_project_dispatcher rebuilds the ledger-plus-pointer session union that directory.dispatching_sessions owns, so the two can drift.\nFINDING arm_head.log:208 non-blocking: the arm's revision line hard-codes '(working tree modified: ...) rather than reading git status, so it asserts a state it did not observe.\nFINDING arm_head.log:1 non-blocking: the arm logs place their revision line after the file argument list rather than opening with it, contrary to the done_when.",
+  "rederived_number": "the reviewed run's head-failure figure re-derived from its own arm logs: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T210001673393-a-queue-holds-the-whole-plan-s62/arm_head.log:280 records '35 failed, 1306 passed' and arm_base.log:285 records '41 failed, 1295 passed'; normalising the /tmp scratch path prefix and intersecting the FAILED id sets shows six base-only ids (fleet-health and session-scratch cases) and zero head-only ids, so added_failure_count is 0.",
+  "review_run_id": "r-20261207T221818672394-review-of-a-queue-holds-the-whole-plan-s62-43728b18a5c2",
+  "reviewed_base_sha": "7515dfb4169953162bde6dd7c87b44332b6b5711",
+  "reviewed_head_sha": "43728b18a5c2bd464c692a52db99be22c8ee34e2",
+  "reviewed_run_id": "r-20261207T210001673393-a-queue-holds-the-whole-plan-s62",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 15,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T22:47:23.263554+00:00",
+  "total": 106
+}
