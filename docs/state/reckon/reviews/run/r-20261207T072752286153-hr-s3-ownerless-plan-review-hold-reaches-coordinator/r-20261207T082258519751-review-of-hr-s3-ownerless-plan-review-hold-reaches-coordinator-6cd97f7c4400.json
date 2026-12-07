@@ -1,0 +1,56 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dimension_dispositions": {
+    "reuse": {
+      "kind": "folded",
+      "node": "hr-s3-ownerless-plan-review-hold-reaches-coordinator",
+      "recorded_at": "2026-12-07T08:47:41.430838+00:00"
+    }
+  },
+  "dispatched_at": "2026-12-07T08:23:36Z",
+  "findings": [
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T072752286153-hr-s3-ownerless-plan-review-hold-reaches-coordinator/manifest.md",
+      "line": 16,
+      "severity": "blocking",
+      "summary": "The after_suite arm ran only the new test file plus two census files, so the node done_when's \"every existing test file that imports the changed modules\" was not measured; at least seven files call the changed functions (tests/test_queue_admission_split_keeps_its_surface.py, tests/test_an_admit_pass_attributes_its_reads.py, tests/test_a_wait_that_cannot_resolve_is_removed.py, tests/test_a_lost_sessions_reviews_retire.py, tests/test_the_lander_skips_a_run_landed_elsewhere.py, tests/test_a_paused_session_keeps_working.py, tests/test_a_held_plans_reason_survives_an_unweighed_pass.py), so their delta on this change is unknown."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": 6519,
+      "severity": "non-blocking",
+      "summary": "_unanswerable_plan_review re-walks the capability plan_review.unanswered_by_review already owns (reckon/crew/plan_review.py:3686) instead of extending it; the two read different lifecycle predicates (OPEN versus is_hot) and count different finding populations (all unanswered versus those blocking a unit), so the set-aside reason can disagree with the plan-review view about what the plan still owes."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": 4243,
+      "severity": "non-blocking",
+      "summary": "The set-aside branch keys on pointer.get('session') == SERVICE_SESSION rather than the _service_filed_pointer helper added at line 6691, so a service-filed request rehomed to a coordinator whose session has since ended (queued_by naming the service, session naming the departed coordinator) falls through as an ordinary hold and its duty is charged to the ended session, which is the case the plan endpoint names as an ended or lost session."
+    },
+    {
+      "file": "tests/test_an_ownerless_plan_review_hold_reaches_the_coordinator.py",
+      "line": 238,
+      "severity": "non-blocking",
+      "summary": "This assertion compares record['held_on_plan_review_oldest_seconds'] against the same oldest value the test itself passed into _pass_verdict_record, so it proves the key is copied through and nothing about the derivation; the derivation is guarded independently at line 232."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261207T082258519751-review-of-hr-s3-ownerless-plan-review-hold-reaches-coordinator-6cd97f7c4400",
+  "reviewed_base_sha": "332ca6c260be3cd05a89915dbf9ac3cde79b7e62",
+  "reviewed_head_sha": "6cd97f7c4400551196d88be217699a1cbeb4fa7b",
+  "reviewed_run_id": "r-20261207T072752286153-hr-s3-ownerless-plan-review-hold-reaches-coordinator",
+  "scores": {
+    "durability": 17,
+    "evidence": 10,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T08:52:10.351045+00:00",
+  "total": 88
+}
