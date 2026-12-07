@@ -1304,6 +1304,13 @@ class PlanState(BaseModel):
         default_factory=list,
         description="Opt-in typed records beside the section declaration map",
     )
+    section_reserved: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Authored section identities reserved for hand dispatch; no "
+            "automatic filing queues one, only a coordinator's own dispatch"
+        ),
+    )
 
     # ── Visibility flags ──
     archived: str | None = None  # "1" hides from default inventory
@@ -1501,6 +1508,7 @@ class PlanState(BaseModel):
                 "impl",
                 "section_declarations",
                 "sections",
+                "section_reserved",
                 "standalone",
             ):
                 data.pop(field, None)

@@ -1814,6 +1814,16 @@ def queue_plan(
         if declaration != "implementable":
             row["reason"] = declaration or "undeclared"
             continue
+        if automatic and section.get("reserved"):
+            # A reserved section is work, but filing it is the coordinator's
+            # decision: neither the service's plan fill nor an idle wait queues
+            # one, and the pass row names it so a reader sees the section was
+            # held back on purpose rather than missed.
+            row["reason"] = (
+                "reserved for hand dispatch; a coordinator dispatches this section"
+            )
+            row["reserved"] = True
+            continue
         removal = (
             None if not automatic else removals.removal_for(project, plan, identity)
         )
