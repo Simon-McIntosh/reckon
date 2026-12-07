@@ -139,3 +139,13 @@ gates:
 # still bounded by that history when it is longer.
 landing:
   measure_timeout_seconds: 1800
+  # A declared gate runs as one job, so an importer-scoped gate over a widely
+  # imported module (the dispatch or ledger code reaches 160 to 580 test files)
+  # runs 45 to 85 minutes on rigel and is cut off at the 30-minute floor. A gate
+  # declared with --partition rigel-long is bounded by this profile's time.
+  gate_profiles:
+    rigel-long:
+      partition: rigel
+      memory: 32G
+      cpus: 4
+      time: 3h
