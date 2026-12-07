@@ -18,7 +18,12 @@ home and a temporary scratch root:
   grace, and is removed once it passes;
 * a step-placed worker settles the copy on the node it starts on;
 * a review run's scratch is removed by its promotion, and its release receipt
-  survives a landing commit that is refused.
+  survives a landing commit that is refused;
+* a delivered run whose worker has exited and whose copy is above the per-run
+  budget is reclaimed while its live pointer remains, with the freed bytes
+  recorded beside the run, and the next resume starts with a fresh tree;
+* the same copy is kept when the worker is alive, when it is within the budget,
+  and when no census has published its size.
 
 The declared mutation: a settling pass that keeps the orphan sweep's age wait
 leaves the fresh copy of a finished run in place, and the second-host case
@@ -33,6 +38,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -67,6 +73,10 @@ def crew_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A crew home under the test's temp directory, shared by every "host"."""
     home = tmp_path / "config"
     monkeypatch.setenv("RECKON_HOME", str(home))
+    # The settling pass reads this host's published scratch census. It belongs
+    # under the test's own directory: a case that read the host's real fleet
+    # state would be reporting on the machine rather than on the code.
+    monkeypatch.setenv("FLEET_STATE_DIR", str(tmp_path / "fleet-state"))
     monkeypatch.delenv("RECKON_RUN_STORE", raising=False)
     home.mkdir()
     return home
@@ -567,3 +577,195 @@ def test_a_release_receipt_survives_a_refused_landing_commit(
     )
     assert receipt["scratch_removed"] is True
     assert receipt["scratch_host"] == socket.gethostname()
+
+
+DELIVERED = "r-20261024T000000000004-delivered-run"
+
+
+def _pointer_with_process(run_id: str, *, pid: int, start: str | None) -> Path:
+    """A delivered run's live pointer, naming the process that could still work it."""
+    return _write_json(
+        pointer_path(run_id),
+        {
+            "run_id": run_id,
+            "project": PROJECT,
+            "role": "implement",
+            "repair": None,
+            "scratch": str(dispatch.worker_scratch_dir(run_id)),
+            "launcher_host": socket.gethostname(),
+            "pid": pid,
+            "pid_start_time": start,
+        },
+    )
+
+
+def _exited_pid() -> int:
+    """A pid whose process has exited and been reaped."""
+    process = subprocess.Popen([sys.executable, "-c", "pass"])
+    process.wait()
+    return process.pid
+
+
+def _publish_census(copy: Path, size: int, *, node: str | None = None) -> Path:
+    """Publish this host's scratch census naming one run copy and its size."""
+    state = Path(os.environ["FLEET_STATE_DIR"])
+    state.mkdir(parents=True, exist_ok=True)
+    return _write_json(
+        state / "node-disk.json",
+        {
+            "utc": "2026-12-07T03:00:00Z",
+            "node": node or socket.gethostname().split(".")[0],
+            "crew_scratch": {
+                "root": str(dispatch.worker_scratch_root()),
+                "entries": [
+                    {
+                        "path": str(copy),
+                        "bytes": size,
+                        "removed": False,
+                        "withheld": "live pointer",
+                    }
+                ],
+            },
+        },
+    )
+
+
+def _worked_bytes() -> int:
+    """The shipped per-run scratch budget the pass compares a census against."""
+    return dispatch.WORKER_SCRATCH_BUDGET_BYTES
+
+
+def test_a_delivered_over_budget_copy_is_reclaimed_with_its_pointer_kept(
+    scratch_root: Path, crew_home: Path
+) -> None:
+    """The incident: the worker is gone and the tree is large, the pointer stays."""
+    copy = _run_copy(DELIVERED)
+    _finished_run_directory(DELIVERED)
+    _pointer_with_process(DELIVERED, pid=_exited_pid(), start=None)
+    _publish_census(copy, _worked_bytes() + 1)
+
+    result = settle_run_scratch(apply=True, now=time.time())
+
+    assert not copy.exists()
+    [entry] = result["entries"]
+    assert entry["state"] == gc.RUN_SCRATCH_RECLAIMED
+    assert entry["bytes"] == _worked_bytes() + 1
+    assert result["bytes_freed"] == _worked_bytes() + 1
+    # The record rides the run's own directory, which every host shares, and
+    # names the bytes freed and the census reading they were taken from.
+    receipt = json.loads(
+        (run_dir(DELIVERED) / gc.SCRATCH_REMOVAL_RECEIPT).read_text(encoding="utf-8")
+    )
+    assert receipt["scratch_removed"] is True
+    assert receipt["scratch_removed_paths"] == [
+        {"path": str(copy), "bytes": _worked_bytes() + 1}
+    ]
+    assert receipt["scratch_bytes"] == _worked_bytes() + 1
+    assert receipt["budget_bytes"] == _worked_bytes()
+    assert receipt["census_utc"] == "2026-12-07T03:00:00Z"
+    assert receipt["scratch_host"] == socket.gethostname()
+    # The pointer is what the plan says must survive, and what a resume reads.
+    assert pointer_path(DELIVERED).exists()
+
+
+def test_a_live_workers_copy_is_never_reclaimed(
+    scratch_root: Path, crew_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """However large the census says it is, a copy a live worker holds is kept."""
+    copy = _run_copy(DELIVERED)
+    _finished_run_directory(DELIVERED)
+    pid = os.getpid()
+    _pointer_with_process(DELIVERED, pid=pid, start=dispatch._process_start_time(pid))
+    _publish_census(copy, (_worked_bytes() + 1) * 10)
+    walked: list[str] = []
+    real = dispatch.tree_size_bytes
+
+    def counting(path, *args, **kwargs):
+        walked.append(str(path))
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(dispatch, "tree_size_bytes", counting)
+
+    result = settle_run_scratch(apply=True)
+
+    assert copy.exists()
+    [entry] = result["entries"]
+    assert entry["state"] == gc.RUN_SCRATCH_LIVE
+    assert entry["withheld"] == "live pointer; worker not proven exited"
+    assert result["bytes_freed"] == 0
+    # The size came from the census: a live tree is never walked here.
+    assert walked == []
+
+
+def test_an_exited_workers_copy_within_the_budget_is_kept(
+    scratch_root: Path, crew_home: Path
+) -> None:
+    copy = _run_copy(DELIVERED)
+    _finished_run_directory(DELIVERED)
+    _pointer_with_process(DELIVERED, pid=_exited_pid(), start=None)
+    _publish_census(copy, _worked_bytes() - 1)
+
+    result = settle_run_scratch(apply=True)
+
+    assert copy.exists()
+    [entry] = result["entries"]
+    assert entry["state"] == gc.RUN_SCRATCH_LIVE
+    assert entry["withheld"] == "live pointer; within the per-run budget"
+
+
+def test_a_copy_no_census_sizes_is_kept(scratch_root: Path, crew_home: Path) -> None:
+    """No published size is not a size of zero: the copy is left alone."""
+    copy = _run_copy(DELIVERED)
+    _finished_run_directory(DELIVERED)
+    _pointer_with_process(DELIVERED, pid=_exited_pid(), start=None)
+
+    result = settle_run_scratch(apply=True)
+
+    assert copy.exists()
+    [entry] = result["entries"]
+    assert entry["state"] == gc.RUN_SCRATCH_LIVE
+    assert entry["withheld"] == "live pointer; no published size"
+
+
+def test_a_census_from_another_node_is_not_read(
+    scratch_root: Path, crew_home: Path
+) -> None:
+    """Another host's reading says nothing about this host's copies."""
+    copy = _run_copy(DELIVERED)
+    _finished_run_directory(DELIVERED)
+    _pointer_with_process(DELIVERED, pid=_exited_pid(), start=None)
+    _publish_census(copy, _worked_bytes() + 1, node="some-other-node")
+
+    settle_run_scratch(apply=True)
+
+    assert copy.exists()
+
+
+def test_the_census_publishes_a_live_runs_size(
+    scratch_root: Path, crew_home: Path
+) -> None:
+    """The settle pass reads a size it never walks for; this is where it is read."""
+    copy = _run_copy(DELIVERED)
+    _live_pointer(DELIVERED)
+
+    report = gc.garbage_collect_orphan_scratch(apply=False, inspect_activity=True)
+
+    [entry] = [row for row in report["entries"] if row["path"] == str(copy)]
+    assert entry["withheld"] == "live pointer"
+    assert entry["bytes"] == (copy / "worker-temp.txt").stat().st_size
+
+
+def test_a_resume_after_reclaiming_starts_with_a_fresh_tree(
+    scratch_root: Path, crew_home: Path
+) -> None:
+    copy = _run_copy(DELIVERED)
+    _finished_run_directory(DELIVERED)
+    _pointer_with_process(DELIVERED, pid=_exited_pid(), start=None)
+    _publish_census(copy, _worked_bytes() + 1)
+    settle_run_scratch(apply=True)
+    assert not copy.exists()
+
+    resumed = dispatch.ensure_worker_scratch(DELIVERED)
+
+    assert resumed.exists()
+    assert list(resumed.iterdir()) == []

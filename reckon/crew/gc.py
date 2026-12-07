@@ -1899,6 +1899,20 @@ def garbage_collect_orphan_scratch(
         reason = ""
         if child.name in live_runs:
             reason = "live pointer"
+            # A live run's copy is sized here as well as an unowned one. This
+            # census is the only place a run's tree may be walked: the pass that
+            # decides whether to reclaim an over-budget copy runs ahead of every
+            # launch and resume and must read the size it was given rather than
+            # arrive at one itself. A walk that runs past its bound records no
+            # size, and a copy with no published size is never reclaimed.
+            if size is None and _RUN_NAMED_SCRATCH.match(child.name):
+                try:
+                    latest, size = _scratch_activity(
+                        child, time.monotonic() + SCRATCH_ACTIVITY_SECONDS
+                    )
+                    age = max(0.0, stamp - latest)
+                except (OSError, TimeoutError):
+                    size = None
         elif holders.get(child.name):
             reason = f"held by process {holders[child.name]}"
         elif age < grace_seconds:
@@ -1973,6 +1987,15 @@ RUN_SCRATCH_UNENDED = "unended"
 RUN_SCRATCH_FRESH_ORPHAN = "fresh-orphan"
 
 
+RUN_SCRATCH_RECLAIMED = "reclaimed"
+
+
+#: Beside the run's own record. A reclaimed copy outlives its live pointer, so
+#: the run's directory is the one place a reader on any host can find the sizes
+#: that were freed and the census they were read from.
+SCRATCH_REMOVAL_RECEIPT = "scratch-removal.json"
+
+
 _RUN_NAMED_SCRATCH = re.compile(r"^r-\d{8}T\d{12}(?:-|$)")
 
 
@@ -1993,12 +2016,134 @@ def _run_directory_records_end(run_directory: Path) -> bool:
     return any(run_directory.glob("attempt-*-exit.json"))
 
 
+#: The states in which this pass is licensed to remove a copy.
+REMOVABLE_RUN_SCRATCH_STATES = frozenset({RUN_SCRATCH_SETTLED, RUN_SCRATCH_RECLAIMED})
+
+
+def _published_scratch_census() -> dict[str, Any] | None:
+    """This host's published scratch census, or ``None`` when it published none."""
+    from reckon.crew.fleet_supervisor import published_scratch_census
+
+    try:
+        return published_scratch_census()
+    except (OSError, ValueError):
+        return None
+
+
+def _census_sizes(
+    census: Mapping[str, Any] | None, scratch: Path
+) -> tuple[dict[str, int], str]:
+    """The sizes a census publishes for this host's scratch root, and its time.
+
+    A census taken of another root is not evidence about this one: the entries
+    name paths the caller would not remove from, and a size read from them
+    could license removing the wrong tree.
+    """
+    if not census:
+        return {}, ""
+    try:
+        root = Path(str(census.get("root") or ""))
+    except (TypeError, ValueError):
+        return {}, ""
+    # Both roots are canonical on their writer's side — the census refuses to
+    # publish, and the settle fixes, a root whose absolute path is not its
+    # resolved path — so comparing the absolute forms identifies them without
+    # touching the filesystem here.
+    if root.absolute() != scratch.absolute():
+        return {}, ""
+    sizes: dict[str, int] = {}
+    for entry in census.get("entries") or ():
+        if not isinstance(entry, Mapping) or entry.get("removed"):
+            continue
+        path = str(entry.get("path") or "")
+        value = entry.get("bytes")
+        if path and isinstance(value, int) and not isinstance(value, bool):
+            sizes[path] = max(0, value)
+    return sizes, str(census.get("utc") or "")
+
+
+def _worker_proven_exited(record: Mapping[str, Any]) -> tuple[bool | None, bool]:
+    """Whether the record's worker has provably exited, read where the tree is.
+
+    The liveness owner answers ``(alive, proven)``. Only a proven death may
+    license removing a copy a live pointer still names, so an unreadable
+    reading proves nothing and the copy is kept.
+    """
+    from reckon.crew.recovery_liveness import local_liveness
+
+    try:
+        alive, proven = local_liveness(record)
+    except Exception:  # noqa: BLE001 - an unreadable reading proves nothing
+        return None, False
+    return alive, bool(proven)
+
+
+def _live_copy_state(
+    record: Mapping[str, Any], size: int | None, *, budget_bytes: int
+) -> tuple[str, str]:
+    """Classify a copy whose run still holds its live pointer.
+
+    Kept unless the census published a size above the per-run budget and the
+    worker's exit is proven here. Every other reading — no published size, a
+    copy within the budget, a worker that is alive or unknown — keeps it.
+    """
+    if size is None:
+        return RUN_SCRATCH_LIVE, "live pointer; no published size"
+    if size <= budget_bytes:
+        return RUN_SCRATCH_LIVE, "live pointer; within the per-run budget"
+    alive, proven = _worker_proven_exited(record)
+    if alive is False and proven:
+        return RUN_SCRATCH_RECLAIMED, "worker exited; scratch above the per-run budget"
+    return RUN_SCRATCH_LIVE, "live pointer; worker not proven exited"
+
+
+def _write_scratch_removal_receipt(
+    run_directory: Path,
+    entry: Mapping[str, Any],
+    *,
+    budget_bytes: int,
+    census_utc: str,
+) -> tuple[Path | None, str]:
+    """Record a reclaimed copy beside the run's own record.
+
+    Answers the receipt's path and, when it could not be written, the reason.
+    The receipt is written after the tree is gone, because the tree is what the
+    space is needed for; a receipt that cannot be written is reported on the
+    entry rather than allowed to undo a completed removal.
+    """
+    from datetime import UTC, datetime
+
+    from reckon._store import write_json_atomically
+
+    receipt = run_directory / SCRATCH_REMOVAL_RECEIPT
+    payload = {
+        "run_id": entry["run_id"],
+        "scratch_removed": True,
+        "scratch_removed_paths": [{"path": entry["path"], "bytes": entry["bytes"]}],
+        "scratch_bytes": entry["bytes"],
+        "scratch_host": socket.gethostname(),
+        "scratch_withheld": "",
+        "reason": "worker exited and the copy exceeded the per-run budget",
+        "budget_bytes": budget_bytes,
+        "bytes_source": "published scratch census",
+        "census_utc": census_utc,
+        "removed_at": datetime.now(UTC).isoformat(),
+    }
+    try:
+        write_json_atomically(receipt, payload, fsync_directory=True)
+    except OSError as exc:
+        return None, str(exc)
+    return receipt, ""
+
+
 def settle_run_scratch(
     *,
     apply: bool = True,
     now: float | None = None,
     root: str | Path | None = None,
     runs_root: str | Path | None = None,
+    budget_bytes: int | None = None,
+    census: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Remove every run-named scratch copy whose run is over, on this host.
 
@@ -2025,6 +2170,19 @@ def settle_run_scratch(
     their defaults, because a tree named on one side and read from the other
     leaves it unable to see the live pointers that protect the copies it would
     delete.
+
+    A copy whose run still holds its live pointer is reclaimed when the worker
+    process of that run has provably exited and the copy is larger than
+    ``budget_bytes``, the per-run scratch budget. A delivered run keeps its
+    pointer until it lands, so this is the only point at which its over-budget
+    tree is freed without waiting for the landing. The size is read from
+    ``census`` — this host's published scratch census, supplied by the caller or
+    read from the published reading — and never by walking the tree here, for
+    the same reason only a copy about to be removed is sized: this pass runs
+    ahead of every launch and resume. A copy with no published size, or whose
+    worker's exit cannot be proven on this host, is left. Each removal is
+    recorded as a receipt beside the run's own record, with the bytes freed and
+    the census they were read from; a resumed run then starts with a fresh tree.
     """
     from reckon.crew.dispatch import tree_size_bytes, worker_scratch_root
     from reckon.crew.runs import run_dir
@@ -2045,10 +2203,27 @@ def settle_run_scratch(
     if not scratch.is_dir():
         return {"root": str(scratch), "entries": [], "removed": [], "bytes_freed": 0}
     stamp = time.time() if now is None else now
-    live_ids = {str(record.get("run_id") or "") for record in list_live()}
+    live_records = {str(record.get("run_id") or ""): record for record in list_live()}
     current_run_id = os.environ.get("RECKON_RUN_ID", "")
     holders = _scratch_process_holders(scratch)
     home = Path(runs_root) if runs_root is not None else None
+    if budget_bytes is None:
+        from reckon.crew.dispatch import WORKER_SCRATCH_BUDGET_BYTES
+
+        budget_bytes = WORKER_SCRATCH_BUDGET_BYTES
+    # The census is read the first time a copy a live pointer names is found. A
+    # host with nothing of that shape pays no read at all, which is the usual
+    # case on the launch path this pass runs ahead of.
+    census_sizes: dict[str, int] | None = None
+    census_utc = ""
+
+    def sizes_from_census() -> dict[str, int]:
+        nonlocal census_sizes, census_utc
+        if census_sizes is None:
+            reading = census if census is not None else _published_scratch_census()
+            census_sizes, census_utc = _census_sizes(reading, scratch)
+        return census_sizes
+
     entries: list[dict[str, Any]] = []
     removed: list[str] = []
     bytes_freed = 0
@@ -2065,8 +2240,12 @@ def settle_run_scratch(
         # is not yet visible. Its own launch identity already proves it live.
         if name == current_run_id:
             state, reason = RUN_SCRATCH_LIVE, "current run"
-        elif name in live_ids:
-            state, reason = RUN_SCRATCH_LIVE, "live pointer"
+        elif name in live_records:
+            state, reason = _live_copy_state(
+                live_records[name],
+                sizes_from_census().get(str(child)),
+                budget_bytes=budget_bytes,
+            )
         elif holders.get(name):
             state, reason = RUN_SCRATCH_HELD, f"held by process {holders[name]}"
         elif not directory.is_dir():
@@ -2079,6 +2258,13 @@ def settle_run_scratch(
             state, reason = RUN_SCRATCH_SETTLED, "run recorded its end"
         else:
             state, reason = RUN_SCRATCH_UNENDED, "run directory records no end"
+        # A settled copy is sized here, as it dies. A reclaimed one already has
+        # its size from the census, and nothing else is sized at all.
+        size = None
+        if state == RUN_SCRATCH_SETTLED:
+            size = tree_size_bytes(child)
+        elif state == RUN_SCRATCH_RECLAIMED:
+            size = sizes_from_census().get(str(child))
         entry: dict[str, Any] = {
             "run_id": name,
             "path": str(child),
@@ -2087,23 +2273,35 @@ def settle_run_scratch(
             # thousands; this pass runs ahead of every launch and resume, so
             # walking the live trees each time held a resume's reservation
             # past the bound that reclaims it, and the run never launched.
-            "bytes": tree_size_bytes(child) if state == RUN_SCRATCH_SETTLED else None,
+            "bytes": size,
             "ctime_age_seconds": age,
             "state": state,
-            "withheld": reason if state != RUN_SCRATCH_SETTLED else "",
+            "withheld": reason if state not in REMOVABLE_RUN_SCRATCH_STATES else "",
             "removed": False,
         }
+        if state == RUN_SCRATCH_RECLAIMED:
+            entry["census_utc"] = census_utc
+            entry["budget_bytes"] = budget_bytes
         entries.append(entry)
-        if state != RUN_SCRATCH_SETTLED or not apply:
+        if state not in REMOVABLE_RUN_SCRATCH_STATES or not apply:
             continue
-        # Recheck the two live facts before deleting: a pointer may have been
-        # written and a process may have entered the directory while it was
-        # sized, and either makes the copy one a running worker still needs.
         from reckon.crew.runs import pointer_path
 
-        if pointer_path(name).exists():
-            entry["withheld"] = "live pointer appeared during settling"
-            continue
+        if state == RUN_SCRATCH_SETTLED:
+            # Recheck the two live facts before deleting: a pointer may have
+            # been written and a process may have entered the directory while
+            # it was sized, and either makes the copy one a running worker
+            # still needs.
+            if pointer_path(name).exists():
+                entry["withheld"] = "live pointer appeared during settling"
+                continue
+        else:
+            # The pointer is expected to remain. What must still hold is that
+            # no worker has picked the run back up since the census was read.
+            alive, proven = _worker_proven_exited(live_records[name])
+            if alive is not False or not proven:
+                entry["withheld"] = "worker no longer reads as exited"
+                continue
         if _scratch_process_holders(scratch).get(name):
             entry["withheld"] = "held by a process that appeared during settling"
             continue
@@ -2114,6 +2312,17 @@ def settle_run_scratch(
         entry["removed"] = True
         removed.append(str(child))
         bytes_freed += entry["bytes"]
+        if state == RUN_SCRATCH_RECLAIMED:
+            receipt, unwritten = _write_scratch_removal_receipt(
+                directory,
+                entry,
+                budget_bytes=budget_bytes,
+                census_utc=census_utc,
+            )
+            if receipt is not None:
+                entry["receipt"] = str(receipt)
+            else:
+                entry["receipt_withheld"] = unwritten
     return {
         "root": str(scratch),
         "entries": entries,
