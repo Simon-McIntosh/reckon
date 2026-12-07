@@ -1,0 +1,73 @@
+<section id="a-full-node-never-kills-a-launch-s3-over-budget-copy-reclaimed">
+  <h2>An exited worker's over-budget scratch copy is reclaimed while its pointer stays</h2>
+
+  <p><strong>What changed.</strong> <code>settle_run_scratch</code> in
+  <code>reckon/crew/gc.py</code> already removed the scratch copy of a run whose
+  pointer was gone. It now also removes the copy a <em>live</em> pointer names,
+  when two conditions hold together: the run's worker process has provably exited
+  on this host, and the copy is larger than the per-run scratch budget. A delivered
+  run keeps its pointer until it lands, so this is the only moment at which its
+  tree can be freed without waiting for the landing, and a later resume of that run
+  then starts with a fresh tree.</p>
+
+  <p><strong>The size is read, never walked.</strong> The settling pass runs ahead of
+  every launch and resume, so walking a live tree there would put a full-tree read
+  on the dispatch path — the cost this work exists to avoid. The census sampler on
+  the host that holds the copies already walks them; its result rides the published
+  reading as <code>crew_scratch</code>, and the pass reads sizes from there.
+  <code>garbage_collect_orphan_scratch</code> was extended to size live-pointer run
+  copies during that census, since it is the one place a run's tree may be walked.
+  A copy with no published size is left; so is one whose census names another root
+  or was published by another node.</p>
+
+  <p><strong>The removal is recorded on the run.</strong> Each reclaimed copy writes
+  <code>scratch-removal.json</code> beside the run's own record, carrying the paths,
+  the bytes freed (<code>scratch_bytes</code>), the host, the budget and the census
+  <code>utc</code> the sizes were read from. The receipt is written atomically, and
+  a receipt that cannot be written leaves the entry marked
+  <code>receipt_withheld</code> rather than disappearing silently.</p>
+
+  <h3>The four arms the done-when names</h3>
+
+  <p>All four run in
+  <code>tests/test_a_runs_scratch_is_removed_on_the_host_that_made_it.py</code>, each
+  publishing a census for a synthetic copy and a live pointer whose recorded process
+  has exited:</p>
+
+  <ul>
+    <li><code>test_a_delivered_over_budget_copy_is_reclaimed_with_its_pointer_kept</code>
+    — copy above the budget, worker exited: the tree is gone, the pointer is still
+    present, and the receipt names the bytes that were freed.</li>
+    <li><code>test_a_live_workers_copy_is_never_reclaimed</code> — the same size with
+    a live worker: the tree is untouched, and the test asserts the liveness probe was
+    the only activity — no walk of the tree.</li>
+    <li><code>test_an_exited_workers_copy_within_the_budget_is_kept</code> — exited
+    worker, copy at the budget: kept.</li>
+    <li><code>test_a_resume_after_reclaiming_starts_with_a_fresh_tree</code> — after
+    the reclaim, the next pass creates the run's scratch directory empty rather than
+    finding the old contents.</li>
+  </ul>
+
+  <p>Two further tests hold the evidence path honest:
+  <code>test_a_copy_no_census_sizes_is_kept</code> (a copy with no census entry is
+  never reclaimed for want of a size) and <code>test_a_census_from_another_node_is_not_read</code>
+  (a reading whose <code>node</code> differs is not this host's census).</p>
+
+  <h3>Negative control</h3>
+
+  <p>At base revision <code>b86d8f14c5</code>, with
+  <code>reckon/crew/gc.py</code> and <code>reckon/crew/fleet_supervisor.py</code>
+  restored from <code>HEAD</code>, the over-budget arm failed and the copy
+  remained: the test asserted removal and got a list of entries with the tree still
+  on disk. Log: <code>negative-control.log</code> in the run directory.</p>
+
+  <h3>Gate</h3>
+
+  <p>The focused gate covers the settlement, resume, landing and census surfaces:
+  126 passed, 1 failed. The failure is
+  <code>tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views</code>,
+  an <code>AttributeError</code> on <code>orphaned_refusals</code> in
+  <code>reckon/crew/obligation_snapshot.py</code>; it reproduces with the changed
+  modules reverted to base, so it predates this work and is reported outside scope.
+  The test file for the change itself is 24 passed.</p>
+</section>
