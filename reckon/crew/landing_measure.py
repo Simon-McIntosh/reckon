@@ -781,6 +781,11 @@ class Measurement:
     scope: dict[str, Any] = field(default_factory=dict)
     real: tuple[str, ...] = ()
     unreadable: str = ""
+    #: Why nothing about the delivery was measured, when the arm never reached
+    #: the code: a lock pins a dependency the offline build could not reach.
+    #: Non-empty means no verdict was taken, so it is neither a pass nor a
+    #: failure the delivery added.
+    unmeasured: str = ""
     head: str = ""
     #: The project the measurement belongs to. A bound is sized from one
     #: project's own history, so a stored measurement says which project's
@@ -819,6 +824,7 @@ class Measurement:
                 if test_id not in self.real and not self.unreadable
             ],
             "unreadable": self.unreadable,
+            "unmeasured": self.unmeasured,
         }
 
     @classmethod
@@ -856,6 +862,7 @@ class Measurement:
             real=tuple(str(test_id) for test_id in record.get("real") or ()),
             scope=dict(record.get("scope") or {}),
             unreadable=str(record.get("unreadable") or ""),
+            unmeasured=str(record.get("unmeasured") or ""),
             head=str(record.get("head") or ""),
             project=str(record.get("project") or ""),
             execution=str(record.get("execution") or "in-place"),
@@ -1705,6 +1712,178 @@ def resolve_relative_path_sources(
     return tuple(created)
 
 
+@dataclass(frozen=True)
+class GitPin:
+    """One dependency a project's lock pins to a git revision.
+
+    ``address`` is the git URL the lock records, ``pin`` names the tag, branch
+    or revision it asks for, and ``revision`` is the commit the lock resolved.
+    """
+
+    name: str
+    address: str
+    pin: str
+    revision: str
+
+
+def _git_pin_url_parts(address: str) -> tuple[str, str, str]:
+    """The URL, pin phrase and resolved revision of a lock's git source.
+
+    A uv lock writes a git source as ``<url>?tag=<tag>#<commit>``, with the
+    query naming one of ``tag``, ``branch`` or ``rev`` and the fragment the
+    commit the lock resolved. A source with neither names no pin of its own.
+    """
+    url, _, fragment = address.partition("#")
+    url, _, query = url.partition("?")
+    pin = ""
+    for key in ("tag", "branch", "rev"):
+        prefix = f"{key}="
+        if query.startswith(prefix):
+            value = query[len(prefix) :]
+            pin = f"revision `{value}`" if key == "rev" else f"{key} `{value}`"
+            break
+    return url, pin, fragment
+
+
+def git_pins(tree: Path | str) -> tuple[GitPin, ...]:
+    """The dependencies a tree's lock pins to a git revision, in lock order.
+
+    A tree with no lock, an unreadable lock or a lock naming no git source
+    pins nothing, so a project without a git pin builds as it always has.
+    """
+    lock = Path(tree) / "uv.lock"
+    try:
+        text = lock.read_text(encoding="utf-8")
+    except OSError:
+        return ()
+    try:
+        locked = tomllib.loads(text)
+    except (tomllib.TOMLDecodeError, ValueError):
+        return ()
+    pins = []
+    for package in locked.get("package") or ():
+        if not isinstance(package, Mapping):
+            continue
+        source = package.get("source")
+        if not isinstance(source, Mapping) or not isinstance(source.get("git"), str):
+            continue
+        url, pin, revision = _git_pin_url_parts(source["git"])
+        pins.append(
+            GitPin(
+                name=str(package.get("name") or "").strip(),
+                address=url,
+                pin=pin or f"revision `{revision}`",
+                revision=revision,
+            )
+        )
+    return tuple(pin for pin in pins if pin.name)
+
+
+#: The sentences uv prints when an offline resolution could not reach what it
+#: needed. Each is uv's own wording for work it could not do without the
+#: network, so a build that fails for any other reason — a defective build
+#: hook, a missing compiler — does not read as one. ``network was disabled``
+#: is also the hint uv prints for an uncached registry wheel, so it marks an
+#: offline failure without saying which kind; the sentences below decide that.
+_UNREACHABLE_GIT_SOURCE = re.compile(
+    r"Git operation failed|failed to fetch commit|network was disabled|"
+    r"failed to clone|failed to update git|failed to check out"
+)
+
+#: The package uv names when an offline resolution cannot find it in the cache:
+#: ``Because <name> was not found in the cache``. This is how a registry wheel
+#: reports the same condition as a git revision the cache lacks.
+_CACHE_MISS_DEPENDENCY = re.compile(
+    r"Because\s+`?(?P<name>[A-Za-z0-9._-]+)\s+was not found in the cache"
+)
+
+#: The dependency and source a failed offline build names, as uv prints them:
+#: ``Failed to download and build `name @ git+<url>@<rev>` ``. uv wraps that
+#: sentence inside its own box, so the name and the source can land on
+#: different lines of the log.
+_FAILED_GIT_DEPENDENCY = re.compile(
+    r"Failed to download and build\s+`?(?P<name>[A-Za-z0-9._-]+) @"
+    r"(?P<gap>(?:\s|│|·)+)git\+(?P<source>[^`\s│]+)"
+)
+
+
+def _split_git_source(source: str) -> tuple[str, str]:
+    """A printed git source's URL and the commit it names, when it names one."""
+    url, _, tail = source.rpartition("@")
+    if url and re.fullmatch(r"[0-9a-f]{7,40}", tail):
+        return url, tail
+    return source, ""
+
+
+def _pin_matches(pin: GitPin, name: str, address: str, revision: str) -> bool:
+    """Whether a build's own sentence names this lock pin."""
+    if name and _requirement_name(name) == _requirement_name(pin.name):
+        return True
+    if address and pin.address and address.startswith(pin.address):
+        return True
+    return bool(revision and pin.revision and revision == pin.revision)
+
+
+def unavailable_offline_dependency(detail: str, tree: Path | str) -> str:
+    """Why an offline build could not fetch a dependency, or ``""``.
+
+    The reason names the dependency the build itself named, so a reader knows
+    what the cache lacks. A lock's git pin is reported as a pin only when the
+    build's own sentence is that pin's fetch: an uncached registry wheel fails
+    with the same offline hint, and reporting the lock's pin for it sends the
+    coordinator to the wrong cache entry. A build failure that names no
+    dependency at all is the arm's own error and is raised as one.
+    """
+    text = detail or ""
+    if not _UNREACHABLE_GIT_SOURCE.search(text):
+        return ""
+    pins = git_pins(tree)
+    named: list[GitPin] = []
+    for match in _FAILED_GIT_DEPENDENCY.finditer(text):
+        address, revision = _split_git_source(match.group("source"))
+        for pin in pins:
+            if (
+                _pin_matches(
+                    pin,
+                    _requirement_name(match.group("name")),
+                    address,
+                    revision,
+                )
+                and pin not in named
+            ):
+                named.append(pin)
+    if named:
+        named_text = ", ".join(f"`{pin.name}` at {pin.pin}" for pin in named)
+        return (
+            f"the pinned dependency {named_text} is not available offline, so the "
+            "arm built no environment; sync the repository once with network "
+            "access to cache that revision"
+        )
+    fetch = _FAILED_GIT_DEPENDENCY.search(text)
+    if fetch:
+        # A git source the build named that the lock does not record as a pin:
+        # still that dependency's fetch, so it is named from the build's own
+        # sentence rather than from the lock.
+        address, revision = _split_git_source(fetch.group("source"))
+        at = f" at revision `{revision}`" if revision else f" from {address}"
+        return (
+            f"the git dependency `{fetch.group('name')}`{at} is not available "
+            "offline, so the arm built no environment; sync the repository once "
+            "with network access to cache that revision"
+        )
+    missing = _CACHE_MISS_DEPENDENCY.search(text)
+    if missing:
+        name = missing.group("name")
+        version = re.search(rf"\b{re.escape(name)}==(?P<version>[^\s,]+)", text)
+        asked = f"`{name}=={version.group('version')}`" if version else f"`{name}`"
+        return (
+            f"the dependency {asked} is not in the local cache, so the arm built "
+            "no environment; sync the repository once with network access to "
+            "cache it"
+        )
+    return ""
+
+
 def sync_environment(
     tree: Path | str,
     *,
@@ -1731,7 +1910,14 @@ def sync_environment(
     command = ["uv", "sync", "--project", str(root), "--quiet"]
     if (root / "uv.lock").is_file() or (root / "uv.lock").is_symlink():
         command.append("--frozen")
-    environment = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(target)}
+    environment = {
+        **os.environ,
+        "UV_PROJECT_ENVIRONMENT": str(target),
+        # An arm's build reads only what the cache already holds. A build that
+        # reached the network would land whatever the registry served at that
+        # minute, so two arms of one measurement could install different code.
+        "UV_OFFLINE": "1",
+    }
     finished = (runner or _RUN)(
         command,
         cwd=str(root),
@@ -1743,6 +1929,9 @@ def sync_environment(
     )
     if finished.returncode:
         detail = f"{finished.stdout or ''}{finished.stderr or ''}".strip()
+        pin = unavailable_offline_dependency(detail, root)
+        if pin:
+            raise OfflineDependencyUnavailableError(pin)
         raise BaseCheckoutError(
             f"could not build the environment {root} declares: {detail}"
         )
@@ -3209,7 +3398,7 @@ def _partition_runner(
         return (
             "printf '# environment: synced\\n'\n"
             f"{sources}"
-            'UV_PROJECT_ENVIRONMENT="$scratch/tree/.venv" '
+            'UV_OFFLINE=1 UV_PROJECT_ENVIRONMENT="$scratch/tree/.venv" '
             f'uv sync --project "$scratch/tree"{frozen} --quiet\n'
         )
 
@@ -3456,6 +3645,23 @@ exit "$status"
         return returned
 
     return run
+
+
+def _arm_unmeasured_pin(arm: Arm, tree: Path | str) -> str:
+    """Why an arm's setup could not fetch a dependency offline, or ``""``.
+
+    A partitioned arm builds its own environment on the node that runs it, so
+    the uv failure is in the arm's log rather than in a raised exception. It is
+    read from there, and an arm that failed for any other reason returns ``""``
+    so its refusal stands as it did.
+    """
+    if not arm.setup_failed and not arm.unreadable_reason:
+        return ""
+    text = ""
+    if arm.log_path:
+        with contextlib.suppress(OSError):
+            text = Path(arm.log_path).read_text(encoding="utf-8", errors="replace")
+    return unavailable_offline_dependency(text or arm.unreadable_reason, tree)
 
 
 def arm_refusal(
@@ -3729,11 +3935,26 @@ def _measure_run(
     # An in-place arm runs in the tree it is given, so that tree must hold an
     # environment with its revision's own dependencies. A partitioned arm
     # builds its tree and its environment inside its own job instead.
-    measured_environment = (
-        _ArmEnvironment()
-        if partition
-        else prepare_measured_tree(repo or tree, tree, runner=runner, timeout=timeout)
-    )
+    try:
+        measured_environment = (
+            _ArmEnvironment()
+            if partition
+            else prepare_measured_tree(
+                repo or tree, tree, runner=runner, timeout=timeout
+            )
+        )
+    except OfflineDependencyUnavailableError as exc:
+        # The arm never reached the code, so nothing about the delivery was
+        # measured. Naming the dependency and its pin is the whole record.
+        return Measurement(
+            command=command,
+            suite={},
+            population={},
+            unmeasured=str(exc),
+            head=head_sha,
+            project=project,
+            execution=execution,
+        )
     stack.callback(measured_environment.release)
     variables = {**environment, **measured_environment.overrides()}
 
@@ -3781,6 +4002,17 @@ def _measure_run(
     storage_node = storage_node or deciding_node
     if unreadable:
         suite_head = _unsubmitted_arm(head_argv)
+        pin = _arm_unmeasured_pin(suite_base, base_tree)
+        if pin:
+            return Measurement(
+                command=command,
+                suite={"base": suite_base.as_dict(), "head": suite_head.as_dict()},
+                population={},
+                unmeasured=pin,
+                head=head_sha,
+                project=project,
+                execution=execution,
+            )
     else:
         suite_head = (
             _arm(
@@ -3801,6 +4033,21 @@ def _measure_run(
             "head", suite_head, head_suite_bound, empty_tree_is_nothing=True
         )
         storage_node = storage_node or deciding_node
+        if unreadable:
+            pin = _arm_unmeasured_pin(suite_head, tree)
+            if pin:
+                return Measurement(
+                    command=command,
+                    suite={
+                        "base": suite_base.as_dict(),
+                        "head": suite_head.as_dict() if suite_head else {},
+                    },
+                    population={},
+                    unmeasured=pin,
+                    head=head_sha,
+                    project=project,
+                    execution=execution,
+                )
     # The population runs the armed command extended with the importers, so an
     # importer the armed command already names is not named again: a file run
     # twice reads the same tests twice under one bound. Each arm's own tree
@@ -4374,6 +4621,16 @@ def _slug(test_id: str) -> str:
 
 class BaseCheckoutError(ValueError):
     """The base checkout could not be built, so there is nothing to measure."""
+
+
+class OfflineDependencyUnavailableError(BaseCheckoutError):
+    """An offline build could not fetch a dependency from the host's cache.
+
+    The tree is sound and the delivery is not what stopped the arm: the cache
+    lacks a package or a git revision the lock names. It is recorded as
+    unmeasured, naming the dependency the build reported and its pin when the
+    build reported one, rather than as a failed gate.
+    """
 
 
 def delivered_paths(
