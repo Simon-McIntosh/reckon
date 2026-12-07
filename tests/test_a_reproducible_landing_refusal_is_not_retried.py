@@ -190,7 +190,12 @@ def test_a_reproducible_measurement_refusal_is_measured_once(
     second = queue_landing.land_once()
 
     assert calls == [head], "a reproducible refusal was measured a second time"
-    assert second == {"landed": [], "obligations": [], "deferred": []}
+    assert second == {
+        "landed": [],
+        "obligations": [],
+        "deferred": [],
+        "measurements_in_flight": 0,
+    }
 
 
 def test_a_reproducible_refusal_is_measured_again_once_its_head_moves(
@@ -293,7 +298,12 @@ def test_a_run_that_armed_no_command_is_held(
     second = queue_landing.land_once()
 
     assert calls == [head], "a no-command refusal was measured a second time"
-    assert second == {"landed": [], "obligations": [], "deferred": []}
+    assert second == {
+        "landed": [],
+        "obligations": [],
+        "deferred": [],
+        "measurements_in_flight": 0,
+    }
 
 
 def test_a_no_base_revision_refusal_is_measured_again_once_a_base_is_recorded(

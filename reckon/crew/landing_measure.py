@@ -381,12 +381,54 @@ class MeasurementJobError(ValueError):
     """A terminal scheduler job cannot supply evidence for its landing."""
 
 
-def measurement_width() -> int:
-    """The number of scheduler measurements the lander may have in flight."""
+def measurement_width(config: Mapping[str, Any] | None = None) -> int:
+    """The number of scheduler measurements the lander may have in flight.
+
+    The width follows the fleet's own promotion concurrency unless the flight
+    config names one: a lander holding sixteen promotions would otherwise park
+    fifteen of them behind two measurement slots. ``landing.measurement_width``
+    sets the count directly, and an absent key falls back to the promotion
+    width — including the lander's own default when no layer declares it. The
+    environment variable overrides both for one process.
+    """
+    override = os.environ.get(MEASUREMENT_WIDTH_ENV)
+    if override is not None:
+        try:
+            return max(1, int(override))
+        except ValueError:
+            return DEFAULT_MEASUREMENT_WIDTH
+    if config is None:
+        config = _resolved_flight_config()
+    declared = _declared_measurement_width(config)
+    if declared is not None:
+        return declared
+    from reckon.crew.resumption import SERVICE_PROMOTION_WIDTH, _promotion_settings
+
+    return _promotion_settings(config, default_width=SERVICE_PROMOTION_WIDTH)[0]
+
+
+def _resolved_flight_config() -> Mapping[str, Any]:
+    """The fleet's resolved flight config, or ``{}`` when it cannot be read."""
+    from reckon import flight
+
     try:
-        return max(1, int(os.environ.get(MEASUREMENT_WIDTH_ENV, "2")))
-    except ValueError:
-        return DEFAULT_MEASUREMENT_WIDTH
+        return flight.resolve().config
+    except (OSError, ValueError, flight.FlightConfigError):
+        return {}
+
+
+def _declared_measurement_width(config: Mapping[str, Any]) -> int | None:
+    """The width ``landing.measurement_width`` declares, or ``None``."""
+    landing = config.get("landing")
+    if not isinstance(landing, Mapping):
+        return None
+    value = landing.get("measurement_width")
+    if value is None:
+        return None
+    try:
+        return max(1, int(value))
+    except (TypeError, ValueError):
+        return None
 
 
 _MEASUREMENT_AVAILABLE = threading.Condition()
@@ -410,12 +452,13 @@ def _promotion_measurement_slot():
     mark = PROMOTION_STAGE.get()
     if mark is not None:
         mark("measurement-wait")
+    width = measurement_width()
     with _MEASUREMENT_AVAILABLE:
         while True:
             lease = next(
                 (
                     claimed
-                    for number in range(measurement_width())
+                    for number in range(width)
                     if (
                         claimed := claim_promotion_lease(
                             f"promotion-measurement-slot-{number}"

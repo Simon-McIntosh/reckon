@@ -1893,9 +1893,9 @@ def _scheduled_measurement(
             return measured
         # A finished job for another head still releases its slot, but cannot
         # stand as evidence about the delivery now being judged.
-    if len(active) >= landing_measure.measurement_width():
-        return None
     config = _measure_config(pointer)
+    if len(active) >= landing_measure.measurement_width(config):
+        return None
     directory = runs.run_dir(run_id) / "landing-measure" / uuid.uuid4().hex
     directory.mkdir(parents=True, exist_ok=True)
     request_path = directory / "request.json"
@@ -3647,7 +3647,15 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
             if remedy:
                 refused["remedy"] = remedy
             obligations.append(refused)
-    result = {"landed": landed, "obligations": obligations, "deferred": deferred}
+    result = {
+        "landed": landed,
+        "obligations": obligations,
+        "deferred": deferred,
+        # A pass row reports how much of the measurement width this pass is
+        # using, so a fleet landing two an hour while sixteen are ready is read
+        # from its own record rather than inferred from timestamps.
+        "measurements_in_flight": len(active_measurements),
+    }
     if requested:
         result["promotion_requested"] = requested
     if deferred_reasons:
