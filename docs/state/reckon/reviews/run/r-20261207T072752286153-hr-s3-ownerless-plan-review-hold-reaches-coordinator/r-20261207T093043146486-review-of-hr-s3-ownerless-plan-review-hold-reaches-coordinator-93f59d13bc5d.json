@@ -1,0 +1,37 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T09:31:19Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": 6697,
+      "severity": "non-blocking",
+      "summary": "_service_filed_pointer re-implements, with an identical body and docstring, the capability reckon/crew/admission/review_compose.py:53 _is_service_filed already owns; the two must stay in step, so a change to either can leave one path classifying a service-filed request differently from the other. Extend or promote the existing helper instead."
+    },
+    {
+      "file": "docs/evidence/fragments/a-held-request-says-so-to-someone-who-can-act/an-ownerless-plan-review-hold-reaches-a-coordinator.html",
+      "line": 1,
+      "severity": "non-blocking",
+      "summary": "The evidence fragment is delivered at docs/evidence/fragments/a-held-request-says-so-to-someone-who-can-act/an-ownerless-plan-review-hold-reaches-a-coordinator.html, which is outside the declared write path docs/evidence/fragments/a-held-request-says-so-to-someone-who-can-act/hr-s3-ownerless-plan-review-hold-reaches-a-coordinator.html; the delivered name is the coherent one and the declaration looks like a node-id substitution, so a later auditor comparing the diff to the declared paths sees an out-of-scope write."
+    }
+  ],
+  "project": "reckon",
+  "review_run_id": "r-20261207T093043146486-review-of-hr-s3-ownerless-plan-review-hold-reaches-coordinator-93f59d13bc5d",
+  "reviewed_base_sha": "6cd97f7c4400551196d88be217699a1cbeb4fa7b",
+  "reviewed_head_sha": "93f59d13bc5ddc592eccfdbc5885b13ab84d842c",
+  "reviewed_run_id": "r-20261207T072752286153-hr-s3-ownerless-plan-review-hold-reaches-coordinator",
+  "scores": {
+    "durability": 15,
+    "evidence": 16,
+    "fit": 16,
+    "goal_fidelity": 17,
+    "reuse": 5,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T09:39:38.875930+00:00",
+  "total": 83
+}
