@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="the-crew-contract-fits-one-read-s3">
+  <meta name="plan-title" content="The build skill fits in one read">
+  <meta name="plan-summary" content="The build skill, its references and the worktree helper together count 11,947 words; the two contract gates pass at this head; and rescaled onto the rewrite, the five complete baseline sessions that loaded the skill before their first dispatch fall from a 20,484-token median to 6,970.">
+  <meta name="plan-evidence-for" content="the-crew-contract-fits-one-read">
+  <meta name="plan-verifies" content="the-crew-contract-fits-one-read#s3">
+  <title>The build skill fits in one read | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+ <main class="plan-doc">
+  <h1>The build skill fits in one read</h1>
+
+  <section id="the-crew-contract-fits-one-read-s3-outcome">
+   <h2>What changed</h2>
+   <p>Every file under <code>skills/reckon-build/</code> that carries prose is
+   rewritten in place as the rule it exists to deliver. What was removed is
+   repeated: the same prohibition stated in three files, worked examples, and
+   prose restating a command's own help. What was kept is load-bearing: the
+   coordinator's loop, its ownership and prohibitions, the one command list, and
+   the contract sentences the parity tests derive from the plan-landing,
+   closure-authority and composed-dispatch texts, verbatim in the files that
+   require them.</p>
+
+   <p>The command table in <code>references/coordinator-reference.md</code> is
+   replaced by a pointer to <code>SKILL.md</code>, so exactly one command list
+   survives in the skill directory. Each reference now opens with the rule that
+   makes reading it worthwhile, and <code>SKILL.md</code> states when each one
+   is relevant, so the files a reader opens are decided by the dispatch in hand
+   rather than by habit.</p>
+
+   <p><code>scripts/worktree_fleet.py</code> is untouched: it is code that the
+   crew router imports and the tests exercise, not guidance, and it is counted
+   in the budget below because the ceiling counts every file in the directory.</p>
+  </section>
+
+  <section id="the-crew-contract-fits-one-read-s3-words">
+   <h2>The word budget</h2>
+   <p>Whitespace-split counts (<code>wc -w</code>), every file under
+   <code>skills/reckon-build/</code> recursively, at
+   <code>abd54bbd08</code> against the same tree one commit earlier.</p>
+
+   <table>
+    <caption>Ceiling: 12,000 words. Headroom at the delivered head: 53.</caption>
+    <thead><tr><th>file</th><th>before</th><th>after</th></tr></thead>
+    <tbody>
+     <tr><td><code>SKILL.md</code></td><td>3,994</td><td>3,974</td></tr>
+     <tr><td><code>references/conditional-guidance.md</code></td><td>1,734</td><td>548</td></tr>
+     <tr><td><code>references/coordinator-reference.md</code></td><td>12,290</td><td>1,063</td></tr>
+     <tr><td><code>references/effort-routing.md</code></td><td>1,761</td><td>538</td></tr>
+     <tr><td><code>references/lane-routing.md</code></td><td>839</td><td>417</td></tr>
+     <tr><td><code>references/orchestrator-harness/claude-code.md</code></td><td>3,618</td><td>710</td></tr>
+     <tr><td><code>references/orchestrator-harness/codex-cli.md</code></td><td>444</td><td>236</td></tr>
+     <tr><td><code>references/outage-recovery.md</code></td><td>1,385</td><td>490</td></tr>
+     <tr><td><code>references/sprint-orchestration.md</code></td><td>10,898</td><td>951</td></tr>
+     <tr><td><code>references/worker-backends.md</code></td><td>2,205</td><td>536</td></tr>
+     <tr><td><code>references/worker-protocol.md</code></td><td>3,916</td><td>743</td></tr>
+     <tr><td><code>references/worker-verification.md</code></td><td>1,536</td><td>512</td></tr>
+     <tr><td><code>scripts/worktree_fleet.py</code></td><td>1,229</td><td>1,229</td></tr>
+     <tr><td><strong>total</strong></td><td><strong>45,849</strong></td><td><strong>11,947</strong></td></tr>
+    </tbody>
+   </table>
+   <p>The total is the sum of the per-file figures, which is the number the
+   ceiling is applied to.</p>
+  </section>
+
+  <section id="the-crew-contract-fits-one-read-s3-tokens">
+   <h2>What a coordinator spends loading it</h2>
+   <p>The baseline instrument measured, per session, the input tokens each
+   recorded load cost before the session's first
+   <code>reckon crew dispatch</code>: five complete sessions with a median of
+   20,484 tokens. The transcripts that measurement read are no longer on this
+   host, so it cannot be re-run, and no post-rewrite transcript can exist while
+   the installed skill still resolves to the primary checkout. What follows is
+   therefore a projection, not a measurement: each recorded load is rescaled by
+   the ratio of the rewritten file's word count to the same file's count at the
+   revision current when that session started &mdash; the same sessions, the
+   revision that session actually loaded, the rewritten sizes.</p>
+
+   <table>
+    <caption>Half the recorded baseline median is 10,242 tokens.</caption>
+    <thead><tr><th>session</th><th>recorded</th><th>projected</th><th>load</th></tr></thead>
+    <tbody>
+     <tr><td><code>1d1d2f0d</code></td><td>25,904</td><td>9,325</td>
+       <td>SKILL.md, 25,904 &times; 3,978 / 11,050</td></tr>
+     <tr><td><code>38dec84a</code></td><td>25,650</td><td>9,234</td>
+       <td>SKILL.md, 25,650 &times; 3,978 / 11,050</td></tr>
+     <tr><td><code>79d34100</code></td><td>20,484</td><td>5,820</td>
+       <td>SKILL.md, 20,484 &times; 3,978 / 14,002</td></tr>
+     <tr><td><code>b6ff9a12</code></td><td>19,362</td><td>6,970</td>
+       <td>SKILL.md twice, 17,427 and 1,935, both &times; 3,978 / 11,050</td></tr>
+     <tr><td><code>5b2accfd</code></td><td>5,889</td><td>2,055</td>
+       <td>worker-verification.md, 5,889 &times; 519 / 1,487</td></tr>
+    </tbody>
+   </table>
+   <p>Projected median 6,970 tokens, 68 percent of the ceiling and 34 percent of
+   the recorded baseline median. Two effects make the projection conservative
+   rather than optimistic: it keeps every load the recorded sessions happened to
+   issue, and it scales by words, while the removed material was the most
+   token-dense in the files &mdash; repeated command lines, long identifiers and
+   tables, which cost more per word than the prose around them.</p>
+
+   <p>A measurement replaces this projection when a coordinator session loads
+   the rewritten skill from a checkout that carries it; until then the number
+   here is labeled for what it is.</p>
+  </section>
+
+  <section id="the-crew-contract-fits-one-read-s3-gates">
+   <h2>Gates</h2>
+   <table>
+    <caption>Every log's first line names its revision, tree and command; its
+    last line reads <code>EXIT=&lt;code&gt;</code>.</caption>
+    <thead><tr><th>gate</th><th>result</th></tr></thead>
+    <tbody>
+     <tr><td><code>tests/test_skill_contract_parity.py</code> and
+       <code>tests/test_cited_commands_exist.py</code> at
+       <code>abd54bbd08</code></td>
+       <td>23 passed, <code>EXIT=0</code></td></tr>
+     <tr><td>negative control: the word-count instrument must reject the tree
+       before this rewrite</td>
+       <td>fires &mdash; the pre-rewrite directory is 45,849 words against the
+       12,000 ceiling, <code>EXIT=0</code>; the delivered tree is 11,947</td></tr>
+    </tbody>
+   </table>
+   <p>The parity suite is the one that can fail on this change: it derives the
+   required contract sentences at test time from the prompt constants and
+   requires each as a substring of named files, so a rewrite that drops or
+   paraphrases one fails. It first failed on this rewrite, for nine cited
+   commands whose flags were attributed to a merged command line; splitting them
+   onto their own lines is what closed it.</p>
+  </section>
+ </main>
+</body>
+</html>
