@@ -518,8 +518,61 @@ def _transient_refusal_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
     return datetime.now(UTC) < retry_at, reason
 
 
+def _delivery_hold_reason(run_id: str, options: Mapping[str, Any] | None = None) -> str:
+    """The delivery hold that keeps a request in the queue, or "" when none does.
+
+    A coordinator's hold defers a delivery. The lander and the station already
+    skip a held run when filing a new request, but a request filed before the
+    hold was taken was still drained: each attempt refused against the hold,
+    raised the run's failure duties again, and moved the pointer's phase, which
+    voided the acknowledgement a coordinator had recorded against it. A request
+    is therefore not attempted while a hold covers the delivery it names.
+
+    The hold is read against the revision this request will land, so a hold a
+    resume took against an earlier head stops covering the repair once that head
+    is superseded. A hold naming no head covers every delivery and needs no head
+    resolved, which is the coordinator's own hold and the common case.
+    """
+    from reckon.crew import resume as resume_module
+
+    try:
+        pointer = runs.read_pointer(run_id)
+    except CrewError:
+        return ""
+    hold = resume_module.delivery_hold(pointer)
+    if hold is None:
+        return ""
+    if not str(hold.get("head") or "").strip():
+        return resume_module.hold_reason(pointer)
+    commits = [
+        str(commit).strip()
+        for commit in ((options or {}).get("commits") or ())
+        if str(commit).strip()
+    ]
+    from reckon.crew import promotion_release
+
+    try:
+        revision = promotion_release._run_promoted_revision(pointer, commits)
+    except (CrewError, OSError, ValueError):
+        # A tree that cannot answer which revision this request lands keeps the
+        # request parked: an unresolvable citation refuses the promotion
+        # anyway, and the scan that asks this over every request must not be
+        # brought down by one record.
+        return resume_module.hold_reason(pointer)
+    return resume_module.hold_reason(pointer, revision)
+
+
 def _request_waits(request: Mapping[str, Any]) -> tuple[bool, str]:
     """Whether this request waits on a condition, and what the condition is."""
+    held = _delivery_hold_reason(
+        str(request.get("run_id") or ""), request.get("options") or {}
+    )
+    if held:
+        # A completion request filed before a run came under a coordinator's
+        # hold waits on the hold rather than being attempted and refused. The
+        # request takes no promotion slot, and the condition that ends the wait
+        # is the hold's release.
+        return True, f"the delivery is held and is not promoted while it lives: {held}"
     waiting, reason = _review_self_waits(request)
     if waiting:
         return waiting, reason
@@ -959,7 +1012,11 @@ def read_promotion(run_id: str) -> dict[str, Any]:
 
 
 def _mark_pointer(
-    request: Mapping[str, Any], phase: str, *, readiness_checked: bool = False
+    request: Mapping[str, Any],
+    phase: str,
+    *,
+    readiness_checked: bool = False,
+    preserve_lifecycle: bool = False,
 ) -> None:
     run_id = str(request["run_id"])
     if phase == REQUESTED and not readiness_checked and _request_waits(request)[0]:
@@ -973,11 +1030,22 @@ def _mark_pointer(
             pointer["promotion_request"] = str(
                 _request_path(str(request.get("group_run_id") or run_id))
             )
-            pointer["phase"] = (
-                phase
-                if phase in {REQUESTED, PROMOTED}
-                else str(request.get("previous_phase") or "complete")
-            )
+            from reckon.crew import resume as resume_module
+
+            if not preserve_lifecycle and not resume_module.station_hold_reason(
+                pointer
+            ):
+                # A held run's phase and attempt are what an acknowledgement
+                # records against, so a request that is parked on a hold marks
+                # its status without rewriting them. A hold a resume took stops
+                # covering the run once a new head is delivered, so the station
+                # reading is the question asked here rather than the field's
+                # presence: a superseded hold no longer defers anything.
+                pointer["phase"] = (
+                    phase
+                    if phase in {REQUESTED, PROMOTED}
+                    else str(request.get("previous_phase") or "complete")
+                )
             runs._write_json(runs.pointer_path(run_id), pointer)
     except (runs.PointerLockHeldError, CrewError, FileNotFoundError):
         # The durable request remains readable while another pointer mutation
@@ -1074,7 +1142,11 @@ def request_promotion(
             at=request["requested_at"],
             attempt=request["request_id"],
         )
-        _mark_pointer(request, REQUESTED)
+        _mark_pointer(
+            request,
+            REQUESTED,
+            preserve_lifecycle=bool(_delivery_hold_reason(run_id, options or {})),
+        )
         return request
 
 
@@ -2049,6 +2121,14 @@ class PromotionService:
                     continue
                 if _settled_past_retention(request, path):
                     retire.append(path)
+                elif _delivery_hold_reason(
+                    str(request.get("run_id") or ""), request.get("options") or {}
+                ):
+                    # A request on a held run is not refiled, rejudged or
+                    # retried: each of those writes a new attempt against a
+                    # delivery the coordinator has deferred, and the hold is
+                    # what the next pass reads.
+                    continue
                 elif _refusal_uses_replaced_code(request):
                     rejudge.append(str(request["run_id"]))
                 elif _retry_owed_by_service(request):
@@ -2239,6 +2319,19 @@ class PromotionService:
             mark_stage("finished")
             if result is None:
                 _finish(request, DEFERRED, result=None)
+                return
+            if result.get("held"):
+                # A forced completion met a hold that was taken after this
+                # attempt read the queue. It is refused without writing a
+                # refusal receipt, which would raise the run's failure duties
+                # and move the phase an acknowledgement records: the request is
+                # parked instead, and the next pass finds it released or still
+                # held by the run's own record.
+                _mark_readiness(
+                    request,
+                    waiting=True,
+                    reason=str(result.get("reason") or "the delivery is held"),
+                )
                 return
             if result.get("waiting"):
                 # The reviewer is still writing the record: park the request

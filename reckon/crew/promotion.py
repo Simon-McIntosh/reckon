@@ -859,6 +859,57 @@ def _default_gate_evidence_from_manifest(
     )
 
 
+def _held_delivery_refusal(
+    record: Mapping[str, Any], commit_list: Sequence[str]
+) -> str:
+    """The hold that refuses this completion, or "" when none covers it.
+
+    A coordinator's hold names no revision and covers every delivery of the run
+    until it is released; a hold a resume took names the revision that was
+    delivered when the resume was issued and stops covering the run once the
+    resumed attempt delivers a new head. The revision is resolved from the run's
+    own tree, and a hold that names one while that tree cannot be read keeps
+    refusing: a tree that cannot answer whether the delivery is the held one
+    must not end the hold by default.
+    """
+    from reckon.crew import resume as resume_module
+
+    hold = resume_module.delivery_hold(record)
+    if hold is None:
+        return ""
+    if not str(hold.get("head") or "").strip():
+        return resume_module.hold_reason(record)
+    from reckon.crew import promotion_release
+
+    try:
+        revision = promotion_release._run_promoted_revision(record, commit_list)
+    except CrewError:
+        return resume_module.hold_reason(record)
+    if not revision:
+        return resume_module.hold_reason(record)
+    return resume_module.hold_reason(record, revision)
+
+
+def _held_delivery_result(run_id: str, project: str, reason: str) -> dict[str, Any]:
+    """Report a completion refused by a live hold, without judging the run.
+
+    The result is returned rather than raised so a completion forced on a held
+    run writes no failure receipt and raises no duty: the hold is the
+    coordinator's decision, and a refusal is a judgement this path did not make.
+    """
+    return {
+        "ok": False,
+        "run_id": run_id,
+        "project": project,
+        "promoted": False,
+        "held": True,
+        "status": "held",
+        "reason": (
+            f"the delivery is held and is not promoted while the hold lives: {reason}"
+        ),
+    }
+
+
 #: The waiver a measurement run's row carries where an ordinary implement run
 #: would owe a review: nothing reviews a run nobody merges.
 MEASUREMENT_REVIEW_WAIVER = (
@@ -1193,6 +1244,14 @@ def complete(
             commits=commit_list,
             no_commit_reason=no_commit,
         )
+        # A coordinator's hold defers a delivery, and this completion path used
+        # to ignore it: a request drained against a held run promoted it, or
+        # refused it and moved the phase an acknowledgement records. The refusal
+        # is returned before any write rather than raised, so a forced
+        # completion writes no failure receipt and raises no duty.
+        held_reason = _held_delivery_refusal(record, commit_list)
+        if held_reason:
+            return _held_delivery_result(run_id, landing_project, held_reason)
         # Every precondition that can be judged on its own is judged here, in
         # the order the promotion checks them, and reported in one refusal: a
         # coordinator learns every way the record falls short from one call
