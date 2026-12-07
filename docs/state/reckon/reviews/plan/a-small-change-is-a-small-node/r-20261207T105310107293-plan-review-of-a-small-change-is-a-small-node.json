@@ -1,0 +1,80 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T10:53:50Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:89",
+      "id": "done_when-1",
+      "reason": "a done-when that accepts a missed target closes a section whose recorded outcome contradicts its purpose, so the section must state what result would count as done or it measures nothing.",
+      "text": "\u00a76's done-when admits any recorded median (\"the median is recorded with its sample size, against a target of 30 minutes\"); the plan records 103.5 minutes against that target and still marks \u00a76 done, so the measure cannot fail",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:91",
+      "id": "single_goal-1",
+      "reason": "the queue will launch \u00a77 once \u00a72 lands, and that node has nothing to build and no verdict to close on, so the section must be retired or re-scoped with a deliverable of its own.",
+      "text": "\u00a77 is declared implementable but names no deliverable; its done-when (\"\u00a73\u2013\u00a75 land, \u00a72 after the brief carrier, and \u00a76 measures\") is satisfied entirely by other sections, all of which are now done or measured, and its body still reads \"\u00a73, \u00a74 and \u00a75 are ready now\" though all five upstreams have landed",
+      "type": "single_goal",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:53",
+      "id": "done_when-2",
+      "reason": "naming the base-tree arm that must fail (promotion writes no answer, or dispatch writes a plan first) is what makes the node's gate able to fail.",
+      "text": "\u00a72's done-when asserts only positive facts (\"dispatches as a repair with no plan write and no commit in between, and after promotion the ledger row shows the finding answered with the repair's commit\") and names no negative control, so the node cannot show its guard fires",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:83",
+      "id": "anchors_resolve-1",
+      "reason": "a reader landing \u00a77 who follows \u00a75's record should reach the evidence, and a dead pointer is worse than none.",
+      "text": "the \u00a75 landed summary's \"full record\" href is `s5-a-directory-claim-asks-first`, which resolves to neither `<href>.html` at the docs root nor `docs/plans/<href>.html` (\"s5-...html\" does not exist; the record lives only under `docs/evidence/fragments/a-small-change-is-a-small-node/directory-claim-asks-first.html`), so the plan's pointer to its own landed evidence is dead",
+      "type": "anchors_resolve",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:34",
+      "id": "reasoning-1",
+      "reason": "a plan that keeps building on a lever its own evidence shows moved neither metric is arguing past its data, and a \u00a77 node would inherit that premise.",
+      "text": "\u00a71 attributes the cost to the ceremony around a small node; the plan's own post-landing measurements show the record-to-product ratio at 4.51 (:163, \"not at most one\") and the small-repair median at 103.5 minutes against a 30-minute target (:208, \"the target is NOT met\"), while \u00a73 and \u00a76 are both declared done and \u00a77 still holds out \"make small changes cheap\"",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "346bfea8d5009c3619f29ad3bacf75131224c540",
+  "plan_fingerprint": "78320853304783aace14a41f28c9887aa6f147a6f07eeb8836df30fef31e4562",
+  "plan_slug": "a-small-change-is-a-small-node",
+  "plan_version": 39,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T105310107293-plan-review-of-a-small-change-is-a-small-node",
+  "reviewed_blob_sha": "4467136d516f21afe07451be488c12f348df0155",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "a finding \u2014 \u00a75's \"full record\" link `s5-a-directory-claim-asks-first` resolves to no page under either the docs root or `docs/plans/`.",
+    "done_when": "a finding \u2014 \u00a76's done-when is satisfied by recording a median however bad it is, \u00a77's names no deliverable of its own, and \u00a72's names no negative control.",
+    "evidence_paths": "pass \u2014 \u00a78 places its log in the run directory, and the plan's landed evidence sits at `docs/evidence/archive/a-small-change-is-a-small-node-landed.html`, a path a later reader can open.",
+    "naming": "pass \u2014 the plan adds no symbol, comment or filename carrying a plan label, stage name or ticket number; \"small node\" names a size rule, not a plan item.",
+    "reasoning": "a finding \u2014 the plan's own post-landing measurements contradict the \u00a71 root cause, yet no section revisits it and \u00a73 is declared done.",
+    "single_goal": "a finding \u2014 \u00a77 is declared implementable but carries no deliverable; its done-when is other sections' landing and measurement.",
+    "wiring": "pass \u2014 the only declared section wait (`plan-section-depends-on` s7 \u2192 `#s2`, `#s6`) resolves to sections that exist, both evidence gates name plans that exist (`a-worker-can-take-a-brief#s2`, `a-review-is-sized-to-its-risk#s2`), and each is marked closed/passed."
+  },
+  "section_digests": {
+    "_document": "18c0e116ab88a41e22af1ca0647844f89dfb5023aad7ac73adc269328278e63b",
+    "s1": "1137de485d7c34fbfad7052e94a8e4bbd1b09d8c5ba52468ef2e513a4fff70ba",
+    "s2": "c5f1887e4b21db5873c634b228aa6994858f7b4fedf16614d6aa00bf2285a7f5",
+    "s3": "b80d519b23ca56d06dcd4bcb411d9101df143ff4a2a063045efc68e8185d061e",
+    "s4": "762e5207e2d58251d8c0c29434612facfc7fff2e001e7d7bd65f34364314a80d",
+    "s5": "b0856766d2be8da97731ee5739477d3b57d68454ca2ba11004260bb96a8a832d",
+    "s6": "0cbc3b2c1ff2af8544b77747580b9bedb31c5fdcb74d45621c2b44cc9621804c",
+    "s7": "19574507a8ca118b0f0297798ed0d0d99448b5248a7cef5d61d6371a1b8c8560",
+    "s8": "665ffaa6dd27e7b5521bb148000bff8f94d05d0d947c99901abf62c850cf4a71"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T11:05:29.942045+00:00",
+  "total": null
+}
