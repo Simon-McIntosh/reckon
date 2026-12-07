@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S22">
-<meta name="plan-version" content="58">
+<meta name="plan-version" content="59">
 <meta name="plan-modified" content="2026-12-07">
 <meta name="plan-section-depends-on" content="{&quot;s7&quot;: [&quot;new-work-gets-a-new-worker#s11&quot;]}">
 <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
@@ -659,7 +659,10 @@ resume burn, after</a>.</p>
     <div class="r-comment-body"><p>review stored at 803c5a81: scores 18-20; one finding, the before-window drop stated as fact, corrected on main at 074b1c45</p></div>
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261207T084315491660-review-of-new-work-gets-a-new-worker-s9-2d9fec0d2dfe" data-who="reckon-build" data-when="2026-12-07T08:55:27.083Z">
-    <div class="r-comment-body"><p>Reviewed r-20261123T165235327602-new-work-gets-a-new-worker-s9 at 78972b6f6072f501ae11f82baf0cbc8a5ed91337..2d9fec0d2dfec6676f45c4021dcc0a3dc071d160; scores goal_fidelity 10, evidence 10, scope_discipline 19, durability 19, fit 18, reuse 16; added_failure_count 0 from the run&#x27;s own guards-base.log (1 failed) and guards-head.log (0 failed); three non-blocking findings, one being the manifest&#x27;s missing rubric.reuse line.</p></div>
+    <div class="r-comment-body"><p>Reviewed r-20261123T165235327602-new-work-gets-a-new-worker-s9 at 78972b6f6072f501ae11f82baf0cbc8a5ed91337..2d9fec0d2dfec6676f45c4021dcc0a3dc071d160; scores goal_fidelity 10, evidence 10, scope_discipline 19, durability 19, fit 18, reuse 16; added_failure_count 0 from the run's own guards-base.log (1 failed) and guards-head.log (0 failed); three non-blocking findings, one being the manifest's missing rubric.reuse line.</p></div>
+</div>
+<div class="r-comment" data-section="s9" data-id="c-run-r-20261123T165235327602-new-work-gets-a-new-worker-s9" data-who="reckon-build" data-when="2026-11-23T20:48:54.326Z">
+    <div class="r-comment-body"><p>Section 9&#x27;s lift precondition is now guarded at the two points the flip makes dangerous: 20 passed and EXIT=0 at the head over tests/test_session_resumes_only_its_own_task.py, tests/test_lane_change_keeps_resume_identity.py and tests/test_session_lives_on_its_run.py, with a new case pinning that a plan review of one plan composes no session from another plan&#x27;s review and a repaired case proving a landed lane change onto a harness with no session resumes fresh on the destination harness with a recorded reason; the session_reuse flip itself lives in the host layer and in docs/state, both outside this node&#x27;s write grant, so it returns to the coordinator.</p></div>
 </div>
 </section>
 </main>
