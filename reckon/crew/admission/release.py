@@ -565,28 +565,34 @@ def _file_idle_upstreams(
     """File a request for each unqueued section one idle wait names.
 
     The read is the one the whole-plan dispatch already answers with the same
-    per-section reasons, so a wait is never judged a second way here. Each plan
-    named is filed once per pass through the call the service's own queue stage
-    uses, and the requests filed are returned so the pass can read the wait
-    (and whatever that request itself waits on) against the store it just
-    extended.
+    per-section reasons, so a wait is never judged a second way here. The sections
+    a wait names are filed through the call the service's own queue stage uses,
+    once per section per pass: a request waiting on one section is not a
+    coordinator's decision to widen a plan's width, so the other sections of
+    that plan are neither read nor queued.
 
-    A section the read refuses is returned with that answer. An event that
-    stops a plan from being filed is not the read's answer and is not recorded
-    as one: the request keeps waiting and the next pass tries again.
+    The requests filed are returned so the pass can read the wait (and whatever
+    that request itself waits on) against the store it just extended, together
+    with one record per filing naming the waiting request and the section filed
+    for it, so the pass row reports what this wait caused. A section the read
+    refuses is returned with that answer. An event that stops a plan from being
+    filed is not the read's answer and is not recorded as one: the request keeps
+    waiting and the next pass tries again.
 
     ``filing`` is the pass's record of what it has already filed and read. The
     coordinator resolution answers for a whole project and is read once per
-    project, and a plan is filed once per pass however many waits name it, so
-    a later wait on the same plan reads the answers the first filing gave
-    rather than filing it again.
+    project, and a section is filed once per pass however many waits name it,
+    so a later wait on the same plan reads the answer the first filing gave
+    rather than filing the section again — and still files any section of that
+    plan no earlier wait named.
     """
     refs = _wait_refs.section_waits_for(pointer)
     project = str(pointer.get("project") or "")
     repo_root = str(pointer.get("repo") or "")
     session = str(pointer.get("session") or "")
+    waiter_id = str(pointer.get("run_id") or "")
     if not refs or not project or not repo_root:
-        return [], []
+        return [], [], []
     docs = Path(repo_root) / "docs"
     wanted: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for ref in refs:
@@ -595,13 +601,14 @@ def _file_idle_upstreams(
             continue
         wanted.setdefault((key[0], key[1]), []).append((ref, key[2]))
     if not wanted:
-        return [], []
+        return [], [], []
     from reckon.crew.dispatch_batch import QUEUE_ANSWER_MAY, queue_plan
 
     from . import queueing as _queueing
 
     resolve_config = config_for if config_for is not None else _queueing._default_config
     filed: list[dict[str, Any]] = []
+    filings: list[dict[str, str]] = []
     unqueued: list[dict[str, str]] = []
 
     # The waiter's own session chose the work that is now blocked, so the queue
@@ -610,7 +617,11 @@ def _file_idle_upstreams(
 
     record = filing if filing is not None else {}
     owners: dict[str, Mapping[str, Any]] = record.setdefault("ownership", {})
-    filed_plans: dict[tuple[str, str], Mapping[str, Any]] = record.setdefault(
+    # Per plan, the rows this pass has already asked the queue stage for, keyed
+    # by normalized section. Filing is narrowed to the sections one wait names,
+    # so a later wait naming another section of the same plan must still file
+    # its own: the record is per section rather than per plan.
+    filed_plans: dict[tuple[str, str], dict[str, dict[str, Any]]] = record.setdefault(
         "plans", {}
     )
     for (waited_project, plan), sections in wanted.items():
@@ -620,8 +631,14 @@ def _file_idle_upstreams(
         if target_docs is None:
             continue
         target_root = Path(target_docs).parent
-        first_filing = (waited_project, plan) not in filed_plans
-        if first_filing:
+        rows = filed_plans.setdefault((waited_project, plan), {})
+        outstanding = [
+            section
+            for _ref, section in sections
+            if normalize_section(section) not in rows
+        ]
+        newly_filed: set[str] = set()
+        if outstanding:
             if waited_project not in owners:
                 from reckon.crew.plan_coordinator import resolve_plan_coordinators
 
@@ -632,7 +649,7 @@ def _file_idle_upstreams(
                 except Exception:  # noqa: BLE001 - the plan's own read resolves it
                     owners[waited_project] = None
             try:
-                filed_plans[(waited_project, plan)] = queue_plan(
+                result = queue_plan(
                     waited_project,
                     plan,
                     session=session,
@@ -643,32 +660,46 @@ def _file_idle_upstreams(
                     queued_by=queued_by,
                     ownership=owners[waited_project],
                     automatic=True,
+                    # Only the sections this wait names: the whole-plan
+                    # dispatch files every implementable section, and a wait is
+                    # not a coordinator's decision to widen a plan's width.
+                    only_sections=outstanding,
                 )
             except Exception:  # noqa: BLE001, S112 - one unreadable plan ends nothing
                 continue
-        result = filed_plans[(waited_project, plan)]
-        rows = {
-            normalize_section(str(row.get("section") or "")): row
-            for row in result.get("results") or ()
-            if isinstance(row, Mapping)
-        }
+            for row in result.get("results") or ():
+                if not isinstance(row, Mapping):
+                    continue
+                name = normalize_section(str(row.get("section") or ""))
+                rows[name] = row
+                newly_filed.add(name)
         for ref, section in sections:
-            row = rows.get(normalize_section(section))
+            name = normalize_section(section)
+            row = rows.get(name)
             if row is None:
                 continue
             status = str(row.get("status") or "")
             answer = str(row.get("queue_answer") or "")
             if status in _FILED_STATUSES:
-                if not first_filing:
-                    # The first filing returned this request to the pass.
+                if name not in newly_filed:
+                    # An earlier filing in this pass returned this request.
                     continue
                 run_id = str(row.get("run_id") or "")
                 new_pointer = runs.read_pointer(run_id) if run_id else None
                 if isinstance(new_pointer, dict):
                     filed.append(new_pointer)
+                    filings.append(
+                        {
+                            "request": waiter_id,
+                            "section": str(row.get("section") or section),
+                            "run_id": run_id,
+                        }
+                    )
+            elif row.get("discarded"):
+                unqueued.append({"ref": ref, "reason": str(row.get("reason") or "")})
             elif answer and answer != QUEUE_ANSWER_MAY:
                 unqueued.append({"ref": ref, "reason": answer})
-    return filed, unqueued
+    return filed, filings, unqueued
 
 
 #: The reads one admission pass shares across its waits stages, or None outside
@@ -877,16 +908,18 @@ def _advance_waiting_requests(
             wait_class = str(pointer.get("wait_class") or "")
             wait_detail = str(pointer.get("wait_detail") or "")
             previous_unqueued = list(pointer.get("upstream_unqueued") or ())
+            previous_filed = list(pointer.get("upstream_filed") or ())
             unqueued: list[dict[str, Any]] = []
+            filings: list[dict[str, str]] = []
             if waiting and wait_class == _stranded_wait.IDLE:
                 # A wait on a section nobody is building is work a coordinator
                 # already chose to queue, one step further upstream. The pass
-                # files that section's request through the whole-plan dispatch,
-                # which is the same call the service's own queue stage uses, so
-                # a wait does not stand on a section the read says may be
-                # queued. A section the read refuses leaves its answer here for
-                # the owner's duty to name.
-                filed, unqueued = _file_idle_upstreams(
+                # files that section's request through the same call the
+                # service's own queue stage uses, narrowing it to the sections
+                # the wait names, so a wait does not stand on a section the read
+                # says may be queued. A section the read refuses leaves its
+                # answer here for the owner's duty to name.
+                filed, filings, unqueued = _file_idle_upstreams(
                     pointer, config_for=config_for, filing=filing
                 )
                 if filed:
@@ -962,6 +995,7 @@ def _advance_waiting_requests(
                 or working != previous_live
                 or wait_class != previous_class
                 or unqueued != previous_unqueued
+                or filings != previous_filed
                 or unbuilt != previously_unbuilt
             ):
 
@@ -972,6 +1006,7 @@ def _advance_waiting_requests(
                     class_value: str = wait_class,
                     detail_value: str = wait_detail,
                     unqueued_value: list[dict[str, Any]] = unqueued,
+                    filed_value: list[dict[str, str]] = filings,
                     unbuilt_value: list[str] = unbuilt,
                 ) -> dict[str, Any]:
                     current["upstream_obligations"] = recorded
@@ -979,6 +1014,7 @@ def _advance_waiting_requests(
                     current["wait_class"] = class_value
                     current["wait_detail"] = detail_value
                     current["upstream_unqueued"] = unqueued_value
+                    current["upstream_filed"] = filed_value
                     current["upstream_unbuilt"] = unbuilt_value
                     return current
 
@@ -989,6 +1025,7 @@ def _advance_waiting_requests(
             row["wait_class"] = wait_class
             row["wait_detail"] = wait_detail
             row["upstream_unqueued"] = unqueued
+            row["upstream_filed"] = filings
             row["upstream_unbuilt"] = unbuilt
             if target == phase:
                 # The request holds the phase its waits justify: either they

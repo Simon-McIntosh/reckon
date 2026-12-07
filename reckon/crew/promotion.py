@@ -3799,6 +3799,71 @@ def discard_recorded(run_id: str) -> bool:
     return False
 
 
+def _discard_marker_paths() -> Iterator[Path]:
+    """Every place a discard marker is written, newest homes first.
+
+    A marker lands in the run's own directory when one exists and in the shared
+    spool when it does not, and a released run's directory moves under the
+    archive. All three are read, because a section's departure is recorded in
+    whichever one its run had at the time.
+    """
+    from reckon.crew.runs import runs_dir
+
+    yield from sorted(discard_spool_dir().glob("*.json"))
+    for root in (runs_dir(), crew_home() / "archive" / "runs"):
+        yield from sorted((root).glob(f"*/{DISCARD_RECORD_NAME}"))
+
+
+def _discarded_node(payload: Any) -> tuple[str, str, str] | None:
+    """The ``(project, plan, section)`` a discard marker names, or ``None``.
+
+    The project is empty on a marker written before it was recorded. Plan slugs
+    are only unique inside a project, so a marker that names none is read as
+    naming the plan the caller asks about.
+    """
+    if not isinstance(payload, dict):
+        return None
+    node = payload.get("node")
+    if not isinstance(node, dict):
+        return None
+    plan = str(node.get("plan") or "").strip()
+    section = str(node.get("section") or "").strip()
+    if not plan or not section:
+        return None
+    project = str(payload.get("project") or "").strip()
+    return project, plan, section_record_id(section)
+
+
+def discarded_sections(plan: str, *, project: str = "") -> frozenset[str]:
+    """The sections of one plan a recorded discard names.
+
+    A queued request discarded before it launched leaves no live pointer and no
+    promoted row — only the marker its discard wrote — so a reader that asks
+    ``live`` and the store whether a section was abandoned sees nothing. This
+    reads the markers themselves. An unreadable marker is skipped: a departure
+    the fleet cannot corroborate reads as one nobody recorded, exactly as
+    :func:`discard_recorded` answers.
+    """
+    from reckon.crew.node import normalize_section
+
+    found: set[str] = set()
+    for path in _discard_marker_paths():
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        named = _discarded_node(payload)
+        if named is None:
+            continue
+        named_project, named_plan, named_section = named
+        if named_plan != plan:
+            continue
+        if project and named_project and named_project != project:
+            continue
+        found.add(normalize_section(named_section))
+    return frozenset(found)
+
+
 def discard(run_id: str, *, allowed_phases: Sequence[str] = ()) -> dict[str, Any]:
     """Remove a stopped or abandoned pointer without promoting it.
 
@@ -4017,6 +4082,10 @@ def _write_discard_record(run_id: str, record: Mapping[str, Any]) -> str | None:
         "node": record.get("node"),
         "pointer_path": str(pointer_path(run_id)),
     }
+    # The plan a departure belongs to is only unique inside its project, so the
+    # project named by the pointer travels with the marker.
+    if record.get("project"):
+        written["project"] = record["project"]
     # The admission record travels with the departure, so a request discarded
     # for waiting too long can still be read for why. A key the pointer never
     # carried is left out rather than written as null: an absent field and a
