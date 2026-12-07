@@ -25,6 +25,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
@@ -328,6 +329,321 @@ def publish_reservation(
         path, dict(record), indent=2, sort_keys=True, fsync=False, mode=None
     )
     return path
+
+
+# A reservation asks for no shell, so nothing of its own runs on the node it was
+# granted and nothing would read that node's disk. A sampler step is started as
+# soon as the allocation is granted, and it publishes the same reading the fleet
+# node publishes, keyed by the job whose node it read. The launch gate reads it
+# exactly as the admission service reads the fleet node's, so the reservation
+# publishes its node's disk reading from the moment the allocation is granted,
+# before any worker joins it and without one.
+RESERVATION_NODE_DISK_RECORD = "node-disk-{job}.json"
+RESERVATION_NODE_DISK_SAMPLER_JOB_NAME = "reckon-reservation-disk"
+RESERVATION_NODE_DISK_SAMPLER_INTERVAL_SECONDS = 60
+RESERVATION_NODE_QUERY = ("squeue", "-h", "-j", "{job}", "-o", "%N")
+
+# A scheduler answers a job query with a state word when the job is not running,
+# and with the node it runs on otherwise. A bare upper-case word is a state, not
+# a hostname on this cluster, so it is refused rather than recorded as a node.
+_NODE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+class ReservationDiskHeld(CrewError):  # noqa: N818 - the held condition names itself
+    """A launch that would join the reservation waits for its node's disk.
+
+    Raised where the step's placement is composed, carrying the hold verdict
+    the reason is reported under, so the dispatch that asked for the launch can
+    queue the request under the same verdict the admission service records.
+    """
+
+    def __init__(self, hold: Mapping[str, Any]):
+        self.hold = dict(hold)
+        super().__init__(
+            str(
+                hold.get("reason") or "the reservation node's disk is below its reserve"
+            )
+        )
+
+
+def reservation_node_disk_path(job_id: str) -> Path:
+    """Path of the reading one reservation's node published, keyed by its job.
+
+    One shared reservation serves every project, but a project with a fleet node
+    of its own holds a second allocation on a different node, so the reading is
+    keyed by the job that read it rather than held in one host-wide file.
+    """
+    from reckon.crew.runs import crew_home
+
+    return (
+        crew_home() / "placement" / RESERVATION_NODE_DISK_RECORD.format(job=str(job_id))
+    )
+
+
+def _short_node_name(raw: Any) -> str:
+    """A scheduler node name reduced to the form readings compare.
+
+    A joblist may name several nodes and carry a domain, while a published
+    reading names the one host that wrote it, so the first node of the list and
+    the first label of its domain are what the two have in common.
+    """
+    name = str(raw or "").strip().split("+")[0].split(",")[0].split(".")[0]
+    if not name or not _NODE_NAME_PATTERN.match(name):
+        return ""
+    if name.isalpha() and name.isupper():
+        return ""
+    return name
+
+
+def reservation_node_name(
+    job_id: str,
+    *,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
+) -> str:
+    """The node the scheduler reports for a held job, or "" when it names none.
+
+    An unanswered query leaves the node unknown rather than raising: the record
+    is still worth publishing, and a reservation with an unknown node is held no
+    further than it was before, while failing the dispatch here would refuse work
+    the reservation can still run.
+    """
+    run = runner or subprocess.run
+    argv = [part.replace("{job}", str(job_id)) for part in RESERVATION_NODE_QUERY]
+    try:
+        completed = run(argv, capture_output=True, text=True, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if completed.returncode:
+        return ""
+    lines = (completed.stdout or "").strip().splitlines()
+    return _short_node_name(lines[0]) if lines else ""
+
+
+def publish_reservation_node_disk(
+    job_id: str, *, node: str = "", environ: Mapping[str, str] | None = None
+) -> Path:
+    """Publish this host's disk reading for the reservation it is a step of.
+
+    The reading is the fleet node's own reading in every figure that matters,
+    with the job and node it was read for stamped on it, so one reader judges
+    both by the same rules and a reading cannot be read against the wrong
+    allocation.
+    """
+    import socket
+
+    from reckon.crew import fleet_supervisor as supervisor
+
+    ident = str(job_id).strip()
+    if not ident.isdigit():
+        raise ValueError(f"a reservation job id is numeric, not {ident!r}")
+    environ = os.environ if environ is None else environ
+    mount = Path(environ.get(supervisor.NODE_DISK_ROOT_ENV) or "/tmp")  # noqa: S108
+    sample = supervisor.node_disk_snapshot(
+        mount, reserve_bytes=supervisor.node_disk_reserve_bytes()
+    )
+    sample["job_id"] = ident
+    sample["node"] = socket.gethostname().split(".")[0]
+    sample["sampler_pid"] = os.getpid()
+    if node and _short_node_name(node) != sample["node"]:
+        print(
+            f"reckon: reservation {ident} sampling {mount} on {sample['node']}, "
+            f"not the recorded node {node}",
+            file=sys.stderr,
+        )
+    path = reservation_node_disk_path(ident)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_atomically(
+        path, sample, indent=2, sort_keys=True, fsync=False, mode=None
+    )
+    return path
+
+
+def publish_reservation_node_disk_series(
+    job_id: str,
+    *,
+    node: str = "",
+    interval: float = RESERVATION_NODE_DISK_SAMPLER_INTERVAL_SECONDS,
+    passes: int = 0,
+    environ: Mapping[str, str] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> int:
+    """Publish the reservation node's reading until stopped or for ``passes``.
+
+    A pass that cannot read the mount is reported and the series keeps its
+    cadence: the reader then sees an ageing reading, which is the stale verdict
+    it already knows how to act on, rather than a series that stopped for a
+    reason it cannot see.
+    """
+    count = 0
+    while True:
+        try:
+            publish_reservation_node_disk(job_id, node=node, environ=environ)
+        except (OSError, ValueError) as exc:
+            print(
+                f"reckon: reservation {job_id} disk reading failed: {exc}",
+                file=sys.stderr,
+            )
+        count += 1
+        if passes and count >= passes:
+            return 0
+        sleep(interval)
+
+
+def start_reservation_node_disk_sampler(
+    job_id: str,
+    *,
+    node: str = "",
+    environ: Mapping[str, str] | None = None,
+) -> bool:
+    """Start the detached step that publishes the reservation node's reading.
+
+    A reservation is granted with no shell, so this is the only process that
+    runs on its node before a worker does. It is an overlapping step of the same
+    allocation, which is how it lands on that node without borrowing any of the
+    allocation's workers, and it is detached from the dispatching session so it
+    outlives the command that started it. A scheduler that cannot start it is
+    reported and tolerated: the launch gate then holds on the unreadable
+    reading, which is the safe direction, and the dispatch itself is not lost.
+    """
+    ident = str(job_id).strip()
+    if not ident.isdigit():
+        return False
+    from reckon.crew.runs import crew_home
+
+    log_path = crew_home() / "placement" / f"disk-sampler-{ident}.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    argv = [
+        RESERVATION_STEP_SCHEDULER,
+        "--overlap",
+        f"--jobid={ident}",
+        "--mem=512M",
+        "--cpus-per-task=1",
+        f"--job-name={RESERVATION_NODE_DISK_SAMPLER_JOB_NAME}",
+        sys.executable,
+        "-m",
+        "reckon.crew.placement",
+        "publish-node-disk",
+        "--job-id",
+        ident,
+        f"--interval={RESERVATION_NODE_DISK_SAMPLER_INTERVAL_SECONDS}",
+    ]
+    if node:
+        argv.extend(["--node", node])
+    try:
+        with log_path.open("ab") as log:
+            subprocess.Popen(
+                argv,
+                env=without_slurm_job_identity(
+                    os.environ if environ is None else environ
+                ),
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+                close_fds=True,
+            )
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(
+            f"reckon: reservation {ident} disk sampler not started: {exc}",
+            file=sys.stderr,
+        )
+        return False
+    return True
+
+
+def _fleet_record_node() -> str:
+    """The node the fleet record names, or "" when no fleet record is readable."""
+    from reckon.crew import fleet_supervisor as supervisor
+
+    try:
+        record = json.loads(
+            (supervisor.state_directory() / supervisor.RECORD_NAME).read_text(
+                encoding="utf-8"
+            )
+        )
+    except (OSError, ValueError):
+        return ""
+    return _short_node_name(record.get("node")) if isinstance(record, dict) else ""
+
+
+def reservation_node_disk_sample(
+    record: Mapping[str, Any] | None,
+    *,
+    now: Any = None,
+    max_age_seconds: int | None = None,
+) -> dict[str, Any] | None:
+    """The current reading the reservation node published, or None.
+
+    A record naming no job holds nothing to read. Once a job is named, a
+    reading that has not been published yet is the unreadable state a known
+    target's absent reading already means: nothing may launch into that node
+    until a reading says there is room.
+    """
+    from reckon.crew import fleet_supervisor as supervisor
+
+    job = str((record or {}).get("job_id") or "").strip()
+    if not job:
+        return None
+    node = _short_node_name((record or {}).get("node"))
+    path = reservation_node_disk_path(job)
+    named = f"node {node}" if node else f"job {job} (node not yet recorded)"
+    target = f"Reservation {named} disk sample {path}"
+    try:
+        sample = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise supervisor.NodeDiskSampleError(
+            "unreadable", f"{target} has not been published: {exc}"
+        ) from exc
+    return supervisor.validated_published_disk_sample(
+        sample,
+        target=target,
+        node=node or str(sample.get("node") or ""),
+        job_id=job,
+        now=now,
+        max_age_seconds=max_age_seconds,
+    )
+
+
+def reservation_node_disk_hold(
+    record: Mapping[str, Any] | None,
+) -> dict[str, Any] | None:
+    """The hold a launch into this reservation waits under, or None.
+
+    A record with no job holds nothing, and a record that names no node is one
+    published before the reservation recorded the node it was granted, so it is
+    held no further than it already was. A reservation whose node is the fleet
+    node imposes nothing here: that node's reading is the one the admission
+    service already holds every launch on, so reading it again would only report
+    the same condition twice.
+    """
+    from reckon.crew import fleet_supervisor as supervisor
+
+    if not record or not str(record.get("job_id") or "").strip():
+        return None
+    node = _short_node_name(record.get("node"))
+    if not node or node == _fleet_record_node():
+        return None
+    try:
+        sample = reservation_node_disk_sample(record)
+    except supervisor.NodeDiskSampleError as exc:
+        return supervisor.node_disk_reading_obligation(exc)
+    if sample is None:
+        return None
+    return supervisor.node_disk_pressure(sample, label="Reservation")
+
+
+def _arm_reservation_node_disk_sampler(record: Mapping[str, Any]) -> bool:
+    """Start the sampler for a reservation record that names its node.
+
+    A reservation on the fleet node needs none: the fleet's own sampler already
+    publishes that node's reading and the gate reads it through the fleet record.
+    """
+    node = _short_node_name(record.get("node"))
+    if not node or node == _fleet_record_node():
+        return False
+    return start_reservation_node_disk_sampler(
+        str(record.get("job_id") or ""), node=node
+    )
 
 
 def reservation_options(
@@ -959,6 +1275,7 @@ def replace_reservation(
         reach = _roster_reach()
         record = {
             "job_id": job_id,
+            "node": reservation_node_name(job_id, runner=runner),
             "scheduler": RESERVATION_SCHEDULER,
             "step_scheduler": RESERVATION_STEP_SCHEDULER,
             "options": reservation_options(
@@ -975,6 +1292,7 @@ def replace_reservation(
             "replaced": previous_job,
         }
         publish_reservation(record, project, keyed=keyed)
+        _arm_reservation_node_disk_sampler(record)
         if previous_job:
             detail = (
                 f"replaced reservation {previous_job} with {job_id} on "
@@ -1119,6 +1437,7 @@ def _adopt_live_fleet_allocation(
     memory_gb = int(shape["memory_gb"])
     return {
         "job_id": recorded,
+        "node": _fleet_record_node(),
         "scheduler": "sbatch",
         "step_scheduler": RESERVATION_STEP_SCHEDULER,
         "options": reservation_options(
@@ -1206,6 +1525,10 @@ def _ensure_reservation_locked(
     reach = _roster_reach()
     record = {
         "job_id": job_id,
+        # The node the step will land on. It is recorded with the allocation
+        # because the launch gate holds a launch on that node's disk reading,
+        # and a node whose reading is missing is held rather than assumed.
+        "node": reservation_node_name(job_id, runner=runner),
         "scheduler": RESERVATION_SCHEDULER,
         "step_scheduler": RESERVATION_STEP_SCHEDULER,
         "options": reservation_options(
@@ -1225,6 +1548,7 @@ def _ensure_reservation_locked(
         "replaced": existing.get("job_id") if existing else None,
     }
     publish_reservation(record, project)
+    _arm_reservation_node_disk_sampler(record)
     return {
         "job_id": job_id,
         "held": True,
@@ -1433,3 +1757,39 @@ def reservation_roster_refusal(
             "across a wave, not by counting cores."
         ),
     )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the reservation node's disk sampler as a step of its allocation.
+
+    The sampler is started by the dispatch that holds the reservation, so it is
+    a command in its own right rather than a library call: it has to outlive the
+    command that started it and run on the node the allocation was granted.
+    """
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="reckon.crew.placement")
+    parser.add_argument(
+        "mode",
+        choices=["publish-node-disk"],
+        help="publish-node-disk publishes this host's reading for one job",
+    )
+    parser.add_argument("--job-id", required=True)
+    parser.add_argument("--node", default="")
+    parser.add_argument(
+        "--interval", type=float, default=RESERVATION_NODE_DISK_SAMPLER_INTERVAL_SECONDS
+    )
+    parser.add_argument(
+        "--passes",
+        type=int,
+        default=0,
+        help="stop after this many readings; 0 publishes until stopped",
+    )
+    args = parser.parse_args(argv)
+    return publish_reservation_node_disk_series(
+        args.job_id, node=args.node, interval=args.interval, passes=args.passes
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
