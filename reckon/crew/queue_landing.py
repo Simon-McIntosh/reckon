@@ -162,6 +162,17 @@ def _primary_carries_the_delivery(
         # base — is an ancestor of the primary for a reason other than a landed
         # delivery, so it keeps the ordinary path.
         return "not-carried", "the run delivered no change of its own"
+    # A run that merged the primary in carries the primary's own changes from
+    # before that merge in its base-to-head difference. Those are not the run's
+    # delivery, and the primary may since have changed them again, so only the
+    # paths the run's own commits touched are judged for survival.
+    own = _paths_the_run_changed(repo, base_sha, head)
+    if own is not None:
+        for path in list(markers):
+            if posixpath.normpath(path) not in own:
+                markers.pop(path)
+        if not markers:
+            return "not-carried", "the run delivered no change of its own"
     regenerated = _regenerated_delivery_paths(pointer, regenerate_paths)
     for path in list(markers):
         if posixpath.normpath(path) in regenerated:
@@ -173,6 +184,44 @@ def _primary_carries_the_delivery(
     if refusals:
         return "removed", "; ".join(refusals)
     return "carried", ""
+
+
+def _paths_the_run_changed(repo: Path, base_sha: str, head: str) -> set[str] | None:
+    """The paths the run's own commits touched between its base and its head.
+
+    The run's own commits are the non-merge commits on the head's first-parent
+    line; a merge of the primary into the run sits on that line, and the
+    primary's commits it brings in sit only behind its second parent. ``None``
+    means the history could not be read, and the caller then judges every
+    changed path, as it did before.
+    """
+    try:
+        listed = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "log",
+                "--first-parent",
+                "--no-merges",
+                "--name-only",
+                "--format=",
+                f"{base_sha}..{head}",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if listed.returncode != 0:
+        return None
+    return {
+        posixpath.normpath(line.strip())
+        for line in listed.stdout.splitlines()
+        if line.strip()
+    }
 
 
 #: A carried delivery's settlement answers: its pointer was retired, or it is
