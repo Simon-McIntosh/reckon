@@ -24,8 +24,8 @@
   <title>The Portfolio Reads True | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="85">
-<meta name="plan-modified" content="2026-12-04">
+<meta name="plan-version" content="86">
+<meta name="plan-modified" content="2026-12-08">
 <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;the-portfolio-reads-true#s8&quot;],&quot;s10&quot;:[&quot;the-portfolio-reads-true#s2&quot;]}">
 </head>
 <body>
@@ -240,6 +240,9 @@
 </section>
   
 <section data-reckon="comments" id="comments" class="r-comments">
+<div class="r-comment" data-section="_top" data-id="c-s6-portfolio-round-negative" data-who="reckon-build" data-when="">
+    <div class="r-comment-body"><p>A portfolio round on 23 November measured 80 non-shipped plans and found the fence of 50 unreachable honestly: the close guard admits only plans with every section done, and the remaining active plans each carry an open section, an undeclared authored heading or a done section with no landing account. The three admissible plans (a-review-dies-where-nobody-is-looking, every-plan-write-goes-through-edit-plan, open-work-is-capped) are now closed on main. The section stays open; reaching the fence needs the blocked plans' open work landed or retired, not a different count.</p></div>
+</div>
 <div class="r-comment" data-section="s10" data-id="c-run-r-20261109T182910871571-review-of-a-derived-impl-drops-the-authored-meta-1729897a6155" data-who="reckon-build" data-when="2026-11-09T18:36:52.048Z">
     <div class="r-comment-body"><p>review of r-20261109T162908121506-a-derived-impl-drops-the-authored-meta at head 1729897a61 scored goal_fidelity 20, evidence 17, scope_discipline 18, durability 19, fit 19, reuse 20, with two non-blocking findings (the dispatch-base gate result has no surviving log; the no-change assertion measures content equality only).</p></div>
 </div>
@@ -351,6 +354,9 @@
 <div class="r-comment" data-section="s6" data-id="c-s6-second-round-1012" data-who="reckon-build" data-when="2026-10-12T23:40:00Z">
     <div class="r-comment-body"><p>Second round: eight plans closed and two re-sprinted into S26, so 57 plans are non-shipped against the 50 measure. Still remaining: one merge put to the lead, three closes needing a section-by-section judgement, and the 34 live S22 members. <a href="/reckon/evidence/archive/the-portfolio-reads-true-landed.html#s6-second-portfolio-round">evidence</a></p></div>
 </div>
+<div class="r-comment" data-section="s6" data-id="c-run-r-20261204T043337302954-the-portfolio-reads-true-s6" data-who="reckon-build" data-when="2026-12-05T00:09:19.013Z">
+    <div class="r-comment-body"><p>Composed the portfolio round instead of applying it: the open-plan reader reports 80 non-shipped plans against the 63 baseline, the store close guard admits only 10 closes (ceiling 70) and the roadmap readiness reader 24 (ceiling 56), so both miss the fence of 50 and S22 still carries 31 live members.</p></div>
+</div>
 <div class="r-comment" data-section="s7" data-id="c-s7-boundary-1011" data-who="reckon-build" data-when="2026-10-11T03:10:00Z">
     <div class="r-comment-body"><p>To apply to §'s text before its dispatch (content review finding <code>reasoning-1</code>): the deliverable leaves undefined the boundary that decides the outcome, a plan that declares no implementable section outside its gated ones. That includes a plan with no section declarations at all. It is held by the gate, so the plan-level reading stands. This keeps <code>tests/test_roadmap.py::test_gate_verdict_blocks_and_releases_downstream_sections_without_status_edit</code> passing unchanged: its plan carries a gate naming <code>deployment</code> and <code>release</code> and declares no sections, and it must still read <code>blocked</code> and stay out of <code>ready_now</code>. A gate holds only its sections when the plan declares at least one implementable section that no unpassed gate names. The done-when gains that test as a named keep, and the temporary project gains a fourth plan with a section gate and no declarations, asserted blocked.</p></div>
 </div>
@@ -380,9 +386,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-10-23T11:30:00Z">
     <div class="r-comment-body"><p>Section 9 landed at merge <code>84ae42efe</code>: a retried partial sprint move finishes, supersedes or settles its pending plan writes instead of replaying success. <a href="/reckon/evidence/archive/the-portfolio-reads-true-landed.html#s9">evidence</a></p></div>
-</div>
-<div class="r-comment" data-section="_top" data-id="c-s6-portfolio-round-negative" data-who="reckon-build" data-when="">
-    <div class="r-comment-body"><p>A portfolio round on 23 November measured 80 non-shipped plans and found the fence of 50 unreachable honestly: the close guard admits only plans with every section done, and the remaining active plans each carry an open section, an undeclared authored heading or a done section with no landing account. The three admissible plans (a-review-dies-where-nobody-is-looking, every-plan-write-goes-through-edit-plan, open-work-is-capped) are now closed on main. The section stays open; reaching the fence needs the blocked plans' open work landed or retired, not a different count.</p></div>
 </div>
 </section>
 </main>
