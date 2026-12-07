@@ -20,11 +20,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="reckon-tooling">
   <meta name="plan-north-star" content="state-that-tells-the-truth">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <title>The Portfolio Reads True | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="86">
+<meta name="plan-version" content="87">
 <meta name="plan-modified" content="2026-12-08">
 <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;the-portfolio-reads-true#s8&quot;],&quot;s10&quot;:[&quot;the-portfolio-reads-true#s2&quot;]}">
 </head>
@@ -143,7 +143,7 @@
       <code>tests/test_section_relations_count_as_wiring.py</code>. This section runs after §4.</p>
 
     <h2 id="s6">§6 — The first portfolio review prunes reckon</h2>
-<section data-reckon="section" data-id="s6" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="orchestrator" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s6" data-effort-hours="2.0" data-capability-version="1.0" data-capability-class="orchestrator" data-capability-reasoning="deep" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> The proving run of the portfolio mode. It runs only after §2 and §3 have promoted, held by the gates
       below, so the readings it starts from are honest. Run <code>/reckon-review --portfolio</code> on reckon and apply its dispositions: close the plans whose sections are all done in
       the code, merge each duplicate into its live owner, archive the retirements, and move every live S22 member into an advancing sprint
@@ -356,6 +356,9 @@
 </div>
 <div class="r-comment" data-section="s6" data-id="c-run-r-20261204T043337302954-the-portfolio-reads-true-s6" data-who="reckon-build" data-when="2026-12-05T00:09:19.013Z">
     <div class="r-comment-body"><p>Composed the portfolio round instead of applying it: the open-plan reader reports 80 non-shipped plans against the 63 baseline, the store close guard admits only 10 closes (ceiling 70) and the roadmap readiness reader 24 (ceiling 56), so both miss the fence of 50 and S22 still carries 31 live members.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-close-s6" data-who="reckon-build" data-when="2026-12-07T23:07:24.442623+00:00">
+    <div class="r-comment-body"><p>Landed r-20261204T043337302954-the-portfolio-reads-true-s6 on the measured suite pair; <a href="/reckon/evidence/archive/the-portfolio-reads-true-landed.html#the-portfolio-reads-true-s6">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s7" data-id="c-s7-boundary-1011" data-who="reckon-build" data-when="2026-10-11T03:10:00Z">
     <div class="r-comment-body"><p>To apply to §'s text before its dispatch (content review finding <code>reasoning-1</code>): the deliverable leaves undefined the boundary that decides the outcome, a plan that declares no implementable section outside its gated ones. That includes a plan with no section declarations at all. It is held by the gate, so the plan-level reading stands. This keeps <code>tests/test_roadmap.py::test_gate_verdict_blocks_and_releases_downstream_sections_without_status_edit</code> passing unchanged: its plan carries a gate naming <code>deployment</code> and <code>release</code> and declares no sections, and it must still read <code>blocked</code> and stay out of <code>ready_now</code>. A gate holds only its sections when the plan declares at least one implementable section that no unpassed gate names. The done-when gains that test as a named keep, and the temporary project gains a fourth plan with a section gate and no declarations, asserted blocked.</p></div>

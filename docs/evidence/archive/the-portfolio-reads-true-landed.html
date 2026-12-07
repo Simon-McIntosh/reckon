@@ -70,6 +70,11 @@
     <p>Run <code>r-20261024T014730321125-a-retried-partial-move-is-not-replayed</code> landed at merge <code>84ae42efe</code> (head <code>c69a52c49</code>, base <code>0409dcbe4</code>). A sprint move whose plan write fails after the index has moved records the pending plans and their destination on its write receipt. A retry with the same <code>request_id</code> no longer replays success and never re-applies the batch. It reads the index's membership for each pending plan: it writes the plan's sprint where the index still lists the recorded destination, retires the entry as superseded where the index now places the plan elsewhere or nowhere, and as settled where the plan already agrees. It returns success only once nothing is pending.</p><p>The coordinator's arms, run from <code>git archive</code> extractions over the nine gate files, showed 135 passed at the head and at the merge with main (candidate <code>f16a8d2bb</code>). The one failure there, <code>test_batch_reports_every_refused_op</code>, also fails at the base, where the six new cases fail too. Review 110 with two non-blocking findings, exempted: later retries re-report resolved entries, and the gate log's revision header.</p>
   </section>
 
+  <section id="the-portfolio-reads-true-s6" data-evidence-origin="append">
+    <h2>s6 landed</h2>
+    <p>Run <code>r-20261204T043337302954-the-portfolio-reads-true-s6</code> landed after the landing pass measured its suite at base and head.</p>
+  </section>
+
 </main>
 </body>
 </html>
