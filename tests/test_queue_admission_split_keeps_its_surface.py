@@ -55,6 +55,7 @@ SURFACE = {
         "_session_allowance_read",
         "_stamp_failure",
         "_until_changed_hold",
+        "PermanentLaunchRefusal",
         "recorded_pass_hold",
     ),
     "landing": ("_LandingWorker",),
@@ -191,6 +192,9 @@ SURFACE = {
         "Any",
         "BLOCKED_UPSTREAM_PHASE",
         "BudgetHold",
+        "CONTRACT_REFUSAL_CONFIRMATIONS",
+        "CONTRACT_REFUSAL_PASSES_FIELD",
+        "CONTRACT_REFUSAL_STAMP_FIELD",
         "Callable",
         "Collection",
         "CompetenceLimit",
@@ -410,6 +414,9 @@ def test_modules_fit_the_worker_window():
         "queueing",
         "review_compose",
         "answer_compose",
+        # Names the actor that releases each held request, for the queue and
+        # obligations views.
+        "releaser",
     }
     for path in [Path(queue_admission.__file__), *paths]:
         assert len(path.read_text().splitlines()) <= 2000, path.name
