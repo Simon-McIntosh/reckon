@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="a-finished-plan-closes">
   <meta name="plan-title" content="A Finished Plan Closes">
   <meta name="plan-summary" content="21 plans at 100 % stay open: 3 blocked by gates on finished work, 13 ready with nothing to build, and close refuses deferred work. Make them closable.">
-  <meta name="plan-status" content="active">
+  <meta name="plan-status" content="done">
   <meta name="plan-roi" content="high">
   <meta name="plan-effort-hours" content="9.25">
   <meta name="plan-capability-version" content="1.0">
@@ -25,8 +25,8 @@
   <title>A Finished Plan Closes | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="45">
-<meta name="plan-modified" content="2026-11-24">
+<meta name="plan-version" content="46">
+<meta name="plan-modified" content="2026-12-08">
 </head>
 <body>
   <main class="plan-doc">
@@ -107,10 +107,11 @@
     <pre class="r-fu-prompt">/reckon-build a-finished-plan-closes §5</pre>
     <p class="r-fu-outcome">Section 5 landed and is declared done; the remaining work is sections 4 and 6, named by f-afpc-004.</p>
     </article>
-<article class="r-fu" data-id="f-afpc-004" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-build" data-written-at="2026-10-27" data-recommends-skill="/reckon-build a-finished-plan-closes §4" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-afpc-004" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-build" data-written-at="2026-10-27" data-recommends-skill="/reckon-build a-finished-plan-closes §4" data-resolved-at="2026-12-07T23:04:59+00:00" data-resolved-by="reckon-69">
     <h4 class="r-fu-title">Build section 4, then run section 6&#x27;s census</h4>
     <div class="r-fu-body"><p>Section 4 is dispatched as two nodes that wait on a-project-reads-as-one-picture section 9: close-names-each-deferred-section-and-moves-it (the refusal, its two remedies and the moved_to descope) and a-deferred-only-plan-reads-not-closable (one Python fact on the roadmap row, the crew flow and the SPA plan card). Section 6 is the cross-mount census each owning coordinator answers, run once section 4 lands.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-finished-plan-closes §4</pre>
+    <p class="r-fu-outcome">done — no followup. Every section is done, including §4 and §6 the last followup named, and the store's close guard admits the close; closed in the portfolio round of the-portfolio-reads-true §6.</p>
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
@@ -205,7 +206,7 @@
     <div class="r-comment-body"><p>Landed r-20261124T085242118197-review-of-a-finished-plan-closes-s6-e50ef1d27cd0 on the measured suite pair; <a href="/reckon/evidence/archive/a-finished-plan-closes-landed.html#review-of-a-finished-plan-closes-s6-e50ef1d27cd0">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s6" data-id="c-run-r-20261123T163803959609-a-finished-plan-closes-s6" data-who="reckon-build" data-when="2026-11-24T08:52:01Z">
-    <div class="r-comment-body"><p>Re-ran the finished-plan census with the closable readiness, and made the measure durable in three ways. The classifier source is committed verbatim inside the evidence fragment, so a reader can extract it and run it from the repository; reproduction from the repository alone was executed and exits 0. The control arm the measure requires was run: the census at base revision 893e18cc82, from a git archive of that revision, reads mounts=19 plans_scanned=226 finished_open=18 violations=17 stated=1 blocked_on_finished_gate=0 errors=0, and a head-revision run on the same corpus reads the identical line, so the classifier&#x27;s verdict does not depend on the revision it runs from. The live corpus moved between the first head reading and the pair (a mount was added and nova:separatrix-spline-extraction finished), which is why the earlier reading had 16 violations and the pair has 17. Both arms report no plan blocked on a gate over finished work, and seventeen plans at full progress stay open with nothing stated unless their owners close them or record a plan-terminal gate stating why. Each is handed to its owning coordinator; reckon does not close another project&#x27;s plans and a worker may not set a terminal status.</p></div>
+    <div class="r-comment-body"><p>Re-ran the finished-plan census with the closable readiness, and made the measure durable in three ways. The classifier source is committed verbatim inside the evidence fragment, so a reader can extract it and run it from the repository; reproduction from the repository alone was executed and exits 0. The control arm the measure requires was run: the census at base revision 893e18cc82, from a git archive of that revision, reads mounts=19 plans_scanned=226 finished_open=18 violations=17 stated=1 blocked_on_finished_gate=0 errors=0, and a head-revision run on the same corpus reads the identical line, so the classifier's verdict does not depend on the revision it runs from. The live corpus moved between the first head reading and the pair (a mount was added and nova:separatrix-spline-extraction finished), which is why the earlier reading had 16 violations and the pair has 17. Both arms report no plan blocked on a gate over finished work, and seventeen plans at full progress stay open with nothing stated unless their owners close them or record a plan-terminal gate stating why. Each is handed to its owning coordinator; reckon does not close another project's plans and a worker may not set a terminal status.</p></div>
 </div>
 <div class="r-comment" data-section="s7" data-id="c-run-r-20261021T221401920317-review-of-a-finished-plan-reads-closed-25a6464fe5c5" data-who="reckon-build" data-when="2026-10-21T22:34:19.159Z">
     <div class="r-comment-body"><p>Independent review of r-20261021T205941958744-a-finished-plan-reads-closed stored at its review-records/ (revision pair c5f72a43bba68950596b6a1a0a8ca220df2b7253 -&gt; 25a6464fe5c5f3599a75721becc3fc748a972b57): status parsed, all six dimensions scored (goal_fidelity 19, evidence 16, scope_discipline 20, durability 16, fit 18, reuse 18), added_failure_count 0 with no added failure ids, two follow-on findings and no blocking defect — the closed-case test at tests/test_a_finishing_write_offers_its_close.py:170 exercises only the status "shipped", so a narrowed terminal-status membership would survive the gate, and the base-commit failure is demonstrated by a mutated head (negative-control.log) rather than a run at the base revision.</p></div>

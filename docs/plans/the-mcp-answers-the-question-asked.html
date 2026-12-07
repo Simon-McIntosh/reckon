@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="the-mcp-answers-the-question-asked">
   <meta name="plan-title" content="The MCP Answers the Question Asked">
   <meta name="plan-summary" content="Coordinators read reckon state by hand 4x as often as via the MCP; design each read around its question, bounded by construction, one derivation per fact.">
-  <meta name="plan-status" content="active">
+  <meta name="plan-status" content="done">
   <meta name="plan-roi" content="high">
   <meta name="plan-effort-hours" content="20.75">
   <meta name="plan-capability-version" content="1.0">
@@ -26,8 +26,8 @@
   <title>The MCP Answers the Question Asked | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="64">
-<meta name="plan-modified" content="2026-12-04">
+<meta name="plan-version" content="65">
+<meta name="plan-modified" content="2026-12-08">
 </head>
 <body>
   <main class="plan-doc">
@@ -180,10 +180,11 @@
     <pre class="r-fu-prompt">/reckon-build the-mcp-answers-the-question-asked §2</pre>
     <p class="r-fu-outcome"><p>Sections 2 to 7, 9 and 10 have landed; §7 closed at merge <code>922001b305</code> on 2026-11-05. Only §8, the census re-measure, remains.</p></p>
     </article>
-<article class="r-fu" data-id="f-mcpq-002" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-build" data-written-at="2026-11-05" data-recommends-skill="/reckon-build the-mcp-answers-the-question-asked §8" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-mcpq-002" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-build" data-written-at="2026-11-05" data-recommends-skill="/reckon-build the-mcp-answers-the-question-asked §8" data-resolved-at="2026-12-07T23:05:18+00:00" data-resolved-by="reckon-69">
     <h4 class="r-fu-title">Re-measure the surface from the transcripts</h4>
     <div class="r-fu-body"><p>§8's after window must start once §2 to §7 have landed. §7 landed on 2026-11-05, so the first three-day window runs 2026-11-06 to 2026-11-08 UTC; dispatch §8 on or after 2026-11-09, when that window is complete and can hold its ten coordinator session-days.</p></div>
     <pre class="r-fu-prompt">/reckon-build the-mcp-answers-the-question-asked §8</pre>
+    <p class="r-fu-outcome">done — no followup. Every section is done, including §8 the last followup named, and the store's close guard admits the close; closed in the portfolio round of the-portfolio-reads-true §6.</p>
     </article>
 <article class="r-fu" data-id="f-tmatqa-011" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-build" data-written-at="2026-11-06" data-recommends-skill="/reckon-build the-mcp-answers-the-question-asked §11" data-resolved-at="2026-11-06T20:25:26+00:00" data-resolved-by="reckon-build">
     <h4 class="r-fu-title">Implement §11: the scopes read takes a path</h4>
@@ -344,7 +345,7 @@
     <div class="r-comment-body"><p>Landed r-20261204T052357897393-review-of-the-mcp-answers-the-question-asked-s8-c0be8f44f2ba on the measured suite pair; <a href="/reckon/evidence/archive/the-mcp-answers-the-question-asked-landed.html#review-of-the-mcp-answers-the-question-asked-s8-c0be8f44f2ba">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s8" data-id="c-run-r-20261123T165758589398-the-mcp-answers-the-question-asked-s8" data-who="reckon-build" data-when="2026-12-04T05:23:16Z">
-    <div class="r-comment-body"><p>The census reads each transcript&#x27;s blocks through the shared `transcript_tool_blocks` reader, whose new `whole_file` mode also yields the call made before the window and each block&#x27;s own time, so pairing and session-day placement need no second walk; three guards red the suite when the wiring, the doctor print or the shared-reader route is removed; the gate&#x27;s `verdict()` now folds the session-day control beside the two bars and the ten-session-day minimum, printing each unmet condition; and the census docstrings no longer name a plan. The gate re-run at the repair revision finds the before window unreproducible because the October transcripts have been pruned, and the record states both the 2026-11-23 measurement and the 2026-12-04 re-run.</p></div>
+    <div class="r-comment-body"><p>The census reads each transcript's blocks through the shared `transcript_tool_blocks` reader, whose new `whole_file` mode also yields the call made before the window and each block's own time, so pairing and session-day placement need no second walk; three guards red the suite when the wiring, the doctor print or the shared-reader route is removed; the gate's `verdict()` now folds the session-day control beside the two bars and the ten-session-day minimum, printing each unmet condition; and the census docstrings no longer name a plan. The gate re-run at the repair revision finds the before window unreproducible because the October transcripts have been pruned, and the record states both the 2026-11-23 measurement and the 2026-12-04 re-run.</p></div>
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261021T180147626901-review-of-a-newer-flight-key-is-ignored-at-load-8f435107bbad" data-who="reckon-build" data-when="2026-10-21T18:30:30.772Z">
     <div class="r-comment-body"><p>Independent review of r-20261021T160220332694-a-newer-flight-key-is-ignored-at-load at 8f435107bbadf5d5bf83be2c3ff0479786ebf7da (base da1a110ab13de2c3f5b38a38fb807c35cbad06ae), status parsed: all five checklist verdicts and all six dimensions emitted. Scores — goal_fidelity 19, evidence 16, scope_discipline 18, durability 18, fit 18, reuse 20. Added failure ids: none (base log 1 failed / 138 passed and head log 1 failed / 144 passed carry the identical single id, tests/test_one_check_trusts_a_moved_checkout.py::test_a_clean_moved_checkout_answers_on_the_current_code). The change is real and the design is intact: extra="ignore" in the generated schema (reckon/_flight_schema.py:43) plus a schema-driven walk that reports undeclared key paths (reckon/flight.py:1418, published at :2568) with the strict read behind `reckon flight --check` (reckon/project_setup_commands.py:416). Two follow-on findings, neither blocking: keys inside the reckon-owned blocks that `_schema_view` strips are neither refused nor reported, measured at head; and project_setup_commands.py is not `ruff format --check` clean at head though its delta is zero against base (33 complaint lines either side).</p></div>
