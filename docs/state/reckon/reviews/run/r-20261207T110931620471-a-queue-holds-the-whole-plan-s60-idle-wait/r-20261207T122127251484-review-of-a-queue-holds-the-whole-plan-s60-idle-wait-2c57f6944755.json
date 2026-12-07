@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-07T12:21:55Z",
+  "findings": [
+    {
+      "file": "reckon/crew/admission/release.py",
+      "line": "564",
+      "severity": "non-blocking",
+      "text": "the return annotation still declares a two-element tuple, while the function returns three lists at reckon/crew/admission/release.py:702 (`return filed, filings, unqueued`); a type checker or reader of the signature is told the callable yields (filed, unqueued) when it yields (filed, filings, unqueued), so the added `filings` channel is invisible to the signature that documents it."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T110931620471-a-queue-holds-the-whole-plan-s60-idle-wait/logs/test-gate.log",
+      "line": "4",
+      "severity": "non-blocking",
+      "text": "the arm logs open with a templated command carrying an unsubstituted `<targets>` placeholder (base-arm.log:4 carries `<base>/tests/<targets>` too), and the manifest's `tests` field is prose rather than the literal command, so the record's own evidence cannot be re-run from the log as the done_when requires; the literal target list survives only in gate.sh and base-arm.sh."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that an idle wait files only the section it names; reckon/crew/admission/release.py:652 passes `only_sections=outstanding` and reckon/crew/dispatch_batch.py:1745 filters the plan's other sections out of the dispatch.\nVERDICT done_when: the done_when names tests/test_an_idle_wait_files_only_its_section.py and those five cases pass in logs/test-gate.log, whose matched arms (106 passed/4 failed at head, 101 passed/4 failed at base) carry identical FAILED ids, and logs/negative-control.log shows the first case failing at base with s3 filed.\nVERDICT write_paths: the declared exclusive paths are a plan evidence fragment and a figures directory, and the diff touches neither, changing only reckon/crew/admission/release.py, reckon/crew/dispatch_batch.py, reckon/crew/promotion.py and the new test file, all mergeable source and test paths in this section's expected scope.\nVERDICT manifest: read; it records status complete, the single commit 2c57f69447, the four changed paths, the gate, base-arm and negative-control log paths, and the matched arms with their failure ids.\nVERDICT diff: read commit by commit from d242436d40 to 2c57f69447; the one commit narrows the idle-wait filing with `only_sections`, adds a plan-level discard-marker read, normalizes a scoped decision's section ids, and records `upstream_filed` on the waiting request's pass row.\nCALL_SITES: reckon/crew/admission/release.py:_file_idle_upstreams (called at release.py:922), reckon/crew/admission/queueing.py:242, reckon/crew_dispatch_commands.py:1302, reckon/crew/dispatch_batch.py:1850\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/admission/release.py:652 files only the sections the wait names and reckon/crew/dispatch_batch.py:1850 skips a section a discard marker names, so every deliverable clause is implemented.\nOWNER goal_fidelity: worker\nSCORE evidence: 15\nJUSTIFICATION evidence: logs/test-gate.log and logs/base-arm.log record both revisions, their FAILED ids (identical, so zero added) and `EXIT=1`, and logs/negative-control.log reproduces the defect, but their command header carries a `<targets>` placeholder and the manifest's `tests` field is prose.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: git diff d242436d40 2c57f69447 changes only the three crew modules and the new test, touching neither declared exclusive path nor any plan, state or lock file.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_an_idle_wait_files_only_its_section.py:222 asserts s3 is unfiled, which the base negative control reddens, and the decision case at :260 guards the `deciding` normalization because normalize_section yields '\u00a71' so the pre-change comparison missed the markup's 's1'.\nOWNER durability: worker\nSCORE fit: 15\nJUSTIFICATION fit: the change follows the surrounding crew idiom, but reckon/crew/admission/release.py:564 still annotates a two-element tuple for the three-value `return filed, filings, unqueued` at :702.\nOWNER fit: worker\nSCORE reuse: 18\nJUSTIFICATION reuse: reckon/crew/promotion.py:3837 is the first plan-level owner of \"which sections were discarded\" and reuses the existing marker layout (`DISCARD_RECORD_NAME`, `discard_spool_dir`), though `_discard_marker_paths` restates the three locations `discard_recorded` at :3785 already knows.\nOWNER reuse: worker\nFINDING reckon/crew/admission/release.py:564 non-blocking: the return annotation still declares a two-element tuple, while the function returns three lists at reckon/crew/admission/release.py:702 (`return filed, filings, unqueued`); a type checker or reader of the signature is told the callable yields (filed, unqueued) when it yields (filed, filings, unqueued), so the added `filings` channel is invisible to the signature that documents it.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T110931620471-a-queue-holds-the-whole-plan-s60-idle-wait/logs/test-gate.log:4 non-blocking: the arm logs open with a templated command carrying an unsubstituted `<targets>` placeholder (base-arm.log:4 carries `<base>/tests/<targets>` too), and the manifest's `tests` field is prose rather than the literal command, so the record's own evidence cannot be re-run from the log as the done_when requires; the literal target list survives only in gate.sh and base-arm.sh.",
+  "review_run_id": "r-20261207T122127251484-review-of-a-queue-holds-the-whole-plan-s60-idle-wait-2c57f6944755",
+  "reviewed_base_sha": "d242436d40406b8128725f054659452e41a57773",
+  "reviewed_head_sha": "2c57f69447551794c4cb01d2282ef0cf1647bad5",
+  "reviewed_run_id": "r-20261207T110931620471-a-queue-holds-the-whole-plan-s60-idle-wait",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 15,
+    "fit": 15,
+    "goal_fidelity": 20,
+    "reuse": 18,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T12:37:53.470837+00:00",
+  "total": 107
+}
