@@ -1,0 +1,83 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "derived from the reviewed run's own gate logs on disk: gate-baseline-repair.log at bc8950b14e (13 failed, 843 passed, EXIT=1) and gate-after-repair.log at 0aac2a2cb1 (13 failed, 847 passed, EXIT=1) name the identical 13 FAILED ids; the set difference in both directions is empty, so 0 failures are added. The 4-test rise in passes is the new test file, which the base arm cannot carry. The run's suite pair is unarmed, so its baseline_suite and after_suite fields are prose rather than JSON.",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:_measure_delivery (line 1714 passes delivery_base_sha)",
+    "reckon/crew/queue_landing.py:_measure_guard (lines 2010 and 2026 read delivery_base_isolated and inherited_failure_ids)",
+    "reckon/crew/queue_landing.py:_record_suite_evidence (line 1219 serialises Measurement.as_dict, which carries inherited_failure_ids)",
+    "reckon/crew/promotion_records.py:_evaluate_suite_delta (line 2445 calls ledger.inherited_failure_ids)"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T09:47:54Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s106.html",
+      "line": "22",
+      "severity": "non-blocking",
+      "text": "the evidence record cites the superseded focused gate at 1f08e59e7d (\"3 passed in 7.15s\") while the delivery's final gate is gate-repair-focused.log at 0aac2a2cb1 (\"30 passed in 31.45s\", EXIT=0); a reader of the cumulative record sees a gate that predates the repair commit it is standing behind."
+    },
+    {
+      "file": "tests/test_a_failure_the_primary_carries_is_not_charged.py",
+      "line": "150",
+      "severity": "non-blocking",
+      "text": "the revision half of the inherited assertion compares the reported revision against delivery[\"primary\"], the same string the test hands to measure_run as base_sha, so it cannot catch code that echoes its input regardless of which arm carried the failure; the id half at lines 149, 164 and 187 is the discriminating assertion and mutation-controls.log records it reddening when the map echoes every head failure."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T074647919143-delivered-work-lands-without-a-coordinator-s106/manifest.md",
+      "line": "21",
+      "severity": "non-blocking",
+      "text": "the manifest's test_logs omits gate-repair-focused.log, the log that belongs to the tests: command on line 20, and that command spells its test paths relatively while the log's own command header spells them absolutely, so a promotion receipt keyed on the stated command has no log that matches it verbatim."
+    }
+  ],
+  "item_aggregate": 5,
+  "item_verdicts": {
+    "diff": "read commit by commit across bc8950b1..0aac2a2c; 1f08e59e added the delivery-base arm, delivery_base_isolated and inherited_failure_ids, ad1452135 and 355cbf0b07 wrote the evidence, and 0aac2a2c moved the inherited map into reckon/ledger.py:718 and had both callers use it.",
+    "done_when": "plan s106's done-when names tests/test_a_failure_the_primary_carries_is_not_charged.py over a repository whose primary moved past the delivery's base and gained a failing test; the file's four cases at lines 141, 156, 175 and 193 cover the landing, the added failure, the delivery-base pre-existing failure and the production wiring, and gate-repair-focused.log records 30 passed EXIT=0 at 0aac2a2c.",
+    "goal": "the node goal is that a failure the primary-branch head also shows is reported as the primary's own and does not refuse a delivery's landing; reckons/crew/landing_measure.py:3764-3769 puts primary-covered head ids into inherited_failure_ids and keeps them out of real, and reckon/crew/queue_landing.py:2026-2035 names each with its primary revision.",
+    "manifest": "read in full; it reports complete, names the four landed commits, records the focused gate 30 passed, the pair arms at bc8950b1 (13 failed, 843 passed) and 0aac2a2c (13 failed, 847 passed) with the same 13 ids, and discloses that the base-revision negative control is a TypeError with the real two-arm probe quoted from the worker stream.",
+    "write_paths": "declared paths are the s106 evidence fragment and its figure directory; the fragment is written, no figure was needed, and the four source files plus one test file in the diff are mergeable kinds the manifest's scope_note records rather than declares."
+  },
+  "justifications": {
+    "durability": "tests/test_a_failure_the_primary_carries_is_not_charged.py:164 and :187 assert that an id the covering arm does not carry is absent from the attribution, and mutation-controls.log records those assertions reddening (2 failed) when the attribution map echoes every head failure.",
+    "evidence": "gate-baseline-repair.log and gate-after-repair.log carry the identical 13 FAILED ids (843 and 847 passed, both EXIT=1), but the fragment at docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s106.html:22 cites the superseded 1f08e59e gate rather than the final 0aac2a2c one, and gate-repair-focused.log is absent from the manifest's test_logs.",
+    "fit": "reckon/ledger.py:718 sits beside added_failure_ids and takes the same lazy import of failure_ids_covered, matching the module's existing idiom for the same rule.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:3764-3769 records a head failure the primary arm also shows into inherited_failure_ids and keeps it out of real, and reckon/crew/queue_landing.py:2026-2035 names each inherited id with the primary revision, so a delivery that touches none of them lands.",
+    "reuse": "reckon/ledger.py:718 extends the owner that already served the promotion gate and the landing measure; 0aac2a2c removed the duplicate map from reckon/crew/promotion_records.py and reckon/crew/landing_measure.py:3767 now calls the shared function.",
+    "scope_discipline": "the diff touches four source files and one test file beyond the declared fragment, each named in the manifest's scope_note and implied by the attribution repair, with no unrelated rewrite and no plan edit."
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a failure the primary-branch head also shows is reported as the primary's own and does not refuse a delivery's landing; reckon/crew/landing_measure.py:3764-3769 puts primary-covered head ids into inherited_failure_ids and keeps them out of real, and reckon/crew/queue_landing.py:2026-2035 names each with its primary revision, so a delivery touching none of them returns real == () and an empty refusal.\nVERDICT done_when: plan s106's done-when names tests/test_a_failure_the_primary_carries_is_not_charged.py over a repository whose primary moved past the delivery's base and gained a failing test; the file's four cases at lines 141, 156, 175 and 193 cover the landing, the added failure, the delivery-base pre-existing failure and the production wiring, and gate-repair-focused.log records 30 passed EXIT=0 at 0aac2a2c.\nVERDICT write_paths: declared paths are the s106 evidence fragment and its figure directory; the fragment is written, no figure was needed, and the four source files plus one test file in the diff are mergeable kinds the manifest's scope_note records rather than declares.\nVERDICT manifest: read in full; it reports complete, names the four landed commits, records the focused gate 30 passed, the pair arms at bc8950b1 (13 failed, 843 passed) and 0aac2a2c (13 failed, 847 passed) with the same 13 ids, and discloses that the base-revision negative control is a TypeError with the real two-arm probe quoted from the worker stream.\nVERDICT diff: read commit by commit across bc8950b1..0aac2a2c; 1f08e59e added the delivery-base arm, delivery_base_isolated and inherited_failure_ids, ad1452135 and 355cbf0b07 wrote the evidence, and 0aac2a2c moved the inherited map into reckon/ledger.py:718 and had both callers use it.\nCALL_SITES: reckon/crew/queue_landing.py:_measure_delivery (line 1714 passes delivery_base_sha), reckon/crew/queue_landing.py:_measure_guard (lines 2010 and 2026 read delivery_base_isolated and inherited_failure_ids), reckon/crew/queue_landing.py:_record_suite_evidence (line 1219 serialises Measurement.as_dict), reckon/crew/promotion_records.py:_evaluate_suite_delta (line 2445 calls ledger.inherited_failure_ids)\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:3764-3769 records a head failure the primary arm also shows into inherited_failure_ids and keeps it out of real, and reckon/crew/queue_landing.py:2026-2035 names each inherited id with the primary revision.\nOWNER goal_fidelity: worker\nSCORE evidence: 15\nJUSTIFICATION evidence: gate-baseline-repair.log and gate-after-repair.log carry the identical 13 FAILED ids, but docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s106.html:22 cites the superseded 1f08e59e gate rather than the final 0aac2a2c one, and gate-repair-focused.log is absent from the manifest's test_logs.\nOWNER evidence: worker\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the diff touches four source files and one test file beyond the declared fragment, each named in the manifest's scope_note and implied by the attribution repair, with no unrelated rewrite and no plan edit.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_failure_the_primary_carries_is_not_charged.py:164 and :187 assert that an id the covering arm does not carry is absent from the attribution, and mutation-controls.log records those assertions reddening when the attribution map echoes every head failure.\nOWNER durability: worker\nSCORE fit: 19\nJUSTIFICATION fit: reckon/ledger.py:718 sits beside added_failure_ids and takes the same lazy import of failure_ids_covered, matching the module's existing idiom for the same rule.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/ledger.py:718 extends the owner that already served the promotion gate and the landing measure; 0aac2a2c removed the duplicate map from reckon/crew/promotion_records.py and reckon/crew/landing_measure.py:3767 now calls the shared function.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s106.html:22 non-blocking: the evidence record cites the superseded focused gate at 1f08e59e7d (\"3 passed in 7.15s\") while the delivery's final gate is gate-repair-focused.log at 0aac2a2cb1 (\"30 passed in 31.45s\", EXIT=0); a reader of the cumulative record sees a gate that predates the repair commit it is standing behind.\nFINDING tests/test_a_failure_the_primary_carries_is_not_charged.py:150 non-blocking: the revision half of the inherited assertion compares the reported revision against delivery[\"primary\"], the same string the test hands to measure_run as base_sha, so it cannot catch code that echoes its input regardless of which arm carried the failure; the id half at lines 149, 164 and 187 is the discriminating assertion and mutation-controls.log records it reddening when the map echoes every head failure.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T074647919143-delivered-work-lands-without-a-coordinator-s106/manifest.md:21 non-blocking: the manifest's test_logs omits gate-repair-focused.log, the log that belongs to the tests: command on line 20, and that command spells its test paths relatively while the log's own command header spells them absolutely, so a promotion receipt keyed on the stated command has no log that matches it verbatim.\n",
+  "review_node": "review-of-delivered-work-lands-without-a-coordinator-s106-0aac2a2cb1cd",
+  "review_run_id": "r-20261207T094724954302-review-of-delivered-work-lands-without-a-coordinator-s106-0aac2a2cb1cd",
+  "reviewed_base_sha": "bc8950b14eb0e5af0d2e2c77a2c1caf2af3d2414",
+  "reviewed_head_sha": "0aac2a2cb1cd257f0efbe9c72bfac7dbb3a4eac1",
+  "reviewed_run_id": "r-20261207T074647919143-delivered-work-lands-without-a-coordinator-s106",
+  "reviewer": {
+    "backend": "clive",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261207T094724954302-review-of-delivered-work-lands-without-a-coordinator-s106-0aac2a2cb1cd"
+  },
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 15,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T09:57:28.128925+00:00",
+  "total": 107
+}
