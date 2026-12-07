@@ -1,0 +1,42 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T08:43:44Z",
+  "findings": [
+    {
+      "file": "tests/test_session_lives_on_its_run.py",
+      "line": "235",
+      "text": "non-blocking: _launcher_without_a_session at tests/test_session_lives_on_its_run.py:235 re-writes the claude-dialect event stream the existing _launcher at line 83 already builds; launcher=_launcher(None) produces the same tree because reckon/_backends.py:2549 reads event.get(\"session_id\") or obs.session_id, so an explicit null and an absent key both resolve to no session. A named variant is defensible, but the event construction should be shared rather than copied."
+    },
+    {
+      "file": "docs/evidence/fragments/new-work-gets-a-new-worker/new-work-gets-a-new-worker-s9.html",
+      "line": "70",
+      "text": "non-blocking: the record states the section's headline measure, the session_reuse lift and the launched-argv reading of the first re-review and first new node, is outside this change and returned to the coordinator, so section 9 cannot be closed from this node; the coordinator must flip ~/.config/reckon/flight.yaml and docs/state/reckon/flight.yaml:46,48,61 and read the argv from live dispatches."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T165235327602-new-work-gets-a-new-worker-s9/manifest.md",
+      "line": "25",
+      "text": "non-blocking: the delivered manifest carries rubric lines for goal_fidelity, evidence, scope_discipline, durability and fit but none for reuse, so that dimension has no self-check at all rather than a passing one; the rubric-self-check contract counts a missing line as unanswered."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is \u00a79 \u2014 move sessions off the roster, then lift the stopgap; the landed diff at 78972b6f..2d9fec0d contains two test guards and docs/evidence/fragments/new-work-gets-a-new-worker/new-work-gets-a-new-worker-s9.html:13, and records that the session_reuse lift is returned to the coordinator.\nVERDICT done_when: the section done_when names \u00a73's falsifier at the merged head, a redispatched-then-resumed run, and the session_reuse flip with its launched-argv reading; the gate the worker ran (tests/test_session_resumes_only_its_own_task.py, tests/test_lane_change_keeps_resume_identity.py, tests/test_session_lives_on_its_run.py) asserts the guards but not the flip and not the argv reading.\nVERDICT write_paths: the declared paths are docs/evidence/fragments/new-work-gets-a-new-worker/new-work-gets-a-new-worker-s9.html and docs/figures/new-work-gets-a-new-worker/new-work-gets-a-new-worker-s9; the diff's third path is the declared fragment and the other two are mergeable test files, which the fence permits.\nVERDICT manifest: read /home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T165235327602-new-work-gets-a-new-worker-s9/manifest.md; it records status blocked, six commits, the gate and both negative-control logs, and omits a rubric line for the reuse dimension.\nVERDICT diff: read all six commits against base 78972b6f6072f501ae11f82baf0cbc8a5ed91337; 3078766ff9 changes only the two test files, and the five evidence commits touch only the fragment.\nCALL_SITES: reckon/crew/dispatch_sessions.py:_task_identity, reckon/crew/dispatch_sessions.py:_prior_same_task_run, reckon/crew/dispatch_sessions.py:resume_plan\nSCORE goal_fidelity: 10\nJUSTIFICATION goal_fidelity: docs/evidence/fragments/new-work-gets-a-new-worker/new-work-gets-a-new-worker-s9.html:13 records that the section's stopgap lift is outside the node's write grant, so the landed change guards the precondition but does not reach the goal.\nOWNER goal_fidelity: coordinator\nSCORE evidence: 10\nJUSTIFICATION evidence: the gate recorded in manifest.md:10 is real and green (gate-head.log, 20 passed EXIT=0 at a37310a47f8f), but it measures the guards rather than the done_when's flip and launched-argv reading.\nOWNER evidence: coordinator\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: the three-path diff 78972b6f..2d9fec0d is the declared fragment plus two mergeable test files, with no product source, plan edit or docs/state write.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_session_resumes_only_its_own_task.py:287 reddens under the run-review-prefix mutation and tests/test_session_lives_on_its_run.py:270 reddens under the changed_harness=False mutation, both recorded in negative-control.log and negative-control-harness-boundary.log.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: tests/test_session_resumes_only_its_own_task.py:271 names the case by what it asserts and reuses the file's _dispatch and _complete helpers, with no plan or ticket identifiers.\nOWNER fit: worker\nSCORE reuse: 19\nJUSTIFICATION reuse: the new case extends the reuse-decision family in tests/test_session_resumes_only_its_own_task.py rather than forking a mechanism, and no existing test asserts plan-review session keying; the only overlap is _launcher_without_a_session copying _launcher's event writing at tests/test_session_lives_on_its_run.py:235.\nOWNER reuse: worker\nFINDING tests/test_session_lives_on_its_run.py:235 non-blocking: _launcher_without_a_session re-writes the claude-dialect event stream the existing _launcher at line 83 already builds; launcher=_launcher(None) is equivalent because reckon/_backends.py:2549 reads session_id with or, so the event construction should be shared rather than copied.\nFINDING docs/evidence/fragments/new-work-gets-a-new-worker/new-work-gets-a-new-worker-s9.html:70 non-blocking: the fragment records that the session_reuse lift and its launched-argv reading are outside this change, so section 9 cannot be closed from this node and the coordinator owes both layer flips.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261123T165235327602-new-work-gets-a-new-worker-s9/manifest.md:25 non-blocking: the manifest carries rubric lines for five dimensions and none for reuse, so that dimension has no self-check at all rather than a passing one.\n",
+  "review_run_id": "r-20261207T084315491660-review-of-new-work-gets-a-new-worker-s9-2d9fec0d2dfe",
+  "reviewed_base_sha": "78972b6f6072f501ae11f82baf0cbc8a5ed91337",
+  "reviewed_head_sha": "2d9fec0d2dfec6676f45c4021dcc0a3dc071d160",
+  "reviewed_run_id": "r-20261123T165235327602-new-work-gets-a-new-worker-s9",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 10,
+    "fit": 18,
+    "goal_fidelity": 10,
+    "reuse": 16,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T08:56:08.559609+00:00",
+  "total": 92
+}
