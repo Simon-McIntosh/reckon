@@ -1,0 +1,34 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T04:31:58Z",
+  "findings": [],
+  "plan_commit": "51dd6edc2d747f6afc86366bb84810a9d6a629ec",
+  "plan_fingerprint": "adc07d969dd54fe5f21d9a276ad4fcb8d080c372d5630f01a9228a41aff69aa0",
+  "plan_slug": "a-full-node-never-kills-a-launch",
+  "plan_version": 11,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T043131765109-plan-review-of-a-full-node-never-kills-a-launch",
+  "reviewed_blob_sha": "5d06f17f0e0359af7582ddd271de8cc9e3a4bf51",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 \u00a72 cites no file, section or commit anchor; the plan's own anchors (crew-state-stays-bounded \u00a78 and crew-runtime-positive-controls) resolve to existing plan files and \u00a78 exists in crew-state-stays-bounded.",
+    "done_when": "pass \u2014 \u00a72's done-when names eight cases (verified against the sentence count) each stating an observable, and declares a negative control at the base revision that can fail: with the fleet node above the reserve the base revision reads that node only and launches the step.",
+    "evidence_paths": "pass \u2014 \u00a72 names no scratchpad or node-local path for its evidence; nothing in the section places a gate record where a later reader cannot open it.",
+    "naming": "pass \u2014 \u00a72 introduces no symbol, file name or comment and carries no plan label, ticket number or version tag into code; the only numbered reference is the plan's own \u00a72 heading.",
+    "reasoning": "pass \u2014 the stated root cause matches the cited evidence and the base revision: the floor guard reads worker_scratch_root() on the composing host (reckon/crew/dispatch_launch.py:1082-1117) while a placed step creates its scratch on the reservation node; the endpoint is reachable because the existing reading-obligation vocabulary already carries node-disk-missing, node-disk-unreadable and node-disk-stale (reckon/crew/fleet_supervisor.py:425-465,761-878) and a reading can be published from a --no-shell allocation by a step in it; and \u00a72 states the endpoint, not a code path, function or formula.",
+    "single_goal": "pass \u2014 \u00a72 has one deliverable, a launch is never started on a node without room to create its scratch; the reservation publishing its reading is the measurement input to that one gate, and the single done-when measures publishing and each gate branch together.",
+    "wiring": "pass \u2014 the plan declares plan-informs naming crew-state-stays-bounded and crew-runtime-positive-controls, both of which resolve and both of which carry every section done (verified in their plan-section-declarations), so the two mechanisms it says it extends have landed."
+  },
+  "section_digests": {
+    "_document": "2becbdc17b671a06549bf8ffb818ba5bf950d3f916f1dcea84314bf0ee18d0ff",
+    "s1": "6ad21b59a79de69771ffd28231827e42cd9e472474e835dbf94c2dbe339ace38",
+    "s2": "f025d5b4bf66914fea5ce0aec76a5be7be21321df6798f3f76fcadecffe02e60",
+    "s3": "10aa46d2b796a3863af159b6387899d5631e006b90573812d29db24981e83e5f"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T04:38:18.296532+00:00",
+  "total": null
+}
