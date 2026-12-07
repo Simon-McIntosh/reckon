@@ -681,6 +681,11 @@ class Arm:
     #: holds none of the tests the command names. Such an arm has nothing to
     #: measure rather than a result that could not be read.
     collected_nothing: bool = False
+    #: Whether this reading was read from a complete log an earlier attempt
+    #: left under ``EXIT=`` naming the same revision and command, rather than
+    #: run again. The landing record names each arm by this flag, so a reader
+    #: can tell a reclaimed measure from a fresh one.
+    reused: bool = False
 
     @property
     def readable(self) -> bool:
@@ -714,6 +719,7 @@ class Arm:
             "node": self.node,
             "storage_failure": self.storage_failure,
             "collected_nothing": self.collected_nothing,
+            "reused": self.reused,
         }
 
 
@@ -2307,6 +2313,123 @@ def foreign_import_refusal(
     return ""
 
 
+#: The command header an arm's log carries: the exact command the arm ran,
+#: after the environment its own submission set.
+_ARM_COMMAND_LINE = re.compile(r"^# command: (?P<command>.*)$", re.MULTILINE)
+
+
+def _arm_receipt(output: str) -> int | None:
+    """The status an arm's own trap reported, or ``None`` for an interrupted arm.
+
+    The trap writes the receipt last, but the arm's own delayed sweep is
+    scheduled after it and its bookkeeping line is appended after that. So the
+    log's last ``EXIT=`` line is the receipt, and a log that carries none was
+    interrupted before it reached one.
+    """
+    matches = list(_EXIT_RECEIPT.finditer(output or ""))
+    return None if not matches else int(matches[-1].group(1))
+
+
+def _arm_command_tokens(line: str) -> list[str]:
+    """The program tokens an arm's command header names, without its environment.
+
+    A submitted arm prints ``env NAME=value ... <command>``, because its
+    submission sets the armed command's environment; the tokens after the
+    assignments are the program the arm ran, and they are what a later attempt
+    compares its own command against.
+    """
+    try:
+        tokens = shlex.split(line)
+    except ValueError:
+        return []
+    if tokens and tokens[0] == "env":
+        tokens = tokens[1:]
+        while tokens and "=" in tokens[0] and not tokens[0].startswith("-"):
+            tokens = tokens[1:]
+    return tokens
+
+
+class _ReusableArms:
+    """The complete arm logs an earlier attempt left for a reclaimed measure.
+
+    The admission service reclaims a landing request whose attempt the restart
+    left dead and measures it again. An arm that already finished answers a
+    question the new attempt would otherwise spend a scheduler job asking
+    again, and a delivery waits a whole second measurement for nothing. The log
+    decides it: complete when it carries the ``EXIT=`` receipt the arm's own
+    trap prints, and this measure's when its header names the same revision and
+    command. A log that is missing, incomplete, or names another revision or
+    command is left for the arm to run again.
+
+    The index is built once, when the attempt begins, so a log this attempt
+    writes is never read back over an arm it has not yet run. Each candidate is
+    consumed when it is used, because the same revision and command recur across
+    an arm's repeats and each repeat needs its own reading.
+    """
+
+    def __init__(self, root: Path) -> None:
+        self.root = Path(root)
+        self._found = self._index()
+
+    def _index(self) -> dict[tuple[str, tuple[str, ...]], list[tuple[Path, str, int]]]:
+        found: dict[tuple[str, tuple[str, ...]], list[tuple[Path, str, int]]] = {}
+        if not self.root.is_dir():
+            return found
+        for path in sorted(self.root.rglob("*.log")):
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            identity = _reusable_arm_identity(text)
+            if identity is None:
+                continue
+            revision, tokens, status = identity
+            found.setdefault((revision, tuple(tokens)), []).append((path, text, status))
+        return found
+
+    def find(
+        self, revision: str, command: Sequence[str], file_count: int
+    ) -> Arm | None:
+        """One complete earlier reading of this arm, or ``None`` to run it."""
+        candidates = self._found.get((revision, tuple(command)))
+        if not candidates:
+            return None
+        path, text, status = candidates.pop(0)
+        return Arm(
+            tuple(command),
+            status,
+            failing_ids(text),
+            str(path),
+            file_count=file_count,
+            node=arm_node(text),
+            collected_nothing=collects_no_tests(text, status),
+            reused=True,
+        )
+
+
+def _reusable_arm_identity(
+    text: str,
+) -> tuple[str, list[str], int] | None:
+    """The revision, command and status a complete arm log names, or ``None``.
+
+    A log is complete when it carries the arm's ``EXIT=`` receipt. Its
+    revision and command headers are what a later attempt matches on. A log
+    whose arm met a node's storage failure is not reused: the answer belongs to
+    that node, and measuring again may place the arm somewhere it can run.
+    """
+    status = _arm_receipt(text)
+    if status is None:
+        return None
+    header = _ARM_HEADER.search(text)
+    command = _ARM_COMMAND_LINE.search(text)
+    if header is None or command is None:
+        return None
+    tokens = _arm_command_tokens(command.group("command"))
+    if not tokens or storage_failure(text):
+        return None
+    return header.group("revision"), tokens, status
+
+
 def _arm(
     command: Sequence[str],
     tree: Path,
@@ -2315,6 +2438,8 @@ def _arm(
     timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS,
     environment: Mapping[str, str] | None = None,
     file_count: int = 0,
+    revision: str = "",
+    reuse: _ReusableArms | None = None,
 ) -> Arm:
     """Run one command at one tree and record its failure reported ids.
 
@@ -2328,8 +2453,18 @@ def _arm(
     a partial log does not say whether the id after it would have failed. A
     timed-out arm still records the seconds it was given, which is the reading
     that widens the next bound.
+
+    A reclaimed measure passes ``reuse``, the complete logs an earlier attempt
+    left. When one names this arm's revision and command it is read back here
+    and the command is not run. An in-place arm writes the same revision and
+    command header a submitted arm's own script prints, so its log is read back
+    by the same rule.
     """
     argv = list(command)
+    if reuse is not None:
+        earlier = reuse.find(revision, argv, file_count)
+        if earlier is not None:
+            return earlier
     log_path.parent.mkdir(parents=True, exist_ok=True)
     partitioned = getattr(run, "partitioned", False)
     if partitioned:
@@ -2350,6 +2485,17 @@ def _arm(
         else log_path.open("x", encoding="utf-8")
     )
     with handle as stream:
+        if stream is not None:
+            # The same header a submitted arm's script prints, written before
+            # the command runs so an interrupted in-place arm is attributable
+            # to its revision and command after the interruption.
+            stream.write(
+                f"# revision: {revision}\n"
+                f"# host: {socket.gethostname()}\n"
+                f"# tree: {tree}\n"
+                f"# command: {shlex.join(argv)}\n"
+            )
+            stream.flush()
         started = time.monotonic()
         try:
             finished = run(
@@ -2475,6 +2621,7 @@ def _combine_share_arms(arms: Sequence[Arm], command: Sequence[str]) -> Arm:
         failure_ids=failures,
         collected_nothing=bool(arms) and all(arm.collected_nothing for arm in arms),
         node=next((arm.node for arm in arms if arm.node), ""),
+        reused=bool(arms) and all(arm.reused for arm in arms),
     )
 
 
@@ -2490,6 +2637,8 @@ def _population_arm(
     config: Mapping[str, Any] | None,
     rate: float | None,
     partition: str,
+    revision: str = "",
+    reuse: _ReusableArms | None = None,
 ) -> Arm:
     """Run one population arm, split across jobs when it does.
 
@@ -2520,6 +2669,8 @@ def _population_arm(
             bound(len(names)),
             variables,
             file_count=len(names),
+            revision=revision,
+            reuse=reuse,
         )
 
     def run_share(index: int, share: Sequence[str]) -> Arm:
@@ -2540,6 +2691,8 @@ def _population_arm(
             bound(len(share)),
             variables,
             file_count=len(share),
+            revision=revision,
+            reuse=reuse,
         )
 
     # Each share is its own scheduler job and the submit blocks until that job
@@ -3524,6 +3677,10 @@ def _measure_run(
     from reckon.crew.promotion_gate import _unused_log_path
 
     logs = Path(logs_dir)
+    # A reclaimed measure runs in the same logs directory as the attempt it
+    # replaces, so the complete arms already standing there are read back
+    # instead of submitted again.
+    reusable = _ReusableArms(logs)
     base_suite_bound = bound(len(base_tests))
     head_suite_bound = bound(len(head_tests))
     # An in-place arm runs in the tree it is given, so that tree must hold an
@@ -3569,6 +3726,8 @@ def _measure_run(
             base_suite_bound,
             variables,
             file_count=len(base_tests),
+            revision=base_sha,
+            reuse=reusable,
         )
         if base_tests or not scoped
         else _empty_arm(base_argv)
@@ -3589,6 +3748,8 @@ def _measure_run(
                 head_suite_bound,
                 variables,
                 file_count=len(head_tests),
+                revision=head_sha,
+                reuse=reusable,
             )
             if head_tests or not scoped
             else _empty_arm(head_argv)
@@ -3644,6 +3805,8 @@ def _measure_run(
                     config=config,
                     rate=rate,
                     partition=partition,
+                    revision=base_sha,
+                    reuse=reusable,
                 )
                 if population_base_runs
                 else _empty_arm(population_base_command)
@@ -3670,6 +3833,8 @@ def _measure_run(
                         config=config,
                         rate=rate,
                         partition=partition,
+                        revision=head_sha,
+                        reuse=reusable,
                     )
                     if population_head_runs
                     else _empty_arm(population_head_command)
@@ -3727,6 +3892,8 @@ def _measure_run(
             bound(1),
             variables,
             file_count=1,
+            revision=base_sha if arm == "base" else head_sha,
+            reuse=reusable,
         )
 
     for test_id in () if unreadable else added:
@@ -3961,6 +4128,7 @@ def armed_observations(
             timeout,
             environment,
             file_count=len(base_tests),
+            revision=base_sha,
         )
         if base_tests or not scoped
         else _empty_arm(base_argv)
@@ -3983,6 +4151,7 @@ def armed_observations(
                 timeout,
                 environment,
                 file_count=len(head_tests),
+                revision=head_sha,
             )
             if head_tests or not scoped
             else _empty_arm(head_argv)
@@ -4090,6 +4259,7 @@ def control_mutation_observation(
         timeout,
         environment,
         file_count=len(node_tests),
+        revision=base_sha,
     )
     if not arm.readable:
         return {
@@ -4113,6 +4283,8 @@ def _fails(
     timeout: float = DEFAULT_MEASURE_TIMEOUT_SECONDS,
     environment: Mapping[str, str] | None = None,
     file_count: int = 1,
+    revision: str = "",
+    reuse: _ReusableArms | None = None,
 ) -> tuple[bool, str]:
     """Whether one isolated run reported *this* id as failing.
 
@@ -4127,7 +4299,15 @@ def _fails(
     caller refuses the landing instead.
     """
     arm = _arm(
-        command, tree, log_path, runner, timeout, environment, file_count=file_count
+        command,
+        tree,
+        log_path,
+        runner,
+        timeout,
+        environment,
+        file_count=file_count,
+        revision=revision,
+        reuse=reuse,
     )
     if not arm.readable:
         if arm.timed_out:

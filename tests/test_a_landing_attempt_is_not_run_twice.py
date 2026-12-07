@@ -47,7 +47,9 @@ def test_population_shares_run_as_many_at_once_as_configured(
     in_flight = 0
     peak = 0
 
-    def fake_arm(command, tree, log_path, runner, bound, variables, *, file_count):
+    def fake_arm(
+        command, tree, log_path, runner, bound, variables, *, file_count, **_extra
+    ):
         nonlocal in_flight, peak
         with lock:
             in_flight += 1
