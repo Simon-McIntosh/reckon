@@ -59,12 +59,15 @@
   <code>reckon/crew/gc.py</code> and <code>reckon/crew/fleet_supervisor.py</code>
   restored from <code>HEAD</code>, the over-budget arm failed and the copy
   remained: the test asserted removal and got a list of entries with the tree still
-  on disk. Log: <code>negative-control.log</code> in the run directory.</p>
+  on disk. The run reported <code>2 failed in 1.25s</code>, with the over-bound
+  test among the failing ids. Log: <code>negative-control.log</code> in the run
+  directory.</p>
 
   <h3>Gate</h3>
 
-  <p>The focused gate covers the settlement, resume, landing and census surfaces:
-  126 passed, 1 failed. The failure is
+  <p>The focused gate covers the settlement, resume, landing and census surfaces.
+  At revision <code>4f499dc75ad6</code> it reported <code>1 failed, 126 passed in 66.67s
+  (0:01:06)</code>. The failure is
   <code>tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views</code>,
   an <code>AttributeError</code> on <code>orphaned_refusals</code> in
   <code>reckon/crew/obligation_snapshot.py</code>; it reproduces with the changed
