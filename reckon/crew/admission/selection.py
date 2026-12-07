@@ -456,6 +456,12 @@ def admit_once(
         result["admissible_age_seconds"] = _verdicts._admissible_age_seconds(
             order, moment=moment, gated=local_gated, config_for=config_for
         )
+        # How long the oldest request held on its plan's review has waited, so
+        # an indefinite hold shows in the pass record itself rather than only
+        # in the queue a reader has to go and find.
+        result["held_on_plan_review_oldest_seconds"] = (
+            _verdicts._plan_review_hold_oldest_seconds(live, moment=moment)
+        )
 
         def record_hold(
             pointer: Mapping[str, Any], verdict: str, reason: str, **extra: Any

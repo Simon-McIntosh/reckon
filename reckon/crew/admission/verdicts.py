@@ -29,6 +29,7 @@ from .shared import (
     Sequence,
     contextlib,
     datetime,
+    held_on_plan_review,
     json,
     os,
     parse_utc,
@@ -706,6 +707,30 @@ def _admissible_age_seconds(
     return None if oldest is None else round(max(0.0, oldest), 3)
 
 
+def _plan_review_hold_oldest_seconds(
+    live: Sequence[Mapping[str, Any]], *, moment: datetime
+) -> float | None:
+    """How long the oldest request held on its plan's review has waited.
+
+    A request held this way waits on a review no admission pass can store: the
+    composer runs only for a plan with no live coordinator, and a plan with one
+    awaits that session. So a pass that reports no such figure leaves an
+    indefinite hold invisible from its own record — an idle lane and a lane
+    whose queue is waiting on a review nobody writes read the same. ``None``
+    holds when no request is held this way.
+    """
+    oldest: float | None = None
+    for pointer in live:
+        if not held_on_plan_review(pointer):
+            continue
+        started = parse_utc((pointer.get("queue_hold") or {}).get("started_at"))
+        if started is None:
+            continue
+        age = (moment - started).total_seconds()
+        oldest = age if oldest is None else max(oldest, age)
+    return None if oldest is None else round(max(0.0, oldest), 0)
+
+
 def _record_gated_verdicts(
     result: dict[str, Any],
     *,
@@ -831,6 +856,9 @@ def _pass_verdict_record(
         "code_stamp": code_stamp,
         "gate": result.get("gate"),
         "admissible_age_seconds": result.get("admissible_age_seconds"),
+        "held_on_plan_review_oldest_seconds": result.get(
+            "held_on_plan_review_oldest_seconds"
+        ),
         "roles": result.get("role_cadence"),
         "stalls": list(result.get("stalls") or ()),
         "pointers": list(verdicts),

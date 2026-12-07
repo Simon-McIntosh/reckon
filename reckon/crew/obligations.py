@@ -4241,14 +4241,39 @@ def set_aside_obligations(
                 ),
             }
         elif pointer.get("session") == SERVICE_SESSION:
-            if classified is None:
-                classified = {
-                    str(row.get("run_id") or ""): row
-                    for row in _classified_rows(project)
-                }
-            row = classified.get(run_id)
-            if row is not None:
-                item = _unaddressed_admission_duty(project, row, pointer, now=moment)
+            if queue_admission.held_on_plan_review(pointer):
+                # The service filed this request for the plan, so the session
+                # that filed it cannot compose the review nor answer a stored
+                # one, and the plan has no live coordinator to do either. A
+                # stored review whose findings nobody can answer leaves the
+                # request waiting on work no session will do, so it is set
+                # aside with that reason rather than counted as an ordinary
+                # hold. Nothing is put to the lead: the reason names the review
+                # that must be answered, which any session taking the plan can
+                # act on.
+                unanswered = _unanswerable_plan_review(project, plan)
+                if unanswered:
+                    item = {
+                        "kind": PLAN_REVIEW_UNANSWERABLE_KIND,
+                        "reason": (
+                            f"the stored review of plan {plan!r} carries "
+                            f"{unanswered} unanswered finding(s) with no live "
+                            "coordinator of the plan to answer them, so the "
+                            "request stays held until a session takes the plan "
+                            "or answers the review"
+                        ),
+                    }
+            if item is None:
+                if classified is None:
+                    classified = {
+                        str(row.get("run_id") or ""): row
+                        for row in _classified_rows(project)
+                    }
+                row = classified.get(run_id)
+                if row is not None:
+                    item = _unaddressed_admission_duty(
+                        project, row, pointer, now=moment
+                    )
         if item is not None:
             aside.append(
                 {
@@ -6486,8 +6511,32 @@ def session_scratch_items(
     return items
 
 
+PLAN_REVIEW_UNANSWERABLE_KIND = "plan-review-unanswerable"
 PLAN_REVIEW_UNANSWERED_KIND = obligation_snapshot._PLAN_REVIEW_UNANSWERED_KIND
 PLAN_REVIEW_FINDINGS_BY_RECORD = obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_RECORD
+
+
+def _unanswerable_plan_review(project: str, plan: str) -> int:
+    """How many findings a plan's open stored reviews leave unanswered.
+
+    A review is open while its findings still await an answer, are not
+    superseded and its unit has not landed. The count is the set-aside reason:
+    with no live coordinator of the plan, no session is going to answer them,
+    so the requests the review holds wait on work nobody has.
+    """
+    from reckon.crew import plan_review, review_lifecycle
+
+    try:
+        reviews = plan_review.list_plan_reviews(project, plan_slug=plan)
+        states = review_lifecycle.review_lifecycles(project)
+    except (OSError, ValueError):
+        return 0
+    unanswered = 0
+    for record in reviews:
+        if states.get(str(record.get("review_path") or "")) != review_lifecycle.OPEN:
+            continue
+        unanswered += len(plan_review.unanswered_findings(record))
+    return unanswered
 
 
 def _plan_coordinator_sessions(
@@ -6639,6 +6688,24 @@ def plan_review_unanswered_items_by_session(
     return items
 
 
+def _service_filed_pointer(pointer: Mapping[str, Any]) -> bool:
+    """Whether the admission service filed this request rather than a session.
+
+    The service records itself as the request's session for a plan that has no
+    coordinator, and as its ``queued_by`` for one whose recorded
+    coordinator is between turns. Either spelling is the service filing the
+    request; a session's own dispatch carries neither.
+    """
+    from reckon.crew.admission.queueing import SERVICE_SESSION
+
+    if str(pointer.get("session") or "") == SERVICE_SESSION:
+        return True
+    options = pointer.get("dispatch_options")
+    return isinstance(options, Mapping) and (
+        str(options.get("queued_by") or "") == SERVICE_SESSION
+    )
+
+
 def held_plan_review_requests(
     live_pointers: Iterable[Mapping[str, Any]],
     *,
@@ -6651,14 +6718,27 @@ def held_plan_review_requests(
     request a plan holds, so the caller owes one duty per plan rather than one
     per request. The hold is read through the rule the reflex reads, so the
     plan the pass must weigh is the plan this view reports.
+
+    A request the admission service filed for a plan this session coordinates
+    is included too. The service files such a request for the plan rather than
+    by anyone answering for it, so it can neither compose the review nor answer
+    one already stored: the plan's live coordinator is the session that can, and
+    the duty names the held request rather than leaving it in a queue the
+    service reads only as held.
     """
+    coordinators: dict[str, str] | None = None
     review_holds: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for pointer in live_pointers:
         if not queue_admission.held_on_plan_review(pointer):
             continue
-        if str(pointer.get("session") or "") != session:
-            continue
         plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
+        if str(pointer.get("session") or "") != session:
+            if not _service_filed_pointer(pointer):
+                continue
+            if coordinators is None:
+                coordinators = _plan_coordinator_sessions(project, live_only=True)
+            if coordinators.get(plan.split("#", 1)[0]) != session:
+                continue
         owner = str(pointer.get("project") or project)
         review_holds.setdefault((owner, plan), []).append(dict(pointer))
     return review_holds
