@@ -38,21 +38,21 @@ version: 1
 # just died looping in compaction. New work gets a new session; continuing the
 # SAME run (crew resume) does not read this key and is unaffected.
 #
-# Lifted 2026-12-07. Reuse now keys on the task: a session lives on its run
-# record, and a dispatch continues one only for the same (project, plan, node)
-# or a re-review of the same run. The guards on that rule are on main
-# (tests/test_session_lives_on_its_run.py and
-# tests/test_session_resumes_only_its_own_task.py), so a new node composes no
-# prior session whatever this key says.
+# Lifted and restored the same day, 2026-12-07. With reuse on, a plan review
+# resumed the previous review of the same plan, a different run, and every such
+# launch died with "No conversation found": each run has its own harness home,
+# so the earlier run's conversation is not reachable from the new one. The key
+# stays off until a reused session is resumed from where its conversation lives
+# or the launch falls back to a fresh session.
 
 # Session reuse is set once on each lane, never on a per-model name: the lane's
 # session_reuse rides onto every entry a lane expansion builds, so a combined
 # <lane>-<model> name would restate it without changing the resolved value.
 backends:
   claude:
-    session_reuse: true
+    session_reuse: false
   clive:
-    session_reuse: true
+    session_reuse: false
     lane_document: ~/public/imas-ambix/lane.json
     # Measured 2026-10-21 on the local lane itself, by the two probe runs
     # r-20261021T005536425849-clive-opens-probe-image-1 and
@@ -65,7 +65,7 @@ backends:
     # needs its own measurement.
     input_modalities: [text, image]
   codex:
-    session_reuse: true
+    session_reuse: false
     # Measured 2026-10-16 by run
     # r-20261016T125551870973-a-codex-lane-describes-an-attached-figure on model
     # gpt-6-sol: shown a figure whose content it had not been told, it named the
