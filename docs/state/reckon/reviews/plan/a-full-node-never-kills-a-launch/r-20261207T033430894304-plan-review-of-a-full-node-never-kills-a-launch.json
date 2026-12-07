@@ -1,0 +1,65 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T03:35:10Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/admission/service.py:218",
+      "id": "reuse_search-1",
+      "reason": "\u00a72's deliverable, done-when and negative control all describe machinery that already exists for the fleet node, so as written the node would rebuild it; the plan should state the residual case (a reservation node with no published sample) as the deliverable and extend `node_disk_admission_hold`, and the negative control must place the reservation on a node other than the fleet record's, or it reproduces green at base and shows nothing.",
+      "text": "the admission service already holds every queued request when the node's own local disk is under reserve: `node_disk_admission_hold` reads `fleet_supervisor.published_node_disk_sample()` for a fleet node that is not the composing host (and `node_disk_snapshot` locally when it is), `fleet_supervisor.node_disk_pressure` (548) composes the verdict with `Fleet node {node} mount {mount} has {free_bytes} free bytes below its {reserve_bytes} byte reserve` plus the largest entries by owner, and `admission/selection.py:294` turns that into `held-by-gate` on every queued pointer with allowance_source `node disk reserve`, returning `action: gated` so nothing launches. \u00a72 describes that behaviour as new work. The only residual gap is the case the plan's incident actually names: a composing host that is not the fleet record's node and a reservation whose node publishes no sample (a separate `salloc` that did not adopt the fleet allocation \u2014 `placement._adopt_live_fleet_allocation`, placement.py:1073). That gap is closed by extending the sample's source and `node_disk_pressure`, and by making the reservation record name its node, not by a second floor beside it.",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/gc.py:1996",
+      "id": "deep_module-1",
+      "reason": "the plan's \"done when\" cannot be met without deciding where the size comes from, and the obvious implementation (walk the tree) is the one already measured to starve a resume; the section should state the bound is read from the published census, not re-walked.",
+      "text": "\u00a73 asks the settling pass to remove a delivered run's tree when it \"exceeds a configured size bound\", but `settle_run_scratch` sizes only the copies it is about to remove, and gc.py:2085-2089 records why: \"Sizing walks every file beneath it, and a live run's scratch can hold tens of thousands; this pass runs ahead of every launch and resume, so walking the live trees each time held a resume's reservation past the bound that reclaims it, and the run never launched.\" A live-pointer tree is exactly what \u00a73 would now have to size on that path (`ensure_worker_scratch` at dispatch_launch.py:1156 calls settle before every launch and resume), so \u00a73 re-introduces the measured stall unless the size comes from a bounded or already-published reading (the node's `crew_scratch` census in `node-disk.json`, or a `du` with a depth/byte bound) rather than from an unbounded tree walk on the launch path.",
+      "type": "deep_module",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/fleet_supervisor.py:399",
+      "id": "duplicate_owner-1",
+      "reason": "the plan cannot be implemented without choosing, and choosing (1) for \u00a72 creates a second threshold on the node's disk beside (2); the two sections should name the owner setting they extend (2 for \u00a72, the `session_scratch.max_bytes` bound or `WORKER_SCRATCH_BUDGET_BYTES` for \u00a73) so the brief does not fork a sixth bound.",
+      "text": "five distinct bounds already govern the same scratch tree, and each section of the plan lands on one without naming it, so a new one would be a sixth: (1) `worktree.scratch_min_free_bytes` / `scratch_min_free_pct`, default 5 GiB or 10 %, read by `dispatch_launch.worker_scratch_headroom` (dispatch_launch.py:1055) and raised by `require_worker_scratch_headroom` (1082), which \u00a71 correctly says reads the composing host; (2) `worktree.node_tmp_reserve_bytes`, default 8 GiB, read by `fleet_supervisor.node_disk_reserve_bytes` (399) and used by the admission hold, which is the node-side floor \u00a72 needs \u2014 a different number on the same filesystem from (1), so a deployment tuning one leaves the other gating at a different threshold; (3) `session_scratch.max_bytes` / `disk_share`, read by `fleet_supervisor.session_scratch_limits` (1336) and raised as obligation `session-scratch-over-bound` by `session_scratch_sample` (1344), which is the existing \"scratch above a configured size bound\" report and the natural owner of \u00a73's bound; (4) `WORKER_SCRATCH_BUDGET_BYTES`, 2 GiB (dispatch_launch.py:939), explicitly report-only at landing; (5) `SCRATCH_GRACE_SECONDS`, two hours (gc.py:1592), the age rule the orphan sweep applies. \u00a72's \"the floor is the existing flight setting with its shipped default\" resolves to (1) by wording and to (2) by mechanism; \u00a73's \"a configured size bound\" resolves to (3) or (4) and names neither.",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-full-node-never-kills-a-launch.html#s2",
+      "id": "interface_budget-1",
+      "reason": "\u00a72 must state in its own text that its verdict reuses the existing node-disk hold families rather than adding one, and \u00a73 that its receipt reuses the existing scratch-removal result; without that the brief builds new kinds beside the ones already emitted for the same condition.",
+      "text": "public_definitions 3445, cli_options 565, mcp_views 15, refusal_families 25. \u00a72 adds a hold verdict and an obligation row (the request \"stays queued with a hold verdict naming the node, its free bytes and the floor\") into the 25-family refusal surface without saying what it retires or merges; the honest answer is that it merges into the existing `node-disk-reserve` and `node-disk-{stale,unreadable}` kinds that `node_disk_pressure` (fleet_supervisor.py:548) and `node_disk_reading_obligation` (447) already emit, so the family count does not grow. \u00a73 adds a record on the run (\"recorded on the run with the bytes freed\") which reuses `remove_worker_scratch`'s existing `scratch_bytes` / `scratch_removed_paths` receipt (dispatch_launch.py:1215) rather than a new one; neither section adds a CLI option or an MCP view.",
+      "type": "interface_budget",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "bdaeabd9756cb69dc7d3de819c620b9be8292043",
+  "plan_fingerprint": "c5396a109a28cb19aaa26fec1fa819dd01bc84f08979a2f5b260be826d568981",
+  "plan_slug": "a-full-node-never-kills-a-launch",
+  "plan_version": 7,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261207T033430894304-plan-review-of-a-full-node-never-kills-a-launch",
+  "reviewed_blob_sha": "91c5c3d72aab7c6d8d9a6f2c88c0b989298ba6b4",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "a finding \u2014 \u00a73 asks for a size bound on a tree that still has a live pointer, and `settle_run_scratch` deliberately refuses to size such trees; on the path \u00a73 names (`ensure_worker_scratch` \u2192 settle, run before every launch and resume) that walk is the one already measured to stall a resume.",
+    "duplicate_owner": "a finding \u2014 five separate bounds already govern the same scratch, and neither section names which one it extends: the composer-side free-space floor, the node disk reserve, the per-session byte bound, the report-only per-run budget, and the orphan age rule.",
+    "interface_budget": "a finding \u2014 public_definitions 3445, cli_options 565, mcp_views 15, refusal_families 25; \u00a72 adds a hold/obligation kind without naming that it merges into the existing `node-disk-reserve` family, and \u00a73 adds a removal record on the run; no section adds a CLI option or MCP view, so only the refusal-family and record surface needs accounting.",
+    "reuse_search": "a finding \u2014 \u00a72's endpoint (hold a queued launch when the node that will hold its scratch is under a disk floor, naming that node, its free bytes and the floor, and launch once it recovers) is already implemented end to end by `fleet_supervisor.sample_node_disk` / `node_disk_snapshot` (the published per-node reading), `fleet_supervisor.node_disk_pressure` (the hold verdict naming node, mount, free bytes, reserve and largest entries by owner) and `admission/service.node_disk_admission_hold` (which reads the *published* sample when the fleet node is not the composing host), consumed at `admission/selection.py:294` to hold every queued request `held-by-gate`.",
+    "thin_wrapper": "pass \u2014 neither section needs a wrapper: \u00a72's hold is one verdict dict from `node_disk_pressure`, and \u00a73's removal is one state branch in `settle_run_scratch`; a new wrapper over either would be a thin layer with nothing to justify."
+  },
+  "section_digests": {
+    "_document": "2becbdc17b671a06549bf8ffb818ba5bf950d3f916f1dcea84314bf0ee18d0ff",
+    "s1": "6ad21b59a79de69771ffd28231827e42cd9e472474e835dbf94c2dbe339ace38",
+    "s2": "524ecd9e9b59930e9d376c731e5f2d609b15ff96ab0f391fa6bce1125f2b50b6",
+    "s3": "f3edcf913a4dee949e26aacc29ffbacbd45902852d08ab166d07bf2ffb62b6ef"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T03:39:30.120323+00:00",
+  "total": null
+}
