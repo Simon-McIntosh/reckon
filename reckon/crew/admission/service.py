@@ -208,6 +208,20 @@ def memory_bound_bytes() -> int:
     return ADMIT_MEMORY_BOUND_BYTES
 
 
+def _landings_in_flight(promotions: Any, worker: Any) -> int:
+    """How many landings the pass overlaps: its own threads plus the worker.
+
+    A composer may supply a stand-in for either collaborator — a test harness
+    that runs the pass without a scheduler, or a service started with no
+    landing worker — so each is asked what it reports and contributes nothing
+    when it reports no such state. A stand-in runs no landing thread, which is
+    the figure a pass row wants, not a missing measurement.
+    """
+    live = getattr(promotions, "live_count", None)
+    count = int(live()) if callable(live) else 0
+    return count + (1 if getattr(worker, "busy", False) else 0)
+
+
 def _close_pass_memory(result: dict[str, Any]) -> int | None:
     """Record what a pass leaves held, drop what it can, and read the resident set.
 
@@ -635,9 +649,7 @@ def admit_until_stopped(
             ended=ended,
             landing=landing,
         )
-        result["landings_in_flight"] = promotions.live_count() + (
-            1 if worker.busy else 0
-        )
+        result["landings_in_flight"] = _landings_in_flight(promotions, worker)
         _close_pass_memory(result)
         _verdicts._record_pass_verdicts(result, lane=lane, code_stamp=stamp)
         return result
@@ -720,9 +732,7 @@ def admit_until_stopped(
                     ended=ended,
                     landing=landing,
                 )
-                admitted["landings_in_flight"] = promotions.live_count() + (
-                    1 if worker.busy else 0
-                )
+                admitted["landings_in_flight"] = _landings_in_flight(promotions, worker)
                 _close_pass_memory(admitted)
                 _verdicts._publish_pass_verdicts(
                     _verdicts._record_pass_verdicts(
