@@ -1,0 +1,93 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "after_arm": {
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 1,
+    "failure_ids": [
+      "tests/test_the_fleet_allocation_is_adopted.py::test_a_backend_declaring_no_placement_is_untouched_on_resume"
+    ],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T033343545551-a-full-node-never-kills-a-launch-s2/regression-subset.log",
+    "revision": "1f32a329edebd3fca992495c1639932369e2f8ef"
+  },
+  "baseline_arm": {
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 1,
+    "failure_ids": [
+      "tests/test_the_fleet_allocation_is_adopted.py::test_a_backend_declaring_no_placement_is_untouched_on_resume"
+    ],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261207T033343545551-a-full-node-never-kills-a-launch-s2/preexisting_failure_at_base.log",
+    "revision": "cd3e4da3bb6a0c92fe948626ce66890b960285eb"
+  },
+  "call_sites": [
+    "reckon/crew/admission/selection.py:node_disk_admission_hold",
+    "reckon/crew/dispatch_launch.py:apply_backend_placement",
+    "reckon/crew/dispatching/preparation.py:dispatch",
+    "reckon/crew/placement.py:_ensure_reservation_locked",
+    "reckon/crew/placement.py:replace_reservation"
+  ],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T05:21:06Z",
+  "findings": [
+    {
+      "file": "tests/test_a_launch_waits_for_the_reservation_nodes_disk.py",
+      "line": 506,
+      "severity": "non-blocking",
+      "summary": "Sampler arming at grant is untested, so removing it leaves the gate green",
+      "text": "The creating-dispatch case asserts the record names its node and that no reading exists, but never asserts that start_reservation_node_disk_sampler was invoked; deleting the _arm_reservation_node_disk_sampler call at reckon/crew/placement.py:1295 and :1551 would leave all eight cases passing while every launch was held as unreadable forever."
+    },
+    {
+      "file": "reckon/crew/admission/service.py",
+      "line": 218,
+      "severity": "non-blocking",
+      "summary": "The admission hold's project parameter has no production caller",
+      "text": "The only production caller, reckon/crew/admission/selection.py:294, passes no project, so the admission pass reads only the shared reservation record; a project-keyed reservation on another node is refused later at dispatch_launch.py:1822 and re-raised rather than recorded as a held queue row, which the manifest documents under outside_scope."
+    }
+  ],
+  "justifications": {
+    "durability": "Removing the hold at reckon/crew/dispatch_launch.py:1822 reddens case 2, but removing _arm_reservation_node_disk_sampler at reckon/crew/placement.py:1295 leaves all eight cases green because case 6 writes the reading itself.",
+    "evidence": "tests/test_a_launch_waits_for_the_reservation_nodes_disk.py carries the eight named cases and its head run reports 8 passed at exit 0, recorded in focused-suite.log.",
+    "fit": "The new symbols are mechanism-named and follow the surrounding placement idioms, but reckon/crew/admission/service.py:218 adds a project parameter whose only caller passes none.",
+    "goal_fidelity": "reckon/crew/placement.py:607 holds a launch on the reservation node's published reading and reckon/crew/dispatch_launch.py:1820 refuses before composing argv, but the admission pass at reckon/crew/admission/selection.py:294 passes no project, so a project-keyed reservation on another node is held only at composition, not at admission.",
+    "reuse": "fleet_supervisor.py:813 extracts validated_published_disk_sample from the fleet reader and both paths call it, so no second validator exists; only _fleet_record_node at placement.py:520 is a small new reader with no existing owner.",
+    "scope_discipline": "Every path in the diff is production source or the new test file; docs/evidence and docs/figures, the declared exclusive kinds, are untouched and no lock or plan document changed."
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "review_run_id": "r-20261207T052021157857-review-of-a-full-node-never-kills-a-launch-s2-1f32a329edeb",
+  "reviewed_base": "cd3e4da3bb6a0c92fe948626ce66890b960285eb",
+  "reviewed_base_sha": "cd3e4da3bb6a0c92fe948626ce66890b960285eb",
+  "reviewed_head": "1f32a329edebd3fca992495c1639932369e2f8ef",
+  "reviewed_head_sha": "1f32a329edebd3fca992495c1639932369e2f8ef",
+  "reviewed_run_id": "r-20261207T033343545551-a-full-node-never-kills-a-launch-s2",
+  "rubric": "landed",
+  "scores": {
+    "durability": 15,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 17,
+    "reuse": 19,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T05:28:02.504102+00:00",
+  "total": 106,
+  "verdicts": {
+    "call_sites": "Production call sites verified: admission/selection.py:294, dispatch_launch.py:1820, dispatching/preparation.py:1922, placement.py:1295 and placement.py:1551.",
+    "diff": "Read commit by commit against cd3e4da3bb: de18f872a3 adds placement.py's publisher, sampler, node recording and hold, the shared validator in fleet_supervisor.py, the hold in dispatch_launch.py, the queue-on-hold in dispatching/preparation.py and the admission read; 1f32a329ed stops the reservation path re-reading the fleet node, and both commit bodies are substantive with no attribution.",
+    "done_when": "The section's eight cases are tests/test_a_launch_waits_for_the_reservation_nodes_disk.py cases 1-8 (lines 229, 269, 299, 419, 444, 473, 514, 529); I re-ran that file at head 1f32a329ed in a scratch extraction and it reports 8 passed, exit 0.",
+    "goal": "The node goal is that a launch joining a reservation is held while that reservation's own node is below the node tmp reserve, using only the existing verdicts and reserve; reckon/crew/placement.py:607 reservation_node_disk_hold and reckon/crew/dispatch_launch.py:1820 implement exactly that, and the sampler at reckon/crew/placement.py:635 publishes the node's reading at grant.",
+    "manifest": "Read; it records focused file 8 passed exit 0, a 145-test regression subset 144 passed 1 failed with that failure reproduced at base (preexisting_failure_at_base.log), and the base-revision negative control showing 'step composed: yes' at base against 'step composed: no' with the change.",
+    "write_paths": "The declared paths are the evidence fragment and the figure directory for this section, both unwritten; the diff touches only production source and a new test file, none of which is an exclusive kind, so no undeclared exclusive path was changed."
+  }
+}
