@@ -358,15 +358,28 @@ class PlanQueue:
                     )
                     continue
                 filed = int(result.get("queued") or 0)
-                entry["plans"].append(
+                plan_row = {
+                    "plan": slug,
+                    "session": session,
+                    "queued": filed,
+                    "skipped": int(result.get("skipped") or 0),
+                    "refused": int(result.get("refused") or 0),
+                }
+                reserved = [
                     {
-                        "plan": slug,
-                        "session": session,
-                        "queued": filed,
-                        "skipped": int(result.get("skipped") or 0),
-                        "refused": int(result.get("refused") or 0),
+                        "section": row.get("section"),
+                        "reason": str(row.get("reason") or ""),
                     }
-                )
+                    for row in result.get("results") or ()
+                    if isinstance(row, Mapping) and row.get("reserved")
+                ]
+                if reserved:
+                    # A section held back because it is reserved for hand
+                    # dispatch is named on the plan's own pass row, with the
+                    # reason, so a reader can tell it from a section that was
+                    # missed or refused.
+                    plan_row["reserved"] = reserved
+                entry["plans"].append(plan_row)
                 if filed:
                     report["queued"] += filed
                     for queued in result.get("results") or ():

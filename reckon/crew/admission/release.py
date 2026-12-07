@@ -695,6 +695,11 @@ def _file_idle_upstreams(
                             "run_id": run_id,
                         }
                     )
+            elif row.get("reserved"):
+                # A reserved section is never filed for a wait: the plan says
+                # only a coordinator's own dispatch files it, and the wait's
+                # pass row names the refusal with its reason.
+                unqueued.append({"ref": ref, "reason": str(row.get("reason") or "")})
             elif row.get("discarded"):
                 unqueued.append({"ref": ref, "reason": str(row.get("reason") or "")})
             elif answer and answer != QUEUE_ANSWER_MAY:

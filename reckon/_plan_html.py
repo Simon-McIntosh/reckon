@@ -824,6 +824,7 @@ _PLAN_ONLY_METAS = (
     "plan-standalone",
     "plan-impl",
     "plan-section-declarations",
+    "plan-section-reserved",
 )
 
 _DEFAULTS = {
@@ -998,6 +999,14 @@ DESCOPE_REASON_ATTRIBUTE = "data-descope-reason"
 #: put the reason, and a descope without one is refused. Authored markup the
 #: state writer maintains, as ``plan-section-depends-on`` is.
 DESCOPE_REASONS_META = "plan-descope-reasons"
+
+#: The head meta a plan declares sections reserved for hand dispatch in, as a
+#: JSON list of section identities. A reserved section keeps its ordinary
+#: declaration — it is still work — but no automatic filing queues it: only a
+#: coordinator's own dispatch does. The reservation lives beside
+#: ``plan-section-declarations`` because it says who may file a section, not
+#: what the plan says about it.
+SECTION_RESERVED_META = "plan-section-reserved"
 
 #: The id prefix a section's closing record carries. The landing beat writes one
 #: comment per landed section under ``c-close-<section>`` in the same call as the
@@ -1305,6 +1314,10 @@ def derive_section_todos(html_text: str, state) -> list[dict]:
     schema drops the field on the way through rather than round-tripping it.
     """
     declarations = (state or {}).get("section_declarations") or {}
+    reserved = {
+        section_record_id(name)
+        for name in ((state or {}).get("section_reserved") or [])
+    }
     records = {
         str(record.get("id") or ""): record
         for record in ((state or {}).get("sections") or [])
@@ -1323,6 +1336,7 @@ def derive_section_todos(html_text: str, state) -> list[dict]:
                 "heading": heading.text,
                 "link": f"#{identity}",
                 "declaration": declaration,
+                "reserved": section_record_id(identity) in reserved,
                 "close": _closing_comment(state, identity),
             }
         )
@@ -1615,6 +1629,19 @@ def read_state(html_text: str, parse: _PlanDocumentParse | None = None) -> dict:
             warnings.append(
                 "section_declarations: plan-section-declarations must be a JSON "
                 "object mapping section identities to classifications"
+            )
+    raw_reserved = meta_values.get(SECTION_RESERVED_META)
+    if raw_reserved is not None:
+        try:
+            reserved = json.loads(raw_reserved)
+        except (TypeError, ValueError):
+            reserved = None
+        if isinstance(reserved, list) and all(isinstance(name, str) for name in reserved):
+            st["section_reserved"] = [name for name in reserved if name]
+        else:
+            warnings.append(
+                "section_reserved: plan-section-reserved must be a JSON list of "
+                "section identities"
             )
     raw_reasons = meta_values.get(DESCOPE_REASONS_META)
     if raw_reasons is not None:
@@ -2624,6 +2651,16 @@ def write_state(
             "plan-section-declarations",
             json.dumps(declarations, ensure_ascii=True, separators=(",", ":")),
         )
+    if artifact_type == "plan" and "section_reserved" in state:
+        reserved = [name for name in (state.get("section_reserved") or []) if name]
+        if reserved:
+            out = _set_meta(
+                out,
+                SECTION_RESERVED_META,
+                json.dumps(list(reserved), ensure_ascii=True, separators=(",", ":")),
+            )
+        else:
+            out = _remove_meta(out, SECTION_RESERVED_META)
     if artifact_type == "plan" and "descope_reasons" in state:
         reasons = state.get("descope_reasons") or {}
         if reasons:
