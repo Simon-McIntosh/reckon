@@ -4493,6 +4493,43 @@ def _refused_head_is_landed(
     )
 
 
+def _held_delivery_item(
+    row: Mapping[str, Any],
+    pointer: Mapping[str, Any] | None,
+    *,
+    now: datetime,
+) -> dict[str, Any] | None:
+    """The row naming a live delivery hold, or None when no hold stands.
+
+    A run whose completion request is queued carries no duty while the promoter
+    may take it. Under a hold the promoter must not, so the coordinator who took
+    the hold is the only reader who can end the wait, and the row names the hold
+    and the release that ends it. The row is deferrable by the ordinary
+    acknowledgement, because a coordinator who has said why the run waits needs
+    no second reminder of it.
+    """
+    if pointer is None:
+        return None
+    from reckon.crew.resume import station_hold_reason
+
+    reason = station_hold_reason(pointer)
+    if not reason:
+        return None
+    run_id = str(row.get("run_id") or "")
+    return {
+        "kind": "run-held",
+        "run_id": run_id,
+        "node": str(row.get("node") or run_id),
+        "plan": str(row.get("plan") or ""),
+        "age_seconds": _row_age(row, now=now),
+        "reason": reason,
+        "next_command": (
+            f"reckon crew release --run {shlex.quote(run_id)} "
+            "--reason 'The delivery is ready to land.'"
+        ),
+    }
+
+
 def _review_duty_detail(
     project: str,
     row: Mapping[str, Any],
@@ -4577,7 +4614,11 @@ def _review_duty_detail(
     if promotion_queued and not (
         isinstance(landing, Mapping) and landing.get("status") == "refused"
     ):
-        return None
+        # A queued request is the promoter's to take, so it owes no duty. A
+        # coordinator's hold defers that request, so the row is owed after all:
+        # a hold nobody can see reads as a promoter that forgot the run. One
+        # deferrable row names the hold and the command that ends it.
+        return _held_delivery_item(row, pointer, now=now)
     age = _row_age(row, now=now)
     classification = str(row.get("classification") or "")
     if pointer is not None and not recovery_classification.completion_offer(

@@ -4562,6 +4562,26 @@ def crew_complete(
         pointer = runs_module.read_pointer(run_id)
     except crew_module.CrewError:
         pointer = {}
+    if land and not dry_run and pointer:
+        # A held delivery is refused here, ahead of the pending-landing record
+        # the landing branch writes: a record left behind for a run under a
+        # live hold is work a later landing pass would finish, which is exactly
+        # the promotion the hold defers.
+        from reckon.crew import promotion as promotion_module
+
+        held_reason = promotion_module._held_delivery_refusal(
+            pointer, tuple(commits or ())
+        )
+        if held_reason:
+            _emit_crew_result(
+                promotion_module._held_delivery_result(
+                    run_id,
+                    str(pointer.get("project") or project or ""),
+                    held_reason,
+                ),
+                pretty,
+            )
+            return
     if waive_suite_delta and not dry_run and pointer:
         pointer = _record_suite_delta_waiver(run_id, pointer, waive_suite_delta)
     if accepted_paths and not dry_run:
@@ -4744,6 +4764,12 @@ def crew_complete(
         raise click.ClickException(detail) from exc
     except ledger_module.LedgerError as exc:
         raise click.ClickException(str(exc)) from exc
+    if isinstance(result, dict) and result.get("held"):
+        # A live hold refuses the completion before any write, and there is
+        # nothing to land: a merger here would carry out the promotion the hold
+        # deferred. The refusal is reported as the outcome it is.
+        _emit_crew_result(result, pretty)
+        return
     if driven and isinstance(result, dict):
         result["driven"] = True
     if land:
