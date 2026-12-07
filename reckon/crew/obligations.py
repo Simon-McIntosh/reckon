@@ -2713,6 +2713,12 @@ def _without_discarded_runs(
     discarded: dict[str, bool] = {}
     kept: list[Mapping[str, Any]] = []
     for item in items:
+        if item.get("kind") == UPSTREAM_RETIRED_DUTY_KIND:
+            # The retirement duty is read from the marker itself, so the
+            # discard it reports would otherwise delete the one row that
+            # tells its owner the request departed and why.
+            kept.append(item)
+            continue
         run_id = str(item.get("run_id") or "")
         if run_id:
             if run_id not in discarded:
@@ -4241,14 +4247,39 @@ def set_aside_obligations(
                 ),
             }
         elif pointer.get("session") == SERVICE_SESSION:
-            if classified is None:
-                classified = {
-                    str(row.get("run_id") or ""): row
-                    for row in _classified_rows(project)
-                }
-            row = classified.get(run_id)
-            if row is not None:
-                item = _unaddressed_admission_duty(project, row, pointer, now=moment)
+            if queue_admission.held_on_plan_review(pointer):
+                # The service filed this request for the plan, so the session
+                # that filed it cannot compose the review nor answer a stored
+                # one, and the plan has no live coordinator to do either. A
+                # stored review whose findings nobody can answer leaves the
+                # request waiting on work no session will do, so it is set
+                # aside with that reason rather than counted as an ordinary
+                # hold. Nothing is put to the lead: the reason names the review
+                # that must be answered, which any session taking the plan can
+                # act on.
+                unanswered = _unanswerable_plan_review(project, plan)
+                if unanswered:
+                    item = {
+                        "kind": PLAN_REVIEW_UNANSWERABLE_KIND,
+                        "reason": (
+                            f"the stored review of plan {plan!r} carries "
+                            f"{unanswered} unanswered finding(s) with no live "
+                            "coordinator of the plan to answer them, so the "
+                            "request stays held until a session takes the plan "
+                            "or answers the review"
+                        ),
+                    }
+            if item is None:
+                if classified is None:
+                    classified = {
+                        str(row.get("run_id") or ""): row
+                        for row in _classified_rows(project)
+                    }
+                row = classified.get(run_id)
+                if row is not None:
+                    item = _unaddressed_admission_duty(
+                        project, row, pointer, now=moment
+                    )
         if item is not None:
             aside.append(
                 {
@@ -6486,8 +6517,36 @@ def session_scratch_items(
     return items
 
 
+PLAN_REVIEW_UNANSWERABLE_KIND = "plan-review-unanswerable"
 PLAN_REVIEW_UNANSWERED_KIND = obligation_snapshot._PLAN_REVIEW_UNANSWERED_KIND
 PLAN_REVIEW_FINDINGS_BY_RECORD = obligation_snapshot.PLAN_REVIEW_FINDINGS_BY_RECORD
+
+
+def _unanswerable_plan_review(project: str, plan: str) -> int:
+    """How many findings a plan's open stored reviews leave unanswered.
+
+    A review is open while its findings still await an answer, are not
+    superseded and its unit has not landed. The count is the set-aside reason:
+    with no live coordinator of the plan, no session is going to answer them,
+    so the requests the review holds wait on work nobody has. Which reviews
+    count as open, and which of their findings hold anything, are the answer
+    stage's own reads, so this reason cannot disagree with the stage that would
+    have answered them.
+    """
+    from reckon.crew import plan_review
+    from reckon.crew.admission import answer_compose
+
+    plan_path = answer_compose._plan_path(project, plan)
+    if plan_path is None:
+        return 0
+    try:
+        reviews = plan_review.list_plan_reviews(project, plan_slug=plan)
+    except (OSError, ValueError):
+        return 0
+    return sum(
+        len(answer_compose._open_findings(record, plan_path))
+        for record in answer_compose._live_open_reviews(reviews, plan_path)
+    )
 
 
 def _plan_coordinator_sessions(
@@ -6651,14 +6710,29 @@ def held_plan_review_requests(
     request a plan holds, so the caller owes one duty per plan rather than one
     per request. The hold is read through the rule the reflex reads, so the
     plan the pass must weigh is the plan this view reports.
+
+    A request the admission service filed for a plan this session coordinates
+    is included too. The service files such a request for the plan rather than
+    by anyone answering for it, so it can neither compose the review nor answer
+    one already stored: the plan's live coordinator is the session that can, and
+    the duty names the held request rather than leaving it in a queue the
+    service reads only as held.
     """
+    from reckon.crew.admission import review_compose
+
+    coordinators: dict[str, str] | None = None
     review_holds: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for pointer in live_pointers:
         if not queue_admission.held_on_plan_review(pointer):
             continue
-        if str(pointer.get("session") or "") != session:
-            continue
         plan = str(pointer.get("plan") or (pointer.get("node") or {}).get("plan") or "")
+        if str(pointer.get("session") or "") != session:
+            if not review_compose._is_service_filed(pointer):
+                continue
+            if coordinators is None:
+                coordinators = _plan_coordinator_sessions(project, live_only=True)
+            if coordinators.get(plan.split("#", 1)[0]) != session:
+                continue
         owner = str(pointer.get("project") or project)
         review_holds.setdefault((owner, plan), []).append(dict(pointer))
     return review_holds

@@ -29,6 +29,7 @@ from .shared import (
     Sequence,
     contextlib,
     datetime,
+    held_on_plan_review,
     json,
     os,
     parse_utc,
@@ -694,16 +695,62 @@ def _admissible_age_seconds(
     verdict. This figure is the age of the head of the queue a launch would have
     taken, and it is `None` on a pass with nothing the lane could launch.
     """
+    oldest = _oldest_wait_seconds(
+        order,
+        moment=moment,
+        stamp=lambda pointer: pointer.get("queued_at"),
+        wants=lambda pointer: _lane_has_room(
+            pointer, gated=gated, config_for=config_for
+        ),
+    )
+    return None if oldest is None else round(oldest, 3)
+
+
+def _oldest_wait_seconds(
+    pointers: Sequence[Mapping[str, Any]],
+    *,
+    stamp: Callable[[Mapping[str, Any]], Any],
+    wants: Callable[[Mapping[str, Any]], bool],
+    moment: datetime,
+) -> float | None:
+    """The age of the longest wait among the pointers ``wants`` accepts.
+
+    A pass reports more than one such figure, and each is the same read: the
+    oldest arrival stamp of the requests matching one predicate. The stamp and
+    the predicate are the only differences, so they are arguments rather than a
+    second copy of the walk.
+    """
     oldest: float | None = None
-    for pointer in order:
-        queued_at = parse_utc(pointer.get("queued_at"))
-        if queued_at is None:
+    for pointer in pointers:
+        if not wants(pointer):
             continue
-        if not _lane_has_room(pointer, gated=gated, config_for=config_for):
+        started = parse_utc(stamp(pointer))
+        if started is None:
             continue
-        age = (moment - queued_at).total_seconds()
+        age = (moment - started).total_seconds()
         oldest = age if oldest is None else max(oldest, age)
-    return None if oldest is None else round(max(0.0, oldest), 3)
+    return None if oldest is None else max(0.0, oldest)
+
+
+def _plan_review_hold_oldest_seconds(
+    live: Sequence[Mapping[str, Any]], *, moment: datetime
+) -> float | None:
+    """How long the oldest request held on its plan's review has waited.
+
+    A request held this way waits on a review no admission pass can store: the
+    composer runs only for a plan with no live coordinator, and a plan with one
+    awaits that session. So a pass that reports no such figure leaves an
+    indefinite hold invisible from its own record — an idle lane and a pass
+    whose queue waits on a review nobody writes read the same. ``None`` holds
+    when no request is held this way.
+    """
+    oldest = _oldest_wait_seconds(
+        live,
+        moment=moment,
+        stamp=lambda pointer: (pointer.get("queue_hold") or {}).get("started_at"),
+        wants=held_on_plan_review,
+    )
+    return None if oldest is None else round(oldest, 0)
 
 
 def _record_gated_verdicts(
@@ -831,6 +878,9 @@ def _pass_verdict_record(
         "code_stamp": code_stamp,
         "gate": result.get("gate"),
         "admissible_age_seconds": result.get("admissible_age_seconds"),
+        "held_on_plan_review_oldest_seconds": result.get(
+            "held_on_plan_review_oldest_seconds"
+        ),
         "roles": result.get("role_cadence"),
         "stalls": list(result.get("stalls") or ()),
         "pointers": list(verdicts),

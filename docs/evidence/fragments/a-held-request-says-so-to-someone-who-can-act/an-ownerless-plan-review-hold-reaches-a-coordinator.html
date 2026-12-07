@@ -1,0 +1,51 @@
+<article class="r-evidence" data-node="an-ownerless-plan-review-hold-reaches-a-coordinator" id="an-ownerless-plan-review-hold-reaches-a-coordinator">
+<h3 id="an-ownerless-plan-review-hold-reaches-a-coordinator-title">A request held on a review nobody can answer reaches someone who can act</h3>
+<p id="an-ownerless-plan-review-hold-reaches-a-coordinator-defect">An admission-service request held on its plan's review stayed a silent
+<code>held</code> pointer. With a live coordinator of the plan, the coordinator was owed nothing for it: the owed-review duty
+was built only for pointers whose session matched the reader, and the request is filed by the admission service, whose
+session no coordinator ever is. With no live coordinator at all, the reviewer of a stored review can leave a published
+finding unanswered, and the request then held on a review no session could finish without any view saying so.</p>
+<p id="an-ownerless-plan-review-hold-reaches-a-coordinator-change">A service-filed pointer (its <code>session</code> is the
+service's, or its dispatch options record the service as its queueing session) held on a plan review is now credited to the
+plan's reachable coordinator, so the <code>plan-review-owed</code> duty names the held count and the request. Where no
+reachable coordinator exists and the plan's open stored review carries unanswered findings, the request joins the
+set-aside list under <code>plan-review-unanswerable</code>, with the review and its finding count in the reason, apart from
+the queue's waiting and parked requests and recorded once per pass on the station. The admission pass record carries
+<code>held_on_plan_review_oldest_seconds</code>, the age of the longest such wait in the pass.</p>
+<p id="an-ownerless-plan-review-hold-reaches-a-coordinator-measure">Measure. The new regression file
+<code>tests/test_an_ownerless_plan_review_hold_reaches_the_coordinator.py</code> passes 5 of 5 at the head revision and 1 of 5
+against a clean extraction of the base revision, where the routing cases find no coordinator and the unanswerable hold
+stays an ordinary hold. The scoped gate with the staged-write inventory and the shared-home lock census passes 63 at the
+head. The completed-suite arm and its base counterpart both pass with no failure.
+
+The importer population named by review: the seven existing test files that import the changed modules were run at both
+revisions, <code>tests/test_queue_admission_split_keeps_its_surface.py</code>,
+<code>tests/test_an_admit_pass_attributes_its_reads.py</code>,
+<code>tests/test_a_wait_that_cannot_resolve_is_removed.py</code>,
+<code>tests/test_a_lost_sessions_reviews_retire.py</code>,
+<code>tests/test_the_lander_skips_a_run_landed_elsewhere.py</code>,
+<code>tests/test_a_paused_session_keeps_working.py</code> and
+<code>tests/test_a_held_plans_reason_survives_an_unweighed_pass.py</code>. Base revision
+<code>332ca6c260</code>: 73 passed, 1 failed. Head revision <code>6cd97f7c44</code>: 73 passed, 1 failed. The single
+failure id is the same in both arms,
+<code>test_a_wait_that_cannot_resolve_is_removed.py::test_a_request_whose_upstream_plan_is_superseded_is_retired</code>,
+whose assertion finds no <code>wait-retired-upstream</code> duty in the obligations view. It reproduces identically on the
+base extraction, so this change adds no failure to that population; the failure precedes the change. It was then traced
+and repaired separately: the duty builder that reports an upstream retirement reads its row from the discard marker, and
+the pass that drops duties for discarded runs removed the one row that names the departure. That filter now keeps the
+retirement row, and the same file passes 8 of 8. With the exemption reverted the retirement case fails again, so the
+repaired check is the one the defect fails. After that repair the same seven importing files pass 74 of 74 at the
+head revision, against 73 passed and 1 failed at the base.</p>
+<p id="an-ownerless-plan-review-hold-reaches-a-coordinator-controls">Negative control: the new regression file run against
+a clean <code>git archive</code> extraction of the base revision fails four of its five cases, including the case whose
+assertion is that the held request reaches no session. The importer population's single failing id is its own control:
+it fails without the change exactly as it fails with it, which is what makes the delta zero rather than unmeasured.</p>
+<p id="an-ownerless-plan-review-hold-reaches-a-coordinator-reuse">Reuse. Three reads this change first carried as private copies now call the rule that
+already owned them. Whether a request was filed by the admission service is the compose stage's own predicate, so the
+routing and the review composer cannot disagree about which requests the service filed. Which stored reviews are open, and
+which of their findings hold anything, is the answer stage's own pair of reads, so the set-aside reason counts exactly the
+findings the stage that answers them would act on. The two wait-age figures a pass reports share one walk over the live
+pointers, with the predicate and the stamp as its only arguments, so a change to how an age is formed reaches both. Two
+cases in the regression file pin the first two: each replaces the shared rule with one that refuses, and each fails against
+the revision that held private copies while passing here.</p>
+</article>
