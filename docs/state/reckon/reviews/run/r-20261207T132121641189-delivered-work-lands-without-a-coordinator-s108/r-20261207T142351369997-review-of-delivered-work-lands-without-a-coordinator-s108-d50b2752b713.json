@@ -1,0 +1,41 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-07T14:26:58Z",
+  "findings": [
+    {
+      "file": "tests/test_a_gate_that_cannot_start_is_unmeasured.py",
+      "id": "a1c9e4b2f607",
+      "line": "199",
+      "severity": "non-blocking",
+      "text": "non-blocking: this case passes output=COLLECTION_ERROR but also head_failure, and _stub (:96-98) returns a synthetic `FAILED <id>` line whenever head_failure is set, so the COLLECTION_ERROR output is never produced; the test is identical to the preceding real-failure case and does not exercise the done-when bullet \"an arm that started and exited non-zero with a collection or import error and no FAILED id\", so a regression classifying collection errors as unmeasured would not redden it."
+    },
+    {
+      "file": "reckon/crew/review_landing.py",
+      "id": "b7d3f1c05a28",
+      "line": "255",
+      "severity": "non-blocking",
+      "text": "non-blocking: _unmeasured_finding re-implements the `gate_not_started: True` finding shape that promotion_gate._merged_gate_finding(..., not_started=True) already owns at promotion_gate.py:889-902, and promotion_gate.py:1558 builds a third inline copy of the same finding; the three messages can drift because one helper does not own them."
+    }
+  ],
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal, read from plan section s108, is to record a gate or arm that could not start in the landing tree as unmeasured, quoting the launcher's line and naming the command rather than the worker; reckon/crew/landing_measure.py:390 (could_not_start_line) and reckon/crew/queue_landing.py:_measure_guard implement it.\nVERDICT done_when: the done-when names tests/test_a_gate_that_cannot_start_is_unmeasured.py; gate.log records 17 passed with EXIT=0 at 803ab2beec and negative-control.log records the base refusal, but the collection-error case the done-when names is not actually exercised by that file (see finding).\nVERDICT write_paths: the declared exclusive paths are the s108 evidence fragment and its figure directory; the only unmergeable change in the diff is docs/evidence/fragments/delivered-work-lands-without-a-coordinator/delivered-work-lands-without-a-coordinator-s108.html, and every source and test file changed is mergeable and in scope.\nVERDICT manifest: read; it records gate.log (17 passed, EXIT=0 at 803ab2beec), negative_control.log, and commits 803ab2beec8a3b83fddf3b0d4c4bce52ed2a4868 and d50b2752b71372c3e5cddb45f8aade4cf0782f19; it records no baseline_suite/after_suite keys, and the pair was produced later as scoped-base.log and scoped-head.log, both of which I read to completion.\nVERDICT diff: read commit by commit from 2439713c5d45274683722d0507bd37affa8d01f3 to d50b2752b71372c3e5cddb45f8aade4cf0782f19; 803ab2beec changes landing_measure.py, promotion_gate.py, queue_landing.py, recovery_classification.py, recovery_review_acceptance.py, review_landing.py and two test files, and d50b2752b7 adds the evidence fragment (62 lines); nothing undeclared of an unmergeable kind.\nCALL_SITES: reckon/crew/queue_landing.py:land_once, reckon/crew/promotion_gate.py:_rerun_gate_at_integrated_revision, reckon/crew/review_landing.py:replay_candidate, reckon/crew/recovery_classification.py:refused_landing_remedy, reckon/crew/recovery_review_acceptance.py:accept_clean_review\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: landing_measure.py:390 records the launcher line as an unmeasured reason for the scheduler, shell and pytest cases, and queue_landing.py:_measure_guard prefixes the guard with `landing measure unmeasured:` and names the recorded command.\nOWNER goal_fidelity: worker\nSCORE evidence: 17\nJUSTIFICATION evidence: gate.log lists 17 passed and EXIT=0 at 803ab2beec, and the reviewed run's own scoped pair (scoped-base.log 41 failed/10 errors at 2439713c5d, scoped-head.log 39 failed/10 errors at 3659d7e0e8) yields no id present at head and absent at base.\nOWNER evidence: worker\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: every source and test path in the diff is mergeable and implied by plan s108, and the only declared-path write is the s108 evidence fragment; the figure directory is unused and the manifest records figures: none.\nOWNER scope_discipline: worker\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_a_gate_that_cannot_start_is_unmeasured.py:43 and :75 assert the unmeasured guard for the scheduler and launcher cases independent of the value under test, but :192's collection-error case never emits the COLLECTION_ERROR line it defines because _stub discards output when head_failure is set (:96-98).\nOWNER durability: worker\nSCORE fit: 16\nJUSTIFICATION fit: the new constants and helpers follow the module's existing naming and comment style, but the comment above the second _COULD_NOT_START pattern (landing_measure.py:344) says a scheduler submission failure keeps its own reading while the regex and arm_refusal's ordering (unmeasured at :3417 before submission_failed at :3441) would classify such a line as unmeasured.\nOWNER fit: worker\nSCORE reuse: 13\nJUSTIFICATION reuse: review_landing.py:255 (_unmeasured_finding) and promotion_gate.py:1558 build a `gate_not_started` finding inline, duplicating the not_started branch the file already owns in promotion_gate.py:_merged_gate_finding at :889-902 instead of extending it.\nOWNER reuse: worker\nFINDING tests/test_a_gate_that_cannot_start_is_unmeasured.py:199 non-blocking: this case passes output=COLLECTION_ERROR but also head_failure, and _stub (:96-98) returns a synthetic `FAILED <id>` line whenever head_failure is set, so the COLLECTION_ERROR output is never produced; the test is identical to the preceding real-failure case and does not exercise the done-when bullet \"an arm that started and exited non-zero with a collection or import error and no FAILED id\", so a regression classifying collection errors as unmeasured would not redden it.\nFINDING reckon/crew/review_landing.py:255 non-blocking: _unmeasured_finding re-implements the `gate_not_started: True` finding shape that promotion_gate._merged_gate_finding(..., not_started=True) already owns at promotion_gate.py:889-902, and promotion_gate.py:1558 builds a third inline copy of the same finding; the three messages can drift because one helper does not own them.\n",
+  "review_run_id": "r-20261207T142351369997-review-of-delivered-work-lands-without-a-coordinator-s108-d50b2752b713",
+  "reviewed_base_sha": "2439713c5d45274683722d0507bd37affa8d01f3",
+  "reviewed_head_sha": "d50b2752b71372c3e5cddb45f8aade4cf0782f19",
+  "reviewed_run_id": "r-20261207T132121641189-delivered-work-lands-without-a-coordinator-s108",
+  "rubric": "landed",
+  "scores": {
+    "durability": 15,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 13,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T16:15:59.251236+00:00",
+  "total": 99
+}
