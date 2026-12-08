@@ -688,9 +688,20 @@ def _mutate_pointer(
     with _pointer_lock(run_id):
         previous = read_pointer(run_id)
         previous_attempt = int(previous.get("attempt") or 1)
-        previous_state = _acknowledgement_run_state(previous)
+        acknowledged = previous.get(ACKNOWLEDGEMENT_FIELD)
+        # The state the deferral was recorded against, not merely the state this
+        # mutation started from, so a run that passes through a promotion phase
+        # and on to a phase of its own is judged against what was acknowledged.
+        acknowledged_state = (
+            acknowledged.get("run_state")
+            if isinstance(acknowledged, Mapping)
+            and isinstance(acknowledged.get("run_state"), Mapping)
+            else _acknowledgement_run_state(previous)
+        )
         record = mutation(previous)
-        if _acknowledgement_run_state(record) != previous_state:
+        if not acknowledged_state_holds(
+            acknowledged_state, _acknowledgement_run_state(record)
+        ):
             record.pop(ACKNOWLEDGEMENT_FIELD, None)
         current_attempt = int(record.get("attempt") or 1)
         if current_attempt > previous_attempt:
@@ -3033,6 +3044,36 @@ def _acknowledgement_run_state(pointer: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+#: The prefix of the phases a promotion request writes while it is decided.
+#: A request moves the pointer to ``promotion-requested`` and, when refused or
+#: parked, writes the run's own phase back, so these phases describe the
+#: promotion machinery's handling of the run rather than a change in the run.
+_PROMOTION_PHASE_PREFIX = "promotion-"
+
+
+def acknowledged_state_holds(
+    recorded: Mapping[str, Any], current: Mapping[str, Any]
+) -> bool:
+    """Whether a deferral recorded at one run state still covers another.
+
+    A new attempt, or a move between two of the run's own phases, ends the
+    deferral: the coordinator acknowledged a state the run has left. A phase a
+    promotion request wrote does not, on either side, because the admission
+    service requests the promotion of a delivered run on its own schedule and
+    a refusal leaves the run where it was. Without this, every re-request of a
+    run that cannot promote released the acknowledgement of the duty it raises.
+    """
+    if int(recorded.get("attempt") or 1) != int(current.get("attempt") or 1):
+        return False
+    before = str(recorded.get("phase") or "")
+    after = str(current.get("phase") or "")
+    return (
+        before == after
+        or before.startswith(_PROMOTION_PHASE_PREFIX)
+        or after.startswith(_PROMOTION_PHASE_PREFIX)
+    )
+
+
 def _acknowledgement_condition(value: Any) -> dict[str, Any] | None:
     """Validate one named file or probe condition using the wait vocabulary."""
     if value is None:
@@ -3371,8 +3412,10 @@ def run_acknowledgement(pointer: Mapping[str, Any]) -> dict[str, Any] | None:
     recorded = pointer.get(ACKNOWLEDGEMENT_FIELD)
     if (
         isinstance(recorded, Mapping)
-        and "run_state" in recorded
-        and recorded["run_state"] != _acknowledgement_run_state(pointer)
+        and isinstance(recorded.get("run_state"), Mapping)
+        and not acknowledged_state_holds(
+            recorded["run_state"], _acknowledgement_run_state(pointer)
+        )
     ):
         return None
     return dict(recorded) if isinstance(recorded, Mapping) else None

@@ -114,6 +114,26 @@ def test_a_state_observed_from_a_direct_pointer_write_releases_the_deferral(duty
     assert runs.run_acknowledgement(runs.read_pointer(RUN)) is None
 
 
+def test_a_promotion_request_and_its_refusal_keep_the_deferral(duty):
+    _ack()
+    for phase in ("promotion-requested", "blocked"):
+        pointer = runs.read_pointer(RUN)
+        pointer["phase"] = phase
+        runs._write_json(runs.pointer_path(RUN), pointer)
+        assert _read(duty)["obligations"] == [], phase
+    assert runs.run_acknowledgement(runs.read_pointer(RUN)) is not None
+
+
+def test_a_run_leaving_its_phase_through_a_promotion_releases_the_deferral(duty):
+    _ack()
+    runs._mutate_pointer(
+        RUN, lambda pointer: {**pointer, "phase": "promotion-requested"}
+    )
+    runs._mutate_pointer(RUN, lambda pointer: {**pointer, "phase": "scoring"})
+    assert _read(duty)["obligations"]
+    assert runs.run_acknowledgement(runs.read_pointer(RUN)) is None
+
+
 def test_an_observation_update_preserves_a_deliberate_deferral(duty):
     _ack()
     runs._mutate_pointer(RUN, lambda pointer: {**pointer, "observed_at": "later"})
@@ -131,7 +151,12 @@ def test_a_live_attempt_releases_an_acknowledgement_of_its_promoted_remainder(du
     assert not runs.acknowledgement_path(RUN).exists()
 
 
-def test_a_probe_can_end_the_deferral_before_the_deadline(duty, tmp_path):
+def test_a_probe_can_end_the_deferral_before_the_deadline(duty, tmp_path, monkeypatch):
+    # A wait probe is answered at most once per interval and later readers are
+    # handed that answer; the second read here stands for one past the interval.
+    from reckon.crew import recovery_wait
+
+    monkeypatch.setattr(recovery_wait, "WAIT_PROBE_INTERVAL_SECONDS", 0.0)
     marker = tmp_path / "review-state"
     marker.write_text("pending")
     _ack(
