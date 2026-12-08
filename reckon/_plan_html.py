@@ -1014,6 +1014,37 @@ SECTION_RESERVED_META = "plan-section-reserved"
 SECTION_CLOSE_COMMENT_PREFIX = "c-close-"
 
 
+def _is_close_comment_of(comment_id: str, candidates: set[str]) -> bool:
+    """Whether a comment id is a closing record of one of these section ids.
+
+    The first close of a section is ``c-close-<section>``. A section reopened
+    and closed again already holds that id, so each later close is
+    ``c-close-<section>--<run>``; the double hyphen keeps ``s1``'s closes apart
+    from ``s1-2``'s.
+    """
+    for candidate in candidates:
+        base = f"{SECTION_CLOSE_COMMENT_PREFIX}{candidate}"
+        if comment_id == base or comment_id.startswith(f"{base}--"):
+            return True
+    return False
+
+
+def section_close_comment_id(state, section: str, run_id: str) -> str:
+    """The id a landing's closing record takes on this section.
+
+    ``c-close-<section>`` while the section has never been closed. A section
+    that was closed, reopened and is now closed again keeps its earlier record,
+    and the new one is named by the run that closed it, so the append never
+    collides with the record already there.
+    """
+    base = f"{SECTION_CLOSE_COMMENT_PREFIX}{section}"
+    for records in ((state or {}).get("comments") or {}).values():
+        for record in records or []:
+            if str((record or {}).get("id") or "") == base:
+                return f"{base}--{run_id}"
+    return base
+
+
 def derive_impl_imputing_effort(sections, declarations=None) -> float | None:
     """Weighted done share over the declared sections, imputing missing hours.
 
@@ -1290,17 +1321,16 @@ def _closing_comment(state, identity: str) -> dict | None:
     The landing beat writes one comment per ticked section under the id
     ``c-close-<section>``, in the same call as the tick, so it is found by that
     id and never by position — promotion appends its own section comments after
-    the close.
+    the close. A section closed more than once carries one record per close,
+    and the latest is the one that describes how it stands now.
     """
-    wanted = {
-        f"{SECTION_CLOSE_COMMENT_PREFIX}{candidate}"
-        for candidate in section_id_candidates(identity)
-    }
+    candidates = section_id_candidates(identity)
+    latest = None
     for records in (state.get("comments") or {}).values():
         for record in records or []:
-            if str((record or {}).get("id") or "") in wanted:
-                return record
-    return None
+            if _is_close_comment_of(str((record or {}).get("id") or ""), candidates):
+                latest = record
+    return latest
 
 
 def derive_section_todos(html_text: str, state) -> list[dict]:
