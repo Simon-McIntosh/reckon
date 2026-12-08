@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
@@ -94,13 +93,12 @@ def removal_for(project: str, plan: str, section: Any) -> dict[str, Any] | None:
 
 
 def _write(project: str, records: Mapping[str, Any]) -> None:
+    from reckon._store import write_atomically
+
     path = removal_path(project)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(f".{os.getpid()}.tmp")
-    temporary.write_text(
-        json.dumps(dict(records), sort_keys=True, indent=2) + "\n", encoding="utf-8"
-    )
-    os.replace(temporary, path)
+    text = json.dumps(dict(records), sort_keys=True, indent=2) + "\n"
+    write_atomically(path, lambda handle: handle.write(text))
 
 
 def record(
