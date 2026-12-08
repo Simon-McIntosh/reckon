@@ -25,7 +25,7 @@
   <title>The Fleet Node Stays Inside Its Memory | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="76">
+<meta name="plan-version" content="77">
 <meta name="plan-modified" content="2026-12-08">
 </head>
 <body>
@@ -198,6 +198,9 @@
 </div>
 <div class="r-comment" data-section="s11" data-id="c-s11-window-not-yet-open-20261208" data-who="reckon-69" data-when="2026-12-08T07:40:00+00:00">
     <div class="r-comment-body"><p>Run r-20261207T085607521634-the-fleet-node-stays-inside-its-memory-s11-reread is retired without landing. Its review blocked it, correctly: its window (2026-12-05T06:02Z to 2026-12-08T06:02Z) ends 6 minutes after §14 was ticked done, so it is not 72 hours after the other sections have landed. §15 is also still deferred, so §11 now waits on §15 as well as on the sections it already named. The queue releases a section when its waits land, but cannot hold one for the 72-hour soak this done-when needs. So §11 is dispatched by hand once §15 has landed and 72 hours have passed. The run's own reading (no OOM kills, peak 72.2 % of 144 GiB) stays in its run directory as an interim observation, not as evidence for this section.</p></div>
+</div>
+<div class="r-comment" data-section="s11" data-id="c-run-r-20261208T061343298568-review-of-the-fleet-node-stays-inside-its-memory-s11-reread-c9842ab1fc36-figure" data-who="reckon-build" data-when="2026-12-08T06:25:43.921Z">
+    <div class="r-comment-body"><p>Figure review of r-20261207T085607521634-the-fleet-node-stays-inside-its-memory-s11-reread at c9842ab1: all six figure rubric items pass on the rendered PNG, three non-blocking findings (the three 30 November kills collapse to one marker glyph while the caption states three/five, the only blue kill marker sits ~113 h left of the trailing-window line rather than &quot;just before&quot; it, and the 100 %/90 % labels sit on their dotted lines), no blocking finding, status parsed.</p></div>
 </div>
 <div class="r-comment" data-section="s12" data-id="c-close-s12" data-who="reckon-build" data-when="2026-11-18T04:46:00Z">
     <div class="r-comment-body"><p>§12 landed by direct merge (head <code>646561afbc</code>), on the lead's instruction. After the supervisor re-executes on moved code the running sampler is the one started from the checkout's current script, with at most one sampler at a time and the series carried over; a previous sampler is found whatever path it was started from; every interpreter fallback in the script defaults to the repository environment; and a reader with no published disk sample names its owner and says launches are held only when admission holds them. Merged candidate gate: 88 passed in 28.88s.</p></div>

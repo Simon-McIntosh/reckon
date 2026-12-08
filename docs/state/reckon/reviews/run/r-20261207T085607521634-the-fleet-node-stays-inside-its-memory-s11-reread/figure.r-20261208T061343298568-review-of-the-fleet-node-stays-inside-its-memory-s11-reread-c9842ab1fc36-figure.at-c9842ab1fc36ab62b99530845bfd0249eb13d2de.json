@@ -1,0 +1,45 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-08T06:16:14Z",
+  "findings": [
+    {
+      "file": "docs/figures/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s11-reread/job-memory-two-jobs.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The rendered plot shows three OOM kill glyphs \u2014 two atop the blue series reaching 100 % at about 34 h and 58 h, and one at about 303 h at about 72 % \u2014 while the caption and alt text describe five kill events, three of them on 30 November. The three 30 November events coincide within about one pixel at x \u2248 302.8 h and render as a single marker with no multiplicity cue, so a reader counting markers cannot recover the stated three (or five) event count."
+    },
+    {
+      "file": "docs/figures/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s11-reread/job-memory-two-jobs.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The caption states the three 30 November kills sit 'just before' the trailing 72-hour window, but the only blue-series kill marker is at about 303 h while the window line is at about 416 h \u2014 roughly 113 h, or about 4.7 days, to its left. A reader sees the marker far from the window rather than adjacent to it."
+    },
+    {
+      "file": "docs/figures/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s11-reread/job-memory-two-jobs.svg",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The direct labels '100 % of limit' and '90 %' are drawn directly on their dotted threshold lines with no halo or clear space, so the dots run through the glyph strokes. The text remains readable but is visibly muddied, reducing crispness on the two labels that anchor the whole comparison."
+    }
+  ],
+  "project": "reckon",
+  "review_note": "Read-only figure review of the single rendered PNG (image-0.png, 1399x720). No figure or caption was edited. Verdicts are formed from the rendered PNG; the figure's repository path is used only as the finding anchor because the reviewed diff carries no drawing script.",
+  "review_run_id": "r-20261208T061343298568-review-of-the-fleet-node-stays-inside-its-memory-s11-reread-c9842ab1fc36-figure",
+  "reviewed_base_sha": "6f70940f9ad2fcaa8f47efb1f20a39d4488e89b1",
+  "reviewed_head_sha": "c9842ab1fc36ab62b99530845bfd0249eb13d2de",
+  "reviewed_run_id": "r-20261207T085607521634-the-fleet-node-stays-inside-its-memory-s11-reread",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass \u2014 label text measures about #6f6f6f on white, roughly 5.1:1, clearing WCAG AA for normal text.",
+    "data_ink": "pass \u2014 the two memory polylines and the three OOM markers carry the visual weight; only two thin dotted threshold lines and one thin dotted window line accompany them, all of which encode data.",
+    "decoration": "pass \u2014 no gradient, background fill, frame ornament or decorative styling; the plot is white with despined axes.",
+    "label_collision": "pass with note \u2014 no label is clipped or overlaps another label; the two threshold labels sit on their own dotted lines, which pass through the glyphs (recorded as a non-blocking finding).",
+    "legibility": "pass \u2014 two series are clearly distinguishable (grey baseline, dark blue new job), both axes are labelled with units, and the legend and the trailing-window annotation are readable at the rendered size.",
+    "table_form": "pass \u2014 the image is a time series, not information that is naturally a table."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-08T06:26:55.154454+00:00",
+  "total": null
+}
