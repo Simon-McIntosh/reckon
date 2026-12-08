@@ -426,7 +426,7 @@ def test_a_commitless_promotion_keeps_its_waiver_and_outcome(
     is what makes the form callable.
     """
     from reckon.crew import obligations as obligations_module
-    from reckon.crew import promotion_evidence, recovery_classification
+    from reckon.crew import promotion_evidence, promotion_scope, recovery_classification
 
     base = "a" * 40
     monkeypatch.setattr(recovery_classification, "_review_tree", lambda record: None)
@@ -435,8 +435,17 @@ def test_a_commitless_promotion_keeps_its_waiver_and_outcome(
     )
     # The branch is offered on the unchanged-run proof, not on the citations
     # alone: a run whose tree holds uncommitted work keeps its observe command
-    # so the refusal that names the work is what the coordinator meets.
-    monkeypatch.setattr(promotion_evidence, "_run_changed_nothing", lambda record: True)
+    # so the refusal that names the work is what the coordinator meets. The
+    # proof is the composer's own two reads: the worktree still sits on its
+    # base, and no changed path lies inside the repository.
+    monkeypatch.setattr(
+        promotion_evidence, "_worktree_unchanged_since_base", lambda record: True
+    )
+    monkeypatch.setattr(
+        promotion_scope,
+        "_changed_paths_inside_repository",
+        lambda manifest, record: [],
+    )
 
     command = recovery_classification._promotion_command(
         "run-x", {"base_sha": base}, [base]
