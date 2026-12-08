@@ -1259,6 +1259,12 @@ def _rerun_gate_at_integrated_revision(
     #: finding below states an unmeasured replay rather than a merge divergence.
     unmeasured_line = ""
     prose = gate_command_prose(command)
+    from reckon.crew.manifest_faults import (
+        detached_submission,
+        detached_submission_reason,
+    )
+
+    submission = detached_submission(command) if command else ""
     if not command:
         reason = "no gate command is stored to re-run"
     elif prose is not None:
@@ -1269,6 +1275,9 @@ def _rerun_gate_at_integrated_revision(
             "execute the description, and executing it would report a failure "
             "the integrated revision did not cause"
         )
+    elif submission:
+        report["detached_submission"] = submission
+        reason = detached_submission_reason(command, submission)
     elif integrated is None:
         reason = (
             f"integrated revision {integrated_revision!r} does not resolve to "
