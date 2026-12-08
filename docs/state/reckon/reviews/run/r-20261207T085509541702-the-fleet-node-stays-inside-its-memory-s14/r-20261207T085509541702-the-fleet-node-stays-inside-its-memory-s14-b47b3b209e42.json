@@ -1,0 +1,63 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "Declared mutation 'at the base revision, doubling the store's delivered-run rows raises the forty-entry peak by more than 10 percent': reddened \u2014 negative-control.log records base-40 at 1.643 GiB and base-40-store2 at 2.295 GiB (+39.72 percent, control_holds=true, EXIT=1), and the re-measured arm receipts arm-base-40-1.json (1.951 GiB) and arm-base-40-store2-1.json (2.509 GiB) give +28.6 percent; both exceed the 10 percent bound.",
+  "dispatched_at": "2026-12-07T08:57:19Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "the-fleet-node-stays-inside-its-memory-s14",
+      "recorded_at": "2026-12-08T01:40:19.772643+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s14.html",
+      "id": "f7af0dffb12",
+      "line": "33",
+      "severity": "blocking",
+      "text": "The eight-entry criterion (a) is reported as met only after substituting an instrument the done-when does not name. The plan's section 14 done-when requires 'the same instrument section 8 used', and section 8 profiled the arms; the run's own traced arms give 0.566, 0.511 and 0.491, a median of 0.511 that is above the 0.5 the criterion asks for, while the untraced /usr/bin/time -v arms give 0.4621. The untraced prepared home's base peak, 553.7 MiB, is about 3.9 percent of the 14.16 GiB base section 8 measured, and this base reads 25,429 rows against section 8's 58,836, so the plan's own 7 December caution that figures on a home whose base peak is a small fraction of 14.16 GiB 'do not decide the section' is not clearly answered. Promoting status complete on this measurement records criterion (a) as satisfied on a smaller home and a different instrument than the criterion specifies."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "id": "fdb8dc7fcf9",
+      "line": "748",
+      "severity": "non-blocking",
+      "text": "The tail read's ceiling is checked after the window has already been read, and the window quadruples past it: the loop reads 1 MiB, then 4 MiB, then 16 MiB, and only then tests window >= _USAGE_PAUSE_TAIL_CEILING (8 MiB) and returns None. The effective bound is therefore 16 MiB, not the eight-megabyte ceiling the constant and the comment at lines 691-694 state; no test asserts the ceiling, so the overshoot is not caught."
+    },
+    {
+      "file": "reckon/crew/obligations.py",
+      "id": "f66decda8e3",
+      "line": "727",
+      "severity": "non-blocking",
+      "text": "The per-event pause classification at lines 727-741 is a copy of _usage_pause_fold at lines 672-688, and the bounded backwards tail read at lines 710-750 repeats the widening read over a tail window that directory.py:_last_assistant_request (directory.py:160) already owns. Two copies of the decisive-record rule and of the bounded tail read can drift; extracting the fold body and reusing the existing tail reader would keep one answer."
+    },
+    {
+      "file": "reckon/crew/directory.py",
+      "id": "ff0376da128",
+      "line": "323",
+      "severity": "non-blocking",
+      "text": "_OBSERVED_TRANSPORT_HEAD_BYTES is named and commented in bytes, but events.read() on a text handle counts characters, so on non-ASCII stream text the read can exceed 256 KiB; and unlike the old whole-stream scan, an address that appears beyond the first window is now silently dropped (returns None) rather than widening, so a harness that writes messaging_socket_path after its opening event loses the row's transport."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_batch_dispatch_memory_ignores_store_size.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py at b47b3b209e42f6c636209147540482a76dcda97f: passed \u2014 68 passed in 43.32s, EXIT=0.",
+  "project": "reckon",
+  "rederived_number": "Base peak 566964 KiB = 553.7 MiB and head peak 262128 KiB = 256.0 MiB, ratio 0.4623, re-read from the 'Maximum resident set size (kbytes)' lines of untraced-base-8-1.log and untraced-head-8-1.log under the reviewed run directory; matches pair 1 and the median 0.4621 recorded in untraced-ratios.json.",
+  "review_run_id": "r-20261207T085509541702-the-fleet-node-stays-inside-its-memory-s14-b47b3b209e42",
+  "reviewed_base_sha": "bb2fd9d0e14e41043c433d24954e2559fe311706",
+  "reviewed_head_sha": "b47b3b209e42f6c636209147540482a76dcda97f",
+  "reviewed_run_id": "r-20261207T085509541702-the-fleet-node-stays-inside-its-memory-s14",
+  "scores": {
+    "durability": 15,
+    "evidence": 12,
+    "fit": 16,
+    "goal_fidelity": 15,
+    "reuse": 12,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-07T23:22:09.071878+00:00",
+  "total": 89
+}

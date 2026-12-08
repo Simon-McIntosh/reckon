@@ -1,0 +1,54 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "Declared control 'at the base revision, doubling the store's delivered-run rows raises the forty-entry peak by more than 10 percent': reddened - negative-control.log records base-40 at 1.643 GiB against base-40-store2 at 2.295 GiB (+39.72 percent, control_holds=true, EXIT=1) at revision 4a98aef29769, and the arm receipts arm-base-40-1.json (1.9514 GiB) and arm-base-40-store2-1.json (2.5090 GiB) give +28.58 percent on the 12,266-row home; both exceed the 10 percent bound. The test-level control also reddens: negative-control-4a98aef297.log over the base tree closes 6 failed in 1.27s with EXIT=1.",
+  "dispatched_at": "2026-12-08T01:41:07Z",
+  "findings": [
+    {
+      "file": "reckon/crew/obligations.py",
+      "line": 699,
+      "severity": "non-blocking",
+      "text": "The added _usage_pause_from_tail re-implements a capability this repository already owns rather than extending it. reckon/crew/directory.py:161 _last_assistant_request already performs a bounded, widening tail read of a JSONL transcript (directory.py:194 loops over _TRANSCRIPT_TAIL_SIZES declared at directory.py:42, drops the partial leading line, falls back to a full read), and the new function repeats that mechanism with its own constants (_USAGE_PAUSE_TAIL_BYTES and _USAGE_PAUSE_TAIL_CEILING, obligations.py:695-696) instead of sharing it; the per-event classification at obligations.py:728-742 is also a copy of _usage_pause_fold at obligations.py:672-688. Two copies of both the decisive-record rule and the bounded tail read can drift, and session_usage_paused already imports directory."
+    },
+    {
+      "file": "reckon/crew/directory.py",
+      "line": 323,
+      "severity": "non-blocking",
+      "text": "_OBSERVED_TRANSPORT_HEAD_BYTES is named and commented in bytes, but _observed_transport (directory.py:305) reads from a text handle (directory.py:312 opens with encoding='utf-8') so events.read(N) counts characters: on non-ASCII stream text the read can reach roughly four times the stated 256 KiB bound, and the test measures read() return lengths rather than bytes so it cannot catch that. Unlike the whole-stream scan it replaced, the new read also never widens, so a harness that publishes messaging_socket_path after its opening event now returns None and the run row silently loses its transport rather than paying a bounded second window."
+    },
+    {
+      "file": "docs/evidence/fragments/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s14.html",
+      "line": 15,
+      "severity": "non-blocking",
+      "text": "The record's plan-verdict is 'passed', but the receipt it rests on, large-ratios.json under the run directory, still carries \"passes\": false and \"base_within_ten_percent\": false. The passed verdict is defensible against the plan text (section 14's done-when asks for the ratio between two arms on one home of at least 12,266 rows, not for the base peak to match section 8's 14.16 GiB), and the coordinator withdrew that stricter check, but the page names only the 14.16 GiB comparison in prose and never names the receipt's own false flag, so a reader who opens large-ratios.json meets a contradiction the record does not resolve."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=. /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_batch_dispatch_memory_ignores_store_size.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py at b3ec516ba4ebbc8c54a8d88bcc039e70e1b89a71: passed - the node's own file alone ran 11 passed in 1.34s with EXIT=0 (gate-nodefile-b3ec516b.log), and the three-file command ran 67 passed with 2 errors in 21.78s; the two errors are test_staged_write_inventory's cases failing at setup because my scratch extraction of the reviewed head is not a git repository (git ls-tree HEAD), an artefact of the review tree rather than the change, and the node's own after arm at f6a08fd251 records 69 passed with EXIT=0 in after_suite.log.",
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "coordinator"
+  },
+  "project": "reckon",
+  "rederived_number": "The eight-entry median ratio 0.3061: recomputed from the three peak_gib values in large-ratios.json under the reviewed run directory (0.974/2.766=0.3521, 0.853/2.787=0.3061, 0.828/2.741=0.3021, median 0.3061), matching large-home.log's 'median ratio 0.3061'. Cross-checked the forty-entry criteria from the arm receipts' peak_resident_bytes: head medians 1.2196 GiB base-size, 1.2285 GiB store-doubled (+0.73 percent) and 1.2376 GiB plans-doubled (+1.48 percent), matching the record's +0.7 percent and +1.5 percent.",
+  "review_run_id": "r-20261208T014042346044-review-of-the-fleet-node-stays-inside-its-memory-s14-b3ec516ba4eb",
+  "reviewed_base_sha": "bb2fd9d0e14e41043c433d24954e2559fe311706",
+  "reviewed_head_sha": "b3ec516ba4ebbc8c54a8d88bcc039e70e1b89a71",
+  "reviewed_run_id": "r-20261207T085509541702-the-fleet-node-stays-inside-its-memory-s14",
+  "scores": {
+    "durability": 17,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 16,
+    "reuse": 5,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-08T02:01:48.269596+00:00",
+  "total": 89
+}
