@@ -1,0 +1,54 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "Declared control 'at the base revision, doubling the store's delivered-run rows raises the forty-entry peak by more than 10 percent': reddened - negative-control.log records base-40 at 1.643 GiB against base-40-store2 at 2.295 GiB (+39.72 percent, control_holds=true, EXIT=1) at revision 4a98aef29769, and the test-level control negative-control-4a98aef297.log over the base tree closes 6 failed in 1.27s with EXIT=1. The delta's own control also holds: reverting reckon/crew/directory.py and reckon/crew/obligations.py to b3ec516 with the new test file kept reddens exactly the four bounded-read cases (test_the_pause_read_does_not_open_the_whole_transcript, test_the_widened_pause_read_stops_at_the_ceiling, test_the_transport_read_does_not_open_the_whole_stream, test_the_transport_read_widens_to_an_address_published_later), 4 failed 8 passed in 1.51s, as the manifest's checkpoint claims.",
+  "dispatched_at": "2026-12-08T02:26:35Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/the-fleet-node-stays-inside-its-memory/the-fleet-node-stays-inside-its-memory-s14.html",
+      "line": 35,
+      "severity": "non-blocking",
+      "text": "The bounded-read paragraph says every one of the six bounded-read cases is 'written against a synthetic file larger than sixteen megabytes'. That is false for the case this round adds: test_the_transport_read_widens_to_an_address_published_later builds a 0.390 MiB stream (200 records of 4,044 bytes plus the late record), and it must stay under 1 MiB because it asserts stream.stat().st_size < ladder[1]. The four pause cases and the opening-event transport case are over 16 MiB, but the widening case is not, so the record overstates the test setup for the very case it introduced."
+    },
+    {
+      "file": "tests/test_a_batch_dispatch_memory_ignores_store_size.py",
+      "line": 665,
+      "severity": "non-blocking",
+      "text": "test_the_widened_pause_read_stops_at_the_ceiling asserts max(handle.read_bytes) == directory._BOUNDED_READ_WINDOWS[-1], the same constant that defines the bound under test. Raising the ladder's last entry to a larger window would leave the case green while widening the pause read's memory bound, so the case guards the implementation's clamping but not the ceiling's value; a reader cannot use it to prove the 8 MiB ceiling is still 8 MiB."
+    },
+    {
+      "file": "reckon/crew/directory.py",
+      "line": 368,
+      "severity": "non-blocking",
+      "text": "_observed_transport now breaks at the end of the first window that holds any messaging_socket_path, taking that window's last address. The whole-stream scan it replaced took the last address in the file. A stream that publishes an address in its opening window and a newer one in a later window now returns the earlier address, so a harness that changes its socket over a run's life would have the run row report a stale transport. Low risk because the address is published once per stream today (test_crew_directory.py and test_the_directory_gives_a_sessions_address.py both write it only in the opening init record), but it is a semantic change the diff does not state."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=/tmp/reckon-review-435 <venv>/python -m pytest -p no:cacheprovider -q tests/test_a_batch_dispatch_memory_ignores_store_size.py (plus tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py run with RECKON_INVENTORY_REVISION=893c69c52 so their git census reads the reviewed revision) at 893c69c52c4cf347a438d7e60df811acacada0be: passed - the node's own file ran 12 passed in 1.31s with EXIT=0 (gate-rerun-a-node.log) and the two support files ran 58 passed in 40.05s with EXIT=0 (gate-rerun-b-support.log), 70 in total, matching the manifest. The support files were run from the worktree because the review hook refuses `git init` in a scratch extraction; the reviewed-node file was run from a `git archive` extraction of 893c69c52 against the root environment.",
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "rederived_number": "Twelve cases and 70 passed. `git show 893c69c52:tests/test_a_batch_dispatch_memory_ignores_store_size.py | grep -c '^def test_'` returns 12, matching the fragment's 'holds twelve cases at this head'. after_suite.log under the reviewed run directory opens '# revision: 51c866d7f55404a7818e9b617b1f65e825b98b73' and closes '70 passed in 283.27s (0:04:43)' then 'EXIT=0', matching the manifest's after_suite summary and the fragment's 70 passed; baseline_suite.log closes '64 passed in 137.06s (0:02:17)' with 'EXIT=0'.",
+  "review_run_id": "r-20261208T022601248803-review-of-the-fleet-node-stays-inside-its-memory-s14-893c69c52c4c",
+  "reviewed_base_sha": "bb2fd9d0e14e41043c433d24954e2559fe311706",
+  "reviewed_head_sha": "893c69c52c4cf347a438d7e60df811acacada0be",
+  "reviewed_run_id": "r-20261207T085509541702-the-fleet-node-stays-inside-its-memory-s14",
+  "scores": {
+    "durability": 17,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 16,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-08T02:48:43.549588+00:00",
+  "total": 105
+}
