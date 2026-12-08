@@ -154,6 +154,50 @@ def replay_candidate(
     )
     if not command.strip():
         raise CrewError("the run records no gate command to measure at the merge")
+    from reckon.crew.manifest_faults import (
+        detached_submission,
+        detached_submission_reason,
+    )
+
+    submission = detached_submission(command)
+    if submission:
+        # The command's status would be the scheduler's receipt for a queued
+        # job, so a pass here would say nothing about the merged head, and
+        # running it would queue one more job per replay. Nothing is run.
+        recorded_command = str(gate_check.get("command") or command)
+        why = detached_submission_reason(recorded_command, submission)
+        report = {
+            "base_verdict": "passed",
+            "integrated_revision": candidate,
+            "integrated_verdict": "unmeasured",
+            "exit_status": None,
+            "failure_ids": [],
+            "gate_command": recorded_command,
+            "replayed_command": "",
+            "worktree_roots_rewritten": list(roots),
+            "measure_partition": None,
+            "log_path": None,
+            "ran": False,
+            "timed_out": False,
+            "ok": False,
+            "reason": f"{landing_measure.MERGED_GATE_COULD_NOT_START}: {why}",
+            "detached_submission": submission,
+            "finding": {
+                "base_verdict": "passed",
+                "integrated_verdict": "unmeasured",
+                "integrated_revision": candidate,
+                "reason": submission,
+                "message": (
+                    "nothing was measured at the merged revision "
+                    f"{candidate[:12]}: {why}. This is not a finding about the "
+                    "merge"
+                ),
+                "gate_not_started": True,
+            },
+        }
+        directory = runs.run_dir(run_id) / "review-landing"
+        runs._write_json(directory / "gate-report.json", report)
+        return report
     # A shell preserves the recorded command's operators and assignments. The
     # partition runner extracts the pinned revision on its own node, so a
     # node-local checkout is never passed to a different allocation as chdir.

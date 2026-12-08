@@ -1274,16 +1274,54 @@ def _typed_suite_observation(value: Any) -> SuiteObservation | str | None:
 
 
 def _parse_suite_observation(value: Any) -> SuiteObservation | str | None:
-    """Decode an inline JSON observation while preserving malformed evidence."""
+    """Decode an inline JSON observation while preserving malformed evidence.
+
+    The same object written in YAML's flow style — ``{revision: abc, exit_status:
+    1, completed: true}``, unquoted keys — is the record the worker meant, and
+    the nested YAML form of it is already read as one. It is decoded here too,
+    so neither the check nor promotion mistakes it for a prose arm.
+    """
     if value is None or str(value).strip().lower() in _NONE_VALUES:
         return None
     try:
         raw = json.loads(str(value))
     except (TypeError, json.JSONDecodeError):
-        return str(value)
+        raw = _flow_mapping_observation(str(value))
+        if raw is None:
+            return str(value)
     if not isinstance(raw, dict):
         return str(value)
     return _validate_suite_observation(raw)
+
+
+_PLAIN_INTEGER = re.compile(r"[+-]?\d+")
+
+
+def _flow_mapping_observation(text: str) -> dict[str, Any] | None:
+    """A one-line YAML flow mapping as the object it writes, or None.
+
+    Scalars keep their literal text, as everywhere else in this reader, so a
+    revision that happens to be all digits stays a revision. Only the fields the
+    observation types are converted, as JSON would have given them: the exit
+    status and the failure count to integers, ``completed`` to a boolean.
+    """
+    stripped = text.strip()
+    if not (stripped.startswith("{") and stripped.endswith("}")):
+        return None
+    node = _compose_node(stripped)
+    if not isinstance(node, yaml.MappingNode):
+        return None
+    decoded = _decode_yaml_node(node, stripped)
+    if not isinstance(decoded, dict):
+        return None
+    for name in ("exit_status", "failure_count"):
+        literal = decoded.get(name)
+        if isinstance(literal, str) and _PLAIN_INTEGER.fullmatch(literal.strip()):
+            decoded[name] = int(literal)
+    completed = decoded.get("completed")
+    if isinstance(completed, str) and completed.strip().lower() in {"true", "false"}:
+        decoded["completed"] = completed.strip().lower() == "true"
+    return decoded
 
 
 def _validate_suite_observation(raw: dict[str, Any]) -> SuiteObservation:

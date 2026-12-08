@@ -228,7 +228,7 @@ def test_the_merged_head_gate_that_cannot_start_is_unmeasured(
     """The gate re-run at the merge reports unmeasured and names the command."""
     from reckon.crew import landing_measure
 
-    command = "sbatch gate_arm.sh"
+    command = "sbatch --wait gate_arm.sh"
 
     class _Runner:
         partitioned = True

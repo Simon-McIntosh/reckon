@@ -18,7 +18,7 @@ What belongs here is a fault judged from the manifest alone, with no repository
 measurement: whether the two readers agree is the whole point, and a rule that
 had to run git would refuse differently depending on where it was called from.
 
-Three rules live here, and each reason names the repair:
+Four rules live here, and each reason names the repair:
 
 * a suite arm whose revision is prose or an abbreviation, which cannot be
   compared with the base;
@@ -26,7 +26,9 @@ Three rules live here, and each reason names the repair:
   is cleared before the run's record is ever read;
 * a gate command whose first word is an option rather than a program, or which
   carries only variable assignments, so a shell has nothing to start and the
-  landing's replay stalls before measuring.
+  landing's replay stalls before measuring;
+* a gate command that submits a batch job without waiting for it, whose
+  status is the submission's rather than the tests'.
 
 A gate command the run's own gate declaration supplies is judged in place of
 the recorded line: the declaration states what the arms actually ran, and a
@@ -219,7 +221,108 @@ def _gate_command_faults(manifest: Mapping[str, Any]) -> list[Fault]:
     program = _program_fault(command)
     if program is not None:
         faults.append(program)
+    submission = detached_submission(command)
+    if submission:
+        faults.append(
+            Fault(field="tests", reason=detached_submission_reason(command, submission))
+        )
     return faults
+
+
+def detached_submission_reason(command: str, submission: str) -> str:
+    """The refusal for a gate command that hands its check to a batch queue."""
+    return (
+        f"the gate command {command!r} submits a batch job and returns "
+        f"({submission!r}): sbatch without --wait exits 0 once the job is "
+        "queued, so its status says the submission succeeded and nothing about "
+        "the tests. A replay of it measures no revision, and every replay "
+        "queues another job. Record a command that blocks until the check "
+        "finishes: the script itself (the landing runs it on its own measure "
+        "partition), `srun ...`, or `sbatch --wait ...`, with `crew "
+        "declare-gate --run <run> --command '<the blocking command>'`"
+    )
+
+
+# Wrappers that start the program after them; their own option words are
+# skipped to reach it. Each maps to the number of positional words it consumes
+# before the program (``timeout 60 cmd`` takes the duration).
+_PASS_THROUGH_PROGRAMS = {
+    "env": 0,
+    "nohup": 0,
+    "nice": 0,
+    "time": 0,
+    "command": 0,
+    "exec": 0,
+    "timeout": 1,
+}
+
+_SHELLS = frozenset({"sh", "bash", "dash", "zsh", "ksh"})
+
+
+def detached_submission(command: str) -> str:
+    """The batch submission a command makes without waiting for it, or "".
+
+    ``sbatch`` returns as soon as the scheduler accepts the job, so a gate
+    command built on it exits 0 whatever the tests do, unless ``--wait`` (or
+    ``-W``) makes it block until the job ends. Each simple command of the line
+    is read past its assignments and pass-through wrappers (``env``,
+    ``timeout``, ``nohup``), and a ``sh -c`` body is read the same way, so the
+    submission is found wherever it sits. A line the shell lexer cannot split
+    is left alone: whether it runs is another rule's question.
+    """
+    import shlex
+
+    try:
+        lexer = shlex.shlex(str(command or ""), posix=True, punctuation_chars=";&|")
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return ""
+    segment: list[str] = []
+    for token in [*tokens, ";"]:
+        if token and set(token) <= set(";&|"):
+            found = _segment_submission(segment)
+            if found:
+                return found
+            segment = []
+        else:
+            segment.append(token)
+    return ""
+
+
+def _segment_submission(words: list[str]) -> str:
+    """The detached submission one simple command makes, or ""."""
+    index = 0
+    while index < len(words):
+        word = words[index]
+        if _SHELL_ASSIGNMENT.match(word):
+            index += 1
+            continue
+        name = os.path.basename(word)
+        if name in _PASS_THROUGH_PROGRAMS:
+            index += 1
+            while index < len(words) and (
+                words[index].startswith("-") or _SHELL_ASSIGNMENT.match(words[index])
+            ):
+                index += 1
+            index += _PASS_THROUGH_PROGRAMS[name]
+            continue
+        break
+    if index >= len(words):
+        return ""
+    program = os.path.basename(words[index])
+    arguments = words[index + 1 :]
+    if program in _SHELLS and "-c" in arguments:
+        body = arguments.index("-c") + 1
+        return detached_submission(arguments[body]) if body < len(arguments) else ""
+    if program != "sbatch":
+        return ""
+    if any(
+        argument in ("-W", "--wait") or argument.startswith("--wait=")
+        for argument in arguments
+    ):
+        return ""
+    return " ".join(words[index:])
 
 
 def _program_fault(command: str) -> Fault | None:
