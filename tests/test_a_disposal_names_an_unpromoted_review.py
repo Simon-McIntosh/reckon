@@ -258,3 +258,41 @@ def test_a_review_run_with_no_record_anywhere_keeps_the_existing_refusal(
     assert result.exit_code != 0, result.output
     assert "carries no record from review run" in result.output
     assert "not yet promoted" not in result.output
+
+
+def test_a_promoted_figure_review_names_its_rubric_not_a_promotion(
+    fixture: Fixture,
+) -> None:
+    """A figure review already in the store is refused for its rubric, not as unpromoted.
+
+    A promotion files the figure record into the store and leaves the
+    run-local copy where the review wrote it. A disposition that omits
+    ``--rubric figure`` then finds no text record, and the run-local copy
+    must not be read as a review still waiting for its promotion: the refusal
+    names the figure rubric, and the same disposition with it succeeds.
+    """
+    figure_path = Path(
+        review_module.run_review_record_paths(
+            runs.run_dir(REVIEWED_RUN),
+            REVIEWED_RUN,
+            rubric=review_module.FIGURE_REVIEW_RUBRIC,
+        )[0]
+    )
+    body = json.loads(fixture.record_path.read_text(encoding="utf-8"))
+    body["rubric"] = review_module.FIGURE_REVIEW_RUBRIC
+    fixture.record_path.unlink()
+    figure_path.write_text(json.dumps(body, indent=2), encoding="utf-8")
+    pointer = dict(fixture.review_pointer)
+    pointer["node"] = dict(pointer["node"], write_paths=[str(figure_path)])
+    filed = delivery.file_review_records_into_store(pointer)
+    assert filed, "the delivered figure record was not filed into the store"
+
+    arguments = ("--review", REVIEW_RUN, "--finding", "0", "--kind", "folded")
+    refused = _dispose(*arguments, "--node", FOLD_NODE)
+    assert refused.exit_code != 0, refused.output
+    assert "not yet promoted" not in refused.output
+    assert "--rubric figure" in refused.output
+
+    accepted = _dispose(*arguments, "--node", FOLD_NODE, "--rubric", "figure")
+    assert accepted.exit_code == 0, accepted.output
+    assert json.loads(accepted.output)["disposition"] == f"folded:{FOLD_NODE}"

@@ -1470,12 +1470,27 @@ def crew_dispose(
             project, reviewed_run_id, named_review, rubric=rubric
         )
         if named_record is None:
-            # The store holds nothing, but a review writes its record into the
-            # reviewed run's own directory before a promotion files it. A
-            # record waiting there is a different answer from one that was
-            # never written, and it names the command that files it.
-            filed = review_records_module.filed_unpromoted_review_record(
-                reviewed_run_id, named_review
+            # The store holds nothing under the rubric asked for, but a review
+            # writes its record into the reviewed run's own directory before a
+            # promotion files it. A record waiting there is a different answer
+            # from one that was never written, and it names the command that
+            # files it. A record the store already holds under another rubric
+            # is neither: its run-local copy stays behind after promotion, so
+            # the store is read first and the refusal names the family to
+            # select rather than a promotion that has already happened.
+            held_elsewhere = [
+                family
+                for family in review_records_module.review_run_record_rubrics(
+                    project, reviewed_run_id, named_review
+                )
+                if family != (rubric or "")
+            ]
+            filed = (
+                None
+                if held_elsewhere
+                else review_records_module.filed_unpromoted_review_record(
+                    reviewed_run_id, named_review
+                )
             )
             if filed is not None:
                 raise click.ClickException(
