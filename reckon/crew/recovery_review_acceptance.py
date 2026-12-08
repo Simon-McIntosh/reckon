@@ -981,6 +981,12 @@ REVIEW_SELF_WAITING = "waiting"
 _PRE_LAUNCH_PHASES = frozenset({"queued", "awaiting-upstream", "starting", "held"})
 REVIEW_SELF_REFUSED = "refused"
 
+#: The opening words of the refusal a review run's own promotion carries when
+#: the run ended without storing its record. Promotion can never succeed for
+#: such a run, so a duty reader matches these words to offer the discard that
+#: retires it rather than a promotion that will be refused again.
+REVIEW_RECORD_MISSING = "the review run stored no readable record"
+
 
 def _identity_signature(path: Path) -> tuple[Any, ...]:
     """The stat identity of ``path``, or its absence, without raising.
@@ -1352,7 +1358,7 @@ def review_self_state(
             return (
                 REVIEW_SELF_REFUSED,
                 (
-                    "the review run stored no readable record for the plan it "
+                    f"{REVIEW_RECORD_MISSING} for the plan it "
                     f"read: no delivered report under {root} names it, so it "
                     "has nothing a coordinator would not add"
                 ),
@@ -1367,7 +1373,7 @@ def review_self_state(
         return (
             REVIEW_SELF_REFUSED,
             (
-                f"the review run stored no readable record{named} for the run "
+                f"{REVIEW_RECORD_MISSING}{named} for the run "
                 "it read, so it has nothing a coordinator would not add"
             ),
             None,

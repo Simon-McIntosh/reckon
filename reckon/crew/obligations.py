@@ -4655,6 +4655,21 @@ def _review_duty_item(
         if state == acceptance.REVIEW_SELF_READY:
             return None
         item["reason"] = reason
+        if state == acceptance.REVIEW_SELF_REFUSED and reason.startswith(
+            acceptance.REVIEW_RECORD_MISSING
+        ):
+            # A reviewer that ended without storing its record will never
+            # write one, so its promotion is refused every time it is offered.
+            # Discarding it is the move that settles it; the reflex or the
+            # plan's review gate composes a fresh review where one is owed.
+            item["kind"] = "review-refused"
+            item["reason"] = (
+                f"{reason}; discard it, and a fresh review is composed where "
+                "one is still owed"
+            )
+            item["next_command"] = (
+                f"reckon crew discard --run {shlex.quote(str(row['run_id']))}"
+            )
     elif item["kind"] in {"review-ready", "promotable-stale"}:
         head, tree = str(resolution["head"]), resolution["tree"]
         try:

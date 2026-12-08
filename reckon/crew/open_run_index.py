@@ -664,17 +664,31 @@ def row_for_run(project: str, run_id: str, root=None) -> dict[str, Any] | None:
 def rows_naming_trees(
     project: str, trees: Sequence[Path], root=None
 ) -> list[dict[str, Any]]:
-    """Locate promoted rows still owing a registered tree by its naming keys."""
+    """Locate promoted rows still owing a registered tree by its naming keys.
+
+    A row names a tree by the same rule every other reader applies,
+    :func:`reckon.crew.routing.record_names_worktree`: the path its retention
+    carries, or its node id within its own session directory, or its node id
+    alone when it records no session. The query selects candidates under each
+    of those keys and the rule itself decides, so this fast path cannot hold a
+    narrower notion of naming than the full read it stands in for.
+    """
+    from reckon.crew.routing import record_names_worktree
+
     result = {}
     with contextlib.closing(sqlite3.connect(_ensure(project, root))) as connection:
         for tree in trees:
-            row = connection.execute(
-                "SELECT payload FROM records WHERE node=? AND json_extract(payload, '$.session')=? ORDER BY completed DESC LIMIT 1",
-                (tree.name, tree.parent.name),
-            ).fetchone()
-            if row:
-                parsed = json.loads(row[0])
-                result[parsed["run_id"]] = parsed
+            candidates = connection.execute(
+                "SELECT payload FROM records WHERE node=? "
+                "OR json_extract(payload, '$.worktree_retention.worktree') IN (?, ?) "
+                "ORDER BY completed DESC",
+                (tree.name, str(tree), str(Path(tree).resolve())),
+            )
+            for (payload,) in candidates:
+                parsed = json.loads(payload)
+                if record_names_worktree(parsed, Path(tree)):
+                    result[parsed["run_id"]] = parsed
+                    break
     return _hydrate(project, list(result.values()))
 
 

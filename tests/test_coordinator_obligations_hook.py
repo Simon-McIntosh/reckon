@@ -820,17 +820,18 @@ def test_each_held_worktree_keeps_its_own_run_scoped_line(
     assert len(lines) == HELD_ITEMS + 5
 
 
-def test_two_review_ready_items_carry_their_own_run_command(
+def test_two_refused_reviews_carry_their_own_run_command(
     repository: Path, tmp_path: Path
 ) -> None:
     """Each ended review run's duty names its own run and keeps its line.
 
-    A review run's remedy is the completion of that run's own record, so the
-    command names the run. Two reviews therefore carry two different commands
-    and there is nothing for a shared-command collapse to fold, so each keeps
-    its own line carrying its own run id and its own command. Both runs have
-    ended without filing the record they owed, which is the state a coordinator
-    is shown: a delivery still coming is left to the automatic promoter.
+    Both runs have ended without filing the record they owed, which is the
+    state a coordinator is shown: a delivery still coming is left to the
+    automatic promoter. A record never filed will not be filed now, so each
+    duty reads refused and its remedy is the discard of that run, never a
+    completion promotion refuses. The command names the run, so two reviews
+    carry two different commands and there is nothing for a shared-command
+    collapse to fold: each keeps its own line, run id and command.
     """
     _review_ready_run(repository, tmp_path, run_id=FIRST_RUN_ID, node_id=FIRST_NODE_ID)
     _review_ready_run(
@@ -845,17 +846,16 @@ def test_two_review_ready_items_carry_their_own_run_command(
     checklist = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
     lines = checklist.splitlines()
 
-    review = [line for line in lines if line.startswith("- [review-ready]")]
+    review = [line for line in lines if line.startswith("- [review-refused]")]
     assert len(review) == 2, checklist
-    commands = {line.split("): ", 1)[1] for line in review}
+    commands = {line.rsplit("): ", 1)[1] for line in review}
     assert len(commands) == 2, (
         "each duty names its own run, so no two duties share a command"
     )
+    assert "crew complete" not in checklist, checklist
     for run_id in (FIRST_RUN_ID, SECOND_RUN_ID):
         line = next(item for item in review if item.split()[2] == run_id)
-        assert line.endswith(
-            f"reckon crew complete --run {run_id} --gate not-run --wait"
-        ), line
+        assert line.endswith(f"reckon crew discard --run {run_id}"), line
     assert lines[0].startswith(
         f"reckon obligations for session {SESSION} (project {PROJECT}): "
         "2 outstanding, oldest "
