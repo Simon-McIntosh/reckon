@@ -484,8 +484,271 @@ def test_the_lane_rate_read_asks_the_store_for_the_fields_it_rates(
 
     rows = recovery_stream._bounded_rate_rows(PROJECT, 0.0)
 
-    assert asked == [
-        {"fields": recovery_stream._RATE_FIELDS, "activity_since": 0.0}
-    ]
+    assert asked == [{"fields": recovery_stream._RATE_FIELDS, "activity_since": 0.0}]
     assert rows is not None and rows
     assert "budget" not in rows[0]
+
+
+class _CountingHandle:
+    """A file handle that records how many bytes were actually read."""
+
+    def __init__(self, handle: Any) -> None:
+        self._handle = handle
+        self.read_bytes = 0
+
+    def read(self, *args: Any) -> bytes:
+        data = self._handle.read(*args)
+        self.read_bytes += len(data)
+        return data
+
+    def __enter__(self) -> _CountingHandle:
+        self._handle.__enter__()
+        return self
+
+    def __exit__(self, *exc: Any) -> Any:
+        return self._handle.__exit__(*exc)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._handle, name)
+
+
+def _transcript(tmp_path: Path, session: str, lines: list[str]) -> Path:
+    transcript = tmp_path / f"{session}.jsonl"
+    transcript.write_text("\n".join(lines) + "\n")
+    return transcript
+
+
+def _point_the_reader_at(
+    tmp_path: Path, session: str, transcript: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from reckon.crew import directory, harness_sessions
+
+    monkeypatch.setattr(
+        harness_sessions,
+        "_records",
+        lambda: [
+            (transcript, {"sessionId": session, "cwd": str(tmp_path)}),
+        ],
+    )
+    monkeypatch.setattr(
+        directory, "_session_transcripts", lambda sessions: {session: transcript}
+    )
+
+
+def test_the_pause_read_does_not_open_the_whole_transcript(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A session's pause state is decided at the transcript's end.
+
+    The transcript is the coordinator's whole conversation. Reading it whole to
+    answer one boolean made every batch pay the conversation's size; the read
+    now opens its last megabyte, and the whole-stream fold is never reached for
+    a transcript whose newest decisive record is inside that window.
+    """
+    from reckon import _backends
+    from reckon.crew import directory, obligations
+
+    session = "11111111-1111-1111-1111-111111111111"
+    filler = json.dumps({"type": "user", "message": {"content": "x" * 2048}})
+    lines = [filler] * 12000
+    lines.append(json.dumps({"type": "assistant", "message": {"content": []}}))
+    transcript = _transcript(tmp_path, session, lines)
+    assert transcript.stat().st_size > 16 * 1024 * 1024
+
+    _point_the_reader_at(tmp_path, session, transcript, monkeypatch)
+
+    def whole_read(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("the pause read folded the whole transcript")
+
+    monkeypatch.setattr(_backends, "cached_stream_fold", whole_read)
+
+    opened: list[_CountingHandle] = []
+    original_open = Path.open
+
+    def counting_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        handle = original_open(self, *args, **kwargs)
+        if self == transcript:
+            counted = _CountingHandle(handle)
+            opened.append(counted)
+            return counted
+        return handle
+
+    monkeypatch.setattr(Path, "open", counting_open)
+
+    assert obligations.session_usage_paused(session) is False
+    assert opened, "the pause read opened no transcript"
+    assert (
+        sum(handle.read_bytes for handle in opened)
+        <= (directory._BOUNDED_READ_WINDOWS[0])
+    )
+
+
+def test_a_refusal_at_the_transcript_end_is_read_from_the_tail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A rejection written last pauses, and is answered without the history."""
+    from reckon import _backends
+    from reckon.crew import obligations
+
+    session = "22222222-2222-2222-2222-222222222222"
+    filler = json.dumps({"type": "user", "message": {"content": "y" * 2048}})
+    lines = [filler] * 12000
+    lines.append(
+        json.dumps(
+            {"type": "rate_limit_event", "rate_limit_info": {"status": "rejected"}}
+        )
+    )
+    transcript = _transcript(tmp_path, session, lines)
+    _point_the_reader_at(tmp_path, session, transcript, monkeypatch)
+
+    def whole_read(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("the pause read folded the whole transcript")
+
+    monkeypatch.setattr(_backends, "cached_stream_fold", whole_read)
+
+    assert obligations.session_usage_paused(session) is True
+
+
+def test_a_written_window_with_no_decisive_record_still_folds_the_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A tail holding no rate-limit or assistant record answers nothing.
+
+    The window widens to its ceiling and then defers to the whole-stream fold,
+    so a stream whose decision lies further back keeps the answer it had.
+    """
+    from reckon.crew import obligations
+
+    session = "33333333-3333-3333-3333-333333333333"
+    filler = json.dumps({"type": "user", "message": {"content": "z" * 2048}})
+    lines = [filler] * 12000
+    transcript = _transcript(tmp_path, session, lines)
+    _point_the_reader_at(tmp_path, session, transcript, monkeypatch)
+
+    assert obligations._usage_pause_from_tail(transcript) is None
+
+
+def test_the_widened_pause_read_stops_at_the_ceiling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A tail holding no decisive record never reads past the ceiling.
+
+    The ladder steps through its windows in order, so a bound tested after the
+    read would let the widest pass open the next window. Every pass is clamped
+    to its own window before it seeks, and the widest read is exactly the
+    ladder's last entry.
+    """
+    from reckon.crew import directory, obligations
+
+    session = "44444444-4444-4444-4444-444444444444"
+    filler = json.dumps({"type": "user", "message": {"content": "w" * 2048}})
+    transcript = _transcript(tmp_path, session, [filler] * 30000)
+    assert transcript.stat().st_size > directory._BOUNDED_READ_WINDOWS[-1] * 2
+
+    opened: list[_CountingHandle] = []
+    original_open = Path.open
+
+    def counting_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        handle = original_open(self, *args, **kwargs)
+        if self == transcript:
+            counted = _CountingHandle(handle)
+            opened.append(counted)
+            return counted
+        return handle
+
+    monkeypatch.setattr(Path, "open", counting_open)
+
+    assert obligations._usage_pause_from_tail(transcript) is None
+    assert opened, "the pause read opened no transcript"
+    assert (
+        max(handle.read_bytes for handle in opened)
+        == (directory._BOUNDED_READ_WINDOWS[-1])
+    )
+
+
+def test_the_transport_read_does_not_open_the_whole_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run's messaging address is read from the stream's opening event.
+
+    The address is written once, in the init record a stream begins with, while
+    the stream itself runs to tens of megabytes of requests and results. Reading
+    every live run's stream to its end to find it made the batch pay the whole
+    fleet's stream size for a field it never uses.
+    """
+    from reckon.crew import directory
+
+    stream = tmp_path / "stream.jsonl"
+    opening = json.dumps(
+        {"type": "system", "subtype": "init", "messaging_socket_path": "/run/crew.sock"}
+    )
+    filler = json.dumps({"type": "user", "message": {"content": "w" * 2048}})
+    stream.write_text("\n".join([opening, *[filler] * 12000]) + "\n")
+    assert stream.stat().st_size > 16 * 1024 * 1024
+
+    opened: list[_CountingHandle] = []
+    original_open = Path.open
+
+    def counting_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        handle = original_open(self, *args, **kwargs)
+        if self == stream:
+            counted = _CountingHandle(handle)
+            opened.append(counted)
+            return counted
+        return handle
+
+    monkeypatch.setattr(Path, "open", counting_open)
+
+    row = directory._observed_transport({"log_path": str(stream)})
+    assert row is not None and row["address"] == "/run/crew.sock"
+    assert opened, "the transport read opened no stream"
+    assert (
+        max(handle.read_bytes for handle in opened)
+        <= (directory._BOUNDED_READ_WINDOWS[0])
+    )
+
+
+def test_the_transport_read_widens_to_an_address_published_later(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An address written after the opening event is found by widening.
+
+    The first window is a byte count, so a stream whose text encodes to more
+    bytes than characters is not read as if its characters were its size. An
+    address past the first window is reached by the next one, where the same
+    one-shot read returned no transport at all.
+    """
+    from reckon.crew import directory
+
+    ladder = directory._BOUNDED_READ_WINDOWS
+    stream = tmp_path / "stream.jsonl"
+    wide = json.dumps(
+        {"type": "user", "message": {"content": "ü" * 2000}}, ensure_ascii=False
+    )
+    late = json.dumps({"type": "system", "messaging_socket_path": "/run/late.sock"})
+    stream.write_text("\n".join([wide] * 200) + "\n" + late + "\n")
+    assert stream.stat().st_size > ladder[0]
+    assert stream.stat().st_size < ladder[1]
+
+    opened: list[_CountingHandle] = []
+    requested: list[Any] = []
+    original_open = Path.open
+
+    def counting_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self == stream:
+            requested.append(args[0] if args else kwargs.get("mode", ""))
+        handle = original_open(self, *args, **kwargs)
+        if self == stream:
+            counted = _CountingHandle(handle)
+            opened.append(counted)
+            return counted
+        return handle
+
+    monkeypatch.setattr(Path, "open", counting_open)
+
+    row = directory._observed_transport({"log_path": str(stream)})
+    assert row is not None and row["address"] == "/run/late.sock"
+    assert requested and requested[0] == "rb", "the read opened as text"
+    assert len(opened) >= 2, "the read never widened past its first window"
+    assert opened[0].read_bytes == ladder[0]
+    assert max(handle.read_bytes for handle in opened) <= ladder[1]

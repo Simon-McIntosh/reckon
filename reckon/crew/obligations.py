@@ -672,31 +672,95 @@ def _nudge_item_key(item: Mapping[str, Any]) -> str:
     )
 
 
+def _usage_pause_verdict(event: Mapping[str, Any]) -> bool | None:
+    """The pause one transcript record decides, or ``None`` where it decides none.
+
+    A refused rate-limit event or an API-error assistant record carrying a rate
+    limit pauses; a rate-limit event that was served, or any assistant record
+    that answered normally, clears it. Every other record — a user turn, a tool
+    result, an allowed event's neighbours — states nothing, and leaves the
+    answer to the records around it.
+    """
+    name = event.get("type")
+    if name == "rate_limit_event":
+        info = event.get("rate_limit_info")
+        status = info.get("status") if isinstance(info, Mapping) else None
+        if status == "rejected":
+            return True
+        if status in {"allowed", "allowed_warning"}:
+            return False
+    elif name == "assistant":
+        if not event.get("isApiErrorMessage"):
+            return False
+        if event.get("error") == "rate_limit":
+            return True
+    return None
+
+
+def _usage_pause_verdicts(events: Iterable[Mapping[str, Any]]) -> bool | None:
+    """The pause the newest decisive record among ``events`` states, if any.
+
+    Later records supersede earlier ones, so the fold and the bound read share
+    this one rule rather than each spelling it out.
+    """
+    decided: bool | None = None
+    for event in events:
+        verdict = _usage_pause_verdict(event)
+        if verdict is not None:
+            decided = verdict
+    return decided
+
+
 def _usage_pause_fold(paused: bool, events: Sequence[Mapping[str, Any]]) -> bool:
     """Only a refused request pauses a session; a served request clears it."""
-    for event in events:
-        if event.get("type") == "rate_limit_event":
-            info = event.get("rate_limit_info")
-            status = info.get("status") if isinstance(info, Mapping) else None
-            if status == "rejected":
-                paused = True
-            elif status in {"allowed", "allowed_warning"}:
-                paused = False
-        elif event.get("type") == "assistant":
-            if event.get("isApiErrorMessage"):
-                if event.get("error") == "rate_limit":
-                    paused = True
-            else:
-                paused = False
-    return paused
+    decided = _usage_pause_verdicts(events)
+    return paused if decided is None else decided
+
+
+def _usage_pause_from_tail(transcript: Path) -> bool | None:
+    """The pause state the newest decisive record in a transcript's tail implies.
+
+    Only the newest rate-limit or assistant record decides: later records of
+    either kind supersede earlier ones, so a tail that carries one answers the
+    question without the conversation behind it. The read walks the directory's
+    own widening ladder, smallest window first, and drops a fragment either
+    window edge cuts in half. Returns ``None`` when the ladder's widest window
+    holds no such record, which is the caller's signal to fall back to the
+    whole-stream fold rather than to guess; a window that reaches the file's
+    start answers with the fold's own seed, since nothing earlier exists.
+    """
+    from reckon import _backends
+    from reckon.crew import directory
+
+    try:
+        for lines, at_start in directory._bounded_lines(
+            transcript, directory._BOUNDED_READ_WINDOWS, from_end=True
+        ):
+            events, _malformed = _backends.parse_events(
+                [line.decode("utf-8", errors="replace") for line in lines]
+            )
+            decided = _usage_pause_verdicts(events)
+            if decided is not None:
+                return decided
+            if at_start:
+                # The window is the whole stream, so it holds no decisive
+                # record and the seed the fold starts from is the answer.
+                return False
+    except OSError:
+        return None
+    return None
 
 
 def session_usage_paused(session: str) -> bool:
     """Read the session's own usage refusal, never a worker lane's budget.
 
     The directory owns newest-transcript selection across working directories.
-    The named stream fold reads only appended bytes after its first observation;
-    a user prompt or tool result cannot masquerade as a served request.
+    The answer is read from the transcript's newest decisive record rather than
+    folded over the whole conversation: the transcript is the session's entire
+    history, and a caller that only needs to know whether the session is paused
+    must not pay for its size. Only a window holding no decisive record falls
+    back to the whole-stream fold, which keeps the answer unchanged where the
+    tail alone cannot give one.
     """
     from reckon import _backends
     from reckon.crew import directory, harness_sessions
@@ -713,6 +777,12 @@ def session_usage_paused(session: str) -> bool:
     transcript = directory._session_transcripts([session]).get(session)
     if transcript is None:
         return False
+    try:
+        decided = _usage_pause_from_tail(transcript)
+    except OSError:
+        decided = None
+    if decided is not None:
+        return decided
     return _backends.cached_stream_fold(
         transcript, "session-usage-pause", _usage_pause_fold, False
     )

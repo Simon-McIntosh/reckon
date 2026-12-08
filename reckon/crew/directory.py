@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import threading
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +40,14 @@ _TRANSCRIPT_ROOT = Path.home() / ".claude" / "projects"
 #: the last figure is read from its start instead, so the answer is the same one
 #: a forward scan gives.
 _TRANSCRIPT_TAIL_SIZES = (256 * 1024, 1024 * 1024, 4 * 1024 * 1024)
+
+#: The widening ladder every bounded JSONL read here walks, smallest window
+#: first. Each size is a byte count, and a read that finds nothing in a window
+#: widens to the next; the last entry is the widest window any read opens.
+#: The assistant-request read stops at the transcript ladder's last entry and
+#: then scans forward, while a read for one state that sits at the file's end
+#: reads the whole file once its widest window reaches it.
+_BOUNDED_READ_WINDOWS = (*_TRANSCRIPT_TAIL_SIZES, 8 * 1024 * 1024)
 
 #: The catalogue key carrying each model's context window, keyed by model-id
 #: prefix and valued in tokens. Routing configuration rather than source: a
@@ -150,6 +158,39 @@ def _session_transcripts(sessions: Iterable[str]) -> dict[str, Path]:
     return found
 
 
+def _bounded_lines(
+    path: Path, sizes: Sequence[int], *, from_end: bool
+) -> Iterator[tuple[list[bytes], bool]]:
+    """Complete lines from each widening window of a JSONL file, smallest first.
+
+    A window is read as bytes, so its size is a byte count whatever the text
+    encodes to. ``from_end`` reads the file's last window and widens backwards,
+    which is where a state a caller asks about usually sits; otherwise it reads
+    the file's first window and widens forwards. A window that opens or
+    stops inside a line drops that fragment, so every line yielded is whole.
+
+    The second element of each pair says whether the window reached the edge
+    the widening began at, so a caller that finds nothing in a window that did
+    has consulted every line the ladder reaches and stops there.
+
+    ``OSError`` from a missing or unreadable file is raised to the caller, which
+    is the layer that knows what an unmeasured answer is.
+    """
+    extent = path.stat().st_size
+    for size in sizes:
+        start = max(0, extent - size) if from_end else 0
+        reached_edge = start == 0 if from_end else extent <= size
+        with path.open("rb", buffering=0) as stream:
+            stream.seek(start)
+            data = stream.read(size)
+        lines = data.split(b"\n")
+        if start:
+            lines = lines[1:]
+        if not from_end and not reached_edge and data and not data.endswith(b"\n"):
+            lines = lines[:-1]
+        yield lines, reached_edge
+
+
 def _last_assistant_request(path: Path) -> dict[str, Any] | None:
     """The last assistant request a transcript records, with its tokens and model.
 
@@ -180,33 +221,26 @@ def _last_assistant_request(path: Path) -> dict[str, Any] | None:
         return {"tokens": tokens, "model": str(message.get("model") or "")}
 
     try:
-        end = path.stat().st_size
+        for lines, at_start in _bounded_lines(
+            path, _TRANSCRIPT_TAIL_SIZES, from_end=True
+        ):
+            # A read from the middle of the file starts inside one line, and
+            # half a line does not parse: the shared window drops that fragment,
+            # and a read that begins at the file's start keeps every line.
+            for raw in reversed(lines):
+                if b'"assistant"' not in raw:
+                    continue
+                try:
+                    event = json.loads(raw)
+                except ValueError:
+                    continue
+                found = figure(event)
+                if found is not None:
+                    return found
+            if at_start:
+                return None
     except OSError:
         return None
-    for size in _TRANSCRIPT_TAIL_SIZES:
-        start = max(0, end - size)
-        try:
-            with path.open("rb", buffering=0) as stream:
-                stream.seek(start)
-                data = stream.read()
-        except OSError:
-            return None
-        lines = data.split(b"\n")
-        # A read from the middle of the file starts inside one line, and half a
-        # line does not parse: the first fragment is dropped, and a read that
-        # begins at the file's start keeps every line.
-        for raw in reversed(lines[1:] if start else lines):
-            if b'"assistant"' not in raw:
-                continue
-            try:
-                event = json.loads(raw)
-            except ValueError:
-                continue
-            found = figure(event)
-            if found is not None:
-                return found
-        if start == 0:
-            return None
     # The request is further back than the last figure: read the transcript
     # forward through the dispatch accounting's own event reader.
     latest = None
@@ -310,11 +344,18 @@ def _observed_transport(record: Mapping[str, Any]) -> dict[str, str] | None:
     for stream in streams:
         if not stream.is_file():
             continue
+        # The address is written once, in the stream's own opening event, so the
+        # first window answers for almost every stream. The read widens only
+        # when that window holds no address, so a harness that publishes it
+        # after its opening event is still found rather than silently lost.
+        found_here = False
         try:
-            with stream.open(encoding="utf-8", errors="replace") as events:
-                for line in events:
+            for lines, at_edge in _bounded_lines(
+                stream, _BOUNDED_READ_WINDOWS, from_end=False
+            ):
+                for raw in lines:
                     try:
-                        event = json.loads(line)
+                        event = json.loads(raw)
                     except ValueError:
                         continue
                     if not isinstance(event, Mapping):
@@ -323,6 +364,9 @@ def _observed_transport(record: Mapping[str, Any]) -> dict[str, str] | None:
                     if address:
                         observed = address
                         observed_in = str(stream)
+                        found_here = True
+                if found_here or at_edge:
+                    break
         except OSError:
             continue
     if observed is None or observed_in is None:
