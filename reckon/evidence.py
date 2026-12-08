@@ -348,9 +348,10 @@ def _landing_comment(
     promotion holds a comment under the id promotion derives from the landed
     run, and a review of that run writes a comment under the same prefix on the
     same section — so the landing is read from a comment, never from whichever
-    comment happens to come last.
+    comment happens to come last. A section closed again after a reopen carries
+    one close comment per close, and the latest describes the landing.
     """
-    for comment in comments:
+    for comment in reversed(list(comments)):
         if str(comment.get("id") or "").startswith(
             _plan_html.SECTION_CLOSE_COMMENT_PREFIX
         ):

@@ -2417,7 +2417,7 @@ def _landing_beat(pointer: Mapping[str, Any], run_id: str) -> str:
     plan = str(node.get("plan") or "").strip()
     # A pointer may spell its section with a section sign or as its record id;
     # the plan's declarations and comment anchors are keyed by the record id.
-    from reckon._plan_html import section_record_id
+    from reckon._plan_html import section_close_comment_id, section_record_id
 
     section = section_record_id(node.get("section") or "")
     project = str(pointer.get("project") or "").strip()
@@ -2469,7 +2469,11 @@ def _landing_beat(pointer: Mapping[str, Any], run_id: str) -> str:
         )
         # A run the coordinator recorded as a partial delivery lands without
         # closing, so its comment is a landing rather than a close.
-        comment_id = f"c-landed-{run_id}" if keep_open else f"c-close-{section}"
+        comment_id = (
+            f"c-landed-{run_id}"
+            if keep_open
+            else section_close_comment_id(_state, section, run_id)
+        )
     ops = [
         {
             "op": "append_evidence",
