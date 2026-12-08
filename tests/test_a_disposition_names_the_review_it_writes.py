@@ -402,3 +402,17 @@ def test_a_rendered_disposition_command_names_its_review(fixture: Fixture) -> No
     for command in (fold, exempt):
         assert f"--review {NEWER_REVIEW}" in command
         assert "crew dispose" in command
+
+
+def test_a_text_review_command_carries_no_rubric_the_verb_refuses() -> None:
+    """A text record's family is ``landed``, which ``crew dispose`` refuses by name."""
+    from reckon.crew import review_dispositions
+
+    fold, exempt = review_dispositions.dispose_commands(
+        "sample", "r-1", "--finding 0", review_run_id="r-2", rubric="landed"
+    )
+    assert "--rubric" not in fold and "--rubric" not in exempt
+    fold, _ = review_dispositions.dispose_commands(
+        "sample", "r-1", "--finding 0", review_run_id="r-2", rubric="figure"
+    )
+    assert "--rubric figure" in fold

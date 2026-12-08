@@ -42,6 +42,7 @@ from reckon.crew.review import (
     DIMENSION_FLOORS_KEY,
     DIMENSION_OWNER_ACTORS,
     DIMENSION_OWNER_OVERRIDES_KEY,
+    FIGURE_REVIEW_RUBRIC,
     FINDING_DISPOSITIONS_KEY,
     REVIEW_DIMENSIONS,
     _write_record,
@@ -1033,7 +1034,14 @@ def dispose_commands(
             project, run_id, rubric=named_rubric or None
         )
     review_flag = f"--review {shlex.quote(named)} " if named else ""
-    rubric_flag = f"--rubric {shlex.quote(named_rubric)} " if named_rubric else ""
+    # The verb selects a family by name only for figure records; the text
+    # review is the one it answers when no rubric is given, and it refuses any
+    # other name, so a text record's own family name (``landed``) is left off.
+    rubric_flag = (
+        f"--rubric {shlex.quote(named_rubric)} "
+        if named_rubric == FIGURE_REVIEW_RUBRIC
+        else ""
+    )
     base = (
         f"reckon crew dispose --project {shlex.quote(project)} "
         f"--run {shlex.quote(run_id)} {review_flag}{rubric_flag}{selector}"
