@@ -484,9 +484,7 @@ def test_the_lane_rate_read_asks_the_store_for_the_fields_it_rates(
 
     rows = recovery_stream._bounded_rate_rows(PROJECT, 0.0)
 
-    assert asked == [
-        {"fields": recovery_stream._RATE_FIELDS, "activity_since": 0.0}
-    ]
+    assert asked == [{"fields": recovery_stream._RATE_FIELDS, "activity_since": 0.0}]
     assert rows is not None and rows
     assert "budget" not in rows[0]
 
@@ -548,7 +546,7 @@ def test_the_pause_read_does_not_open_the_whole_transcript(
     a transcript whose newest decisive record is inside that window.
     """
     from reckon import _backends
-    from reckon.crew import obligations
+    from reckon.crew import directory, obligations
 
     session = "11111111-1111-1111-1111-111111111111"
     filler = json.dumps({"type": "user", "message": {"content": "x" * 2048}})
@@ -579,8 +577,9 @@ def test_the_pause_read_does_not_open_the_whole_transcript(
 
     assert obligations.session_usage_paused(session) is False
     assert opened, "the pause read opened no transcript"
-    assert sum(handle.read_bytes for handle in opened) <= (
-        obligations._USAGE_PAUSE_TAIL_BYTES
+    assert (
+        sum(handle.read_bytes for handle in opened)
+        <= (directory._BOUNDED_READ_WINDOWS[0])
     )
 
 
@@ -634,17 +633,17 @@ def test_the_widened_pause_read_stops_at_the_ceiling(
 ) -> None:
     """A tail holding no decisive record never reads past the ceiling.
 
-    The window widens fourfold per pass, so a ceiling tested after the read
-    would let the widest pass open four times the bound the constant states.
-    Every pass is clamped to the ceiling before it seeks, and the widest read
-    is exactly that bound.
+    The ladder steps through its windows in order, so a bound tested after the
+    read would let the widest pass open the next window. Every pass is clamped
+    to its own window before it seeks, and the widest read is exactly the
+    ladder's last entry.
     """
-    from reckon.crew import obligations
+    from reckon.crew import directory, obligations
 
     session = "44444444-4444-4444-4444-444444444444"
     filler = json.dumps({"type": "user", "message": {"content": "w" * 2048}})
     transcript = _transcript(tmp_path, session, [filler] * 30000)
-    assert transcript.stat().st_size > obligations._USAGE_PAUSE_TAIL_CEILING * 2
+    assert transcript.stat().st_size > directory._BOUNDED_READ_WINDOWS[-1] * 2
 
     opened: list[_CountingHandle] = []
     original_open = Path.open
@@ -661,8 +660,9 @@ def test_the_widened_pause_read_stops_at_the_ceiling(
 
     assert obligations._usage_pause_from_tail(transcript) is None
     assert opened, "the pause read opened no transcript"
-    assert max(handle.read_bytes for handle in opened) == (
-        obligations._USAGE_PAUSE_TAIL_CEILING
+    assert (
+        max(handle.read_bytes for handle in opened)
+        == (directory._BOUNDED_READ_WINDOWS[-1])
     )
 
 
@@ -702,6 +702,53 @@ def test_the_transport_read_does_not_open_the_whole_stream(
     row = directory._observed_transport({"log_path": str(stream)})
     assert row is not None and row["address"] == "/run/crew.sock"
     assert opened, "the transport read opened no stream"
-    assert max(handle.read_bytes for handle in opened) <= (
-        directory._OBSERVED_TRANSPORT_HEAD_BYTES
+    assert (
+        max(handle.read_bytes for handle in opened)
+        <= (directory._BOUNDED_READ_WINDOWS[0])
     )
+
+
+def test_the_transport_read_widens_to_an_address_published_later(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An address written after the opening event is found by widening.
+
+    The first window is a byte count, so a stream whose text encodes to more
+    bytes than characters is not read as if its characters were its size. An
+    address past the first window is reached by the next one, where the same
+    one-shot read returned no transport at all.
+    """
+    from reckon.crew import directory
+
+    ladder = directory._BOUNDED_READ_WINDOWS
+    stream = tmp_path / "stream.jsonl"
+    wide = json.dumps(
+        {"type": "user", "message": {"content": "ü" * 2000}}, ensure_ascii=False
+    )
+    late = json.dumps({"type": "system", "messaging_socket_path": "/run/late.sock"})
+    stream.write_text("\n".join([wide] * 200) + "\n" + late + "\n")
+    assert stream.stat().st_size > ladder[0]
+    assert stream.stat().st_size < ladder[1]
+
+    opened: list[_CountingHandle] = []
+    requested: list[Any] = []
+    original_open = Path.open
+
+    def counting_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self == stream:
+            requested.append(args[0] if args else kwargs.get("mode", ""))
+        handle = original_open(self, *args, **kwargs)
+        if self == stream:
+            counted = _CountingHandle(handle)
+            opened.append(counted)
+            return counted
+        return handle
+
+    monkeypatch.setattr(Path, "open", counting_open)
+
+    row = directory._observed_transport({"log_path": str(stream)})
+    assert row is not None and row["address"] == "/run/late.sock"
+    assert requested and requested[0] == "rb", "the read opened as text"
+    assert len(opened) >= 2, "the read never widened past its first window"
+    assert opened[0].read_bytes == ladder[0]
+    assert max(handle.read_bytes for handle in opened) <= ladder[1]

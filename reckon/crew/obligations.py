@@ -669,31 +669,49 @@ def _nudge_item_key(item: Mapping[str, Any]) -> str:
     )
 
 
+def _usage_pause_verdict(event: Mapping[str, Any]) -> bool | None:
+    """The pause one transcript record decides, or ``None`` where it decides none.
+
+    A refused rate-limit event or an API-error assistant record carrying a rate
+    limit pauses; a rate-limit event that was served, or any assistant record
+    that answered normally, clears it. Every other record — a user turn, a tool
+    result, an allowed event's neighbours — states nothing, and leaves the
+    answer to the records around it.
+    """
+    name = event.get("type")
+    if name == "rate_limit_event":
+        info = event.get("rate_limit_info")
+        status = info.get("status") if isinstance(info, Mapping) else None
+        if status == "rejected":
+            return True
+        if status in {"allowed", "allowed_warning"}:
+            return False
+    elif name == "assistant":
+        if not event.get("isApiErrorMessage"):
+            return False
+        if event.get("error") == "rate_limit":
+            return True
+    return None
+
+
+def _usage_pause_verdicts(events: Iterable[Mapping[str, Any]]) -> bool | None:
+    """The pause the newest decisive record among ``events`` states, if any.
+
+    Later records supersede earlier ones, so the fold and the bound read share
+    this one rule rather than each spelling it out.
+    """
+    decided: bool | None = None
+    for event in events:
+        verdict = _usage_pause_verdict(event)
+        if verdict is not None:
+            decided = verdict
+    return decided
+
+
 def _usage_pause_fold(paused: bool, events: Sequence[Mapping[str, Any]]) -> bool:
     """Only a refused request pauses a session; a served request clears it."""
-    for event in events:
-        if event.get("type") == "rate_limit_event":
-            info = event.get("rate_limit_info")
-            status = info.get("status") if isinstance(info, Mapping) else None
-            if status == "rejected":
-                paused = True
-            elif status in {"allowed", "allowed_warning"}:
-                paused = False
-        elif event.get("type") == "assistant":
-            if event.get("isApiErrorMessage"):
-                if event.get("error") == "rate_limit":
-                    paused = True
-            else:
-                paused = False
-    return paused
-
-
-#: The transcript bytes one pause read opens at, and the widest window it
-#: widens to. A transcript is a whole conversation and grows without bound, so
-#: the state that decides a pause sits at its end; a window that holds no
-#: decisive record is widened before the stream is read whole.
-_USAGE_PAUSE_TAIL_BYTES = 1 << 20
-_USAGE_PAUSE_TAIL_CEILING = 8 << 20
+    decided = _usage_pause_verdicts(events)
+    return paused if decided is None else decided
 
 
 def _usage_pause_from_tail(transcript: Path) -> bool | None:
@@ -701,54 +719,33 @@ def _usage_pause_from_tail(transcript: Path) -> bool | None:
 
     Only the newest rate-limit or assistant record decides: later records of
     either kind supersede earlier ones, so a tail that carries one answers the
-    question without the conversation behind it. Returns ``None`` when the
-    window holds no such record, which is the caller's signal to fall back to
-    the whole-stream fold rather than to guess.
+    question without the conversation behind it. The read walks the directory's
+    own widening ladder, smallest window first, and drops a fragment either
+    window edge cuts in half. Returns ``None`` when the ladder's widest window
+    holds no such record, which is the caller's signal to fall back to the
+    whole-stream fold rather than to guess; a window that reaches the file's
+    start answers with the fold's own seed, since nothing earlier exists.
     """
     from reckon import _backends
+    from reckon.crew import directory
 
-    size = transcript.stat().st_size
-    window = _USAGE_PAUSE_TAIL_BYTES
-    while True:
-        window = min(window, _USAGE_PAUSE_TAIL_CEILING)
-        start = max(0, size - window)
-        with transcript.open("rb") as handle:
-            handle.seek(start)
-            data = handle.read()
-        if start:
-            # The window opens mid-record; the bytes before the first newline
-            # are the tail of a record the window cannot read whole.
-            _before, newline, data = data.partition(b"\n")
-            if not newline:
-                data = b""
-        events, _malformed = _backends.parse_events(
-            data.decode("utf-8", errors="replace").splitlines()
-        )
-        decided: bool | None = None
-        for event in events:
-            name = event.get("type")
-            if name == "rate_limit_event":
-                info = event.get("rate_limit_info")
-                status = info.get("status") if isinstance(info, Mapping) else None
-                if status == "rejected":
-                    decided = True
-                elif status in {"allowed", "allowed_warning"}:
-                    decided = False
-            elif name == "assistant":
-                if event.get("isApiErrorMessage"):
-                    if event.get("error") == "rate_limit":
-                        decided = True
-                else:
-                    decided = False
-        if decided is not None:
-            return decided
-        if start == 0:
-            # The window is the whole stream, so it holds no decisive record
-            # and the seed the fold starts from is the answer.
-            return False
-        if window >= _USAGE_PAUSE_TAIL_CEILING:
-            return None
-        window *= 4
+    try:
+        for lines, at_start in directory._bounded_lines(
+            transcript, directory._BOUNDED_READ_WINDOWS, from_end=True
+        ):
+            events, _malformed = _backends.parse_events(
+                [line.decode("utf-8", errors="replace") for line in lines]
+            )
+            decided = _usage_pause_verdicts(events)
+            if decided is not None:
+                return decided
+            if at_start:
+                # The window is the whole stream, so it holds no decisive
+                # record and the seed the fold starts from is the answer.
+                return False
+    except OSError:
+        return None
+    return None
 
 
 def session_usage_paused(session: str) -> bool:
