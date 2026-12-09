@@ -1014,26 +1014,32 @@ def _copy_writable_mode(source: Path, destination: Path) -> None:
 
 
 def _seed_harness_session(home: Path, source_home: Path, session_id: str) -> None:
-    """Copy a session's transcript from the operator home into the run home.
+    """Copy one conversation into the run home without replacing its own state.
 
-    A resume names a session recorded in the operator's home, and the harness
-    looks for it under the home it was pointed at — the run's own — so a resume
-    without the transcript beside it reports no such conversation. The
-    transcript is copied at the same relative path so the harness's own lookup
-    finds it. Only a resume copies one: a fresh launch that copied a transcript
-    would resurrect a session nobody asked for.
+    The source may be the operator home or a prior run's harness home. Keeping
+    the relative path lets the harness find the conversation while separate
+    files let this run continue it without changing the prior run's transcript.
     """
-    if not session_id or not source_home.is_dir():
-        return
-    for path in sorted(source_home.rglob(f"*{session_id}*")):
-        if not path.is_file():
-            continue
+    for path in harness_session_transcripts(source_home, session_id):
         destination = home / path.relative_to(source_home)
         if destination.exists():
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(path.read_bytes())
         _copy_writable_mode(path, destination)
+
+
+def harness_session_transcripts(home: Path, session_id: str) -> list[Path]:
+    """The selected conversation's transcripts, excluding unrelated home files."""
+    from glob import escape
+
+    if not session_id or not home.is_dir():
+        return []
+    return sorted(
+        path
+        for path in home.rglob(f"*{escape(session_id)}*.jsonl")
+        if path.is_file() and path.stat().st_size > 0
+    )
 
 
 def write_lock_directory(home: str | Path | None = None) -> Path:
