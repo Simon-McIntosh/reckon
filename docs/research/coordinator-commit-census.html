@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="research">
+  <meta name="plan-slug" content="a-small-change-is-a-small-node">
+  <meta name="plan-title" content="Coordinator commits after the direct-commit table landed">
+  <meta name="plan-summary" content="Over the closed week 2026-10-02T00:00Z to 2026-10-09T00:00Z, 347 coordinator merge commits carry a worker's diff across reckon, nova, imas-ambix and imas-codex; 39 fall outside the direct-commit table.">
+  <meta name="plan-status" content="reference">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,measurement,commit-policy">
+  <meta name="plan-informs" content="a-small-change-is-a-small-node">
+  <title>Coordinator commit census | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <h1>Coordinator commits after the direct-commit table landed</h1>
+    <p>The direct-commit table landed on 2026-10-02. This census covers the week that
+      followed: <code>2026-10-02T00:00:00Z</code> through <code>2026-10-09T00:00:00Z</code>,
+      closed at both ends as stated by the window. Revisions resolved:
+      <code>reckon@f891efa1a13d nova@54096118c4c4 imas-ambix@af8ac8a9d263 imas-codex@f741acabd18b</code>.</p>
+
+    <p>A <em>coordinator commit that carries a worker's diff</em> is a merge commit on the
+      primary branch whose subject names a worker branch (<code>Merge &lt;slug&gt;: &lt;subject&gt;</code>).
+      A merge that lands the branch unchanged carries no coordinator edit, so no table entry
+      applies. When the merge result differs from both parents for a file, the coordinator
+      edited that file, and it is classified by the table entry it falls under:</p>
+    <ol>
+      <li>correcting a recorded sha, heading or path string;</li>
+      <li>the union of a conflict in plan, evidence or sprint HTML, both sides' additions kept;</li>
+      <li>the union of a JSON conflict confined to append-only arrays or disjoint keys, parsing before commit;</li>
+      <li>correcting a path field inside a manifest;</li>
+      <li>plan and sprint state.</li>
+    </ol>
+    <p>For entries 2 and 3 the union property is asserted: every line either parent added
+      relative to the merge base must be present in the merge result. A file whose result
+      drops a side's addition, any product source or test file, and any other path falls
+      outside the table. Manifest path corrections are not observable from the repository —
+      run manifests live in the run directory — so entry 4 can be recorded but not found here.</p>
+
+    <h2 id="counts">Count per entry</h2>
+    <table class="counts">
+      <thead><tr><th>Table entry</th><th>Commits</th></tr></thead>
+      <tbody>
+        <tr><td>5 plan and sprint state</td><td>1</td></tr>
+        <tr><td>no coordinator edit (worker branch landed as merged)</td><td>307</td></tr>
+        <tr><td>outside the table</td><td>39</td></tr>
+        <tr><td><strong>outside the table</strong></td><td><strong>39</strong></td></tr>
+        <tr><td>Total</td><td>347</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="rows">Every commit</h2>
+    <p>One row per coordinator merge commit carrying a worker's diff, sorted by project
+      then sha.</p>
+    <table class="census">
+      <thead><tr><th>Project</th><th>Commit</th><th>Table entry</th><th>Coordinator-edited files</th></tr></thead>
+      <tbody>
+        <tr><td>reckon</td><td><code>00b2571894dc</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>01e44c2c0201</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>03aeaae69153</code></td><td>outside the table</td><td><code>reckon/crew/ticker.py</code></td></tr>
+        <tr><td>reckon</td><td><code>048204c6c5bd</code></td><td>outside the table</td><td><code>reckon/crew/recovery.py</code></td></tr>
+        <tr><td>reckon</td><td><code>07026ce37a3d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>0718b757aeff</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>0818f8442127</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>09526cf11dbd</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>0a1708c8fcc7</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>0b5a7b8571c3</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>0f56a83e7b40</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>12617a5c2b53</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>135e708e273e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>13ce1fd57368</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>13dbb02178f7</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>13e08dc67540</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>14fd4eb5f7aa</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>15b6080ef7dd</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>16b06ec1c44a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>1a50167ecffe</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>1b5d911a0843</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>1be48d1ff879</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>222b6706f3ce</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>24c8a6546728</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>2565897e310b</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>257c0262210b</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>260e8ef273b1</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>26a62e55a379</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>2b8510dd2d3e</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>2c93bc6ace00</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>2cd88c87e58e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>2fd04f7b1229</code></td><td>outside the table</td><td><code>tests/test_a_section_reviewed_as_authored_stays_reviewed.py</code></td></tr>
+        <tr><td>reckon</td><td><code>306903ad0da8</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>311ac22b87a5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>33a2c446d682</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>33ba375ed269</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>3510422266b6</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>36e436aa4315</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>3760d361f356</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>37b548ccf845</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>3a9d3e9b4d78</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>3cc738c5be33</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>3dd7356fce67</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>3f17be891119</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>3f8304f08c35</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>40291660ec8e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>41b3dc00ae2f</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>42702e9a3ec4</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>4449beb0220c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>445ffca3d0a8</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>46bf0673cefc</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>46fa88600e83</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>477287215703</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>488bb49925a0</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py, reckon/crew/promotion.py</code></td></tr>
+        <tr><td>reckon</td><td><code>4acd4e28ecf8</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>4c2200cc3528</code></td><td>outside the table</td><td><code>reckon/crew/fleet_supervisor.py</code></td></tr>
+        <tr><td>reckon</td><td><code>4c2388662b9a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>4c86e0ccf90c</code></td><td>outside the table</td><td><code>reckon/cli.py, reckon/crew/dispatch.py, reckon/crew/routing.py</code></td></tr>
+        <tr><td>reckon</td><td><code>4cb3c3cfdd4e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>4e4389c72048</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>4e72e2707568</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>4f3512239434</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>4fe4a23cac71</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>50caf09acdac</code></td><td>outside the table</td><td><code>reckon/cli.py</code></td></tr>
+        <tr><td>reckon</td><td><code>520113023ee0</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>5431e6921c7f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>562fc8963752</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>569b0712180d</code></td><td>outside the table</td><td><code>reckon/crew/promotion.py</code></td></tr>
+        <tr><td>reckon</td><td><code>569f411c3cee</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>56b32133b371</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>577b4d6bae83</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>58486f42589c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>585a9432ff2c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>5b60f4c91603</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>5c86f0b93b66</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>5de3462ab118</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>608e00b02911</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>614b2efedd81</code></td><td>outside the table</td><td><code>reckon/crew/routing.py</code></td></tr>
+        <tr><td>reckon</td><td><code>64d48f52f71c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>64d6b4410209</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>667da6a7e29f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>66ad94b21526</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>677df4275d60</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>68be529d0fca</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>69cd8b5bfe2b</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>6a4bbe27c075</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>6a4de6777a04</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>6c6ce6b5f039</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>6d4a79a6c4fd</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>6d516c0c2eea</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>6d72fec58c00</code></td><td>outside the table</td><td><code>skills/reckon-build/SKILL.md</code></td></tr>
+        <tr><td>reckon</td><td><code>6dd941314e7e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>6e3343c6267a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>700321a7c874</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>7113bd75ba97</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>7166288208ce</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>73d08fddb923</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>750f677ac45a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>754b67ff2818</code></td><td>outside the table</td><td><code>reckon/crew/promotion.py</code></td></tr>
+        <tr><td>reckon</td><td><code>76137a5ca860</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>76ad40742e37</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>79d3a5458c30</code></td><td>outside the table</td><td><code>reckon/crew/ticker.py</code></td></tr>
+        <tr><td>reckon</td><td><code>7abfcae6263d</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>7cb9cc91aa3b</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>83392047d697</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>852d8c699f69</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>857ebb504c85</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>85c544dba273</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>8783e6165849</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>879edd09518f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>88b082576ba6</code></td><td>outside the table</td><td><code>reckon/cli.py</code></td></tr>
+        <tr><td>reckon</td><td><code>8a357121baee</code></td><td>outside the table</td><td><code>reckon/crew/recovery.py</code></td></tr>
+        <tr><td>reckon</td><td><code>8b2bf60c527a</code></td><td>outside the table</td><td><code>reckon/cli.py, reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>8c271caf9e90</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>8c3f9498a61e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>8c6c244bcf48</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>8c8e767ab194</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>8ce9b4ca41ce</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>930391d08b5c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>943d9ded5a4f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>9452c273c7ee</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>9455ec0063a9</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>947fe2cc4d55</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>948d586ff89e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>971ef8450f55</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>979afe9276fc</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>9ce7876d3679</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>9dbbc1cd3c1f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>9dfb2a1ecec5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>9e334092cc87</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>9ee37d97d289</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>9f3e594b0247</code></td><td>outside the table</td><td><code>reckon/cli.py</code></td></tr>
+        <tr><td>reckon</td><td><code>a241cc408307</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>a3cf73e67a01</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>a8d0d805a527</code></td><td>outside the table</td><td><code>reckon/cli.py</code></td></tr>
+        <tr><td>reckon</td><td><code>aae830430730</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>aafa04a66e78</code></td><td>outside the table</td><td><code>reckon/cli.py</code></td></tr>
+        <tr><td>reckon</td><td><code>ad049341f32c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>ae2caf8d0849</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>ae495deabdc1</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>af12dbd54c74</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>b08c4f9d3875</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>b0f0b4f11ba9</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>b1491cb4de48</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>b211b88e5e7f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>b2ed09f9b353</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>b360acabfcbf</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>b3f5926cbdc3</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>b6af34e5d4a1</code></td><td>outside the table</td><td><code>reckon/_store.py</code></td></tr>
+        <tr><td>reckon</td><td><code>b7761e3a77c5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>b7a3852d14ff</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>badd09c2e2ae</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>bb9a94e2312f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>be3fbf42bc4d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>be78fede9bb5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>c1c3157f4c97</code></td><td>outside the table</td><td><code>reckon/cli.py, reckon/crew/recovery.py</code></td></tr>
+        <tr><td>reckon</td><td><code>c539e40a2e6d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>c60c34573f96</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>c88eb9bb0429</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>c901ef916360</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>c952174a7a5f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>c98d716c18cc</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>cad415bb9e44</code></td><td>outside the table</td><td><code>reckon/cli.py</code></td></tr>
+        <tr><td>reckon</td><td><code>cd262880f827</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>cd60dea485f5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>cf14ae6fdf02</code></td><td>outside the table</td><td><code>reckon/_store.py</code></td></tr>
+        <tr><td>reckon</td><td><code>cff18dc740e9</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d008691a8954</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d0c4b7170080</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d2140c1f7997</code></td><td>outside the table</td><td><code>reckon/crew/picker/__init__.py</code></td></tr>
+        <tr><td>reckon</td><td><code>d3b159ad9834</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d3fdc807c558</code></td><td>outside the table</td><td><code>skills/reckon-build/SKILL.md, tests/test_skill_contracts.py</code></td></tr>
+        <tr><td>reckon</td><td><code>d4521923c84d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d4dab4179f8c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d52daaee89be</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d6196143e6e3</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d7efb0a57727</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d873a4c0063c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>d93d8918e113</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>dae4ee241f04</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>daf42f9817b4</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>db719bb9ef49</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>dcf02b034c91</code></td><td>outside the table</td><td><code>reckon/crew/routing.py</code></td></tr>
+        <tr><td>reckon</td><td><code>deea36aa247b</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>e03273cec51d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>e047731138cf</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>e09b16654b76</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>e2958eaa9655</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>e41d70d9bbac</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>ebb96158ef9c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>eca5a833f8b2</code></td><td>outside the table</td><td><code>reckon/crew/dispatch.py</code></td></tr>
+        <tr><td>reckon</td><td><code>ece45aa7d820</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>ed58eecb22c2</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>edd4a68e6fd8</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>ee407e9d83a3</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>eef045df680e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>eff21542c7b5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>f0b9f222c1de</code></td><td>outside the table</td><td><code>reckon/crew/recovery.py</code></td></tr>
+        <tr><td>reckon</td><td><code>f1aa483e30a9</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>f1f42cd15ccc</code></td><td>outside the table</td><td><code>docs/evidence/archive/a-plan-is-reviewed-before-it-is-built-landed.html</code></td></tr>
+        <tr><td>reckon</td><td><code>f2cd3c6d453a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>f68aaba3cc84</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>f6ffdd669d60</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>fc22dd40f7d8</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>fc6e8a9e1f05</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>fcad3a61de63</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>fd48070b1dcd</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>fe49e7141e36</code></td><td>outside the table</td><td><code>reckon/cli.py</code></td></tr>
+        <tr><td>reckon</td><td><code>ff6304374536</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>reckon</td><td><code>fff1584ee394</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>0329f9d9a643</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>068e57e53952</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>08b8022451d0</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>091588305d79</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>091800d656a1</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>166aeb9a03d4</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>22faa10ebc78</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>24d106b3b7d9</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>2bbec7a044e7</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>2c68400e343a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>30b49fbe48c7</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>38465cf464bd</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>3a28b398cb83</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>3aac8599f0d1</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>4d38e4986da9</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>4db6fb357fe5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>4e6da5ab3c56</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>5afbe6d63b8d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>5d57ce750795</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>60e51288a372</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>74d4cd1f3d9d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>76e9353452dd</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>78e721dfb6e5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>7dc92498843d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>8130fed420f9</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>823ada8b52e2</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>884c4df23ecb</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>8cabd23e47bc</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>8dcd60bd53bd</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>8eece104ab9f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>8f3e0e961d94</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>93679142cde7</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>93d6d9540522</code></td><td>5 plan and sprint state</td><td><code>docs/state/nova/crew.json</code></td></tr>
+        <tr><td>nova</td><td><code>94587823ab7b</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>95c99a6d3d6e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>99893cbd4bc7</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>9e5c8fe6a925</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>a1c63dd82992</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>a240155e507e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>a275644a0d9e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>a27e25aca66a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>a4e15f9c8cc2</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>af7403bc01fa</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>b187b46d49c4</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>b730fcb9f6b4</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>bb6331523c53</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>be13ced0d016</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>c259f97ab0f7</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>c592c4e1c327</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>ce663e84e5ce</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>d06ad112418b</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>d0ff31019335</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>d5378ec87de7</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>d6281d5f3e1b</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>dc6010625502</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>df0c92423195</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>e3fab6dcc4ca</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>e7714e3f298e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>e82b70cf12fc</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>ec6f4ec0fe73</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>f8cd09f83d91</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>nova</td><td><code>fb9337c3a9fc</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>023dbf9394ce</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>0271311b36ea</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>07472fa2b7ff</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>0a3da71b4427</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>0d0cb37c21c2</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>0fcf03f2e437</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>1d72b2a47293</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>1eaa5c3db635</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>20f7f6b4a13c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>28c192d2ff47</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>2aa3e9f82a0a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>356009fbd7fb</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>365ed7afba74</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>3a9517fd354c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>3ced2e9d2597</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>3ec290a0a8e9</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>438c4d16c215</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>477b543341f8</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>4bf5bf2f786f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>4c9be98813ee</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>4e306d1ad25d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>52952744cf74</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>5ba5b2cb864c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>5d4484183784</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>5e45b7d211eb</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>63c7f785623f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>63df11f561ca</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>6666b7c166e7</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>6b7a4cd9ed4b</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>6bb2b5de1c00</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>6c76ccb4726c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>6d3d4d4d8974</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>6f251699e45a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>72ecd4eba779</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>7bed17cc2a5e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>7db4fd3898fe</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>7e4dc1daeaaf</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>80e9f492cf4f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>828fd7f28b27</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>84c2d9fd6d5e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>857bc2bd97d5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>8701dd674f1a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>8a4527382379</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>8a58accb82c2</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>8b7f8c79f3e5</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>8bcb8dd092bc</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>90e29fc2e7d9</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>921463961d87</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>98ec5baf91c6</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>9a4bad0165f1</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>9d8f28292edd</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>9f32dec76f6d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>a411ef85cba0</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>a65ca21cd189</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>a6c9bf470214</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>a8c7ce1aa026</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>b0dcb893442d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>b36a5d939a61</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>b813d7f66cb1</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>bdcce624462a</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>c049bf80ce95</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>c106141f6c4c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>c5b0680d53c7</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>c5f1a9c47a9d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>ce048ea10059</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>d0fb66481d8f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>db8d48367fc3</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>dbea26563b9f</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>dea870ae95b1</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>e15fad1e51f2</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>f5f94791fefe</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>f6210cbe3f3c</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>f6316957bc38</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>f746157b7f5d</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+        <tr><td>imas-ambix</td><td><code>ffeb810fc15e</code></td><td>no coordinator edit (worker branch landed as merged)</td><td><code>&amp;mdash;</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="reproduce">Reproducing this table</h2>
+    <p><code>python scripts/coordinator_commit_census.py --since 2026-10-02T00:00:00Z --until 2026-10-09T00:00:00Z --html docs/research/coordinator-commit-census.html --check</code>
+      re-renders the table from the same commits and compares it with the committed record,
+      failing on any byte that differs. The script reads each checkout without writing to it.</p>
+  </main>
+</body>
+</html>
