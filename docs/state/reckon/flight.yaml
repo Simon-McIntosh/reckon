@@ -44,15 +44,23 @@ version: 1
 # so the earlier run's conversation is not reachable from the new one. The key
 # stays off until a reused session is resumed from where its conversation lives
 # or the launch falls back to a fresh session.
+#
+# Lifted again 2026-12-09, on every lane whose harness can resume. Dispatch now
+# continues a session only for the same task, and a launch seeds the chosen
+# conversation from the run home that recorded it; when that conversation is
+# not there, the run records session_withheld and starts fresh rather than
+# dying. The in-harness lane keeps reuse off because it has no session to
+# resume. If any dispatch composes a session from a different task, the key
+# goes back to false the same hour.
 
 # Session reuse is set once on each lane, never on a per-model name: the lane's
 # session_reuse rides onto every entry a lane expansion builds, so a combined
 # <lane>-<model> name would restate it without changing the resolved value.
 backends:
   claude:
-    session_reuse: false
+    session_reuse: true
   clive:
-    session_reuse: false
+    session_reuse: true
     lane_document: ~/public/imas-ambix/lane.json
     # Measured 2026-10-21 on the local lane itself, by the two probe runs
     # r-20261021T005536425849-clive-opens-probe-image-1 and
@@ -65,7 +73,7 @@ backends:
     # needs its own measurement.
     input_modalities: [text, image]
   codex:
-    session_reuse: false
+    session_reuse: true
     # Measured 2026-10-16 by run
     # r-20261016T125551870973-a-codex-lane-describes-an-attached-figure on model
     # gpt-6-sol: shown a figure whose content it had not been told, it named the
