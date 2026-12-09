@@ -17,7 +17,7 @@ ledger keeps resolving it.
 from __future__ import annotations
 
 import os
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -599,6 +599,7 @@ def build_record(
     predecessor_run: str | None = None,
     dispute_count: int | str | None = None,
     review: Mapping[str, Any] | None = None,
+    findings_answered: Sequence[Mapping[str, Any]] | None = None,
     clone_matches: Iterable[Mapping[str, Any]] | None = None,
     shadow_contaminated: str = "",
     promoted_by: str = "",
@@ -766,6 +767,15 @@ def build_record(
             else dict(orchestrator_lane_override)
         ),
         "review": None if review is None else dict(review),
+        # A repair's declared answers to the findings it was dispatched on ride
+        # the reviewed run's row, not its own: they are the durable record of
+        # what that run still owes once both pointers are gone. Present and null
+        # on a row no repair has answered, like the row's other declared fields.
+        "findings_answered": (
+            None
+            if findings_answered is None
+            else [dict(answer) for answer in findings_answered]
+        ),
         # Every declared field is present on every row, so the clone report is
         # always carried. A run the detector ran over carries the list of
         # matches (empty when its functions copied nothing); a run no revision
