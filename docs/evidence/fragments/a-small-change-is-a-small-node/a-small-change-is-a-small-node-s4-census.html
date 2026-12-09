@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="research">
+  <meta name="plan-slug" content="a-small-change-is-a-small-node">
+  <meta name="plan-title" content="Census of coordinator commits carrying a worker's diff</meta>
+  <meta name="plan-summary" content="347 coordinator merges carry a worker's diff over the closed week 2026-10-02T00:00Z to 2026-10-09T00:00Z across reckon, nova, imas-ambix and imas-codex; 39 fall outside the direct-commit table and 27 of those edit product source or tests.">
+  <meta name="plan-status" content="reference">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,measurement,commit-policy">
+  <title>Coordinator commit census fragment | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <h1 id="a-small-change-is-a-small-node-s4-census-title">Coordinator commits carrying a worker's diff, week of the table</h1>
+
+    <p id="a-small-change-is-a-small-node-s4-census-window">The window is closed:
+      <code>2026-10-02T00:00Z</code> to <code>2026-10-09T00:00Z</code>, the week after the
+      direct-commit table landed. Revisions resolved at measurement: reckon
+      <code>56d7ef7cebb2</code>, nova <code>54096118c</code>, imas-ambix
+      <code>af8ac8a9d</code>, imas-codex <code>f741acabd</code>.</p>
+
+    <h2 id="a-small-change-is-a-small-node-s4-census-rule">The classification rule</h2>
+    <p id="a-small-change-is-a-small-node-s4-census-rule-body">A coordinator commit that carries
+      a worker's diff is a merge commit whose subject names a worker branch. Counting these needs no
+      judgement. Deciding whether the coordinator <em>edited</em> the diff does: the census takes a
+      file as coordinator-edited when its content in the merge result differs from <em>both</em>
+      parents, then checks the table's own condition for the HTML and JSON entries — every line
+      either parent added relative to the merge base must survive in the result. A merge that lands
+      the branch unchanged applies no entry; a file that drops a side's addition, and any product
+      source or test, falls outside the table. Manifest path corrections are unobservable from the
+      repository because manifests live in the run directory, so entry 4 is recordable but unfindable
+      here — a coverage limit, not a zero.</p>
+
+    <h2 id="a-small-change-is-a-small-node-s4-census-result">The result</h2>
+    <table id="a-small-change-is-a-small-node-s4-census-counts">
+      <thead><tr><th>Classification</th><th>Commits</th></tr></thead>
+      <tbody>
+        <tr><td>no coordinator edit (worker branch landed as merged)</td><td>307</td></tr>
+        <tr><td>plan and sprint state</td><td>1</td></tr>
+        <tr><td>outside the table</td><td>39</td></tr>
+        <tr><td><strong>Total coordinator merges carrying a worker's diff</strong></td><td><strong>347</strong></td></tr>
+      </tbody>
+    </table>
+
+    <p id="a-small-change-is-a-small-node-s4-census-finding">No commit fell under the sha-correction,
+      HTML-union or JSON-union entries. The 39 outside rows are the substance: 38 edit only product
+      source, tests or skill text — the table's never-inlined class — across 12 distinct files
+      (<code>reckon/crew/dispatch.py</code> 14 commits, <code>reckon/cli.py</code> 10,
+      <code>reckon/crew/recovery.py</code> 4, <code>reckon/crew/promotion.py</code> 3,
+      <code>reckon/crew/routing.py</code> 3, and seven single- or double-commit files including
+      <code>tests/test_skill_contracts.py</code> and
+      <code>tests/test_a_section_reviewed_as_authored_stays_reviewed.py</code>); the remaining row is
+      one evidence HTML whose result drops a side's addition. Full table and per-row edited-file
+      lists: <a href="/reckon/docs/research/coordinator-commit-census">the census record</a>.</p>
+
+    <h2 id="a-small-change-is-a-small-node-s4-census-reproduce">Reproduction</h2>
+    <p id="a-small-change-is-a-small-node-s4-census-reproduce-body">The census script is committed
+      beside the record and pins each project's revision from the data file it writes, so the table
+      reproduces byte for byte on a later re-run even though the primary branches move. The
+      reproduction ran on <code>all_debug</code> with the log named in the manifest.</p>
+  </main>
+</body>
+</html>
