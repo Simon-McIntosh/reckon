@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="an-omp-resume-finds-its-session">
+  <meta name="plan-title" content="An Omp Resume Finds Its Session">
+  <meta name="plan-summary" content="A resumed omp session that ran in another directory starts fresh instead of killing the launch, so omp lanes can reuse sessions again.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="mid">
+  <meta name="plan-effort-hours" content="2.0">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="standard">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-capability-risk" content="moderate">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-omp-resume-finds-its-session#s1&quot;]}">
+  <title>An Omp Resume Finds Its Session | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="1">
+<meta name="plan-modified" content="2026-12-09">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>Session reuse came back on for every lane whose harness can resume on 9 December 2026, when
+      <a href="/reckon/plans/new-work-gets-a-new-worker">new-work-gets-a-new-worker</a> closed. Within ninety
+      minutes the omp-local lane failed one launch. A re-review of
+      <code>r-20261209T045425958123-a-small-change-is-a-small-node-s4-census</code> was composed to continue its
+      earlier review's session, and the worker exited before its first turn with <em>Session
+      "01a25934-0619-7000-ac77-68d7c563f49e" belongs to a directory that no longer exists</em>. Omp records the
+      directory each session ran in, and the earlier review's worktree had been released. The claude-dialect lanes
+      (claude, clive, codex) resumed their sessions cleanly in the same window. Reuse was turned off on omp-local the
+      same hour; the run was <code>r-20261209T052232545928-review-of-a-small-change-is-a-small-node-s4-census-e8f9b856cbdd</code>.</p>
+
+    <h2 id="s1">§1 — A session that ran elsewhere starts fresh</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> When a dispatch selects a same-task session for an omp launch and the
+      session's recorded directory is not the new run's worktree, the launch continues the session in the new
+      worktree or starts fresh. In either case the worker reaches its first turn. A fresh start is recorded on the run
+      as <code>session_withheld</code>, with a reason naming the directory the session belonged to, as a missing
+      conversation already is.</p>
+    <p><strong>Done when</strong> a launch test composes an omp re-review whose selected session was recorded in a
+      directory that no longer exists. The composed launch either carries no resume of that session and the run
+      records <code>session_withheld</code> naming that directory, or it resumes the session from the new worktree.
+      The test fails at the dispatch base, where the launch resumes the stale session unchanged, and passes at the
+      head. A same-directory resume keeps its session in the same test file. Both arms are logged in the run directory
+      with a revision and command header.</p>
+
+    <h2 id="s2">§2 — Omp lanes reuse sessions again</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Measure.</strong> After §1 lands, <code>session_reuse</code> returns to <code>true</code> on omp-local in
+      the host layer. The first omp re-review of an already-reviewed run after the flip reaches its first turn. Its
+      launch either resumes the earlier review's session or records <code>session_withheld</code>, read from its
+      decoded argv, its stream's first record and its run record, and recorded here.</p>
+    <p><strong>Falsifier.</strong> If an omp launch after the flip exits before its first turn on a resumed session,
+      reuse goes back off on omp-local the same hour and §1 reopens.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-aorfis-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-09" data-recommends-skill="/reckon-build an-omp-resume-finds-its-session §1" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Build §1: a session that ran elsewhere starts fresh</h4>
+    <div class="r-fu-body"><p>Omp-local reuse is off until §1 lands.</p></div>
+    <pre class="r-fu-prompt">/reckon-build an-omp-resume-finds-its-session §1</pre>
+    </article>
+</section>
+  </main>
+</body>
+</html>
