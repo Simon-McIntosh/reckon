@@ -65,7 +65,18 @@ ENTRIES = (ENTRY_SHA, ENTRY_HTML, ENTRY_JSON, ENTRY_MANIFEST, ENTRY_STATE)
 WORKER_MERGE = re.compile(r"^Merge ([A-Za-z0-9][A-Za-z0-9._-]*): ")
 STATE_PATHS = ("docs/state/", "state/", "docs/sprints/")
 SOURCE_SUFFIXES = (
-    ".py", ".jsx", ".ts", ".tsx", ".js", ".css", ".sh", ".toml", ".lock", ".cfg", ".yml", ".yaml",
+    ".py",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".css",
+    ".sh",
+    ".toml",
+    ".lock",
+    ".cfg",
+    ".yml",
+    ".yaml",
 )
 
 
@@ -96,7 +107,9 @@ def added_lines(repo: Path, a: str, b: str, path: str) -> Counter[str]:
     return added
 
 
-def keeps_both_sides(repo: Path, base: str, left: str, right: str, merged: str, path: str) -> bool:
+def keeps_both_sides(
+    repo: Path, base: str, left: str, right: str, merged: str, path: str
+) -> bool:
     """True when every line either parent added relative to the base is in the result."""
     kept = added_lines(repo, base, merged, path)
     for side in (left, right):
@@ -110,7 +123,9 @@ def is_html_doc(path: str) -> bool:
     return path.endswith(".html")
 
 
-def classify_file(repo: Path, parents: list[str], merged: str, base: str, path: str) -> str:
+def classify_file(
+    repo: Path, parents: list[str], merged: str, base: str, path: str
+) -> str:
     if path.startswith(STATE_PATHS):
         return ENTRY_STATE
     if path.endswith(".json"):
@@ -121,10 +136,15 @@ def classify_file(repo: Path, parents: list[str], merged: str, base: str, path: 
         union = keeps_both_sides(repo, base, parents[0], parents[1], merged, path)
         return ENTRY_JSON if union else OUTSIDE
     if is_html_doc(path) and (
-        path.startswith(("docs/plans/", "docs/sprints/", "docs/evidence/")) or path.endswith(".html")
+        path.startswith(("docs/plans/", "docs/sprints/", "docs/evidence/"))
+        or path.endswith(".html")
     ):
         if path.startswith(STATE_PATHS):
-            return ENTRY_STATE if keeps_both_sides(repo, base, parents[0], parents[1], merged, path) else OUTSIDE
+            return (
+                ENTRY_STATE
+                if keeps_both_sides(repo, base, parents[0], parents[1], merged, path)
+                else OUTSIDE
+            )
         union = keeps_both_sides(repo, base, parents[0], parents[1], merged, path)
         return ENTRY_HTML if union else OUTSIDE
     if path.startswith(STATE_PATHS):
@@ -147,7 +167,10 @@ def classify_merge(repo: Path, sha: str) -> dict:
     hand: list[str] = []
     for path in sorted(both):
         try:
-            if blob(repo, sha, path) in (blob(repo, left, path), blob(repo, right, path)):
+            if blob(repo, sha, path) in (
+                blob(repo, left, path),
+                blob(repo, right, path),
+            ):
                 continue
         except RuntimeError:
             continue
@@ -201,28 +224,48 @@ def collect(
 
 def table_lines(text: str) -> str:
     """The table markup of a rendered record, for byte comparison."""
-    keep = ("<tr>", "<td>", "<thead>", "<tbody>", "</tbody>", "</table>", '<table class="')
-    return "\n".join(line for line in text.splitlines() if line.strip().startswith(keep))
+    keep = (
+        "<tr>",
+        "<td>",
+        "<thead>",
+        "<tbody>",
+        "</tbody>",
+        "</table>",
+        '<table class="',
+    )
+    return "\n".join(
+        line for line in text.splitlines() if line.strip().startswith(keep)
+    )
 
 
 def esc(text: str) -> str:
     return (
-        text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
     )
 
 
 def render_table(census: dict) -> str:
     out = [
-        "    <table class=\"census\">",
-        "      <thead><tr><th>Project</th><th>Commit</th><th>Table entry</th>"
-        "<th>Coordinator-edited files</th></tr></thead>",
+        '    <table class="census">',
+        (
+            "      <thead><tr><th>Project</th><th>Commit</th><th>Table entry</th>"
+            "<th>Coordinator-edited files</th></tr></thead>"
+        ),
         "      <tbody>",
     ]
     for row in census["rows"]:
         files = ", ".join(row["hand_files"]) if row["hand_files"] else "&mdash;"
+        cells = [
+            esc(row["project"]),
+            f"<code>{esc(row['sha'][:12])}</code>",
+            esc(row["entry"]),
+            f"<code>{esc(files)}</code>",
+        ]
         out.append(
-            "        <tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><code>%s</code></td></tr>"
-            % (esc(row["project"]), esc(row["sha"][:12]), esc(row["entry"]), esc(files))
+            "        <tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
         )
     out += ["      </tbody>", "    </table>"]
     return "\n".join(out)
@@ -230,7 +273,7 @@ def render_table(census: dict) -> str:
 
 def render_counts(census: dict) -> str:
     out = [
-        "    <table class=\"counts\">",
+        '    <table class="counts">',
         "      <thead><tr><th>Table entry</th><th>Commits</th></tr></thead>",
         "      <tbody>",
     ]
@@ -257,7 +300,7 @@ def render_doc(census: dict) -> str:
   <meta name="reckon-type" content="research">
   <meta name="plan-slug" content="a-small-change-is-a-small-node">
   <meta name="plan-title" content="Coordinator commits after the direct-commit table landed">
-  <meta name="plan-summary" content="Over the closed week 2026-10-02T00:00Z to 2026-10-09T00:00Z, {census['row_count']} coordinator merge commits carry a worker's diff across reckon, nova, imas-ambix and imas-codex; {census['outside_count']} fall outside the direct-commit table.">
+  <meta name="plan-summary" content="Over the closed week 2026-10-02T00:00Z to 2026-10-09T00:00Z, {census["row_count"]} coordinator merge commits carry a worker's diff across reckon, nova, imas-ambix and imas-codex; {census["outside_count"]} fall outside the direct-commit table.">
   <meta name="plan-status" content="reference">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,measurement,commit-policy">
@@ -270,7 +313,7 @@ def render_doc(census: dict) -> str:
   <main class="plan-doc">
     <h1>Coordinator commits after the direct-commit table landed</h1>
     <p>The direct-commit table landed on 2026-10-02. This census covers the week that
-      followed: <code>{esc(window['since'])}</code> through <code>{esc(window['until'])}</code>,
+      followed: <code>{esc(window["since"])}</code> through <code>{esc(window["until"])}</code>,
       closed at both ends as stated by the window. Revisions resolved:
       <code>{esc(revisions)}</code>.</p>
 
@@ -301,7 +344,7 @@ def render_doc(census: dict) -> str:
 {render_table(census)}
 
     <h2 id="reproduce">Reproducing this table</h2>
-    <p><code>python scripts/coordinator_commit_census.py --since {esc(window['since'])} --until {esc(window['until'])} --html docs/research/coordinator-commit-census.html --check</code>
+    <p><code>python scripts/coordinator_commit_census.py --since {esc(window["since"])} --until {esc(window["until"])} --html docs/research/coordinator-commit-census.html --check</code>
       re-renders the table from the same commits and compares it with the committed record,
       failing on any byte that differs. The script reads each checkout without writing to it.</p>
   </main>
@@ -326,7 +369,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--html", type=Path, help="write the census record here")
     parser.add_argument("--data", type=Path, help="write the raw census JSON here")
     parser.add_argument(
-        "--check", action="store_true", help="compare the rendered table with --html, fail on a difference"
+        "--check",
+        action="store_true",
+        help="compare the rendered table with --html, fail on a difference",
     )
     args = parser.parse_args(argv)
 
@@ -337,7 +382,6 @@ def main(argv: list[str] | None = None) -> int:
             pinned = json.loads(data_path.read_text()).get("revisions")
     census = collect(args.root, tuple(args.projects), args.since, args.until, pinned)
     rendered = render_doc(census)
-    table = render_table(census) + "\n" + render_counts(census)
 
     if args.data is None and args.html and not args.check:
         args.data = default_data_path(args.html)
@@ -352,9 +396,14 @@ def main(argv: list[str] | None = None) -> int:
         committed_table = table_lines(args.html.read_text())
         fresh_table = table_lines(rendered)
         if committed_table != fresh_table:
-            print("census: committed table differs from the re-rendered table", file=sys.stderr)
+            print(
+                "census: committed table differs from the re-rendered table",
+                file=sys.stderr,
+            )
             return 1
-        print(f"census: table reproduced byte for byte ({census['row_count']} rows, {census['outside_count']} outside)")
+        print(
+            f"census: table reproduced byte for byte ({census['row_count']} rows, {census['outside_count']} outside)"
+        )
         return 0
 
     if args.html:
