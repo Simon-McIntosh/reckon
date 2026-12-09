@@ -101,6 +101,12 @@ def _launcher(session_id):
                 },
             ]
         Path(log_path).write_text("".join(json.dumps(event) + "\n" for event in events))
+        variable = "CODEX_HOME" if plan.dialect == "codex" else "CLAUDE_CONFIG_DIR"
+        home = Path(plan.environment[variable])
+        folder = "sessions" if plan.dialect == "codex" else "projects/synthetic"
+        transcript = home / folder / f"{session_id}.jsonl"
+        transcript.parent.mkdir(parents=True, exist_ok=True)
+        transcript.write_text(json.dumps({"session_id": session_id}))
         return 999999999
 
     return launch

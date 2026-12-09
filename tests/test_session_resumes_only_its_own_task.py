@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from reckon import crew, ledger
+from reckon import _backends, crew, ledger
 from tests import test_a_live_run_never_reads_dead as liveness
 
 # `crew` re-exports a `dispatch` function under that name, so the module is
@@ -157,6 +157,12 @@ def _complete(record: Mapping[str, object], session_id: str) -> None:
     observed = crew.observe(str(record["run_id"]))
     assert observed["phase"] == "complete"
     assert observed["session_id"] == session_id
+    home = _backends.harness_home("codex", Path(str(record["manifest_path"])).parent)
+    transcript = home / "sessions" / f"rollout-{session_id}.jsonl"
+    transcript.parent.mkdir(parents=True, exist_ok=True)
+    transcript.write_text(
+        json.dumps({"type": "session_meta", "payload": {"id": session_id}})
+    )
 
 
 def _resume_carried(argv: list[str]) -> str | None:

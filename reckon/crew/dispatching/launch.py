@@ -785,6 +785,7 @@ def _launch_dispatch(
                         writable_directories=fence_roots,
                         final_message_path=str(final_path),
                         resume_session=reuse_session,
+                        resume_session_home=session_resolution.get("session_home"),
                         images=node.images,
                         fence=compose_fence,
                         fence_config=config,
@@ -822,6 +823,13 @@ def _launch_dispatch(
                     if plan.argv
                     else None
                 )
+                if plan.session_withheld:
+                    reuse_session = None
+                    record["session_id"] = None
+                    record["session_withheld"] = plan.session_withheld
+                    record["session_id_absent"] = _dispatch_session_absence(
+                        backend, reused=None, withheld=plan.session_withheld
+                    )
                 record["session_harness"] = plan.dialect if reuse_session else None
                 plan = resolve_backend_placement(plan, backend, project, payload=record)
                 # The worker is handed the run's prompt file, not the plan, and

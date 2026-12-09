@@ -64,7 +64,11 @@ def test_same_task_dispatch_reuses_session_named_only_by_prior_stream(
         node, "proj", live_pointers=[run_with_stream], harness="codex"
     )
 
-    assert answer == {"session_id": THREAD_ID, "withheld": None}
+    assert answer == {
+        "session_id": THREAD_ID,
+        "withheld": None,
+        "session_home": str(run_dir(run_with_stream["run_id"]) / "codex-home"),
+    }
 
 
 def test_capture_run_session_reads_stream_when_pointer_lags(

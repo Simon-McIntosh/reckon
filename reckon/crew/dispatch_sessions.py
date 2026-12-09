@@ -62,6 +62,7 @@ from reckon.crew.runs import (
     process_alive,
     read_pointer,
     record_process_alive,
+    resolve_run_path,
     run_dir,
     unmergeable_patterns,
 )
@@ -917,7 +918,12 @@ def _task_session_resolution(
                 ),
             },
         }
-    return {"session_id": session_id, "withheld": None}
+    result: dict[str, Any] = {"session_id": session_id, "withheld": None}
+    prior_manifest = _recorded_manifest_path(prior, str(prior.get("run_id") or ""))
+    home = _backends.harness_home(owner, resolve_run_path(prior_manifest).parent)
+    if home is not None:
+        result["session_home"] = str(home)
+    return result
 
 
 def _dispatch_session_absence(

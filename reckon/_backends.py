@@ -129,6 +129,7 @@ from reckon._worker_fence import (  # noqa: F401
     harness_agent_store,
     harness_home,
     harness_home_layout,
+    harness_session_transcripts,
     observe_codex_login,
     protected_checkouts,
     protected_paths,
@@ -483,6 +484,9 @@ class LaunchPlan:
     # backends of one lane can be compared fact by fact rather than by reading
     # each harness's argv. See :mod:`reckon.crew.worker_behaviour`.
     worker_behaviour: dict[str, Any] = field(default_factory=dict)
+    # A selected conversation missing from the launch home starts fresh; the
+    # dispatch copies this explanation onto the run before publishing it.
+    session_withheld: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Return the plan as sorted JSON-ready data, prompt text excluded."""
@@ -3147,6 +3151,7 @@ def launch_plan(
     writable_directories: Iterable[str | Path] = (),
     final_message_path: str | Path | None = None,
     resume_session: str | None = None,
+    resume_session_home: str | Path | None = None,
     images: Iterable[str | Path] = (),
     fence: bool = True,
     fence_home: str | Path | None = None,
@@ -3264,18 +3269,23 @@ def launch_plan(
     # recorded before the run existed already live; a per-run home that carries
     # none of them silently drops the hooks and orphans those sessions.
     adopts_harness_home = fence or dialect.name == "omp"
+    session_withheld = None
     # Omp reads its MCP deny list from the agent store, including without a
     # filesystem fence. Keep that store run-local in either mode.
     if harness is not None and (adopts_harness_home or dialect.name == "omp"):
         from reckon.flight import harness_home_adjacent_files, harness_home_files
 
+        # The selected run's transcript wins over any operator-home copy of
+        # the same conversation. Existing state in this run still wins both.
+        if resume_session and resume_session_home is not None:
+            _seed_harness_session(harness, Path(resume_session_home), resume_session)
         seed_harness_home(
             harness,
             dialect_name=dialect.name,
             operator_home=fence_home if fence_home is not None else Path.home(),
             declaration=harness_home_files(dialect.name, backend),
             adjacent_declaration=harness_home_adjacent_files(dialect.name),
-            resume_session=resume_session,
+            resume_session=resume_session if resume_session_home is None else None,
             # A resolved flight configuration states which project this run
             # belongs to and so which servers its harness should start; a bare
             # composition carries none, so it names no project and seeds no
@@ -3306,6 +3316,29 @@ def launch_plan(
             operator_config = operator / ".gitconfig"
             if operator_config.is_file():
                 environment.setdefault("GIT_CONFIG_GLOBAL", str(operator_config))
+    if resume_session and resume_session_home is not None:
+        layout = harness_home_layout(dialect.name)
+        destination = (
+            harness
+            if harness is not None and adopts_harness_home
+            else (Path(fence_home) if fence_home is not None else Path.home())
+            / layout[2]
+            if layout is not None
+            else None
+        )
+        if destination is None or not harness_session_transcripts(
+            destination, resume_session
+        ):
+            session_withheld = {
+                "session_id": resume_session,
+                "source_home": str(resume_session_home),
+                "reason": (
+                    f"the selected conversation {resume_session!r} is unavailable "
+                    f"in the launch's harness home {str(destination)!r} after "
+                    f"seeding from {str(resume_session_home)!r}; starting fresh"
+                ),
+            }
+            resume_session = None
     # The dialect composes its own sandbox before the fence wraps the launch,
     # and codex prepares each root it is told writable — so a fenced run is
     # handed only the roots the fence actually keeps writable, or a sealed
@@ -3435,6 +3468,7 @@ def launch_plan(
         environment=environment,
         final_message_path=final_path,
         resumed_session=resume_session,
+        session_withheld=session_withheld,
         fence_waiver=fence_waiver,
         backend_search_path=backend_search_directories(backend),
         prompt=prompt,

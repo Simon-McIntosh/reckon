@@ -3144,6 +3144,14 @@ def test_member_session_is_reused_when_the_resolved_model_matches(home, repo) ->
     # landing fragment is an exclusive claim, so the first run is ended before
     # the second begins. Its session survives on the committed record, which is
     # what the second dispatch continues.
+    from reckon import _backends
+
+    prior_home = _backends.harness_home("codex", Path(first["manifest_path"]).parent)
+    transcript = prior_home / "sessions" / f"rollout-{session_id}.jsonl"
+    transcript.parent.mkdir(parents=True, exist_ok=True)
+    transcript.write_text(
+        json.dumps({"type": "session_meta", "payload": {"id": session_id}})
+    )
     crew.complete(first["run_id"], gate="passed")
 
     # The session belongs to the task, not to the member: the same plan and
@@ -3161,6 +3169,7 @@ def test_member_session_is_reused_when_the_resolved_model_matches(home, repo) ->
 
     assert second["session_id"] == session_id
     assert second["argv"][second["argv"].index("resume") + 1] == session_id
+    assert second["session_withheld"] is None
 
 
 def test_cross_model_dispatch_captures_a_fresh_session_without_losing_the_first(
