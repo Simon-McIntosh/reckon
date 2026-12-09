@@ -1,0 +1,61 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [],
+  "completed_at": "",
+  "control_check": "the pin against coordinator-reference.md as abd54bbd08 left it (test from head): reddened \u2014 1 failed on tests/test_skill_contracts.py::test_coordinator_reference_states_the_closed_commit_list, EXIT=1; reproduced independently at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T043350914416-review-of-a-small-change-is-a-small-node-s7-4498ae35e3f1/control-red.log, matching the run's negative-control-red.log (1 failed); the green arm reads 1 passed, EXIT=0.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-09T04:36:49Z",
+  "findings": [
+    {
+      "file": "tests/test_skill_contracts.py",
+      "line": 1014,
+      "severity": "non-blocking",
+      "text": "the docstring claims the list is 'stated once, and nothing more' but every assertion is a membership test, so a reference carrying the table twice still passes; the guard covers deletion, which is the regression that occurred, not duplication."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=. /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_skill_contracts.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py at 4498ae35e3f1ad3a3df0fa228df4c2ed8b455504 in a git-archive scratch tree: failed (EXIT=1) \u2014 34 failed, 96 passed, 2 errors; the 34 failure ids are identical to the reviewed run's after arm, and the two setup errors are scaffolding (the archive carries no .git for tests/test_staged_write_inventory.py's read_trees(ROOT,'HEAD')), so the two staged-write tests the after arm passed could not run here; the new pin ran separately at the same head and passed (1 passed, 73 deselected).",
+  "item_verdicts": {
+    "call_sites": "none \u2014 the changed files are a skill reference read by the build skill and an evidence fragment served generically; no runtime code path branches on either, and the new test does not count as a production call site.",
+    "diff": "read commit by commit c1984570a0..4498ae35: three commits, +123 -58 over the fragment and the new pin, with the verdict corrected from pass to not met.",
+    "done_when": "the done-when is \u00a73\u2013\u00a75 land, \u00a72 after the brief carrier, \u00a76 measures; the record now states \u00a73's ratio and \u00a74's census as unmet, and the gate is a delta gate with a pre-existing 34-failure base.",
+    "goal": "the source node's goal is \u00a77 \u2014 Make small changes cheap; the increments since c1984570a0 record \u00a77 as not met, restore the deleted table, and pin it.",
+    "manifest": "read; it now declares not met, cites both suite arms and the control logs, and gives the literal gate command.",
+    "write_paths": "declared fragment, figures directory, skill reference and test file; every changed path is declared and no figure was needed."
+  },
+  "justifications": {
+    "durability": "tests/test_skill_contracts.py:1013 fails on the reference as abd54bbd08 left it (1 failed) and passes at head (1 passed); it does not assert the 'stated once' claim in its docstring.",
+    "evidence": "both suite arms are logged with their revisions and summaries at logs/baseline-arm.log and logs/after-arm.log (34 failed/97 passed and 34 failed/98 passed, identical failure ids), and the control red/green logs are present.",
+    "fit": "tests/test_skill_contracts.py:1007 places the pin beside the sibling scope-conflict remedy pin and reads the reference the same way.",
+    "goal_fidelity": "the increments at docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s7.html:8 now record \u00a77 as not met and name both open clauses, matching the plan's done-when at docs/plans/a-small-change-is-a-small-node.html:96.",
+    "reuse": "the pin extends tests/test_skill_contracts.py, the module that already owns skill-contract pins; no capability is duplicated.",
+    "scope_discipline": "the diff touches only docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s7.html, skills/reckon-build/references/coordinator-reference.md and tests/test_skill_contracts.py, all declared."
+  },
+  "project": "reckon",
+  "rederived_number": "34 failed, 98 passed in 46.04s: re-read from the committed after arm at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T042859024233-a-small-change-is-a-small-node-s7/logs/after-arm.log (last summary line, revision e0078a3f, EXIT=1); the baseline arm reads 34 failed, 97 passed in 46.27s, and the 34 failure ids are byte-identical between the arms by sorted diff.",
+  "review_run_id": "r-20261209T043350914416-review-of-a-small-change-is-a-small-node-s7-4498ae35e3f1",
+  "reviewed_base_sha": "eceab6870d8558780acb0c7d9567aed8a3a66b22",
+  "reviewed_commit": "4498ae35e3f1ad3a3df0fa228df4c2ed8b455504",
+  "reviewed_head_sha": "4498ae35e3f1ad3a3df0fa228df4c2ed8b455504",
+  "reviewed_run_id": "r-20261204T042859024233-a-small-change-is-a-small-node-s7",
+  "rubric": "landed",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T04:43:35.859134+00:00",
+  "total": 113
+}
