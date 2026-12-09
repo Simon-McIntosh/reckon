@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-monitor-row-can-be-acted-on">
+  <meta name="plan-title" content="A Monitor Row Can Be Acted On">
+  <meta name="plan-summary" content="An owed-work row names a command that lists what it counts, and the scratch-floor row does not flap on a reading that sits at its line.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="mid">
+  <meta name="plan-effort-hours" content="2.0">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="standard">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-capability-risk" content="low">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-standalone" content="Both sections change monitor rows no live plan produces or consumes, and neither waits on the other.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <title>A Monitor Row Can Be Acted On | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>A power_convertor session reported on 9 December 2026 that two monitor rows told it something it could not
+      act on. The first read <em>owed 2 worktree-held; oldest 1424584s; reckon crew ack; reckon crew view obligations
+      --project power_convertor --session 614266b0…</em>. The pane cut the row at its width inside the session id, and
+      the command as shown, <code>reckon crew view obligations --project power_convertor --session 614266b0</code>,
+      answers <code>"ok": true</code> with a count of 0, the same answer a session owing nothing gets. The session
+      read the view as contradicting the row and had to read source to learn what the row meant. The second was the
+      scratch-floor row, which flipped between crossed and recovered four times in an hour on 3–4 December, once on
+      a reading 393 kB short of its line, because one threshold both raises and clears it.</p>
+    <p>The same report noted the owed-work row repeating with only its age changing. That was fixed before the
+      report: the nudge state for the session shows no new row since 5 December 16:56Z, and a row is now written only
+      when the set of owed items changes. It is not part of this plan.</p>
+
+    <h2 id="s1">§1 — The command an owed-work row names lists what the row counts</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.25" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> The obligations view given a session that matches no session it knows refuses
+      with a non-zero exit and a message naming the session it could not find, rather than answering an empty list. A
+      session given as an unambiguous leading part of a known session id is read as that session; one matching more
+      than one is refused naming the matches. The owed-work row, rendered at a pane width of 120 columns, keeps a
+      listing command that runs as shown.</p>
+    <p><strong>Done when</strong> a test renders an owed-work row for a session owing two held worktrees at a pane
+      width of 120 columns, takes the listing command from the rendered text, runs the obligations view with its
+      arguments against the same store, and the view lists the same two items the row counts. The test fails at the
+      dispatch base, where the command taken from the row answers a count of 0, and passes at the head. In the same
+      test file a view given a session id matching no known session exits non-zero and answers no obligations list,
+      and a view given the full session id lists the same items as the leading-part form. Both arms are logged in the
+      run directory with a revision and command header.</p>
+
+    <h2 id="s2">§2 — The scratch-floor row does not flap at its line</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> After a crossed row, the scratch-floor announcement writes a recovered row only
+      once free space has risen above its crossing line by at least a tenth of the configured floor. A reading that
+      falls back below the line before that writes nothing more. The first crossing below the line is announced
+      exactly as now.</p>
+    <p><strong>Done when</strong> a test drives the station's scratch-floor pass through free-space readings that
+      fall below the crossing line and then oscillate within a tenth of the floor above and below it eight times, and
+      the pass writes exactly one crossed row and no recovered row; a reading then above the line by more than a tenth
+      of the floor writes exactly one recovered row. The test fails at the dispatch base, which writes a row on every
+      side change, and passes at the head. Both arms are logged in the run directory with a revision and command
+      header.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-amrcba-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-09" data-recommends-skill="/reckon-build a-monitor-row-can-be-acted-on" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Build §1 and §2</h4>
+    <div class="r-fu-body"><p>Both sections are independent and queue at once.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-monitor-row-can-be-acted-on</pre>
+    </article>
+</section>
+  </main>
+</body>
+</html>
