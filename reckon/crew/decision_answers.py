@@ -455,7 +455,10 @@ def answered_items(
 
     A crew question belongs to the session that asked it: that session is
     waiting on the answer and reads it as its own duty. A plan decision belongs
-    to no session, so it releases its held requests without a duty row.
+    to no session, so it releases its held requests without a duty row. An
+    answer the owning session gave itself, as the session presenting it, tells
+    that session nothing it does not already hold, and the row carries no run
+    an acknowledgement could name, so it is never charged as a duty.
     """
     from reckon._timestamps import parse_utc
 
@@ -464,6 +467,8 @@ def answered_items(
         if answer["project"] != project:
             continue
         if answer["owner_session"] != session:
+            continue
+        if answer["answered_by"] == session:
             continue
         moment = parse_utc(answer["answered_at"])
         age = max(0, int((now - moment).total_seconds())) if moment else 0
