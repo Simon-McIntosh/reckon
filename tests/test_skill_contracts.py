@@ -991,6 +991,43 @@ def test_no_build_skill_file_keeps_two_workers_off_one_source_file() -> None:
             )
 
 
+# The closed list of edits a coordinator commits itself, and the sentence that
+# keeps product source and tests off that list. The list is the whole boundary:
+# a coordinator with no written boundary reaches for the nearest edit, and the
+# sentence is what stops a worker's diff becoming a hand commit. Pinned row by
+# row because a rewrite that keeps the heading and loses one row still leaves
+# the boundary open.
+COORDINATOR_COMMIT_ROWS = (
+    "correcting a recorded sha, heading or path string",
+    "the union of a conflict in plan, evidence or sprint HTML",
+    "the union of a JSON conflict confined to append-only arrays or disjoint keys",
+    "correcting a path field inside a manifest",
+    "plan and sprint state",
+)
+COORDINATOR_NEVER_INLINED = (
+    "Product source and tests, including test fixtures, are never edited inline, "
+    "and a `.py` conflict is resolved only in a scratch worktree."
+)
+
+
+def test_coordinator_reference_states_the_closed_commit_list() -> None:
+    """What a coordinator commits itself is stated once, and nothing more.
+
+    Every other change reaches the primary branch as a reviewed worker commit.
+    A rewrite of the reference as a rule digest dropped the table and the
+    never-inlined sentence, leaving no written boundary at all; this pin makes
+    that loss fail here rather than reach a coordinator who then hand-commits
+    product source.
+    """
+    path = SKILLS_ROOT / "reckon-build" / "references" / "coordinator-reference.md"
+    text = normalized(path.read_text(encoding="utf-8", errors="replace"))
+    for row in COORDINATOR_COMMIT_ROWS:
+        assert row in text, f"{path.relative_to(ROOT)} drops the commit row {row!r}"
+    assert COORDINATOR_NEVER_INLINED in text, (
+        f"{path.relative_to(ROOT)} drops the never-inlined sentence"
+    )
+
+
 def test_ship_has_one_advisory_fleet_size_table() -> None:
     root = ROOT / "skills" / "reckon-build"
     texts = {path: path.read_text() for path in root.rglob("*.md")}

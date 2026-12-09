@@ -122,6 +122,21 @@ The chain closes visibly: an open followup carrying the next one-line
 invocation, or the plan's `close` resolving the open followups. Every stored
 followup prompt and handoff is one line: `/reckon-build <slug> [§n]`.
 
-The coordinator commits plan, sprint and state writeback, the merged branch, a
-figure the lead is reviewing (through `reckon-plot`), and its own
-handoff record. It does not commit product source or tests.
+## What a coordinator commits directly
+
+The coordinator's own edits to a shared file are a closed list; every other
+change reaches the primary branch as a reviewed worker commit.
+
+| Edit the coordinator commits itself | Condition |
+|---|---|
+| correcting a recorded sha, heading or path string | |
+| the union of a conflict in plan, evidence or sprint HTML | both sides' additions kept |
+| the union of a JSON conflict confined to append-only arrays or disjoint keys | the result passing `reckon audit-doc` or a JSON parse before commit |
+| correcting a path field inside a manifest | |
+| plan and sprint state | |
+
+Product source and tests, including test fixtures, are never edited inline, and
+a `.py` conflict is resolved only in a scratch worktree.
+
+Besides those edits it commits the merged branch, a figure the lead is reviewing
+(through `reckon-plot`), and its own handoff record.
