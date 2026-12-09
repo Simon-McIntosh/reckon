@@ -207,6 +207,23 @@ def test_an_owner_with_no_live_session_is_answered_and_releases(crew_home):
     assert duties[0]["decision_id"] == decision["id"]
 
 
+def test_an_answer_the_owner_gave_itself_is_not_its_duty(crew_home):
+    home, _ = crew_home
+    decision = _question(held=("own-run",), session=PRESENTER)
+    _held_pointer(home, "own-run", decision["id"])
+
+    _answer(decision["id"], choice="route")
+
+    duties = [
+        row
+        for row in obligations(PROJECT, PRESENTER)["obligations"]
+        if row["kind"] == "decision-answered"
+    ]
+    assert duties == []
+    # The answer still releases what it held: only the duty row is withheld.
+    assert decision_answers.release_answered_holds(runs.list_live()) == ["own-run"]
+
+
 def _plan_with_decision(docs: Path) -> Path:
     """A plan whose decisions block names one unanswered decision."""
     path = docs / "plans" / f"{PLAN}.html"
