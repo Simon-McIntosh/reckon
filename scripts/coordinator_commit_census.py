@@ -42,10 +42,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+from subprocess import CalledProcessError
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from reckon.velocity import git as git_bytes
 
 DEFAULT_ROOT = Path("/home/ITER/mcintos/Code")
 DEFAULT_PROJECTS = ("reckon", "nova", "imas-ambix", "imas-codex")
@@ -80,26 +84,26 @@ SOURCE_SUFFIXES = (
 )
 
 
-def git(repo: Path, *args: str) -> str:
-    proc = subprocess.run(
-        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=False
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)} in {repo}: {proc.stderr.strip()}")
-    return proc.stdout
+def git_text(repo: Path, *args: str) -> str:
+    """The repository's git wrapper, decoded because this census parses text.
+
+    ``reckon.velocity.git`` owns the invocation, the timeout and the refusal of
+    a failed command; this adds only the decode.
+    """
+    return git_bytes(repo, *args).decode("utf-8", "replace")
 
 
 def blob(repo: Path, rev: str, path: str) -> str:
-    return git(repo, "rev-parse", f"{rev}:{path}").strip()
+    return git_text(repo, "rev-parse", f"{rev}:{path}").strip()
 
 
 def changed_files(repo: Path, a: str, b: str) -> list[str]:
-    out = git(repo, "diff", "--name-only", "--no-ext-diff", a, b)
+    out = git_text(repo, "diff", "--name-only", "--no-ext-diff", a, b)
     return [line for line in out.splitlines() if line.strip()]
 
 
 def added_lines(repo: Path, a: str, b: str, path: str) -> Counter[str]:
-    out = git(repo, "diff", "-U0", "--no-color", "--no-ext-diff", a, b, "--", path)
+    out = git_text(repo, "diff", "-U0", "--no-color", "--no-ext-diff", a, b, "--", path)
     added: Counter[str] = Counter()
     for line in out.splitlines():
         if line.startswith("+") and not line.startswith("+++"):
@@ -130,8 +134,8 @@ def classify_file(
         return ENTRY_STATE
     if path.endswith(".json"):
         try:
-            json.loads(git(repo, "show", f"{merged}:{path}"))
-        except (json.JSONDecodeError, RuntimeError):
+            json.loads(git_text(repo, "show", f"{merged}:{path}"))
+        except (json.JSONDecodeError, CalledProcessError, ValueError):
             return OUTSIDE
         union = keeps_both_sides(repo, base, parents[0], parents[1], merged, path)
         return ENTRY_JSON if union else OUTSIDE
@@ -155,14 +159,14 @@ def classify_file(
 
 
 def classify_merge(repo: Path, sha: str) -> dict:
-    parents = git(repo, "rev-parse", f"{sha}^@").split()
-    subject = git(repo, "log", "-1", "--format=%s", sha).strip()
+    parents = git_text(repo, "rev-parse", f"{sha}^@").split()
+    subject = git_text(repo, "log", "-1", "--format=%s", sha).strip()
     row = {"sha": sha, "subject": subject, "entry": NO_EDIT, "hand_files": []}
     if len(parents) < 2:
         row["entry"] = OUTSIDE
         return row
     left, right = parents[0], parents[1]
-    base = git(repo, "merge-base", left, right).strip()
+    base = git_text(repo, "merge-base", left, right).strip()
     both = set(changed_files(repo, left, sha)) & set(changed_files(repo, right, sha))
     hand: list[str] = []
     for path in sorted(both):
@@ -172,7 +176,7 @@ def classify_merge(repo: Path, sha: str) -> dict:
                 blob(repo, right, path),
             ):
                 continue
-        except RuntimeError:
+        except (CalledProcessError, ValueError):
             continue
         hand.append(path)
     if not hand:
@@ -196,13 +200,15 @@ def collect(
         repo = root / project
         if not (repo / ".git").exists() and not (repo / "HEAD").exists():
             raise SystemExit(f"missing checkout: {repo}")
-        head = (pinned or {}).get(project) or git(repo, "rev-parse", "HEAD").strip()
+        head = (pinned or {}).get(project) or git_text(
+            repo, "rev-parse", "HEAD"
+        ).strip()
         revisions[project] = head
-        shas = git(
+        shas = git_text(
             repo, "rev-list", "--merges", f"--since={since}", f"--until={until}", head
         ).split()
         for sha in shas:
-            subject = git(repo, "log", "-1", "--format=%s", sha).strip()
+            subject = git_text(repo, "log", "-1", "--format=%s", sha).strip()
             if not WORKER_MERGE.match(subject):
                 continue
             row = classify_merge(repo, sha)
@@ -278,10 +284,18 @@ def render_counts(census: dict) -> str:
         "      <tbody>",
     ]
     for entry, count in census["counts"].items():
-        out.append(f"        <tr><td>{esc(entry)}</td><td>{count}</td></tr>")
+        if entry == OUTSIDE:
+            out.append(
+                f"        <tr><td><strong>{esc(entry)}</strong></td>"
+                f"<td><strong>{count}</strong></td></tr>"
+            )
+        else:
+            out.append(f"        <tr><td>{esc(entry)}</td><td>{count}</td></tr>")
     out += [
-        f"        <tr><td><strong>{OUTSIDE}</strong></td><td><strong>{census['outside_count']}</strong></td></tr>",
-        f"        <tr><td>Total</td><td>{census['row_count']}</td></tr>",
+        (
+            f"        <tr><td><strong>Total</strong></td>"
+            f"<td><strong>{census['row_count']}</strong></td></tr>"
+        ),
         "      </tbody>",
         "    </table>",
     ]
