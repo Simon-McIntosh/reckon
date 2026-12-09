@@ -1,0 +1,48 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T07:43:04Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/directory.py:619",
+      "id": "duplicate_owner-1",
+      "reason": "\"known\" is a semantic choice (a session holding a worktree with no live run must count), so the plan should fix the population as the project's dispatch census and the brief must extend `dispatching_sessions`/`Ticker.render` rather than fork a census or a second row formatter.",
+      "text": "\u00a71's \"a session that matches no session it knows\" states no population, and the codebase already enumerates sessions in four different places with different answers \u2014 `reckon/crew/directory.py:619 dispatching_sessions` (ledger plus live pointers, including completed runs), `reckon/crew/obligations.py:994 sessions_for_nudges` (live pointers plus nudge state), `reckon/crew/station_obligations.py:327 live_host_sessions` (live session hosts), and `reckon/crew/obligations.py:3137 _session_reachability` \u2014 so a node resolving \"known\" in the view will add a fifth spelling; the unambiguous-prefix-or-refuse rule it also needs already exists at `reckon/crew/recovery_review_delivery.py:387` (`refuse_ambiguous`), and the owed-work row formatter that must keep its command runnable already exists at `reckon/crew/ticker.py:3835` feeding `reckon/crew/ticker.py:1124 elide`",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-monitor-row-can-be-acted-on.html:44",
+      "id": "interface_budget-1",
+      "reason": "a second refusal vocabulary would grow the family the budget tracks, so the section must state which existing refusal it extends and what it retires or merges, or why nothing can be.",
+      "text": "\u00a71 adds a refusal for a session matching nothing (and a refusal for an ambiguous prefix) without saying whether it reuses the existing `missing_session` error or a `format_refusal` code, and without naming anything retired or merged, while the week's budget counts 25 refusal families (public_definitions 3502, cli_options 565, mcp_views 15)",
+      "type": "interface_budget",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2177c65bfbcb6c4cace9c51d572737b971d6d265",
+  "plan_fingerprint": "27fcc7eda2261e18474892dc49c432473dfd0602d37fb36721783ad683cad6b9",
+  "plan_slug": "a-monitor-row-can-be-acted-on",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T074230560308-plan-review-of-a-monitor-row-can-be-acted-on",
+  "reviewed_blob_sha": "7a56681593cebfc038e5ec14f74bee5d6a7e2267",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 each endpoint lands in one existing deep module (the obligations view for session resolution, the scratch sweep for the hysteresis), and the only new code is a resolver over the existing census rather than a family of wrappers.",
+    "duplicate_owner": "a finding \u2014 \u00a71 leaves \"sessions it knows\" undefined while three existing enumerators give different populations, so a node will fork a fourth, and the row-finishing rule already lives in one renderer.",
+    "interface_budget": "a finding \u2014 public_definitions 3502, cli_options 565, mcp_views 15, refusal_families 25; \u00a71 adds an unknown/ambiguous-session refusal without naming what it retires or merges, or why nothing can be.",
+    "reuse_search": "pass \u2014 \u00a71 extends the existing session census (`reckon/crew/directory.py:619 dispatching_sessions`), the existing nudge-row renderer (`reckon/crew/ticker.py:3835 Ticker.render`, finishing rule `reckon/crew/ticker.py:1124 elide`) and the existing unambiguous-match-or-refuse rule (`reckon/crew/recovery_review_delivery.py:387`); \u00a72 extends the existing scratch-floor sweep (`reckon/crew/scratch_headroom_watch.py:66 sweep`, single threshold at `:100`), so no new mechanism is required.",
+    "thin_wrapper": "pass \u2014 neither section proposes a thin layer over machinery that could be extended; both reuse or extend the owner directly."
+  },
+  "section_digests": {
+    "_document": "a0aa79d32b3536a873066887059d6363e8a1ed167b587cf062bd161e7b853700",
+    "s1": "cb4c36a685d3e8d6ba038f073a748411dc1cea5be87c223fc4bdc29b52b89b9d",
+    "s2": "c84e135ff8df9678680accbc39cfe565d6c96e78832c7793e5cb583ceb6b4c73"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T07:50:19.296545+00:00",
+  "total": null
+}
