@@ -24,6 +24,8 @@
   <title>A Monitor Row Can Be Acted On | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="1">
+<meta name="plan-modified" content="2026-12-09">
 </head>
 <body>
   <main class="plan-doc">
@@ -44,10 +46,11 @@
     <p><strong>Deliverable.</strong> The obligations view given a session that matches no session it knows refuses
       with a non-zero exit and a message naming the session it could not find, rather than answering an empty list. A
       session given as an unambiguous leading part of a known session id is read as that session; one matching more
-      than one is refused naming the matches. The owed-work row, rendered at a pane width of 120 columns, keeps a
-      listing command that runs as shown.</p>
+      than one is refused naming the matches. The owed-work row, rendered at any pane width that shows its listing
+      command's session argument at all, keeps a listing command that runs as shown.</p>
     <p><strong>Done when</strong> a test renders an owed-work row for a session owing two held worktrees at a pane
-      width of 120 columns, takes the listing command from the rendered text, runs the obligations view with its
+      width that cuts the row inside the session id at the base, as the reported row was cut, and states the width it
+      used; it takes the listing command from the rendered text, runs the obligations view with its
       arguments against the same store, and the view lists the same two items the row counts. The test fails at the
       dispatch base, where the command taken from the row answers a count of 0, and passes at the head. In the same
       test file a view given a session id matching no known session exits non-zero and answers no obligations list,
@@ -57,13 +60,14 @@
     <h2 id="s2">§2 — The scratch-floor row does not flap at its line</h2>
 <section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
     <p><strong>Deliverable.</strong> After a crossed row, the scratch-floor announcement writes a recovered row only
-      once free space has risen above its crossing line by at least a tenth of the configured floor. A reading that
+      once free space is strictly more than a tenth of the configured floor above its crossing line. A reading that
       falls back below the line before that writes nothing more. The first crossing below the line is announced
       exactly as now.</p>
     <p><strong>Done when</strong> a test drives the station's scratch-floor pass through free-space readings that
-      fall below the crossing line and then oscillate within a tenth of the floor above and below it eight times, and
-      the pass writes exactly one crossed row and no recovered row; a reading then above the line by more than a tenth
-      of the floor writes exactly one recovered row. The test fails at the dispatch base, which writes a row on every
+      fall below the crossing line and then oscillate eight times between below the line and at most a tenth of the
+      floor above it, the top of the band read exactly at one tenth, and the pass writes exactly one crossed row and no
+      recovered row; a reading then strictly more than a tenth of the floor above the line writes exactly one recovered
+      row. The test fails at the dispatch base, which writes a row on every
       side change, and passes at the head. Both arms are logged in the run directory with a revision and command
       header.</p>
 
