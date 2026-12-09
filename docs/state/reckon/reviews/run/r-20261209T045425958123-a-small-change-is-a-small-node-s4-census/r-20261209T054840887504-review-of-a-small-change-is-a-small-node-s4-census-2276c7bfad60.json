@@ -1,0 +1,51 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": "none \u2014 scripts/coordinator_commit_census.py is a standalone __main__ script (line 411) and git grep over 2276c7bfad finds it referenced only by its own record HTML",
+  "call_sites_examined": "git grep -l coordinator_commit_census 2276c7bfad -> docs/research/coordinator-commit-census.html, scripts/coordinator_commit_census.py",
+  "completed_at": "",
+  "control_check": "declared mutation (revert a54537a9's reuse repair: hand-rolled escaper and duplicated STATE_PATHS tests): reddened its own textual check in negative-control-round3.log (reverted hand-rolled entities: True, html.escape used: False, EXIT=1) but no test id reddened, because no suite test covers the script",
+  "dispatched_at": "2026-12-09T05:49:10Z",
+  "findings": [
+    "scripts/coordinator_commit_census.py:1 non-blocking: no test is committed beside the 412-line census, unlike every sibling under scripts/census/ which carries test_*.py, so a regression in classify_file or esc reddens nothing in the suite.",
+    "docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s4-census.html:25 non-blocking: the fragment states reckon resolved at 56d7ef7cebb2 while the committed data pins reckon@0b4a9316ddcd and docs/research/coordinator-commit-census.html:25 renders 0b4a9316, so the record contradicts itself about a revision its reproduction depends on.",
+    "docs/research/data/coordinator-commit-census.json:1 non-blocking: 2536 lines of generated census state are committed outside the node's declared write paths.",
+    "docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s4-census.html:65 non-blocking: the recorded reproduction ran at ae67d848, before a54537a9 rewrote classify_file and esc, and no reproduction at the reviewed head is logged (I re-ran it: EXIT=0, table reproduced byte for byte, 347 rows, 39 outside)."
+  ],
+  "gate_rerun": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py at e70f274e6c132fd1ff62f9f5a8b1204234ef0fa4 (both test files byte-identical to 2276c7bfad): passed \u2014 58 passed in 42.19s, EXIT=0; plus the node's substantive gate, scripts/coordinator_commit_census.py --html <record> --check extracted from 2276c7bfad: EXIT=0, 'census: table reproduced byte for byte (347 rows, 39 outside)'",
+  "item_verdicts": {
+    "diff": "Read commit by commit over 56d7ef7c..2276c7bfad: nine commits adding the census script, the research record and its data file, the evidence fragment, and three repair rounds (counting once, formatting, and the reuse refactor a54537a9).",
+    "done_when": "The done_when asks for the record plus audit-doc, a per-commit table over four checkouts with counts, a byte-for-byte reproduction, and an all_debug log; the manifest records the reproduction (census-all_debug.log:7, EXIT=0) but not audit-doc, and its tests line names two files that never touch the census.",
+    "goal": "The node goal is a classified census of coordinator commits carrying a worker's diff over the week after the table landed; scripts/coordinator_commit_census.py:168-206 collects it and the record at docs/research/coordinator-commit-census.html:30-70 tabulates 347 rows with per-entry counts and 39 outside.",
+    "manifest": "Read at the run directory; it records the scoped gate as 58 passed in 40.79s and both suite arms as 58 passed with zero failures at 56d7ef7c and a54537a9, matching the logs I opened.",
+    "write_paths": "The declared paths are the record HTML, the script, the fragment and a figure directory; the diff adds three of those plus docs/research/data/coordinator-commit-census.json, which no declaration covers."
+  },
+  "justifications": {
+    "durability": "the diff adds no test; the declared negative control (negative-control-round3.log) is a hand-run textual check that reddens only itself, and sibling censuses under scripts/census/ each ship a test_*.py, so no suite test fails if classify_file at scripts/coordinator_commit_census.py:113 or esc at :225 regresses.",
+    "evidence": "the done_when's measures exist but the manifest's gate line names tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py, which never import scripts/coordinator_commit_census.py, while the reproduction log census-all_debug.log:7 records the byte-for-byte --check at ae67d848 rather than the reviewed head, and audit-doc has no log.",
+    "fit": "scripts/coordinator_commit_census.py:1 sits at the top of scripts/ while every existing census (scripts/census/monitor_census.py, death_census.py, refusal_escape_census.py) lives in scripts/census/ beside its test; the module otherwise follows the docstring-and-argparse shape of its siblings.",
+    "goal_fidelity": "docs/research/coordinator-commit-census.html:30-70 renders one row per coordinator merge carrying a worker's diff over the closed window across all four checkouts, with counts per entry and the outside count, matching the goal; the only drift is the fragment's stale revision quote.",
+    "reuse": "scripts/coordinator_commit_census.py:53 and :227 extend owners rather than fork them \u2014 reckon.velocity:184 git for invocation and html.escape(quote=True) for escaping; the search for an existing coordinator-commit census over scripts/census/ and reckon/ found none.",
+    "scope_discipline": "git diff --stat 56d7ef7c..2276c7bfad lists four paths, of which docs/research/data/coordinator-commit-census.json (2536 generated lines) is outside the declared write paths."
+  },
+  "project": "reckon",
+  "rederived_number": "347 rows / 39 outside / counts {307 no-edit, 1 state, 39 outside}: re-derived from docs/research/data/coordinator-commit-census.json at 2276c7bfad (row_count 347, len(rows) 347, outside_count 39, counts dict identical), and census-all_debug.log:7 reports the same 347/39",
+  "review_run_id": "r-20261209T054840887504-review-of-a-small-change-is-a-small-node-s4-census-2276c7bfad60",
+  "reviewed_base_sha": "56d7ef7cebb217ef3738131dc71575b7ebf6ad78",
+  "reviewed_head_sha": "2276c7bfad607d99f51307ed5e2afa4b97abd293",
+  "reviewed_run_id": "r-20261209T045425958123-a-small-change-is-a-small-node-s4-census",
+  "reviewer_run_id": "r-20261209T054840887504-review-of-a-small-change-is-a-small-node-s4-census-2276c7bfad60",
+  "rubric": "landed",
+  "scores": {
+    "durability": 5,
+    "evidence": 12,
+    "fit": 12,
+    "goal_fidelity": 18,
+    "reuse": 16,
+    "scope_discipline": 14
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T05:55:57.168193+00:00",
+  "total": 77
+}
