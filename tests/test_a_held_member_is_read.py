@@ -34,8 +34,8 @@ import pytest
 from click.testing import CliRunner
 
 import reckon.crew.dispatch_sessions as dispatch_sessions_module
+from reckon import _backends, crew
 from reckon import cli as cli_module
-from reckon import crew
 from reckon.crew import runs
 
 dispatch_module = importlib.import_module("reckon.crew.dispatch")
@@ -206,9 +206,8 @@ def test_a_prior_session_whose_worker_is_gone_is_still_continued(
 ) -> None:
     """The recovery direction: a dead worker's session is the one to continue.
 
-    Withholding is for a session that may still have a writer. A prior run whose
-    worker is proven gone leaves a conversation there to resume, and dropping it
-    would cost the continuity this whole path exists for.
+    A stopped writer and an available transcript permit continuation. Process
+    death alone does not establish that the conversation still exists.
     """
     config_home, repo = dispatch_context
     holder = {
@@ -222,6 +221,12 @@ def test_a_prior_session_whose_worker_is_gone_is_still_continued(
         "session_harness": "codex",
         "member": "worker-a",
     }
+    prior_home = _backends.harness_home("codex", runs.run_dir("holder-run"))
+    transcript = prior_home / "sessions" / "rollout-thread-dead.jsonl"
+    transcript.parent.mkdir(parents=True, exist_ok=True)
+    transcript.write_text(
+        json.dumps({"type": "session_meta", "payload": {"id": "thread-dead"}})
+    )
     monkeypatch.setattr(dispatch_module, "list_live", lambda **_kwargs: [holder])
     launched: list[object] = []
 
@@ -237,6 +242,10 @@ def test_a_prior_session_whose_worker_is_gone_is_still_continued(
     assert record["session_id"] == "thread-dead"
     assert record["session_withheld"] is None
     assert launched and launched[0].resumed_session == "thread-dead"
+    copied = Path(launched[0].environment["CODEX_HOME"]) / transcript.relative_to(
+        prior_home
+    )
+    assert copied.read_bytes() == transcript.read_bytes()
 
 
 def test_a_zero_length_stream_is_read_through_its_stderr(
