@@ -24,7 +24,7 @@
   <title>An Omp Resume Finds Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="3">
+<meta name="plan-version" content="4">
 <meta name="plan-modified" content="2026-12-09">
 </head>
 <body>
@@ -52,9 +52,11 @@
       new worktree. The test fails at the dispatch base, where the launch resumes the session unchanged against the
       removed directory, and passes at the head; a same-directory resume keeps its session unchanged in the same test
       file; both arms are logged in the run directory with a revision and command header. Second, one real omp launch
-      on the local lane resumes a session whose recorded directory has been removed and reaches its first turn: its
-      stream's first records show the resumed session id and an assistant turn, and the stream is kept in the run
-      directory.</p>
+      resumes a session whose recorded directory has been removed and reaches its first turn. The launch is not a
+      dispatch, because omp-local reuse stays off until §2: an omp session is started in a scratch directory and that
+      directory removed, then the resume command the head composes for that session is run as composed from a
+      different directory against the local lane's model. Its stream's first records show the resumed session id and
+      an assistant turn, and the stream and the command are kept in the run directory.</p>
 
     <h2 id="s2">§2 — Omp lanes reuse sessions again</h2>
 <section data-reckon="section" data-id="s2" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
