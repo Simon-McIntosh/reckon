@@ -1,0 +1,82 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/serve.py"
+  ],
+  "completed_at": "",
+  "control_check": "none declared \u2014 the run owes no negative control (no test file in its write scope, negative_control_log: none). Its \u00a74 reproduction was confirmed independently: 'correcting a recorded sha' reads 0 at 88c94cfd^ and 1 at c1984570a0, and abd54bbd08's diff deletes the three table lines.",
+  "dimension_owners": {
+    "durability": "tooling",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-09T04:05:54Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s7.html",
+      "line": 43,
+      "severity": "blocking",
+      "text": "the \u00a73 row reads landed while \u00a73's done-when week measure is recorded as not met (4.51 and 3.97 against at most one) at docs/research/small-node-census.html:22-25 and in the measurement node's fragment (verdict not-met); the new record drops the measure, so \u00a77's pass verdict rests on a clause that has not landed."
+    },
+    {
+      "file": "docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s7.html",
+      "line": 50,
+      "severity": "blocking",
+      "text": "the \u00a74 row reads landed while \u00a74's second done-when clause, the coordinator-overhead census re-run classified by table entry, is still unrecorded; restoring the table alone does not complete the clause."
+    },
+    {
+      "file": "skills/reckon-build/references/coordinator-reference.md",
+      "line": 132,
+      "severity": "non-blocking",
+      "text": "the restored closed table has no test guarding it, so a future rewrite can delete it with the suite green exactly as abd54bbd08 did; tests/test_skill_contracts.py:933-980 shows the repository already pins a sibling rule row in this file."
+    },
+    {
+      "file": "skills/reckon-build/references/coordinator-reference.md",
+      "line": 125,
+      "severity": "non-blocking",
+      "text": "the skill reference was edited outside the node's declared write paths (the s7 fragment and figures directory)."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=<worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_small_node_prompt.py tests/test_directory_claim_asks_first.py tests/test_a_repair_answers_its_findings_on_the_reviewed_row.py tests/test_brief_prompt.py at eceab6870d8558780acb0c7d9567aed8a3a66b22 (test bytes identical at c1984570a0; the diff touches no test): passed \u2014 51 passed in 7.51s, EXIT=0; log at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T040500408789-review-of-a-small-change-is-a-small-node-s7-c1984570a0ee/gate.log.",
+  "item_verdicts": {
+    "call_sites": "reckon/serve.py serves docs/ generically; no code path branches on this fragment.",
+    "diff": "three commits, two docs paths (+89 -86), restoring the table and rewriting the fragment verdict from blocked to pass.",
+    "done_when": "\u00a73\u2013\u00a75 land, \u00a72 after the brief carrier, and \u00a76 measures; the gate asserts \u00a73's rule, \u00a75's classifier and \u00a72's record, but neither \u00a73's ratio nor \u00a74's census.",
+    "goal": "the node goal is \u00a77 \u2014 Make small changes cheap; the landed change verifies \u00a77's clauses and restores the one that had regressed, but reports the conjunction as holding when two clauses' measures remain unmet.",
+    "manifest": "read; states 51 passed at EXIT=0 in guards.log and its landing line omits \u00a73's ratio and \u00a74's census.",
+    "write_paths": "declared fragment and figures directory; the fragment is inside, no figure written, and coordinator-reference.md:125 is outside."
+  },
+  "justifications": {
+    "durability": "no test pins the restored table, and the identical deletion by abd54bbd08 left the suite green.",
+    "evidence": "the gate covers four mechanism guards and no measure of the done_when, and the fragment drops the two committed measurements that contradict its pass verdict.",
+    "fit": "the restored table at skills/reckon-build/references/coordinator-reference.md:130 follows the file's markdown idiom.",
+    "goal_fidelity": "the fragment's \u00a73 row (docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s7.html:43) reads landed while docs/research/small-node-census.html:22-25 records the ratio at 4.51/3.97 against at most one.",
+    "reuse": "the change restores existing table content rather than adding a mechanism; no capability is duplicated.",
+    "scope_discipline": "skills/reckon-build/references/coordinator-reference.md:125 was edited outside the node's declared write paths, though no product source or test changed."
+  },
+  "project": "reckon",
+  "rederived_number": "51 passed in 7.14s: re-read from the committed gate log at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261204T042859024233-a-small-change-is-a-small-node-s7/guards.log:4 (and its EXIT=0 last line), at revision 88c94cfd; also re-derived the \u00a76 figure 103.5 min at n=29 from docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s6.html:42.",
+  "review_run_id": "r-20261209T040500408789-review-of-a-small-change-is-a-small-node-s7-c1984570a0ee",
+  "review_text": "VERDICT goal: the node goal is \u00a77 \u2014 Make small changes cheap; the landed change (docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s7.html:43-77 plus the restored skill table) verifies \u00a77's clauses and restores the one that had regressed, but it reports \u00a77's conjunction as holding when two clauses' measures remain unmet.\nVERDICT done_when: the node's done_when is \u00a73\u2013\u00a75 land, \u00a72 after the brief carrier, and \u00a76 measures; the gate it ran (four guard test files, 51 passed) asserts \u00a73's prompt rule, \u00a75's classifier, and \u00a72's findings record, but asserts neither \u00a73's week ratio nor \u00a74's census re-run, which are the measures \u00a73 and \u00a74's own done-whens state.\nVERDICT write_paths: the declared paths are the s7 evidence fragment and the s7 figures directory; the fragment is inside them, no figure was written, and skills/reckon-build/references/coordinator-reference.md:125 is outside them.\nVERDICT manifest: read; it states 51 passed at EXIT=0 in guards.log, names the reproduction logs, and its landing line asserts \u00a73\u2013\u00a75 land while omitting \u00a73's ratio and \u00a74's census.\nVERDICT diff: read commit by commit at eceab6870d..c1984570a0; three commits touch two docs paths (+89 -86), restoring the five-row coordinator-commit table and rewriting the fragment's verdict from blocked to pass.\nCALL_SITES: reckon/serve.py (serves docs/ generically; no code path branches on this fragment's content)\nSCORE goal_fidelity: 7\nJUSTIFICATION goal_fidelity: the fragment's \u00a73 row (docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s7.html:43) reads landed while docs/research/small-node-census.html:22-25 records the ratio at 4.51/3.97 against at most one.\nOWNER goal_fidelity: worker\nSCORE evidence: 5\nJUSTIFICATION evidence: the gate covers four mechanism guards and no measure of the done_when, and the fragment drops the two committed measurements that contradict its pass verdict (small-node-census.html:22-25; the coordinator-overhead census is unrecorded).\nOWNER evidence: worker\nSCORE scope_discipline: 12\nJUSTIFICATION scope_discipline: skills/reckon-build/references/coordinator-reference.md:125 was edited outside the node's declared write paths, though no product source or test changed.\nOWNER scope_discipline: worker\nSCORE durability: 7\nJUSTIFICATION durability: no test pins the restored table, and the identical deletion by abd54bbd08 left the suite green, though tests/test_skill_contracts.py:933-980 already pins a sibling row in the same file.\nOWNER durability: tooling\nSCORE fit: 16\nJUSTIFICATION fit: the restored table at skills/reckon-build/references/coordinator-reference.md:130 follows the file's markdown idiom and adds no plan label or forbidden name.\nOWNER fit: worker\nSCORE reuse: 18\nJUSTIFICATION reuse: the change restores existing table content rather than adding a mechanism; no capability is duplicated and skills/reckon-build/SKILL.md:268 already owns the reference.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s7.html:43 blocking: the \u00a73 row reads landed while \u00a73's done-when week measure is recorded as not met (4.51 and 3.97 against at most one) at docs/research/small-node-census.html:22-25 and in the measurement node's fragment measure-the-smallnode-record-ratio-after-landingline.html:14 (verdict not-met); the new record drops the measure, so \u00a77's pass verdict rests on a clause that has not landed.\nFINDING docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s7.html:50 blocking: the \u00a74 row reads landed while \u00a74's second done-when clause, the coordinator-overhead census re-run classified by table entry, is still unrecorded, as the superseded fragment said at its line 61; the restoration of the table alone does not complete the clause.\nFINDING skills/reckon-build/references/coordinator-reference.md:132 non-blocking: the restored closed table has no test guarding it, so a future rewrite can delete it with the suite green exactly as abd54bbd08 did; tests/test_skill_contracts.py:933-980 shows the repository already pins a sibling rule row in this file.\nFINDING skills/reckon-build/references/coordinator-reference.md:125 non-blocking: the skill reference was edited outside the node's declared write paths (the s7 fragment and figures directory).",
+  "reviewed_base_sha": "eceab6870d8558780acb0c7d9567aed8a3a66b22",
+  "reviewed_commit": "c1984570a0ee9fdaad31934994544f5376294789",
+  "reviewed_head_sha": "c1984570a0ee9fdaad31934994544f5376294789",
+  "reviewed_run_id": "r-20261204T042859024233-a-small-change-is-a-small-node-s7",
+  "rubric": "landed",
+  "scores": {
+    "durability": 7,
+    "evidence": 5,
+    "fit": 16,
+    "goal_fidelity": 7,
+    "reuse": 18,
+    "scope_discipline": 12
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T04:10:47.791962+00:00",
+  "total": 65
+}
