@@ -341,11 +341,17 @@ def render_doc(census: dict) -> str:
 """
 
 
-def default_data_path(html: Path | None) -> Path | None:
-    """The census data file kept beside a committed record."""
-    if html is None:
-        return None
-    return html.parent / "data" / f"{html.stem}.json"
+REVISIONS = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)@([0-9a-f]{7,40})")
+
+
+def recorded_revisions(html: Path) -> dict[str, str]:
+    """The revisions a committed record names, so a re-run reads the same commits.
+
+    The record is its own pin: the rows it tabulates depend on which commit of
+    each checkout the window was resolved against, and that line is rendered
+    into the document beside the table.
+    """
+    return dict(REVISIONS.findall(html.read_text(encoding="utf-8")))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -364,15 +370,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     pinned = None
-    if args.check:
-        data_path = args.data or default_data_path(args.html)
-        if data_path and data_path.exists():
-            pinned = json.loads(data_path.read_text()).get("revisions")
+    if args.check and args.html and args.html.exists():
+        pinned = recorded_revisions(args.html)
     census = collect(args.root, tuple(args.projects), args.since, args.until, pinned)
     rendered = render_doc(census)
 
-    if args.data is None and args.html and not args.check:
-        args.data = default_data_path(args.html)
     if args.data:
         args.data.parent.mkdir(parents=True, exist_ok=True)
         args.data.write_text(json.dumps(census, indent=2, sort_keys=True) + "\n")
