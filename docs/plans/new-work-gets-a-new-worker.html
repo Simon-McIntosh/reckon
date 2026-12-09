@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="new-work-gets-a-new-worker">
   <meta name="plan-title" content="New Work Gets A New Worker">
   <meta name="plan-summary" content="A dispatch resumed whatever its member did last, so new tasks paid for old transcripts; a session now continues only the task it began.">
-  <meta name="plan-status" content="active">
+  <meta name="plan-status" content="done">
   <meta name="plan-roi" content="high">
   <meta name="plan-effort-hours" content="12.0">
   <meta name="plan-capability-version" content="1.0">
@@ -23,10 +23,10 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S22">
-<meta name="plan-version" content="67">
+<meta name="plan-version" content="69">
 <meta name="plan-modified" content="2026-12-09">
 <meta name="plan-section-depends-on" content="{&quot;s7&quot;: [&quot;new-work-gets-a-new-worker#s11&quot;]}">
-<meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+<meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
 <meta name="plan-commits" content="4cfc76a4,798e549d,3a06801e,394acda7,eb8db19a">
 </head>
 <body>
@@ -682,6 +682,9 @@ resume burn, after</a>.</p>
 </div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9--r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session" data-who="reckon-build" data-when="2026-12-09T03:45:37.248424+00:00">
     <div class="r-comment-body"><p>Landed r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session on the measured suite pair; <a href="/reckon/evidence/archive/new-work-gets-a-new-worker-landed.html#new-work-gets-a-new-worker-s9-missing-session">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s7" data-id="c-close-s7" data-who="reckon coordinator" data-when="">
+    <div class="r-comment-body"><p>§7 measured. <code>session_reuse</code> returned to <code>true</code> at 03:48Z on 9 December on the four lanes whose harness can resume (claude, codex, clive, omp-local), in the host layer and the project layer (<code>60394bee16</code>); the in-harness lane keeps it off. §2, §3 and the §9 repair (merge <code>53185799be</code>) had landed before the flip.</p><p><strong>First new node:</strong> <code>r-20261204T042859024233-a-small-change-is-a-small-node-s7</code> launched at 03:58:04Z with no <code>--resume</code> in its argv and opened a fresh session, <code>c6ff247c…</code>.</p><p><strong>First re-review of an already-reviewed run:</strong> that run's first review, <code>r-20261209T040500408789-…-c1984570a0ee</code>, opened session <code>ab74ea58-d447-45af-a11b-528ee3a5f7e4</code> fresh (<code>SessionStart:startup</code>). Its re-review of the repaired head, <code>r-20261209T043350914416-…-4498ae35e3f1</code>, launched at 04:39:04Z with <code>--resume ab74ea58-d447-45af-a11b-528ee3a5f7e4</code> in the decoded launch argv, and its stream opened on <code>SessionStart:resume</code> in that session. Both runs are archived under <code>~/.config/reckon/crew/archive/runs/</code>.</p><p><strong>Falsifier:</strong> all five launches in the first 50 minutes after the flip continued either nothing or their own task's session; none composed a session from a different task.</p></div>
 </div>
 </section>
 </main>
