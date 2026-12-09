@@ -1,0 +1,50 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T07:33:28Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-monitor-row-can-be-acted-on.html:50",
+      "id": "done_when-1",
+      "reason": "the gate names a base-failure mode that its pinned width cannot reproduce, so a worker following it either fudges the fixture or reads the usage error as the wrong defect; the width must be one where the id is at least partially visible (about 132 columns, matching the incident) or the base-failure description restated.",
+      "text": "the \u00a71 done-when renders the owed-work row at a pane width of 120 columns and asserts the base failure is \"the command taken from the row answers a count of 0\", but that width does not produce that failure: rendering the plan's own row with a full UUID at width 120 yields `\u2026--project power_convertor --sessio\u2026`, cutting the --session flag mid-token so the extracted command carries no session argument and errors as a malformed option rather than answering an empty listing",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-monitor-row-can-be-acted-on.html:65",
+      "id": "done_when-2",
+      "reason": "an unpinned boundary makes the strict-verification gate ambiguous at its threshold, so the plan must state strictly-below for the oscillation band or strictly-above for recovery.",
+      "text": "the \u00a72 deliverable says a recovered row is written once free space rises above the crossing line \"by at least a tenth\" of the floor, while the done-when rules out any recovered row for readings oscillating \"within a tenth of the floor above\" the line, so at a reading exactly one tenth above the line the specification both requires and forbids the recovered row",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2177c65bfbcb6c4cace9c51d572737b971d6d265",
+  "plan_fingerprint": "27fcc7eda2261e18474892dc49c432473dfd0602d37fb36721783ad683cad6b9",
+  "plan_slug": "a-monitor-row-can-be-acted-on",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T073251400441-plan-review-of-a-monitor-row-can-be-acted-on",
+  "reviewed_blob_sha": "7a56681593cebfc038e5ec14f74bee5d6a7e2267",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the plan cites no file, section or commit anchor, so there is nothing that fails to resolve.",
+    "done_when": "a finding \u2014 \u00a71 pins the render width at 120 columns, but at that width the rendered row cuts the --session flag itself, so the \"listing command taken from the rendered text\" is malformed and does not \"answer a count of 0\" as the done-when claims.",
+    "evidence_paths": "pass \u2014 both arms are logged in the run directory, which is a durable path that survives the run.",
+    "naming": "pass \u2014 the plan names no code symbol, file or function; \u00a71/\u00a72 are plan section labels, not code names.",
+    "reasoning": "pass \u2014 the stated root causes match the cited behaviour (a head-cut trims the command tail; one threshold both raises and clears the scratch row), the endpoints are reachable, and no code path or function is prescribed.",
+    "single_goal": "pass \u2014 \u00a71's one observable is that the command an owed-work row names lists what the row counts; \u00a72's is the scratch-floor hysteresis.",
+    "wiring": "pass \u2014 both sections stand alone, and no depends-on/informs/gates relationship is needed or declared, consistent with the plan-standalone declaration."
+  },
+  "section_digests": {
+    "_document": "a0aa79d32b3536a873066887059d6363e8a1ed167b587cf062bd161e7b853700",
+    "s1": "cb4c36a685d3e8d6ba038f073a748411dc1cea5be87c223fc4bdc29b52b89b9d",
+    "s2": "c84e135ff8df9678680accbc39cfe565d6c96e78832c7793e5cb583ceb6b4c73"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T07:43:27.050721+00:00",
+  "total": null
+}
