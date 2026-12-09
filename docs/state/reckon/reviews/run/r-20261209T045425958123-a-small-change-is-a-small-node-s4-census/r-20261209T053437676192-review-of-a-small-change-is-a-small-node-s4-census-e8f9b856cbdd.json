@@ -1,0 +1,40 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "the node's declared negative control, revert each answering commit in turn: reverting 0af2ab1abc72 reddened the fragment-meta check (head: meta 38 / body 38, EXIT=0; reverted: meta 27 / body 38, EXIT=1), reverting 6b6c522da8a3 reddened the counts-sum check (head rows [1,307,39] sum 347 = total, EXIT=0; reverted rows [1,307,39,39] sum 386 against total 347, EXIT=1) and the no-local-git check (head local def git False / delegates to reckon.velocity True, EXIT=0; reverted True/False, EXIT=1) \u2014 reddened, read from negative-control.log; the head side of each was independently confirmed on the reviewed tree (fragment meta 38 at line 10 against body 38 at line 52; counts table sums 1+307+39=347; scripts/coordinator_commit_census.py:52 imports reckon.velocity.git).",
+  "dispatched_at": "2026-12-09T05:35:06Z",
+  "findings": [
+    {
+      "file": "scripts/coordinator_commit_census.py",
+      "line": 146,
+      "severity": "non-blocking",
+      "text": "classify_file has an unreachable state branch at 146-151 (line 133 already returns ENTRY_STATE for the same prefix) and a duplicated terminal branch at 154/158 (157 and 158 both return OUTSIDE): the second copy of each condition can never execute, so a future edit to one copy will silently disagree with the other."
+    },
+    {
+      "file": "scripts/coordinator_commit_census.py",
+      "line": 247,
+      "severity": "non-blocking",
+      "text": "def esc re-implements HTML escaping the repository already owns at reckon/evidence.py:195 (_escape, which calls html.escape(quote=True)) and stdlib html.escape; it duplicates rather than extends the owner, and it omits the apostrophe that html.escape(quote=True) covers."
+    }
+  ],
+  "gate_rerun": "census reproduction: the reviewed tree extracted from e8f9b856cbdd to a scratch directory, then /home/ITER/mcintos/Code/reckon/.venv/bin/python <scratch>/scripts/coordinator_commit_census.py --html <scratch>/docs/research/coordinator-commit-census.html --check at e8f9b856cbdd69ab3783de20735c1d76301a14af: passed \u2014 printed 'census: table reproduced byte for byte (347 rows, 39 outside)' and exited 0.",
+  "project": "reckon",
+  "rederived_number": "347 rows / 39 outside / 307 no-editor / 1 plan-and-sprint-state, stated in docs/research/coordinator-commit-census.html:48-55 and in the manifest: re-derived by counting rows in the committed data file docs/research/data/coordinator-commit-census.json at e8f9b856 (rows 347, row_count 347, outside_count 39, entry Counter {no coordinator edit: 307, outside: 39, '5 plan and sprint state': 1}, which sums to 347); the fragment's '38 of the outside rows edit only product source, tests or skill text' also re-derived as 37 source-or-test rows plus 6d72fec58c00 (skills/reckon-build/SKILL.md), leaving the one evidence page f1f42cd15ccc \u2014 matches.",
+  "review_run_id": "r-20261209T053437676192-review-of-a-small-change-is-a-small-node-s4-census-e8f9b856cbdd",
+  "reviewed_base_sha": "56d7ef7cebb217ef3738131dc71575b7ebf6ad78",
+  "reviewed_head_sha": "e8f9b856cbdd69ab3783de20735c1d76301a14af",
+  "reviewed_run_id": "r-20261209T045425958123-a-small-change-is-a-small-node-s4-census",
+  "scores": {
+    "durability": 12,
+    "evidence": 17,
+    "fit": 17,
+    "goal_fidelity": 18,
+    "reuse": 5,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T05:39:59.052328+00:00",
+  "total": 85
+}

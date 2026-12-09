@@ -25,7 +25,7 @@
   <title>A Small Change Is A Small Node | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="58">
+<meta name="plan-version" content="59">
 <meta name="plan-modified" content="2026-12-09">
 <meta name="plan-section-depends-on" content="{&quot;s7&quot;:[&quot;a-small-change-is-a-small-node#s2&quot;,&quot;a-small-change-is-a-small-node#s3&quot;,&quot;a-small-change-is-a-small-node#s4&quot;,&quot;a-small-change-is-a-small-node#s6&quot;]}">
 </head>
@@ -200,6 +200,9 @@
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261209T050736550617-review-of-a-small-change-is-a-small-node-s4-census-ec48fe854ff9" data-who="reckon-build" data-when="2026-12-09T05:08:31.385Z">
     <div class="r-comment-body"><p>review of r-20261209T045425958123-a-small-change-is-a-small-node-s4-census at ec48fe854ff9808d464ab7488deaf6ab7cc3aeed: goal_fidelity 17, evidence 13, scope_discipline 15, durability 7, fit 16, reuse 5; blocking — the census fragment's meta plan-summary says 27 of the 39 outside rows edit product source or tests while its body says 38.</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-run-r-20261209T053437676192-review-of-a-small-change-is-a-small-node-s4-census-e8f9b856cbdd" data-who="reckon-build" data-when="2026-12-09T05:35:39.163Z">
+    <div class="r-comment-body"><p>review of r-20261209T045425958123-a-small-change-is-a-small-node-s4-census at e8f9b856cbdd69ab3783de20735c1d76301a14af: goal_fidelity 18, evidence 17, scope_discipline 16, durability 12, fit 17, reuse 5; no blocking finding — the prior blocking meta/body mismatch is repaired (38/38) and the counts table now sums to 347; two non-blocking findings, dead branches in classify_file and a local HTML escaper duplicating reckon/evidence.py:195.</p></div>
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20260930T075109733525-directory-claim-asks-first" data-who="reckon-build" data-when="2026-09-30T09:44:01.499Z">
     <div class="r-comment-body"><p>landing: reckon/crew/dispatch.py and reckon/cli.py add --accept-directory-claim: a declared directory write path that overlaps a live run's claim now refuses with the overlapping claim, its owning run and node, and the exact alternative the brief's files give named, and proceeds only with the flag, whose acceptance is recorded as directory_claim_acceptances; a file path overlapping nothing, a directory overlapping no live claim, and every plain file conflict's dry-run row keep their existing shape; tests/test_directory_claim_asks_first.py 6 passed and tests/test_crew_dryrun.py 4 passed at head 005ea2a4, negative control red at EXIT=1</p></div>
