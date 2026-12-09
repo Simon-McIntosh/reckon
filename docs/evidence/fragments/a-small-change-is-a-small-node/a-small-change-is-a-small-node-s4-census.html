@@ -22,7 +22,7 @@
     <p id="a-small-change-is-a-small-node-s4-census-window">The window is closed:
       <code>2026-10-02T00:00Z</code> to <code>2026-10-09T00:00Z</code>, the week after the
       direct-commit table landed. Revisions resolved at measurement: reckon
-      <code>56d7ef7cebb2</code>, nova <code>54096118c</code>, imas-ambix
+      <code>0b4a9316ddcd</code>, nova <code>54096118c</code>, imas-ambix
       <code>af8ac8a9d</code>, imas-codex <code>f741acabd</code>.</p>
 
     <h2 id="a-small-change-is-a-small-node-s4-census-rule">The classification rule</h2>
@@ -71,9 +71,11 @@
 
     <h2 id="a-small-change-is-a-small-node-s4-census-reproduce">Reproduction</h2>
     <p id="a-small-change-is-a-small-node-s4-census-reproduce-body">The census script is committed
-      beside the record and pins each project's revision from the data file it writes, so the table
-      reproduces byte for byte on a later re-run even though the primary branches move. The
-      reproduction ran on <code>all_debug</code> with the log named in the manifest.</p>
+      beside the record and reads each project's revision from the record itself, so the table
+      reproduces byte for byte on a later re-run even though the primary branches move; the
+      generated rows live in the record and nowhere else. The reproduction ran on
+      <code>all_debug</code> and printed <code>table reproduced byte for byte (347 rows, 39
+      outside)</code> with <code>EXIT=0</code>, logged at the head this record was reviewed at.</p>
   </main>
 </body>
 </html>
