@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": "none - scripts/coordinator_commit_census.py is a standalone __main__ script; git grep coordinator_commit_census over 2594ac47b5 finds only docs/research/coordinator-commit-census.html and the script itself",
+  "completed_at": "",
+  "control_check": "declared mutation (force the HTML branch of classify_file outside the table and strip esc to str): reddened - running the extracted head tests with esc stripped gave '1 failed, 6 passed', the failure being test_esc_quotes_and_apostrophes with the diff ' - a &amp; b &lt;c&gt; ... / + a & b <c> ...', matching negative-control-round4.log:9-13 where the two-part mutation gives '2 failed, 5 passed' (adding test_html_merge_that_drops_a_side_is_outside_the_table)",
+  "dispatched_at": "2026-12-09T06:10:01Z",
+  "findings": [
+    "docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s4-census.html:78 blocking: the fragment says the reproduction was logged 'at the head this record was reviewed at', but census-reproduce-head.log's header names 2276c7bfad while d04d4c9e afterwards rewrote recorded_revisions and the pin reading, so the script that produced the receipt is not the committed script and the done_when's byte-for-byte reproduction is unevidenced at head.",
+    "scripts/coordinator_commit_census.py:1 non-blocking: the done_when requires the record to pass reckon audit-doc and the manifest claims 'audit-doc OK' in artifacts, but no audit-doc log or receipt exists in the run directory, so that measure is claimed rather than shown.",
+    "scripts/coordinator_commit_census.py:1 non-blocking: the manifest's tests line names tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py, neither of which imports the census, so the armed gate never exercised the change; the node's own 7 census tests ran only in the negative-control log."
+  ],
+  "gate_rerun": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_coordinator_commit_census.py at 2594ac47b5159b48feb91adf7bb0bda7a503e64e (script and test extracted from that revision, since it is not an ancestor of this review worktree's head): passed - 7 passed in 0.39s, EXIT=0; the manifest's named gate pair could not be run at that revision here because those tests require the full head tree",
+  "item_verdicts": {
+    "diff": "Read commit by commit over 56d7ef7c..2594ac47b5: ae67d848 adds the record, 209bd08a/5e3deee3 the fragment, ec48fe85..6b6c522d the script repairs, a54537a9 the reuse refactor, 2f98a125 the test file (deleting the 2536-line data file), d04d4c9e the pin reading from the record, and b4d4502b/2594ac47b5 the fragment's revision quotes.",
+    "done_when": "The done_when asks for the record plus a passing audit-doc, per-entry and outside counts, a byte-for-byte reproduction by the committed script, and an all_debug log named in the manifest; the manifest names census-reproduce-head.log (347 rows, 39 outside, EXIT=0) but that log's header reads revision 2276c7bfad, before d04d4c9e rewrote the pin reading, so no reproduction of the committed script at head exists and no audit-doc log exists either.",
+    "goal": "The node goal is a classified census of every coordinator commit carrying a worker's diff over 2026-10-02T00:00Z..2026-10-09T00:00Z across reckon/nova/imas-ambix/imas-codex; docs/research/coordinator-commit-census.html:10 states 347 such merges with 39 outside and :52 renders the same total, and scripts/coordinator_commit_census.py:168-206 collects them.",
+    "manifest": "Read at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T045425958123-a-small-change-is-a-small-node-s4-census/manifest.md; it records both suite arms as 58 passed with zero failures (baseline at 56d7ef7c, after at d04d4c9e) and the census tests as 7 passed, and its artifacts line claims the reproduction ran 'at the reviewed head', which census-reproduce-head.log contradicts.",
+    "write_paths": "The declared paths are docs/research/coordinator-commit-census.html, scripts/coordinator_commit_census.py, the s4 evidence fragment and a figure directory; the diff adds the first three plus tests/test_coordinator_commit_census.py, and the figure directory stays empty (no figure is required, the done-when states a table rather than a figure)."
+  },
+  "justifications": {
+    "durability": "tests/test_coordinator_commit_census.py:98-129 asserts classify_file against literal entry constants and esc against a literal escaped string, and the escaper mutation I applied reddened test_esc_quotes_and_apostrophes, so the classifier and escaper have real guards; the reproduction itself is unguarded because the recorded-pins test only parses the record.",
+    "evidence": "The manifest's tests line names tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py, which never import the census, and the done_when's two core measures - the byte-for-byte reproduction by the committed script and audit-doc - have only census-reproduce-head.log at 2276c7bfad and no audit-doc log at all.",
+    "fit": "scripts/coordinator_commit_census.py:60-65 names its five entry constants in the style of its siblings, but the script sits at scripts/ while the repository's other censuses live under scripts/census/ beside their tests.",
+    "goal_fidelity": "docs/research/coordinator-commit-census.html:10 and :52 carry the 347-row count and the 39-outside figure the goal asks for, one row per merge with sha, project and entry, so the deliverable matches the goal; the shortfall is the fragment's misstated reproduction revision rather than the census.",
+    "reuse": "scripts/coordinator_commit_census.py:74 delegates invocation to reckon.velocity.git and :225-227 delegates escaping to html.escape(quote=True); a search for an existing coordinator-commit classifier over reckon/ and scripts/ found none, so nothing is forked.",
+    "scope_discipline": "git diff --stat 56d7ef7c..2594ac47b5 lists four paths, the three declared deliverables plus tests/test_coordinator_commit_census.py, which is in scope because a test file is never an exclusive declaration; the generated data file the earlier round committed outside scope is deleted at 2f98a125."
+  },
+  "project": "reckon",
+  "rederived_number": "347 rows with 39 outside: re-derived from docs/research/coordinator-commit-census.html at 2594ac47b5 - meta summary line 10 states 347 and 39, the Total row at line 52 states 347, and counting '>outside the table<' cells in the rows section of that file gives 39; census-reproduce-head.log:9 reports the same '347 rows, 39 outside'",
+  "review_run_id": "r-20261209T060817974684-review-of-a-small-change-is-a-small-node-s4-census-2594ac47b515",
+  "reviewed_base_sha": "56d7ef7cebb217ef3738131dc71575b7ebf6ad78",
+  "reviewed_head_sha": "2594ac47b5159b48feb91adf7bb0bda7a503e64e",
+  "reviewed_run_id": "r-20261209T045425958123-a-small-change-is-a-small-node-s4-census",
+  "scores": {
+    "durability": 17,
+    "evidence": 9,
+    "fit": 14,
+    "goal_fidelity": 16,
+    "reuse": 18,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T06:14:40.362261+00:00",
+  "total": 92
+}
