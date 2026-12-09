@@ -25,8 +25,8 @@
   <title>A Small Change Is A Small Node | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="39">
-<meta name="plan-modified" content="2026-12-04">
+<meta name="plan-version" content="40">
+<meta name="plan-modified" content="2026-12-09">
 <meta name="plan-section-depends-on" content="{&quot;s7&quot;:[&quot;a-small-change-is-a-small-node#s2&quot;,&quot;a-small-change-is-a-small-node#s6&quot;]}">
 </head>
 <body>
@@ -51,7 +51,10 @@
       answers onto the reviewed run's ledger row; this section adds that answer record for code reviews, which today have
       a store but no answer field.</p>
     <p><strong>Done when</strong> a stored review finding dispatches as a repair with no plan write and no commit in
-      between, and after promotion the reviewed run's ledger row shows the finding answered with the repair's commit.</p>
+      between, and after promotion the reviewed run's ledger row shows the finding answered with the repair's commit.
+      The evidence is a test in a temporary repository that dispatches one stored finding as a repair, asserts the plan
+      file's bytes and <code>HEAD</code> are unchanged by the dispatch, promotes the repair, and asserts the reviewed
+      run's ledger row names that finding answered with the repair's commit; the test fails at the base revision.</p>
 
     <h2 id="s3">§3 — A small node records one landing line</h2>
     <p><strong>Deliverable.</strong> A node is small when its diff has at most 50 changed lines (added plus deleted),
