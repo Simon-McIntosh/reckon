@@ -25,7 +25,7 @@
   <title>A Small Change Is A Small Node | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="40">
+<meta name="plan-version" content="41">
 <meta name="plan-modified" content="2026-12-09">
 <meta name="plan-section-depends-on" content="{&quot;s7&quot;:[&quot;a-small-change-is-a-small-node#s2&quot;,&quot;a-small-change-is-a-small-node#s6&quot;]}">
 </head>
@@ -43,13 +43,13 @@
       node exists (<a href="/reckon/research/orchestrator-crew-pattern-review#s10">§10</a>).</p>
 
     <h2 id="s2">§2 — A finding or a followup is a brief</h2>
-    <p><strong>Deliverable.</strong> A finding from a stored review, or an open followup, dispatches as a brief
+    <p><strong>Deliverable.</strong> A finding from a stored review dispatches as a brief
       attached to the plan and section it already belongs to, using the stored-brief carrier that
       <code>a-worker-can-take-a-brief</code> adds. The carrier copies the brief into the run directory at dispatch, so no
       plan text is written and nothing is committed first. The brief records the finding id. On promotion the repair's
       manifest answers each finding — repaired with its commit, or declined with a reason — and promotion writes those
-      answers onto the reviewed run's ledger row; this section adds that answer record for code reviews, which today have
-      a store but no answer field.</p>
+      answers onto the reviewed run's ledger row. The review store already keeps per-finding answers and the repair brief
+      already asks the manifest for them; what this section adds is the promotion writing them onto that ledger row.</p>
     <p><strong>Done when</strong> a stored review finding dispatches as a repair with no plan write and no commit in
       between, and after promotion the reviewed run's ledger row shows the finding answered with the repair's commit.
       The evidence is a test in a temporary repository that dispatches one stored finding as a repair, asserts the plan
