@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-cutover-is-measured-against-its-baseline-landed">
+  <meta name="plan-title" content="A cutover is measured against its baseline — closing record">
+  <meta name="plan-summary" content="Closing record: the plan is retired because the fleet cutover it was to measure happened through other plans.">
+  <meta name="plan-evidence-for" content="a-cutover-is-measured-against-its-baseline">
+  <title>A cutover is measured against its baseline — closing record | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+ <main class="plan-doc">
+  <h1>A cutover is measured against its baseline — closing record</h1>
+  <p>The plan is retired as superseded on 9 December 2026. §1 and §2 were recorded done; §3 to §5 were never built.</p>
+
+  <section id="cutover-retired" data-evidence-origin="append">
+    <h2>Why it closes without §3 to §5</h2>
+    <p><strong>The cutover happened elsewhere.</strong> <code>the-fleet-shares-one-allocation</code> shipped the shared allocation. On 9 December 2026 the fleet record named job 1319168 on 98dci4-clu-3026, running for 22 days 18 hours with an unlimited time limit. Coordinator sessions run inside that job, and workers launch as steps under <code>srun --overlap --jobid</code>. The fleet's health is now measured by <code>the-fleet-node-stays-in-service</code> and <code>the-fleet-node-stays-inside-its-memory</code>.</p>
+    <p><strong>The remaining sections no longer test anything useful.</strong> The 3 December content review found that §3's done-when could not fail, and it objected to the deliberate allocation-death exercise. The comparison of throttled CPU time against the login slice's 0.3366 baseline described a fleet confined to a four-core login slice, and the fleet no longer runs there.</p>
+    <p>The held request <code>r-20261203T103832115425-a-cutover-is-measured-against-its-baseline-s3</code> was discarded with the retirement.</p>
+  </section>
+</main>
+</body>
+</html>
