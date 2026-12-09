@@ -1,0 +1,56 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T00:16:24Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:51",
+      "id": "reasoning-1",
+      "reason": "a node reading the claim will look for a missing answer field or add a second channel beside `responses`/`finding_dispositions`, when the work is the promotion-side writeback and the section should say so.",
+      "text": "\u00a72 states \"this section adds that answer record for code reviews, which today have a store but no answer field\", but `reckon/crew/review.py:5475` declares `finding_dispositions` on the stored run review, `reckon/crew/review_records.py:319-345` merges `responses` and `response_events` across record copies, and `reckon/crew/repair.py:731-735` already composes a brief requiring the manifest to answer every finding \"acted <id>: <commit>\" or \"declined <id>: <reason>\"; the only genuinely missing piece is promotion writing those answers onto the reviewed run's ledger row",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:53",
+      "id": "done_when-1",
+      "reason": "add a second evidence arm that dispatches an open followup as a brief with the plan bytes unchanged, or narrow the deliverable to stored review findings; as written half the declared deliverable is unmeasured.",
+      "text": "\u00a72's deliverable names two brief sources (\"a finding from a stored review, or an open followup\") but its evidence dispatches only \"one stored finding as a repair\", so a repair implementing the review arm alone passes the gate while the open-followup arm \u2014 which has no dispatch path today \u2014 is never exercised",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "c6a750ffc9087d59e27132c13395a41e996696f4",
+  "plan_fingerprint": "f1f07296718342cc881e1a690c71f6d5c7744176d06626e3819df09569d7395e",
+  "plan_slug": "a-small-change-is-a-small-node",
+  "plan_version": 40,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T001554905326-plan-review-of-a-small-change-is-a-small-node",
+  "reviewed_blob_sha": "97e245f14d4d7c5939043feeb13b3599607815e2",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited plan `a-worker-can-take-a-brief` resolves to `docs/plans/a-worker-can-take-a-brief.html`, and the commits the \u00a72 gate names (`35519a31`, `b2f19666`, `8bd1cbba`) all resolve with `git cat-file -t`.",
+    "done_when": "a finding \u2014 the added evidence exercises one stored review finding as a repair, while \u00a72's deliverable also declares an open followup as a brief source, so that half of the deliverable has no measure.",
+    "evidence_paths": "pass \u2014 the measure is a test in a temporary repository and names no session-scratchpad or node-local path for its log.",
+    "naming": "pass \u2014 \u00a72's text carries no plan label, stage name, ticket number or version tag into code, and no changelog prose.",
+    "reasoning": "a finding \u2014 \u00a72 says code reviews \"today have a store but no answer field\", but the review store already carries per-finding answers (`finding_dispositions` with `folded`/`exempted`, `responses`/`response_events`), and the repair brief already obliges the manifest to answer \"acted <id>: <commit>\" or \"declined <id>: <reason>\"; only the promotion writeback onto the reviewed run's ledger row is absent.",
+    "single_goal": "pass \u2014 \u00a72 names one endpoint: a stored finding travels as a brief with no plan write, and its answer is recorded on the reviewed run's ledger row.",
+    "wiring": "pass \u2014 \u00a72's brief-carrier relationship is carried by the closed gate `g-ascsn-brief-carrier` (`data-gated-sections=\"s2\"`, verdict passed), and \u00a77's declared wait on `a-small-change-is-a-small-node#s2` resolves to this section."
+  },
+  "section_digests": {
+    "_document": "18c0e116ab88a41e22af1ca0647844f89dfb5023aad7ac73adc269328278e63b",
+    "s1": "1137de485d7c34fbfad7052e94a8e4bbd1b09d8c5ba52468ef2e513a4fff70ba",
+    "s2": "c26e28c505a553b182267ff0c9457d52483080f8762a7724d0e60fe6d6bcacd9",
+    "s3": "b80d519b23ca56d06dcd4bcb411d9101df143ff4a2a063045efc68e8185d061e",
+    "s4": "762e5207e2d58251d8c0c29434612facfc7fff2e001e7d7bd65f34364314a80d",
+    "s5": "b0856766d2be8da97731ee5739477d3b57d68454ca2ba11004260bb96a8a832d",
+    "s6": "0cbc3b2c1ff2af8544b77747580b9bedb31c5fdcb74d45621c2b44cc9621804c",
+    "s7": "19574507a8ca118b0f0297798ed0d0d99448b5248a7cef5d61d6371a1b8c8560",
+    "s8": "665ffaa6dd27e7b5521bb148000bff8f94d05d0d947c99901abf62c850cf4a71"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T00:22:43.440402+00:00",
+  "total": null
+}
