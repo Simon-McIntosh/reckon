@@ -1,0 +1,31 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T07:42:15Z",
+  "findings": [],
+  "plan_commit": "1b291552d9d677be537250d31ba1f881706b7853",
+  "plan_fingerprint": "5276c96093c2c233d8764953f21c0c7cb755d504838711b9f44284808b8b8c0c",
+  "plan_slug": "an-omp-resume-finds-its-session",
+  "plan_version": 4,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T074126063416-plan-review-of-an-omp-resume-finds-its-session",
+  "reviewed_blob_sha": "55935e0714f3fcd24bac7495706ec81cc6cd7253",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 the behaviour sits inside the existing seeding step behind the launch's unchanged call, so a substantial change in how a conversation is placed is hidden behind an interface that does not grow.",
+    "duplicate_owner": "pass \u2014 each mechanism the endpoint touches has one owner to extend, not a second to create: session placement `reckon/_worker_fence.py:1016`, transcript lookup `:1032`, home resolution `:288`/`:309`, the withheld record `reckon/_backends.py:3332`, session selection `reckon/crew/dispatch_sessions.py:945`, and the harness-home seeding call site `reckon/_backends.py:3280`.",
+    "interface_budget": "pass \u2014 public_definitions 3502, cli_options 565, mcp_views 15, refusal_families 25; \u00a71 adds a reason to an existing record and \u00a72 flips `session_reuse`, which `reckon/_flight_schema.py` already declares, so no section adds to any of the four families.",
+    "reuse_search": "pass \u2014 the endpoint's machinery already exists and is reached by one call from the launch: `seed_harness_home` / `_seed_harness_session` (`reckon/_worker_fence.py:351`, `:1016`) already copy a selected conversation into the run home, `harness_session_transcripts` (`:1032`) locates it, and `session_withheld` is already built at `reckon/_backends.py:3332`.",
+    "thin_wrapper": "pass \u2014 nothing new is layered over the existing machinery: the placement change and the withheld record both belong to the mechanisms that already own them."
+  },
+  "section_digests": {
+    "_document": "3e261a18816320f6e7c7376d54d7c1b1d7d212908620c03444451e7490359e38",
+    "s1": "07ef0a7663c2d6b6d7e20af5e033d207728bb20ae68385f44e53c8f3f3d375ef",
+    "s2": "4224ade3196ec74b6cb40caa57640444ff73016bb1735b0102fb7d79684bc52d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T07:45:18.234031+00:00",
+  "total": null
+}
