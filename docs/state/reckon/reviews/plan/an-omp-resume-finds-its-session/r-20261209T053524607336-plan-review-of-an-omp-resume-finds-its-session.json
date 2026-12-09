@@ -1,0 +1,58 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T05:36:02Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-omp-resume-finds-its-session.html:50",
+      "id": "done_when-1",
+      "reason": "as written a node can pass its whole gate while the launch still dies at omp's door, so the plan would close on a measure that cannot see its own defect.",
+      "text": "\u00a71's done-when verifies only the composed launch and the recorded `session_withheld`, while the deliverable's central claim (\"In either case the worker reaches its first turn\") is a fact about omp accepting the launch, which a composition test cannot observe; a composition that looks right can still exit before its first turn, which is the exact failure this plan exists to fix",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-omp-resume-finds-its-session.html:58",
+      "id": "done_when-2",
+      "reason": "the plan can close with its stated purpose unachieved, so the measure needs at least one observed resumed session or a restatement of the purpose as \"launches no longer die before their first turn\".",
+      "text": "\u00a72's measure accepts either \"resumes the earlier review's session\" or \"records `session_withheld`\", so it passes if every omp resume is withheld and no session is ever reused again; the section title and the plan summary claim reuse returns, and this measure cannot distinguish that from the lane where reuse is permanently ineffective",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/an-omp-resume-finds-its-session.html:44",
+      "id": "reasoning-1",
+      "reason": "a worker implementing the deliverable literally and one implementing the done-when build different rules, and only the narrow one leaves \u00a72's \"reuse returns\" reachable.",
+      "text": "\u00a71's deliverable fires whenever \"the session's recorded directory is not the new run's worktree\", which holds for every cross-worktree re-review, while the cited failure and the done-when are about a directory that *no longer exists*; omp keys its session store by the recorded directory (the cited run's own store is `omp-home/agent/sessions/--home-ITER-mcintos-Code-.reckon-worktrees-...-a-small-change-is-a-small-node-s4-census--/`), so the broad trigger either withholds every resumed session or changes their behaviour in a case the plan cites no evidence for",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "5485c1b76fb2daea1b94912a76ed35cca5fbef35",
+  "plan_fingerprint": "25a1b24b99622e4c21f9b557997f346d6fb88b05fd73694f6708f520602ff700",
+  "plan_slug": "an-omp-resume-finds-its-session",
+  "plan_version": 1,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T053524607336-plan-review-of-an-omp-resume-finds-its-session",
+  "reviewed_blob_sha": "546dcb5f2325dfbc2f3eddcd2bd5d1d3291f7e66",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `/reckon/plans/new-work-gets-a-new-worker` resolves and its status is `done`, \u00a71/\u00a72 section ids exist, and the cited failing run id appears in `r-20261209T045425958123-...`'s `stage-receipts.jsonl`, so the reference is readable even though that dispatch left no run directory.",
+    "done_when": "a finding \u2014 \u00a72's measure accepts `session_withheld` as success, so it cannot tell reuse restored from reuse still ineffective; and \u00a71's gate inspects only the composed launch, never the worker reaching its first turn.",
+    "evidence_paths": "pass \u2014 \u00a71 puts both arms in the run directory, which survives the run, and \u00a72 records its evidence in the plan itself.",
+    "naming": "pass \u2014 `session_withheld`, `session_reuse` and `omp-local` are existing record and setting names, and the plan carries no plan label, ticket number or version tag into them.",
+    "reasoning": "a finding \u2014 \u00a71's stated trigger is broader than the failure it cites and broader than the case its own done-when exercises, so the rule as written changes behaviour for resumed sessions that never failed.",
+    "single_goal": "pass \u2014 \u00a71 delivers one behaviour (a stale-directory session neither dies nor resumes blindly), and \u00a72's flip, live probe and falsifier are the one goal of restoring reuse on the lane.",
+    "wiring": "pass \u2014 `plan-section-depends-on` declares s2 on s1, which is the only ordering the plan needs, and the closed `new-work-gets-a-new-worker` is cited in prose only with no relationship required of it."
+  },
+  "section_digests": {
+    "_document": "2912fef5d506c7b602b201f9a534403ca3ad034b78751e147d0bbc1c846c3158",
+    "s1": "c98b0661089746a94601112c0b0f163b172994db7bb1fbea92bd1ff7322cbfba",
+    "s2": "d8d5e4f03e9d5d6bf04aa71209c02d8001b7e03bb879fd6050aef352b9438ca5"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T05:41:07.873332+00:00",
+  "total": null
+}
