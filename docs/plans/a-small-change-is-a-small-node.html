@@ -25,7 +25,7 @@
   <title>A Small Change Is A Small Node | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="42">
+<meta name="plan-version" content="43">
 <meta name="plan-modified" content="2026-12-09">
 <meta name="plan-section-depends-on" content="{&quot;s7&quot;:[&quot;a-small-change-is-a-small-node#s2&quot;,&quot;a-small-change-is-a-small-node#s6&quot;]}">
 </head>
@@ -232,7 +232,10 @@
     <div class="r-comment-body"><p>measured the 50-file worker-prompt importer population at base eb50d488b56262910b94c35e85f0dbf487cac936 (49 files present) and at merge candidate ffab14a200c377e077a849f7005943600b723ec8 (50 files) in one exclusive all_debug job 1288362 on 98dci4-clu-3141: base 3707 passed 0 failed EXIT=0 in 294.70s, candidate 3716 passed 0 failed EXIT=0 in 272.31s; added_failures_from_gate_logs returned a measured zero added failures and no alone runs were owed; the candidate adds the 9 tests of tests/test_a_worker_prompt_never_forbids_its_landing_record.py, absent at base by construction</p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261209T011421376654-review-of-a-small-change-is-a-small-node-s2-aebc0eacf775" data-who="reckon-build" data-when="2026-12-09T01:20:33.501Z">
-    <div class="r-comment-body"><p>Reviewed aebc0eacf7754fb5d4c7171e2b4c36abace5b477 against base 0eb65569f (5 files, +487 -1, all source/test): it writes a repair&#x27;s per-finding answers onto the reviewed run&#x27;s committed row and the done-when test fails at base (2 red) and passes at head (3 green); scored 110/120 with two non-blocking findings on the refused-landing store/file divergence and unchecked answer ids.</p></div>
+    <div class="r-comment-body"><p>Reviewed aebc0eacf7754fb5d4c7171e2b4c36abace5b477 against base 0eb65569f (5 files, +487 -1, all source/test): it writes a repair's per-finding answers onto the reviewed run's committed row and the done-when test fails at base (2 red) and passes at head (3 green); scored 110/120 with two non-blocking findings on the refused-landing store/file divergence and unchecked answer ids.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-run-r-20261209T002716334917-a-small-change-is-a-small-node-s2" data-who="reckon-build" data-when="2026-12-09T01:13:24.870Z">
+    <div class="r-comment-body"><p>A repair dispatched against a stored review now parses its manifest&#x27;s per-finding answers and writes them onto the reviewed run&#x27;s committed ledger row as a findings_answered list merged by finding id, each entry carrying the action and either the answering commit or the declined reason, with the reviewed row&#x27;s file carried in the repair&#x27;s landing commit; the dispatch itself still writes no plan text and makes no commit, because the composed brief travels through the stored-brief carrier.</p></div>
 </div>
 </section>
 </main>
