@@ -1,0 +1,56 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T04:57:43Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:30",
+      "id": "wiring-1",
+      "reason": "add `a-small-change-is-a-small-node#s3` and `#s4` to \u00a77's depends-on so the roadmap holds \u00a77 until the sections it names have landed.",
+      "text": "`plan-section-depends-on` declares `s7` waits only on `s2` and `s6`, but this revision moves \u00a73 and \u00a74 from `done` back to `implementable` (plan-section-declarations, line 24) while \u00a77's done-when reads \"\u00a73\u2013\u00a75 land\"; a coordinator following the declared waits would dispatch \u00a77 as soon as \u00a72 and \u00a76 land, skipping the \u00a73 and \u00a74 work \u00a77 asks for",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:70",
+      "id": "reasoning-1",
+      "reason": "name the carriers that actually hold the definition (the worker prompt, and the census measurement's classifier if that is meant) or drop the clause, so the week's start is checkable.",
+      "text": "the done-when starts the measurement week when \"the 50-line definition reaches the worker prompt and the promotion classifier\", but the definition exists only as the worker prompt constant `SMALL_NODE_RULE` (`reckon/crew/prompts.py:216`); no promotion-time classifier applies it, and the only classifier the census describes is the measurement's path classifier (`reckon.path_classes.file_class`, census \u00a77), so the week's start cannot be established from a component that exists and a node would have to invent one",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "f891efa1a13d60dbc3a6f378183027246fc768fa",
+  "plan_fingerprint": "f23742235d39b6d0a89b5e38195e81fbd22a438f9fa7e45ab12f0275af19fc30",
+  "plan_slug": "a-small-change-is-a-small-node",
+  "plan_version": 51,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T045704206712-plan-review-of-a-small-change-is-a-small-node",
+  "reviewed_blob_sha": "754ca06edd6abb8de00a05ed2eec506403fab847",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited census exists at `docs/research/small-node-census.html` and carries the same population figures, and \u00a73 cites no file or commit that fails to resolve.",
+    "done_when": "pass \u2014 the ratio is now summed over every small node with no-product nodes included, and the done-when names the census week's 4.51 as a failure, so the measure can fail and the earlier done_when-1 is answered by dropping the 300-line arm.",
+    "evidence_paths": "pass \u2014 the week's count reads the run store and its write-up is the durable research document `docs/research/small-node-census.html`; no scratchpad path is named.",
+    "naming": "pass \u2014 \u00a73's text carries no plan label, stage name, ticket number or version tag, and no changelog prose.",
+    "reasoning": "a finding \u2014 the week the measure covers is defined as the one after the 50-line definition reaches \"the worker prompt and the promotion classifier\", but no promotion classifier applies the small-node definition, so the window that starts the measurement names no component that exists.",
+    "single_goal": "pass \u2014 \u00a73 names one endpoint: a node at or under 50 changed lines records one landing line and no prose outside its done-when's artifact, measured by one ratio.",
+    "wiring": "a finding \u2014 \u00a77's `plan-section-depends-on` names only `s2` and `s6`, while this revision returns \u00a73 and \u00a74 to `implementable` and \u00a77's own done-when requires \"\u00a73\u2013\u00a75 land\"."
+  },
+  "section_digests": {
+    "_document": "18c0e116ab88a41e22af1ca0647844f89dfb5023aad7ac73adc269328278e63b",
+    "s1": "1137de485d7c34fbfad7052e94a8e4bbd1b09d8c5ba52468ef2e513a4fff70ba",
+    "s2": "6909c81a8ac2320da1a02c2d4ed9870294dc09f402b53c4586e0e6843d11cf59",
+    "s3": "ed9eb745deb22b542c8d00d9325afb6d473d791a77f8de2668abd56f8f47e849",
+    "s4": "762e5207e2d58251d8c0c29434612facfc7fff2e001e7d7bd65f34364314a80d",
+    "s5": "b0856766d2be8da97731ee5739477d3b57d68454ca2ba11004260bb96a8a832d",
+    "s6": "0cbc3b2c1ff2af8544b77747580b9bedb31c5fdcb74d45621c2b44cc9621804c",
+    "s7": "19574507a8ca118b0f0297798ed0d0d99448b5248a7cef5d61d6371a1b8c8560",
+    "s8": "665ffaa6dd27e7b5521bb148000bff8f94d05d0d947c99901abf62c850cf4a71"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T04:59:57.088880+00:00",
+  "total": null
+}
