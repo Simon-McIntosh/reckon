@@ -206,17 +206,15 @@ FENCE_WRITE_GRANT_CONTRACT = (
 # embeds no protocol reference by design, so a discipline carried only by a
 # reference file reaches nobody. Every clause states a mechanical threshold and
 # names no repository, path, tool, model or project, because this text reaches
-# workers on every project that syncs this package. The two limbs of the size
-# test are disjoint by construction — a diff reaching product source or tests
-# answers the first limb's 50-line bound, while a record-only diff answers the
-# second's wider 300-line bound — so the pair is one rule with one verdict per
-# node rather than two that could disagree. Kept as a standalone constant so a
-# test can compose with it masked out and diff against the live prompt, which
-# proves the addition is removable and scoped.
+# workers on every project that syncs this package. The size test has one arm:
+# the changed-line count alone, whether or not the diff touches product source
+# or tests. A second arm keyed on the diff's content read as a licence for
+# record-only nodes and let ceremony scale with everything but the edit. Kept as
+# a standalone constant so a test can compose with it masked out and diff
+# against the live prompt, which proves the addition is removable and scoped.
 SMALL_NODE_RULE = (
     "  A node is small when its diff has at most 50 changed lines (added plus\n"
-    "  deleted), or when it changes no product source or tests and has at most\n"
-    "  300 changed lines. A small node writes one `landing:` line in its manifest,\n"
+    "  deleted). A small node writes one `landing:` line in its manifest,\n"
     "  stating what changed and its measure's figure. Any single data file above\n"
     "  300,000 bytes belongs in the run directory, not the repository.\n"
 )

@@ -302,8 +302,7 @@ CONTRACT — LANDING YOUR RECORD
   exactly one `landing:` line in your manifest in place of a plan edit. The
   fragment goes into your final commit; promotion lands the `landing:` line on your plan section.
   A node is small when its diff has at most 50 changed lines (added plus
-  deleted), or when it changes no product source or tests and has at most
-  300 changed lines. A small node writes one `landing:` line in its manifest,
+  deleted). A small node writes one `landing:` line in its manifest,
   stating what changed and its measure's figure. Any single data file above
   300,000 bytes belongs in the run directory, not the repository.
   Nothing splices a fragment into the plan's landed record: that record is
