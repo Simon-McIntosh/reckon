@@ -1,0 +1,75 @@
+{
+  "absent": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/promotion.py:_complete_locked",
+    "reckon/crew/promotion.py:complete",
+    "reckon/run_record.py:build_record"
+  ],
+  "completed_at": "",
+  "control_check": "declared base arm (new test run at 0eb65569 with the change absent): reddened \u2014 test_promotion_writes_the_answer_onto_the_reviewed_row and test_a_declined_answer_is_recorded_with_its_reason failed with KeyError: 'findings_answered' (2 failed, 1 passed, EXIT=1), matching logs/base-arm.log",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-09T01:14:53Z",
+  "findings": [
+    {
+      "file": "reckon/crew/promotion.py",
+      "line": "3627",
+      "severity": "non-blocking",
+      "summary": "refused landing can leave findings_answered in the store but never in the committed file",
+      "text": "a refused landing restores only the checked-out row file (_restore_landing_writes), while ledger.write_run_file has already synced the amended row into the run store, which row_for_run prefers; the retry then sees its own answers as already present (merged == before at :2620) and returns no path, so the reviewed row's git copy never receives answers the store records"
+    },
+    {
+      "file": "reckon/crew/promotion.py",
+      "line": "2619",
+      "severity": "non-blocking",
+      "summary": "answer ids are not checked against the reviewed run's findings",
+      "text": "answers are merged by whatever finding id the manifest line names, with no check that the id belongs to the reviewed run's stored review, so a mistyped or invented id is recorded as an answer to a finding that does not exist"
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=<scratch head tree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_repair_answers_its_findings_on_the_reviewed_row.py at aebc0eacf7754fb5d4c7171e2b4c36abace5b477: passed \u2014 3 passed in 4.41s",
+  "item_verdicts": {
+    "diff": "commit aebc0eacf7 reviewed against base 0eb65569f: 5 files, 487 insertions and 1 deletion, all inside promotion, repair, ledger and record construction plus the new test.",
+    "done_when": "the done_when's measure is the whole dispatch-review-promote path; tests/test_a_repair_answers_its_findings_on_the_reviewed_row.py drives it and the recorded gate logs show 3 passed at head and 2 failed at base.",
+    "goal": "the node goal is to write a repair's per-finding answers onto the reviewed run's row; reckon/crew/promotion.py:2569 implements that and :3627 invokes it.",
+    "manifest": "the manifest records 3 passed EXIT=0 at head, 2 failed/1 passed EXIT=1 at base, 28 focused regression tests passed, and the five changed paths.",
+    "write_paths": "the declared write paths are the evidence fragment and the figure directory; the diff touches five source and test paths and none of the declared ones, and a source or test change is never a declared exclusive path."
+  },
+  "justifications": {
+    "durability": "tests/test_a_repair_answers_its_findings_on_the_reviewed_row.py:310 and :348 red with KeyError at 0eb65569 and pass at aebc0eac, so removing the write reddens them; the refused-landing store/file divergence is not covered.",
+    "evidence": "tests/test_a_repair_answers_its_findings_on_the_reviewed_row.py asserts the plan's bytes and HEAD are unchanged by dispatch and the reviewed row names the answering commit; logs/head-gate.log records 3 passed EXIT=0 and logs/base-arm.log records 2 failed EXIT=1.",
+    "fit": "reckon/crew/repair.py:115 follows the manifest vocabulary the brief already teaches and reuses RESPONSE_ACTIONS via :69; no plan or ticket label appears in the added names.",
+    "goal_fidelity": "reckon/crew/promotion.py:3627 calls _answers_onto_the_reviewed_row for every run whose record names a repaired run, and :2623 writes the merged answers through ledger.write_run_file, which is exactly what plan section 2 asks promotion to add.",
+    "reuse": "the change reuses finding_id (reckon/crew/repair.py:96), the repairs field (reckon/crew/promotion_checks.py:2482), ledger.write_run_file (reckon/ledger.py:1082) and row_for_run (reckon/crew/open_run_index.py:633); a search for an existing acted/declined manifest-line parser across reckon/crew found none, so manifest_answers is the first owner.",
+    "scope_discipline": "the diff's five paths are all source or test files (reckon/crew/promotion.py, reckon/crew/repair.py, reckon/ledger.py, reckon/run_record.py, the new test), and no plan, state, evidence or figure path is touched."
+  },
+  "project": "reckon",
+  "raw_text": "",
+  "rederived_number": "head gate reported 3 passed: re-read logs/head-gate.log last lines '...  [100%]' / '3 passed in 4.89s' / 'EXIT=0', and re-derived 487 inserted lines by summing git diff --numstat 75+43+6+11+352 over 0eb65569..aebc0eac",
+  "report_path": "",
+  "review_run_id": "r-20261209T011421376654-review-of-a-small-change-is-a-small-node-s2-aebc0eacf775",
+  "reviewed_base_sha": "0eb65569fed1fa2d39f7cd958c5f5a678fd9ddda",
+  "reviewed_head_sha": "aebc0eacf7754fb5d4c7171e2b4c36abace5b477",
+  "reviewed_run_id": "r-20261209T002716334917-a-small-change-is-a-small-node-s2",
+  "rubric": "landed",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T01:20:47.482610+00:00",
+  "total": 110
+}
