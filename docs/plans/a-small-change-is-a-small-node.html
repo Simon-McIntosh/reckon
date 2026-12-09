@@ -25,7 +25,7 @@
   <title>A Small Change Is A Small Node | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="50">
+<meta name="plan-version" content="51">
 <meta name="plan-modified" content="2026-12-09">
 <meta name="plan-section-depends-on" content="{&quot;s7&quot;:[&quot;a-small-change-is-a-small-node#s2&quot;,&quot;a-small-change-is-a-small-node#s6&quot;]}">
 </head>
@@ -58,7 +58,7 @@
 
     <h2 id="s3">§3 — A small node records one landing line</h2>
     <p><strong>Deliverable.</strong> A node is small when its diff has at most 50 changed lines (added plus deleted),
-      or when it changes no product code (source or tests) and has at most 300 changed lines. A small node writes one
+      whether or not it changes product code. A small node writes one
       <code>landing:</code> line in its manifest — what changed and its measure's figure — and writes neither evidence
       prose nor a figure unless its done-when names that artifact; naming one does not permit the other. Promotion
       writes the line as a comment on the plan section the node is attached to; a brief run with no plan attachment keeps
@@ -66,9 +66,10 @@
       the run directory rather than the repository.</p>
     <p><strong>Done when</strong> the small-node prompt fixture carries both rules, and over the first week after this
       section lands, small nodes' record lines (plan, evidence and research HTML, <code>docs/state</code>; the figures
-      directory excluded, as in the 5.35 baseline) are at most equal to their product lines, counted over the small nodes
-      that change product. A small node that changes no source or test has no product line to set its record against,
-      so it is outside the ratio; the week's count reports how many such nodes there were and the record they carried.</p>
+      directory excluded, as in the 5.35 baseline) are at most equal to their product lines, summed over every small node,
+      those that change no source or test included. The week is the one after the 50-line definition reaches the worker
+      prompt and the promotion classifier; the census week of 29 September, measured under an earlier definition that
+      also admitted no-product nodes up to 300 lines, read 4.51 and does not satisfy this section.</p>
 
     <h2 id="s4">§4 — What a coordinator may commit directly</h2>
     <p><strong>Deliverable.</strong> A closed list, stated as one table in the build skill, of edits a coordinator
