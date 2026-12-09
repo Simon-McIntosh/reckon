@@ -1,0 +1,48 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T04:52:28Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-small-change-is-a-small-node.html:69",
+      "id": "done_when-1",
+      "reason": "as written the section marks done on the 6% of record lines its rule is obeyed on and leaves the 94% unbounded; the done-when needs a failing bound on the no-product arm (a per-node record cap, or removing that arm from the population as the census's third option), not a count beside the ratio.",
+      "text": "the done-when now counts the record-to-product ratio only over small nodes that change product, and the week's result reads 0.25 (395 against 1,574) while the 105 no-product small nodes carry 6,698 of the 7,093 record lines; the census it cites says 54 of those are admitted only by the 300-line arm and alone carry 5,567 record lines, and that \"replacing a paragraph of prose with a 250-line evidence fragment keeps a node under 300 lines and so keeps it inside the population the measure is about\" \u2014 so the changed measure passes while the behaviour \u00a73's deliverable forbids is what the excluded population does, and the week's report of their count is a report, not a bound that can fail",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "d90a48cf3b4cd6b0430d2d5426d105b2c538627a",
+  "plan_fingerprint": "47ea8bb21ce2bb9b451fa57ee2cf9793798331e6c66251d703011f8724ee6f82",
+  "plan_slug": "a-small-change-is-a-small-node",
+  "plan_version": 50,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T045154155835-plan-review-of-a-small-change-is-a-small-node",
+  "reviewed_blob_sha": "83f7346883120a27c787a50b927a06acc9c19b53",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the census the change rests on (`docs/research/small-node-census.html`) exists and carries the same figures (0.25 over product-changing nodes; 6,698 record lines across 105 nodes), and \u00a73 cites no other file or commit.",
+    "done_when": "a finding \u2014 the changed ratio is counted only over small nodes that change product, which excludes the 105 no-product nodes that carry 6,698 of the week's 7,093 record lines, so the measure cannot fail on the record-writing behaviour \u00a73's deliverable forbids.",
+    "evidence_paths": "pass \u2014 the week's count reads the run store and is written up in `docs/research/small-node-census.html`, a durable research document, not a scratch path.",
+    "naming": "pass \u2014 \u00a73's text carries no plan label, stage name, ticket number or version tag, and no changelog prose.",
+    "reasoning": "pass \u2014 the stated figures reconcile with the cited census (395 record lines against 1,574 product lines over 73 nodes, and 6,698 record lines over 105 no-product nodes), and the section prescribes no code path or function.",
+    "single_goal": "pass \u2014 \u00a73 names one endpoint: a small node records one landing line and no prose outside its done-when's artifact.",
+    "wiring": "pass \u2014 \u00a73 is a delivered section with no unmet dependency of its own, and \u00a77's done-when reaches it by name while \u00a77's declared waits (`s2`, `s6`) are the only sections still outstanding."
+  },
+  "section_digests": {
+    "_document": "18c0e116ab88a41e22af1ca0647844f89dfb5023aad7ac73adc269328278e63b",
+    "s1": "1137de485d7c34fbfad7052e94a8e4bbd1b09d8c5ba52468ef2e513a4fff70ba",
+    "s2": "6909c81a8ac2320da1a02c2d4ed9870294dc09f402b53c4586e0e6843d11cf59",
+    "s3": "ea6639a44b71d59288ea436cd6f6111af168be663703b7520f19f9b135094807",
+    "s4": "762e5207e2d58251d8c0c29434612facfc7fff2e001e7d7bd65f34364314a80d",
+    "s5": "b0856766d2be8da97731ee5739477d3b57d68454ca2ba11004260bb96a8a832d",
+    "s6": "0cbc3b2c1ff2af8544b77747580b9bedb31c5fdcb74d45621c2b44cc9621804c",
+    "s7": "19574507a8ca118b0f0297798ed0d0d99448b5248a7cef5d61d6371a1b8c8560",
+    "s8": "665ffaa6dd27e7b5521bb148000bff8f94d05d0d947c99901abf62c850cf4a71"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T04:54:19.580410+00:00",
+  "total": null
+}
