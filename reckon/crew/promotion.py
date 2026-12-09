@@ -2566,6 +2566,64 @@ def _record_comment_with_snapshot(
     return _record_landing_comment(**kwargs)
 
 
+def _answers_onto_the_reviewed_row(
+    project: str,
+    record: Mapping[str, Any],
+    *,
+    ledger_root: str | Path | None,
+) -> list[Path]:
+    """Write a repair's manifest answers onto the row of the run it repairs.
+
+    A repair may be dispatched naming the promoted run it corrects. Its
+    manifest answers each finding it was composed from — the commit that
+    answered it, or the reason it was declined — and that answer has to outlive
+    both the repair's live pointer and the reviewed run's worktree, which are
+    gone once this promotion completes. The reviewed run's committed row is the
+    one durable record that can carry it, so the answers are merged into its
+    ``findings_answered`` list here, keyed by finding id, and the row's path is
+    returned for the landing commit to carry.
+
+    Nothing is returned when the run names no repaired run, declares no answer,
+    or the reviewed row cannot be found: a run that is not a repair owes this
+    write none, and a reviewed row that has gone cannot be amended. A redeclared
+    answer replaces the earlier one, so a promotion retried after a partial
+    write converges on the manifest's latest statement.
+
+    The row is written through :func:`reckon.ledger.write_run_file`, the one
+    writer for a held row, which keeps the store's copy level with the file.
+    """
+    from reckon.crew import repair as repair_module
+    from reckon.crew.open_run_index import row_for_run
+
+    reviewed_run_id = str(record.get("repairs") or "").strip()
+    manifest_path = str(record.get("manifest_path") or "")
+    if not reviewed_run_id or not manifest_path:
+        return []
+    try:
+        text = Path(manifest_path).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    answers = repair_module.manifest_answers(text)
+    if not answers:
+        return []
+    row = row_for_run(project, reviewed_run_id, ledger_root)
+    if not isinstance(row, Mapping):
+        return []
+    amended = dict(row)
+    existing = amended.get("findings_answered")
+    merged: dict[str, dict[str, Any]] = {}
+    for answer in existing if isinstance(existing, list) else []:
+        if isinstance(answer, Mapping) and str(answer.get("id") or "").strip():
+            merged[str(answer["id"]).strip()] = dict(answer)
+    before = dict(merged)
+    for answer in answers:
+        merged[str(answer["id"])] = dict(answer)
+    if merged == before:
+        return []
+    amended["findings_answered"] = [merged[key] for key in sorted(merged)]
+    return [ledger.write_run_file(project, amended, ledger_root, mode=None)]
+
+
 def _commit_with_plan_snapshot(
     snapshot: _PlanWriteSnapshot | None, **kwargs: Any
 ) -> dict:
@@ -3562,6 +3620,14 @@ def _complete_locked(
     ledger_commit_paths = [
         Path(path) for path in written.get("commit_paths", [written["path"]])
     ]
+    # A repair's manifest answers belong on the reviewed run's row, and the
+    # reviewed row's own file joins the landing commit beside this run's so the
+    # answers land with the work that produced them rather than as a dirty file
+    # the next reader would find. A run that repairs nothing amends nothing.
+    answered_paths = _answers_onto_the_reviewed_row(
+        project, record, ledger_root=ledger_root
+    )
+    ledger_commit_paths.extend(answered_paths)
     with _report_written_ledger_row(
         run_id,
         ledger_path=written["path"],
@@ -3736,6 +3802,15 @@ def _complete_locked(
             "impl_move": dict(impl_move),
             "negative_control": dict(negative_control),
             "landing_check": landing_check,
+            # The reviewed run whose row this repair's answers were written onto,
+            # when it declared any. An absent key states the run answered no
+            # reviewed run, so a coordinator can tell a repair that recorded
+            # answers from one that had none to record.
+            **(
+                {"findings_answered_on": str(answered_paths[0])}
+                if answered_paths
+                else {}
+            ),
             # Work the worker found beyond its fence rides the report so the
             # dispatching coordinator answers each entry — as a plan section or
             # as an instruction in the next dispatch's prompt — rather than

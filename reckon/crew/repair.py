@@ -83,6 +83,16 @@ _ID_MATERIAL_SEPARATOR = "\x00"
 # adversary rather than a long review.
 _ID_DIGEST_DIGITS = 10
 
+# One answer line as the repair brief teaches it: an action word, the finding id
+# it answers, and the commit that answered it or the reason it was declined. The
+# action word must open the line so prose that quotes the instruction — the
+# brief's own "'acted <id>: <commit>'" example, say — cannot be read as an
+# answer. A leading bullet or emphasis marker is tolerated because a worker
+# writing a list of answers prefixes each line with one.
+_ANSWER_LINE = re.compile(
+    rf"^[\s>*_-]*({ACTED_ACTION}|{DECLINED_ACTION})\s+(\S+?)\s*:\s*(.+?)\s*$"
+)
+
 
 def finding_id(finding: Mapping[str, Any]) -> str:
     """Return the stable id of one finding, derived from its own content.
@@ -100,6 +110,39 @@ def finding_id(finding: Mapping[str, Any]) -> str:
     material = _ID_MATERIAL_SEPARATOR.join((file, line, text))
     digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
     return f"{FINDING_ID_PREFIX}{digest[:_ID_DIGEST_DIGITS]}"
+
+
+def manifest_answers(text: str) -> list[dict[str, Any]]:
+    """Return the findings a repair manifest answers, one entry per finding id.
+
+    The repair brief asks for one line per finding, naming the id and either the
+    commit that answered it or the reason it was declined. Promotion reads those
+    lines here to write the answers onto the reviewed run's ledger row, so the
+    record of what a repair did survives both the repair's pointer and the run
+    directory.
+
+    A later line for the same id replaces an earlier one, because a worker that
+    corrects an answer writes the correction after it. A line with no detail, or
+    one whose detail is blank, is not an answer and is skipped. The reading is
+    tolerant of the bullet and emphasis markers a worker writes around a list;
+    it is not a validator, because a malformed answer is the worker's declaration
+    and refusing promotion over one would hide the work that landed.
+    """
+    answers: dict[str, dict[str, Any]] = {}
+    for raw in str(text or "").splitlines():
+        match = _ANSWER_LINE.match(raw.strip())
+        if match is None:
+            continue
+        action, finding, detail = (part.strip() for part in match.groups())
+        if not finding or not detail:
+            continue
+        answers[finding] = {
+            "id": finding,
+            "action": action,
+            "commit": detail if action == ACTED_ACTION else None,
+            "reason": detail if action == DECLINED_ACTION else None,
+        }
+    return list(answers.values())
 
 
 def review_findings(review: Mapping[str, Any]) -> list[dict[str, Any]]:

@@ -215,6 +215,12 @@ RECORD_FIELDS = (
     "resume_waiver",
     "watch_override",
     "review",
+    # The reviewed run's answers: what a repair dispatched against this row
+    # declared it acted on or declined, each entry naming the finding's id, the
+    # action, and either the commit that answered it or the reason it was left
+    # alone. Null on a row no repair has answered, so a reader can tell a row
+    # with no answers from one whose answers were never recorded.
+    "findings_answered",
     "clone_matches",
     "review_tier",
     # What promoted the run: "review-acceptance" when a clean stored review
