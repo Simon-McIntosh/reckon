@@ -60,13 +60,14 @@
       lists: <a href="/reckon/docs/research/coordinator-commit-census">the census record</a>.</p>
 
     <h2 id="a-small-change-is-a-small-node-s4-census-verify">Verification</h2>
-    <p id="a-small-change-is-a-small-node-s4-census-verify-body">Three measurements, each run
-      under <code>srun --partition=all_debug</code> and each quoted here with the revision it ran at.
+    <p id="a-small-change-is-a-small-node-s4-census-verify-body">Every measurement below ran
+      under <code>srun --partition=all_debug</code> and is quoted with the revision it ran at.
       The scoped gate at <code>ae67d848949f</code> reported <code>58 passed in 40.79s</code>. The
-      base arm at <code>56d7ef7cebb2</code> reported <code>58 passed in 40.63s</code>. The after arm
-      at <code>ae67d848949f</code>, over the same two test files resolved in that tree, reported
-      <code>58 passed in 41.81s</code>. Each log ends <code>EXIT=0</code>, so no failure id exists
-      for the after arm to add.</p>
+      first base arm at <code>56d7ef7cebb2</code> reported <code>58 passed in 40.63s</code>. The
+      first after arm at <code>ae67d848949f</code> reported <code>58 passed in 41.81s</code>. The
+      repair round's base arm at <code>56d7ef7cebb2</code> reported <code>58 passed in 40.59s</code>,
+      and its after arm at <code>0af2ab1abc7</code> reported <code>58 passed in 41.10s</code>.
+      Each log ends <code>EXIT=0</code>, so no failure id exists for any after arm to add.</p>
 
     <h2 id="a-small-change-is-a-small-node-s4-census-reproduce">Reproduction</h2>
     <p id="a-small-change-is-a-small-node-s4-census-reproduce-body">The census script is committed
