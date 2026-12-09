@@ -7,7 +7,7 @@
   <meta name="reckon-type" content="plan">
   <meta name="plan-slug" content="an-omp-resume-finds-its-session">
   <meta name="plan-title" content="An Omp Resume Finds Its Session">
-  <meta name="plan-summary" content="A resumed omp session that ran in another directory starts fresh instead of killing the launch, so omp lanes can reuse sessions again.">
+  <meta name="plan-summary" content="A re-review on an omp lane continues its earlier session after that session&#x27;s worktree is gone, so omp lanes can reuse sessions again.">
   <meta name="plan-status" content="active">
   <meta name="plan-roi" content="mid">
   <meta name="plan-effort-hours" content="2.0">
@@ -24,7 +24,7 @@
   <title>An Omp Resume Finds Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1">
+<meta name="plan-version" content="3">
 <meta name="plan-modified" content="2026-12-09">
 </head>
 <body>
@@ -39,26 +39,29 @@
       (claude, clive, codex) resumed their sessions cleanly in the same window. Reuse was turned off on omp-local the
       same hour; the run was <code>r-20261209T052232545928-review-of-a-small-change-is-a-small-node-s4-census-e8f9b856cbdd</code>.</p>
 
-    <h2 id="s1">§1 — A session that ran elsewhere starts fresh</h2>
+    <h2 id="s1">§1 — A session whose directory is gone is continued</h2>
 <section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
     <p><strong>Deliverable.</strong> When a dispatch selects a same-task session for an omp launch and the
-      session's recorded directory is not the new run's worktree, the launch continues the session in the new
-      worktree or starts fresh. In either case the worker reaches its first turn. A fresh start is recorded on the run
-      as <code>session_withheld</code>, with a reason naming the directory the session belonged to, as a missing
-      conversation already is.</p>
-    <p><strong>Done when</strong> a launch test composes an omp re-review whose selected session was recorded in a
-      directory that no longer exists. The composed launch either carries no resume of that session and the run
-      records <code>session_withheld</code> naming that directory, or it resumes the session from the new worktree.
-      The test fails at the dispatch base, where the launch resumes the stale session unchanged, and passes at the
-      head. A same-directory resume keeps its session in the same test file. Both arms are logged in the run directory
-      with a revision and command header.</p>
+      directory that session recorded no longer exists, the launch continues the session in the new run's worktree and
+      the worker reaches its first turn. This is the usual case for a re-review, because a review's worktree is
+      released when the review lands. Only when the session cannot be continued there does the launch start fresh, and
+      the run then records <code>session_withheld</code> with a reason naming the directory, as it does for a missing
+      conversation. A session whose recorded directory still exists is resumed as it is today.</p>
+    <p><strong>Done when</strong> two things hold. First, a launch test composes an omp re-review whose selected
+      session was recorded in a directory that no longer exists, and the composed launch resumes that session from the
+      new worktree. The test fails at the dispatch base, where the launch resumes the session unchanged against the
+      removed directory, and passes at the head; a same-directory resume keeps its session unchanged in the same test
+      file; both arms are logged in the run directory with a revision and command header. Second, one real omp launch
+      on the local lane resumes a session whose recorded directory has been removed and reaches its first turn: its
+      stream's first records show the resumed session id and an assistant turn, and the stream is kept in the run
+      directory.</p>
 
     <h2 id="s2">§2 — Omp lanes reuse sessions again</h2>
 <section data-reckon="section" data-id="s2" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
     <p><strong>Measure.</strong> After §1 lands, <code>session_reuse</code> returns to <code>true</code> on omp-local in
-      the host layer. The first omp re-review of an already-reviewed run after the flip reaches its first turn. Its
-      launch either resumes the earlier review's session or records <code>session_withheld</code>, read from its
-      decoded argv, its stream's first record and its run record, and recorded here.</p>
+      the host layer. At least one omp re-review of an already-reviewed run after the flip resumes its earlier
+      review's session and reaches its first turn, read from its decoded argv and its stream's first records, and
+      recorded here. A re-review that records <code>session_withheld</code> instead does not satisfy this section.</p>
     <p><strong>Falsifier.</strong> If an omp launch after the flip exits before its first turn on a resumed session,
       reuse goes back off on omp-local the same hour and §1 reopens.</p>
 
