@@ -1,0 +1,42 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T05:53:06Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/an-omp-resume-finds-its-session.html:54",
+      "id": "done_when-1",
+      "reason": "a worker taking the arm as a re-review on the lane is refused and reports blocked, so the arm must state how the launch runs with reuse enabled (a temporary host layer, or a direct backend launch), otherwise \u00a71 cannot land and \u00a72's hold never releases.",
+      "text": "\u00a71's second arm requires \"one real omp launch on the local lane\" that resumes a session, but omp-local's resolved `session_reuse` is false today (host layer `~/.config/reckon/flight.yaml`; the project layer sets it only for claude, clive and codex) and a dispatch offers no earlier session while it is false, returning `dispatch-session-not-reuseable`, while the flip belongs to \u00a72, which depends-on \u00a71",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "9a58f6830d7fdfcd31515fe46c3553b3a355adc0",
+  "plan_fingerprint": "b33411d1a3d6ee329599f72e8b3af18cee6033d67ef664e9656708b5e2432968",
+  "plan_slug": "an-omp-resume-finds-its-session",
+  "plan_version": 3,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T055231503533-plan-review-of-an-omp-resume-finds-its-session",
+  "reviewed_blob_sha": "67b748e3d6a1f89da17cfacec30393825e249a88",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `/reckon/plans/new-work-gets-a-new-worker` resolves with status `done`, \u00a71 and \u00a72 exists, and the cited failing run id is recorded in `r-20261209T045425958123-...`'s `stage-receipts.jsonl`; the snapshot's s1 text matches the plan at HEAD.",
+    "done_when": "a finding \u2014 \u00a71's second arm (line 54) needs a real resumed omp launch on omp-local while that lane's resolved `session_reuse` is false until \u00a72 flips it, so the natural route to the arm is refused by the dispatcher.",
+    "evidence_paths": "pass \u2014 both \u00a71 arms are logged in the run directory with a revision and command header, and arm two keeps the stream there, so every record a later reader needs survives the run.",
+    "naming": "pass \u2014 no plan label, ticket number or version tag reaches the text, and `session_withheld` / `session_reuse` / `omp-local` are existing record, setting and lane names.",
+    "reasoning": "pass \u2014 the stated cause matches the evidence (omp indexes its session store by the directory a session ran in, visible as the cited run's directory-keyed `omp-home/agent/sessions/...a-small-change-is-a-small-node-s4-census--/`, and the host layer disables reuse with the same explanation), the endpoint is reachable (omp already relocates a session from a removed worktree of the same checkout into the current project, and a launch whose recorded directory still exists resumes under the process cwd), and the section prescribes no code path or function.",
+    "single_goal": "pass \u2014 \u00a71 now carries one deliverable (a session whose recorded directory is gone is continued, withheld only when it cannot be) with two observations of it, and \u00a72 is unchanged at one goal.",
+    "wiring": "pass \u2014 s2 declares `depends-on` s1 and no other relationship is needed; nothing in the changed units is missing or pointed at the wrong node."
+  },
+  "section_digests": {
+    "_document": "3e261a18816320f6e7c7376d54d7c1b1d7d212908620c03444451e7490359e38",
+    "s1": "2431bf9e7ea3534808b1e7938f53b5a8001796bd063bf303e7c4c2e5afd79fac",
+    "s2": "4224ade3196ec74b6cb40caa57640444ff73016bb1735b0102fb7d79684bc52d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T05:57:21.375913+00:00",
+  "total": null
+}
