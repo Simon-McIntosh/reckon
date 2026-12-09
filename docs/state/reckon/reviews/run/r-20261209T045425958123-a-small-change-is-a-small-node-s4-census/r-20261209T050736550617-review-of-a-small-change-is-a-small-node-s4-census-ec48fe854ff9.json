@@ -1,0 +1,46 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "the node's declared falsifier, a mutated committed table: changed the Total row of docs/research/coordinator-commit-census.html from 347 to 346 and re-ran --check: reddened \u2014 printed 'census: committed table differs from the re-rendered table' and exited 1.",
+  "dispatched_at": "2026-12-09T05:08:12Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s4-census.html",
+      "line": 10,
+      "severity": "blocking",
+      "text": "meta plan-summary states '27 of those edit product source or tests' while the fragment body at line 52 states '38 edit only product source, tests or skill text'; the SPA and every meta reader see 27, the measured table says 38."
+    },
+    {
+      "file": "docs/research/coordinator-commit-census.html",
+      "line": 52,
+      "severity": "non-blocking",
+      "text": "the counts table repeats the 'outside the table' row (plain at line 51, bold at line 52, both 39), so the rendered counts do not sum to the stated Total of 347 without the reader deduplicating."
+    },
+    {
+      "file": "scripts/coordinator_commit_census.py",
+      "line": 83,
+      "severity": "non-blocking",
+      "text": "def git() re-implements the git invocation wrapper the repository already owns at reckon/velocity.py:184 (def git(repo, *args)); it duplicates rather than extends it, differing only in raising RuntimeError instead of calling check_returncode()."
+    }
+  ],
+  "gate_rerun": "command 'python scripts/coordinator_commit_census.py --html docs/research/coordinator-commit-census.html --check' extracted from ec48fe854ff9808d464ab7488deaf6ab7cc3aeed: passed \u2014 printed 'census: table reproduced byte for byte (347 rows, 39 outside)' and exited 0 (the node's own evidence ran this under srun --partition=all_debug; the review re-ran the same measure without a scheduler step).",
+  "project": "reckon",
+  "rederived_number": "347 rows / 39 outside / 307 no-edit / 1 state, claimed in the manifest and in docs/research/coordinator-commit-census.html:48-53; re-derived by counting rows in the committed data file docs/research/data/coordinator-commit-census.json (row_count 347, entries Counter: no coordinator edit 307, outside the table 39, 5 plan and sprint state 1) \u2014 matches.",
+  "review_run_id": "r-20261209T050736550617-review-of-a-small-change-is-a-small-node-s4-census-ec48fe854ff9",
+  "reviewed_base_sha": "56d7ef7cebb217ef3738131dc71575b7ebf6ad78",
+  "reviewed_head_sha": "ec48fe854ff9808d464ab7488deaf6ab7cc3aeed",
+  "reviewed_run_id": "r-20261209T045425958123-a-small-change-is-a-small-node-s4-census",
+  "scores": {
+    "durability": 7,
+    "evidence": 13,
+    "fit": 16,
+    "goal_fidelity": 17,
+    "reuse": 5,
+    "scope_discipline": 15
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T05:13:49.994511+00:00",
+  "total": 73
+}
