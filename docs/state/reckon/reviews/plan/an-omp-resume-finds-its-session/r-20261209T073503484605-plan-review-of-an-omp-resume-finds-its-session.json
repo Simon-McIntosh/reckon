@@ -1,0 +1,33 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T07:35:39Z",
+  "findings": [],
+  "plan_commit": "1b291552d9d677be537250d31ba1f881706b7853",
+  "plan_fingerprint": "5276c96093c2c233d8764953f21c0c7cb755d504838711b9f44284808b8b8c0c",
+  "plan_slug": "an-omp-resume-finds-its-session",
+  "plan_version": 4,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T073503484605-plan-review-of-an-omp-resume-finds-its-session",
+  "reviewed_blob_sha": "55935e0714f3fcd24bac7495706ec81cc6cd7253",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the snapshot is byte-identical to `docs/plans/an-omp-resume-finds-its-session.html` at HEAD `1b291552d9d677be537250d31ba1f881706b7853`, `/reckon/plans/new-work-gets-a-new-worker` resolves with status `done`, \u00a71 and \u00a72 exist, and the cited failing run id is recorded in `r-20261209T045425958123-...`'s `stage-receipts.jsonl`.",
+    "done_when": "pass \u2014 \u00a71's first arm is a base/head pair with a same-directory control, and its second arm now runs the head's composed resume directly from a different directory, so it needs no reuse flip and its success is observable as the resumed session id plus an assistant turn in the stream.",
+    "evidence_paths": "pass \u2014 both \u00a71 arms log to the run directory with revision and command headers, and the real launch keeps its stream and composed command there, so every record a later reader needs survives the run.",
+    "naming": "pass \u2014 no plan label, ticket number or version tag reaches the text, and `session_withheld`, `session_reuse` and `omp-local` remain existing record, setting and lane names.",
+    "reasoning": "pass \u2014 the cause still matches the evidence (omp indexes its session store by the directory a session ran in, and the host layer disables reuse).",
+    "single_goal": "pass \u2014 \u00a71 carries one deliverable (a session whose recorded directory is gone is continued, withheld only when it cannot be) with two observations of it, and \u00a72 is unchanged at one goal.",
+    "wiring": "pass \u2014 s2 still declares `depends-on` s1, which is the only ordering this plan needs, and the changed \u00a71 adds no relationship it does not declare."
+  },
+  "section_digests": {
+    "_document": "3e261a18816320f6e7c7376d54d7c1b1d7d212908620c03444451e7490359e38",
+    "s1": "07ef0a7663c2d6b6d7e20af5e033d207728bb20ae68385f44e53c8f3f3d375ef",
+    "s2": "4224ade3196ec74b6cb40caa57640444ff73016bb1735b0102fb7d79684bc52d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T07:39:47.077547+00:00",
+  "total": null
+}
