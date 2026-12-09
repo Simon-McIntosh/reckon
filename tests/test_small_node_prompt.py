@@ -31,8 +31,14 @@ from reckon.crew.prompts import (
 # rule requires.
 SIZE_TEST = (
     "A node is small when its diff has at most 50 changed lines (added plus "
-    "deleted), or when it changes no product source or tests and has at most "
-    "300 changed lines"
+    "deleted)"
+)
+# The retired second arm: a size test keyed on the diff's content rather than
+# its length. A node is not small merely because it changes no product source
+# or tests, so no landing contract may offer the allowance.
+RETIRED_SECOND_ARM = (
+    "or when it changes no product source or tests and has at most 300 changed "
+    "lines"
 )
 WHAT_A_SMALL_NODE_WRITES = (
     "A small node writes one `landing:` line in its manifest, stating what "
@@ -123,6 +129,13 @@ def test_prompt_states_the_size_test():
 
 def test_prompt_states_what_a_small_node_writes():
     assert WHAT_A_SMALL_NODE_WRITES in _flat(_prompt())
+
+
+def test_no_landing_contract_offers_a_size_test_keyed_on_the_diffs_content():
+    for prompt in (_flat(_prompt()), _flat(_brief_prompt())):
+        assert SIZE_TEST in prompt
+        assert RETIRED_SECOND_ARM not in prompt
+        assert "300 changed lines" not in prompt
 
 
 def test_prompt_states_the_evidence_rule_and_its_figure_side():
