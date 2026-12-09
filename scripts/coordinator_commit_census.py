@@ -40,6 +40,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
@@ -68,20 +69,6 @@ ENTRIES = (ENTRY_SHA, ENTRY_HTML, ENTRY_JSON, ENTRY_MANIFEST, ENTRY_STATE)
 
 WORKER_MERGE = re.compile(r"^Merge ([A-Za-z0-9][A-Za-z0-9._-]*): ")
 STATE_PATHS = ("docs/state/", "state/", "docs/sprints/")
-SOURCE_SUFFIXES = (
-    ".py",
-    ".jsx",
-    ".ts",
-    ".tsx",
-    ".js",
-    ".css",
-    ".sh",
-    ".toml",
-    ".lock",
-    ".cfg",
-    ".yml",
-    ".yaml",
-)
 
 
 def git_text(repo: Path, *args: str) -> str:
@@ -123,13 +110,17 @@ def keeps_both_sides(
     return True
 
 
-def is_html_doc(path: str) -> bool:
-    return path.endswith(".html")
-
-
 def classify_file(
     repo: Path, parents: list[str], merged: str, base: str, path: str
 ) -> str:
+    """The table entry a coordinator-edited path falls under, once per path.
+
+    Plan and sprint state is admitted as the table's state row whatever its
+    extension, so it is decided first; a JSON file is a conflict union only
+    when the result parses; an HTML doc is a conflict union only when the
+    result keeps both sides' additions. Every other path -- product source,
+    tests, anything unrecognised -- is outside the table.
+    """
     if path.startswith(STATE_PATHS):
         return ENTRY_STATE
     if path.endswith(".json"):
@@ -139,22 +130,9 @@ def classify_file(
             return OUTSIDE
         union = keeps_both_sides(repo, base, parents[0], parents[1], merged, path)
         return ENTRY_JSON if union else OUTSIDE
-    if is_html_doc(path) and (
-        path.startswith(("docs/plans/", "docs/sprints/", "docs/evidence/"))
-        or path.endswith(".html")
-    ):
-        if path.startswith(STATE_PATHS):
-            return (
-                ENTRY_STATE
-                if keeps_both_sides(repo, base, parents[0], parents[1], merged, path)
-                else OUTSIDE
-            )
+    if path.endswith(".html"):
         union = keeps_both_sides(repo, base, parents[0], parents[1], merged, path)
         return ENTRY_HTML if union else OUTSIDE
-    if path.startswith(STATE_PATHS):
-        return ENTRY_STATE
-    if path.endswith(SOURCE_SUFFIXES) or path.startswith("tests/") or "/tests/" in path:
-        return OUTSIDE
     return OUTSIDE
 
 
@@ -244,13 +222,9 @@ def table_lines(text: str) -> str:
     )
 
 
-def esc(text: str) -> str:
-    return (
-        text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace('"', "&quot;")
-    )
+def esc(value: object) -> str:
+    """Escape for HTML, through the stdlib owner that also covers apostrophes."""
+    return html.escape(str(value if value is not None else ""), quote=True)
 
 
 def render_table(census: dict) -> str:
