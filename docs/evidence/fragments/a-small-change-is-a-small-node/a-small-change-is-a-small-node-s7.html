@@ -5,76 +5,83 @@
   <meta name="docs-project" content="reckon">
   <meta name="reckon-type" content="evidence">
   <meta name="plan-slug" content="a-small-change-is-a-small-node-s7">
-  <meta name="plan-title" content="§7's clauses hold: §3–§5 landed, §2 answers a finding, §6 measured">
+  <meta name="plan-title" content="§7 not met: §3's week measure and §4's census re-run stay open; §2, §5 and §6 hold">
   <meta name="plan-evidence-for" content="reckon:a-small-change-is-a-small-node">
   <meta name="plan-verifies" content="reckon:a-small-change-is-a-small-node#s7">
   <meta name="plan-recorded-at" content="2026-12-09">
-  <meta name="plan-verdict" content="pass">
+  <meta name="plan-verdict" content="not met">
   <meta name="plan-tags" content="crew,small-nodes,verification">
-  <title>§7's clauses hold &mdash; evidence | reckon</title>
+  <title>§7 not met &mdash; evidence | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
 </head>
 <body>
   <main class="plan-doc">
-    <h1 id="a-small-change-is-a-small-node-s7-title">&sect;7 holds: every clause is present in the tree, after one regression was found and repaired</h1>
+    <h1 id="a-small-change-is-a-small-node-s7-title">&sect;7 is not met: &sect;2, &sect;5 and &sect;6 hold, while &sect;3's week measure and &sect;4's census re-run remain open</h1>
 
     <section id="a-small-change-is-a-small-node-s7-record">
       <h2 id="a-small-change-is-a-small-node-s7-record-what">What this node did</h2>
-      <p id="a-small-change-is-a-small-node-s7-record-method">The node verified each clause of &sect;7's done-when against the tree at
-      revision <code>eceab6870d8558780acb0c7d9567aed8a3a66b22</code> rather than against the
-      plan's prose, then ran the four mechanism guards. The logs sit in the run directory
-      (<code>verify-clauses.log</code>, <code>verify-s4.log</code>, <code>verify-s4-after.log</code>,
-      <code>guards.log</code>). Presence checks assert a mechanism exists; a zero is read only
-      beside a positive control proved on the same instrument.</p>
-      <p id="a-small-change-is-a-small-node-s7-record-regression">One clause had regressed. &sect;4's closed
-      coordinator-commit table, landed at <code>ce3ad682</code> and later carried in
-      <code>skills/reckon-build/references/coordinator-reference.md</code>, was deleted when the build
-      skill and its references were rewritten as rule digests (<code>abd54bbd08</code>). The clause
-      therefore did not hold at HEAD. This node reproduced the absence with a positive control,
-      restored the five-row table and its never-inlined sentence, and re-checked by the marker it
-      introduced.</p>
+      <p id="a-small-change-is-a-small-node-s7-record-method">The node read each clause of &sect;7's done-when against the tree at
+      revision <code>eceab6870d8558780acb0c7d9567aed8a3a66b22</code>. It recorded each clause as it stands rather than
+      as its declaration reads, restored one mechanism that had been deleted, and pinned it with a test. The run's
+      logs sit in the run directory: the suite arms under <code>logs/</code>, the negative control and the clause
+      probes beside them.</p>
+      <p id="a-small-change-is-a-small-node-s7-record-verdict">&sect;7's done-when asks that &sect;3&ndash;&sect;5 land,
+      that &sect;2 land after the brief carrier, and that &sect;6 measure. Three of the five clauses hold. Two do not:
+      &sect;3's week measure is above one, and &sect;4's census re-run is not recorded. The declaration of each section
+      is a separate fact from its measure, and this record states both.</p>
     </section>
 
     <section id="a-small-change-is-a-small-node-s7-clauses">
-      <h2 id="a-small-change-is-a-small-node-s7-clauses-table">The five clauses at <code>eceab6870d</code></h2>
+      <h2 id="a-small-change-is-a-small-node-s7-clauses-table">The five clauses as they stand</h2>
       <table id="a-small-change-is-a-small-node-s7-clauses-rows">
         <thead><tr><th>Clause</th><th>State</th><th>Evidence</th></tr></thead>
         <tbody>
           <tr id="a-small-change-is-a-small-node-s7-clause-s3">
             <td>&sect;3 &mdash; a small node records one landing line</td>
-            <td>landed</td>
-            <td><code>SMALL_NODE_RULE</code> is defined once (<code>reckon/crew/prompts.py:216</code>)
-            and composed into both landing contracts (2 occurrences of <code>+ SMALL_NODE_RULE</code>).
-            <code>tests/test_small_node_prompt.py</code> passes in the 51-test guard run.</td>
+            <td><strong>not met</strong></td>
+            <td>The rule landed and is present: <code>SMALL_NODE_RULE</code> is defined once
+            (<code>reckon/crew/prompts.py:216</code>) and composed into both landing contracts (2 occurrences of
+            <code>+ SMALL_NODE_RULE</code>), and <code>tests/test_small_node_prompt.py</code> passes. The section's
+            week measure is <strong>not met</strong>: over the week after the rule landed, small nodes produced
+            <strong>4.51</strong> record lines per product line by their own commits (7,093 against 1,574) and
+            <strong>3.97</strong> by net tree diff (6,096 against 1,535), against a target of at most one
+            (<code>docs/research/small-node-census.html</code>, lines 24&ndash;30). The census's structural finding is
+            the point: a small node that <em>changes product</em> runs about <strong>0.25</strong> (395 record lines
+            against 1,574 product lines across 73 nodes), and almost all of the excess comes from the 105 small nodes
+            that change no product, which carry 6,698 of the 7,093 record lines; 54 of them are admitted only by the
+            300-line no-product arm.</td>
           </tr>
           <tr id="a-small-change-is-a-small-node-s7-clause-s4">
             <td>&sect;4 &mdash; what a coordinator may commit directly</td>
-            <td>landed, restored this node</td>
-            <td>The closed five-row table and the never-inlined sentence are back at
-            <code>skills/reckon-build/references/coordinator-reference.md</code>, under
-            <em>What a coordinator commits directly</em>. 18 lines added, 3 deleted; no product
-            source or test changed.</td>
+            <td><strong>table restored; census clause not recorded</strong></td>
+            <td>The closed five-row table and the never-inlined sentence were deleted from
+            <code>skills/reckon-build/references/coordinator-reference.md</code> by the rule-digest rewrite
+            <code>abd54bbd08</code>; this node restored them (<code>88c94cfd94</code>) and pinned them with a test in
+            <code>tests/test_skill_contracts.py</code>. The section's second clause, the coordinator-overhead census
+            re-run for the week after the table landed, classifying each coordinator commit that carries a worker's
+            diff by table entry, is <strong>not recorded</strong> anywhere in <code>docs/research</code> or
+            <code>docs/evidence</code>: &ldquo;by table entry&rdquo; appears only in the plan text that asks for it.</td>
           </tr>
           <tr id="a-small-change-is-a-small-node-s7-clause-s5">
             <td>&sect;5 &mdash; a directory claim that overlaps a peer asks first</td>
             <td>landed</td>
-            <td>The suffix-aware classifier is present in
-            <code>reckon/crew/dispatch_claims.py</code>, and
-            <code>tests/test_directory_claim_asks_first.py</code> passes in the guard run.</td>
+            <td>The suffix-aware classifier is present in <code>reckon/crew/dispatch_claims.py</code>, and
+            <code>tests/test_directory_claim_asks_first.py</code> passes in the clause probe at
+            <code>eceab6870d</code>.</td>
           </tr>
           <tr id="a-small-change-is-a-small-node-s7-clause-s2">
             <td>&sect;2 &mdash; a finding or a followup is a brief, answered on promotion</td>
             <td>landed after the brief carrier</td>
             <td>Dispatch carries <code>--brief</code> (<code>reckon/crew_dispatch_commands.py:1364</code>);
-            <code>findings_answered</code> is a ledger field (<code>reckon/ledger.py:223</code>) merged at
-            promotion (4 occurrences in <code>reckon/crew/promotion.py</code>), and
+            <code>findings_answered</code> is a ledger field (<code>reckon/ledger.py:223</code>) merged at promotion
+            (4 occurrences in <code>reckon/crew/promotion.py</code>), and
             <code>tests/test_a_repair_answers_its_findings_on_the_reviewed_row.py</code> passes.</td>
           </tr>
           <tr id="a-small-change-is-a-small-node-s7-clause-s6">
             <td>&sect;6 &mdash; measure the small-change path end to end</td>
             <td>measured</td>
-            <td>The median repair path is 103.5 minutes over the week after the review tiers landed
-            (n=29), recorded in the &sect;6 fragment
+            <td>The median repair path is 103.5 minutes over the week after the review tiers landed (n=29), recorded in
+            the &sect;6 fragment
             (<code>docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s6.html</code>),
             against a 30-minute target it does not meet.</td>
           </tr>
@@ -83,33 +90,40 @@
     </section>
 
     <section id="a-small-change-is-a-small-node-s7-s4">
-      <h2 id="a-small-change-is-a-small-node-s7-s4-repair">The &sect;4 regression, reproduced and repaired</h2>
+      <h2 id="a-small-change-is-a-small-node-s7-s4-repair">The &sect;4 table: reproduced, restored, pinned</h2>
       <p id="a-small-change-is-a-small-node-s7-s4-repro">At HEAD before the repair,
       <code>grep -c 'correcting a recorded sha' skills/reckon-build/references/coordinator-reference.md</code>
-      read <strong>0</strong> and <code>grep -c 'append-only arrays'</code> read <strong>0</strong>, while the
-      same instrument read <strong>1</strong> for the control string <code>Hard rules</code> in that file and
+      read <strong>0</strong> and <code>grep -c 'append-only arrays'</code> read <strong>0</strong>, while the same
+      instrument read <strong>1</strong> for the control string <code>Hard rules</code> in that file and
       <strong>1</strong> for the deleted table line in
-      <code>git show abd54bbd08 -- skills/reckon-build/references/coordinator-reference.md</code>. The
-      deletion commit is the rule-digest rewrite
-      (<code>abd54bbd08 refactor(skill): rewrite the build skill and references as rule digests</code>).</p>
-      <p id="a-small-change-is-a-small-node-s7-s4-after">The repair is committed at
-      <code>88c94cfd943c</code> over the verification base <code>eceab6870d8558780acb0c7d9567aed8a3a66b22</code>.
-      After it the three table markers read
-      <strong>3</strong>, the removed one-liner reads <strong>0</strong>, and the restored section states the
-      five rows: correcting a recorded sha, heading or path string; the union of a plan, evidence or
-      sprint-HTML conflict with both additions kept; the union of a JSON conflict confined to append-only
-      arrays or disjoint keys, passing <code>reckon audit-doc</code> or a JSON parse before commit;
-      correcting a path field inside a manifest; and plan and sprint state. The never-inlined sentence
-      follows, and the coordinator's separate coordination artifacts are named beside it.</p>
-      <p id="a-small-change-is-a-small-node-s7-s4-guards">The four mechanism guards ran together:
-      <code>tests/test_small_node_prompt.py</code>, <code>tests/test_directory_claim_asks_first.py</code>,
-      <code>tests/test_a_repair_answers_its_findings_on_the_reviewed_row.py</code> and
-      <code>tests/test_brief_prompt.py</code> &mdash; the log's own summary line reads
-      <strong>51 passed in 7.14s</strong>, with <code>EXIT=0</code>.</p>
-      <p id="a-small-change-is-a-small-node-s7-s4-prior">The earlier &sect;7 record (2026-11-23,
-      revision <code>4fa07b80a8d5</code>) read <em>blocked</em> because &sect;2's answer record and
-      &sect;6's measurement had not landed and &sect;4's table was then present but its census unrecorded.
-      Both upstreams have since landed, and this record supersedes that verdict.</p>
+      <code>git show abd54bbd08 -- skills/reckon-build/references/coordinator-reference.md</code>. The deletion commit
+      is the rule-digest rewrite (<code>abd54bbd08 refactor(skill): rewrite the build skill and references as rule
+      digests</code>).</p>
+      <p id="a-small-change-is-a-small-node-s7-s4-after">The repair is committed at <code>88c94cfd94</code> over the
+      verification base <code>eceab6870d8558780acb0c7d9567aed8a3a66b22</code>. It restores the five rows &mdash;
+      correcting a recorded sha, heading or path string; the union of a plan, evidence or sprint-HTML conflict with
+      both additions kept; the union of a JSON conflict confined to append-only arrays or disjoint keys, passing
+      <code>reckon audit-doc</code> or a JSON parse before commit; correcting a path field inside a manifest; and
+      plan and sprint state &mdash; and the sentence that product source and tests, fixtures included, are never
+      edited inline, with a <code>.py</code> conflict resolved only in a scratch worktree.</p>
+      <p id="a-small-change-is-a-small-node-s7-s4-pin"><code>tests/test_skill_contracts.py</code> gains
+      <code>test_coordinator_reference_states_the_closed_commit_list</code>, which pins each row and the sentence by
+      their own text. It fails against the file as <code>abd54bbd08</code> left it and passes at this head; both arms
+      are logged in this run directory.</p>
+      <p id="a-small-change-is-a-small-node-s7-s4-prior">The earlier &sect;7 record (2026-11-23, revision
+      <code>4fa07b80a8d5</code>) read <em>blocked</em>. This record supersedes it and states the two clauses that are
+      still open.</p>
+    </section>
+
+    <section id="a-small-change-is-a-small-node-s7-open">
+      <h2 id="a-small-change-is-a-small-node-s7-open-what">What &sect;7 still waits on</h2>
+      <ol id="a-small-change-is-a-small-node-s7-open-list">
+        <li id="a-small-change-is-a-small-node-s7-open-s3">&sect;3's week measure: bring the record-to-product ratio to
+        at most one. The census points at the 105 no-product small nodes and the 300-line arm that admits 54 of them.</li>
+        <li id="a-small-change-is-a-small-node-s7-open-s4">&sect;4's census re-run: classify each coordinator commit
+        that carries a worker's diff by table entry for the week after the table landed, and record it beside the
+        original census.</li>
+      </ol>
     </section>
   </main>
 </body>
