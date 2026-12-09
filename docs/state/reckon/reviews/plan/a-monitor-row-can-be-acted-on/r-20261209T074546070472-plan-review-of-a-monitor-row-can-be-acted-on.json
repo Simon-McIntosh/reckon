@@ -1,0 +1,42 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-09T07:46:20Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-monitor-row-can-be-acted-on.html:56",
+      "id": "done_when-1",
+      "reason": "without an ambiguous-prefix arm the node's only measure cannot distinguish the required refusal from a first-match-wins resolution that reintroduces exactly the silent wrong answer the section exists to remove.",
+      "text": "\u00a71's deliverable states that a leading part matching more than one known session \"is refused naming the matches\", but the done-when tests only an unknown session (non-zero exit) and the full-vs-leading-part equality; no arm drives an ambiguous prefix, so a worker that resolves an ambiguous prefix to the first match would answer a silent partial list and still pass the stated gate",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "179fde08f5f04bb65687a9b3a1df95b7e57520ba",
+  "plan_fingerprint": "70dfc9cb451b3d8287c23c91fee75fb32d433ae1bf91d6e09d60cc7f02602577",
+  "plan_slug": "a-monitor-row-can-be-acted-on",
+  "plan_version": 1,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261209T074546070472-plan-review-of-a-monitor-row-can-be-acted-on",
+  "reviewed_blob_sha": "78dfa46b4ceb27702e45eb12e0c7ebb1990a5bb7",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the plan cites no file, section or commit anchor; the commands it names (`reckon crew view obligations`, `reckon crew ack`) and the cited session id are evidence text, and the row's listing command is built from the full session id in `reckon/crew/obligations.py`, so the premise the sections cite exists.",
+    "done_when": "a finding \u2014 \u00a71's deliverable requires an ambiguous leading session id to be refused naming the matches, but the \u00a71 done-when never exercises an ambiguous prefix.",
+    "evidence_paths": "pass \u2014 both sections log their arms \"in the run directory\", the crew run directory under the config home, which is durable and readable after the run rather than a node-local scratch path.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or version tags reach any symbol; the session id `614266b0` is evidence data, and the surrounding prose states mechanism rather than a changelog.",
+    "reasoning": "pass \u2014 the stated root causes match the cited evidence and the code: \u00a71's unknown/truncated session falls through to `obligations()` and answers an empty `ok: true` list (confirmed at `reckon/mcp_views.py:4672-4718` and `reckon/crew/obligations.py:7214`), and \u00a72's single `threshold = 2 * floor` used for both directions flips state on every side change (confirmed at `reckon/crew/scratch_headroom_watch.py:100-101`); neither section names a code path, step sequence or function to implement, and each measure can fail.",
+    "single_goal": "pass \u2014 \u00a71 names one endpoint (the owed-work row's command lists what the row counts) and \u00a72 names one endpoint (the scratch-floor row does not flap at its line); each has a single verdict.",
+    "wiring": "pass \u2014 the plan declares no `depends-on`, `informs` or `gates`, and states both sections are independent (`plan-standalone`, line 22, and the followup at line 78); neither section consumes the other's output, so no relationship is missing or misdirected."
+  },
+  "section_digests": {
+    "_document": "a0aa79d32b3536a873066887059d6363e8a1ed167b587cf062bd161e7b853700",
+    "s1": "5beb6df641006b43d115f719cb98e73e4d79503914de0a7f000ea27a09b0b26a",
+    "s2": "2c1c22f2354c732bcf2d2069831cf3b0adc7b0f45ba5a4eb6eb1f8c4b553174a"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T07:52:19.653961+00:00",
+  "total": null
+}
