@@ -1,0 +1,90 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": null,
+  "added_failure_ids": [],
+  "added_failures_note": "Unavailable: source manifest baseline_suite and after_suite are empty and source dispatch was unarmed; no recorded suite-delta waiver exists. Empty ids are an unmeasured set, not a measured zero.",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/dispatching/preparation.py:1705 dispatch calls _task_session_resolution",
+    "reckon/crew/dispatching/launch.py:779 _launch_dispatch composes launch_plan",
+    "reckon/_backends.py:3281 launch_plan calls _seed_harness_session",
+    "reckon/_worker_fence.py:448 seed_harness_home calls _seed_harness_session",
+    "reckon/crew/dispatch_sessions.py:1579 resume_plan composes launch_plan"
+  ],
+  "completed_at": "",
+  "control_check": "disable prior-home transcript transfer by replacing _backends._seed_harness_session with no_transfer in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/conversation_control.py: reddened \u2014 /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/negative-transfer.log reports test_a_re_review_launches_with_the_prior_session_and_reaches_its_first_turn[live-codex] failing at line 145 because resumed_session is None instead of the prior session; 1 failed, 11 deselected; EXIT=1, matching the manifest declaration.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "coordinator",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-09T00:35:01Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "repair-of-new-work-gets-a-new-worker-s9-missing-session-a5782fe4b73e",
+      "recorded_at": "2026-12-09T01:24:30.893779+00:00"
+    }
+  },
+  "findings": [
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/manifest.md",
+      "id": "ff762fe0dcb",
+      "line": "22",
+      "severity": "blocking",
+      "text": "blocking: baseline_suite and after_suite are empty, and recorded_suite_delta_waiver returns an empty string; the source dispatch explicitly left its suite pair unarmed, so the review's mandated added_failure_count and added_failure_ids cannot be derived or replaced with a measured zero, and delivery validation must refuse until the coordinator supplies comparable arms or authorizes and records a suite-delta waiver."
+    }
+  ],
+  "gate_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T003132424572-review-of-new-work-gets-a-new-worker-s9-missing-session-a5782fe4b73e/gate-rerun.log",
+  "gate_rerun": "PYTHONPATH=\"$PWD\" /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider --basetemp \"$TMPDIR/conversation-delivery-$$\" -q tests/test_a_re_review_reaches_its_prior_conversation.py at a5782fe4b73e7156cee5d2b2fd5d40f80c017535: passed \u2014 12 passed in 35.95s; EXIT=0 in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T003132424572-review-of-new-work-gets-a-new-worker-s9-missing-session-a5782fe4b73e/gate-rerun.log; exact source-head extraction, not a claim about a future merged head.",
+  "gate_tree": "/tmp/reckon-crew-scratch/r-20261209T003132424572-review-of-new-work-gets-a-new-worker-s9-missing-session-a5782fe4b73e/source-head",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "read the single commit a5782fe4b73e7156cee5d2b2fd5d40f80c017535 against 2043b4e4e874abd0a534db629072683b1b3464bb; its eight files contain 285 insertions and 16 deletions implementing transcript-home propagation, transfer, fallback recording and regression tests.",
+    "done_when": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/prompt.txt:127 includes the live rollout and merged-head requirements; the 12-case gate checks dispatch argv and simulated first turns, and real-harness-committed.log exercises installed Claude, but baseline_suite/after_suite and the operational reuse lift remain absent.",
+    "goal": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/prompt.txt:39 asks for reachable continued conversations or an explained fresh start; reckon/_backends.py:3278 and reckon/crew/dispatching/launch.py:826 implement both paths.",
+    "manifest": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/manifest.md:10-26 names the commit, commands, receipts and control, but lines 22-23 carry no comparable suite arms from which this review can derive the required failure delta.",
+    "write_paths": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/manifest.md:3 declares only evidence and figure exclusive paths; the commit changes eight mergeable source/test files implied by the missing-conversation goal and no undeclared exclusive artefact."
+  },
+  "justifications": {
+    "durability": "tests/test_a_re_review_reaches_its_prior_conversation.py:145 fails when transfer is disabled, as negative-transfer.log demonstrates, and lines 186-199 independently require fresh argv and durable explanation when the selected conversation is absent.",
+    "evidence": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/delivery-gate.log records 12 passes and real-harness-committed.log records three successful installed-harness turns, while manifest.md:22-23 supplies neither comparable suite arms nor a recorded waiver.",
+    "fit": "reckon/_worker_fence.py:1032 extracts transcript discovery beside the existing seeding owner and the new names describe conversation lookup rather than a plan or release.",
+    "goal_fidelity": "reckon/crew/dispatch_sessions.py:922 resolves the prior run home through archive relocation, and reckon/_backends.py:3319 refuses an unavailable conversation with an explicit fresh-start reason.",
+    "reuse": "capability searches for transcript copying and session-file lookup identify reckon/_worker_fence.py:_seed_harness_session as the owner; harness_session_transcripts extracts and narrows that owner's discovery loop, while dispatch reuses _recorded_manifest_path, resolve_run_path and harness_home.",
+    "scope_discipline": "the a5782fe4b73e7156cee5d2b2fd5d40f80c017535 diff changes only the four runtime owners and four session test files listed at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/manifest.md:12, with no exclusive-path mutation."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/prompt.txt:39 asks for reachable continued conversations or an explained fresh start; reckon/_backends.py:3278 and reckon/crew/dispatching/launch.py:826 implement both paths.\nVERDICT done_when: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/prompt.txt:127 includes the live rollout and merged-head requirements; the 12-case gate checks dispatch argv and simulated first turns, and real-harness-committed.log exercises installed Claude, but baseline_suite/after_suite and the operational reuse lift remain absent.\nVERDICT write_paths: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/manifest.md:3 declares only evidence and figure exclusive paths; the commit changes eight mergeable source/test files implied by the missing-conversation goal and no undeclared exclusive artefact.\nVERDICT manifest: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/manifest.md:10-26 names the commit, commands, receipts and control, but lines 22-23 carry no comparable suite arms from which this review can derive the required failure delta.\nVERDICT diff: read the single commit a5782fe4b73e7156cee5d2b2fd5d40f80c017535 against 2043b4e4e874abd0a534db629072683b1b3464bb; its eight files contain 285 insertions and 16 deletions implementing transcript-home propagation, transfer, fallback recording and regression tests.\nCALL_SITES: reckon/crew/dispatching/preparation.py:1705 dispatch calls _task_session_resolution, reckon/crew/dispatching/launch.py:779 _launch_dispatch composes launch_plan, reckon/_backends.py:3281 launch_plan calls _seed_harness_session, reckon/_worker_fence.py:448 seed_harness_home calls _seed_harness_session, reckon/crew/dispatch_sessions.py:1579 resume_plan composes launch_plan\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_sessions.py:922 resolves the prior run home through archive relocation, and reckon/_backends.py:3319 refuses an unavailable conversation with an explicit fresh-start reason.\nOWNER goal_fidelity: worker\nSCORE evidence: 14\nJUSTIFICATION evidence: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/delivery-gate.log records 12 passes and real-harness-committed.log records three successful installed-harness turns, while manifest.md:22-23 supplies neither comparable suite arms nor a recorded waiver.\nOWNER evidence: coordinator\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the a5782fe4b73e7156cee5d2b2fd5d40f80c017535 diff changes only the four runtime owners and four session test files listed at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/manifest.md:12, with no exclusive-path mutation.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_re_review_reaches_its_prior_conversation.py:145 fails when transfer is disabled, as negative-transfer.log demonstrates, and lines 186-199 independently require fresh argv and durable explanation when the selected conversation is absent.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: reckon/_worker_fence.py:1032 extracts transcript discovery beside the existing seeding owner and the new names describe conversation lookup rather than a plan or release.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches for transcript copying and session-file lookup identify reckon/_worker_fence.py:_seed_harness_session as the owner; harness_session_transcripts extracts and narrows that owner's discovery loop, while dispatch reuses _recorded_manifest_path, resolve_run_path and harness_home.\nOWNER reuse: worker\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/manifest.md:22 blocking: baseline_suite and after_suite are empty, and recorded_suite_delta_waiver returns an empty string; the source dispatch explicitly left its suite pair unarmed, so the review's mandated added_failure_count and added_failure_ids cannot be derived or replaced with a measured zero, and delivery validation must refuse until the coordinator supplies comparable arms or authorizes and records a suite-delta waiver.\nREDERIVED: the claimed gate count is 12; /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/delivery-gate.log:4 reports 12 passed, and the committed test parametrization independently yields 3 harnesses times 3 authorities plus 3 missing-conversation cases = 12.\nGATE_RERUN: PYTHONPATH=\"$PWD\" /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider --basetemp \"$TMPDIR/conversation-delivery-$$\" -q tests/test_a_re_review_reaches_its_prior_conversation.py at a5782fe4b73e7156cee5d2b2fd5d40f80c017535: passed \u2014 12 passed in 35.95s; EXIT=0 in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T003132424572-review-of-new-work-gets-a-new-worker-s9-missing-session-a5782fe4b73e/gate-rerun.log; exact source-head extraction, not a claim about a future merged head.\nCONTROL_CHECK: disable prior-home transcript transfer by replacing _backends._seed_harness_session with no_transfer in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/conversation_control.py: reddened \u2014 /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/negative-transfer.log reports test_a_re_review_launches_with_the_prior_session_and_reaches_its_first_turn[live-codex] failing at line 145 because resumed_session is None instead of the prior session; 1 failed, 11 deselected; EXIT=1, matching the manifest declaration.\n\n",
+  "rederived_number": "the claimed gate count is 12; /home/ITER/mcintos/.config/reckon/crew/runs/r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session/delivery-gate.log:4 reports 12 passed, and the committed test parametrization independently yields 3 harnesses times 3 authorities plus 3 missing-conversation cases = 12.",
+  "review_run_id": "r-20261209T003132424572-review-of-new-work-gets-a-new-worker-s9-missing-session-a5782fe4b73e",
+  "review_worktree_head": "0eb65569fed1fa2d39f7cd958c5f5a678fd9ddda",
+  "reviewed_base_sha": "2043b4e4e874abd0a534db629072683b1b3464bb",
+  "reviewed_commits": [
+    "a5782fe4b73e7156cee5d2b2fd5d40f80c017535"
+  ],
+  "reviewed_head_sha": "a5782fe4b73e7156cee5d2b2fd5d40f80c017535",
+  "reviewed_run_id": "r-20261209T000322430544-new-work-gets-a-new-worker-s9-missing-session",
+  "scores": {
+    "durability": 19,
+    "evidence": 14,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_delta_provenance": {
+    "after_suite": null,
+    "baseline_suite": null,
+    "waiver": null
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-09T00:44:51.214720+00:00",
+  "total": 113
+}
