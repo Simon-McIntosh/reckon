@@ -89,6 +89,20 @@
       </table>
     </section>
 
+    <section id="a-small-change-is-a-small-node-s7-arms">
+      <h2 id="a-small-change-is-a-small-node-s7-arms-head">The suite arms</h2>
+      <p id="a-small-change-is-a-small-node-s7-arms-figures">Each arm ran on <code>all_debug</code> over its own
+      revision's tree, with the tree built from that revision rather than the working copy. At the base revision
+      <code>eceab6870d8558780acb0c7d9567aed8a3a66b22</code> the gate read
+      <strong>34 failed, 97 passed in 45.59s</strong>. At this head
+      <code>e0078a3f8855017783f70a62695fb198768b0d60</code> the same gate read
+      <strong>34 failed, 98 passed in 46.11s</strong>. The failed ids are identical, 34 of 34, so the change adds no
+      failure; the one extra pass is this node's pin.</p>
+      <p id="a-small-change-is-a-small-node-s7-arms-control">Against the reference as <code>abd54bbd08</code> left it,
+      the pin fails on the first missing row and reads <strong>1 failed</strong>; at this head the same pin reads
+      <strong>1 passed</strong>. The negative-control log is cited in the manifest.</p>
+    </section>
+
     <section id="a-small-change-is-a-small-node-s7-s4">
       <h2 id="a-small-change-is-a-small-node-s7-s4-repair">The &sect;4 table: reproduced, restored, pinned</h2>
       <p id="a-small-change-is-a-small-node-s7-s4-repro">At HEAD before the repair,
