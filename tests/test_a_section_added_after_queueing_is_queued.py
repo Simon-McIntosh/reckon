@@ -28,6 +28,7 @@ COORDINATOR = "coordinator-live"
 SERVICE = queueing.SERVICE_SESSION
 
 CONFIG = {
+    "service_queues_plans": True,
     "default_backend": "clive",
     "local_backend": "clive",
     "backends": {
@@ -98,7 +99,8 @@ def _seed_checkout(root: Path, *, review_gate: str) -> Path:
         encoding="utf-8",
     )
     (state_dir / "flight.yaml").write_text(
-        f"plan_review_gate: {review_gate}\n", encoding="utf-8"
+        f"service_queues_plans: true\nplan_review_gate: {review_gate}\n",
+        encoding="utf-8",
     )
     (plans_dir / f"{PLAN}.html").write_text(
         _plan_html(waits={"s1": [f"{PLAN}#s2"]}), encoding="utf-8"
@@ -217,7 +219,7 @@ def test_a_new_sections_owed_review_is_queued_and_held(repository: Path) -> None
     _pass(repository)
     _add_section(repository, "s2")
     (repository / "docs" / "state" / PROJECT / "flight.yaml").write_text(
-        "plan_review_gate: enforce\n", encoding="utf-8"
+        "service_queues_plans: true\nplan_review_gate: enforce\n", encoding="utf-8"
     )
 
     launched: list[object] = []

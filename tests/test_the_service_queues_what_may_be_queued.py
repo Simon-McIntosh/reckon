@@ -1,9 +1,8 @@
 """The admit service queues every section that may be queued.
 
-The lead decided the queue must fill and drain unattended, so the service files
-the queue itself rather than waiting for a coordinator's turn. These cases hold
-it to the one read that says what may be queued: a reviewed plan's implementable
-sections are filed in one pass and not again on the next, a section the read
+When a project opts in, the service files the queue on its own passes. These
+cases hold it to the one read that says what may be queued: a reviewed plan's
+implementable sections are filed in one pass and not again on the next, a section the read
 holds is left beside the siblings it does not, a project that turns the setting
 off gets none, a plan held before it had any request gets none until the hold is
 released, and a request is filed under the plan's live coordinator or under the
@@ -30,6 +29,7 @@ COORDINATOR = "coordinator-live"
 SERVICE = queueing.SERVICE_SESSION
 
 CONFIG = {
+    "service_queues_plans": True,
     "default_backend": "clive",
     "local_backend": "clive",
     "backends": {
@@ -120,6 +120,9 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = _seed_checkout(tmp_path / "checkout", {PLAN: _plan_html_text(PLAN)})
     (config_home / "mounts.json").write_text(
         json.dumps({PROJECT: str(root / "docs")}), encoding="utf-8"
+    )
+    (root / "docs" / "state" / PROJECT / "flight.yaml").write_text(
+        "service_queues_plans: true\n", encoding="utf-8"
     )
     queueing.forget_filled()
     return root

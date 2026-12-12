@@ -35,6 +35,7 @@ SECTIONS = ("s1", "s2")
 SESSION = "coordinator-a"
 
 CONFIG = {
+    "service_queues_plans": True,
     "default_backend": "clive",
     "local_backend": "clive",
     "backends": {

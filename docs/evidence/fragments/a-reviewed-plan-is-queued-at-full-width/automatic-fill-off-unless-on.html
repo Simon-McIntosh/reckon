@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="automatic-fill-off-unless-on">
+  <meta name="plan-title" content="Review Checkout Cannot Replay The Delivered Change">
+  <meta name="plan-evidence-for" content="a-reviewed-plan-is-queued-at-full-width">
+  <title>Review Checkout Cannot Replay The Delivered Change</title>
+</head>
+<body>
+<section id="automatic-fill-off-unless-on-review-checkout">
+  <h2>Review checkout requires tooling repair</h2>
+  <p>Finding <code>fd3527995f5</code> concerns the independent review checkout,
+  rather than automatic fill. The stored review names the delivered revision
+  <code>ac80c84fb6d4c14fad2d94dcdab67db0d713bd85</code>, records its checkout
+  as <code>30d6004239c23a96657a6c3808c924c8d682e094</code>, assigns the
+  evidence dimension to tooling, and records
+  <code>review_checkout_rerun_satisfied: false</code>.</p>
+  <table>
+    <thead><tr><th>Revision</th><th>Regression test present</th><th>Object check exit</th></tr></thead>
+    <tbody>
+      <tr><td>58252ce04d9f7e0edf0e1546e1ea084aef19ffec</td><td>No</td><td>128</td></tr>
+      <tr><td>ac80c84fb6d4c14fad2d94dcdab67db0d713bd85</td><td>Yes</td><td>0</td></tr>
+      <tr><td>30d6004239c23a96657a6c3808c924c8d682e094</td><td>No</td><td>128</td></tr>
+    </tbody>
+  </table>
+  <p>The check is <code>git cat-file -e REVISION:tests/test_the_automatic_fill_is_off_unless_turned_on.py</code>.
+  The delivered revision is the positive control. A fresh worktree inventory
+  finds this worker's own checkout and zero matching review checkouts; the
+  original review run directory is absent.</p>
+  <p>The permitted <code>supervisor.json</code> is a generated run record outside
+  the repository, and no such file is tracked here. Editing that record would
+  not repair review checkout provisioning. The granted source scope contains
+  no provisioning implementation or tests, and workers cannot alter another
+  run's checkout. The finding is therefore declined in this worker's scope
+  and remains a tooling blocker.</p>
+  <p>The coordinator must provision the intended review revision through its
+  checkout tooling, verify its revision and the test's presence, and replay
+  the focused gate there. The earlier extraction replay is evidence about the
+  source commit only; it does not satisfy the assigned-checkout requirement.</p>
+  <p>The new exact suite commands resolve to 173 existing files at base and
+  174 at the delivered head. They were not launched after the scope blocker
+  was established, so no completed receipt is claimed for either command.</p>
+  <p>Reproduction receipts are retained in the source run directory as
+  <code>repair-checkout-reproduction.json</code> and
+  <code>repair-checkout-reproduction.log</code>.</p>
+  <h3 id="automatic-fill-off-unless-on-project-flight-fixture">Project flight fixture repair</h3>
+  <p>The added-section case relies on the admission service's own fill stage,
+  which resolves the project's flight file independently of the request
+  admission configuration. The fixture opted in through its in-memory
+  configuration but omitted that setting from its project file, including the
+  rewrite that enforced the review gate. Commit
+  <code>6029be1a446cc4de342959fd60c898314547359c</code> declares
+  <code>service_queues_plans: true</code> in both project-file writes.
+  All 13 assertion statements remain structurally identical. The default-off
+  implementation, explicit dispatch and idle upstream filing are unchanged.</p>
+  <table>
+    <thead><tr><th>Arm</th><th>Measured revision</th><th>Runner summary</th><th>Run-directory log</th></tr></thead>
+    <tbody>
+      <tr><td>Added-section file at base</td><td><code>58252ce04d9f7e0edf0e1546e1ea084aef19ffec</code></td><td>2 passed in 1.25s</td><td><code>fixture-baseline.log</code></td></tr>
+      <tr><td>Added-section file before repair</td><td><code>5283dad7761a39f19d2b2c7e07315a6f3e2e8857</code></td><td>1 failed, 1 passed in 1.12s</td><td><code>fixture-before.log</code></td></tr>
+      <tr><td>Repaired file and original done-when test</td><td><code>6029be1a446cc4de342959fd60c898314547359c</code></td><td>6 passed in 1.82s</td><td><code>fixture-after.log</code></td></tr>
+      <tr><td>Exact serial baseline suite</td><td><code>58252ce04d9f7e0edf0e1546e1ea084aef19ffec</code></td><td>23 failed, 2069 passed, 9 skipped, 2 errors in 1476.54s (0:24:36)</td><td><code>prescribed-baseline.log</code></td></tr>
+      <tr><td>Exact serial head suite</td><td><code>6029be1a446cc4de342959fd60c898314547359c</code></td><td>24 failed, 2072 passed, 9 skipped, 2 errors in 1631.63s (0:27:11)</td><td><code>prescribed-after.log</code></td></tr>
+      <tr><td>Original default-off negative control</td><td><code>58252ce04d9f7e0edf0e1546e1ea084aef19ffec</code></td><td>4 failed in 1.61s</td><td><code>base-negative.log</code></td></tr>
+    </tbody>
+  </table>
+  <p>The exact serial arms used the prescribed commands, resolved over their
+  own trees, on <code>all_debug</code>. Their raw delta is one unmatched failure
+  and no resolved failures; its identity and observed assertion are recorded
+  only in the manifest's <code>outside_scope</code> field for adjudication.
+  This record does not claim that the full suite delta is zero.</p>
+  <p>The checkout limitation above records the preceding repair round. A later
+  coordinator annotation in the run manifest reports git-worktree replay on
+  rigel and clears that provisioning-only block. The current measurements
+  recorded here concern the fixture repair and its source revisions.</p>
+</section>
+</body>
+</html>

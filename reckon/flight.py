@@ -82,12 +82,12 @@ PLAN_REVIEW_GATE_MODES = ("report", "enforce")
 PLAN_REVIEW_GATE_DEFAULT = "report"
 
 # Whether the admission service files the requests for a project's reviewed
-# plans. The queue is what keeps a lane full after coordinators stop, so the
-# service filling it is the shipped behaviour and a project opts out here rather
-# than in. Reckon-owned for the same reason the plan-review gate's mode is: the
-# provider-neutral schema describes how work is routed, not who fills a queue.
+# plans. Automatic filing needs an explicit opt-in; without it a coordinator
+# chooses what to queue through dispatch. Reckon-owned like the plan-review
+# gate's mode: the provider-neutral schema describes how work is routed, not
+# who fills a queue.
 SERVICE_QUEUE_KEY = "service_queues_plans"
-SERVICE_QUEUE_DEFAULT = True
+SERVICE_QUEUE_DEFAULT = False
 
 # The keys reckon owns that the generated schema does not declare, held out of
 # the schema check and validated by this module instead.
@@ -1223,9 +1223,9 @@ def plan_review_gate_enforces(config: Mapping[str, Any] | None) -> bool:
 def service_queues_plans(config: Mapping[str, Any] | None) -> bool:
     """Whether the admission service files requests for a project's plans.
 
-    Absence is the shipped default rather than a missing fact, for the same
-    reason the plan-review gate's mode is: a config assembled by hand should
-    answer the shipped behaviour rather than the permissive one.
+    Missing or null settings leave automatic filing off, including for a
+    configuration assembled by an in-process caller. Explicit dispatch and
+    filing an idle wait's upstream do not depend on this setting.
     """
     value = (config or {}).get(SERVICE_QUEUE_KEY)
     if value is None:
