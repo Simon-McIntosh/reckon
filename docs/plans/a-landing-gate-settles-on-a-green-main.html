@@ -24,16 +24,16 @@
   <title>A Landing Gate Settles On A Green Main | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="2">
+<meta name="plan-version" content="3">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
   <main class="plan-doc">
     <p>On 12 December 2026 the coordinator ran every test that imports <code>reckon/crew/plan_coordinator.py</code> at
       reckon main on all_debug, first in an archived tree of <code>8f519cf58a</code>
-      (<code>~/.cache/reckon-coordinator-store-gate/8f519cf58a30d1fe59b93df3b2e82ee30281facf.log</code>) and then in a git
-      worktree of <code>580590f8bc</code> (<code>~/.cache/reckon-main-red-control/main-worktree.log</code>). Both runs failed
-      the same eight tests: two in <code>tests/test_a_plan_dispatch_queues_every_section.py</code>, one because a queued
+      (<code>~/.cache/reckon-coordinator-store-gate/8f519cf58a30d1fe59b93df3b2e82ee30281facf.log</code>), and then ran only
+      the three failing files in a git worktree of <code>580590f8bc</code> as a control
+      (<code>~/.cache/reckon-main-red-control/main-worktree.log</code>). Both runs failed the same eight tests: two in <code>tests/test_a_plan_dispatch_queues_every_section.py</code>, one because a queued
       node no longer carries its section's done-when and one because a whole-plan dry run is no longer refused with a
       non-zero exit, four in <code>tests/test_a_stored_plan_review_reaches_its_coordinator.py</code>, where the plan
       resolves no coordinator, and two in <code>tests/test_an_admission_run_is_owed_to_its_plan.py</code>. Every landing
