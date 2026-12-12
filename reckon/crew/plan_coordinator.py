@@ -58,7 +58,7 @@ from reckon._store import _docs_dir_for_project
 from reckon._timestamps import parse_utc
 from reckon.crew import directory, runs
 from reckon.crew.dispatch_sessions import _reviewed_run_index
-from reckon.crew.node import parse_duration
+from reckon.crew.node import parse_duration, repository_identity
 from reckon.crew.recovery_vocabulary import (
     PLAN_REVIEW_NODE_PREFIX,
     REVIEW_NODE_PREFIX,
@@ -191,6 +191,24 @@ def _dispatch_instant(row: Mapping[str, Any]) -> datetime | None:
     return parse_utc(row.get("dispatched_at") or row.get("created_at"))
 
 
+def _reads_project_store(project: str, root: str | Path | None) -> bool:
+    """Whether stored project history belongs to the checkout being read.
+
+    An explicit checkout keeps its own history unless it is the mounted
+    repository or one of its linked worktrees. A project id alone cannot bind
+    an unrelated checkout to the ambient store.
+    """
+    if root is None:
+        return True
+    mounted = _docs_dir_for_project(project)
+    if mounted is None:
+        return False
+    requested = Path(root).expanduser().resolve()
+    return requested == mounted.parent or repository_identity(
+        requested
+    ) == repository_identity(mounted.parent)
+
+
 def _run_rows(
     project: str,
     root: str | Path | None,
@@ -202,14 +220,15 @@ def _run_rows(
 
     A promoted run's pointer is gone by definition and an in-flight run's row is
     not committed yet, so neither source alone holds the project's dispatches.
-    The durable store supplies promoted history once it holds this project;
-    document history remains the fallback for a project not yet imported.
+    The durable store supplies promoted history for the mounted repository
+    once it holds this project. A separate checkout or a project not yet
+    imported reads its own document history.
     Activity bounds narrow the stored read before dispatch stamps are checked.
     The pointer wins where both hold one, being the copy the run's own dispatcher
     most recently wrote.
     """
     rows: dict[str, Mapping[str, Any]] = {}
-    if run_store.stored_run_exists(project):
+    if _reads_project_store(project, root) and run_store.stored_run_exists(project):
         history = (
             run_store.stored_run_rows(project, activity_since=modified_since) or []
         )

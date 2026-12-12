@@ -193,3 +193,38 @@ def test_stored_history_is_bounded_and_live_pointer_wins(project, monkeypatch):
         pointers=[live],
     )
     assert resolved["plans"]["fixture"]["coordinator"] == "live-session"
+
+
+@pytest.mark.parametrize("registered", [True, False])
+def test_explicit_checkout_keeps_its_own_history(project, tmp_path, registered):
+    home, repo, _ = project
+    other = tmp_path / "other-checkout"
+    plans = other / "docs" / "plans"
+    plans.mkdir(parents=True)
+    (plans / "fixture.html").write_text(
+        '<html><head><meta name="plan-owner" content="Fixture owner"></head></html>'
+    )
+    instant = datetime.now(UTC).isoformat()
+    local_row = {
+        "run_id": "local-run",
+        "plan": "fixture",
+        "session": "local-session",
+        "dispatched_at": instant,
+        "completed_at": instant,
+    }
+    ledger.run_path("sample", "local-run", root=other).parent.mkdir(parents=True)
+    ledger.write_run_file("sample", local_row, root=other)
+    with run_store.RunStore() as store:
+        store.sync_run(
+            "sample",
+            {
+                **local_row,
+                "run_id": "foreign-run",
+                "session": "foreign-session",
+            },
+        )
+    assert run_store.stored_run_exists("sample")
+    assert _resolution(repo)["coordinator"] == "foreign-session"
+    if not registered:
+        (home / "mounts.json").write_text("{}")
+    assert _resolution(other)["coordinator"] == "local-session"
