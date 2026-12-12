@@ -1,0 +1,164 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_independence": "No added assertion merely compares an echoed supplied value with itself. Fixture constants identify independent persisted state; equality between snapshots is a metamorphic check across an actual gate rewrite, paired with a deliberately changed-verdict inequality.",
+  "assertion_review": [
+    {
+      "fails_if": "Fixture writes into the real live-pointer location; teardown also catches a leak during acceptance.",
+      "lines": [
+        56,
+        58
+      ]
+    },
+    {
+      "fails_if": "Gate replay does not execute or stops rewriting its fixed output; measured bytes remain unchanged.",
+      "lines": [
+        76
+      ]
+    },
+    {
+      "fails_if": "Restoring _file_identity for acceptance gate_log makes the self-logging run exhaust retries and refuse, as the base control shows.",
+      "lines": [
+        77
+      ]
+    },
+    {
+      "fails_if": "Accepted promotion leaves its live pointer behind.",
+      "lines": [
+        78
+      ]
+    },
+    {
+      "fails_if": "Acceptance fails to persist the run to the ledger, persists the wrong run, or creates duplicates; expected run identity originates from the fixture, independent of reading the persisted ledger.",
+      "lines": [
+        79
+      ]
+    },
+    {
+      "fails_if": "Restoring stat-based gate identity in _review_annotation_identities makes both readers change after harmless timestamp output, as the base control shows; before/after observations are separated by a real rewrite.",
+      "lines": [
+        99
+      ]
+    },
+    {
+      "fails_if": "Reader identity becomes constant or ignores failed gate results; changing the log from EXIT=0 to EXIT=1 must invalidate it.",
+      "lines": [
+        103
+      ]
+    },
+    {
+      "fails_if": "Acceptance bypasses the real gate seam; no controlled mutation then occurs.",
+      "lines": [
+        146
+      ]
+    },
+    {
+      "fails_if": "Acceptance ignores a mutated head, manifest, review or gate verdict and promotes the run.",
+      "lines": [
+        147
+      ]
+    },
+    {
+      "fails_if": "Head/manifest/review mutations cause an unrelated refusal rather than exhausting the moved-input guard.",
+      "lines": [
+        149
+      ]
+    },
+    {
+      "fails_if": "Acceptance terminates before exhausting its declared attempts; compares observed real seam executions with the policy limit, rather than echoing a supplied argument.",
+      "lines": [
+        150
+      ]
+    },
+    {
+      "fails_if": "Changed gate result is refused for an unrelated reason rather than observable movement or loss of the passing gate.",
+      "lines": [
+        152
+      ]
+    },
+    {
+      "fails_if": "Refused acceptance removes the live pointer, destroying recoverability.",
+      "lines": [
+        153
+      ]
+    },
+    {
+      "fails_if": "Refused acceptance writes a promoted ledger row.",
+      "lines": [
+        154
+      ]
+    }
+  ],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/recovery_review_acceptance.py:accept_clean_review (674 and 842)",
+    "reckon/crew/recovery_memo.py:_read_review_once (726)",
+    "reckon/crew/recovery_classification.py:1699",
+    "reckon/crew/obligations.py:4679"
+  ],
+  "completed_at": "",
+  "control_check": "No source mutation was declared at dispatch; the manifest declares the new regression file run against dispatch-base source as its negative control: reddened \u2014 /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/base-corrected.log ends EXIT=1 with test_a_gate_rewriting_its_fixed_log_is_accepted and both review/classification variants of test_a_log_rewrite_keeps_readings_stable_but_changed_failures_do_not failing for stat-based identity movement, with all four movement controls passing; the recorded control matches the declaration.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T02:51:06Z",
+  "failure_delta_evidence": {
+    "after_failure_ids": [],
+    "after_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/head.log",
+    "baseline_failure_ids": [
+      "tests/test_a_gate_that_rewrites_its_log_settles.py::test_a_gate_rewriting_its_fixed_log_is_accepted",
+      "tests/test_a_gate_that_rewrites_its_log_settles.py::test_a_log_rewrite_keeps_readings_stable_but_changed_failures_do_not[review]",
+      "tests/test_a_gate_that_rewrites_its_log_settles.py::test_a_log_rewrite_keeps_readings_stable_but_changed_failures_do_not[classification]"
+    ],
+    "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/base-corrected.log",
+    "note": "Source dispatch explicitly unarmed the suite pair; baseline_suite and after_suite are none in its manifest. This measured delta uses the required focused base/head logs cited by test_logs and the live plan, rather than inventing structured suite annotations."
+  },
+  "findings": [],
+  "gate_rerun": "env -C /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/self-logging-gate-settles PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/self-logging-gate-settles /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -s --timeout=90 tests/test_a_gate_that_rewrites_its_log_settles.py at 24d519a750fe6e633248b3d1279ea4f51c1ee317: passed \u2014 7 passed in 5.00s, EXIT=0, recorded in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T025016211419-review-of-self-logging-gate-settles-24d519a750fe/gate-rerun.log; the source tree is the exact reviewed head, while the assigned review tree is 019e811d3d30223305ca8b5ac572b7f413e96d8c, so this is not a claim about a future merge.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "Read the single commit 24d519a750fe6e633248b3d1279ea4f51c1ee317 against bf435f03adf06be86ed2f66cf3145eccf31085c0; only recovery_memo.py, recovery_review_acceptance.py and the focused regression file change.",
+    "done_when": "Read node.json done_when and live plan s2; tests/test_a_gate_that_rewrites_its_log_settles.py:72 exercises real self-rewrites, base-corrected.log records refusal and head.log records acceptance, while line 106 checks moving inputs.",
+    "goal": "Read prompt.txt:38 and the live plan s2; recovery_memo.py:535 and recovery_review_acceptance.py:443 settle equivalent gate results across acceptance, review and classification while retaining moved-input refusals.",
+    "manifest": "Read /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/manifest.md; its 7-pass head and 3-failure base claims reconcile with the cited logs, and its broader unchanged failure is explicitly reported outside_scope.",
+    "write_paths": "Read manifest.md orientation_write_paths; the three delivered paths are mergeable source/tests within this section, and git diff changes neither exclusive evidence fragments nor figure directories."
+  },
+  "justifications": {
+    "durability": "tests/test_a_gate_that_rewrites_its_log_settles.py:76-154 guards real rewrite, acceptance, reader invalidation and four moved-input refusals with a red base control, although unreadable-log and revision-only normalization branches at recovery_memo.py:549-567 have no direct added test.",
+    "evidence": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/base-corrected.log records the required three failures, head.log records seven passes at the delivered SHA, and the independent gate-rerun.log records seven passes at that same SHA.",
+    "fit": "reckon/crew/recovery_memo.py:535 names the measured mechanism, uses the surrounding file_memo idiom and existing review parsers, and the new test file names observable behavior without transient identifiers.",
+    "goal_fidelity": "reckon/crew/recovery_memo.py:529 and reckon/crew/recovery_review_acceptance.py:443 use one semantic gate identity, and tests/test_a_gate_that_rewrites_its_log_settles.py:72 verifies acceptance with actual log rewrites.",
+    "reuse": "Capability searches for gate/log identities and arm observations found the existing review.py:3437 parser and file_memo cache; recovery_memo.py:535 wraps these owners rather than duplicating parsing, while tests reuse test_review_acceptance_promotes.py:repository and its review helpers.",
+    "scope_discipline": "The diff against bf435f03adf06be86ed2f66cf3145eccf31085c0 contains only reckon/crew/recovery_memo.py, reckon/crew/recovery_review_acceptance.py and tests/test_a_gate_that_rewrites_its_log_settles.py, all implied by the live plan s2."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read prompt.txt:38 and the live plan s2; recovery_memo.py:535 and recovery_review_acceptance.py:443 settle equivalent gate results across acceptance, review and classification while retaining moved-input refusals.\nVERDICT done_when: Read node.json done_when and live plan s2; tests/test_a_gate_that_rewrites_its_log_settles.py:72 exercises real self-rewrites, base-corrected.log records refusal and head.log records acceptance, while line 106 checks moving inputs.\nVERDICT write_paths: Read manifest.md orientation_write_paths; the three delivered paths are mergeable source/tests within this section, and git diff changes neither exclusive evidence fragments nor figure directories.\nVERDICT manifest: Read /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/manifest.md; its 7-pass head and 3-failure base claims reconcile with the cited logs, and its broader unchanged failure is explicitly reported outside_scope.\nVERDICT diff: Read the single commit 24d519a750fe6e633248b3d1279ea4f51c1ee317 against bf435f03adf06be86ed2f66cf3145eccf31085c0; only recovery_memo.py, recovery_review_acceptance.py and the focused regression file change.\nCALL_SITES: reckon/crew/recovery_review_acceptance.py:accept_clean_review (674 and 842), reckon/crew/recovery_memo.py:_read_review_once (726), reckon/crew/recovery_classification.py:1699, reckon/crew/obligations.py:4679\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/recovery_memo.py:529 and reckon/crew/recovery_review_acceptance.py:443 use one semantic gate identity, and tests/test_a_gate_that_rewrites_its_log_settles.py:72 verifies acceptance with actual log rewrites.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/base-corrected.log records the required three failures, head.log records seven passes at the delivered SHA, and the independent gate-rerun.log records seven passes at that same SHA.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The diff against bf435f03adf06be86ed2f66cf3145eccf31085c0 contains only reckon/crew/recovery_memo.py, reckon/crew/recovery_review_acceptance.py and tests/test_a_gate_that_rewrites_its_log_settles.py, all implied by the live plan s2.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_gate_that_rewrites_its_log_settles.py:76-154 guards real rewrite, acceptance, reader invalidation and four moved-input refusals with a red base control, although unreadable-log and revision-only normalization branches at recovery_memo.py:549-567 have no direct added test.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/recovery_memo.py:535 names the measured mechanism, uses the surrounding file_memo idiom and existing review parsers, and the new test file names observable behavior without transient identifiers.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for gate/log identities and arm observations found the existing review.py:3437 parser and file_memo cache; recovery_memo.py:535 wraps these owners rather than duplicating parsing, while tests reuse test_review_acceptance_promotes.py:repository and its review helpers.\nOWNER reuse: worker\nREDERIVED: Claimed 7 head passes re-derived as 7 from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/head.log's terminal summary '7 passed in 4.09s'; base-corrected.log has 3 FAILED ids and head.log has zero, so head-minus-base yields 0 added failures, with the nonempty base proving the failure-id scan sees known failures.\nGATE_RERUN: env -C /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/self-logging-gate-settles PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/self-logging-gate-settles /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -s --timeout=90 tests/test_a_gate_that_rewrites_its_log_settles.py at 24d519a750fe6e633248b3d1279ea4f51c1ee317: passed \u2014 7 passed in 5.00s, EXIT=0, recorded in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T025016211419-review-of-self-logging-gate-settles-24d519a750fe/gate-rerun.log; the source tree is the exact reviewed head, while the assigned review tree is 019e811d3d30223305ca8b5ac572b7f413e96d8c, so this is not a claim about a future merge.\nCONTROL_CHECK: No source mutation was declared at dispatch; the manifest declares the new regression file run against dispatch-base source as its negative control: reddened \u2014 /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/base-corrected.log ends EXIT=1 with test_a_gate_rewriting_its_fixed_log_is_accepted and both review/classification variants of test_a_log_rewrite_keeps_readings_stable_but_changed_failures_do_not failing for stat-based identity movement, with all four movement controls passing; the recorded control matches the declaration.\n",
+  "rederived_number": "Claimed 7 head passes re-derived as 7 from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/head.log's terminal summary '7 passed in 4.09s'; base-corrected.log has 3 FAILED ids and head.log has zero, so head-minus-base yields 0 added failures, with the nonempty base proving the failure-id scan sees known failures.",
+  "reuse_search": "Searched recovery_memo.py, review.py and file_memo.py for gate/log identity, digest and arm observation capabilities; opened review.py:3437, :3646, :3764 and the existing acceptance fixture owner. _gate_log_verdict_identity composes existing owners; _decide is a test-only bounded caller of accept_clean_review, and delivered extends the existing repository fixture.",
+  "review_run_id": "r-20261212T025016211419-review-of-self-logging-gate-settles-24d519a750fe",
+  "reviewed_base_sha": "bf435f03adf06be86ed2f66cf3145eccf31085c0",
+  "reviewed_head_sha": "24d519a750fe6e633248b3d1279ea4f51c1ee317",
+  "reviewed_run_id": "r-20261212T014216191519-self-logging-gate-settles",
+  "revision_note": "Assigned review tree HEAD is 019e811d3d30223305ca8b5ac572b7f413e96d8c. Diff inspection and the independent gate use source tree HEAD verified as 24d519a750fe6e633248b3d1279ea4f51c1ee317; no checkout, merge or source mutation occurred.",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T02:55:18.127995+00:00",
+  "total": 119
+}
