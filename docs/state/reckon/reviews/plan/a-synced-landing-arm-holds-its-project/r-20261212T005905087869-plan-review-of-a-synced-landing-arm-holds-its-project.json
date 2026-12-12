@@ -1,0 +1,50 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T00:59:49Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-synced-landing-arm-holds-its-project/r-20261212T005905087869-plan-review-of-a-synced-landing-arm-holds-its-project/plan.html:59",
+      "id": "done_when-1",
+      "reason": "the section would otherwise demand a header that no code writes, so a node either weakens the measure for the in-process arm or blocks on an unreadable condition the plan states as its pass.",
+      "text": "the done-when states that at the dispatch base \"each arm's log header reads `synced`\" and at the head \"each header still reads `synced`\", but the in-process arm writes no environment header at all: only the partitioned arm's script prints `# environment: synced` / `# environment: primary` (`reckon/crew/landing_measure.py:3528`, `:3546`, `:3559`), while an in-place arm's log is opened with `# revision`, `# host`, `# tree`, `# command` and nothing else (`reckon/crew/landing_measure.py:2865-2872`, whose own comment says it writes \"the same revision and command header\"). The in-process arm's mode is carried only as `VIRTUAL_ENV`/`UV_PROJECT_ENVIRONMENT` overrides from `prepare_measured_tree` (`:2131-2139`), never recorded, so the branch the done-when must read is absent for one of the two arms it names",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-synced-landing-arm-holds-its-project/r-20261212T005905087869-plan-review-of-a-synced-landing-arm-holds-its-project/plan.html:58",
+      "id": "reasoning-1",
+      "reason": "as written the partitioned half of the measure cannot be produced for the synthetic project the same section mandates, so a node will either test a reimplementation rather than the arm's step or drop the arm mode the deliverable requires it to hold for.",
+      "text": "the done-when runs the synthetic project \"through both the in-process arm's environment and the partitioned arm's environment step, from an archived tree with no version-control metadata\", but the partitioned step decides synced-versus-linked from the *measured repository's* git objects: `_environment_step` reads `_declared(revision)`, which is `git show <revision>:pyproject.toml` against the checkout's shared repository (`reckon/crew/landing_measure.py:1655-1664`, consumed at `:3513-3530`), so a project built in a temporary directory is not a revision of that repository, `_declared` returns nothing, and `environment_covers` admits the empty set \u2014 the step emits `# environment: primary` and never the `synced` branch the done-when requires of it",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "df36792f5ad1b6c779db37ec05ebdaf4f27f5e50",
+  "plan_fingerprint": "b2956524a14788a15f85bbd25dada94760947a251bb78c94fd1565ccda4be82b",
+  "plan_slug": "a-synced-landing-arm-holds-its-project",
+  "plan_version": 1,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T005905087869-plan-review-of-a-synced-landing-arm-holds-its-project",
+  "reviewed_blob_sha": "d7fb77f9e557cdcd3f30d68a582cecd4eaead4b9",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the control log, the cited test id, the `imas_alambic.bundles` entry point and the run id all still resolve; the changed units add no new anchor.",
+    "done_when": "a finding \u2014 \u00a71 now asks that \"each arm's log header reads `synced`\" (plan.html:59), but only the partitioned arm writes an environment header.",
+    "evidence_paths": "pass \u2014 the cited control evidence still resolves at `~/.cache/reckon-s4-mast-control/gate.log` (7 files, `168 passed` at both revisions, `EXIT=0`), and \u00a71 requires both arms logged in the run directory with a revision and command header.",
+    "naming": "pass \u2014 the changed prose adds no plan label, stage name, ticket number or version tag, and names no symbol or file.",
+    "reasoning": "a finding \u2014 \u00a71's root cause and its \"without building the project\" endpoint are supported, but the done-when cannot be produced through the partitioned arm's step as it stands, because that step chooses linked-or-synced from the measured repository's git objects rather than from the tree it is given.",
+    "single_goal": "pass \u2014 \u00a71 still delivers one property (an entry point the manifest declares resolves in a synced arm, both arm modes), and \u00a72 records one outcome.",
+    "wiring": "pass \u2014 `plan-section-depends-on` still declares `s2 \u2192 #s1`, and the new `plan-section-reserved: [\"s2\"]` resolves: `read_state` yields `reserved ['s2']` and `derive_section_todos` marks s2 `reserved=True` while s1 is not, so the coordinator-only section is no longer auto-filed."
+  },
+  "section_digests": {
+    "_document": "458ad9f8e5f8c3c5ee9486088b1d69a05c6b6d311338ed92f4c4dd2df9c64994",
+    "s1": "d9b041fbd8caf2cd8839533c2d2704d118f3b542ca74e69f23646d856b297ff4",
+    "s2": "3b4511b27a6f9de1abdace3832f5bc4ae55effd24ea6b38864de01113a9b3538"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T01:03:09.170006+00:00",
+  "total": null
+}
