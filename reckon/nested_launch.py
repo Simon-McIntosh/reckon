@@ -650,14 +650,27 @@ def _run_review_fence(
     # already masked there, while the relay still holds the real inode. Bind
     # that existing mount to itself on re-entry, leaving the carried recipe's
     # original source intact for a task starting on another node.
+    # File bind mounts on the same device are absent from os.path.ismount's
+    # inode/device comparison, so read the kernel's mount table instead.
+    mounted = set()
+    if scheduler_directory:
+        try:
+            with open("/proc/self/mountinfo") as stream:
+                mounted = {line.split()[4] for line in stream if len(line.split()) > 4}
+        except OSError:
+            pass
     for index, option in enumerate(arguments):
         if option != "--ro-bind-try" or index + 2 >= len(arguments):
             continue
         destination = arguments[index + 2]
+        mount_destination = "".join(
+            f"\\{ord(character):03o}" if character in " \t\n\\" else character
+            for character in destination
+        )
         if (
             scheduler_directory
             and os.path.dirname(destination) == scheduler_directory
-            and os.path.ismount(destination)
+            and mount_destination in mounted
         ):
             arguments[index + 1] = destination
     words = [os.fsencode(word) for word in arguments]

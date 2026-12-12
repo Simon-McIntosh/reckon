@@ -179,11 +179,6 @@ def test_a_review_compute_gate_is_admitted_by_its_fence(delivered, monkeypatch):
             f"tests: {sys.executable} -m pytest {TEST_PATH}", f"tests: {gate}"
         )
     )
-    report = _compose(delivered, monkeypatch)
-    assert report["dispatched"], json.dumps(report, indent=2)
-    review = runs.read_pointer(report["review_run_id"])
-    run = Path(review["manifest_path"]).parent
-    run.mkdir(parents=True, exist_ok=True)
     scheduler = delivered["tmp"] / "scheduler"
     scheduler.mkdir()
     executable = scheduler / "sbatch"
@@ -192,6 +187,11 @@ printf '%s\\0' "$@" > "$REPLAY_SUBMISSION"
 """)
     executable.chmod(0o755)
     monkeypatch.setenv("PATH", str(scheduler) + os.pathsep + os.environ["PATH"])
+    report = _compose(delivered, monkeypatch)
+    assert report["dispatched"], json.dumps(report, indent=2)
+    review = runs.read_pointer(report["review_run_id"])
+    run = Path(review["manifest_path"]).parent
+    run.mkdir(parents=True, exist_ok=True)
     receipt = run / "submission.bin"
     roots = dispatch_admission._fence_write_roots(
         backend={"launch": "cli", "command": "true", "sandbox": "read-only"},
@@ -222,7 +222,7 @@ printf '%s\\0' "$@" > "$REPLAY_SUBMISSION"
             "REPLAY_SUBMISSION": str(receipt),
         },
     )
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == 0, result.stdout + result.stderr
     assert receipt.exists(), "submission never reached the scheduler"
     received = [word.decode() for word in receipt.read_bytes().split(b"\0") if word]
     assert "--partition=all_debug" in received
