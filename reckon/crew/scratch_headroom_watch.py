@@ -6,12 +6,12 @@ reclaim (see :func:`reckon.crew.dispatch_launch.require_worker_scratch_headroom`
 That warning arrives too late to be useful: every session's dispatches stop at
 once and none had been told the space was shrinking.
 
-This module closes that gap. Twice per station pass — once when the space falls
-below twice the floor and once when it recovers above it — a fleet-wide row is
-folded into the station's published events, naming the free bytes and the three
-largest owners with the sessions that own them. The row is drawn on every
-session's pane, once per crossing rather than once per tick, so a fleet sitting
-below the threshold does not repeat the warning every few seconds.
+A fleet-wide row is folded into the station's published events when free space
+falls below twice the floor, naming the free bytes and the three largest owners
+with the sessions that own them. Recovery requires free space strictly more
+than a tenth of the floor above that crossing line. The row is drawn on every
+session's pane, once per crossing or recovery rather than once per tick, so
+readings within the recovery band do not repeat or clear the warning.
 
 The memory is the station's own: the last threshold side it announced. A fresh
 station that starts below twice the floor announces on its first pass, because
@@ -30,8 +30,8 @@ SCRATCH_FLOOR_CROSSED = "scratch-floor-crossed"
 SCRATCH_FLOOR_RECOVERED = "scratch-floor-recovered"
 SCRATCH_STATES = frozenset({SCRATCH_FLOOR_CROSSED, SCRATCH_FLOOR_RECOVERED})
 
-#: The threshold side the last announcement recorded. ``BELOW`` means the fleet
-#: is under twice the floor and has been warned; ``ABOVE`` means it is clear.
+#: The last announcement's state. ``BELOW`` retains the warning until free
+#: space clears the recovery margin; ``ABOVE`` means it is clear.
 BELOW = "below"
 ABOVE = "above"
 
@@ -78,9 +78,9 @@ def sweep(
     ``seen`` is the station's memory of the side it last announced, in the shape
     this function returns: ``None`` before the first pass, then :data:`BELOW` or
     :data:`ABOVE`. A reading below twice the floor that is not already ``BELOW``
-    writes one crossed row; a reading above it that was ``BELOW`` writes one
-    recovered row; anything else writes nothing, so a fleet sitting on one side
-    of the threshold speaks once per crossing rather than once per tick.
+    writes one crossed row. While ``BELOW``, recovery requires free space
+    strictly more than a tenth of the floor above that line; readings within
+    the recovery band retain ``BELOW`` and write nothing.
 
     ``config`` is the resolved flight config whose ``worktree`` section declares
     the floor; omitted, the project's own config is read. An unreadable config
@@ -98,8 +98,10 @@ def sweep(
     free = reading["free_bytes"]
     floor = reading["floor_bytes"]
     threshold = 2 * floor
-    state = BELOW if free < threshold else ABOVE
     previous = UNSEEN_STATE if seen is None else str(seen)
+    if previous == BELOW and 10 * (free - threshold) <= floor:
+        return BELOW
+    state = BELOW if free < threshold else ABOVE
     if state == previous:
         return state
     owners = _largest_owners(root)
