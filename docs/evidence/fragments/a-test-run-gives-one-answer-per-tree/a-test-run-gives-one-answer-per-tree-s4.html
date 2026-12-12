@@ -24,21 +24,21 @@
     repair. The population is the same 142 files in every arm. <em>Non-passing</em>
     is the union of failed and errored ids, which is the set the measure
     compares.</caption>
-    <thead><tr><th>arm</th><th>width</th><th>failed</th><th>errored</th>
-      <th>passed</th><th>non-passing ids</th><th>duration</th><th>log</th></tr></thead>
+    <thead><tr><th>arm</th><th>width</th><th>non-passing ids</th>
+      <th>result line as the log records it</th><th>log</th></tr></thead>
     <tbody>
-      <tr><td>base 1</td><td><code>-n 4</code></td><td>13</td><td>1</td>
-        <td>1225</td><td>14</td><td>971.52&nbsp;s</td>
-        <td><code>logs/base-1.log</code></td></tr>
-      <tr><td>base 2</td><td><code>-n 4</code></td><td>14</td><td>0</td>
-        <td>1225</td><td>14</td><td>896.51&nbsp;s</td>
-        <td><code>logs/base-2.log</code></td></tr>
-      <tr><td>base 3</td><td><code>-n 4</code></td><td>13</td><td>0</td>
-        <td>1226</td><td>13</td><td>937.81&nbsp;s</td>
-        <td><code>logs/base-3.log</code></td></tr>
-      <tr><td>base 4</td><td><code>-n 16</code></td><td>15</td><td>1</td>
-        <td>1223</td><td>16</td><td>754.34&nbsp;s</td>
-        <td><code>logs/base-4.log</code></td></tr>
+      <tr><td>base 1</td><td><code>-n 4</code></td><td>14</td>
+        <td><code>13 failed, 1225 passed, 7 warnings, 1 error in 971.52s (0:16:11)</code></td>
+        <td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/base-1.log</code></td></tr>
+      <tr><td>base 2</td><td><code>-n 4</code></td><td>14</td>
+        <td><code>14 failed, 1225 passed, 7 warnings in 896.51s (0:14:56)</code></td>
+        <td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/base-2.log</code></td></tr>
+      <tr><td>base 3</td><td><code>-n 4</code></td><td>13</td>
+        <td><code>13 failed, 1226 passed, 7 warnings in 937.81s (0:15:37)</code></td>
+        <td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/base-3.log</code></td></tr>
+      <tr><td>base 4</td><td><code>-n 16</code></td><td>16</td>
+        <td><code>15 failed, 1223 passed, 7 warnings, 1 error in 754.34s (0:12:34)</code></td>
+        <td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/base-4.log</code></td></tr>
     </tbody>
   </table>
 
@@ -120,32 +120,32 @@
   module alone, at <code>-n 4</code> with twelve CPU-burning processes on the
   node, failed in 6 of 40 iterations, each ending
   <code>KeyError: 'hookSpecificOutput'</code> at
-  <code>tests/test_obligations_read_the_station.py:170</code> &mdash; iter&nbsp;1,
-  4, 6, 9, 28 and 33 of <code>repro/staleness-debug2/</code>; an earlier
-  40-iteration arm without dumps failed 3 of 40 (iter&nbsp;10, 19 and 34 of
-  <code>repro/staleness/</code>). Both staleness cases appear among those
-  failures, so the reproduction covers the case the base arms did not flag as
-  well as the one they did.</p>
+  <code>tests/test_obligations_read_the_station.py:170</code> &mdash; iterations
+  1, 4, 6, 9, 28 and 33 of that arm; an earlier 40-iteration arm without dumps
+  failed 3 of 40. Both staleness cases appear among those failures, so the
+  reproduction covers the case the base arms did not flag as well as the one
+  they did. The reproduction summary lists both arms' failing iterations with
+  their ids.</p>
 
   <table id="a-test-run-gives-one-answer-per-tree-s4-head">
     <caption>The repaired tree at <code>cc355f7c84</code>, the same 142 files
     and the same command shape as the base arms. Each log's
     <code># revision</code> line reads the revision the arm was run from.</caption>
-    <thead><tr><th>arm</th><th>width</th><th>failed</th><th>errored</th>
-      <th>passed</th><th>non-passing ids</th><th>duration</th><th>log</th></tr></thead>
+    <thead><tr><th>arm</th><th>width</th><th>non-passing ids</th>
+      <th>result line as the log records it</th><th>log</th></tr></thead>
     <tbody>
-      <tr><td>head 1</td><td><code>-n 4</code></td><td>13</td><td>0</td>
-        <td>1226</td><td>13</td><td>789.51&nbsp;s</td>
-        <td><code>logs/head4-1.log</code></td></tr>
-      <tr><td>head 2</td><td><code>-n 4</code></td><td>13</td><td>0</td>
-        <td>1226</td><td>13</td><td>803.50&nbsp;s</td>
-        <td><code>logs/head4-2.log</code></td></tr>
-      <tr><td>head 3</td><td><code>-n 4</code></td><td>13</td><td>0</td>
-        <td>1226</td><td>13</td><td>822.87&nbsp;s</td>
-        <td><code>logs/head4-3.log</code></td></tr>
-      <tr><td>head 4</td><td><code>-n 16</code></td><td>13</td><td>0</td>
-        <td>1226</td><td>13</td><td>573.01&nbsp;s</td>
-        <td><code>logs/head16-1.log</code></td></tr>
+      <tr><td>head 1</td><td><code>-n 4</code></td><td>13</td>
+        <td><code>13 failed, 1226 passed, 7 warnings in 789.51s (0:13:09)</code></td>
+        <td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/head4-1.log</code></td></tr>
+      <tr><td>head 2</td><td><code>-n 4</code></td><td>13</td>
+        <td><code>13 failed, 1226 passed, 7 warnings in 803.50s (0:13:23)</code></td>
+        <td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/head4-2.log</code></td></tr>
+      <tr><td>head 3</td><td><code>-n 4</code></td><td>13</td>
+        <td><code>13 failed, 1226 passed, 7 warnings in 822.87s (0:13:42)</code></td>
+        <td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/head4-3.log</code></td></tr>
+      <tr><td>head 4</td><td><code>-n 16</code></td><td>13</td>
+        <td><code>13 failed, 1226 passed, 7 warnings in 573.01s (0:09:33)</code></td>
+        <td><code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/head16-1.log</code></td></tr>
     </tbody>
   </table>
 
@@ -191,22 +191,21 @@
   <p><strong>What remains.</strong> The 13 constant ids are red at the base and
   their repair is not this section's: they are listed above and reported as
   outside scope rather than fixed here. Three of them, across two of the files,
-  were run alone with no other test in flight and fail the same way in
-  isolation &mdash; <code>logs/constant-alone.log</code> ends
-  <code>3 failed, 1 passed in 5.49s</code> &mdash; so the set is a property of
-  the tree and not of load.</p>
+  were run alone with no other test in flight at
+  <code>6be960efa2</code>, the fragment's own tree, and fail the same way:
+  <code>3 failed, 1 passed in 5.46s</code>
+  (<code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/constant-alone.log</code>),
+  so the set is a property of the tree and not of load.</p>
 
-  <p><strong>Logs and instruments</strong>, all under the node's run directory:
-  <code>logs/base-{1,2,3,4}.{log,xml,ids.json}</code>,
-  <code>logs/head4-{1,2,3}.{log,xml,ids.json}</code>,
-  <code>logs/head16-1.{log,xml,ids.json}</code>,
-  <code>repro/staleness/iter-*.log</code>,
-  <code>repro/staleness-debug2/iter-*.log</code> and
-  <code>repro/staleness-debug2/hook-dump-*.jsonl</code>, the batch logs
-  <code>logs/phase-base.out</code> and <code>logs/slurm-head.log</code>, and the
-  scripts <code>scripts/arm.sh</code>, <code>scripts/phase.sh</code>,
-  <code>scripts/idrecord.py</code>, <code>scripts/extract_ids.py</code> and
-  <code>scripts/ids_from_junit.py</code>. Each arm ran as its own
-  <code>sbatch</code> job on <code>rigel</code> with node-local
-  <code>TMPDIR</code>.</p>
+  <p><strong>Logs and instruments</strong>, all under the node's run directory.
+  Each arm log opens with its revision and literal command inside the first
+  five lines and closes with an <code>EXIT=</code> line; the per-arm junit XML
+  and id records sit beside each as the same stem. The reproduction summary is
+  <code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4/logs/repro.out</code>,
+  and the scripts are <code>scripts/arm.sh</code>, <code>scripts/phase.sh</code>,
+  <code>scripts/idrecord.py</code>, <code>scripts/extract_ids.py</code>,
+  <code>scripts/ids_from_junit.py</code>, <code>scripts/repro-report.sh</code>,
+  <code>scripts/constant-alone.sh</code> and <code>scripts/relabel-head.py</code>.
+  Each arm ran as its own <code>sbatch</code> job on <code>rigel</code> with
+  node-local <code>TMPDIR</code>.</p>
 </section>
