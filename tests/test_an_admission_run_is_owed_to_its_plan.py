@@ -137,9 +137,13 @@ def test_a_repairable_refusal_reaches_the_latest_live_project_dispatcher(
     assert len(items) == 1, items
     assert items[0]["kind"] == "landing-refused"
     assert "red-suite:" in items[0]["reason"]
-    assert items[0]["original_owner"] == SERVICE_SESSION
-    assert "dispatched most recently" in items[0]["reason"]
     assert "reckon crew resume" in items[0]["next_command"]
+    pointer = runs.read_pointer(RUN)
+    charge = obligations.duty_charge_reading(pointer, pointer)
+    assert charge["session"] == OTHER
+    assert charge["owner"] == SERVICE_SESSION
+    assert charge["inherited"] is True
+    assert "dispatched most recently" in charge["reason"]
     assert _run_items(SESSION) == []
     assert _run_items(SERVICE_SESSION) == []
     assert queue_view.queue_view(PROJECT)["set_aside"] == []
