@@ -1,0 +1,208 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "after_suite": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_coordinator_resolution_builds_the_directory_once.py tests/test_a_new_session_queues_a_sprint_once.py tests/test_a_plan_is_taken_on_within_a_shared_sprint.py tests/test_a_plans_coordinator_is_derived_from_the_ledger.py tests/test_a_queue_pass_resolves_ownership_once.py tests/test_a_queued_request_keeps_its_coordinator.py tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_plan_review_reaches_its_coordinator.py tests/test_a_successor_queues_an_ended_coordinators_plan.py tests/test_a_waits_pass_files_each_upstream_once.py tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py tests/test_an_ownerless_plan_review_hold_reaches_the_coordinator.py tests/test_coordinator_history_after_review.py tests/test_lead_decision_read.py tests/test_queue_ranking_builds_no_coordinators.py tests/test_the_bounded_readiness_read_builds_no_coordinators.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py tests/test_the_ready_idle_set.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 6,
+    "failure_ids": [
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_duty_is_gone_once_every_finding_is_answered",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_follower_payload_carries_one_row_for_it",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_queued_request_names_the_plan_coordinator",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_stored_review_reaches_its_coordinator",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[False]",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[True]"
+    ],
+    "log_digest": "b35cdd7d01995ccfe8f5da4a6f0664badb1187a088796344570985eb6c9de6fe",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005404516144-coordinator-reads-run-store/repaired-head-suite.log",
+    "revision": "11c25b40789bd29d99fb22b70617e23c92016ba4"
+  },
+  "assertion_independence_note": "The delta adds three assertion statements (two parameterized executions each), all checking independently observed store or resolver output. The critical local-session expectation stays fixed while the populated ambient source deliberately names foreign-session; changing or reverting that source selection makes the assertion red. No input variable is merely returned and compared with itself.",
+  "assertion_review": [
+    {
+      "assertion": "stored_run_exists(sample)",
+      "fails_when": "The ambient project store was not populated; this positive control prevents a foreign-history exclusion claim from passing on absent input.",
+      "file": "tests/test_coordinator_history_after_review.py",
+      "line": 226,
+      "mutation_effect": "Removing binding does not fail this existence check, which is not credited alone as the regression guard."
+    },
+    {
+      "assertion": "mounted repository coordinator equals foreign-session",
+      "fails_when": "A blanket refusal of store reads also excludes the mounted repository, or promotion/history resolution no longer reads its populated ambient store.",
+      "file": "tests/test_coordinator_history_after_review.py",
+      "independence": "Fixed expected identity from the deliberately different ambient row, not a variable supplied as a requested answer to the resolver.",
+      "line": 227
+    },
+    {
+      "assertion": "unrelated checkout coordinator equals local-session",
+      "fails_when": "Removing the project-root binding lets the ambient foreign-session override the explicit checkout document in either registered-mount or absent-mount case.",
+      "file": "tests/test_coordinator_history_after_review.py",
+      "line": 230,
+      "mutation_effect": "The declared red log records both parameter IDs failing here with foreign-session; expectation is the fixed identity from a different data source."
+    }
+  ],
+  "assigned_worktree_sha": "8b27ba6b27a4b00cba1a7b130df70f1a07852c97",
+  "baseline_suite": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_coordinator_resolution_builds_the_directory_once.py tests/test_a_new_session_queues_a_sprint_once.py tests/test_a_plan_is_taken_on_within_a_shared_sprint.py tests/test_a_plans_coordinator_is_derived_from_the_ledger.py tests/test_a_queue_pass_resolves_ownership_once.py tests/test_a_queued_request_keeps_its_coordinator.py tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_plan_review_reaches_its_coordinator.py tests/test_a_successor_queues_an_ended_coordinators_plan.py tests/test_a_waits_pass_files_each_upstream_once.py tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py tests/test_an_ownerless_plan_review_hold_reaches_the_coordinator.py tests/test_lead_decision_read.py tests/test_queue_ranking_builds_no_coordinators.py tests/test_the_bounded_readiness_read_builds_no_coordinators.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py tests/test_the_ready_idle_set.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 6,
+    "failure_ids": [
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_duty_is_gone_once_every_finding_is_answered",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_follower_payload_carries_one_row_for_it",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_queued_request_names_the_plan_coordinator",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_stored_review_reaches_its_coordinator",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[False]",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[True]"
+    ],
+    "log_digest": "632d6beb8fbe519bb641eb540619a450dba46e79c2d0d745b1e49e0428072594",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005404516144-coordinator-reads-run-store/baseline-suite.log",
+    "revision": "2fc323f4ff7f742f8bcc81bacdfbf570e2d758e3"
+  },
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/plan_coordinator.py:_run_rows -> _reads_project_store",
+    "reckon/crew/dispatch_batch.py:_QueueReads.ownership -> resolve_plan_coordinators",
+    "reckon/roadmap.py:_critical_path_coordinators -> resolve_plan_coordinators"
+  ],
+  "completed_at": "",
+  "control_check": "remove repository binding by restoring coordinator source from 3eea8fdbcdfbffebc3f89c2648d36c18c918a715: reddened \u2014 foreign-root-negative.log is the declared pre-repair record, with test_explicit_checkout_keeps_its_own_history[True] and [False] failing because the unrelated checkout resolves foreign-session instead of local-session; both cases pass in the independently rerun repaired-head gate.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T01:50:49Z",
+  "findings": [],
+  "gate_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014515700064-review-of-coordinator-reads-run-store-11c25b40789b/gate-rerun-diagnostic.log",
+  "gate_rerun": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_coordinator_history_after_review.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py tests/test_a_plans_coordinator_is_derived_from_the_ledger.py at 11c25b40789bd29d99fb22b70617e23c92016ba4: passed \u2014 exact submitted code and required resources extracted from git, with imported module and resolved cwd recorded in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014515700064-review-of-coordinator-reads-run-store-11c25b40789b/gate-rerun-diagnostic.log; 29 passed in 10.57s, EXIT=0; initial partial-extraction refusal retained separately as reviewer scaffolding evidence.",
+  "importer_added_failure_ids": [],
+  "importer_baseline": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q -n 8 --timeout=120 tests/test_a_coordinator_resolution_builds_the_directory_once.py tests/test_a_new_session_queues_a_sprint_once.py tests/test_a_paused_session_keeps_working.py tests/test_a_plan_dispatch_queues_every_section.py tests/test_a_plan_is_taken_on_within_a_shared_sprint.py tests/test_a_plans_coordinator_is_derived_from_the_ledger.py tests/test_a_queue_pass_resolves_ownership_once.py tests/test_a_queued_request_keeps_its_coordinator.py tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_plan_review_reaches_its_coordinator.py tests/test_a_successor_queues_an_ended_coordinators_plan.py tests/test_a_sweep_resolves_plan_coordinators_once.py tests/test_a_waits_pass_files_each_upstream_once.py tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py tests/test_an_ownerless_plan_review_hold_reaches_the_coordinator.py tests/test_lead_decision_read.py tests/test_no_obligation_falls_back_to_the_lead.py tests/test_queue_ranking_builds_no_coordinators.py tests/test_stored_obligations_follow_their_inputs.py tests/test_the_bounded_readiness_read_builds_no_coordinators.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py tests/test_the_ready_idle_set.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 8,
+    "failure_ids": [
+      "tests/test_a_plan_dispatch_queues_every_section.py::test_a_whole_plan_dry_run_writes_no_requests",
+      "tests/test_a_plan_dispatch_queues_every_section.py::test_one_call_queues_five_sections_and_repeating_skips_the_same_runs",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_duty_is_gone_once_every_finding_is_answered",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_follower_payload_carries_one_row_for_it",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_queued_request_names_the_plan_coordinator",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_stored_review_reaches_its_coordinator",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[False]",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[True]"
+    ],
+    "log_digest": "490d233767622c0be069a573c29350df24c838549cfd47c258449120f4819555",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005404516144-coordinator-reads-run-store/baseline-importers.log",
+    "revision": "2fc323f4ff7f742f8bcc81bacdfbf570e2d758e3"
+  },
+  "importer_gate": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q -n 8 --timeout=120 tests/test_a_coordinator_resolution_builds_the_directory_once.py tests/test_a_new_session_queues_a_sprint_once.py tests/test_a_paused_session_keeps_working.py tests/test_a_plan_dispatch_queues_every_section.py tests/test_a_plan_is_taken_on_within_a_shared_sprint.py tests/test_a_plans_coordinator_is_derived_from_the_ledger.py tests/test_a_queue_pass_resolves_ownership_once.py tests/test_a_queued_request_keeps_its_coordinator.py tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_plan_review_reaches_its_coordinator.py tests/test_a_successor_queues_an_ended_coordinators_plan.py tests/test_a_sweep_resolves_plan_coordinators_once.py tests/test_a_waits_pass_files_each_upstream_once.py tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py tests/test_an_ownerless_plan_review_hold_reaches_the_coordinator.py tests/test_coordinator_history_after_review.py tests/test_lead_decision_read.py tests/test_no_obligation_falls_back_to_the_lead.py tests/test_queue_ranking_builds_no_coordinators.py tests/test_stored_obligations_follow_their_inputs.py tests/test_the_bounded_readiness_read_builds_no_coordinators.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py tests/test_the_ready_idle_set.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 8,
+    "failure_ids": [
+      "tests/test_a_plan_dispatch_queues_every_section.py::test_a_whole_plan_dry_run_writes_no_requests",
+      "tests/test_a_plan_dispatch_queues_every_section.py::test_one_call_queues_five_sections_and_repeating_skips_the_same_runs",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_duty_is_gone_once_every_finding_is_answered",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_follower_payload_carries_one_row_for_it",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_queued_request_names_the_plan_coordinator",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_stored_review_reaches_its_coordinator",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[False]",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[True]"
+    ],
+    "log_digest": "892fcfc6cc6f5043aee3f9846ecb2289a1f7b7e8603d63fc27f82eede73e1fbb",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005404516144-coordinator-reads-run-store/repaired-head-importers.log",
+    "revision": "11c25b40789bd29d99fb22b70617e23c92016ba4"
+  },
+  "incremental_added_failure_ids": [],
+  "incremental_removed_failure_ids": [
+    "tests/test_a_plans_coordinator_is_derived_from_the_ledger.py::test_an_order_blind_resolver_fails_the_a_then_b_case"
+  ],
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read commit 11c25b40789bd29d99fb22b70617e23c92016ba4 against the previously reviewed 3eea8fdbcdfbffebc3f89c2648d36c18c918a715; its 58 insertions and 4 deletions add repository binding, change the store-selection condition, and add two parametrized foreign-checkout regression cases, while the earlier implementation remains covered by the preserved revision-qualified review.",
+    "done_when": "live plan section s2 requires real review composition/promotion and review-gated whole-plan dispatch; the unchanged integration test remains in the 29-test repaired-head-gate.log gate, and the added foreign-checkout controls at tests/test_coordinator_history_after_review.py:198-230 protect the explicit-root contract.",
+    "goal": "dispatch-detail.json admit_request.node.goal delegates to live plan section s2; this incremental review covers only commit 11c25b40789bd29d99fb22b70617e23c92016ba4, whose repository binding in reckon/crew/plan_coordinator.py:194-209 preserves the original review-ownership deliverable without borrowing another checkout's history.",
+    "manifest": "read the updated manifest.md and its named receipts; baseline_suite and after_suite both have six identical failure IDs, the repaired focused gate has 29 passes, and the separate importer receipts retain eight identical failure IDs with zero additions.",
+    "write_paths": "source manifest.md declares only the evidence fragment and figure directory; delta 3eea8fdbcdfbffebc3f89c2648d36c18c918a715..11c25b40789bd29d99fb22b70617e23c92016ba4 touches only reckon/crew/plan_coordinator.py and tests/test_coordinator_history_after_review.py, both mergeable and implied by this repair, with no exclusive artifact changed."
+  },
+  "justifications": {
+    "durability": "removing the _reads_project_store condition at reckon/crew/plan_coordinator.py:231 restores the precise foreign-session versus local-session failures of both tests/test_coordinator_history_after_review.py:230 parameters recorded in foreign-root-negative.log.",
+    "evidence": "repaired-head-gate.log records 29 passed and the independent exact-head gate-rerun-diagnostic.log confirms 29 passed in 10.57s; baseline-suite.log and repaired-head-suite.log have identical six-element failure-ID sets despite both raw commands exiting 1.",
+    "fit": "reckon/crew/plan_coordinator.py:194-209 uses semantic private-helper naming and the existing mount and repository-identity APIs, and tests/test_coordinator_history_after_review.py:198-230 uses the existing isolated project fixture with fixed, deliberately different identity expectations.",
+    "goal_fidelity": "reckon/crew/plan_coordinator.py:194-209 and :231 keep mounted-repository history durable while explicit unrelated checkouts use their own documents, and the unchanged promotion integration remains green at the repaired head.",
+    "reuse": "_reads_project_store extends store selection in its existing owner reckon/crew/plan_coordinator.py and wraps reckon/_store.py:_docs_dir_for_project plus reckon/crew/node.py:repository_identity, reusing mount parsing and git-common-directory resolution rather than forking either capability.",
+    "scope_discipline": "commit 11c25b40789bd29d99fb22b70617e23c92016ba4 changes only the coordinator history owner in reckon/crew/plan_coordinator.py and its regression coverage in tests/test_coordinator_history_after_review.py, without touching an exclusive artifact."
+  },
+  "original_head_suite": {
+    "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_coordinator_resolution_builds_the_directory_once.py tests/test_a_new_session_queues_a_sprint_once.py tests/test_a_plan_is_taken_on_within_a_shared_sprint.py tests/test_a_plans_coordinator_is_derived_from_the_ledger.py tests/test_a_queue_pass_resolves_ownership_once.py tests/test_a_queued_request_keeps_its_coordinator.py tests/test_a_silent_session_is_escalated_once.py tests/test_a_stored_plan_review_reaches_its_coordinator.py tests/test_a_successor_queues_an_ended_coordinators_plan.py tests/test_a_waits_pass_files_each_upstream_once.py tests/test_an_admission_run_is_owed_to_its_plan.py tests/test_an_ended_sessions_work_is_never_put_to_the_lead.py tests/test_an_ownerless_plan_review_hold_reaches_the_coordinator.py tests/test_coordinator_history_after_review.py tests/test_lead_decision_read.py tests/test_queue_ranking_builds_no_coordinators.py tests/test_the_bounded_readiness_read_builds_no_coordinators.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py tests/test_the_ready_idle_set.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 7,
+    "failure_ids": [
+      "tests/test_a_plans_coordinator_is_derived_from_the_ledger.py::test_an_order_blind_resolver_fails_the_a_then_b_case",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_duty_is_gone_once_every_finding_is_answered",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_follower_payload_carries_one_row_for_it",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_queued_request_names_the_plan_coordinator",
+      "tests/test_a_stored_plan_review_reaches_its_coordinator.py::test_the_stored_review_reaches_its_coordinator",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[False]",
+      "tests/test_an_admission_run_is_owed_to_its_plan.py::test_without_a_live_plan_coordinator_the_refusal_is_set_aside[True]"
+    ],
+    "log_digest": "1dfbfd8fba165e391c11c8e578226b2bc003e24154a10b7c5e8a180fac0e2eb1",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005404516144-coordinator-reads-run-store/original-head-suite.log",
+    "revision": "3eea8fdbcdfbffebc3f89c2648d36c18c918a715"
+  },
+  "prior_review_record": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005404516144-coordinator-reads-run-store/review-records/r-20261212T005404516144-coordinator-reads-run-store.at-3eea8fdbcdfbffebc3f89c2648d36c18c918a715.json",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json admit_request.node.goal delegates to live plan section s2; this incremental review covers only commit 11c25b40789bd29d99fb22b70617e23c92016ba4, whose repository binding in reckon/crew/plan_coordinator.py:194-209 preserves the original review-ownership deliverable without borrowing another checkout's history.\nVERDICT done_when: live plan section s2 requires real review composition/promotion and review-gated whole-plan dispatch; the unchanged integration test remains in the 29-test repaired-head-gate.log gate, and the added foreign-checkout controls at tests/test_coordinator_history_after_review.py:198-230 protect the explicit-root contract.\nVERDICT write_paths: source manifest.md declares only the evidence fragment and figure directory; delta 3eea8fdbcdfbffebc3f89c2648d36c18c918a715..11c25b40789bd29d99fb22b70617e23c92016ba4 touches only reckon/crew/plan_coordinator.py and tests/test_coordinator_history_after_review.py, both mergeable and implied by this repair, with no exclusive artifact changed.\nVERDICT manifest: read the updated manifest.md and its named receipts; baseline_suite and after_suite both have six identical failure IDs, the repaired focused gate has 29 passes, and the separate importer receipts retain eight identical failure IDs with zero additions.\nVERDICT diff: read commit 11c25b40789bd29d99fb22b70617e23c92016ba4 against the previously reviewed 3eea8fdbcdfbffebc3f89c2648d36c18c918a715; its 58 insertions and 4 deletions add repository binding, change the store-selection condition, and add two parametrized foreign-checkout regression cases, while the earlier implementation remains covered by the preserved revision-qualified review.\nCALL_SITES: reckon/crew/plan_coordinator.py:_run_rows -> _reads_project_store, reckon/crew/dispatch_batch.py:_QueueReads.ownership -> resolve_plan_coordinators, reckon/roadmap.py:_critical_path_coordinators -> resolve_plan_coordinators\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/plan_coordinator.py:194-209 and :231 keep mounted-repository history durable while explicit unrelated checkouts use their own documents, and the unchanged promotion integration remains green at the repaired head.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: repaired-head-gate.log records 29 passed and the independent exact-head gate-rerun-diagnostic.log confirms 29 passed in 10.57s; baseline-suite.log and repaired-head-suite.log have identical six-element failure-ID sets despite both raw commands exiting 1.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: commit 11c25b40789bd29d99fb22b70617e23c92016ba4 changes only the coordinator history owner in reckon/crew/plan_coordinator.py and its regression coverage in tests/test_coordinator_history_after_review.py, without touching an exclusive artifact.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: removing the _reads_project_store condition at reckon/crew/plan_coordinator.py:231 restores the precise foreign-session versus local-session failures of both tests/test_coordinator_history_after_review.py:230 parameters recorded in foreign-root-negative.log.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/plan_coordinator.py:194-209 uses semantic private-helper naming and the existing mount and repository-identity APIs, and tests/test_coordinator_history_after_review.py:198-230 uses the existing isolated project fixture with fixed, deliberately different identity expectations.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: _reads_project_store extends store selection in its existing owner reckon/crew/plan_coordinator.py and wraps reckon/_store.py:_docs_dir_for_project plus reckon/crew/node.py:repository_identity, reusing mount parsing and git-common-directory resolution rather than forking either capability.\nOWNER reuse: worker\nREDERIVED: the claimed focused gate count is 29, independently read as 29 passed in 8.77s with EXIT=0 from repaired-head-gate.log; baseline-suite.log has 6 failed/134 passed and repaired-head-suite.log has 6 failed/139 passed with exactly the same six FAILED IDs, giving added_failure_count=0; importer logs likewise retain the same eight IDs.\nGATE_RERUN: PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_coordinator_history_after_review.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py tests/test_a_plans_coordinator_is_derived_from_the_ledger.py at 11c25b40789bd29d99fb22b70617e23c92016ba4: passed \u2014 exact submitted code and required resources extracted from git, with imported module and resolved cwd recorded in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014515700064-review-of-coordinator-reads-run-store-11c25b40789b/gate-rerun-diagnostic.log; 29 passed in 10.57s, EXIT=0; initial partial-extraction refusal retained separately as reviewer scaffolding evidence.\nCONTROL_CHECK: remove repository binding by restoring coordinator source from 3eea8fdbcdfbffebc3f89c2648d36c18c918a715: reddened \u2014 foreign-root-negative.log is the declared pre-repair record, with test_explicit_checkout_keeps_its_own_history[True] and [False] failing because the unrelated checkout resolves foreign-session instead of local-session; both cases pass in the independently rerun repaired-head gate.\n",
+  "rederived_number": "the claimed focused gate count is 29, independently read as 29 passed in 8.77s with EXIT=0 from repaired-head-gate.log; baseline-suite.log has 6 failed/134 passed and repaired-head-suite.log has 6 failed/139 passed with exactly the same six FAILED IDs, giving added_failure_count=0; importer logs likewise retain the same eight IDs.",
+  "reuse_search": {
+    "added_definitions": {
+      "_reads_project_store": "Extends the existing coordinator-history owner; delegates project mount parsing and repository identity to their owners.",
+      "test_explicit_checkout_keeps_its_own_history": "Extends the existing regression module/project fixture with distinct ambient-store and explicit-document identities; no pre-existing foreign-checkout control found."
+    },
+    "opened_owners": [
+      "reckon/_store.py:_docs_dir_for_project",
+      "reckon/crew/node.py:repository_identity",
+      "reckon/crew/routing.py:repository_projects"
+    ],
+    "related_capability": "routing.repository_projects is a reverse lookup of all mounted project names keyed by mounted root, whereas this local guard chooses a history source for an optional explicit root and compares both requested and mounted git identities; it reuses the canonical identity probe rather than implementing a second one."
+  },
+  "review_mode": "incremental",
+  "review_run_id": "r-20261212T014515700064-review-of-coordinator-reads-run-store-11c25b40789b",
+  "reviewed_base_sha": "3eea8fdbcdfbffebc3f89c2648d36c18c918a715",
+  "reviewed_commits": [
+    "11c25b40789bd29d99fb22b70617e23c92016ba4"
+  ],
+  "reviewed_head_sha": "11c25b40789bd29d99fb22b70617e23c92016ba4",
+  "reviewed_run_id": "r-20261212T005404516144-coordinator-reads-run-store",
+  "reviewer_scaffolding": {
+    "cause": "Own partial extraction omitted repository resources needed for production review dispatch; adding exact-head skills/bin/shared resources made the same 29 tests pass without source changes.",
+    "final_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014515700064-review-of-coordinator-reads-run-store-11c25b40789b/gate-rerun-diagnostic.log",
+    "first_attempt_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014515700064-review-of-coordinator-reads-run-store-11c25b40789b/gate-rerun.log",
+    "result": "2 failed, 27 passed in 6.01s"
+  },
+  "revision_note": "reviewed_base_sha names the actual incremental diff base (the previous reviewed head); baseline_suite retains the source run dispatch-base receipt, as required for its failure delta. The previous revision-qualified review covers dispatch base through that incremental base.",
+  "rubric": "landed",
+  "run_base_sha": "2fc323f4ff7f742f8bcc81bacdfbf570e2d758e3",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T02:01:04.127223+00:00",
+  "total": 120
+}
