@@ -69,7 +69,7 @@ def _memo_for(record: Mapping[str, Any]) -> dict[str, Any] | None:
 # several hundred files, and the stream is the expensive one: a worker's log is
 # megabytes by the end of a turn and every reader that re-derives a row pays to
 # parse it again. The memo below keeps what those reads produced beside the
-# pointer, keyed by the stat identity of every file the classification read, so
+# pointer, keyed by file identities and the verdicts the gate logs record, so
 # a second reader of an unchanged run answers from the memo instead of the
 # files. Nothing about the run's liveness is memoised: a process table is not a
 # file, and the row must still be built from a reading taken now.
@@ -526,8 +526,44 @@ def _review_annotation_identities(record: Mapping[str, Any]) -> dict[str, str]:
         path = Path(named)
         if not path.is_absolute():
             path = directory / path
-        identities[str(path)] = _file_identity(path)
+        identities[str(path)] = _gate_log_verdict_identity(
+            path, review_module._arm_directory(text, field)
+        )
     return identities
+
+
+def _gate_log_verdict_identity(
+    path: str | Path, arm_directory: str | Path | None = None
+) -> str:
+    """The result a log records, independent of timing and capture rewrites.
+
+    A gate can overwrite its cited log when acceptance replays it. File stats
+    detect when to read those bytes again; only the measured verdict, failures
+    and revision decide whether the evidence changed for a run's readers.
+    """
+    signature = _file_identity(path)
+    if signature == "absent":
+        return signature
+
+    def read() -> str:
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+        result = review_module.arm_log_observation(text, arm_directory)
+        result["failure_count"] = review_module.pytest_summary_failure_total(text)
+        result["revision"] = review_module.recorded_log_revision(text)
+        # A log without a readable verdict must still invalidate its readers
+        # when its bytes change, rather than flatten every unknown into a pass.
+        if result["exit_status"] is None:
+            result["unmeasured"] = hashlib.sha256(text.encode()).hexdigest()
+        return json.dumps(result, sort_keys=True)
+
+    try:
+        return file_memo.memoized_key(
+            "gate_log_verdict_identity",
+            (str(path), signature, str(arm_directory)),
+            read,
+        )
+    except OSError:
+        return f"unreadable:{signature}"
 
 
 def _directory_identity(path: Path) -> str:
@@ -660,7 +696,7 @@ def _read_review_once(
     depends on, never the classification's wider input set, so a run whose
     stream or pointer moved still answers its review from the last read. A
     record rewritten in place, a new copy of it, a reviewed manifest rewritten
-    or a gate log it names rewritten all move the digest and force the read.
+    or a changed result in a gate log it names move the digest and force the read.
 
     The holding is :func:`reckon.file_memo.memoized_key`, the store's own
     bounded LRU behind its lock: it copies in and out, so a caller that

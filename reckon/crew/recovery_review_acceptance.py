@@ -401,7 +401,11 @@ def _acceptance_input_view(
     keeps moving needs to know what to hold still, and two digests differing
     says nothing about that.
     """
-    from .recovery_memo import _file_identity, _worktree_head_identity
+    from .recovery_memo import (
+        _file_identity,
+        _gate_log_verdict_identity,
+        _worktree_head_identity,
+    )
 
     fields = (
         "run_id",
@@ -436,7 +440,7 @@ def _acceptance_input_view(
         "gate": gate,
         "commits": list(commits),
         "manifest": _file_identity(manifest) if manifest else "",
-        "gate_log": _file_identity(gate_log) if gate_log else "",
+        "gate_log": _gate_log_verdict_identity(gate_log) if gate_log else "",
     }
 
 
