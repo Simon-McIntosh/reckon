@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-session-is-handed-only-its-own-work">
+  <meta name="plan-title" content="A Session Is Handed Only Its Own Work">
+  <meta name="plan-summary" content="The obligations hook never hands a session the admission service's duties, and a plan stays with the session that reviewed it after the review lands.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="mid">
+  <meta name="plan-effort-hours" content="1.75">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="standard">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-capability-risk" content="low">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-standalone" content="Both sections correct which session a duty or a plan is attributed to; no live plan produces or consumes either, and neither waits on the other.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <title>A Session Is Handed Only Its Own Work | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>On 12 December 2026 an imas-ambix coordinator session, harness id <code>6b201041…</code>, was blocked from
+      stopping by its obligations hook. The hook listed two sweep-failed review duties of the crew session
+      <code>admission-service</code> and told it to work the list to empty. Those runs were not the session's: the live
+      view marked them <code>mine=false</code>, and <code>reckon crew view obligations --session 6b201041-…</code>
+      answered 0 obligations. <code>admission-service</code> is the identity the admission service files queued work
+      under when a plan has no coordinator. Its follower had been armed eight days earlier inside that session's
+      session host, a child of the session's own <code>claude</code> process. The session had no follower registered
+      under its own id in imas-ambix, so the hook fell back to process descent and adopted the service session's
+      list.</p>
+    <p>The same day the reckon coordinator dispatched two of its own S28 plans with a whole-plan dispatch, and every
+      section was skipped with <em>the plan's sprint is not one the session works in</em>. Three days earlier the same
+      session had composed both plans' content and design reviews, and while those reviews were live the session
+      resolved as each plan's coordinator. Once they landed, the plans resolved as <code>unowned</code>: a stored plan
+      review records no session, and a promoted plan review writes no ledger row. The session that wrote and reviewed
+      a plan lost it when the review finished.</p>
+
+    <h2 id="s1">§1 — The obligations hook never adopts the admission service's session</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> The coordinator obligations hook, in both its prompt and its stop mode, never
+      resolves a harness session to the admission service's crew session, whether that follower's arming process
+      descends from the harness process or not. A harness session whose only matching registration is the service's
+      gets no checklist and does not have its stop blocked by it. A harness session with a registration of its own
+      keeps resolving to that registration, and a session that descends to a follower of another real session keeps
+      resolving to it as now.</p>
+    <p><strong>Done when</strong> a test registers, against a temporary crew home, a follower under the admission
+      service's session whose arming process descends from the test's stand-in harness process, with one owed duty in
+      that session's snapshot. Neither the prompt mode nor the stop mode prints that duty or blocks the stop. In the
+      same file a follower of an ordinary named session armed the same way is still adopted and its duty printed, and a
+      registration named by the harness session id is still preferred. The test fails at the dispatch base on the
+      service-session case and passes at the head. Both arms are logged in the run directory with a revision and
+      command header.</p>
+
+    <h2 id="s2">§2 — A plan stays with the session that reviewed it after the review lands</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> A plan whose newest run inside the coordinator window is a plan review a session
+      composed resolves to that session as its coordinator after the review is promoted, exactly as it did while the
+      review was live. A whole-plan dispatch by that session therefore answers the plan's sections by the review gate,
+      not by the sprint rule. A plan review composed by the admission service still names no coordinator.</p>
+    <p><strong>Done when</strong> a test composes a plan review for a plan in a sprint the session coordinates nothing
+      else in, against a temporary repository and crew home, and promotes it. The coordinator resolution names the
+      composing session both before and after the promotion. A whole-plan dispatch read by that session after the
+      promotion does not answer <em>the plan's sprint is not one the session works in</em> for any section. The test
+      fails at the dispatch base, where the plan resolves as unowned after promotion, and passes at the head. Both
+      arms are logged in the run directory with a revision and command header.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-asihoow-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-12" data-recommends-skill="/reckon-build a-session-is-handed-only-its-own-work" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Build §1 and §2</h4>
+    <div class="r-fu-body"><p>Both sections are independent and queue at once.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-session-is-handed-only-its-own-work</pre>
+    </article>
+</section>
+  </main>
+</body>
+</html>
