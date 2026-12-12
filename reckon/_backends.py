@@ -1987,6 +1987,42 @@ def omp_overlay_path(run_directory: str | None) -> Path:
     return path
 
 
+def _omp_resume_argument(home: Path, session_id: str) -> str:
+    """Use Omp's transcript-path resume when its recorded directory is gone.
+
+    An id resume requires an interactive relocation for a missing directory.
+    Opening the run-local transcript by path lets Omp adopt the launch cwd
+    while preserving the conversation and leaving the source copy untouched.
+    """
+    for path in harness_session_transcripts(home, session_id):
+        with path.open(encoding="utf-8") as handle:
+            header = json.loads(handle.readline())
+            # Saved transcripts can prefix the session header with a title.
+            if isinstance(header, dict) and header.get("type") == "title":
+                header = json.loads(handle.readline())
+        if not isinstance(header, dict) or header.get("type") != "session":
+            continue
+        if header.get("id") != session_id:
+            continue
+        directory = header.get("cwd")
+        if not isinstance(directory, str) or not directory:
+            raise BackendError(
+                f"session {session_id!r} has no recorded directory in {path}"
+            )
+        if Path(directory).is_dir():
+            return session_id
+        try:
+            return str(path.resolve(strict=True))
+        except OSError as exc:
+            raise BackendError(
+                f"session {session_id!r} recorded directory {directory!r}; "
+                f"its run-local transcript cannot be continued: {exc}"
+            ) from exc
+    raise BackendError(
+        f"session {session_id!r} has no readable directory record in {home}"
+    )
+
+
 class _OmpDialect(Dialect):
     """oh-my-pi: `-p --mode=json`, session ids, per-turn token totals.
 
@@ -3399,6 +3435,17 @@ def launch_plan(
             launch_backend["worker_mcp_config"] = str(mcp_path)
         else:
             launch_backend["worker_mcp_config"] = '{"mcpServers": {}}'
+    resume_argument = resume_session
+    if dialect.name == "omp" and resume_session and harness is not None:
+        try:
+            resume_argument = _omp_resume_argument(harness, resume_session)
+        except (BackendError, OSError, ValueError) as exc:
+            session_withheld = {
+                "session_id": resume_session,
+                "source_home": str(resume_session_home or harness),
+                "reason": f"{exc}; starting fresh",
+            }
+            resume_argument = resume_session = None
     argv = dialect.argv(
         command=str(backend["command"]),
         backend=launch_backend,
@@ -3406,7 +3453,7 @@ def launch_plan(
         working_directory=working_directory,
         writable_directories=tuple(str(path) for path in dialect_roots),
         final_message_path=final_path,
-        resume_session=resume_session,
+        resume_session=resume_argument,
         images=() if named_in_prompt else attached,
         prompt=prompt,
         run_directory=None if run_directory is None else str(run_directory),
