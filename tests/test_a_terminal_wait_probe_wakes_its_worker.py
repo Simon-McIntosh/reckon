@@ -33,7 +33,13 @@ from pathlib import Path
 import pytest
 
 from reckon.crew import dispatch_launch as dispatch_launch_module
-from reckon.crew import process_liveness, station, station_obligations, station_store
+from reckon.crew import (
+    process_liveness,
+    recovery_wait,
+    station,
+    station_obligations,
+    station_store,
+)
 from reckon.crew import resumption as resumption_module
 from reckon.crew import runs as runs_module
 from reckon.crew.run_paths import crew_home
@@ -281,6 +287,14 @@ def test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held(
     runtime = tmp_path / "runtime"
     runtime.mkdir()
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
+    # This case reads the probe twice: once while the terminal file is absent
+    # and once after the station's clock has advanced half an hour to write it.
+    # A probe's answer is reused for WAIT_PROBE_INTERVAL_SECONDS of the reader's
+    # real clock, and the hold that separates the two reads is minutes of
+    # injected station time but seconds here, so without this the second read
+    # would be handed the first answer and the wake it proves would never come.
+    # Reuse of a probe's answer has its own case; this one is about the wake.
+    monkeypatch.setattr(recovery_wait, "WAIT_PROBE_INTERVAL_SECONDS", 0.0)
     worktree = _worktree(tmp_path)
     terminal = tmp_path / "job-ended"
     pointer = _pointer(home, worktree)
