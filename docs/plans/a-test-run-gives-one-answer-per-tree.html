@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="a-test-run-gives-one-answer-per-tree">
   <meta name="plan-title" content="A Test Run Gives One Answer Per Tree">
   <meta name="plan-summary" content="No test writes or reads the real crew home, and one tree run twice under load reports the same failures, so a suite pair measures the change.">
-  <meta name="plan-status" content="active">
+  <meta name="plan-status" content="shipped">
   <meta name="plan-roi" content="high">
   <meta name="plan-effort-hours" content="4.5">
   <meta name="plan-capability-version" content="1.0">
@@ -26,7 +26,7 @@
   <title>A Test Run Gives One Answer Per Tree | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="15">
+<meta name="plan-version" content="16">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -117,10 +117,11 @@
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
-<article class="r-fu" data-id="f-atrgoapt-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-12" data-recommends-skill="/reckon-build a-test-run-gives-one-answer-per-tree" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-atrgoapt-001" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-12" data-recommends-skill="/reckon-build a-test-run-gives-one-answer-per-tree" data-resolved-at="2026-12-12T14:52:02+00:00" data-resolved-by="reckon-69">
     <h4 class="r-fu-title">Build §1 to §4</h4>
     <div class="r-fu-body"><p>§1 to §3 are independent and queue at once; §4 waits on all three.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-test-run-gives-one-answer-per-tree §1</pre>
+    <p class="r-fu-outcome"><p>All four sections landed on 2026-12-12. §2 landed at 1d1f7fbb1f and §3 at 658e5cc0a4. §1 landed at 70500e5d33, after a lander fix (6bd7b09b8c): a gate recorded in a worker's scratch tree is now replayed in the landing checkout. §4 landed at 06043f00a1. Before it, four base runs of one tree reported 14/14/13/16 failures (union 17). After its test-only repair, three runs at <code>-n 4</code> and one at <code>-n 16</code> report the same 13 failures, the ones red in every base run. Those 13 fail at base and are not this plan's work. Done, no followup.</p></p>
     </article>
 </section>
   
