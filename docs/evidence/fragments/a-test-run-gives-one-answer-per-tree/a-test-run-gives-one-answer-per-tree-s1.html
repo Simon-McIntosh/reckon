@@ -97,14 +97,18 @@
       <tr><td>base 2</td><td><code>03dc5fb58a</code> working tree</td>
         <td>55 failed, 2257 passed, the same failure ids; same empty listing</td></tr>
       <tr><td>base 7</td>
-        <td>archive of <code>03dc5fb58a</code> on GPFS</td>
+        <td>archive of <code>03dc5fb58a</code> on GPFS; the log's own
+        <code># revision</code> line reads <code>ccbce51f79b3</code> because
+        <code>git rev-parse</code> run inside the unpacked archive walks up to
+        the enclosing repository the run directory sits in</td>
         <td>58 failed, 2254 passed; empty listing; no write to the gate home and
         none to the real crew store (1174 tripwire records, every one a
         <code>__pycache__</code> bytecode write inside the archive tree, which
         sits under the run directory)</td></tr>
       <tr><td><strong>head 3</strong></td><td><code>65837dace4</code></td>
-        <td><strong>55 failed, 2257 passed</strong> &mdash; no failure added to
-        base 1 &mdash; empty listing, no tripwire hit at all</td></tr>
+        <td><strong><code>55 failed, 2257 passed, 9 warnings in 847.43s
+        (0:14:07)</code></strong> &mdash; no failure added to base 1 &mdash;
+        empty listing, no tripwire hit at all</td></tr>
     </tbody>
   </table>
 
