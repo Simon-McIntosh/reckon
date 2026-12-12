@@ -84,11 +84,16 @@ def _records(project: str) -> dict[str, dict[str, dict[str, Any]]]:
     return answer
 
 
+def _public_record(record: Mapping[str, Any]) -> dict[str, Any]:
+    """Removal provenance without the fill's private change identity."""
+    return {key: value for key, value in record.items() if key != "change_id"}
+
+
 def removals(project: str) -> dict[str, dict[str, dict[str, Any]]]:
     """Active removals, excluding permissions to file a released section."""
     return {
         plan: {
-            section: record
+            section: _public_record(record)
             for section, record in sections.items()
             if not record.get("released_at")
         }
@@ -115,7 +120,7 @@ def refill_identities(project: str) -> dict[str, tuple[tuple[str, str, str, str]
 def release_for(project: str, plan: str, section: Any) -> dict[str, Any] | None:
     """The permission to file a released section once, if it has not been used."""
     entry = (_records(project).get(plan) or {}).get(_normalized_section(section))
-    return entry if entry and entry.get("released_at") else None
+    return _public_record(entry) if entry and entry.get("released_at") else None
 
 
 def consume_release(project: str, plan: str, section: Any) -> None:
@@ -191,7 +196,7 @@ def record(
         records = _records(project)
         records.setdefault(plan, {})[section] = dict(entry)
         _write(project, records)
-    return entry
+    return _public_record(entry)
 
 
 def record_for_request(
@@ -261,4 +266,4 @@ def release(
         sections[section] = released
         records[plan] = sections
         _write(project, records)
-    return released
+    return _public_record(released)

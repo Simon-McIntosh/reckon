@@ -43,6 +43,7 @@ def test_a_recorded_drop_is_visible_without_a_request(repository: Path) -> None:
     stored = removals.removal_for(fixtures.PROJECT, fixtures.PLAN, "s1")
     assert stored == dropped["removal"]
     assert stored["kind"] == "drop"
+    assert "change_id" not in stored
     document = _view(repository)
     assert document.get("removals"), "stored drop is absent from the queue view"
     assert stored in document["removals"]
@@ -97,6 +98,7 @@ def test_a_drop_and_stop_name_the_author_and_release_independently(
         ("s2", "stop", "replace the input"),
     ):
         record = records[normalize_section(section)]
+        assert "change_id" not in record
         assert record["project"] == fixtures.PROJECT
         assert record["plan"] == fixtures.PLAN
         assert record["kind"] == kind
