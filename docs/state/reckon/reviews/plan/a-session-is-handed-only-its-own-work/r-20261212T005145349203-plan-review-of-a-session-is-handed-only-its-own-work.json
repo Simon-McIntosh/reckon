@@ -1,0 +1,42 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T00:52:21Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-session-is-handed-only-its-own-work.html:46",
+      "id": "reasoning-1",
+      "reason": "state the ratio or the mechanism (the resolver reads only the retired documents, a day's promotions outnumber them many times over) so the evidence stays checkable, rather than two absolutes that are wrong by the next run.",
+      "text": "the document states the resolver's document store \"held 14 reckon rows, while promotion writes the durable run store, which held 1,085, among them 261 promoted plan reviews each carrying its session\". Re-measured at the snapshot's own head thirteen minutes after the plan was written, the same reads answer 14 against 1,087, with 263 plan-review rows carrying a session: the store total and the review count move on every promotion, so a later reader who checks the plan's evidence finds numbers that no longer match and cannot tell drift from an error. The mechanism the sentence states is correct, and the 14 is stable because the document store is retired.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "a6efa3adadb74f7e377e2915a80d8e7146db9e72",
+  "plan_fingerprint": "8ed07678242ffbe0b1b41532d526b6f3cbdf3493b2d820a5f61e58adcb541f93",
+  "plan_slug": "a-session-is-handed-only-its-own-work",
+  "plan_version": 1,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T005145349203-plan-review-of-a-session-is-handed-only-its-own-work",
+  "reviewed_blob_sha": "c870a680d13cbab99bf57806bbd6b3696fc4baa3",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the plan carries no href, and the one command it cites resolves: `reckon crew view obligations --session <id>` is a live verb with a `--session` option (`reckon crew view --help`), and the two identities it names, `admission-service` and the harness session, are the names the resolver filters on.",
+    "done_when": "pass \u2014 \u00a72's done-when (snapshot lines 72-78) promotes the review through the production promotion path with no hand-seeded row, asserts the resolution names the composing session before and after, asserts the whole-plan dispatch does not answer the sprint message, and names its negative control as the dispatch base where the plan resolves unowned; the measure fails on the unfixed resolver and passes on the fixed one.",
+    "evidence_paths": "pass \u2014 both done-whens write their two arms to the run directory (snapshot lines 63 and 78), which is the durable per-run record under the crew runs tree, not a scratchpad or a node-local temporary path.",
+    "naming": "pass \u2014 no plan label, stage name, ticket number or version tag reaches code, and the prose describes the mechanism rather than a changelog of what changed.",
+    "reasoning": "a finding \u2014 the rewired root cause matches the evidence it cites, but two of the cited figures are absolute counts read from a store that grows with every promotion, and both are already stale.",
+    "single_goal": "pass \u2014 \u00a71 delivers one fact (the hook never resolves a harness session to the admission service's session) and \u00a72 delivers one fact (a promoted plan review's composing session remains the plan's coordinator); each has one verdict.",
+    "wiring": "pass \u2014 the plan declares itself standalone with both sections independent (`plan-standalone`, snapshot line 22), declares both implementable, and carries no depends-on, informs or gates relationship that would need to resolve; neither section produces or consumes the other's output."
+  },
+  "section_digests": {
+    "_document": "36aa5ef1de4061226e4b8f5db5433ffd009c6e306386956e41da9ff04bdd2f31",
+    "s1": "a3d26918a1cbcca1927deaee1e3b72765e4455b0d89526b86ec75d544d9332cd",
+    "s2": "0d22623c619110578400c4c489f21c88035448d62e53b929fb71986ab54b2549"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T00:54:05.442104+00:00",
+  "total": null
+}
