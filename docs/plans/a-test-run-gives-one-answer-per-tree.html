@@ -22,11 +22,11 @@
   <meta name="plan-informs" content="the-suite-is-green-at-head">
   <meta name="plan-standalone" content="The defects are in reckon&#x27;s own tests and the threads they start; no live plan produces what these sections need, and the landing gate consumes their result only by measuring with fewer false additions.">
   <meta name="plan-section-depends-on" content="{&quot;s4&quot;: [&quot;a-test-run-gives-one-answer-per-tree#s1&quot;, &quot;a-test-run-gives-one-answer-per-tree#s2&quot;, &quot;a-test-run-gives-one-answer-per-tree#s3&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
   <title>A Test Run Gives One Answer Per Tree | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="5">
+<meta name="plan-version" content="6">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -76,7 +76,7 @@
       with a revision and command header and the directory listing.</p>
 
     <h2 id="s2">§2 — The ledger test watches only its own crew home</h2>
-<section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong>
       <code>tests/test_ledger.py::test_a_promoted_row_carries_the_budget_fallback_its_pointer_held</code> asserts what
       it asserts against a crew home the test owns. It still proves that the case writes nothing outside that home,
@@ -131,8 +131,11 @@
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261212T082038118755-a-test-run-gives-one-answer-per-tree-s2" data-who="reckon-build" data-when="2026-12-12T08:43:23.766Z">
     <div class="r-comment-body"><p>§2 — the ledger case's outside-state guard now reads a test-owned default home (HOME redirected to a temp tree), so test_a_promoted_row_carries_the_budget_fallback_its_pointer_held passed 20/20 on all_debug while a side process rewrote the crew home once a second (base: 0/20 fail), and a new case drives a dispatch with the RECKON_HOME patch absent and asserts the guard reports the outside write, keeping the check's teeth.</p></div>
 </div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-12T09:00:19.649092+00:00">
+    <div class="r-comment-body"><p>Landed r-20261212T082038118755-a-test-run-gives-one-answer-per-tree-s2 on the measured suite pair; <a href="/reckon/evidence/archive/a-test-run-gives-one-answer-per-tree-landed.html#a-test-run-gives-one-answer-per-tree-s2">evidence</a></p></div>
+</div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261212T084235384737-review-of-a-test-run-gives-one-answer-per-tree-s3-fbee5e505b2b" data-who="reckon-build" data-when="2026-12-12T08:57:27.432Z">
-    <div class="r-comment-body"><p>review of r-20261212T082040341666-a-test-run-gives-one-answer-per-tree-s3 at fbee5e505b scores goal_fidelity 18, evidence 18, scope_discipline 16, durability 18, fit 19, reuse 20, adds 0 failures; the repaired held-tick case passes 20/20 alone and 3/3 at -n 4 while the dispatch base fails 20/20, and the one finding (declared evidence fragment never written) is non-blocking and owed to the coordinator&#x27;s writeback</p></div>
+    <div class="r-comment-body"><p>review of r-20261212T082040341666-a-test-run-gives-one-answer-per-tree-s3 at fbee5e505b scores goal_fidelity 18, evidence 18, scope_discipline 16, durability 18, fit 19, reuse 20, adds 0 failures; the repaired held-tick case passes 20/20 alone and 3/3 at -n 4 while the dispatch base fails 20/20, and the one finding (declared evidence fragment never written) is non-blocking and owed to the coordinator's writeback</p></div>
 </div>
 </section>
 </main>
