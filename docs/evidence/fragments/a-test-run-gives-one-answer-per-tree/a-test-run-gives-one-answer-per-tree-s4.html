@@ -1,0 +1,212 @@
+<section id="a-test-run-gives-one-answer-per-tree-s4-landing">
+  <h2>One tree measured twice under load reports the same failures</h2>
+
+  <p><strong>What changed.</strong> Three test modules were repaired, and no
+  production code moved. Each case was reading a fact about the node it ran on
+  rather than a fact about the tree: a producer that published underneath the
+  case, a budget the case spent waiting for the machine, and a population built
+  one connection at a time. After the repair the same 142 files, run four times
+  at one revision, report one set of non-passing ids.</p>
+
+  <p><strong>The measure.</strong> The population is every test module
+  importing <code>reckon.crew.obligations</code>,
+  <code>reckon.crew.obligation_snapshot</code>, <code>reckon.crew.ticker</code>
+  or <code>reckon.mcp_views</code>, together with the six modules the section
+  names, deduplicated to 142 files. Each arm runs the whole population at one
+  revision with <code>--timeout=300</code>, in a fresh <code>HOME</code> and
+  <code>TMPDIR</code>, recording every failed and errored nodeid. An arm's log
+  opens with the revision, tree, interpreter, the module under test and the
+  literal command, so the record states what it measured rather than asserting
+  a bare count.</p>
+
+  <table id="a-test-run-gives-one-answer-per-tree-s4-base">
+    <caption>The negative control: four arms at the dispatch base, before any
+    repair. The population is the same 142 files in every arm. <em>Non-passing</em>
+    is the union of failed and errored ids, which is the set the measure
+    compares.</caption>
+    <thead><tr><th>arm</th><th>width</th><th>failed</th><th>errored</th>
+      <th>passed</th><th>non-passing ids</th><th>duration</th><th>log</th></tr></thead>
+    <tbody>
+      <tr><td>base 1</td><td><code>-n 4</code></td><td>13</td><td>1</td>
+        <td>1225</td><td>14</td><td>971.52&nbsp;s</td>
+        <td><code>logs/base-1.log</code></td></tr>
+      <tr><td>base 2</td><td><code>-n 4</code></td><td>14</td><td>0</td>
+        <td>1225</td><td>14</td><td>896.51&nbsp;s</td>
+        <td><code>logs/base-2.log</code></td></tr>
+      <tr><td>base 3</td><td><code>-n 4</code></td><td>13</td><td>0</td>
+        <td>1226</td><td>13</td><td>937.81&nbsp;s</td>
+        <td><code>logs/base-3.log</code></td></tr>
+      <tr><td>base 4</td><td><code>-n 16</code></td><td>15</td><td>1</td>
+        <td>1223</td><td>16</td><td>754.34&nbsp;s</td>
+        <td><code>logs/base-4.log</code></td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>The base disagrees with itself.</strong> All four arms ran from
+  <code>74f6dd5869da07e1e1fd6f68e6fe965ca3134d74</code>, the dispatch base. Union
+  17 ids, common 13. The six pairwise symmetric differences are 2, 1, 2, 1, 4
+  and 3 ids. Because the arms disagree at the base, the section's fallback &mdash;
+  re-running the base at <code>-n 16</code> up to eight arms when they agree
+  &mdash; does not apply; the control is established by the disagreement
+  itself.</p>
+
+  <table id="a-test-run-gives-one-answer-per-tree-s4-varying">
+    <caption>The four ids whose result moved between base arms, with the arms
+    that reported each. The held-worktree id was a setup error in both arms
+    that reported it, and a pass in the two that did not; the remaining three
+    were call failures.</caption>
+    <thead><tr><th>id</th><th>reported by</th><th>failure mode</th></tr></thead>
+    <tbody>
+      <tr><td><code>tests/test_a_staleness_verdict_reads_its_rows_source.py::test_a_stale_export_that_is_the_only_source_names_its_file</code></td>
+        <td>base 2 only</td>
+        <td><code>KeyError: 'hookSpecificOutput'</code> at
+        <code>tests/test_obligations_read_the_station.py:170</code>: the hook
+        spoke no context</td></tr>
+      <tr><td><code>tests/test_the_held_worktree_screen_reads_only_open_runs.py::test_a_run_retaining_a_new_tree_is_reported_by_the_next_derivation</code></td>
+        <td>base 1, base 4</td>
+        <td>setup error: <code>Failed: Timeout (&gt;300.0s) from
+        pytest-timeout</code> inside the module fixture</td></tr>
+      <tr><td><code>tests/test_stop_hook_reads_the_snapshot.py::test_a_not_fresh_snapshot_derives_inline_within_the_budget</code></td>
+        <td>base 4 only</td>
+        <td>the inline derivation was allowed to stop instead of blocking</td></tr>
+      <tr><td><code>tests/test_stop_hook_reads_the_snapshot.py::test_an_over_budget_derivation_allows_the_stop_with_its_reason</code></td>
+        <td>base 4 only</td>
+        <td>the "within budget" arm of the same case, same assertion</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="a-test-run-gives-one-answer-per-tree-s4-repairs">The three repairs</h3>
+
+  <p><strong>The staleness cases read a file the producer moves.</strong> The
+  <code>follower</code> fixture arms a real watch producer, as an armed follower
+  does, and that producer republishes every live session's obligations on its
+  own beat and whenever an input it reads moves. Each case stages a fleet and
+  then reads it through the hook, so a publication landing after the staging
+  replaces the fleet under measurement: a snapshot written after the case
+  removed one is a current answer standing where the case needs an absent one,
+  and a sweep that read the fleet before the last fixture wrote a pointer
+  publishes an empty answer just as current. The hook's own debug dump caught
+  both directions &mdash; a snapshot directory holding a fresh
+  <code>.tmp</code> file whose <code>producer.pid</code> was the pytest worker
+  after the case's <code>unlink</code>, and a computed payload with zero
+  obligations that reached the hook's empty-and-no-note return. The repair
+  joins the producer's in-flight sweeps at the start of each case
+  (<code>runs.join_watch_sweeps()</code>), leaving the registration live so the
+  hook still resolves the session through it while nothing moves the files the
+  case controls.</p>
+
+  <p><strong>The stop cases spent a production budget waiting.</strong>
+  Both arms drove the inline derivation with the hook's shipped budget, which
+  is deliberately a few seconds so a stalled machine cannot trap a coordinator.
+  Under parallel load the derivation did not finish inside that figure, so the
+  case measured the node's speed. They now pass
+  <code>RECKON_STOP_DERIVATION_BUDGET_SECONDS</code> at 120&nbsp;s for the arms that
+  assert the derivation finishes, while the over-budget arm keeps a near-zero
+  budget, so both branches are driven by the override and neither depends on
+  how busy the machine is.</p>
+
+  <p><strong>The held-worktree case opened a store per row.</strong> Its fixture
+  built the ghost population with one <code>run_store.append</code> call per
+  record, each opening its own connection and paying the open and lock cost.
+  Alone that is tolerable; at <code>-n 16</code> a parallel suite holds the
+  node's disks and the fixture passed the 300&nbsp;s per-test bound. One store
+  connection now serves the whole population, and the population is 600 rather
+  than 2000 &mdash; still 120 times <code>DECODE_BOUND</code>, which is the
+  relation the case measures, so the bound is tested against a population far
+  larger than it while the writes that build it finish well inside the
+  timeout.</p>
+
+  <p><strong>The repair reproduces before it is applied.</strong> The staleness
+  module alone, at <code>-n 4</code> with twelve CPU-burning processes on the
+  node, failed in 6 of 40 iterations, each ending
+  <code>KeyError: 'hookSpecificOutput'</code> at
+  <code>tests/test_obligations_read_the_station.py:170</code> &mdash; iter&nbsp;1,
+  4, 6, 9, 28 and 33 of <code>repro/staleness-debug2/</code>; an earlier
+  40-iteration arm without dumps failed 3 of 40 (iter&nbsp;10, 19 and 34 of
+  <code>repro/staleness/</code>). Both staleness cases appear among those
+  failures, so the reproduction covers the case the base arms did not flag as
+  well as the one they did.</p>
+
+  <table id="a-test-run-gives-one-answer-per-tree-s4-head">
+    <caption>The repaired tree at <code>cc355f7c84</code>, the same 142 files
+    and the same command shape as the base arms. Each log's
+    <code># revision</code> line reads the revision the arm was run from.</caption>
+    <thead><tr><th>arm</th><th>width</th><th>failed</th><th>errored</th>
+      <th>passed</th><th>non-passing ids</th><th>duration</th><th>log</th></tr></thead>
+    <tbody>
+      <tr><td>head 1</td><td><code>-n 4</code></td><td>13</td><td>0</td>
+        <td>1226</td><td>13</td><td>789.51&nbsp;s</td>
+        <td><code>logs/head4-1.log</code></td></tr>
+      <tr><td>head 2</td><td><code>-n 4</code></td><td>13</td><td>0</td>
+        <td>1226</td><td>13</td><td>803.50&nbsp;s</td>
+        <td><code>logs/head4-2.log</code></td></tr>
+      <tr><td>head 3</td><td><code>-n 4</code></td><td>13</td><td>0</td>
+        <td>1226</td><td>13</td><td>822.87&nbsp;s</td>
+        <td><code>logs/head4-3.log</code></td></tr>
+      <tr><td>head 4</td><td><code>-n 16</code></td><td>13</td><td>0</td>
+        <td>1226</td><td>13</td><td>573.01&nbsp;s</td>
+        <td><code>logs/head16-1.log</code></td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>All four head arms report one id set.</strong> Union 13, common 13,
+  and every one of the six pairwise symmetric differences is zero. The four ids
+  that varied at the base are absent from all four arms, and the held-worktree
+  case raises no setup error at either width. Nothing was added: the 13 ids
+  that remain are exactly the 13 ids common to all four base arms, so the same
+  set of tests fails before and after, and the measure's delta is one variation
+  removed rather than a count changed.</p>
+
+  <table id="a-test-run-gives-one-answer-per-tree-s4-constant">
+    <caption>The 13 ids reported by all four base arms and all four head arms.
+    They are determined by the tree at the dispatch base and are outside this
+    section's repair; they are listed so the head set can be read against the
+    base set without a lookup.</caption>
+    <thead><tr><th>#</th><th>id</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>tests/test_a_hold_on_the_leads_word_carries_its_decision.py::test_a_plan_hold_binds_every_held_request_to_its_record</code></td></tr>
+      <tr><td>2</td><td><code>tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_obligations_offer_exactly_the_runs_commits_and_merge</code></td></tr>
+      <tr><td>3</td><td><code>tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[False]</code></td></tr>
+      <tr><td>4</td><td><code>tests/test_a_merged_primary_run_keeps_its_own_commits.py::test_one_landing_call_records_only_the_runs_line_of_history[True]</code></td></tr>
+      <tr><td>5</td><td><code>tests/test_a_publish_reads_each_promotion_request_once.py::test_a_derivation_carries_one_request_reading_into_every_slice</code></td></tr>
+      <tr><td>6</td><td><code>tests/test_a_review_duty_reads_its_run_review_once.py::test_each_review_is_read_once_until_its_entries_move</code></td></tr>
+      <tr><td>7</td><td><code>tests/test_a_row_is_compact_and_names_its_section.py::test_obligations_accepts_its_fields_when_nothing_is_acknowledged</code></td></tr>
+      <tr><td>8</td><td><code>tests/test_answering_edits_stay_covered.py::test_a_decline_beside_an_edit_leaves_the_section_uncovered</code></td></tr>
+      <tr><td>9</td><td><code>tests/test_answering_edits_stay_covered.py::test_answering_edits_leave_both_sections_covered</code></td></tr>
+      <tr><td>10</td><td><code>tests/test_delivered_rows_say_what_is_owed.py::test_delivered_counts_and_owed_rows_share_the_classified_population</code></td></tr>
+      <tr><td>11</td><td><code>tests/test_ledger.py::test_a_second_node_reaches_the_members_captured_session</code></td></tr>
+      <tr><td>12</td><td><code>tests/test_one_raw_text_section_reader.py::test_heading_rule_reports_only_the_parser_and_shape_exemptions</code></td></tr>
+      <tr><td>13</td><td><code>tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views</code></td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>Two instruments, one answer.</strong> The id plugin receives every
+  report and files a setup failure under <em>failed</em>, because it sees only
+  the report's phase; the junit XML carries pytest's own split, a setup failure
+  as an error. Read that way, base&nbsp;1 is 13 failed plus 1 error and
+  base&nbsp;4 is 15 plus 1, matching each log's own summary line. Set-valued,
+  the two instruments agree exactly in all eight arms, so the equality claim
+  does not rest on one recorder's classification.</p>
+
+  <p><strong>What remains.</strong> The 13 constant ids are red at the base and
+  their repair is not this section's: they are listed above and reported as
+  outside scope rather than fixed here. Three of them, across two of the files,
+  were run alone with no other test in flight and fail the same way in
+  isolation &mdash; <code>logs/constant-alone.log</code> ends
+  <code>3 failed, 1 passed in 5.49s</code> &mdash; so the set is a property of
+  the tree and not of load.</p>
+
+  <p><strong>Logs and instruments</strong>, all under the node's run directory:
+  <code>logs/base-{1,2,3,4}.{log,xml,ids.json}</code>,
+  <code>logs/head4-{1,2,3}.{log,xml,ids.json}</code>,
+  <code>logs/head16-1.{log,xml,ids.json}</code>,
+  <code>repro/staleness/iter-*.log</code>,
+  <code>repro/staleness-debug2/iter-*.log</code> and
+  <code>repro/staleness-debug2/hook-dump-*.jsonl</code>, the batch logs
+  <code>logs/phase-base.out</code> and <code>logs/slurm-head.log</code>, and the
+  scripts <code>scripts/arm.sh</code>, <code>scripts/phase.sh</code>,
+  <code>scripts/idrecord.py</code>, <code>scripts/extract_ids.py</code> and
+  <code>scripts/ids_from_junit.py</code>. Each arm ran as its own
+  <code>sbatch</code> job on <code>rigel</code> with node-local
+  <code>TMPDIR</code>.</p>
+</section>
