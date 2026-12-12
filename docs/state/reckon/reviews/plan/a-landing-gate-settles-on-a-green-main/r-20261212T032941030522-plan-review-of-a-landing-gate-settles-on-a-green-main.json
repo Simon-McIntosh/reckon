@@ -1,0 +1,59 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T03:30:15Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-landing-gate-settles-on-a-green-main.html:80",
+      "id": "reasoning-1",
+      "reason": "the Why is what a node reproduces before repairing, and a wrong branch sends it at the fence's refusal path instead of the shim's binary resolution.",
+      "text": "the Why says the review of `r-20261212T014133687402-main-red-coordinator-tests` \"could not submit its replay at all, because the worker fence refused `sbatch`\", but that run's own stored review reports `GATE_RERUN \u2026 failed to execute \u2014 all_debug submission exited 127 before pytest`, with the raw text naming `'sbatch shim: no real sbatch on PATH outside /home/ITER/mcintos/Code/reckon/reckon/host_shims'` and classifying `OWNER: tooling`. Those are two different branches of the same shim: `reckon/nested_launch.py:1449` returns the missing-binary status (127) when no real `sbatch` is reachable on `PATH` outside the shim directory, while the fence's own refusals \u2014 depth, an unfenced task \u2014 return `REFUSAL_STATUS` earlier in the same function. The run hit the first, not the second, so a node that confirms the defect by looking for a fence refusal will not reproduce it, and the stated root cause points at a permission decision where the evidence shows an unreachable real binary",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-landing-gate-settles-on-a-green-main.html:90",
+      "id": "done_when-1",
+      "reason": "without a base arm on the submission half the section's gate proves one of its two claims, and the missing control is a clause the plan can state.",
+      "text": "\u00a73's done-when declares \"At the dispatch base the replay tree lacks the added file\", which is the base arm for the first half only. The second half \u2014 \"a review whose gate names a compute partition gets a submission that the fence admits rather than refuses\" \u2014 names no base behaviour, so nothing in the measure shows it can fail: at the dispatch base the submission would exit 127 for the missing-binary reason the evidence records, and an arm asserted only as \"admitted\" cannot distinguish a fence that now admits from a harness that never exercised the fence at all. The plan's own build contract asks a repair to confirm the defect reproduces, and this arm has no stated reproduction",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-landing-gate-settles-on-a-green-main.html:96",
+      "id": "wiring-1",
+      "reason": "the followup is the invocation a coordinator dispatches from, and as written it omits the section the revision just added.",
+      "text": "\u00a73 is added as `implementable` in `plan-section-declarations`, but the plan's only followup is still titled \"Build \u00a71 and \u00a72\" and its body still reads \"Both sections are independent and queue at once\", so the plan's own build chain names two of its three implementable sections and would leave \u00a73 with no driving followup. The stale text is outside the changed units, but it is made wrong by the unit this review is asked to read",
+      "type": "wiring",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "3042c056382f4f9e0bb479929b42cf0e6d398b29",
+  "plan_fingerprint": "7643e288ce1f9809fe1bf535aae4d0fd981fee63509a3469855c3e33bcca6bda",
+  "plan_slug": "a-landing-gate-settles-on-a-green-main",
+  "plan_version": 6,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T032941030522-plan-review-of-a-landing-gate-settles-on-a-green-main",
+  "reviewed_blob_sha": "ea19e4753abe3e4e7847a593ed836d112306b575",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 all four cited run ids resolve (two archived, one under `runs/`), and the landed-evidence href in the comments resolves to `docs/evidence/archive/a-landing-gate-settles-on-a-green-main-landed.html#main-red-coordinator-tests`, whose `id` is present.",
+    "done_when": "a finding \u2014 \u00a73's done-when declares a base arm for the replay-tree half only; the submission half has no negative control.",
+    "evidence_paths": "pass \u2014 \u00a73 puts both arms in the run directory, and every cited control document is a durable path under `~/.config/reckon/crew/` or `~/.cache/`.",
+    "naming": "pass \u2014 \u00a73 names mechanisms and artifacts (a fence, `sbatch`, a replay tree, run ids), and proposes no code-side symbol, plan label or ticket number.",
+    "reasoning": "a finding \u2014 the third cited run's cause is stated as a fence refusal, and its own review record reports a missing scheduler binary that exits 127 before any fence decision.",
+    "single_goal": "pass \u2014 \u00a73's two clauses are one capability (a review's replay is not blocked by its own environment) measured by one conjunctive gate, so a single verdict covers it.",
+    "wiring": "a finding \u2014 \u00a73 is declared `implementable`, but the plan's only followup (`docs/plans/a-landing-gate-settles-on-a-green-main.html:96`) still says \"Build \u00a71 and \u00a72\" and \"Both sections are independent\"."
+  },
+  "section_digests": {
+    "_document": "cd5e0142699b3c26a76e3fdcf9430cbfd3cb60270d154a94d5d128099ea47ea6",
+    "s1": "370e9cf1e6a578d7d728ef32f1605170eacd2e43815ec653d54398d03158cc7c",
+    "s2": "81f952f9944616a9ec120cad005934716950e9bf39c560fd08cd7f3bb32e23ec",
+    "s3": "9014b64525240c0e2fa9df16db4793133429e22b5a912aadf8a00de68b1e7303"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T03:33:32.329588+00:00",
+  "total": null
+}
