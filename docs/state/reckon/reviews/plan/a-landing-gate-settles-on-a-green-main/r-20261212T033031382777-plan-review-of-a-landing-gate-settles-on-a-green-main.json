@@ -1,0 +1,65 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T03:31:20Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/landing_measure.py:5308",
+      "id": "duplicate_owner-1",
+      "reason": "the endpoint is unchanged and the plan names no module by design; the brief carries the owner.",
+      "text": "\u00a73's first done-when asks for \"the tree the review's gate replay runs in\" at the reviewed head, which is exactly `base_checkout(repo, sha)`: a detached `git worktree add --detach` at a named revision under the node-local scratch root, released on every exit path, with the added files a full checkout carries. It is the shared owner already called by `reckon/crew/promotion_evidence.py:1691`, `reckon/crew/queue_landing.py:1737` and `reckon/crew/landing_measure.py:4426`, `:4993`, `:5291`. A second tree builder in the review path would be a duplicate of it, and the actual defect \u2014 the reviewer's gate ran in a tree at main \u2014 is a tree-selection defect in the review composition, not a missing builder.",
+      "type": "duplicate_owner",
+      "would_change": false
+    },
+    {
+      "anchor": "reckon/crew/review_landing.py:203",
+      "id": "duplicate_owner-2",
+      "reason": "the section states an endpoint the existing runner can meet; the reuse map belongs to the brief.",
+      "text": "\u00a73's second arm, \"a replay the gate requires on a compute partition\", already exists as a measured path: `review_landing.py` runs `landing_measure._replay_command`-style gates through `landing_measure._partition_runner`, which \"extracts the pinned revision on its own node\" so a node-local checkout is never handed to another allocation, and records the report under `runs.run_dir(run_id)/\"review-landing\"`. A second partition-replay runner for reviews would fork the owner; the review's replay must go through the same runner (or the same runner extended to accept the reviewed head).",
+      "type": "duplicate_owner",
+      "would_change": false
+    },
+    {
+      "anchor": "reckon/nested_launch.py:14",
+      "id": "reuse_search-1",
+      "reason": "\u00a73's second deliverable is stated over a cause its own code contradicts, so fixing the real composition defect changes what the section asks for.",
+      "text": "\u00a73's Why records that the review of `r-20261212T014133687402-main-red-coordinator-tests` \"could not submit its replay at all, because the worker fence refused `sbatch`\", and the deliverable follows from that cause. The fence's own code does not support it: `nested_launch` admits an `sbatch` naming a partition explicitly from inside an allocation (`--partition`/`-p`), admits a launch with `RECKON_ALLOW_NESTED_LAUNCH` set, and refuses with `REFUSAL_STATUS` 97 only the implicit case; `reckon/_worker_fence.py:2140` (`scheduler_shields`) masks every copy of `sbatch`/`srun`/`salloc` on the search path, absolute paths included, and relays the real binary under the run directory. So either the review dispatch composed no shield (`relay_root` is `None` when the launch keeps no run directory, `_worker_fence.py:2682`), or the refusal came from a layer that is not the fence \u2014 in either case the cause is unestablished and a section written to make the fence admit what it already admits repairs nothing.",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/prompts/review.md:86",
+      "id": "reuse_search-2",
+      "reason": "the recorded endpoint is right and the brief carries which mechanism implements it.",
+      "text": "the reviewer is already instructed to \"run the gate command the manifest names at the revision this review reads\" and told the review runs on \"the detached head that merge will build on\". The observed failure is therefore that the brief's claim about the reviewer's tree is untrue, not that the instruction is missing; \u00a73 should state the endpoint it already states against that existing instruction (the tree the brief names must be built at that head, added files included) rather than leave it open whether a new replay path is intended.",
+      "type": "reuse_search",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "3042c056382f4f9e0bb479929b42cf0e6d398b29",
+  "plan_fingerprint": "7643e288ce1f9809fe1bf535aae4d0fd981fee63509a3469855c3e33bcca6bda",
+  "plan_slug": "a-landing-gate-settles-on-a-green-main",
+  "plan_version": 6,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T033031382777-plan-review-of-a-landing-gate-settles-on-a-green-main",
+  "reviewed_blob_sha": "ea19e4753abe3e4e7847a593ed836d112306b575",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 the section's two arms belong behind one composition (a reviewed-head checkout obtained from the existing scratch-tree owner and submitted through the existing partition runner), an interface smaller than the behaviour it hides; no module is named by the plan and none needs to be.",
+    "duplicate_owner": "a finding \u2014 the replay tree \u00a73 asks for duplicates `reckon/crew/landing_measure.py:5308`, already used by `promotion_evidence.py:1691`, `queue_landing.py:1737` and `landing_measure.py:4426,4993,5291`.",
+    "interface_budget": "pass \u2014 `public_definitions` 3503, `cli_options` 565, `mcp_views` 15, `refusal_families` 25; \u00a73 adds no public definition, CLI option, MCP view or refusal family (it removes a spurious blocking finding and leaves the fence's own refusal status unchanged), so there is nothing for the section to retire or merge.",
+    "reuse_search": "a finding \u2014 both mechanisms \u00a73 asks for already have owners: a detached tree at an arbitrary revision is `reckon/crew/landing_measure.py:5308` (`base_checkout`), a pinned-revision gate on a compute partition is `reckon/crew/landing_measure.py:_partition_runner` as used at `reckon/crew/review_landing.py:203`, and the reviewer's instruction to re-run the gate at the revision it reads is already `reckon/crew/prompts/review.md:86`.",
+    "thin_wrapper": "pass \u2014 the section proposes no wrapper: its second arm is an existing fence admission (`reckon/nested_launch.py`) whose composition has to reach the reviewer, so there is no added layer to justify."
+  },
+  "section_digests": {
+    "_document": "cd5e0142699b3c26a76e3fdcf9430cbfd3cb60270d154a94d5d128099ea47ea6",
+    "s1": "370e9cf1e6a578d7d728ef32f1605170eacd2e43815ec653d54398d03158cc7c",
+    "s2": "81f952f9944616a9ec120cad005934716950e9bf39c560fd08cd7f3bb32e23ec",
+    "s3": "9014b64525240c0e2fa9df16db4793133429e22b5a912aadf8a00de68b1e7303"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T03:34:11.242683+00:00",
+  "total": null
+}
