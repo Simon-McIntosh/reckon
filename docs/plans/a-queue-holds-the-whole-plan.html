@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="a-queue-holds-the-whole-plan">
   <meta name="plan-title" content="A Queue Holds the Whole Plan">
   <meta name="plan-summary" content="Queue a plan&#x27;s or sprint&#x27;s whole width at once: DAG waits across projects, priority and fair-share ranking, hold, edit and bump until launch">
-  <meta name="plan-status" content="active">
+  <meta name="plan-status" content="done">
   <meta name="plan-roi" content="high">
   <meta name="plan-effort-hours" content="93.25">
   <meta name="plan-capability-version" content="1.0">
@@ -25,8 +25,8 @@
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
 <meta name="plan-sprint" content="S28">
-<meta name="plan-version" content="469">
-<meta name="plan-modified" content="2026-12-07">
+<meta name="plan-version" content="470">
+<meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
   <main class="plan-doc">
@@ -382,20 +382,23 @@
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §17</pre>
     <p class="r-fu-outcome"><p>§10, §11, §12, §15 and §17 landed. The build order moves to f-aqhwp-005, which covers §18 to §28 and the coordinator choosing what it queues.</p></p>
     </article>
-<article class="r-fu" data-id="f-aqhwp-005" data-status="open" data-capability-version="1.0" data-capability-class="orchestrator" data-written-by="reckon-42" data-written-at="2026-10-27" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §26" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-aqhwp-005" data-status="resolved" data-capability-version="1.0" data-capability-class="orchestrator" data-written-by="reckon-42" data-written-at="2026-10-27" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §26" data-resolved-at="2026-12-12T02:35:50+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Land §19 and §22, then queue §26, §27 and §28</h4>
     <div class="r-fu-body"><p>§19 and §22 are in their automatic repair rounds. Land each when its re-review passes. Then the session chooses and queues the next work: §26 (a dispatch reads one section's readiness) and §27 (a hand-dispatched review is recognised) now, and §28 (a batch call for chosen sections) parked on §26. §18 is queued behind reckon-a1's claims on <code>dispatch.py</code>. §20, §21, §24 and §25 are parked on their upstreams, and §13 waits on §28. An admission pass that re-runs claim ancestry and peer adjacency for every launch still needs a section of its own once <code>dispatch_peer.py</code> is free. §14, the dogfood week, runs last.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §26</pre>
+    <p class="r-fu-outcome">Every section has landed or been descoped; the last review's three findings concerned a landed section and were declined on that ground. The plan's work is complete.</p>
     </article>
-<article class="r-fu" data-id="f-aqhtwp-035" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="coordinator" data-written-at="2026-11-08" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §35" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-aqhtwp-035" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="coordinator" data-written-at="2026-11-08" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §35" data-resolved-at="2026-12-12T02:35:50+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Build §35</h4>
     <div class="r-fu-body"><p>§35 returns a launch refused on a claim to the queue rather than leaving a <code>starting</code> pointer, and holds a request behind a stopped run's unlanded claim before launch. It writes only <code>queue_admission.py</code> and its new test.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §35</pre>
+    <p class="r-fu-outcome">Every section has landed or been descoped; the last review's three findings concerned a landed section and were declined on that ground. The plan's work is complete.</p>
     </article>
-<article class="r-fu" data-id="f-aqhtwp-036" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="coordinator" data-written-at="2026-11-08" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §36" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-aqhtwp-036" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="coordinator" data-written-at="2026-11-08" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §36" data-resolved-at="2026-12-12T02:35:50+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Build §36</h4>
     <div class="r-fu-body"><p>§36 makes a queued node launch with every field it was dispatched with, so a queued figure review keeps its rendered images. It writes <code>queue_admission.py</code>, as §35 does, and <code>node.py</code>, so it waits on §35 through a declared section wait. §14's drain waits on both.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §36</pre>
+    <p class="r-fu-outcome">Every section has landed or been descoped; the last review's three findings concerned a landed section and were declined on that ground. The plan's work is complete.</p>
     </article>
 <article class="r-fu" data-id="f-aqhwp-038" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-build" data-written-at="2026-11-08" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §38" data-resolved-at="2026-11-09T03:31:24+00:00" data-resolved-by="">
     <h4 class="r-fu-title">A released request takes the section&#x27;s current contract</h4>
@@ -409,10 +412,11 @@
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §39</pre>
     <p class="r-fu-outcome">§39 landed at 5b357803cd.</p>
     </article>
-<article class="r-fu" data-id="f-aqhtwp-040" data-status="open" data-capability-version="1.0" data-capability-class="orchestrator" data-written-by="reckon-build" data-written-at="2026-11-11" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §40" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-aqhtwp-040" data-status="resolved" data-capability-version="1.0" data-capability-class="orchestrator" data-written-by="reckon-build" data-written-at="2026-11-11" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §40" data-resolved-at="2026-12-12T02:35:50+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Build §40: a wait releases when its upstream lands</h4>
     <div class="r-fu-body"><p>Reported by power_convertor: a waiting section started on a base without its upstream's code because the upstream was declared done before it landed.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §40</pre>
+    <p class="r-fu-outcome">Every section has landed or been descoped; the last review's three findings concerned a landed section and were declined on that ground. The plan's work is complete.</p>
     </article>
 <article class="r-fu" data-id="f-aqhtwp-041" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-aa" data-written-at="2026-11-12" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §41" data-resolved-at="2026-11-12T19:07:42+00:00" data-resolved-by="reckon-aa">
     <h4 class="r-fu-title">Build §41 — a queued write-path edit reaches the landing fence</h4>
@@ -420,20 +424,23 @@
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §41</pre>
     <p class="r-fu-outcome">§41 landed at b535a73999: a plan-review release keeps a coordinator's queued write-path edit; the repair lives in admission/reviews.py after the queue-admission split. No followup.</p>
     </article>
-<article class="r-fu" data-id="f-aqhwp-040" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-c0" data-written-at="2026-11-12" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §42" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-aqhwp-040" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-c0" data-written-at="2026-11-12" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §42" data-resolved-at="2026-12-12T02:35:50+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Build §42: a batch dispatch reads each plan once</h4>
     <div class="r-fu-body"><p>A 109-entry batch took 3.5 minutes per entry re-scanning the metadata index for every wait edge.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §42</pre>
+    <p class="r-fu-outcome">Every section has landed or been descoped; the last review's three findings concerned a landed section and were declined on that ground. The plan's work is complete.</p>
     </article>
-<article class="r-fu" data-id="f-aqhwp-043" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-c0" data-written-at="2026-11-12" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §43" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-aqhwp-043" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-c0" data-written-at="2026-11-12" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §43" data-resolved-at="2026-12-12T02:35:50+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Build §43: a batch entry carries the test its done-when names</h4>
     <div class="r-fu-body"><p>Eight batch runs stopped blocked because a described test path was dropped from their fence.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §43</pre>
+    <p class="r-fu-outcome">Every section has landed or been descoped; the last review's three findings concerned a landed section and were declined on that ground. The plan's work is complete.</p>
     </article>
-<article class="r-fu" data-id="f-aqhwp-044" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-c0" data-written-at="2026-11-12" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §44" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-aqhwp-044" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-c0" data-written-at="2026-11-12" data-recommends-skill="/reckon-build a-queue-holds-the-whole-plan §44" data-resolved-at="2026-12-12T02:35:50+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Build §44: the batch read scope&#x27;s claims are held by tests</h4>
     <div class="r-fu-body"><p>The §42 review found a docstring claiming roadmap sharing that does not happen and no count of plan-document reads.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §44</pre>
+    <p class="r-fu-outcome">Every section has landed or been descoped; the last review's three findings concerned a landed section and were declined on that ground. The plan's work is complete.</p>
     </article>
 <article class="r-fu" data-id="f-aqh-s54" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-12-01" data-recommends-skill="" data-resolved-at="2026-12-01T16:38:46+00:00" data-resolved-by="reckon-build">
     <h4 class="r-fu-title">Exclude upstream waiting from the ageing clock</h4>
@@ -447,10 +454,11 @@
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §55</pre>
     <p class="r-fu-outcome"><p>Landed at 1bb4dfaa1e (head 63479e9436): a whole-plan dispatch carries <code>--backend</code> to every section it queues. Hand-landed with its new-test gate; matched importer arms on all_debug carry the same 32 pre-existing failures, none added.</p></p>
     </article>
-<article class="r-fu" data-id="f-aqh-s56" data-status="open" data-written-by="reckon-edit" data-written-at="2026-12-02" data-recommends-skill="" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-aqh-s56" data-status="resolved" data-written-by="reckon-edit" data-written-at="2026-12-02" data-recommends-skill="" data-resolved-at="2026-12-12T02:35:50+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Build the unowned-plan review loop (§56–§59)</h4>
     <div class="r-fu-body"><p>Sections 56 to 59 close the loop that strands service-filed work: the service composes a review owed on a plan nobody coordinates, answers its findings through a run, names every held request's releaser, and stops answering a review from queueing a closed plan.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-queue-holds-the-whole-plan §56</pre>
+    <p class="r-fu-outcome">Every section has landed or been descoped; the last review's three findings concerned a landed section and were declined on that ground. The plan's work is complete.</p>
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
