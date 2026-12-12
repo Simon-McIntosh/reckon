@@ -1,0 +1,33 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T01:00:54Z",
+  "findings": [],
+  "plan_commit": "df36792f5ad1b6c779db37ec05ebdaf4f27f5e50",
+  "plan_fingerprint": "49030ec3035449061fc08a181e4f3e4a0d75d4eff9e424b92841b5f9059177ea",
+  "plan_slug": "a-session-is-handed-only-its-own-work",
+  "plan_version": 2,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T010005968610-plan-review-of-a-session-is-handed-only-its-own-work",
+  "reviewed_blob_sha": "2342db55ae93168398d613df73394f43fdfbcbdc",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the plan carries no href, and the one command it cites resolves: `reckon crew view obligations --session <id>` is a live verb whose `--help` lists `--session`, and the identities it names (`admission-service`, the harness session) are the names the resolver filters on.",
+    "done_when": "pass \u2014 \u00a72's done-when (snapshot lines 72-78) promotes the review through the production promotion path with no hand-seeded row, asserts the resolution names the composing session both before and after promotion, asserts a whole-plan dispatch by that session does not answer the sprint message for any section, and names its negative control as the dispatch base where the plan resolves unowned after promotion; that base arm can fail and now fails for the stated reason.",
+    "evidence_paths": "pass \u2014 both done-whens write their two arms to the run directory (snapshot lines 63 and 78), the durable per-run record under the crew runs tree, not a scratchpad or a node-local temporary path.",
+    "naming": "pass \u2014 no plan label, stage name, ticket number or version tag reaches code, and the reworded paragraph states the mechanism rather than a changelog of what an earlier revision said.",
+    "reasoning": "pass \u2014 the three checks all hold on the changed paragraph. The root cause now matches the cited evidence: the resolver reads the retired per-run document store, which no promotion writes any more, while promotion writes the run store, and every promoted plan review there carries its session (measured at this head: 266 of 266 plan-review rows carry one). The endpoint is reachable and its measure can fail, and the section prescribes no implementation. The evidence is also stated so it stays checkable: the ratio is dated (\"On 12 December\"), and it is one that only grows \u2014 the document store is frozen at 14 rows while the run store gains rows on every promotion, so re-measuring gives a larger multiple (1094 against 14 at this head) and never contradicts the sentence. The earlier finding that the same evidence was written as two moving absolutes is answered.",
+    "single_goal": "pass \u2014 \u00a71 delivers one fact (the hook never resolves a harness session to the admission service's session) and \u00a72 delivers one fact (a promoted plan review's composing session remains the plan's coordinator); each closes on one verdict, and the reworded paragraph is background rather than a second deliverable.",
+    "wiring": "pass \u2014 the plan declares itself standalone with both sections independent (`plan-standalone`, snapshot line 22) and both implementable; no depends-on, informs or gates relationship exists to resolve or to have wrong, and the change under review (the incident paragraph) adds none."
+  },
+  "section_digests": {
+    "_document": "159a07e86e08fcf7d0cd04f7d3ceffe9d60d2caa1c416849c55897c5136ce63c",
+    "s1": "a3d26918a1cbcca1927deaee1e3b72765e4455b0d89526b86ec75d544d9332cd",
+    "s2": "0d22623c619110578400c4c489f21c88035448d62e53b929fb71986ab54b2549"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T01:03:09.433998+00:00",
+  "total": null
+}
