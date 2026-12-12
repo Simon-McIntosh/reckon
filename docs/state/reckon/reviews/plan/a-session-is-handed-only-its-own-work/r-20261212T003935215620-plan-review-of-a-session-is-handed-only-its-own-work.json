@@ -1,0 +1,56 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T00:40:17Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/plan_coordinator.py:209",
+      "id": "duplicate_owner-1",
+      "reason": "\u00a72 should say the resolver must read the store that holds promoted rows (a one-source change), because a node taking the plan's account literally would add a writer or a record field and deepen the duplicate it is meant to remove.",
+      "text": "the resolver builds its history from `ledger.run_rows_from_documents`, the retired JSON document store, while promotion writes rows to the durable run store; measured in this checkout, `ledger.run_rows_from_documents('reckon')` returns 14 rows against `ledger.read_records('reckon')`'s 1085. Reproduced: `resolve_plan_coordinators('reckon')` answers `a-monitor-row-can-be-acted-on` as `tier=unowned, coordinator=None`, although its newest plan review `r-20261212T003635741101-plan-review-of-a-monitor-row-can-be-acted-on` (session 474f3b90-27bf-44f7-a494-028d588b48ea, dispatched 2026-12-12T00:37:08Z, `promoted_by: review-self`) is present in the store, and the same rows read from `ledger.read_records` resolve that plan to that session. The plan's stated cause \u2014 \"a promoted plan review writes no ledger row\" \u2014 is false: 261 promoted plan-review rows carry `session` in the store. Per-run documents were retired in commit 60c4622f55 (\"retire tracked run documents\", 2026-11-17), and the newest document on disk is dated 2026-11-17. Second live instance of the same stale read: `last_dispatch_by_session` at reckon/crew/directory.py:606, whose answer feeds `dispatching_sessions` and the session-liveness reading `coordinator_in_force` gates on, so every session whose runs have all been promoted reads as ended. Deliberately excluded from the census: reckon/crew/obligations.py:5378 `_run_file_rows` is an explicit fallback used only when the merged reader fails, and its canonical reader is `ledger.runs` at reckon/crew/obligations.py:5320. The owner to extend is `ledger.runs` / `ledger.read_records` over reckon/crew/run_store.py; the fix is the resolver's row source, not a second write.",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/plan_review.py:4409",
+      "id": "thin_wrapper-1",
+      "reason": "it tells the node the change is a new store field rather than a reader fix, and a writer added here outlives the review that justified it.",
+      "text": "\u00a72's deliverable says \"a stored plan review records no session\", which invites writing a `session` field onto the review record (the stored records today carry `review_run_id`, `plan_slug`, `project` and no session). That would be a third owner of \"which session composed this plan's review\": the run row already carries it, and `plan_authoring_runs` (reckon/crew/plan_review.py:4409, over `_authoring_pointer` at :4341) already answers exactly that question from live pointers plus `ledger.read_records`, which is why the reflex dispatch path uses it at :5433. Extend the resolver's read instead of adding a record field.",
+      "type": "thin_wrapper",
+      "would_change": true
+    },
+    {
+      "anchor": "tests/test_a_plans_coordinator_is_derived_from_the_ledger.py:226",
+      "id": "duplicate_owner-2",
+      "reason": "it changes the node brief's starting point, not the plan's deliverable or its done-when; the plan already asks for a test against a temporary repository through the real promotion path.",
+      "text": "the owner test for the resolver seeds history with `ledger.write_run_file` (retired document path) rather than through the run store, so it passes against a store production no longer writes and structurally cannot catch the defect \u00a72 exists to fix. A \u00a72 node that switches the reader to `ledger.runs` must reseed this fixture through reckon/crew/run_store.py, or the existing suite and the new behaviour will disagree.",
+      "type": "duplicate_owner",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "de64c48047b1b027d684492bcec2cb5ec6806e7c",
+  "plan_fingerprint": "4ee464edb0882dc30a4d116d9de9dcb0c7c2dfc2798753b73bcf9333bf1c2dda",
+  "plan_slug": "a-session-is-handed-only-its-own-work",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T003935215620-plan-review-of-a-session-is-handed-only-its-own-work",
+  "reviewed_blob_sha": "9427aeae317db89856fc905b17b4473cb7c46b21",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 \u00a71 is one guard inside the single resolution function both hook modes already call (`_session_from_followers`, reckon/hooks/coordinator_obligations.py:512, reached from prompt at :1830 and stop at :2303), and \u00a72 taken as a row-source fix hides behind the existing `resolve_plan_coordinators` interface (reckon/crew/plan_coordinator.py:331).",
+    "duplicate_owner": "a finding \u2014 the coordinator resolver reads a history store the promotion path stopped writing, so every promoted run is invisible to it; two live call sites.",
+    "interface_budget": "pass \u2014 public_definitions 3502, cli_options 565, mcp_views 15, refusal_families 25; neither section adds a CLI option, MCP view, public definition or refusal family, and \u00a72 removes a refusal answer (`QUEUE_ANSWER_SPRINT`, reckon/crew/dispatch_batch.py:1476) rather than adding one.",
+    "reuse_search": "a finding \u2014 the machinery \u00a72 needs already exists twice over: the durable run store read through `ledger.runs`/`ledger.read_records` (reckon/crew/run_store.py), and `plan_authoring_runs` (reckon/crew/plan_review.py:4409) which already resolves the newest crew run on a plan with its session from both pointers and the store.",
+    "thin_wrapper": "a finding \u2014 \u00a72's stated remedy records a composing session on the stored plan review, a parallel copy of a fact the run row already carries."
+  },
+  "section_digests": {
+    "_document": "2c6afc73ea0d91d11313b6e0837e42fd68f2ff528d939bdec25b4e5ed144208c",
+    "s1": "a3d26918a1cbcca1927deaee1e3b72765e4455b0d89526b86ec75d544d9332cd",
+    "s2": "dcca7b7935ada4e0fbffcc5fe79501d148b5d2ae59ec8073ef0fe02eb21ecae2"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T00:46:57.455780+00:00",
+  "total": null
+}
