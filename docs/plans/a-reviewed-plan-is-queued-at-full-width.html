@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="a-reviewed-plan-is-queued-at-full-width">
   <meta name="plan-title" content="A Reviewed Plan Is Queued At Full Width">
   <meta name="plan-summary" content="One answer says whether a plan may be queued; the admit service queues those that may, owners are told, and idle waits queue their upstream.">
-  <meta name="plan-status" content="active">
+  <meta name="plan-status" content="done">
   <meta name="plan-roi" content="high">
   <meta name="plan-effort-hours" content="13.5">
   <meta name="plan-capability-version" content="1.0">
@@ -25,7 +25,7 @@
   <title>A Reviewed Plan Is Queued At Full Width | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="75">
+<meta name="plan-version" content="76">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -174,10 +174,11 @@
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
-<article class="r-fu" data-id="f-rpfw-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-create" data-written-at="2026-11-21" data-recommends-skill="reckon-build" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-rpfw-001" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon-create" data-written-at="2026-11-21" data-recommends-skill="reckon-build" data-resolved-at="2026-12-12T07:37:16+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Build full-width dispatch and the stranded-wait rules</h4>
     <div class="r-fu-body"><p>Plan authored from the lead's question of 21 November. Answer its content review, then queue every implementable section in one batch; the declared waits order them.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-reviewed-plan-is-queued-at-full-width</pre>
+    <p class="r-fu-outcome"><p>Every section is done or withdrawn with a recorded reason. The last two landed on 12 December: §20 (a removal names its author and is undone by one command) and §21 (the automatic fill is off unless a project turns it on). Turning the fill on for reckon is a project setting (<code>service_queues_plans</code>), not further work on this plan. Done — no followup.</p></p>
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
@@ -187,6 +188,9 @@
 <div class="r-comment" data-section="s11" data-id="c-run-r-20261122T083549089756-rpfw-a-plan-dispatch-reads-the-sections-control" data-who="reckon-build" data-when="2026-11-22T09:31:20.353Z">
     <div class="r-comment-body"><p>A plan-level dispatch now reads a section's closing negative-control paragraph and carries its sentence onto the queued request (a "none, because ..." paragraph becomes the node's `none: &lt;reason&gt;` declaration, an entry that names its own control still wins), and a section that writes a check and states none is refused by name naming the section and the missing paragraph; tests/test_a_plan_dispatch_reads_the_sections_control.py records 4 passed.</p></div>
 </div>
+<div class="r-comment" data-section="s11" data-id="c-close-s11" data-who="reckon coordinator" data-when="2026-12-12T08:45:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261122T083549089756-rpfw-a-plan-dispatch-reads-the-sections-control, merged onto main at 723865267f; declared done at 5b39c7ceb4.</p></div>
+</div>
 <div class="r-comment" data-section="s12" data-id="c-run-r-20261122T094600846205-review-of-rpfw-a-landed-section-is-not-queued-again-85435d242654" data-who="reckon-build" data-when="2026-11-22T09:54:27.936Z">
     <div class="r-comment-body"><p>Review of run r-20261122T083611402933-rpfw-a-landed-section-is-not-queued-again at dde7b00176..85435d2426: a landed section is now skipped by name and the node's two cases plus a recorded negative control hold, but the delivered-work match reads phase/status from a picker projection that carries neither, so a section whose only stored run failed its gate is now silently skipped and never queued again (blocking), with no case covering that arm (non-blocking).</p></div>
 </div>
@@ -195,6 +199,9 @@
 </div>
 <div class="r-comment" data-section="s12" data-id="c-run-r-20261122T083611402933-rpfw-a-landed-section-is-not-queued-again" data-who="reckon-build" data-when="2026-11-22T10:04:51Z">
     <div class="r-comment-body"><p>A plan-level dispatch now reads a section's delivered work from the run store, matches it on the plan and section rather than on the node id, and reads a stored row's own gate and failure classification where it used to read a phase a stored row does not carry, so a section whose run landed is skipped naming that run, a section whose only run failed its check or was discarded is queued again, and a failure recorded as pre-existing or as a negative result still counts as delivered; the new test is red at the pinned base with a second request queued (EXIT=1) and green at head.</p></div>
+</div>
+<div class="r-comment" data-section="s12" data-id="c-close-s12" data-who="reckon coordinator" data-when="2026-12-12T08:45:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261122T083611402933-rpfw-a-landed-section-is-not-queued-again, finished onto main at ae7aec50e2; declared done at a6bf08e9f5.</p></div>
 </div>
 <div class="r-comment" data-section="s13" data-id="c-run-r-20261122T141131806880-review-of-rpfw-a-run-wait-releases-when-the-run-lands-985b4b1330d2" data-who="reckon-build" data-when="2026-11-22T14:45:13.002Z">
     <div class="r-comment-body"><p>review of r-20261122T131038743254-rpfw-a-run-wait-releases-when-the-run-lands at c37ee578..985b4b1330 — read from run store with per-run document fallback and releases its waiter, scored goal_fidelity 19, evidence 17, scope_discipline 20, durability 17, fit 18, reuse 5 (total 96), three non-blocking findings, added_failure_count 0 over the reviewed run's own suite pair.</p></div>
@@ -324,6 +331,9 @@
 </div>
 <div class="r-comment" data-section="s6" data-id="c-run-r-20261122T035912179260-rpfw-the-queue-view-counts-waits-by-cause" data-who="reckon-build" data-when="2026-11-22T05:31:32Z">
     <div class="r-comment-body"><p>The queue view's waiting count is given in four parts with each part's oldest age, the last three read from the wait_class the admission pass already stamps and never recomputed, and a request parked behind a hold counted as held rather than as a slot wait. The view decides the fault itself and carries the rendered pane row on the document every queue reader loads, so the row and the fault have a production caller and cannot disagree with the counts; the renderer reads each part's name and letter from the document and the view reads the pane's in-flight phase set, so neither restates the other's vocabulary.</p></div>
+</div>
+<div class="r-comment" data-section="s6" data-id="c-close-s6" data-who="reckon coordinator" data-when="2026-12-12T08:45:00+00:00">
+    <div class="r-comment-body"><p>Landed r-20261122T035912179260-rpfw-the-queue-view-counts-waits-by-cause, merged onto main at 608114d0af; the declaration was written directly at e3f8c669b2 without this account.</p></div>
 </div>
 <div class="r-comment" data-section="s7" data-id="c-run-r-20261123T135210616203-review-of-rpfw-the-service-queues-what-may-be-queued-5f1906c3a13c" data-who="reckon-build" data-when="2026-11-23T14:08:45.127Z">
     <div class="r-comment-body"><p>Reviewed r-20261122T035922959564 at 5f1906c3a13c9cb025407dab71ffb2783280c948 against base 11d1229dde: parsed record scoring goal_fidelity 7, evidence 11, scope_discipline 18, durability 8, fit 16, reuse 5 (total 65), added_failure_count 0, with one blocking finding — the service pass files nothing whenever config_for is absent, which is the only way the CLI reaches it (queueing.py:132).</p></div>
