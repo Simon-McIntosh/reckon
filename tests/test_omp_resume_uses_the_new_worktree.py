@@ -61,7 +61,9 @@ def _record_session(record: dict) -> Path:
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        json.dumps({"type": "session", "id": SESSION_ID, "cwd": record["worktree"]})
+        json.dumps({"type": "title", "title": "earlier review"})
+        + "\n"
+        + json.dumps({"type": "session", "id": SESSION_ID, "cwd": record["worktree"]})
         + "\n"
         + json.dumps(
             {

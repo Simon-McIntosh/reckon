@@ -1997,6 +1997,9 @@ def _omp_resume_argument(home: Path, session_id: str) -> str:
     for path in harness_session_transcripts(home, session_id):
         with path.open(encoding="utf-8") as handle:
             header = json.loads(handle.readline())
+            # Saved transcripts can prefix the session header with a title.
+            if isinstance(header, dict) and header.get("type") == "title":
+                header = json.loads(handle.readline())
         if not isinstance(header, dict) or header.get("type") != "session":
             continue
         if header.get("id") != session_id:
