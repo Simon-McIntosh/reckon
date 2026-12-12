@@ -20,11 +20,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="Each section repairs the landing path&#x27;s own evidence; no live plan produces or consumes any of them, and none waits on another.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;implementable&quot;}">
   <title>A Landing Gate Settles On A Green Main | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="11">
+<meta name="plan-version" content="12">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -58,7 +58,7 @@
       the run directory with a revision and command header.</p>
 
     <h2 id="s2">§2 — A gate that rewrites its own log still settles</h2>
-<section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> A run whose recorded gate passes and whose gate command rewrites its own log at a
       fixed path in the run directory is judged settled when nothing else about it changes. No reading of the run treats
       the gate's own rewrite of its log as a change: neither the acceptance judgement nor the run's review and
@@ -125,6 +125,9 @@
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261212T014216191519-self-logging-gate-settles" data-who="reckon-build" data-when="2026-12-12T04:18:30Z">
     <div class="r-comment-body"><p>Only an unchanged-verdict log capture observed during acceptance replay preserves its prior input identity, via a durable receipt shared with review and classification; external same-verdict rewrites trigger rejudgement. Focused head gate passes 10 cases; exact importer arms have 16 failed/386 passed at base and the same 16 failed/393 passed at head, with 0 added failures.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-12T04:29:21.701132+00:00">
+    <div class="r-comment-body"><p>Landed r-20261212T014216191519-self-logging-gate-settles on the measured suite pair; <a href="/reckon/evidence/archive/a-landing-gate-settles-on-a-green-main-landed.html#self-logging-gate-settles">evidence</a></p></div>
 </div>
 </section>
 </main>
