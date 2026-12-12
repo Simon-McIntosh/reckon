@@ -20,11 +20,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="Both sections correct which session a duty or a plan is attributed to; no live plan produces or consumes either, and neither waits on the other.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;}">
   <title>A Session Is Handed Only Its Own Work | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="8">
+<meta name="plan-version" content="9">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -65,7 +65,7 @@
       command header.</p>
 
     <h2 id="s2">§2 — A plan stays with the session that reviewed it after the review lands</h2>
-<section data-reckon="section" data-id="s2" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> A plan whose newest run inside the coordinator window is a plan review a session
       composed resolves to that session as its coordinator after the review is promoted, exactly as it did while the
       review was live. A whole-plan dispatch by that session therefore answers the plan's sections by the review gate,
@@ -104,6 +104,9 @@
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261212T005404516144-coordinator-reads-run-store" data-who="reckon-build" data-when="2026-12-12T01:44:56Z">
     <div class="r-comment-body"><p>Coordinator history reads the durable store only for the mounted repository or its linked worktrees, preserving explicit-checkout history and review ownership after promotion. Unchanged ordering falsifier passes; replay gate 29 passed. Archived prescribed suite: base 6 failed/134 passed, original head 7 failed/136 passed, repaired head 6 failed/139 passed. Full importer cohort: base 8 failed/180 passed, repaired head 8 failed/185 passed; zero added failure IDs in both final comparisons.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-12T02:06:10.910715+00:00">
+    <div class="r-comment-body"><p>Landed r-20261212T005404516144-coordinator-reads-run-store on the measured suite pair; <a href="/reckon/evidence/archive/a-session-is-handed-only-its-own-work-landed.html#coordinator-reads-run-store">evidence</a></p></div>
 </div>
 </section>
 </main>
