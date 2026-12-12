@@ -19,19 +19,23 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-standalone" content="Both sections repair the landing path's own evidence; no live plan produces or consumes either, and neither waits on the other.">
+  <meta name="plan-standalone" content="Both sections repair the landing path&#x27;s own evidence; no live plan produces or consumes either, and neither waits on the other.">
   <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
   <title>A Landing Gate Settles On A Green Main | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="1">
+<meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
   <main class="plan-doc">
     <p>On 12 December 2026 the coordinator ran every test that imports <code>reckon/crew/plan_coordinator.py</code> at
-      reckon main <code>8f519cf58a</code> on all_debug, first in an archived tree and then in a git worktree of the same
-      revision (<code>~/.cache/reckon-main-red-control/main-worktree.log</code>). Both runs failed the same eight tests:
-      two in <code>tests/test_a_plan_dispatch_queues_every_section.py</code>, where a queued node no longer carries its
-      section's done-when, four in <code>tests/test_a_stored_plan_review_reaches_its_coordinator.py</code>, where the plan
+      reckon main on all_debug, first in an archived tree of <code>8f519cf58a</code>
+      (<code>~/.cache/reckon-coordinator-store-gate/8f519cf58a30d1fe59b93df3b2e82ee30281facf.log</code>) and then in a git
+      worktree of <code>580590f8bc</code> (<code>~/.cache/reckon-main-red-control/main-worktree.log</code>). Both runs failed
+      the same eight tests: two in <code>tests/test_a_plan_dispatch_queues_every_section.py</code>, one because a queued
+      node no longer carries its section's done-when and one because a whole-plan dry run is no longer refused with a
+      non-zero exit, four in <code>tests/test_a_stored_plan_review_reaches_its_coordinator.py</code>, where the plan
       resolves no coordinator, and two in <code>tests/test_an_admission_run_is_owed_to_its_plan.py</code>. Every landing
       gate that reaches those files now starts from a red base and is judged by delta, so a new failure among them is
       harder to see.</p>
@@ -43,10 +47,11 @@
 
     <h2 id="s1">§1 — The eight red tests pass at main</h2>
 <section data-reckon="section" data-id="s1" data-effort-hours="1.25" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-    <p><strong>Deliverable.</strong> The eight tests named above pass at the head, each either because the behaviour it
-      asserts is restored or because the test is corrected to assert the behaviour main now intends, with the reason
-      stated in the commit body for each. No assertion is deleted or loosened without that reason, and none reads or
-      writes state outside the repository under test.</p>
+    <p><strong>Deliverable.</strong> The eight tests named above pass at the head. Each passes because the behaviour it
+      asserts is restored, unless the code's documented contract or a recorded plan decision retired that behaviour; only
+      then is the test corrected to the behaviour that replaced it, and the commit body cites the contract or decision for
+      each such test. No assertion is deleted or loosened otherwise, and none reads or writes state outside the
+      repository under test.</p>
     <p><strong>Done when</strong> the three test files pass at the head in a git worktree on all_debug, and every test
       file that imports <code>reckon/crew/plan_coordinator.py</code> or <code>reckon/crew/dispatch_batch.py</code> adds no
       failure at the head against the dispatch base. The base arm shows the eight failures, and both arms are logged in
@@ -55,9 +60,10 @@
     <h2 id="s2">§2 — A gate that rewrites its own log still settles</h2>
 <section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
     <p><strong>Deliverable.</strong> A run whose recorded gate passes and whose gate command rewrites its own log at a
-      fixed path in the run directory is judged settled when nothing else about it changes: the acceptance service's own
-      re-run of that gate does not count as a moving input. A run whose manifest, head, review or gate verdict changes
-      between judgements is still refused as unsettled.</p>
+      fixed path in the run directory is judged settled when nothing else about it changes. No reading of the run treats
+      the gate's own rewrite of its log as a change: neither the acceptance judgement nor the run's review and
+      classification readings. The self-rewritten log produces no refusal, and the refusal for moved inputs is unchanged:
+      a run whose manifest, head, review or gate verdict changes between judgements is still refused as unsettled.</p>
     <p><strong>Done when</strong> a test builds a run, against a temporary crew home and repository, whose gate command
       passes and rewrites its log in the run directory on every run, and drives acceptance until it decides. At the
       dispatch base the run is refused as not settling. At the head it is accepted. In the same file a run whose head
