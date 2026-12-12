@@ -25,7 +25,7 @@
   <title>A Synced Landing Arm Holds Its Project | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1">
+<meta name="plan-version" content="2">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -50,13 +50,14 @@
       revision's own manifest declares resolves inside the arm to code in the arm's tree. This holds without building
       the project: an arm whose build backend is absent from the offline cache, or whose version comes only from version
       control that the archived tree does not carry, resolves the entry point all the same and does not refuse in setup.
-      It holds alike for an arm run in process and for a partitioned arm run as a job. The arm still removes the
+      It holds alike for an arm run in process and for a partitioned arm run as a job, and every arm of either kind
+      names in its log header whether it synced its own environment or linked the primary one. The arm still removes the
       environment with the tree, and an arm that links the primary environment behaves as it does today.</p>
-    <p><strong>Done when</strong> a test builds, in a temporary directory, a project whose manifest declares an entry
-      point, a dependency the primary environment lacks, a version taken only from version control and a build backend
-      the offline cache does not hold, plus one test file that loads that entry point and asserts it resolves into the
-      tree. It runs that file through both the in-process arm's environment and the partitioned arm's environment step,
-      from an archived tree with no version-control metadata. At the dispatch base each arm's log header reads
+    <p><strong>Done when</strong> a test builds a temporary git repository and commits to it a project whose manifest
+      declares an entry point, a dependency the primary environment lacks, a version taken only from version control and
+      a build backend the offline cache does not hold, plus one test file that loads that entry point and asserts it
+      resolves into the tree. It measures that committed revision through both the in-process arm and the partitioned
+      arm's environment step, each from an archive of the revision with no version-control metadata. At the dispatch base each arm's log header reads
       <code>synced</code> and the file fails because the entry point is absent. At the head each header still reads
       <code>synced</code>, neither arm refuses in setup, and the file passes in both. In the same test file an arm whose
       revision the primary environment covers still links it, as its header shows. Both arms are logged in the run directory with a
