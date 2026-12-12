@@ -45,6 +45,36 @@
   <p>Reproduction receipts are retained in the source run directory as
   <code>repair-checkout-reproduction.json</code> and
   <code>repair-checkout-reproduction.log</code>.</p>
+  <h3 id="automatic-fill-off-unless-on-project-flight-fixture">Project flight fixture repair</h3>
+  <p>The added-section case relies on the admission service's own fill stage,
+  which resolves the project's flight file independently of the request
+  admission configuration. The fixture opted in through its in-memory
+  configuration but omitted that setting from its project file, including the
+  rewrite that enforced the review gate. Commit
+  <code>6029be1a446cc4de342959fd60c898314547359c</code> declares
+  <code>service_queues_plans: true</code> in both project-file writes.
+  All 13 assertion statements remain structurally identical. The default-off
+  implementation, explicit dispatch and idle upstream filing are unchanged.</p>
+  <table>
+    <thead><tr><th>Arm</th><th>Measured revision</th><th>Runner summary</th><th>Run-directory log</th></tr></thead>
+    <tbody>
+      <tr><td>Added-section file at base</td><td><code>58252ce04d9f7e0edf0e1546e1ea084aef19ffec</code></td><td>2 passed in 1.25s</td><td><code>fixture-baseline.log</code></td></tr>
+      <tr><td>Added-section file before repair</td><td><code>5283dad7761a39f19d2b2c7e07315a6f3e2e8857</code></td><td>1 failed, 1 passed in 1.12s</td><td><code>fixture-before.log</code></td></tr>
+      <tr><td>Repaired file and original done-when test</td><td><code>6029be1a446cc4de342959fd60c898314547359c</code></td><td>6 passed in 1.82s</td><td><code>fixture-after.log</code></td></tr>
+      <tr><td>Exact serial baseline suite</td><td><code>58252ce04d9f7e0edf0e1546e1ea084aef19ffec</code></td><td>23 failed, 2069 passed, 9 skipped, 2 errors in 1476.54s (0:24:36)</td><td><code>prescribed-baseline.log</code></td></tr>
+      <tr><td>Exact serial head suite</td><td><code>6029be1a446cc4de342959fd60c898314547359c</code></td><td>24 failed, 2072 passed, 9 skipped, 2 errors in 1631.63s (0:27:11)</td><td><code>prescribed-after.log</code></td></tr>
+      <tr><td>Original default-off negative control</td><td><code>58252ce04d9f7e0edf0e1546e1ea084aef19ffec</code></td><td>4 failed in 1.61s</td><td><code>base-negative.log</code></td></tr>
+    </tbody>
+  </table>
+  <p>The exact serial arms used the prescribed commands, resolved over their
+  own trees, on <code>all_debug</code>. Their raw delta is one unmatched failure
+  and no resolved failures; its identity and observed assertion are recorded
+  only in the manifest's <code>outside_scope</code> field for adjudication.
+  This record does not claim that the full suite delta is zero.</p>
+  <p>The checkout limitation above records the preceding repair round. A later
+  coordinator annotation in the run manifest reports git-worktree replay on
+  rigel and clears that provisioning-only block. The current measurements
+  recorded here concern the fixture repair and its source revisions.</p>
 </section>
 </body>
 </html>
