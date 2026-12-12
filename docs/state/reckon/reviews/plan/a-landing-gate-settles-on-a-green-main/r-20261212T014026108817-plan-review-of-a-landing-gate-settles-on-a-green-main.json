@@ -1,0 +1,56 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T01:41:10Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/landing_measure.py:1191",
+      "id": "reuse_search-1",
+      "reason": "the plan names no module and describes the endpoint; this changes the node brief the coordinator composes, which must name `landing_measure`'s importer population and arm-log convention as the evidence format to use.",
+      "text": "Both done-whens ask for arm logs carrying a revision and a command header, and \u00a71 asks for \"every test file that imports `reckon/crew/plan_coordinator.py` or `reckon/crew/dispatch_batch.py`\". Both already exist as owned machinery: `importer_population` (`reckon/crew/landing_measure.py:1069`) and `importing_test_files` (`:1191`) answer exactly the importer question over `tests/test_*.py`, and the arm log convention `_ARM_HEADER` (`:184`), `_ARM_COMMAND_LINE` (`:2689`) and the `EXIT=<code>` receipt `_EXIT_RECEIPT` (`:131`) is what `_ReusableArms` (`:2723`) reads back to decide whether an attempt may reuse an arm. A node that greps for importers by hand or invents its own header format produces logs the landing measure cannot reuse, so the evidence it leaves is a second, incompatible arm format beside the owner \u2014 and \u00a71's red-suite case is already resolved by `_gate_beside_red_suite_arms` (`reckon/crew/recovery_review_acceptance.py:219`), which reads a manifest's own passing gate log beside red arms, so a node that hand-builds a delta harness rebuilds that resolver too",
+      "type": "reuse_search",
+      "would_change": false
+    },
+    {
+      "anchor": "reckon/crew/recovery_review_acceptance.py:439",
+      "id": "duplicate_owner-1",
+      "reason": "\u00a72's deliverable states the behaviour for one input path, so a node can satisfy its done-when by patching `_acceptance_input_view` alone and leave the memo keys thrashing; stating the rule for any input the judgement itself rewrote widens the deliverable to the second owner.",
+      "text": "\u00a72's endpoint (\"the acceptance service's own re-run of that gate does not count as a moving input\") lands on a defect that exists at two owners, and the census is: (1) `recovery_review_acceptance.py:439`, where `_acceptance_input_view` puts `_file_identity(gate_log)` into the digest compared at `:846`, after the gate re-run at `:799` has already rewritten that log \u2014 the refusal path the plan measured; and (2) `reckon/crew/recovery_memo.py:529` in `_review_annotation_identities`, reached from `_review_read_inputs` (`:572`) and `_classification_inputs` (`:605`), where the same run's base and head gate logs are stat-identity inputs of the review-annotation and classification memos. `_file_identity` (`reckon/crew/recovery_memo.py:111`) keys on `st_mtime_ns` and `st_size`, so a gate that rewrites its log on every run moves both a judgement's inputs and every memo that annotates the run: fixing only the acceptance view settles the run while the review memo and classification memo miss on every poll and re-read the store forever. The rule must live at the identity owner as one predicate (\"an input this judgement itself rewrote is not a moving input\"), applied at both key sites, not as a gate-log special case at line 439",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/recovery_review_acceptance.py:460",
+      "id": "interface_budget-1",
+      "reason": "the section must say in its own text which of the existing refusal families carries the self-rewritten-input case, or that the case produces no refusal and the moved-inputs family is unchanged.",
+      "text": "\u00a72 needs a word for the state it creates: today `INPUTS_MOVED_REASON` (\"the run or its acceptance inputs changed while it was judged\") is both the retry sentence the sweep reads and the terminal refusal after `INPUTS_MOVED_ATTEMPTS`, and the exclusion the plan asks for makes a third case \u2014 inputs that moved *because the judgement moved them*, which must not be reported as a refusal at all. Against this week's counts (public_definitions 3502, cli_options 565, mcp_views 15, refusal_families 25) the section neither retires nor merges a refusal family and does not say whether the self-rewrite case reuses the existing moved-inputs family or needs none; a node must decide it, and the two decisions differ in what a coordinator is told",
+      "type": "interface_budget",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "c80dfcb0f4d2204d5cb59a31ad776f7db8101cf8",
+  "plan_fingerprint": "fb960b42b01047dd01e9b92420061c7413a5cfc61ad8e86df071fb9cc18278b7",
+  "plan_slug": "a-landing-gate-settles-on-a-green-main",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T014026108817-plan-review-of-a-landing-gate-settles-on-a-green-main",
+  "reviewed_blob_sha": "96a0913c8b90d60089c99527a89affeaf4c75637",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 the whole acceptance input set and its digest already sit behind one function (`_acceptance_input_view` + `_inputs_digest`), and \u00a72's rule extends it rather than adding a second comparer.",
+    "duplicate_owner": "a finding \u2014 the run's own gate-log stat identity is a stability key at two sites, and only one of them is the refusal \u00a72 describes.",
+    "interface_budget": "a finding \u2014 public_definitions 3502, cli_options 565, mcp_views 15, refusal_families 25; Section \u00a72 introduces a distinction (\"an input the judgement itself rewrote\") that needs either a new refusal family or an existing one to be named as the one that carries it, and the plan states neither.",
+    "reuse_search": "a finding \u2014 the importer population and the arm-log header/receipt convention that both sections' done-whens require already exist in `reckon/crew/landing_measure.py`, and the red-arm gate resolver exists in `reckon/crew/recovery_review_acceptance.py`.",
+    "thin_wrapper": "pass \u2014 neither section proposes a wrapper; \u00a71 repairs existing tests and \u00a72 states one rule over machinery that already exists."
+  },
+  "section_digests": {
+    "_document": "38c51d4631a52c3adf8eb0d31fef288a2abd8763861c3d0d36d85980efb50877",
+    "s1": "994c30b30a8c4ec72ec4a24d93e98e1c46d112b81d2e6d66078c44a0e1534606",
+    "s2": "992932e0fcc5e4889f6bcdae0cee16b19a8d774e6704a60eedb8932d6bf37730"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T01:45:32.028754+00:00",
+  "total": null
+}
