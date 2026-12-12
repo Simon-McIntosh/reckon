@@ -1,0 +1,151 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_independence": "No added assertion compares an echoed input to itself. Snapshots are taken on opposite sides of actual service or external I/O, and accepted is a production decision rather than a fixture-supplied value. Existing assertions outside this delta remain covered by the prior review.",
+  "assertion_review": [
+    {
+      "fails_if": "Remove replay snapshot/receipt recording or matching so the actual self-log replay moves inputs and acceptance refuses.",
+      "file": "tests/test_a_gate_that_rewrites_its_log_settles.py",
+      "line": 110
+    },
+    {
+      "fails_if": "Return raw stat identity for an acceptance-owned rewrite; the snapshot observed at the real promotion lease differs from the independently read pre-execution snapshot. Also fails if the seam never executes.",
+      "file": "tests/test_a_gate_that_rewrites_its_log_settles.py",
+      "line": 111
+    },
+    {
+      "fails_if": "Reinstate the previous verdict-only identity: the same green gate run outside acceptance then leaves reader inputs equal, exposing the earlier defect for both review and classification.",
+      "file": "tests/test_a_gate_that_rewrites_its_log_settles.py",
+      "line": 118
+    },
+    {
+      "fails_if": "Ignore all later capture/verdict changes so rewriting the external log as a failure leaves identity unchanged. This asserts combined invalidation, not independent parser branch coverage.",
+      "file": "tests/test_a_gate_that_rewrites_its_log_settles.py",
+      "line": 122
+    }
+  ],
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/recovery_review_acceptance.py:accept_clean_review (796 and 815)",
+    "reckon/crew/recovery_review_acceptance.py:_acceptance_input_view (444)",
+    "reckon/crew/recovery_memo.py:_review_annotation_identities (529)",
+    "reckon/crew/recovery_memo.py:_read_review_once (806)",
+    "reckon/crew/recovery_memo.py:_classification_inputs (752)"
+  ],
+  "completed_at": "",
+  "control_check": "The source manifest declares rerunning test_changed_refusal_inputs_are_judged_again against the earlier reviewed implementation with an external same-verdict log rewrite: reddened \u2014 /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/external-repro.log at 24d519a750fe6e633248b3d1279ea4f51c1ee317 reports test_changed_refusal_inputs_are_judged_again[gate_log] failing assert 1 == 2, with review and manifest variants passing; the focused head replay passes all three unchanged controls, matching the declared control and its stated cause.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T04:19:17Z",
+  "failure_delta_evidence": {
+    "added_failure_count": 0,
+    "added_failure_ids": [],
+    "after_suite": {
+      "exit_status": 1,
+      "failure_count": 16,
+      "failure_ids": [
+        "tests/test_a_producer_tick_reads_live_pointers_once.py::test_one_whole_tick_shares_its_live_pointers_and_flight",
+        "tests/test_a_read_only_manifest_reason_is_read_whole.py::test_a_shell_redirection_is_refused_as_a_changed_path[2>/dev/null]",
+        "tests/test_a_read_only_manifest_reason_is_read_whole.py::test_a_shell_redirection_is_refused_as_a_changed_path[>output.log]",
+        "tests/test_a_read_only_manifest_reason_is_read_whole.py::test_a_shell_redirection_is_refused_as_a_changed_path[2>&1]",
+        "tests/test_a_read_only_manifest_reason_is_read_whole.py::test_a_shell_redirection_is_refused_as_a_changed_path[<input.txt]",
+        "tests/test_a_report_run_is_promoted_from_its_record.py::test_a_red_implementation_gate_keeps_its_failing_test_ids",
+        "tests/test_a_review_manifest_naming_run_files_promotes.py::test_a_review_manifest_naming_a_repository_file_still_needs_a_commit",
+        "tests/test_a_review_manifest_naming_run_files_promotes.py::test_relative_run_log_claim_still_requires_a_run_file[repository]",
+        "tests/test_a_review_manifest_naming_run_files_promotes.py::test_relative_run_log_claim_still_requires_a_run_file[missing]",
+        "tests/test_a_review_manifest_naming_run_files_promotes.py::test_relative_run_log_claim_still_requires_a_run_file[escaped-symlink]",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_bounds_pointer_decodes_and_preserves_its_answers",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_pointer_written_during_a_sweep_is_seen_by_the_next",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_reports_its_pointer_read_callers",
+        "tests/test_a_waiting_promotion_is_read_again.py::test_an_overdue_wait_names_its_condition_and_last_check",
+        "tests/test_an_acceptance_check_holds_no_lease.py::test_missing_commits_reaching_primary_rejudges_the_same_head",
+        "tests/test_review_plan_command.py::test_mcp_view_returns_stored_unanswered_and_delivered"
+      ],
+      "header": "# revision: 26d88f58c6f986ba8a7f22e073137391f1c427be; tree: /tmp/self-log-importers-ulqs895p/tree; command: PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_clean_delivery_is_accepted_on_a_red_main.py tests/test_a_commit_cited_with_its_subject_is_read_by_its_sha.py tests/test_a_coordinator_holds_a_delivered_run.py tests/test_a_finished_run_ends_on_either_receipt.py tests/test_a_gate_that_rewrites_its_log_settles.py tests/test_a_lane_signal_reads_a_stream_once.py tests/test_a_moved_head_still_gets_a_review.py tests/test_a_non_blocking_finding_is_deferred_at_landing.py tests/test_a_pointer_reads_only_its_runs_records.py tests/test_a_producer_sweeps_only_on_change.py tests/test_a_producer_tick_reads_live_pointers_once.py tests/test_a_queued_review_reports_queued.py tests/test_a_read_only_manifest_reason_is_read_whole.py tests/test_a_reflex_review_appears_as_working.py tests/test_a_refused_review_is_retried_only_when_it_moves.py tests/test_a_repair_round_reads_severity_and_dispositions.py tests/test_a_repeating_promotion_verdict_is_not_judged_again.py tests/test_a_report_run_is_promoted_from_its_record.py tests/test_a_review_manifest_naming_run_files_promotes.py tests/test_a_review_promotes_only_its_own_verdict.py tests/test_a_review_run_promotes_itself.py tests/test_a_review_with_no_record_is_offered_a_discard.py tests/test_a_stale_refusal_is_judged_again.py tests/test_a_sweep_failure_is_an_obligation.py tests/test_a_sweep_lists_live_pointers_once.py tests/test_a_sweep_never_waits_on_a_promotion.py tests/test_a_tick_computes_each_runs_inputs_once.py tests/test_a_tick_reads_the_review_store_once.py tests/test_a_torn_ledger_row_is_reported_not_raised.py tests/test_a_transient_promotion_refusal_is_retried.py tests/test_a_waiting_promotion_is_read_again.py tests/test_a_wave_of_landings_is_one_decision.py tests/test_an_acceptance_check_holds_no_lease.py tests/test_an_unmeasured_fleet_reading_names_its_cause.py tests/test_composed_review_writes_under_its_own_run.py tests/test_crew_interrupted_phase.py tests/test_follow_sweep_is_session_scoped.py tests/test_no_caller_waits_on_a_promotion.py tests/test_nothing_sweeps_old_plans.py tests/test_one_promotion_of_a_run_at_a_time.py tests/test_one_run_cannot_stop_a_sweep.py tests/test_partition_live_runs_recorded.py tests/test_producer_shares_the_classifier_verdict.py tests/test_promotion_beat_carries_fleet_state.py tests/test_promotion_evidence_is_read_from_the_run_store.py tests/test_recover_launches_only_what_it_is_asked.py tests/test_reflex_acceptance_reads_the_remote_primary.py tests/test_reflex_skips_tier_none_reviews.py tests/test_review_plan_command.py tests/test_review_reflex_skips_a_superseded_head.py tests/test_sprint_liveness.py tests/test_the_lander_leaves_a_red_run_to_its_coordinator.py tests/test_the_obligations_snapshot_is_fresh_or_says_why_it_is_not.py tests/test_the_review_store_is_indexed_by_its_writers.py tests/test_the_station_reads_only_what_changed.py tests/test_the_watcher_sweeps_unfollowed_sessions.py",
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/resumed-head-importers.log",
+      "manifest_ids_match": true,
+      "revision": "26d88f58c6f986ba8a7f22e073137391f1c427be",
+      "summary": "16 failed, 393 passed in 407.74s (0:06:47)"
+    },
+    "baseline_suite": {
+      "exit_status": 1,
+      "failure_count": 16,
+      "failure_ids": [
+        "tests/test_a_producer_tick_reads_live_pointers_once.py::test_one_whole_tick_shares_its_live_pointers_and_flight",
+        "tests/test_a_read_only_manifest_reason_is_read_whole.py::test_a_shell_redirection_is_refused_as_a_changed_path[2>/dev/null]",
+        "tests/test_a_read_only_manifest_reason_is_read_whole.py::test_a_shell_redirection_is_refused_as_a_changed_path[>output.log]",
+        "tests/test_a_read_only_manifest_reason_is_read_whole.py::test_a_shell_redirection_is_refused_as_a_changed_path[2>&1]",
+        "tests/test_a_read_only_manifest_reason_is_read_whole.py::test_a_shell_redirection_is_refused_as_a_changed_path[<input.txt]",
+        "tests/test_a_report_run_is_promoted_from_its_record.py::test_a_red_implementation_gate_keeps_its_failing_test_ids",
+        "tests/test_a_review_manifest_naming_run_files_promotes.py::test_a_review_manifest_naming_a_repository_file_still_needs_a_commit",
+        "tests/test_a_review_manifest_naming_run_files_promotes.py::test_relative_run_log_claim_still_requires_a_run_file[repository]",
+        "tests/test_a_review_manifest_naming_run_files_promotes.py::test_relative_run_log_claim_still_requires_a_run_file[missing]",
+        "tests/test_a_review_manifest_naming_run_files_promotes.py::test_relative_run_log_claim_still_requires_a_run_file[escaped-symlink]",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_bounds_pointer_decodes_and_preserves_its_answers",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_pointer_written_during_a_sweep_is_seen_by_the_next",
+        "tests/test_a_sweep_lists_live_pointers_once.py::test_a_sweep_reports_its_pointer_read_callers",
+        "tests/test_a_waiting_promotion_is_read_again.py::test_an_overdue_wait_names_its_condition_and_last_check",
+        "tests/test_an_acceptance_check_holds_no_lease.py::test_missing_commits_reaching_primary_rejudges_the_same_head",
+        "tests/test_review_plan_command.py::test_mcp_view_returns_stored_unanswered_and_delivered"
+      ],
+      "header": "# revision: bf435f03adf06be86ed2f66cf3145eccf31085c0; tree: /tmp/self-log-importers-p9uvteap/tree; command: PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_clean_delivery_is_accepted_on_a_red_main.py tests/test_a_commit_cited_with_its_subject_is_read_by_its_sha.py tests/test_a_coordinator_holds_a_delivered_run.py tests/test_a_finished_run_ends_on_either_receipt.py tests/test_a_lane_signal_reads_a_stream_once.py tests/test_a_moved_head_still_gets_a_review.py tests/test_a_non_blocking_finding_is_deferred_at_landing.py tests/test_a_pointer_reads_only_its_runs_records.py tests/test_a_producer_sweeps_only_on_change.py tests/test_a_producer_tick_reads_live_pointers_once.py tests/test_a_queued_review_reports_queued.py tests/test_a_read_only_manifest_reason_is_read_whole.py tests/test_a_reflex_review_appears_as_working.py tests/test_a_refused_review_is_retried_only_when_it_moves.py tests/test_a_repair_round_reads_severity_and_dispositions.py tests/test_a_repeating_promotion_verdict_is_not_judged_again.py tests/test_a_report_run_is_promoted_from_its_record.py tests/test_a_review_manifest_naming_run_files_promotes.py tests/test_a_review_promotes_only_its_own_verdict.py tests/test_a_review_run_promotes_itself.py tests/test_a_review_with_no_record_is_offered_a_discard.py tests/test_a_stale_refusal_is_judged_again.py tests/test_a_sweep_failure_is_an_obligation.py tests/test_a_sweep_lists_live_pointers_once.py tests/test_a_sweep_never_waits_on_a_promotion.py tests/test_a_tick_computes_each_runs_inputs_once.py tests/test_a_tick_reads_the_review_store_once.py tests/test_a_torn_ledger_row_is_reported_not_raised.py tests/test_a_transient_promotion_refusal_is_retried.py tests/test_a_waiting_promotion_is_read_again.py tests/test_a_wave_of_landings_is_one_decision.py tests/test_an_acceptance_check_holds_no_lease.py tests/test_an_unmeasured_fleet_reading_names_its_cause.py tests/test_composed_review_writes_under_its_own_run.py tests/test_crew_interrupted_phase.py tests/test_follow_sweep_is_session_scoped.py tests/test_no_caller_waits_on_a_promotion.py tests/test_nothing_sweeps_old_plans.py tests/test_one_promotion_of_a_run_at_a_time.py tests/test_one_run_cannot_stop_a_sweep.py tests/test_partition_live_runs_recorded.py tests/test_producer_shares_the_classifier_verdict.py tests/test_promotion_beat_carries_fleet_state.py tests/test_promotion_evidence_is_read_from_the_run_store.py tests/test_recover_launches_only_what_it_is_asked.py tests/test_reflex_acceptance_reads_the_remote_primary.py tests/test_reflex_skips_tier_none_reviews.py tests/test_review_plan_command.py tests/test_review_reflex_skips_a_superseded_head.py tests/test_sprint_liveness.py tests/test_the_lander_leaves_a_red_run_to_its_coordinator.py tests/test_the_obligations_snapshot_is_fresh_or_says_why_it_is_not.py tests/test_the_review_store_is_indexed_by_its_writers.py tests/test_the_station_reads_only_what_changed.py tests/test_the_watcher_sweeps_unfollowed_sessions.py",
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/resumed-base-importers.log",
+      "manifest_ids_match": true,
+      "revision": "bf435f03adf06be86ed2f66cf3145eccf31085c0",
+      "summary": "16 failed, 386 passed in 398.34s (0:06:38)"
+    }
+  },
+  "findings": [],
+  "gate_rerun": "env -C /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/self-logging-gate-settles PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/self-logging-gate-settles /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -s --timeout=90 tests/test_a_gate_that_rewrites_its_log_settles.py tests/test_an_acceptance_check_holds_no_lease.py::test_changed_refusal_inputs_are_judged_again at 26d88f58c6f986ba8a7f22e073137391f1c427be: passed \u2014 10 passed in 12.31s, EXIT=0, captured in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T041840236884-review-of-self-logging-gate-settles-26d88f58c6f9/gate-rerun.log; execution used the source tree verified at the requested head because the assigned read-only review tree is 48b1b26eae80a553469ea3ffc7885e1a5a091e0e, and this makes no claim about a future merged result.",
+  "gate_revision_note": "Source HEAD was read as 26d88f58c6f986ba8a7f22e073137391f1c427be; assigned tree HEAD was read as 48b1b26eae80a553469ea3ffc7885e1a5a091e0e. No branch changes, merge or source mutations.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read commit 26d88f58c6f986ba8a7f22e073137391f1c427be against previously reviewed 24d519a750fe6e633248b3d1279ea4f51c1ee317; the cumulative bf435f03adf06be86ed2f66cf3145eccf31085c0..26d88f58c6f986ba8a7f22e073137391f1c427be diff still comprises only recovery_memo.py, recovery_review_acceptance.py and the regression file, with earlier work covered by its stored review.",
+    "done_when": "Read source node.json and live plan s2; final-focused.log and the independent replay exercise self-log acceptance, reader stability and moved-input refusal, with base-corrected.log preserving the original dispatch-base refusal.",
+    "goal": "Read the source prompt goal and live plan s2; the added commit narrows the log rewrite exception to acceptance-owned captures in recovery_memo.py:547-613 while retaining external evidence invalidation.",
+    "manifest": "Read /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/manifest.md; its 10-pass focused result and 16 unchanged importer failures reconcile with final-focused.log, resumed-base-importers.log and resumed-head-importers.log.",
+    "write_paths": "Read source manifest orientation_write_paths; the incremental commit changes only the three stated mergeable source/test paths and touches no exclusive evidence or figure path."
+  },
+  "justifications": {
+    "durability": "tests/test_a_gate_that_rewrites_its_log_settles.py:110-122 distinguishes actual service replay from later same-verdict and changed-verdict writes, with external-repro.log proving the earlier regression, although receipt reuse after a process restart and malformed-receipt fallbacks at recovery_memo.py:553-568 are not directly asserted.",
+    "evidence": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/external-repro.log records the precise earlier external-rewrite failure at 24d519a750fe6e633248b3d1279ea4f51c1ee317, the new gate rerun passes 10 tests at 26d88f58c6f986ba8a7f22e073137391f1c427be, and both manifest suite logs contain the same 16 failure IDs.",
+    "fit": "recovery_memo.py:547-613 follows the existing identity/cache idiom, names functions by their mechanism and uses runs._write_json for the durable receipt rather than introducing a separate persistence convention.",
+    "goal_fidelity": "recovery_memo.py:547-613 preserves only the matching post-replay capture, and recovery_review_acceptance.py:796-815 brackets the real gate execution with snapshot and receipt recording.",
+    "reuse": "Capability searches for replay receipts and capture identities found no earlier receipt owner; the added helpers extend recovery_memo.py's identity owner, reuse file_memo.py:574 and runs.py:627, and extract the prior verdict parser without duplicating it.",
+    "scope_discipline": "The incremental diff changes only reckon/crew/recovery_memo.py, reckon/crew/recovery_review_acceptance.py and tests/test_a_gate_that_rewrites_its_log_settles.py to distinguish service replay from external captures as the live plan s2 requires."
+  },
+  "prior_review_record": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/review-records/r-20261212T014216191519-self-logging-gate-settles.at-24d519a750fe6e633248b3d1279ea4f51c1ee317.json",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read the source prompt goal and live plan s2; the added commit narrows the log rewrite exception to acceptance-owned captures in recovery_memo.py:547-613 while retaining external evidence invalidation.\nVERDICT done_when: Read source node.json and live plan s2; final-focused.log and the independent replay exercise self-log acceptance, reader stability and moved-input refusal, with base-corrected.log preserving the original dispatch-base refusal.\nVERDICT write_paths: Read source manifest orientation_write_paths; the incremental commit changes only the three stated mergeable source/test paths and touches no exclusive evidence or figure path.\nVERDICT manifest: Read /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/manifest.md; its 10-pass focused result and 16 unchanged importer failures reconcile with final-focused.log, resumed-base-importers.log and resumed-head-importers.log.\nVERDICT diff: Read commit 26d88f58c6f986ba8a7f22e073137391f1c427be against previously reviewed 24d519a750fe6e633248b3d1279ea4f51c1ee317; the cumulative bf435f03adf06be86ed2f66cf3145eccf31085c0..26d88f58c6f986ba8a7f22e073137391f1c427be diff still comprises only recovery_memo.py, recovery_review_acceptance.py and the regression file, with earlier work covered by its stored review.\nCALL_SITES: reckon/crew/recovery_review_acceptance.py:accept_clean_review (796 and 815), reckon/crew/recovery_review_acceptance.py:_acceptance_input_view (444), reckon/crew/recovery_memo.py:_review_annotation_identities (529), reckon/crew/recovery_memo.py:_read_review_once (806), reckon/crew/recovery_memo.py:_classification_inputs (752)\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: recovery_memo.py:547-613 preserves only the matching post-replay capture, and recovery_review_acceptance.py:796-815 brackets the real gate execution with snapshot and receipt recording.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/external-repro.log records the precise earlier external-rewrite failure at 24d519a750fe6e633248b3d1279ea4f51c1ee317, the new gate rerun passes 10 tests at 26d88f58c6f986ba8a7f22e073137391f1c427be, and both manifest suite logs contain the same 16 failure IDs.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental diff changes only reckon/crew/recovery_memo.py, reckon/crew/recovery_review_acceptance.py and tests/test_a_gate_that_rewrites_its_log_settles.py to distinguish service replay from external captures as the live plan s2 requires.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_gate_that_rewrites_its_log_settles.py:110-122 distinguishes actual service replay from later same-verdict and changed-verdict writes, with external-repro.log proving the earlier regression, although receipt reuse after a process restart and malformed-receipt fallbacks at recovery_memo.py:553-568 are not directly asserted.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: recovery_memo.py:547-613 follows the existing identity/cache idiom, names functions by their mechanism and uses runs._write_json for the durable receipt rather than introducing a separate persistence convention.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for replay receipts and capture identities found no earlier receipt owner; the added helpers extend recovery_memo.py's identity owner, reuse file_memo.py:574 and runs.py:627, and extract the prior verdict parser without duplicating it.\nOWNER reuse: worker\nREDERIVED: Re-derived the claimed importer delta from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/resumed-base-importers.log (16 failed, 386 passed) and resumed-head-importers.log (16 failed, 393 passed): both contain the same 16 FAILED ids, matching baseline_suite and after_suite, so added_failure_count=0 and added_failure_ids=[]; the nonempty 16-id base is the positive control for the failure-id extraction.\nGATE_RERUN: env -C /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/self-logging-gate-settles PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/self-logging-gate-settles /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -s --timeout=90 tests/test_a_gate_that_rewrites_its_log_settles.py tests/test_an_acceptance_check_holds_no_lease.py::test_changed_refusal_inputs_are_judged_again at 26d88f58c6f986ba8a7f22e073137391f1c427be: passed \u2014 10 passed in 12.31s, EXIT=0, captured in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T041840236884-review-of-self-logging-gate-settles-26d88f58c6f9/gate-rerun.log; execution used the source tree verified at the requested head because the assigned read-only review tree is 48b1b26eae80a553469ea3ffc7885e1a5a091e0e, and this makes no claim about a future merged result.\nCONTROL_CHECK: The source manifest declares rerunning test_changed_refusal_inputs_are_judged_again against the earlier reviewed implementation with an external same-verdict log rewrite: reddened \u2014 /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/external-repro.log at 24d519a750fe6e633248b3d1279ea4f51c1ee317 reports test_changed_refusal_inputs_are_judged_again[gate_log] failing assert 1 == 2, with review and manifest variants passing; the focused head replay passes all three unchanged controls, matching the declared control and its stated cause.\n",
+  "rederived_number": "Re-derived the claimed importer delta from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T014216191519-self-logging-gate-settles/resumed-base-importers.log (16 failed, 386 passed) and resumed-head-importers.log (16 failed, 393 passed): both contain the same 16 FAILED ids, matching baseline_suite and after_suite, so added_failure_count=0 and added_failure_ids=[]; the nonempty 16-id base is the positive control for the failure-id extraction.",
+  "reuse_search": "Searched reckon/crew for replay receipt, capture identity and preserve-input-identity capabilities; only the new definitions own that mechanism. Opened existing file_memo.memoized_key and runs._write_json, which the additions reuse; _gate_log_verdict extracts the existing parser implementation and observing_lease wraps the production context manager.",
+  "review_run_id": "r-20261212T041840236884-review-of-self-logging-gate-settles-26d88f58c6f9",
+  "reviewed_base_sha": "bf435f03adf06be86ed2f66cf3145eccf31085c0",
+  "reviewed_delta_base_sha": "24d519a750fe6e633248b3d1279ea4f51c1ee317",
+  "reviewed_delta_head_sha": "26d88f58c6f986ba8a7f22e073137391f1c427be",
+  "reviewed_head_sha": "26d88f58c6f986ba8a7f22e073137391f1c427be",
+  "reviewed_run_id": "r-20261212T014216191519-self-logging-gate-settles",
+  "rubric": "landed",
+  "scope_note": "Incremental review: newly gained commit only. Canonical pair names the source run cumulative delivery; the prior stored review covers the earlier commit, and reviewed_delta_base_sha names this review's implementation inspection boundary.",
+  "scores": {
+    "durability": 19,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T04:22:29.435173+00:00",
+  "total": 119
+}
