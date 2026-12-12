@@ -1,0 +1,202 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "after_suite": {
+    "command": "/home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider --timeout=45 -q -s tests/test_coordinator_history_after_review.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py",
+    "completed": true,
+    "exit_status": 0,
+    "failure_count": 0,
+    "failure_ids": [],
+    "log_digest": "58373832735786e6d9b10088200ad41a3a98c923ef2b00dd9aee5aae646591d5",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005404516144-coordinator-reads-run-store/head-verification.log",
+    "revision": "3eea8fdbcdfbffebc3f89c2648d36c18c918a715",
+    "summary": "15 passed in 8.89s"
+  },
+  "assertion_independence_note": "Lines 114 and 118 compare an externally observed production receipt with the input identity: they can fail on promotion identity corruption but survive the history-read regression. Durability rests on lines 141 and 181 and the observed red log, not these receipt checks; no added assertion compares the same mutable object to itself.",
+  "assertion_review": [
+    {
+      "assertion": "composed dispatched is True",
+      "fails_when": "Production review composition refuses or does not dispatch; setup guard, not ownership regression evidence.",
+      "line": 92
+    },
+    {
+      "assertion": "before coordinator equals expected session or None",
+      "fails_when": "Live review attribution is lost or admission-service is treated as coordinator; independently observed resolver result versus specified identity rule.",
+      "line": 96
+    },
+    {
+      "assertion": "completion result run_id equals composed run_id",
+      "fails_when": "Promotion returns another run identity; input/receipt round-trip assertion, not credited as protection against document-only history.",
+      "line": 114
+    },
+    {
+      "assertion": "live pointer absent",
+      "fails_when": "Production promotion leaves the live pointer, which could otherwise mask a broken history read.",
+      "line": 115
+    },
+    {
+      "assertion": "one stored run row",
+      "fails_when": "Promotion fails to persist exactly the composed review; positive control establishes that durable data exists.",
+      "line": 117
+    },
+    {
+      "assertion": "stored session equals supplied composing session",
+      "fails_when": "Promotion drops or rewrites session identity; input/receipt round-trip assertion, not credited alone as protection against document-only history.",
+      "line": 118
+    },
+    {
+      "assertion": "document history empty",
+      "fails_when": "Fixture/promotion supplies legacy documents and could mask an erroneous legacy-only reader.",
+      "line": 119
+    },
+    {
+      "assertion": "after coordinator equals specified expected identity",
+      "fails_when": "Document-only history is restored after the live pointer is deleted; normal-session parameter fails at base, service parameter still passes.",
+      "line": 141
+    },
+    {
+      "assertion": "two whole-plan section results",
+      "fails_when": "Queue preview omits or adds an implementable section; avoids vacuous all().",
+      "line": 143
+    },
+    {
+      "assertion": "all section answers are review owed",
+      "fails_when": "Ownership is lost and the dispatcher answers the sprint exclusion, as the base receipt shows; line 141 fails first under that mutation.",
+      "line": 144
+    },
+    {
+      "assertion": "two stored rows exist",
+      "fails_when": "Store population did not persist both recent and expired records; positive control prevents an empty input from passing a filtering claim.",
+      "line": 174
+    },
+    {
+      "assertion": "bounded selection is exactly recent",
+      "fails_when": "Document-only history is restored (empty result), or activity bound is dropped (expired also returned); recorded base fails here.",
+      "line": 181
+    },
+    {
+      "assertion": "resolver coordinator is SESSION",
+      "fails_when": "The existing bounded-history integration does not resolve the stored recent review to its composing session.",
+      "line": 182
+    },
+    {
+      "assertion": "coordinator is live-session",
+      "fails_when": "Stored history overwrites the live pointer rather than vice versa; fixed literal is the specified winner of two deliberately different identities.",
+      "line": 195
+    }
+  ],
+  "assigned_worktree_sha": "265a272d0d1d739757186ea08fa91c4b87c573eb",
+  "baseline_suite": {
+    "command": "/home/ITER/mcintos/Code/reckon/.venv/bin/python /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005404516144-coordinator-reads-run-store/measure_base.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 2,
+    "failure_ids": [
+      "tests/test_coordinator_history_after_review.py::test_promoted_review_preserves_coordinator[review-composer]",
+      "tests/test_coordinator_history_after_review.py::test_stored_history_is_bounded_and_live_pointer_wins"
+    ],
+    "log_digest": "89c6429d77f118a793edc1621faa7c97e6058c53f9a2a6a7abe193fe2bd1134c",
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005404516144-coordinator-reads-run-store/base-verification.log",
+    "revision": "2fc323f4ff7f742f8bcc81bacdfbf570e2d758e3",
+    "summary": "2 failed, 13 passed in 9.97s"
+  },
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/plan_coordinator.py:resolve_plan_coordinators -> _run_rows",
+    "reckon/crew/dispatch_batch.py:_QueueReads.ownership -> resolve_plan_coordinators (line 1365)",
+    "reckon/roadmap.py:_critical_path_coordinators -> resolve_plan_coordinators (line 3775)"
+  ],
+  "completed_at": "",
+  "control_check": "replace reckon.crew.plan_coordinator with the verbatim dispatch-base module from 2fc323f4ff7f742f8bcc81bacdfbf570e2d758e3: reddened \u2014 read base-verification.log and measure_base.py; failures were tests/test_coordinator_history_after_review.py::test_promoted_review_preserves_coordinator[review-composer] and tests/test_coordinator_history_after_review.py::test_stored_history_is_bounded_and_live_pointer_wins, with lost coordinator and empty stored-history selection; base_coordinator_source.py bytes equal git show of the declared base.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "tooling",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T01:12:02Z",
+  "findings": [
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T011103888382-review-of-coordinator-reads-run-store-3eea8fdbcdfb/prompt.txt",
+      "line": "315",
+      "severity": "non-blocking",
+      "text": "non-blocking: the assigned review checkout is at 265a272d0d1d739757186ea08fa91c4b87c573eb, which lacks the submitted fix and new test, so running the named gate there would not review this submission; exact-head extraction and the recorded module path compensate for this tooling mismatch."
+    }
+  ],
+  "gate_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T011103888382-review-of-coordinator-reads-run-store-3eea8fdbcdfb/gate-rerun.log",
+  "gate_rerun": "/home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider --timeout=45 -q -s tests/test_coordinator_history_after_review.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py at 3eea8fdbcdfbffebc3f89c2648d36c18c918a715: passed \u2014 exact git-archive extraction, imported module and resolved cwd recorded in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T011103888382-review-of-coordinator-reads-run-store-3eea8fdbcdfb/gate-rerun.log; 15 passed in 10.16s, EXIT=0; assigned checkout 265a272d0d1d739757186ea08fa91c4b87c573eb was left unchanged.",
+  "gate_revision": "3eea8fdbcdfbffebc3f89c2648d36c18c918a715",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read commit 3eea8fdbcdfbffebc3f89c2648d36c18c918a715 against 2fc323f4ff7f742f8bcc81bacdfbf570e2d758e3; reckon/crew/plan_coordinator.py adds 13/removes 4 lines and tests/test_coordinator_history_after_review.py adds 195 lines, extending the existing resolver and exercising three regression cases.",
+    "done_when": "docs/plans/a-session-is-handed-only-its-own-work.html section s2 requires real composition and promotion plus whole-plan dispatch ownership; tests/test_coordinator_history_after_review.py:88-147 exercises those paths, with base-verification.log recording 2 failed/13 passed and head-verification.log recording 15 passed.",
+    "goal": "dispatch-detail.json admit_request.node.goal delegates to live plan section s2; reckon/crew/plan_coordinator.py:212 reads promoted review history from the existing run store and tests/test_coordinator_history_after_review.py:141 preserves its composing session after production promotion.",
+    "manifest": "source manifest.md names commit 3eea8fdbcdfbffebc3f89c2648d36c18c918a715, both changed paths and revision-stamped arm logs; its 15-pass head and two-failure base claims reconcile with those logs, though baseline_suite/after_suite structured fields are absent and this review derives the pair from its named logs.",
+    "write_paths": "manifest.md orientation_write_paths declares only the evidence fragment and figure directory; the single commit changes only mergeable source and test files and touches neither an undeclared exclusive path nor an unrelated capability."
+  },
+  "justifications": {
+    "durability": "restoring the document-only _run_rows branch makes tests/test_coordinator_history_after_review.py:141 lose review-composer and line 181 miss recent stored history, exactly the two failures recorded in base-verification.log.",
+    "evidence": "tests/test_coordinator_history_after_review.py:88-147 uses real composition and crew.complete, base-verification.log fails the coordinator assertion with a persisted review row present, and gate-rerun.log independently reports 15 passed at the exact submitted head.",
+    "fit": "reckon/crew/plan_coordinator.py:212-225 uses existing run_store APIs and keeps the existing row merge order, while tests/test_coordinator_history_after_review.py uses semantic names, the existing isolated project fixture, and tests.helpers.git.",
+    "goal_fidelity": "reckon/crew/plan_coordinator.py:212-225 selects durable stored history while retaining document fallback and live-pointer precedence, and tests/test_coordinator_history_after_review.py:141-147 verifies coordinator retention and review-gated whole-plan dispatch.",
+    "reuse": "capability searches found durable reads owned by reckon/run_store.py:1411 and :1515 and coordinator resolution owned by reckon/crew/plan_coordinator.py; the change calls those owners, reuses tests/test_review_plan_command.py:project, and adds only fixture preparation, a resolver wrapper, and distinct promotion/store-precedence regression tests.",
+    "scope_discipline": "the diff at 3eea8fdbcdfbffebc3f89c2648d36c18c918a715 changes only reckon/crew/plan_coordinator.py and tests/test_coordinator_history_after_review.py, both implied by section s2, and changes no exclusive artifact."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: dispatch-detail.json admit_request.node.goal delegates to live plan section s2; reckon/crew/plan_coordinator.py:212 reads promoted review history from the existing run store and tests/test_coordinator_history_after_review.py:141 preserves its composing session after production promotion.\nVERDICT done_when: docs/plans/a-session-is-handed-only-its-own-work.html section s2 requires real composition and promotion plus whole-plan dispatch ownership; tests/test_coordinator_history_after_review.py:88-147 exercises those paths, with base-verification.log recording 2 failed/13 passed and head-verification.log recording 15 passed.\nVERDICT write_paths: manifest.md orientation_write_paths declares only the evidence fragment and figure directory; the single commit changes only mergeable source and test files and touches neither an undeclared exclusive path nor an unrelated capability.\nVERDICT manifest: source manifest.md names commit 3eea8fdbcdfbffebc3f89c2648d36c18c918a715, both changed paths and revision-stamped arm logs; its 15-pass head and two-failure base claims reconcile with those logs, though baseline_suite/after_suite structured fields are absent and this review derives the pair from its named logs.\nVERDICT diff: read commit 3eea8fdbcdfbffebc3f89c2648d36c18c918a715 against 2fc323f4ff7f742f8bcc81bacdfbf570e2d758e3; reckon/crew/plan_coordinator.py adds 13/removes 4 lines and tests/test_coordinator_history_after_review.py adds 195 lines, extending the existing resolver and exercising three regression cases.\nCALL_SITES: reckon/crew/plan_coordinator.py:resolve_plan_coordinators -> _run_rows, reckon/crew/dispatch_batch.py:_QueueReads.ownership -> resolve_plan_coordinators (line 1365), reckon/roadmap.py:_critical_path_coordinators -> resolve_plan_coordinators (line 3775)\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/plan_coordinator.py:212-225 selects durable stored history while retaining document fallback and live-pointer precedence, and tests/test_coordinator_history_after_review.py:141-147 verifies coordinator retention and review-gated whole-plan dispatch.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_coordinator_history_after_review.py:88-147 uses real composition and crew.complete, base-verification.log fails the coordinator assertion with a persisted review row present, and gate-rerun.log independently reports 15 passed at the exact submitted head.\nOWNER evidence: tooling\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the diff at 3eea8fdbcdfbffebc3f89c2648d36c18c918a715 changes only reckon/crew/plan_coordinator.py and tests/test_coordinator_history_after_review.py, both implied by section s2, and changes no exclusive artifact.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: restoring the document-only _run_rows branch makes tests/test_coordinator_history_after_review.py:141 lose review-composer and line 181 miss recent stored history, exactly the two failures recorded in base-verification.log.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/plan_coordinator.py:212-225 uses existing run_store APIs and keeps the existing row merge order, while tests/test_coordinator_history_after_review.py uses semantic names, the existing isolated project fixture, and tests.helpers.git.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches found durable reads owned by reckon/run_store.py:1411 and :1515 and coordinator resolution owned by reckon/crew/plan_coordinator.py; the change calls those owners, reuses tests/test_review_plan_command.py:project, and adds only fixture preparation, a resolver wrapper, and distinct promotion/store-precedence regression tests.\nOWNER reuse: worker\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T011103888382-review-of-coordinator-reads-run-store-3eea8fdbcdfb/prompt.txt:315 non-blocking: the assigned review checkout is at 265a272d0d1d739757186ea08fa91c4b87c573eb, which lacks the submitted fix and new test, so running the named gate there would not review this submission; exact-head extraction and the recorded module path compensate for this tooling mismatch.\nREDERIVED: the claimed head count is 15; head-verification.log ends with 15 passed in 8.89s and EXIT=0, and its normal-session JSON contains exactly 2 section results, both review owed; base-verification.log independently reports 2 failed, 13 passed in 9.97s, giving zero added failure IDs.\nGATE_RERUN: /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider --timeout=45 -q -s tests/test_coordinator_history_after_review.py tests/test_the_coordinator_read_is_bounded_by_its_window.py tests/test_the_coordinator_resolution_resolves_every_review.py at 3eea8fdbcdfbffebc3f89c2648d36c18c918a715: passed \u2014 exact git-archive extraction, imported module and resolved cwd recorded in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T011103888382-review-of-coordinator-reads-run-store-3eea8fdbcdfb/gate-rerun.log; 15 passed in 10.16s, EXIT=0; assigned checkout 265a272d0d1d739757186ea08fa91c4b87c573eb was left unchanged.\nCONTROL_CHECK: replace reckon.crew.plan_coordinator with the verbatim dispatch-base module from 2fc323f4ff7f742f8bcc81bacdfbf570e2d758e3: reddened \u2014 read base-verification.log and measure_base.py; failures were tests/test_coordinator_history_after_review.py::test_promoted_review_preserves_coordinator[review-composer] and tests/test_coordinator_history_after_review.py::test_stored_history_is_bounded_and_live_pointer_wins, with lost coordinator and empty stored-history selection; base_coordinator_source.py bytes equal git show of the declared base.\n",
+  "receipt_note": "Raw baseline/after logs explicitly named in the source manifest are authoritative; source manifest has no structured baseline_suite/after_suite fields.",
+  "rederived_number": "the claimed head count is 15; head-verification.log ends with 15 passed in 8.89s and EXIT=0, and its normal-session JSON contains exactly 2 section results, both review owed; base-verification.log independently reports 2 failed, 13 passed in 9.97s, giving zero added failure IDs.",
+  "reuse_search": {
+    "added_definitions": {
+      "_prepare_plan": "extends the existing project fixture with isolated sprint sections and tracked ledger retirement; no existing fixture provides that combined state",
+      "_resolution": "thin wrapper around existing resolver owner",
+      "test_promoted_review_preserves_coordinator": "extends production review-composition coverage from tests/test_review_plan_command.py; unique after-promotion ownership and dispatch assertions",
+      "test_stored_history_is_bounded_and_live_pointer_wins": "extends document-window coverage with actual run-store history and conflicting live identity"
+    },
+    "production_owner": "reckon/run_store.py:stored_run_rows and stored_run_exists; reckon/crew/plan_coordinator.py:resolve_plan_coordinators"
+  },
+  "review_run_id": "r-20261212T011103888382-review-of-coordinator-reads-run-store-3eea8fdbcdfb",
+  "reviewed_base_sha": "2fc323f4ff7f742f8bcc81bacdfbf570e2d758e3",
+  "reviewed_commits": [
+    "3eea8fdbcdfbffebc3f89c2648d36c18c918a715"
+  ],
+  "reviewed_head_sha": "3eea8fdbcdfbffebc3f89c2648d36c18c918a715",
+  "reviewed_run_id": "r-20261212T005404516144-coordinator-reads-run-store",
+  "rubric": "landed",
+  "scope_paths": [
+    "reckon/crew/plan_coordinator.py",
+    "tests/test_coordinator_history_after_review.py"
+  ],
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "source_failure_delta": {
+    "added_failure_ids": [],
+    "base_failure_ids": [
+      "tests/test_coordinator_history_after_review.py::test_promoted_review_preserves_coordinator[review-composer]",
+      "tests/test_coordinator_history_after_review.py::test_stored_history_is_bounded_and_live_pointer_wins"
+    ],
+    "head_failure_ids": []
+  },
+  "status": "parsed",
+  "suggested_finding_dispositions": [
+    {
+      "disposition": "exempted",
+      "finding_index": 0,
+      "reason": "This review independently tested the exact submitted git-archive revision and logged module/cwd provenance; the assigned read-only checkout was left intact. No worker repair is required for this compensated tooling mismatch."
+    }
+  ],
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T01:19:24.872348+00:00",
+  "total": 120
+}
