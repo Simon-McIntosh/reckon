@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-synced-landing-arm-holds-its-project">
+  <meta name="plan-title" content="A Synced Landing Arm Holds Its Project">
+  <meta name="plan-summary" content="A landing arm that syncs its own environment installs the project too, so entry points the project registers resolve and a correct run is not refused.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="mid">
+  <meta name="plan-effort-hours" content="1.5">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="standard">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-capability-risk" content="moderate">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;a-synced-landing-arm-holds-its-project#s1&quot;]}">
+  <title>A Synced Landing Arm Holds Its Project | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>On 12 December 2026 the lander refused imas-ambix run
+      <code>r-20261123T152505413682-circular-assertion-guard-s4</code> at its merged-head gate. One test failed,
+      <code>tests/gs/test_machine_identity.py::test_the_rounded_position_digest_is_unchanged_by_this_module</code>, with
+      <em>no bundle carries machine 'mast'</em>. The run had not caused it. The same seven gate files passed, 168 of 168,
+      both at imas-ambix main and at the merged tree, when each was run in a fresh all_debug tree linked to the primary
+      environment (<code>~/.cache/reckon-s4-mast-control/gate.log</code>).</p>
+    <p>The arm's log header read <code># environment: synced</code>. Every current imas-ambix revision declares ten
+      distributions the primary environment does not hold, among them <code>mkdocs</code>, <code>torchvision</code> and
+      <code>opencv-python-headless</code>. So the arm built its own environment, synced from the tree's lock without
+      installing the project itself. imas-ambix registers its machine-map bundle through an
+      <code>imas_alambic.bundles</code> entry point declared in its own <code>pyproject.toml</code>. With the project
+      uninstalled the entry point is absent, discovery finds no bundle, and every test that resolves a machine fails.
+      Any revision of any project that reads its own entry points is measured red by such an arm.</p>
+
+    <h2 id="s1">§1 — An entry point the project registers resolves in a synced arm</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> A landing arm that gives its tree a synced environment leaves the revision's own
+      project installed from that tree. An entry point the project's manifest declares resolves inside the arm, to code
+      in the arm's tree, and the arm still removes the environment with the tree. An arm that links the primary
+      environment behaves as it does today.</p>
+    <p><strong>Done when</strong> a test builds, in a temporary directory, a project whose manifest declares an entry
+      point and a dependency the primary environment lacks, plus one test file that loads that entry point and asserts
+      it resolves into the tree. It runs that file through the landing arm's environment step. At the dispatch base the
+      arm's log header reads <code>synced</code> and the file fails because the entry point is absent. At the head the
+      header still reads <code>synced</code> and the file passes. In the same test file an arm whose revision the
+      primary environment covers still links it, as its header shows. Both arms are logged in the run directory with a
+      revision and command header.</p>
+
+    <h2 id="s2">§2 — The refused run lands on its own gate</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Measure.</strong> After §1 lands and the services carry it, the promotion of
+      <code>r-20261123T152505413682-circular-assertion-guard-s4</code> is requested again with no change to its gate
+      command. Its merged-head arm log reads <code># environment: synced</code>, the seven gate files pass, and the run
+      lands on imas-ambix main. The arm log and the land commit are recorded here. A landing that needed the gate
+      command changed, or an arm that linked the primary environment instead, does not satisfy this section.</p>
+    <p><strong>Falsifier.</strong> If the merged-head arm still fails with a missing bundle, §1 reopens.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-aslahip-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-12" data-recommends-skill="/reckon-build a-synced-landing-arm-holds-its-project §1" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Build §1, then re-request the refused promotion</h4>
+    <div class="r-fu-body"><p>§2 is the coordinator's re-request and record once §1 lands.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-synced-landing-arm-holds-its-project §1</pre>
+    </article>
+</section>
+  </main>
+</body>
+</html>
