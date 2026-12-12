@@ -1,0 +1,42 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T02:15:36Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-landing-gate-settles-on-a-green-main.html:33",
+      "id": "reasoning-1",
+      "reason": "the sentence should say the worktree control re-ran the three failing files at `580590f8bc`, which is one clause in `_document` and is the same class of revision/scope mismatch the previous round already corrected.",
+      "text": "the sentence reads \"ran every test that imports `reckon/crew/plan_coordinator.py` at reckon main on all_debug, first in an archived tree of `8f519cf58a` \u2026 and then in a git worktree of `580590f8bc`\", but the second run's own cited log carries `# command: python -m pytest -p no:cacheprovider -q tests/test_a_plan_dispatch_queues_every_section.py tests/test_a_stored_plan_review_reaches_its_coordinator.py tests/test_an_admission_run_is_owed_to_its_plan.py` \u2014 three files, 22 tests (`8 failed, 14 passed`) \u2014 not the importer population. The archived run does satisfy the wording: its command names 24 files against an importer population of 19 at `8f519cf58a`, so it is a superset of every importer. Only the worktree control is over-described, and the effect matters because the worktree run is the one a reader would otherwise take as a second full-population baseline for \u00a71's delta",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "ed25cbab9017c38249bdfb9e5d054d03349c3b9a",
+  "plan_fingerprint": "75b8b0cfd0ac9f048eaee7765967604e94488d7e9146914ed03d7af5231da49f",
+  "plan_slug": "a-landing-gate-settles-on-a-green-main",
+  "plan_version": 1,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T021447999162-plan-review-of-a-landing-gate-settles-on-a-green-main",
+  "reviewed_blob_sha": "4acb2445540409129229124b4394d01b337ad58a",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `~/.cache/reckon-coordinator-store-gate/8f519cf58a30d1fe59b93df3b2e82ee30281facf.log` and `~/.cache/reckon-main-red-control/main-worktree.log` both resolve, and the plan has no other href than its two stylesheets.",
+    "done_when": "pass \u2014 \u00a71's done-when requires the base arm to show the eight failures and the head to add none, and \u00a72's requires the dispatch base to refuse the self-logging run while the head accepts it, so both measures can fail.",
+    "evidence_paths": "pass \u2014 both done-whens put their arms in the run directory, and the two control logs the intro cites exist under `~/.cache/`.",
+    "naming": "pass \u2014 the intro's revisions and run id are artifact identities, not plan labels or ticket numbers, and no code-side name is proposed.",
+    "reasoning": "a finding \u2014 the intro attributes the full importer population to both control runs, and its own cited worktree log shows that run named only the three failing files.",
+    "single_goal": "pass \u2014 \u00a71 delivers eight green tests and \u00a72 one settling rule; neither section carries a second deliverable.",
+    "wiring": "pass \u2014 both sections declare `data-links=\"\"` and `plan-standalone` says neither waits on the other, so no depends-on, informs or gates relationship is missing or mis-pointed."
+  },
+  "section_digests": {
+    "_document": "ca3450764f9b0e10c79d737f4e41e65eb8a93c6fdc1beb91d4ee29ea362cc10f",
+    "s1": "370e9cf1e6a578d7d728ef32f1605170eacd2e43815ec653d54398d03158cc7c",
+    "s2": "81f952f9944616a9ec120cad005934716950e9bf39c560fd08cd7f3bb32e23ec"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T02:17:59.713989+00:00",
+  "total": null
+}
