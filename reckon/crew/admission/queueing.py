@@ -232,7 +232,7 @@ class PlanQueue:
         a project with no backend to queue for, a plan file that will not
         parse — must not keep every other plan out of the queue.
         """
-        from reckon.crew import queue_edit, runs
+        from reckon.crew import queue_edit, removals, runs
         from reckon.crew.dispatch_batch import queue_plan
         from reckon.crew.plan_coordinator import (
             _plans_and_owners,
@@ -296,10 +296,14 @@ class PlanQueue:
             key = (project, str(root))
             remembered = dict(self._filled.get(key) or {})
             held = queue_edit.plan_holds(project)
+            removal_identities = removals.refill_identities(project)
             moved: dict[str, tuple[Any, ...]] = {}
             slugs = _plans_and_owners(Path(docs))
             for slug in slugs:
-                identity = _plan_identity(Path(docs), slug, slug in held)
+                identity = (
+                    *_plan_identity(Path(docs), slug, slug in held),
+                    removal_identities.get(slug, ()),
+                )
                 moved[slug] = identity
                 if remembered.get(slug) == identity:
                     entry["plans"].append({"plan": slug, "reason": "unchanged"})

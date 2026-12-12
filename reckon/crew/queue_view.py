@@ -544,6 +544,14 @@ def queue_view(
         raise ValueError("now must have a timezone")
     from reckon.crew.queue_admission import queued_placements, section_waits_for
     from reckon.crew.recovery_review_delivery import _is_review_run
+    from reckon.crew.removals import removals as project_removals
+
+    removed = [
+        dict(record)
+        for _, sections in sorted(project_removals(project).items())
+        for _, record in sorted(sections.items())
+        if not session or record.get("session") == session
+    ]
 
     pointers = runs.list_live()
     from reckon.crew.obligations import set_aside_obligations
@@ -616,6 +624,7 @@ def queue_view(
         "session": session,
         "generated_at": moment.isoformat(),
         "requests": requests,
+        "removals": removed,
         "reviews": reviews,
         "sessions": _sessions(named, pointers=pointers, budget=budget),
         "promotions": promotions,
@@ -624,6 +633,7 @@ def queue_view(
         "fault": fault,
         "counts": {
             "requests": len(requests),
+            "removals": len(removed),
             "reviews": len(reviews),
             "promotions": promotions["waiting"],
             "set_aside": len(set_aside),

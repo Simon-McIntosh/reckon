@@ -2461,7 +2461,9 @@ def change_lane(
     return _mutate_pointer(run_id, move)
 
 
-def terminate(run_id: str) -> dict[str, Any]:
+def terminate(
+    run_id: str, *, reason: str = "", session: str | None = None
+) -> dict[str, Any]:
     """End a run's whole process tree, and record what was ended.
 
     A process that ignores SIGTERM is still the run's process, and a discard
@@ -2663,7 +2665,9 @@ def terminate(run_id: str) -> dict[str, Any]:
     from reckon.crew import removals
 
     try:
-        removal = removals.record_for_request(result, kind=removals.KIND_STOP)
+        removal = removals.record_for_request(
+            result, kind=removals.KIND_STOP, reason=reason, session=session
+        )
     except Exception as error:  # noqa: BLE001 - the stop stands either way
         removal = None
         result["removal_error"] = str(error)

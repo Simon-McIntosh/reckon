@@ -3512,16 +3512,18 @@ def crew_tell(run_id, message, project, pretty):
 
 @crew.command(name="stop")
 @click.option("--run", "run_id", required=True, help="Run id to stop.")
+@click.option("--reason", default="", help="Why the run is being stopped.")
+@click.option("--session", default=None, help="Session making the removal.")
 @click.option(
     "--project", default=None, help="Project owning the run; cross-checks the run."
 )
 @click.option("--pretty", is_flag=True, help="Indent the JSON for reading.")
-def crew_stop(run_id, pretty, project=None):
+def crew_stop(run_id, pretty, project=None, reason="", session=None):
     """Stop one running spawned worker and record its stopped state."""
     _accept_a_matching_project(run_id, project)
     crew_module, _ = _crew_modules()
     try:
-        record = crew_module.terminate(run_id)
+        record = crew_module.terminate(run_id, reason=reason, session=session)
     except crew_module.CrewError as exc:
         raise click.ClickException(str(exc)) from exc
     _emit_crew_result(record, pretty)
@@ -3551,7 +3553,8 @@ def crew_queue():
     A queued or awaiting-upstream request is not yet a run: its steering text,
     its measure, its scope, its budget and its route are still the
     coordinator's, and dropping it costs a queue entry rather than a worker.
-    Each verb here refuses a request that has launched.
+    A removal is released by its project, plan and section after the request
+    itself has gone.
     """
 
 
@@ -3655,18 +3658,21 @@ def crew_queue_reprioritise(run_id, priority, reason, project, pretty):
 @crew_queue.command(name="drop")
 @click.option("--run", "run_id", required=True, help="Queued request to withdraw.")
 @click.option("--reason", default="", help="Why the request is being withdrawn.")
+@click.option("--session", default=None, help="Session making the removal.")
 @click.option(
     "--project", default=None, help="Project owning the request; cross-checks it."
 )
 @click.option("--pretty", is_flag=True, help="Indent the JSON for reading.")
-def crew_queue_drop(run_id, reason, project, pretty):
+def crew_queue_drop(run_id, reason, project, pretty, session=None):
     """Remove a queued or awaiting-upstream request before it launches."""
     _accept_a_matching_project(run_id, project)
     from reckon.crew import queue_edit as queue_edit_module
     from reckon.crew.node import CrewError
 
     try:
-        result = queue_edit_module.drop(run_id, reason=reason, project=project)
+        result = queue_edit_module.drop(
+            run_id, reason=reason, project=project, session=session
+        )
     except CrewError as exc:
         raise click.ClickException(str(exc)) from exc
     _emit_crew_result(result, pretty)
@@ -3739,14 +3745,32 @@ def crew_queue_hold(
 @crew_queue.command(name="release")
 @click.option("--run", "run_id", default=None, help="One held request to release.")
 @click.option("--plan", default=None, help="Release this plan's held requests.")
+@click.option(
+    "--section",
+    default=None,
+    help="Release this section's removal; requires --project and --plan.",
+)
 @click.option("--session", default=None, help="Release this session's held requests.")
 @click.option("--reason", default="", help="Why these requests resume.")
 @click.option(
     "--project", default=None, help="Project owning the request; cross-checks it."
 )
 @click.option("--pretty", is_flag=True, help="Indent the JSON for reading.")
-def crew_queue_release(run_id, plan, session, reason, project, pretty):
-    """Restore one held request, a plan's requests or a session's requests."""
+def crew_queue_release(run_id, plan, session, reason, project, pretty, section=None):
+    """Restore held requests, or release one removed plan section."""
+    if section is not None:
+        if not project or not plan or run_id or session:
+            raise click.UsageError(
+                "releasing a removal requires --project, --plan and --section "
+                "without --run or --session"
+            )
+        from reckon.crew.removals import release
+
+        removed = release(project, plan, section, reason=reason)
+        if removed is None:
+            raise click.ClickException(f"no removal for {project}:{plan}#{section}")
+        _emit_crew_result({"ok": True, "released_removal": removed}, pretty)
+        return
     _queue_hold_change("release", run_id, plan, session, reason, project, pretty)
 
 

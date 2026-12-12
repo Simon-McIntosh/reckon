@@ -1862,7 +1862,11 @@ def queue_plan(
                 ):
                     landed_run = str(candidate.get("run_id") or "")
                     break
-        if existing is None and automatic:
+        if (
+            existing is None
+            and automatic
+            and not removals.release_for(project, plan, identity)
+        ):
             # A filing nobody asked for -- the service's own fill, or the plan
             # a stranded wait points at -- never re-queues a section a run has
             # already attempted, whether that run landed under a declaration
@@ -2319,6 +2323,13 @@ def _queue_batch(
                     node.section,
                     reason="a coordinator dispatched the section explicitly",
                 )
+            if (
+                not dry_run
+                and not already
+                and phase in ({"queued"} | WAITING_UPSTREAM_PHASES)
+                and removals.release_for(project, node.plan, node.section) is not None
+            ):
+                removals.consume_release(project, node.plan, node.section)
             if dry_run:
                 # A preview writes no pointer, so it keeps the row it read for
                 # each entry here: an entry waiting on a sibling then resolves
