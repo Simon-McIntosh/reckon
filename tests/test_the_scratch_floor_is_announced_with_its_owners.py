@@ -421,3 +421,62 @@ def test_a_pane_following_three_projects_draws_one_crossing_and_one_recovery(
     )
     assert len(recovered) == 1, f"one recovery drew {len(recovered)} rows on the pane"
     assert "recovered" in str(recovered[0]["detail"]), recovered[0]
+
+
+@pytest.mark.parametrize("floor", [100, 101])
+def test_scratch_floor_recovery_requires_more_than_a_tenth_of_the_floor(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    repo: Path,  # noqa: F811 - imported fixture, requested by name
+    crew_home: Path,  # noqa: F811 - imported fixture, requested by name
+    floor: int,
+) -> None:
+    """Eight oscillations retain the warning until the recovery margin clears."""
+    _build_scratch_root(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        scratch_headroom_watch,
+        "_resolve_config",
+        lambda _project: {
+            "worktree": {"scratch_min_free_bytes": floor, "scratch_min_free_pct": 0}
+        },
+    )
+    threshold = 2 * floor
+    band_top = threshold + floor // 10
+    readings = [threshold, threshold - 1] + [band_top, threshold - 1] * 8
+    readings += [band_top + 1, band_top + 1, threshold, threshold - 1]
+    rows_by_pass = []
+    node = _station(tmp_path, repo, crew_home)
+    try:
+        for index, free in enumerate(readings):
+            monkeypatch.setattr(
+                dispatch_launch_module.os,
+                "statvfs",
+                lambda _path, free=free: SimpleNamespace(
+                    f_bavail=free, f_blocks=1000, f_frsize=1
+                ),
+            )
+            rows_by_pass.append(
+                _floor_rows(node.tick(now=MOMENT + timedelta(seconds=index * 5)))
+            )
+    finally:
+        _close(node)
+    states = [[row["to_state"] for row in rows] for rows in rows_by_pass]
+    band_states = [state for batch in states[:18] for state in batch]
+    crossed = scratch_headroom_watch.SCRATCH_FLOOR_CROSSED
+    recovered = scratch_headroom_watch.SCRATCH_FLOOR_RECOVERED
+    print(
+        "scratch_hysteresis="
+        + json.dumps(
+            {
+                "floor_bytes": floor,
+                "crossing_bytes": threshold,
+                "readings_bytes": readings,
+                "states_by_pass": states,
+                "band_crossed": band_states.count(crossed),
+                "band_recovered": band_states.count(recovered),
+                "strict_recovery_rows": states[18].count(recovered),
+            }
+        )
+    )
+    assert band_states == [crossed], states
+    assert states[18:] == [[recovered], [], [], [crossed]], states
