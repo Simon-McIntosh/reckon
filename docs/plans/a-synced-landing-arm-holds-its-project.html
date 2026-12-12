@@ -25,7 +25,7 @@
   <title>A Synced Landing Arm Holds Its Project | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="3">
+<meta name="plan-version" content="4">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -83,6 +83,9 @@
   <section data-reckon="comments" id="comments" class="r-comments">
 <div class="r-comment" data-section="s1" data-id="c-run-r-20261212T012541432927-review-of-synced-arm-installs-project-09db38e9bc52" data-who="reckon-build" data-when="2026-12-12T01:32:58Z">
     <div class="r-comment-body"><p>Independent review parsed at base 265a272d0d1d739757186ea08fa91c4b87c573eb and head 09db38e9bc52d660ff3ff59ab438b5ac9d26d17a; all six dimensions score 20/20, no findings, exact-head gate 4 passed, final scoped log pair adds zero failures, and the declared base-module control reddens exactly as reported.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-run-r-20261212T005454166058-synced-arm-installs-project" data-who="reckon-build" data-when="2026-12-12T01:25:12Z">
+    <div class="r-comment-body"><p>Synced arms install the archived project&#x27;s declared entry-point metadata without invoking its build backend: both in-process and partitioned environment steps pass their archive-only bundle test (2/2), covered revisions keep the primary environment (2/2), and the related gate passes 42 tests. Both routes now log their environment selection; synced metadata is removed with the disposable environment.</p></div>
 </div>
 </section>
 </main>
