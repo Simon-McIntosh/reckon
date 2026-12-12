@@ -1,0 +1,33 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T00:37:08Z",
+  "findings": [],
+  "plan_commit": "246372c66f0e933a084b88fda747d798b8103c93",
+  "plan_fingerprint": "905972cd29f6d40744022d4eebd82ffd23c9d3929c7f9b0ae12814180108caf8",
+  "plan_slug": "a-monitor-row-can-be-acted-on",
+  "plan_version": 2,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T003633370771-plan-review-of-a-monitor-row-can-be-acted-on",
+  "reviewed_blob_sha": "c1afe0ad08847ed0b9850a970afb20816e433f40",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the plan cites no file, section or commit anchor; the commands it names exist (`reckon crew view obligations` is the `view` command at `reckon/crew_run_commands.py:898`, and the row's full-session-id listing command is built at `reckon/crew/obligations.py:913`), and the cited root-cause site in `reckon/crew/scratch_headroom_watch.py:100` and `reckon/crew/obligations.py:7214` resolve at this revision.",
+    "done_when": "pass \u2014 \u00a71's gate now drives the ambiguous case (a leading part shared by two known sessions exits non-zero naming both and answers no obligations list), closing the earlier coverage gap, and each section's test fails at the dispatch base and passes at the head, so both measures can fail.",
+    "evidence_paths": "pass \u2014 both sections log their arms \"in the run directory\", the crew run directory under the config home, which is durable and readable after the run rather than a node-local scratch path.",
+    "naming": "pass \u2014 no plan labels, stage names, ticket numbers or version tags reach any symbol; the session id `614266b0` is evidence data and the prose states mechanism rather than a changelog.",
+    "reasoning": "pass \u2014 the stated root causes still match the evidence and the code at revision 246372c6: an unknown/truncated session falls through to `obligations()` and returns an empty `ok: true` list (`reckon/mcp_views.py:4672-4718`), and the scratch floor uses one `threshold = 2 * floor` for both directions (`reckon/crew/scratch_headroom_watch.py:100-101`), so it writes a row on every side change; \u00a71 names no code path, step sequence or function to implement, and its measure (base arm answers a count of 0, head lists the two items) can fail.",
+    "single_goal": "pass \u2014 \u00a71 names one endpoint (the owed-work row's command lists what the row counts) and \u00a72 names one endpoint (the scratch-floor row does not flap at its line); each closes on a single verdict.",
+    "wiring": "pass \u2014 the plan declares `plan-standalone` (line 22) with no `depends-on`, `informs` or `gates`, and neither section consumes the other's output, so no declared relationship is missing or misdirected."
+  },
+  "section_digests": {
+    "_document": "a0aa79d32b3536a873066887059d6363e8a1ed167b587cf062bd161e7b853700",
+    "s1": "c7e64f68220a7e862e3d6733bf2c42b589ecfaf2469d8bda370be4dc4ea32f64",
+    "s2": "2c1c22f2354c732bcf2d2069831cf3b0adc7b0f45ba5a4eb6eb1f8c4b553174a"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T00:38:43.648048+00:00",
+  "total": null
+}
