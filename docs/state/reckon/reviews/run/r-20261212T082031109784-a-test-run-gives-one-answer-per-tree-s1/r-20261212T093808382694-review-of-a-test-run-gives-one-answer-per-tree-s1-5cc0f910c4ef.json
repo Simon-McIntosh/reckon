@@ -1,0 +1,76 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 0,
+  "call_sites": [],
+  "completed_at": "",
+  "control_check": "the node declares no code mutation; its declared control is the population's base arm plus the seat-neutralised guard, and both reddened as claimed \u2014 gate/control-base/control-base.log lists crew/live/r-leaked-by-a-test.json written beneath the gate home, gate/control-head3/control-head3.log lists nothing, and logs/guard-without-seat.log fails test_a_resolution_between_tests_stays_in_the_session_home with \"a resolution between tests reached /tmp/atrg-home-held/.config/reckon\"; the declared arm that is not reproducible as cited is the control-head2 row named in the blocking finding.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T09:38:38Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html",
+      "line": "53",
+      "severity": "blocking",
+      "text": "blocking: the control table's \"still written\" row names the arm control-head2 at 7b3e56fe10, but gate/control-head2/control-head2.log lists nothing beneath its gate home and its empty pointer body follows an EXIT=0, while the run whose dispatch reads \"Re-run the head control with the un-restored seat\" is that same control-head2 arm; the log that does show the leak is gate/control-head/control-head.log, which the fragment's log list at lines 150-156 omits, so a reader checking the one claim the row exists to prove finds the cited log silent."
+    },
+    {
+      "file": "docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html",
+      "line": "86",
+      "severity": "non-blocking",
+      "text": "non-blocking: the seat changes the resolved home of every test file in the repository, and the gate that justifies it measured the 281-file import population out of 2796 test files under tests/, so the change's blast radius is ten times the population that was run."
+    },
+    {
+      "file": "docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html",
+      "line": "117",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment states 1174 tripwire records in base 7 and gate/base7/base7.leak carries 1175 lines beginning \"WRITE \", a receipt figure a reader cannot reconcile with the file it cites."
+    }
+  ],
+  "gate_rerun": "HOME=/tmp/rev-gate-yZU1 RECKON_HOME=/tmp/rev-gate-yZU1/.config/reckon PYTHONPATH=<worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q --timeout=900 tests/test_no_test_writes_the_real_crew_home.py at 5cc0f910c4ef1d86b0e868ae98c60e22c3f6fcaa: passed \u2014 10 passed in 143.71s (0:02:23), EXIT=0, and $HOME/.config/reckon does not exist after the run.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "no production call sites found",
+    "diff": "read commit by commit over 03dc5fb58a..5cc0f910c4 \u2014 7b3e56fe10 adds the session fixture with a restoring finalizer, 65837dace4 removes that restore, and dd22948626, 68bc889851, c7343411ab and 5cc0f910c4 extend the one evidence fragment; three paths, 211 insertions, 0 deletions.",
+    "done_when": "\u00a71's measure is the 281-file import population of reckon.crew.queue_admission and reckon.crew.resumption run at -n 4 under a fresh HOME and RECKON_HOME with the live/ listing taken after exit and a base-arm negative control, with a declared fallback if three base arms leave nothing; the manifest's measure block records base1, base2, base7 and head3, and I re-derived their summaries and failure-id sets from gate/base1/base1.log, gate/base2/base2.log, gate/base7/base7.log and gate/head3/head3.log.",
+    "goal": "\u00a71's goal is that no test writes beneath a crew home other than the one its own fixtures point at; tests/conftest.py:1621 seats one session-wide RECKON_HOME so a resolution outside a test's override lands in a temp home, and tests/test_no_test_writes_the_real_crew_home.py:57 guards that seat.",
+    "manifest": "read status complete with its what_changed, defect_reproduced, guard_proof and measure blocks; its stated gate `10 passed in 425.08s` with EXIT=0 is re-read at gate/guard/guard-file2.log, and its three population summaries are re-read from their own logs.",
+    "write_paths": "the declared paths are docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html and the figure directory beside it; the diff also changes tests/conftest.py and tests/test_no_test_writes_the_real_crew_home.py, both mergeable files a merge reconciles and neither an exclusive kind, which is where the deliverable necessarily lives."
+  },
+  "justifications": {
+    "durability": "tests/test_no_test_writes_the_real_crew_home.py:71 reddens when the seat's assignment is removed, as logs/guard-without-seat.log records, but no committed test would redden if the non-restoring seat at tests/conftest.py:1647 were replaced by a restoring finalizer, which is the half gate/control-head/control-head.log shows is load-bearing.",
+    "evidence": "the done_when's population arms and the three-arm fallback it authorises are recorded and reconcile with their logs, but docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html:53 attributes the leak to an arm whose log at gate/control-head2/control-head2.log records nothing written.",
+    "fit": "the fixture joins the other session-scoped autouse fixtures at tests/conftest.py:1620 in the module's docstring idiom, and ruff reports the single pre-existing F841 at tests/conftest.py:1105 that the base carries at the same line.",
+    "goal_fidelity": "tests/conftest.py:1647 seats the home for every resolution in the pytest process, which the control at gate/control-head3/control-head3.log proves diverts the deferred write, while a subprocess that rebuilds its own environment (the manifest's own caveat) still escapes it.",
+    "reuse": "tests/conftest.py:1687 isolated_claude_skills_dir already owns the session-scoped environment-override idiom and the new fixture follows it rather than forking it, deliberately dropping that fixture's finally-restore for the reason stated at tests/conftest.py:1636.",
+    "scope_discipline": "every changed path in the diff is either a declared path or a mergeable test file \u00a71 cannot be delivered without, and no product code, plan document or figure directory is touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: \u00a71's goal is that no test writes beneath a crew home other than the one its own fixtures point at; tests/conftest.py:1621 seats one session-wide RECKON_HOME so a resolution outside a test's override lands in a temp home, and tests/test_no_test_writes_the_real_crew_home.py:57 guards that seat.\nVERDICT done_when: \u00a71's measure is the 281-file import population of reckon.crew.queue_admission and reckon.crew.resumption run at -n 4 under a fresh HOME and RECKON_HOME with the live/ listing taken after exit and a base-arm negative control, with a declared fallback if three base arms leave nothing; the manifest's measure block records base1, base2, base7 and head3, and I re-derived their summaries and failure-id sets from gate/base1/base1.log, gate/base2/base2.log, gate/base7/base7.log and gate/head3/head3.log.\nVERDICT write_paths: the declared paths are docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html and the figure directory beside it; the diff also changes tests/conftest.py and tests/test_no_test_writes_the_real_crew_home.py, both mergeable files a merge reconciles and neither an exclusive kind, which is where the deliverable necessarily lives.\nVERDICT manifest: read status complete with its what_changed, defect_reproduced, guard_proof and measure blocks; its stated gate `10 passed in 425.08s` with EXIT=0 is re-read at gate/guard/guard-file2.log, and its three population summaries are re-read from their own logs.\nVERDICT diff: read commit by commit over 03dc5fb58a..5cc0f910c4 \u2014 7b3e56fe10 adds the session fixture with a restoring finalizer, 65837dace4 removes that restore, and dd22948626, 68bc889851, c7343411ab and 5cc0f910c4 extend the one evidence fragment; three paths, 211 insertions, 0 deletions.\nCALL_SITES: none\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: tests/conftest.py:1647 seats the home for every resolution in the pytest process, which the control at gate/control-head3/control-head3.log proves diverts the deferred write, while a subprocess that rebuilds its own environment (the manifest's own caveat) still escapes it.\nOWNER goal_fidelity: worker\nSCORE evidence: 14\nJUSTIFICATION evidence: the done_when's population arms and the three-arm fallback it authorises are recorded and reconcile with their logs, but docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html:53 attributes the leak to an arm whose log at gate/control-head2/control-head2.log records nothing written.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: every changed path in the diff is either a declared path or a mergeable test file \u00a71 cannot be delivered without, and no product code, plan document or figure directory is touched.\nOWNER scope_discipline: worker\nSCORE durability: 13\nJUSTIFICATION durability: tests/test_no_test_writes_the_real_crew_home.py:71 reddens when the seat's assignment is removed, as logs/guard-without-seat.log records, but no committed test would redden if the non-restoring seat at tests/conftest.py:1647 were replaced by a restoring finalizer, which is the half gate/control-head/control-head.log shows is load-bearing.\nOWNER durability: worker\nSCORE fit: 19\nJUSTIFICATION fit: the fixture joins the other session-scoped autouse fixtures at tests/conftest.py:1620 in the module's docstring idiom, and ruff reports the single pre-existing F841 at tests/conftest.py:1105 that the base carries at the same line.\nOWNER fit: worker\nSCORE reuse: 18\nJUSTIFICATION reuse: tests/conftest.py:1687 isolated_claude_skills_dir already owns the session-scoped environment-override idiom and the new fixture follows it rather than forking it, deliberately dropping that fixture's finally-restore for the reason stated at tests/conftest.py:1636.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html:53 blocking: the control table's \"still written\" row names the arm control-head2 at 7b3e56fe10, but gate/control-head2/control-head2.log lists nothing beneath its gate home and its empty pointer body follows an EXIT=0, while the run whose dispatch reads \"Re-run the head control with the un-restored seat\" is that same control-head2 arm; the log that does show the leak is gate/control-head/control-head.log, which the fragment's log list at lines 150-156 omits, so a reader checking the one claim the row exists to prove finds the cited log silent.\nFINDING docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html:86 non-blocking: the seat changes the resolved home of every test file in the repository, and the gate that justifies it measured the 281-file import population out of 2796 test files under tests/, so the change's blast radius is ten times the population that was run.\nFINDING docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s1.html:117 non-blocking: the fragment states 1174 tripwire records in base 7 and gate/base7/base7.leak carries 1175 lines beginning \"WRITE \", a receipt figure a reader cannot reconcile with the file it cites.\nREDERIVED: the head arm's 55 failed / 2257 passed and its failure-id set: re-read at gate/head3/head3.log's summary line \"55 failed, 2257 passed, 9 warnings in 847.43s (0:13:17)\" and compared as a set against gate/base1/base1.log, whose 55 \"FAILED\" ids are identical to head3's (diff empty), giving added_failure_count 0; base2 is identical to base1, and base7's 58 ids are the same 55 plus exactly the three tests/test_fleet_health_records_node_tmp.py sampler ids the fragment names.\nGATE_RERUN: HOME=/tmp/rev-gate-yZU1 RECKON_HOME=/tmp/rev-gate-yZU1/.config/reckon PYTHONPATH=<worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q --timeout=900 tests/test_no_test_writes_the_real_crew_home.py at 5cc0f910c4ef1d86b0e868ae98c60e22c3f6fcaa: passed \u2014 10 passed in 143.71s (0:02:23), EXIT=0, and $HOME/.config/reckon does not exist after the run.\nCONTROL_CHECK: the node declares no code mutation; its declared control is the population's base arm plus the seat-neutralised guard, and both reddened as claimed \u2014 gate/control-base/control-base.log lists crew/live/r-leaked-by-a-test.json written beneath the gate home, gate/control-head3/control-head3.log lists nothing, and logs/guard-without-seat.log fails test_a_resolution_between_tests_stays_in_the_session_home with \"a resolution between tests reached /tmp/atrg-home-held/.config/reckon\"; the declared arm that is not reproducible as cited is the control-head2 row named in the blocking finding.",
+  "rederived_number": "the head arm's 55 failed / 2257 passed and its failure-id set: re-read at gate/head3/head3.log's summary line \"55 failed, 2257 passed, 9 warnings in 847.43s (0:13:17)\" and compared as a set against gate/base1/base1.log, whose 55 \"FAILED\" ids are identical to head3's (diff empty), giving added_failure_count 0; base2 is identical to base1, and base7's 58 ids are the same 55 plus exactly the three tests/test_fleet_health_records_node_tmp.py sampler ids the fragment names.",
+  "review_run_id": "r-20261212T093808382694-review-of-a-test-run-gives-one-answer-per-tree-s1-5cc0f910c4ef",
+  "reviewed_base_sha": "03dc5fb58a3a2d7a2bfcc230f8e96cf2b3348ac0",
+  "reviewed_head_sha": "5cc0f910c4ef1d86b0e868ae98c60e22c3f6fcaa",
+  "reviewed_run_id": "r-20261212T082031109784-a-test-run-gives-one-answer-per-tree-s1",
+  "scores": {
+    "durability": 13,
+    "evidence": 14,
+    "fit": 19,
+    "goal_fidelity": 17,
+    "reuse": 18,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T09:44:15.590358+00:00",
+  "total": 99
+}
