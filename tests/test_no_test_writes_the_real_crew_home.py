@@ -54,6 +54,26 @@ def test_reading_the_real_home_keeps_concurrent_writers_isolated(monkeypatch):
     )
 
 
+def test_a_resolution_between_tests_stays_in_the_session_home(
+    monkeypatch, held_reckon_home
+):
+    """Nothing resolves the operator's store while no test's override is in force.
+
+    A test's own isolation is undone at teardown, and work the test left running
+    writes after that point: a reaper, a landing thread, a promotion. Those
+    writes resolved the configuration home with no override in force, so on the
+    operator's machine they reached the real crew store. The session home is the
+    floor under that gap, and this asserts the floor is in place rather than
+    trusting the fixture to have been applied.
+    """
+    monkeypatch.undo()
+    home = _store._config_home()
+    assert home == held_reckon_home, (
+        f"a resolution between tests reached {home}, not the session home {held_reckon_home}"
+    )
+    assert runs.live_dir() == held_reckon_home / "crew" / "live"
+
+
 def test_the_pointer_listing_sees_fixture_projects_only(tmp_path):
     for project in (*sorted(FIXTURE_PROJECTS), "operator-project"):
         (tmp_path / f"{project}.json").write_text(json.dumps({"project": project}))

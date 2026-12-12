@@ -1,0 +1,196 @@
+<section id="a-test-run-gives-one-answer-per-tree-s1-landing">
+  <h2>A test writes only the crew home its fixtures point at</h2>
+
+  <p><strong>What changed.</strong> The per-test isolation in
+  <code>tests/conftest.py</code> narrows <code>RECKON_HOME</code> for the length
+  of one test and restores the previous value at teardown. Everything a test
+  leaves running then resolves the configuration home with no override in
+  force, which on the operator's machine is their real
+  <code>~/.config/reckon</code>, so a fixture's write lands in the operator's
+  crew store instead of the home the fixture named. A session-scoped autouse
+  fixture now seats one temp home for the whole process, and the seat is
+  deliberately never restored: a non-daemon thread a test started outlives the
+  session's own fixture teardown, so restoring there would hand that thread the
+  operator's home again at the one moment nothing else covers.</p>
+
+  <p><strong>The mechanism, as the operator's store recorded it.</strong> The
+  live pointer <code>r-resume-records-its-host.json</code> in the operator's
+  crew home carries the temp paths of the test that produced it &mdash;
+  <code>repo</code>, <code>worktree</code>, <code>log_path</code> and
+  <code>manifest_path</code> all under
+  <code>/tmp/mcintos-landing-&hellip;/pytest-of-mcintos/pytest-0/popen-gw1/test_a_queued_run_launched_her0/</code>
+  &mdash; while its <em>destination</em> is the real store, and the run id is
+  the one constant this population's fixture uses
+  (<code>tests/test_a_resume_records_the_host_that_launched_it.py</code>, the
+  only file in the tree that names it). A <code>submission</code> event for the
+  same run sits in the real <code>crew/watch/proj-e73c023a2e8e.events</code>,
+  stamped <code>2026-12-05T23:32:17Z</code>, against an
+  <code>attempt_started_at</code> of <code>23:23:42Z</code>: the fixture's
+  request reached the operator's store and a real submission followed. The
+  pointer's <code>command</code> is the operator's own
+  <code>~/.npm/packages/bin/codex</code> and its
+  <code>budget_overrun_seconds</code> is 550755, the six days between that
+  submission and the station folding it to <code>orphaned</code>.</p>
+
+  <h3 id="a-test-run-gives-one-answer-per-tree-s1-measured">Measured</h3>
+
+  <p><strong>The control reproduces the write on demand, and the seat diverts
+  it.</strong> A control test starts a non-daemon thread that writes a live
+  pointer five seconds after the test body returns, so the write lands after
+  the per-test override has been undone and before pytest exits. Both arms run
+  the same test with <code>HOME</code> and <code>RECKON_HOME</code> pointed at
+  a fresh directory.</p>
+
+  <table id="a-test-run-gives-one-answer-per-tree-s1-control">
+    <caption>Each arm is a log whose first lines name its revision, tree and
+    command and whose last lines list the fresh home. The revision in each
+    <code># revision</code> line is the revision the arm was run from, passed
+    to <code>control_rev.sh</code> rather than read back out of an unpacked
+    copy.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th><th>log</th></tr></thead>
+    <tbody>
+      <tr><td>control, base</td>
+        <td><code>03dc5fb58a</code></td>
+        <td><code>$HOME/.config/reckon/crew/live/r-leaked-by-a-test.json</code>
+        written, <code>EXIT=0</code></td>
+        <td><code>gate/ctrl2/control-rev-base.log</code></td></tr>
+      <tr><td>control, seat with a finalizer that restores</td>
+        <td><code>7b3e56fe10</code></td>
+        <td><strong>still written</strong>: the session teardown restores the
+        variable before pytest waits for the thread, so the same pointer lands
+        in the gate home</td>
+        <td><code>gate/ctrl2/control-rev-seat-restores.log</code></td></tr>
+      <tr><td>control, seat left in place</td>
+        <td><code>65837dace4</code></td>
+        <td><strong>nothing beneath</strong>
+        <code>$HOME/.config/reckon</code>; the pointer is in the seated home,
+        <code>&hellip;/pytest-of-mcintos/pytest-8/held-reckon-home0/crew/live/r-leaked-by-a-test.json</code></td>
+        <td><code>gate/ctrl2/control-rev-seat-holds.log</code></td></tr>
+      <tr><td>control, delivered head</td>
+        <td><code>5cc0f910c4</code></td>
+        <td>the same empty gate home and the same diverted pointer, under
+        <code>&hellip;/pytest-9/held-reckon-home0/</code></td>
+        <td><code>gate/ctrl2/control-rev-head.log</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The first control runs of this section were made from unpacked copies
+  whose logs carry <code># revision: archive</code>, so they cannot say which
+  revision they measured. <code>gate/control-head/control-head.log</code> is
+  the one that records the leak, <code>gate/control-head3/control-head3.log</code>
+  the final tree's empty result, and
+  <code>gate/control-head2/control-head2.log</code> a re-run of the same control
+  that lists nothing and therefore shows no leak; each is cited here as the
+  archive copy it is, and the table above replaces all three with arms whose
+  revision is stated.</p>
+
+  <p><strong>The guard fails at the base and passes at the head.</strong>
+  <code>test_a_resolution_between_tests_stays_in_the_session_home</code> undoes
+  the per-test patch &mdash; the teardown window &mdash; and reads the home a
+  resolution then reaches. With the seat's assignment neutralised it fails,
+  naming the real path:
+  <code>a resolution between tests reached /tmp/atrg-home-held/.config/reckon,
+  not the session home &hellip;/held-reckon-home0</code>. With the seat it
+  passes in 1.2&nbsp;s. The whole guard file at the head (<code>68bc889851</code>),
+  under a fresh
+  <code>HOME</code> and <code>RECKON_HOME</code>, ends
+  <code>10 passed in 425.08s (0:07:05)</code> with <code>EXIT=0</code> and an
+  empty <code>.config/reckon</code>. That arm was measured with
+  <code>--timeout=900</code>: the file's own
+  <code>test_no_test_writes_the_real_crew_home</code> nests a second full pytest
+  run with a 480&nbsp;s inner bound, and under load the outer 300&nbsp;s default
+  kills it before the inner run finishes &mdash; a first attempt at the same head
+  failed only that way, at 302.72&nbsp;s. The default bound is tighter than the
+  work the test does, which is a property of the suite's configuration rather
+  than of the seat, and is recorded here rather than changed.</p>
+
+  <p><strong>The population leaves nothing, which is why the control carries
+  the measure.</strong> The 281 files that import
+  <code>reckon.crew.queue_admission</code> or <code>reckon.crew.resumption</code>
+  ran at <code>-n 4</code> against a fresh <code>HOME</code> and
+  <code>RECKON_HOME</code>, with an audit-hook tripwire logging every write
+  beneath either that home or the operator's real crew configuration. The
+  tripwire was first proved to fire: a positive control writes one file and its
+  stack is logged. Across 2312 tests the base arms left
+  <code>.config/reckon</code> empty thirty seconds after exit and the tripwire
+  logged nothing; base 7, which also watched the operator's real crew
+  configuration, logged no write there either. This population therefore does
+  not exercise the deferred writer on its own, and the control above supplies
+  it.</p>
+
+  <table id="a-test-run-gives-one-answer-per-tree-s1-arms">
+    <caption>Population arms; each log opens with its revision, tree or archive,
+    gate home and literal command, and closes with the listing taken thirty
+    seconds after pytest exited.</caption>
+    <thead><tr><th>arm</th><th>tree</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>base 1</td><td><code>03dc5fb58a</code> working tree</td>
+        <td>55 failed, 2257 passed; <code>EXIT=1</code>; nothing beneath the
+        gate home's <code>.config/reckon</code>; no tripwire hit</td></tr>
+      <tr><td>base 2</td><td><code>03dc5fb58a</code> working tree</td>
+        <td>55 failed, 2257 passed, the same failure ids; same empty listing</td></tr>
+      <tr><td>base 7</td>
+        <td>archive of <code>03dc5fb58a</code> on GPFS; the log's own
+        <code># revision</code> line reads <code>ccbce51f79b3</code> because
+        <code>git rev-parse</code> run inside the unpacked archive walks up to
+        the enclosing repository the run directory sits in</td>
+        <td><code>58 failed, 2254 passed, 9 warnings in 797.14s
+        (0:13:17)</code>; empty listing; no write to the gate home and
+        none to the real crew store (1174 tripwire records, every one a
+        <code>__pycache__</code> bytecode write inside the archive tree, which
+        sits under the run directory)</td></tr>
+      <tr><td><strong>head 3</strong></td><td><code>65837dace4</code></td>
+        <td><strong><code>55 failed, 2257 passed, 9 warnings in 847.43s
+        (0:14:07)</code></strong> &mdash; no failure added to base 1 &mdash;
+        empty listing, no tripwire hit at all</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>The delta is zero added failures.</strong> base 7's three extra
+  failures are <code>tests/test_fleet_health_records_node_tmp.py</code>'s three
+  sampler assertions, which read the node's own <code>/tmp</code> and passed at
+  the head; they are not the seat's doing and are reported as the noise they
+  are. The other 55 ids are identical in both base arms and the head, so the
+  seat changes no test's outcome at this population.</p>
+
+  <p><strong>An instrument defect, recorded because it voided an arm.</strong>
+  The tripwire's first real-home configuration put its own log file under the
+  prefix it watched, so writing the log re-entered the audit hook: base 4
+  reports 1329 failed and 343 errors from 1778 <code>RecursionError</code>s, and
+  that arm measures nothing. A re-entrancy flag fixed it; base 7 is the arm that
+  ran with the real crew home in scope.</p>
+
+  <p><strong>What remains.</strong> The population's 55 base failures are not
+  this node's: they are the same files at a fresh <code>HOME</code> (a
+  <code>KeyError</code> in one batch derivation, a roadmap built twice, a lane
+  gate read as open). The measure's own negative control &mdash; a base arm that
+  leaves a fixture pointer in the gate home &mdash; did not appear in three
+  attempts, which is recorded here rather than claimed: the control test
+  supplies the reproduction the population does not.</p>
+
+  <p><strong>Logs</strong>, all under the node's run directory:
+  <code>gate/base1/base1.log</code>, <code>gate/base2/base2.log</code>,
+  <code>gate/base3/base3.log</code>, <code>gate/base4/base4.log</code>,
+  <code>gate/head1/head1.log</code>, <code>gate/head2/head2.log</code>,
+  <code>gate/control-base/control-base.log</code>,
+  <code>gate/control-head/control-head.log</code>,
+  <code>gate/control-head2/control-head2.log</code>,
+  <code>gate/control-head3/control-head3.log</code>,
+  <code>gate/ctrl2/control-rev-base.log</code>,
+  <code>gate/ctrl2/control-rev-seat-restores.log</code>,
+  <code>gate/ctrl2/control-rev-seat-holds.log</code>,
+  <code>gate/ctrl2/control-rev-head.log</code>,
+  <code>logs/guard-with-seat.log</code>, <code>logs/guard-without-seat.log</code>.
+  The control test, the gate script and the tripwire plugin live beside them as
+  <code>leak_control_test.py</code>, <code>gate.sh</code>,
+  <code>control.sh</code>, <code>control_rev.sh</code> and
+  <code>leakwatch.py</code>.</p>
+
+  <p><strong>The guard file at both fence revisions</strong>, each command
+  resolved over its own tree: <code>gate/rev/rev-base.log</code> at
+  <code>03dc5fb58a</code> ends <code>9 passed in 379.69s (0:06:19)</code> with
+  <code>EXIT=0</code> &mdash; the between-tests guard does not exist at the
+  base &mdash; and <code>gate/rev/rev-head.log</code> at
+  <code>5cc0f910c4</code> ends <code>10 passed in 383.33s (0:06:23)</code> with
+  <code>EXIT=0</code>.</p>
+</section>

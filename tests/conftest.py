@@ -1617,6 +1617,37 @@ def workstation_mounts() -> dict[str, Path]:
     return mounted_project_docs(WORKSTATION_MOUNTS_PATH)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def held_reckon_home(tmp_path_factory):
+    """A crew home that holds between tests, not only during one.
+
+    The per-test isolation narrows ``RECKON_HOME`` for the length of a test and
+    restores the previous value when the test ends. Anything a test leaves
+    running — a worker reaper, a landing or promotion thread, a watch — then
+    resolves the configuration home with no override in force, which on the
+    operator's machine is their real ``~/.config/reckon``: the process writes a
+    live pointer and a watch event into a crew store that is not the one its
+    fixtures named, and a real admission pass can read that pointer and launch
+    a worker for a fixture run. Seating one temp home for the whole session
+    means every resolution outside a test's own override lands in a directory
+    the session owns, so nothing this process writes reaches the operator's
+    store whatever it leaves behind.
+
+    Session-scoped rather than function-scoped for the same reason: a fixture
+    scoped wider than a test would not see a function-scoped override, and the
+    gap this closes is precisely the one no function-scoped fixture covers.
+
+    The seat is deliberately not restored at the end of the session. A
+    non-daemon thread a test started keeps the interpreter alive after the
+    session's fixtures are torn down, so restoring the previous value there
+    would hand that thread the operator's home again — the same gap, moved to
+    the one moment nothing else covers it.
+    """
+    home = tmp_path_factory.mktemp("held-reckon-home")
+    os.environ["RECKON_HOME"] = str(home)
+    return home
+
+
 @pytest.fixture(autouse=True)
 def isolated_reckon_home(request, tmp_path_factory, monkeypatch):
     """Isolate app and user-unit configuration for each test; suppress arming."""
