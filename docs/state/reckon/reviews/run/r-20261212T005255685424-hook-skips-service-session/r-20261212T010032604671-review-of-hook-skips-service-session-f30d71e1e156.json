@@ -1,0 +1,79 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Derived from the source run baseline.log and head.log: four baseline failure IDs, no head failure IDs, set difference empty; source manifest explicitly states no armed suite pair, so this is the focused gate delta.",
+  "assertion_review": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T010032604671-review-of-hook-skips-service-session-f30d71e1e156/assertion-review.md",
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/hooks/coordinator_obligations.py:locate_session",
+    "reckon/hooks/coordinator_obligations.py:locate_sessions",
+    "reckon/hooks/coordinator_obligations.py:_prompt",
+    "reckon/hooks/coordinator_obligations.py:_stop",
+    "reckon/hooks/install.py:build_hook_snippet"
+  ],
+  "completed_at": "",
+  "control_check": "Restore dispatch-base product source without the admission-service exclusion while retaining the regression tests: reddened \u2014 the reviewed run's baseline.log records test_the_hook_never_adopts_the_admission_services_session[descending-prompt], [descending-stop], [exact-prompt] and [exact-stop] failing because the service duty is emitted, including decision=block in stop mode; 4 failed, 9 passed, EXIT=1, matching its manifest's declared baseline control.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T01:01:44Z",
+  "failure_evidence": {
+    "after_failure_ids": [],
+    "after_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005255685424-hook-skips-service-session/head.log",
+    "baseline_failure_ids": [
+      "tests/test_the_obligations_hook_reads_its_own_session.py::test_the_hook_never_adopts_the_admission_services_session[descending-prompt]",
+      "tests/test_the_obligations_hook_reads_its_own_session.py::test_the_hook_never_adopts_the_admission_services_session[descending-stop]",
+      "tests/test_the_obligations_hook_reads_its_own_session.py::test_the_hook_never_adopts_the_admission_services_session[exact-prompt]",
+      "tests/test_the_obligations_hook_reads_its_own_session.py::test_the_hook_never_adopts_the_admission_services_session[exact-stop]"
+    ],
+    "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005255685424-hook-skips-service-session/baseline.log"
+  },
+  "findings": [],
+  "gate_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T010032604671-review-of-hook-skips-service-session-f30d71e1e156/gate-rerun.log",
+  "gate_rerun": "PYTHONPATH=/tmp/reckon-crew-scratch/r-20261212T010032604671-review-of-hook-skips-service-session-f30d71e1e156/candidate PYTHONDONTWRITEBYTECODE=1 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q /tmp/reckon-crew-scratch/r-20261212T010032604671-review-of-hook-skips-service-session-f30d71e1e156/candidate/tests/test_the_obligations_hook_reads_its_own_session.py --basetemp /tmp/reckon-crew-scratch/r-20261212T010032604671-review-of-hook-skips-service-session-f30d71e1e156/pytest at f30d71e1e1563de043e0d1bd8c6c3c61611491bd: passed \u2014 13 passed in 3.78s; EXIT=0; exact candidate extracted because the assigned review tree is e8802874b8de4681525856b5053b111dcaf9b052 and does not contain the candidate; the landing owns the eventual merged-head replay.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read the single commit f30d71e1e1563de043e0d1bd8c6c3c61611491bd against a6efa3adadb74f7e377e2915a80d8e7146db9e72; its production delta is one registration filter plus its explanation, and the remaining delta extends the existing focused fixture and tests.",
+    "done_when": "docs/plans/a-session-is-handed-only-its-own-work.html:s1 requires populated service snapshots, descendant arming, real-session adoption and own-registration preference; tests/test_the_obligations_hook_reads_its_own_session.py:209-308 exercises these and baseline.log/head.log record the required red and green arms.",
+    "goal": "The live pointer's goal delegates to the live plan's first Deliverable; reckon/hooks/coordinator_obligations.py:538 excludes admission-service before exact-name and descent matching, meeting both hook modes' session-ownership requirement.",
+    "manifest": "The reviewed run's manifest.md names commit f30d71e1e1563de043e0d1bd8c6c3c61611491bd, both arm logs and the four-failure baseline, which agree with the files read; its suite pair was explicitly unarmed.",
+    "write_paths": "The source pointer declares an evidence fragment and a figure directory; the two-file commit touches neither exclusive path and changes only mergeable source and tests implied by the deliverable."
+  },
+  "justifications": {
+    "durability": "Restoring the unfiltered registration loop at reckon/hooks/coordinator_obligations.py:538 makes the empty-output assertions at tests/test_the_obligations_hook_reads_its_own_session.py:265 fail for descending and exact service matches in both modes, as baseline.log demonstrates.",
+    "evidence": "The source run's baseline.log records service duty output and decision=block in four failing cases, head.log records 13 passed, and gate-rerun.log independently records 13 passed at the exact reviewed candidate.",
+    "fit": "reckon/hooks/coordinator_obligations.py:538 extends the existing validation predicate and the tests extend their existing snapshot/subprocess helpers with capability-based names and no new production dependency.",
+    "goal_fidelity": "reckon/hooks/coordinator_obligations.py:538 filters the service before both matching branches while preserving the existing ordinary-session resolution order.",
+    "reuse": "The capability search over reckon/hooks and tests/helpers identifies _session_from_followers and _descends_from as the existing resolution owners, while reckon/crew/obligation_snapshot.py:265 owns registration reading; the change extends these owners and reuses their registration, snapshot and descent mechanisms rather than duplicating them.",
+    "scope_discipline": "The commit changes only reckon/hooks/coordinator_obligations.py and tests/test_the_obligations_hook_reads_its_own_session.py, both directly required by the live plan's first deliverable, and touches no undeclared exclusive path."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The live pointer's goal delegates to the live plan's first Deliverable; reckon/hooks/coordinator_obligations.py:538 excludes admission-service before exact-name and descent matching, meeting both hook modes' session-ownership requirement.\nVERDICT done_when: docs/plans/a-session-is-handed-only-its-own-work.html:s1 requires populated service snapshots, descendant arming, real-session adoption and own-registration preference; tests/test_the_obligations_hook_reads_its_own_session.py:209-308 exercises these and baseline.log/head.log record the required red and green arms.\nVERDICT write_paths: The source pointer declares an evidence fragment and a figure directory; the two-file commit touches neither exclusive path and changes only mergeable source and tests implied by the deliverable.\nVERDICT manifest: The reviewed run's manifest.md names commit f30d71e1e1563de043e0d1bd8c6c3c61611491bd, both arm logs and the four-failure baseline, which agree with the files read; its suite pair was explicitly unarmed.\nVERDICT diff: Read the single commit f30d71e1e1563de043e0d1bd8c6c3c61611491bd against a6efa3adadb74f7e377e2915a80d8e7146db9e72; its production delta is one registration filter plus its explanation, and the remaining delta extends the existing focused fixture and tests.\nCALL_SITES: reckon/hooks/coordinator_obligations.py:locate_session, reckon/hooks/coordinator_obligations.py:locate_sessions, reckon/hooks/coordinator_obligations.py:_prompt, reckon/hooks/coordinator_obligations.py:_stop, reckon/hooks/install.py:build_hook_snippet\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/hooks/coordinator_obligations.py:538 filters the service before both matching branches while preserving the existing ordinary-session resolution order.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: The source run's baseline.log records service duty output and decision=block in four failing cases, head.log records 13 passed, and gate-rerun.log independently records 13 passed at the exact reviewed candidate.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The commit changes only reckon/hooks/coordinator_obligations.py and tests/test_the_obligations_hook_reads_its_own_session.py, both directly required by the live plan's first deliverable, and touches no undeclared exclusive path.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: Restoring the unfiltered registration loop at reckon/hooks/coordinator_obligations.py:538 makes the empty-output assertions at tests/test_the_obligations_hook_reads_its_own_session.py:265 fail for descending and exact service matches in both modes, as baseline.log demonstrates.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: reckon/hooks/coordinator_obligations.py:538 extends the existing validation predicate and the tests extend their existing snapshot/subprocess helpers with capability-based names and no new production dependency.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: The capability search over reckon/hooks and tests/helpers identifies _session_from_followers and _descends_from as the existing resolution owners, while reckon/crew/obligation_snapshot.py:265 owns registration reading; the change extends these owners and reuses their registration, snapshot and descent mechanisms rather than duplicating them.\nOWNER reuse: worker\nREDERIVED: The claimed head count is 13; head.log:3 reads 13 passed in 3.63s, and the committed test file independently accounts for 3 existing cases plus 6 service cases plus 2 real-session cases plus 2 own-registration cases, giving 13.\nGATE_RERUN: PYTHONPATH=/tmp/reckon-crew-scratch/r-20261212T010032604671-review-of-hook-skips-service-session-f30d71e1e156/candidate PYTHONDONTWRITEBYTECODE=1 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q /tmp/reckon-crew-scratch/r-20261212T010032604671-review-of-hook-skips-service-session-f30d71e1e156/candidate/tests/test_the_obligations_hook_reads_its_own_session.py --basetemp /tmp/reckon-crew-scratch/r-20261212T010032604671-review-of-hook-skips-service-session-f30d71e1e156/pytest at f30d71e1e1563de043e0d1bd8c6c3c61611491bd: passed \u2014 13 passed in 3.78s; EXIT=0; exact candidate extracted because the assigned review tree is e8802874b8de4681525856b5053b111dcaf9b052 and does not contain the candidate; the landing owns the eventual merged-head replay.\nCONTROL_CHECK: Restore dispatch-base product source without the admission-service exclusion while retaining the regression tests: reddened \u2014 the reviewed run's baseline.log records test_the_hook_never_adopts_the_admission_services_session[descending-prompt], [descending-stop], [exact-prompt] and [exact-stop] failing because the service duty is emitted, including decision=block in stop mode; 4 failed, 9 passed, EXIT=1, matching its manifest's declared baseline control.\n",
+  "rederived_number": "The claimed head count is 13; head.log:3 reads 13 passed in 3.63s, and the committed test file independently accounts for 3 existing cases plus 6 service cases plus 2 real-session cases plus 2 own-registration cases, giving 13.",
+  "review_run_id": "r-20261212T010032604671-review-of-hook-skips-service-session-f30d71e1e156",
+  "review_worktree_head_sha": "e8802874b8de4681525856b5053b111dcaf9b052",
+  "reviewed_base_sha": "a6efa3adadb74f7e377e2915a80d8e7146db9e72",
+  "reviewed_head_sha": "f30d71e1e1563de043e0d1bd8c6c3c61611491bd",
+  "reviewed_run_id": "r-20261212T005255685424-hook-skips-service-session",
+  "rubric": "landed",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T01:08:32.964498+00:00",
+  "total": 120
+}
