@@ -1636,17 +1636,16 @@ def held_reckon_home(tmp_path_factory):
     Session-scoped rather than function-scoped for the same reason: a fixture
     scoped wider than a test would not see a function-scoped override, and the
     gap this closes is precisely the one no function-scoped fixture covers.
+
+    The seat is deliberately not restored at the end of the session. A
+    non-daemon thread a test started keeps the interpreter alive after the
+    session's fixtures are torn down, so restoring the previous value there
+    would hand that thread the operator's home again — the same gap, moved to
+    the one moment nothing else covers it.
     """
     home = tmp_path_factory.mktemp("held-reckon-home")
-    previous = os.environ.get("RECKON_HOME")
     os.environ["RECKON_HOME"] = str(home)
-    try:
-        yield home
-    finally:
-        if previous is None:
-            os.environ.pop("RECKON_HOME", None)
-        else:
-            os.environ["RECKON_HOME"] = previous
+    return home
 
 
 @pytest.fixture(autouse=True)
