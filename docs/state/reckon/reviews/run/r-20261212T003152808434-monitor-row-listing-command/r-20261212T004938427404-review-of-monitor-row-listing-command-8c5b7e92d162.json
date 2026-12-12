@@ -1,0 +1,71 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Observed focused-arm delta: six base failures and zero head failures. Formal suite-pair delta unavailable because baseline_suite and after_suite are empty under unarmed source dispatch; blocking finding records the mismatch.",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew_run_commands.py:1018",
+    "reckon/mcp.py:3110",
+    "reckon/mcp_views.py:4691",
+    "reckon/crew/obligations.py:7218"
+  ],
+  "completed_at": "",
+  "control_check": "No mutation was declared at dispatch; the worker's recorded control reinstates unchanged dbf9d9b24e16 product code with the contract tests: reddened \u2014 base-arm-corrected.log names clipped_row, unique_prefix, unknown_session, ambiguous_prefix, exported_store and every_width failures, six failures with EXIT=1, including count 0 versus 2 at width 134.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "coordinator",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T00:50:32Z",
+  "findings": [
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003152808434-monitor-row-listing-command/manifest.md",
+      "line": "22",
+      "severity": "blocking",
+      "text": "blocking: baseline_suite and after_suite are empty under an explicitly unarmed source dispatch, so the review's mandated suite-pair added-failure measurement cannot be derived; the coordinator must reconcile the conflicting contracts or supply an authorized suite-pair receipt before promotion."
+    }
+  ],
+  "gate_rerun": "/home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -s --timeout=30 /tmp/reckon-crew-scratch/r-20261212T004938427404-review-of-monitor-row-listing-command-8c5b7e92d162/reviewed-head/tests/test_an_owed_row_lists_what_it_counts.py /tmp/reckon-crew-scratch/r-20261212T004938427404-review-of-monitor-row-listing-command-8c5b7e92d162/reviewed-head/tests/test_obligations_read_the_station.py /tmp/reckon-crew-scratch/r-20261212T004938427404-review-of-monitor-row-listing-command-8c5b7e92d162/reviewed-head/tests/test_mcp_crew_obligations.py at 8c5b7e92d162291f4fb4719259e7ecd75f4d17bc: passed \u2014 19 passed in 6.97s, EXIT=0; replay used an archive of that exact revision because the assigned checkout HEAD was 4941eb0ae1830af9072f20ca02a1e8f410fea8c5; this is the submitted-head gate, and landing owns the merged-head replay.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "Read the single commit 8c5b7e92d162 against dbf9d9b24e16; it adds session discovery/resolution, changes the obligations view and ticker, and adds or adjusts regression assertions across six paths.",
+    "done_when": "docs/plans/a-monitor-row-can-be-acted-on.html section s1 is exercised at width 134 by tests/test_an_owed_row_lists_what_it_counts.py:94, and base-arm-corrected.log records count 0 against expected 2 before the head passes.",
+    "goal": "The goal in the source prompt at line 38 delegates the live plan section s1; obligations.py:7213 and ticker.py:3869 implement prefix resolution, refusal and intact listing commands.",
+    "manifest": "The source manifest names its commit and readable arm logs, but its baseline_suite and after_suite fields are empty because prompt.txt:133 explicitly unarmed the node.",
+    "write_paths": "The source manifest declares only evidence and figure exclusive paths; the six changed source/test paths in commit 8c5b7e92d162 are mergeable and remain within section s1."
+  },
+  "justifications": {
+    "durability": "tests/test_an_owed_row_lists_what_it_counts.py:119 fails on the original zero-count answer, lines 135 and 149 reject silent empty answers, and base-arm-corrected.log:112 records these failures against base product code.",
+    "evidence": "The source manifest's empty baseline_suite and after_suite fields cannot support the formal suite delta demanded by this review, although base-arm-corrected.log:118 and head-arm.log:6 independently record the focused red and green results.",
+    "fit": "obligation_snapshot.py:781 uses its existing read-only station reader and export fallback, obligations.py:7213 uses CrewError and existing identity owners, and ticker.py:3869 preserves its width-bound rendering idiom.",
+    "goal_fidelity": "tests/test_an_owed_row_lists_what_it_counts.py:94 exercises the printed command against the stored pair and the refusal cases at lines 133 and 141 satisfy the section's deliverable.",
+    "reuse": "Searches for session-prefix ambiguity and station-row enumeration found directory.py:619, harness_sessions.py:74, station_obligations.py:327 and station_store.py:1344; the new resolver composes those identity owners and snapshot.py's read-only local/export boundary rather than adding a second writable store.",
+    "scope_discipline": "Commit 8c5b7e92d162 changes only the obligations lookup, renderer and their tests, with no undeclared exclusive path modified."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The goal in the source prompt at line 38 delegates the live plan section s1; obligations.py:7213 and ticker.py:3869 implement prefix resolution, refusal and intact listing commands.\nVERDICT done_when: docs/plans/a-monitor-row-can-be-acted-on.html section s1 is exercised at width 134 by tests/test_an_owed_row_lists_what_it_counts.py:94, and base-arm-corrected.log records count 0 against expected 2 before the head passes.\nVERDICT write_paths: The source manifest declares only evidence and figure exclusive paths; the six changed source/test paths in commit 8c5b7e92d162 are mergeable and remain within section s1.\nVERDICT manifest: The source manifest names its commit and readable arm logs, but its baseline_suite and after_suite fields are empty because prompt.txt:133 explicitly unarmed the node.\nVERDICT diff: Read the single commit 8c5b7e92d162 against dbf9d9b24e16; it adds session discovery/resolution, changes the obligations view and ticker, and adds or adjusts regression assertions across six paths.\nCALL_SITES: reckon/crew_run_commands.py:1018, reckon/mcp.py:3110, reckon/mcp_views.py:4691, reckon/crew/obligations.py:7218\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: tests/test_an_owed_row_lists_what_it_counts.py:94 exercises the printed command against the stored pair and the refusal cases at lines 133 and 141 satisfy the section's deliverable.\nOWNER goal_fidelity: worker\nSCORE evidence: 14\nJUSTIFICATION evidence: The source manifest's empty baseline_suite and after_suite fields cannot support the formal suite delta demanded by this review, although base-arm-corrected.log:118 and head-arm.log:6 independently record the focused red and green results.\nOWNER evidence: coordinator\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: Commit 8c5b7e92d162 changes only the obligations lookup, renderer and their tests, with no undeclared exclusive path modified.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_an_owed_row_lists_what_it_counts.py:119 fails on the original zero-count answer, lines 135 and 149 reject silent empty answers, and base-arm-corrected.log:112 records these failures against base product code.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: obligation_snapshot.py:781 uses its existing read-only station reader and export fallback, obligations.py:7213 uses CrewError and existing identity owners, and ticker.py:3869 preserves its width-bound rendering idiom.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: Searches for session-prefix ambiguity and station-row enumeration found directory.py:619, harness_sessions.py:74, station_obligations.py:327 and station_store.py:1344; the new resolver composes those identity owners and snapshot.py's read-only local/export boundary rather than adding a second writable store.\nOWNER reuse: worker\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003152808434-monitor-row-listing-command/manifest.md:22 blocking: baseline_suite and after_suite are empty under an explicitly unarmed source dispatch, so the review's mandated suite-pair added-failure measurement cannot be derived; the coordinator must reconcile the conflicting contracts or supply an authorized suite-pair receipt before promotion.\nREDERIVED: The claimed committed-head count is 19; head-arm.log contains exactly 19 pass dots and the summary '19 passed in 6.83s', while the base log names six FAILED ids and '6 failed in 1.60s'.\nGATE_RERUN: /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -s --timeout=30 /tmp/reckon-crew-scratch/r-20261212T004938427404-review-of-monitor-row-listing-command-8c5b7e92d162/reviewed-head/tests/test_an_owed_row_lists_what_it_counts.py /tmp/reckon-crew-scratch/r-20261212T004938427404-review-of-monitor-row-listing-command-8c5b7e92d162/reviewed-head/tests/test_obligations_read_the_station.py /tmp/reckon-crew-scratch/r-20261212T004938427404-review-of-monitor-row-listing-command-8c5b7e92d162/reviewed-head/tests/test_mcp_crew_obligations.py at 8c5b7e92d162291f4fb4719259e7ecd75f4d17bc: passed \u2014 19 passed in 6.97s, EXIT=0; replay used an archive of that exact revision because the assigned checkout HEAD was 4941eb0ae1830af9072f20ca02a1e8f410fea8c5; this is the submitted-head gate, and landing owns the merged-head replay.\nCONTROL_CHECK: No mutation was declared at dispatch; the worker's recorded control reinstates unchanged dbf9d9b24e16 product code with the contract tests: reddened \u2014 base-arm-corrected.log names clipped_row, unique_prefix, unknown_session, ambiguous_prefix, exported_store and every_width failures, six failures with EXIT=1, including count 0 versus 2 at width 134.\n\nAssertion audit (reading only):\n- Fixture counts == {worktree-held: 2} fails if _advance_nudge_state drops or misclassifies either independently constructed item.\n- Round-trip exit == 0 fails on refusal or malformed command; count == 2 fails on the recorded empty answer; run-id equality fails on missing, extra or substituted items. Expected ids come from seeded store records rather than from rendered text.\n- Unique/full exit, canonical-session and literal run-id equalities fail if prefixes remain unresolved, either view refuses, or either loses a stored item; the explicit SESSION and literal run ids prevent two equally empty answers from passing.\n- Unknown-session nonzero exit, ok false, requested id in detail and absent obligations key fail respectively on the original empty success, a success envelope, an uninformative refusal or a refusal still returning duties.\n- Ambiguous-prefix nonzero exit, ok false, both literal ids in detail and absent obligations key fail if ambiguity silently selects a session, silently empties, omits a match or includes duties; the following exact-id count assertion fails if resolving exact identities is broken by adding a neighbour.\n- Exported-prefix exit, canonical id and literal run ids fail if local-only discovery or off-node export reading loses the stored pair.\n- Width bounds fail on overflowing lines; command containment fails if the renderer truncates its supplied complete command whenever it shows a session argument. This is a preservation invariant against the supplied field, not evidence that the field selects the right store; the independent CLI round-trip and fixed literal-id assertions supply that evidence.\n- Known-empty exit, canonical identity, count zero and [] fail if the new refusal rejects a known session or manufactures duties for it; the fixture identity is stored separately in a harness record.\n- Changed nudge test: widening-message presence and absent --session fail if a too-narrow pane prints a clipped command; preserved line-width, single-line and summary assertions fail on wrapping or damaged summary formatting.\nNo added assertion relies solely on comparing an echoed input to itself for the claimed end-to-end regression protection.\n\nFailure delta: base-arm-corrected.log has six failure ids; head-arm.log has none, hence observed focused-arm added failure ids [] and count 0. The source manifest records no readable baseline_suite/after_suite JSON; this is not a measured suite-wide delta and the blocking finding preserves that distinction.\n",
+  "rederived_number": "The claimed committed-head count is 19; head-arm.log contains exactly 19 pass dots and the summary '19 passed in 6.83s', while the base log names six FAILED ids and '6 failed in 1.60s'.",
+  "review_run_id": "r-20261212T004938427404-review-of-monitor-row-listing-command-8c5b7e92d162",
+  "reviewed_base_sha": "dbf9d9b24e16edcd9fcb55b42f8770cf84a19d8d",
+  "reviewed_head_sha": "8c5b7e92d162291f4fb4719259e7ecd75f4d17bc",
+  "reviewed_run_id": "r-20261212T003152808434-monitor-row-listing-command",
+  "rubric": "landed",
+  "scores": {
+    "durability": 20,
+    "evidence": 14,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T00:57:35.139034+00:00",
+  "total": 114
+}
