@@ -1,0 +1,48 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T00:49:57Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/landing_measure.py:2034",
+      "id": "reuse_search-1",
+      "reason": "\u00a71 must state whether the arm builds the project (needing a cached offline build backend, and what it does when that backend is absent) or writes the manifest's entry-point metadata without a build, because only the latter cannot refuse a correct run offline.",
+      "text": "`sync_environment` deliberately passes `--no-install-project` because \"building the project itself needs its build backend, which an offline cache need not hold: a project whose backend was never cached failed every arm in setup before its tests ran\", while the plan's \u00a71 deliverable says the arm \"leaves the revision's own project installed from that tree\"; the codebase already resolves the arm's code from its tree (`tree_import_path`, `:2523`; `arm_import_environment`, `:2545`), so what is actually missing is only the distribution's metadata (`entry_points.txt` in a `dist-info` beside the synced site-packages, which `environment_distributions` at `:1740` already knows how to read), and dropping the flag instead of writing that metadata re-enters the offline-backend refusal the plan exists to remove",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/landing_measure.py:3562",
+      "id": "duplicate_owner-1",
+      "reason": "the brief must name all four sites (two code paths plus their two tests) and require one shared flag decision, otherwise the plan's \u00a72 re-measurement can pass on an arm that still runs the old step.",
+      "text": "the \"dependencies only, never the project\" rule has two independent owners, `sync_environment` at `:2038` (in-process arms) and `_environment_step` at `:3562` (partitioned arms' shell script), and two tests assert the flag's presence as the intended behaviour \u2014 `tests/test_an_arm_runs_with_its_revisions_dependencies.py:449` (`test_an_arm_sync_installs_dependencies_without_building_the_project`) and `:467` (`test_a_partitioned_arm_sync_does_not_build_the_project`) \u2014 so a fix applied to one path leaves partitioned arms still measuring a project-less environment while the suite stays green on the untouched path, and both tests must be inverted to assert the new behaviour rather than deleted; the command construction should collapse to one shared builder in `reckon/crew/landing_measure.py` that both callers use",
+      "type": "duplicate_owner",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "4941eb0ae1830af9072f20ca02a1e8f410fea8c5",
+  "plan_fingerprint": "2a7ea77a15f4a5cbbe36b1ef5c58fa0d8e4a13d1bd0595107d0eba91745b88ca",
+  "plan_slug": "a-synced-landing-arm-holds-its-project",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T004910067975-plan-review-of-a-synced-landing-arm-holds-its-project",
+  "reviewed_blob_sha": "c812e62578ed50b0060bbbd88c246ec8321fcb26",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 one owner exists for this behaviour, `sync_environment` (`reckon/crew/landing_measure.py:2011`), which already hides declaration reading, relative path-source linking and lock selection behind one call; the fix belongs inside it.",
+    "duplicate_owner": "a finding \u2014 the environment step's one rule is written twice, in `sync_environment` and in the partitioned arm's shell builder, and the flag the plan must flip is asserted present by two tests, so a fix landing in one place leaves the other measuring the old behaviour.",
+    "interface_budget": "pass \u2014 public_definitions 3502, cli_options 565, mcp_views 15, refusal_families 25; no section adds to any of the four families, the change being internal to `sync_environment` and the partitioned step's script text.",
+    "reuse_search": "a finding \u2014 the endpoint's real gap is distribution metadata only, because `reckon/crew/landing_measure.py:2523` (`tree_import_path`) and `:2545` (`arm_import_environment`) already resolve the arm's imports from its own tree, yet the plan asks for \"the project installed\", which would rebuild code resolution and re-enter the offline build-backend refusal recorded at `:2034`.",
+    "thin_wrapper": "pass \u2014 the change extends that owner rather than adding a parallel installer, so there is no thin layer needing justification."
+  },
+  "section_digests": {
+    "_document": "13c25bc49f51ec349ac94b899492f96737849d78d590a9119678b5bcf2c5a03e",
+    "s1": "2307ecd03ba1662dc5c954d9f693bee09f856560753a505561f7bf703343932a",
+    "s2": "3b4511b27a6f9de1abdace3832f5bc4ae55effd24ea6b38864de01113a9b3538"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T00:54:54.234742+00:00",
+  "total": null
+}
