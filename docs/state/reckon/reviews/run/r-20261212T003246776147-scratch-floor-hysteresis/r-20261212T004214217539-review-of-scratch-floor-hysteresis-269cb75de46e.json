@@ -1,0 +1,105 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_review": [
+    {
+      "failure_condition": "Remove BELOW retention: 17 states replace the sole crossed state; change <= to <: exact 210-byte boundary recovers for floor 100.",
+      "independence": "Expected event sequence is fixed by the contract, not copied from an input or computed by production logic.",
+      "path": "tests/test_the_scratch_floor_is_announced_with_its_owners.py:481"
+    },
+    {
+      "failure_condition": "Retain BELOW unconditionally: strict recovery is absent; recover repeatedly or fail to rearm crossing: later state batches differ.",
+      "independence": "Expected recovered/quiet/quiet/crossed sequence is independent of observed output.",
+      "path": "tests/test_the_scratch_floor_is_announced_with_its_owners.py:482"
+    },
+    {
+      "failure_condition": "Different reading sequences in independently recorded base/head logs fail equality; receipt comparability, not regression coverage.",
+      "path": "docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/draw_announcements.py:91"
+    }
+  ],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/station.py:Station._due_scratch_floor_events:1553",
+    "reckon/crew/station.py:Station.tick:1801",
+    "reckon/crew/station.py:Station._remember_scratch_floor_side:1568"
+  ],
+  "completed_at": "",
+  "control_check": "manifest.md's unchanged dispatch-base production source with the new regression overlaid: reddened \u2014 baseline.log reports test_scratch_floor_recovery_requires_more_than_a_tenth_of_the_floor[100] and [101] failing at line 481 with 17 band announcements instead of 1, EXIT=1; this agrees with the manifest's control note, while the initial dispatch declared no mutation string.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T00:43:11Z",
+  "failure_delta_evidence": {
+    "after_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003246776147-scratch-floor-hysteresis/head.log",
+    "baseline_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003246776147-scratch-floor-hysteresis/baseline.log",
+    "note": "Source dispatch marks suite pair unarmed; no structured suite receipts exist. Zero added failure ids is derived from completed raw focused arm logs, not a full-suite result. Baseline covers the two new parameter cases; head covers the full seven-test file.",
+    "rederived": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/rederived.json",
+    "source_after_suite": null,
+    "source_baseline_suite": null
+  },
+  "figure_review": {
+    "render": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/reviewed-announcements.png",
+    "result": "Rendered committed SVG at 1400 px using reckon.figures.rasterise_svg; inspected readable text, no clipping or collisions, clear data and labelled boundaries.",
+    "source": "docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/announcements.svg"
+  },
+  "findings": [
+    {
+      "file": "docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/draw_announcements.py",
+      "line": "31",
+      "severity": "non-blocking",
+      "text": "non-blocking: save_checked independently implements the canvas-bound and text-overlap capability in docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py:49; its additional data-intersection check does not reuse that owner, leaving parallel validators to drift."
+    }
+  ],
+  "gate_rerun": "env PYTHONPATH=/tmp/reckon-crew-scratch/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/reviewed-head /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -s /tmp/reckon-crew-scratch/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/reviewed-head/tests/test_the_scratch_floor_is_announced_with_its_owners.py --basetemp=/tmp/reckon-crew-scratch/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/pytest at 269cb75de46e037ecddd54231fd72341e9c8dbc6: passed \u2014 7 passed in 1.11s, EXIT=0; /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/gate-rerun.log records the exact archive revision, imported module and resolved cwd because the assigned review tree predates the subject.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read commits 16979c449cb5bde669400a534ed584cda71e67e7 and 269cb75de46e037ecddd54231fd72341e9c8dbc6 against daa66ed57d9c5e261576a1ccc175fb80d19108f2; the former adds the guard and station regression, and the latter adds the inspected SVG and its log-driven drawing helper.",
+    "done_when": "docs/plans/a-monitor-row-can-be-acted-on.html#s2 requires eight oscillations including the exact boundary, and tests/test_the_scratch_floor_is_announced_with_its_owners.py:425 drives Station.tick through that sequence with both base and head arm logs.",
+    "goal": "source prompt.txt:38 delegates the live plan's scratch-floor deliverable, and reckon/crew/scratch_headroom_watch.py:102 retains BELOW until free space exceeds the crossing by strictly more than one tenth of the floor.",
+    "manifest": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003246776147-scratch-floor-hysteresis/manifest.md records two commits and the actual arm commands, and its 2 failed base and 7 passed head summaries match baseline.log and head.log; the dispatch explicitly leaves the structured suite pair unarmed.",
+    "write_paths": "the two exclusive paths in source manifest.md:3 cover the delivered figure directory, the evidence fragment was untouched, and the production and test files are mergeable changes implied by the deliverable."
+  },
+  "justifications": {
+    "durability": "tests/test_the_scratch_floor_is_announced_with_its_owners.py:481 fails if the hysteresis early return is removed or its comparison changes from <= to <, and line 482 fails if recovery never happens, repeats, or suppresses the subsequent fresh crossing.",
+    "evidence": "tests/test_the_scratch_floor_is_announced_with_its_owners.py:443 exercises the real station pass, source baseline.log records 2 failures at the original guard, and the independent gate-rerun.log records 7 passed at 269cb75de46e037ecddd54231fd72341e9c8dbc6.",
+    "fit": "reckon/crew/scratch_headroom_watch.py:102 uses exact integer arithmetic inside the existing state owner, but docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/draw_announcements.py:92 hardcodes the author's home style path instead of loading the named data-ink style.",
+    "goal_fidelity": "reckon/crew/scratch_headroom_watch.py:102 preserves the announced warning throughout the recovery band while leaving initial crossing dispatch in the existing owner.",
+    "reuse": "docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/draw_announcements.py:31 duplicates canvas-bound and pairwise text-overlap checks already owned by docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py:49 rather than extending or wrapping that checker.",
+    "scope_discipline": "the four paths in the two committed diffs implement or illustrate scratch announcement hysteresis, and both figure paths remain inside the exclusive directory in source manifest.md:3."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: source prompt.txt:38 delegates the live plan's scratch-floor deliverable, and reckon/crew/scratch_headroom_watch.py:102 retains BELOW until free space exceeds the crossing by strictly more than one tenth of the floor.\nVERDICT done_when: docs/plans/a-monitor-row-can-be-acted-on.html#s2 requires eight oscillations including the exact boundary, and tests/test_the_scratch_floor_is_announced_with_its_owners.py:425 drives Station.tick through that sequence with both base and head arm logs.\nVERDICT write_paths: the two exclusive paths in source manifest.md:3 cover the delivered figure directory, the evidence fragment was untouched, and the production and test files are mergeable changes implied by the deliverable.\nVERDICT manifest: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003246776147-scratch-floor-hysteresis/manifest.md records two commits and the actual arm commands, and its 2 failed base and 7 passed head summaries match baseline.log and head.log; the dispatch explicitly leaves the structured suite pair unarmed.\nVERDICT diff: read commits 16979c449cb5bde669400a534ed584cda71e67e7 and 269cb75de46e037ecddd54231fd72341e9c8dbc6 against daa66ed57d9c5e261576a1ccc175fb80d19108f2; the former adds the guard and station regression, and the latter adds the inspected SVG and its log-driven drawing helper.\nCALL_SITES: reckon/crew/station.py:Station._due_scratch_floor_events:1553, reckon/crew/station.py:Station.tick:1801, reckon/crew/station.py:Station._remember_scratch_floor_side:1568\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/scratch_headroom_watch.py:102 preserves the announced warning throughout the recovery band while leaving initial crossing dispatch in the existing owner.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_the_scratch_floor_is_announced_with_its_owners.py:443 exercises the real station pass, source baseline.log records 2 failures at the original guard, and the independent gate-rerun.log records 7 passed at 269cb75de46e037ecddd54231fd72341e9c8dbc6.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the four paths in the two committed diffs implement or illustrate scratch announcement hysteresis, and both figure paths remain inside the exclusive directory in source manifest.md:3.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_the_scratch_floor_is_announced_with_its_owners.py:481 fails if the hysteresis early return is removed or its comparison changes from <= to <, and line 482 fails if recovery never happens, repeats, or suppresses the subsequent fresh crossing.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/scratch_headroom_watch.py:102 uses exact integer arithmetic inside the existing state owner, but docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/draw_announcements.py:92 hardcodes the author's home style path instead of loading the named data-ink style.\nOWNER fit: worker\nSCORE reuse: 5\nJUSTIFICATION reuse: docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/draw_announcements.py:31 duplicates canvas-bound and pairwise text-overlap checks already owned by docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py:49 rather than extending or wrapping that checker.\nOWNER reuse: worker\nFINDING docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/draw_announcements.py:31 non-blocking: save_checked independently implements the canvas-bound and text-overlap capability in docs/figures/an-orchestrator-can-discharge-a-refusal/an-orchestrator-can-discharge-a-refusal-s8/plot_escape_rates.py:49; its additional data-intersection check does not reuse that owner, leaving parallel validators to drift.\nREDERIVED: counting emitted states in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003246776147-scratch-floor-hysteresis/baseline.log:3 gives 9 crossed and 8 recovered per floor during the band, while /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003246776147-scratch-floor-hysteresis/head.log:2 independently gives 1 crossed, 0 recovered and 1 strict recovery for both floors; the receipt's 7 passed summary is present at head.log:5.\nGATE_RERUN: env PYTHONPATH=/tmp/reckon-crew-scratch/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/reviewed-head /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -s /tmp/reckon-crew-scratch/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/reviewed-head/tests/test_the_scratch_floor_is_announced_with_its_owners.py --basetemp=/tmp/reckon-crew-scratch/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/pytest at 269cb75de46e037ecddd54231fd72341e9c8dbc6: passed \u2014 7 passed in 1.11s, EXIT=0; /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e/gate-rerun.log records the exact archive revision, imported module and resolved cwd because the assigned review tree predates the subject.\nCONTROL_CHECK: manifest.md's unchanged dispatch-base production source with the new regression overlaid: reddened \u2014 baseline.log reports test_scratch_floor_recovery_requires_more_than_a_tenth_of_the_floor[100] and [101] failing at line 481 with 17 band announcements instead of 1, EXIT=1; this agrees with the manifest's control note, while the initial dispatch declared no mutation string.\n",
+  "rederived_number": "counting emitted states in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003246776147-scratch-floor-hysteresis/baseline.log:3 gives 9 crossed and 8 recovered per floor during the band, while /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003246776147-scratch-floor-hysteresis/head.log:2 independently gives 1 crossed, 0 recovered and 1 strict recovery for both floors; the receipt's 7 passed summary is present at head.log:5.",
+  "replay_revision_note": "Assigned read-only worktree HEAD is dbf9d9b24e16edcd9fcb55b42f8770cf84a19d8d and lacks subject; gate used exact git archive of reviewed_head_sha without modifying assigned worktree. Landing must perform its merge gate.",
+  "reuse_search": {
+    "readings/cumulative/main": "Searched reckon/, scripts/, docs/figures/ for scratch_hysteresis, cumulative event batches and cumsum; no existing owner of this receipt-specific parser or figure found.",
+    "save_checked": "Searched canvas bounds, get_window_extent, intersects_bbox, overlap checks; opened plot_escape_rates.py:49 and reckon/figures.py; former has matching layout checks, latter owns rasterization/inventory rather than layout checks.",
+    "sweep": "Extends existing scratch_headroom_watch.sweep; Station persistence owner retained.",
+    "test": "Extends existing station test file and uses existing station fixtures."
+  },
+  "review_run_id": "r-20261212T004214217539-review-of-scratch-floor-hysteresis-269cb75de46e",
+  "reviewed_base_sha": "daa66ed57d9c5e261576a1ccc175fb80d19108f2",
+  "reviewed_head_sha": "269cb75de46e037ecddd54231fd72341e9c8dbc6",
+  "reviewed_run_id": "r-20261212T003246776147-scratch-floor-hysteresis",
+  "rubric": "landed",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 18,
+    "goal_fidelity": 20,
+    "reuse": 5,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T00:55:27.060128+00:00",
+  "total": 103
+}

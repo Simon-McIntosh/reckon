@@ -1,0 +1,52 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T00:44:50Z",
+  "findings": [
+    {
+      "file": "docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/draw_announcements.py",
+      "id": "ffc9c1b6eff",
+      "line": 108,
+      "severity": "non-blocking",
+      "summary": "The upper panel's y ticks are [-1, 5, 11] while its two labelled thresholds sit at 0 (crossing) and 10 (recovery boundary), so no tick coincides with either threshold and a reader cannot read how far the trace sits from a boundary off the axis scale alone. The direct labels still carry both thresholds and the trace stays fully visible, so this does not hold the node."
+    },
+    {
+      "file": "docs/evidence/fragments/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis.html",
+      "id": "fb507e41727",
+      "line": null,
+      "severity": "non-blocking",
+      "summary": "The figure's explanatory caption exists only as SVG Description metadata: the declared evidence fragment path is absent at the reviewed head, so a reader of the plan page meets the two series without the sentence stating the measurement behind them (eight oscillations, 17 base announcements, one with hysteresis). Both axes and the direct labels keep the picture readable on its own, so this does not hold the node; the caption text is accurate against the plotted lines where it can be checked."
+    }
+  ],
+  "notes": "Read-only figure review of the single rendered PNG named in this review (image-0.png, 1400x721). Only that PNG was opened and measured; no SVG and no other image was read, and no file was edited, created, moved, deleted, redrawn, relabelled or reformatted. Series values were read from the PNG's own pixels against the axes mapping, which is how the caption's counts were checked. No suite ran for this figure review, so added_failure_count is 0 with an empty id list.",
+  "project": "reckon",
+  "review_run_id": "r-20261212T004250432246-review-of-scratch-floor-hysteresis-269cb75de46e-figure",
+  "reviewed_base_sha": "daa66ed57d9c5e261576a1ccc175fb80d19108f2",
+  "reviewed_commits": [
+    "269cb75de46e037ecddd54231fd72341e9c8dbc6"
+  ],
+  "reviewed_figures": [
+    {
+      "drawing_script": "docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/draw_announcements.py",
+      "image": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T004250432246-review-of-scratch-floor-hysteresis-269cb75de46e-figure/image-0.png",
+      "pixels": "1400x721",
+      "rendered_from": "docs/figures/a-monitor-row-can-be-acted-on/scratch-floor-hysteresis/announcements.svg"
+    }
+  ],
+  "reviewed_head_sha": "269cb75de46e037ecddd54231fd72341e9c8dbc6",
+  "reviewed_run_id": "r-20261212T003246776147-scratch-floor-hysteresis",
+  "rubric": "figure",
+  "rubric_items": {
+    "contrast": "pass \u2014 measured on the named PNG, tick, axis and legend text renders in rgb(82,81,78) on white at 7.9:1 and the darkest glyph cores in rgb(11,11,11) at 19.7:1. The base population line is rgb(146,146,146) at 3.1:1, clearing the 3:1 data-mark floor, and the hysteresis and threshold lines are rgb(102,102,102) at 5.7:1.",
+    "data_ink": "pass \u2014 the ink is data and the minimum needed to read it: two plain polylines, one marker set on the upper trace, two dotted threshold lines and two direct labels. Measured on the named PNG, 966,365 of 1,009,400 pixels (95.7 percent) are pure white, and no area fill, band or shaded region appears anywhere in the image.",
+    "decoration": "pass \u2014 no gridlines: the only full-width horizontal rules in the image are the two 1.2 pt bottom spines at rows 303 and 620, and no interior row or column carries a grey rule across a plot area. The top and right spines are absent in both panels, there is no gradient, frame fill, background tint or stylisation, and the two threshold lines are plain dotted rules whose extent is the data boundary they mark.",
+    "label_collision": "pass \u2014 every pixel on the three-pixel border of all four canvas edges is pure white (channel sum 765), so no text or mark is clipped. The single three-entry legend sits above both panels in clear space; the direct labels 'crossing' and 'recovery boundary' sit to the right of the last reading (x=22 against data ending at 21) and clear of the trace; and no text artist overlaps another or a data mark in the rendered image.",
+    "legibility": "pass \u2014 the rendered 1400x721 PNG reads at a glance: two stacked panels share the station-reading x axis, both y axes are labelled with units ('free space above crossing [B]' and 'announcements [count]'), and both thresholds are named directly beside the trace. The sawtooth and the two step curves separate without zoom. Pixel measurement of the named PNG reads the plotted series: the base cumulative count reaches 17 at reading 17 and 18 at readings 18-20, while the hysteresis series stays at 1 across the eight oscillations and reaches 2 after the later crossing, so the caption's '17 announcements at the base and one with hysteresis' matches the lines where a reader checks it.",
+    "table_form": "pass \u2014 the figure carries two time-ordered series over a shared reading index; the reader's question (where each arm announces and how the counts diverge) is a shape read along an axis, not scalar information that would read better as a table."
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T00:51:31Z",
+  "total": null
+}
