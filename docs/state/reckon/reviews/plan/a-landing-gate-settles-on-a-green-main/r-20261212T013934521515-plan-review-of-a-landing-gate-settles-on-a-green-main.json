@@ -1,0 +1,58 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T01:40:11Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-landing-gate-settles-on-a-green-main.html:47",
+      "id": "done_when-1",
+      "reason": "without a stated criterion (evidence of intended behaviour, or the code's own contract) a node can close \u00a71 by loosening the assertion, and the base-red arm still passes as a control.",
+      "text": "\u00a71 lets a test go green by being \"corrected to assert the behaviour main now intends\", with no independent reference deciding which tests are wrong, while the done-when (base red, head green) is satisfied identically by a real repair and by an assertion rewritten to match the defect",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-landing-gate-settles-on-a-green-main.html:33",
+      "id": "reasoning-1",
+      "reason": "a wrong root cause sends the repair at one mechanism and leaves the dry-run refusal unfixed; combined with \u00a71's rewrite allowance, it also invites the third assertion to be treated as stale and loosened.",
+      "text": "the plan attributes both `tests/test_a_plan_dispatch_queues_every_section.py` failures to \"a queued node no longer carries its section's done-when\", but the cited log shows the second (`test_a_whole_plan_dry_run_writes_no_requests`) failing on `assert result.exit_code != 0` with `0 = <Result okay>.exit_code` \u2014 the missing refusal `--dry-run and --local apply only to review dispatch` at `reckon/crew_dispatch_commands.py:3191`",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-landing-gate-settles-on-a-green-main.html:31",
+      "id": "reasoning-2",
+      "reason": "\u00a71's done-when judges the head \"against the dispatch base\", and the plan names one revision while its own evidence is measured at another, so the base arm the node must reproduce is ambiguous.",
+      "text": "the plan states both red runs were at `8f519cf58a`, \"first in an archived tree and then in a git worktree of the same revision\", but the log it cites is headed `# revision: 580590f8bcfc... (git worktree, not an archive)` \u2014 a different, later revision and a worktree, not an archive",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "c80dfcb0f4d2204d5cb59a31ad776f7db8101cf8",
+  "plan_fingerprint": "fb960b42b01047dd01e9b92420061c7413a5cfc61ad8e86df071fb9cc18278b7",
+  "plan_slug": "a-landing-gate-settles-on-a-green-main",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T013934521515-plan-review-of-a-landing-gate-settles-on-a-green-main",
+  "reviewed_blob_sha": "96a0913c8b90d60089c99527a89affeaf4c75637",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 all three test files, `reckon/crew/plan_coordinator.py`, `reckon/crew/dispatch_batch.py`, commit `8f519cf58a`, the run directory `r-20261212T005454166058-synced-arm-installs-project`, and the cited log `~/.cache/reckon-main-red-control/main-worktree.log` all resolve.",
+    "done_when": "a finding \u2014 \u00a71's deliverable allows each red test to be satisfied by \"corrected to assert the behaviour main now intends\", and the base-red/head-green measure cannot tell that apart from a repair.",
+    "evidence_paths": "pass \u2014 both done-whens require the arms logged in the run directory with a revision and command header; the prevalence log under `~/.cache/reckon-main-red-control/` is background and is re-established by the node's own base arm.",
+    "naming": "pass \u2014 the plan text carries no plan labels, stage names or version tags into code; the run id is an artifact identity, `delivered-head.log` is a recorded gate path.",
+    "reasoning": "a finding \u2014 the attributed cause for the second dispatch test does not match the cited log, and the plan's stated provenance for its evidence is contradicted by the log it cites.",
+    "single_goal": "pass \u2014 \u00a71 is one goal (the eight named tests green at head with no added failure across the two modules' importers) and \u00a72 is one goal (a self-rewriting gate log settles).",
+    "wiring": "pass \u2014 the plan declares itself standalone in `plan-standalone`; \u00a71 and \u00a72 repair separate evidence paths (test redness vs acceptance settling), neither consumes the other's output, and no live plan produces or consumes either."
+  },
+  "section_digests": {
+    "_document": "38c51d4631a52c3adf8eb0d31fef288a2abd8763861c3d0d36d85980efb50877",
+    "s1": "994c30b30a8c4ec72ec4a24d93e98e1c46d112b81d2e6d66078c44a0e1534606",
+    "s2": "992932e0fcc5e4889f6bcdae0cee16b19a8d774e6704a60eedb8932d6bf37730"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T01:45:32.324004+00:00",
+  "total": null
+}
