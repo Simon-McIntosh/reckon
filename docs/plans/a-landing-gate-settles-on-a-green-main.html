@@ -19,8 +19,8 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-standalone" content="Both sections repair the landing path&#x27;s own evidence; no live plan produces or consumes either, and neither waits on the other.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-standalone" content="Each section repairs the landing path&#x27;s own evidence; no live plan produces or consumes any of them, and none waits on another.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;}">
   <title>A Landing Gate Settles On A Green Main | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
@@ -69,6 +69,26 @@
       dispatch base the run is refused as not settling. At the head it is accepted. In the same file a run whose head
       moves between judgements is still refused as not settling. Both arms are logged in the run directory with a
       revision and command header.</p>
+
+    <h2 id="s3">§3 — A run review replays its gate at the reviewed head</h2>
+<section data-reckon="section" data-id="s3" data-effort-hours="1.25" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Why.</strong> On 12 December three reckon runs were held by a blocking review finding that was about the
+      review, not the run. The reviews of <code>r-20261212T003348479374-omp-resume-removed-directory</code> twice ran
+      their gate in a checkout of main that did not contain the run's new test file and exited 4. The review of
+      <code>r-20261212T024702867338-automatic-fill-off-unless-on</code> did the same. The review of
+      <code>r-20261212T014133687402-main-red-coordinator-tests</code> could not submit its replay at all, because the
+      worker fence refused <code>sbatch</code>. In each case the coordinator replayed the gate on all_debug by hand and
+      the run was correct. Other reviews the same day built the reviewed head themselves and replayed cleanly, so the
+      outcome depends on which reviewer runs.</p>
+    <p><strong>Deliverable.</strong> A run review's gate replay runs against a tree whose content is the reviewed head,
+      including files the run added that main lacks, and a replay the gate requires on a compute partition can be
+      submitted from inside the review's fence. A review never reports a blocking finding whose only cause is that its
+      own tree lacked the reviewed head or that it could not submit its replay.</p>
+    <p><strong>Done when</strong> a test composes, against a temporary crew home and repository, the review of a
+      delivered run whose head adds a test file absent from main, and shows that the tree the review's gate replay runs
+      in contains that file at the reviewed head's content. In the same file a review whose gate names a compute
+      partition gets a submission that the fence admits rather than refuses. At the dispatch base the replay tree lacks
+      the added file. Both arms are logged in the run directory with a revision and command header.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
