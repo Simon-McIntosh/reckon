@@ -43,24 +43,46 @@
 
   <table id="a-test-run-gives-one-answer-per-tree-s1-control">
     <caption>Each arm is a log whose first lines name its revision, tree and
-    command and whose last lines list the fresh home.</caption>
-    <thead><tr><th>arm</th><th>tree</th><th>result</th></tr></thead>
+    command and whose last lines list the fresh home. The revision in each
+    <code># revision</code> line is the revision the arm was run from, passed
+    to <code>control_rev.sh</code> rather than read back out of an unpacked
+    copy.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th><th>log</th></tr></thead>
     <tbody>
       <tr><td>control, base</td>
-        <td>archive of <code>03dc5fb58a</code></td>
+        <td><code>03dc5fb58a</code></td>
         <td><code>$HOME/.config/reckon/crew/live/r-leaked-by-a-test.json</code>
-        written, <code>EXIT=0</code></td></tr>
+        written, <code>EXIT=0</code></td>
+        <td><code>gate/ctrl2/control-rev-base.log</code></td></tr>
       <tr><td>control, seat with a finalizer that restores</td>
         <td><code>7b3e56fe10</code></td>
         <td><strong>still written</strong>: the session teardown restores the
-        variable before pytest waits for the thread</td></tr>
+        variable before pytest waits for the thread, so the same pointer lands
+        in the gate home</td>
+        <td><code>gate/ctrl2/control-rev-seat-restores.log</code></td></tr>
       <tr><td>control, seat left in place</td>
         <td><code>65837dace4</code></td>
         <td><strong>nothing beneath</strong>
         <code>$HOME/.config/reckon</code>; the pointer is in the seated home,
-        <code>&hellip;/pytest-of-mcintos/pytest-7/held-reckon-home0/crew/live/r-leaked-by-a-test.json</code></td></tr>
+        <code>&hellip;/pytest-of-mcintos/pytest-8/held-reckon-home0/crew/live/r-leaked-by-a-test.json</code></td>
+        <td><code>gate/ctrl2/control-rev-seat-holds.log</code></td></tr>
+      <tr><td>control, delivered head</td>
+        <td><code>5cc0f910c4</code></td>
+        <td>the same empty gate home and the same diverted pointer, under
+        <code>&hellip;/pytest-9/held-reckon-home0/</code></td>
+        <td><code>gate/ctrl2/control-rev-head.log</code></td></tr>
     </tbody>
   </table>
+
+  <p>The first control runs of this section were made from unpacked copies
+  whose logs carry <code># revision: archive</code>, so they cannot say which
+  revision they measured. <code>gate/control-head/control-head.log</code> is
+  the one that records the leak, <code>gate/control-head3/control-head3.log</code>
+  the final tree's empty result, and
+  <code>gate/control-head2/control-head2.log</code> a re-run of the same control
+  that lists nothing and therefore shows no leak; each is cited here as the
+  archive copy it is, and the table above replaces all three with arms whose
+  revision is stated.</p>
 
   <p><strong>The guard fails at the base and passes at the head.</strong>
   <code>test_a_resolution_between_tests_stays_in_the_session_home</code> undoes
@@ -151,10 +173,16 @@
   <code>gate/base3/base3.log</code>, <code>gate/base4/base4.log</code>,
   <code>gate/head1/head1.log</code>, <code>gate/head2/head2.log</code>,
   <code>gate/control-base/control-base.log</code>,
+  <code>gate/control-head/control-head.log</code>,
   <code>gate/control-head2/control-head2.log</code>,
   <code>gate/control-head3/control-head3.log</code>,
+  <code>gate/ctrl2/control-rev-base.log</code>,
+  <code>gate/ctrl2/control-rev-seat-restores.log</code>,
+  <code>gate/ctrl2/control-rev-seat-holds.log</code>,
+  <code>gate/ctrl2/control-rev-head.log</code>,
   <code>logs/guard-with-seat.log</code>, <code>logs/guard-without-seat.log</code>.
   The control test, the gate script and the tripwire plugin live beside them as
   <code>leak_control_test.py</code>, <code>gate.sh</code>,
-  <code>control.sh</code> and <code>leakwatch.py</code>.</p>
+  <code>control.sh</code>, <code>control_rev.sh</code> and
+  <code>leakwatch.py</code>.</p>
 </section>
