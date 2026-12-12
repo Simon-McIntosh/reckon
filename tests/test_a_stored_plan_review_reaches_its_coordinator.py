@@ -1,36 +1,27 @@
-"""A stored plan review with unanswered findings reaches the plan's coordinator.
+"""Unanswered stored plan reviews reach their plan's current coordinator.
 
-A plan review composed by the station carries no session. The obligations list
-gave a plan review only to the session that composed it, so such a review was
-read by nobody: a coordinating session sat idle while four would-change
-findings on the plan it was building went unanswered.
-
-These cases hold the review to the coordinator of its plan instead. A plan
-coordinated by a session through its queued request, with a review composed
-with no session and two unanswered findings, raises one duty on that session
-naming the answer command; the coordinator's follower payload carries one row
-for it; a different session's obligations carry nothing; and the duty is gone
-once both findings are answered.
-
-The negative control runs this module at the unchanged base revision: the
-review reaches no session and the coordinator's obligations carry nothing.
+A sessionless review with two findings raises one duty naming the answer
+command. The coordinator's follower carries it, other sessions do not, and
+answering both findings clears it. A dispatch inside the coordinator window
+establishes ownership; the same dispatch outside that window does not.
 """
 
 from __future__ import annotations
 
 import json
 import subprocess
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from reckon.crew import obligation_snapshot, obligations, plan_coordinator, plan_review
 
-PROJECT = "s70-fixture"
+PROJECT = "stored-review-fixture"
 PLAN = "stored-review-plan"
 SESSION = "coordinating-session"
 OTHER_SESSION = "another-session"
-RUN_ID = "r-s70-queued"
+RUN_ID = "r-queued-review"
 
 _PLAN_HTML = """<html><head>
 <meta name="docs-project" content="{project}">
@@ -85,9 +76,9 @@ def fleet(
                 "project": PROJECT,
                 "session": SESSION,
                 "phase": "queued",
-                "node": {"id": "s70-node", "plan": PLAN},
+                "node": {"id": "queued-implementation", "plan": PLAN},
                 "plan": PLAN,
-                "dispatched_at": "2026-11-30T23:00:00+00:00",
+                "dispatched_at": datetime.now(UTC).isoformat(),
             }
         ),
         encoding="utf-8",
@@ -97,14 +88,15 @@ def fleet(
 
 def _store_review() -> Path:
     """A plan review composed with no session, carrying two unanswered findings."""
+    now = datetime.now(UTC).isoformat()
     return plan_review.store_plan_review(
         {
             "project": PROJECT,
             "plan_slug": PLAN,
             "plan_version": 1,
             "rubric": "plan_review",
-            "dispatched_at": "2026-11-30T23:10:00+00:00",
-            "timestamp": "2026-11-30T23:10:00+00:00",
+            "dispatched_at": now,
+            "timestamp": now,
             "findings": [
                 {"id": "f1", "type": "wiring", "severity": "would-change"},
                 {"id": "f2", "type": "wiring", "severity": "would-change"},
@@ -124,10 +116,29 @@ def _duties(session: str) -> list[dict]:
 
 
 def test_the_queued_request_names_the_plan_coordinator(fleet):
-    """The fixture's premise: S coordinates the plan through its queued request."""
+    """The queued request establishes the plan's coordinator."""
     resolved = plan_coordinator.resolve_plan_coordinators(PROJECT)
     assert resolved["plans"][PLAN]["coordinator"] == SESSION
     assert resolved["plans"][PLAN]["tier"] == plan_coordinator.TIER_COORDINATOR
+
+
+def test_the_queued_request_expires_outside_the_coordinator_window(fleet):
+    pointer = fleet["home"] / "crew" / "live" / f"{RUN_ID}.json"
+    dispatched = datetime.fromisoformat(
+        json.loads(pointer.read_text())["dispatched_at"]
+    )
+    resolved = plan_coordinator.resolve_plan_coordinators(
+        PROJECT,
+        now=dispatched
+        + timedelta(
+            seconds=plan_coordinator.parse_duration(
+                plan_coordinator.DEFAULT_COORDINATOR_WINDOW
+            )
+            + 1
+        ),
+    )
+    assert resolved["plans"][PLAN]["coordinator"] is None
+    assert resolved["plans"][PLAN]["tier"] == plan_coordinator.TIER_UNOWNED
 
 
 def test_the_stored_review_reaches_its_coordinator(fleet):

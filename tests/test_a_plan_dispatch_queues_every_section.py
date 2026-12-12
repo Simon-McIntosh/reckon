@@ -83,7 +83,7 @@ def test_one_call_queues_five_sections_and_repeating_skips_the_same_runs(plan_re
     for pointer in pointers:
         node = pointer["node"]
         assert node["write_paths"] == [f"{node['section']}.py"]
-        assert "component test passes" in node["done_when"]
+        assert "component test passes" in runs.node_field(pointer, "done_when")
     original = {
         row["section"]: row["run_id"] for row in result["results"] if "run_id" in row
     }
@@ -177,24 +177,24 @@ def test_a_finished_run_holds_its_own_node_without_a_live_pointer(plan_repo, pha
 
 
 def test_a_whole_plan_dry_run_writes_no_requests(plan_repo):
-    result = CliRunner().invoke(
-        main,
-        [
-            "crew",
-            "dispatch",
-            "--project",
-            PROJECT,
-            "--plan",
-            "whole-plan",
-            "--session",
-            SESSION,
-            "--repo",
-            str(plan_repo),
-            "--dry-run",
-        ],
-    )
-    assert result.exit_code != 0
-    assert "dry-run" in result.output
+    result = _call(plan_repo, "--dry-run")
+    assert result["ok"] is True
+    assert Counter(row["status"] for row in result["results"]) == {
+        "would-queue": 5,
+        "skipped": 2,
+    }
+    preview = {
+        row["section"]: row
+        for row in result["results"]
+        if row["status"] == "would-queue"
+    }
+    assert {section: row["would_phase"] for section, row in preview.items()} == {
+        "s1": "awaiting-upstream",
+        "s2": "awaiting-upstream",
+        "s3": "queued",
+        "s4": "queued",
+        "s5": "queued",
+    }
     assert list(runs.list_live(project=PROJECT)) == []
 
 

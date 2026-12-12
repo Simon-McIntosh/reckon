@@ -1,4 +1,4 @@
-"""An admission-owned refusal reaches a live coordinator or is set aside."""
+"""An admission-owned refusal reaches a live session or is set aside."""
 
 from __future__ import annotations
 
@@ -107,12 +107,12 @@ def test_the_published_payload_reaches_the_same_plan_coordinator(refused):
 
 
 @pytest.mark.parametrize("ended_coordinator", [False, True])
-def test_without_a_live_plan_coordinator_the_refusal_is_set_aside(
+def test_without_a_live_project_dispatcher_the_refusal_is_set_aside(
     refused, ended_coordinator
 ):
     if ended_coordinator:
         _coordinator(SESSION, alive=False)
-    _coordinator(OTHER, plan="another-plan")
+    _coordinator(OTHER, plan="another-plan", alive=False)
 
     for session in (OTHER, SESSION, SERVICE_SESSION):
         assert _run_items(session) == []
@@ -123,6 +123,32 @@ def test_without_a_live_plan_coordinator_the_refusal_is_set_aside(
     assert aside[0]["plan"] == PLAN
     _run_items(OTHER)
     assert queue_view.queue_view(PROJECT)["set_aside"] == aside
+
+
+@pytest.mark.parametrize("ended_coordinator", [False, True])
+def test_a_repairable_refusal_reaches_the_latest_live_project_dispatcher(
+    refused, ended_coordinator
+):
+    if ended_coordinator:
+        _coordinator(SESSION, alive=False)
+    _coordinator(OTHER, plan="another-plan")
+
+    items = _run_items(OTHER)
+    assert len(items) == 1, items
+    assert items[0]["kind"] == "landing-refused"
+    assert "red-suite:" in items[0]["reason"]
+    assert "reckon crew resume" in items[0]["next_command"]
+    pointer = runs.read_pointer(RUN)
+    charge = obligations.duty_charge_reading(pointer, pointer)
+    assert charge["session"] == OTHER
+    assert charge["owner"] == SERVICE_SESSION
+    assert charge["inherited"] is True
+    assert "dispatched most recently" in charge["reason"]
+    assert _run_items(SESSION) == []
+    assert _run_items(SERVICE_SESSION) == []
+    assert queue_view.queue_view(PROJECT)["set_aside"] == []
+    assert _decisions() == []
+    assert runs.read_pointer(RUN)["session"] == SERVICE_SESSION
 
 
 def test_an_unobserved_coordinator_is_not_a_live_reader(refused):
