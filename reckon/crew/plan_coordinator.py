@@ -52,7 +52,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from reckon import ledger
+from reckon import ledger, run_store
 from reckon._plan_html import _parse_meta_head
 from reckon._store import _docs_dir_for_project
 from reckon._timestamps import parse_utc
@@ -202,13 +202,22 @@ def _run_rows(
 
     A promoted run's pointer is gone by definition and an in-flight run's row is
     not committed yet, so neither source alone holds the project's dispatches.
+    The durable store supplies promoted history once it holds this project;
+    document history remains the fallback for a project not yet imported.
+    Activity bounds narrow the stored read before dispatch stamps are checked.
     The pointer wins where both hold one, being the copy the run's own dispatcher
     most recently wrote.
     """
     rows: dict[str, Mapping[str, Any]] = {}
-    for row in ledger.run_rows_from_documents(
-        project, root=root, modified_since=modified_since
-    ):
+    if run_store.stored_run_exists(project):
+        history = (
+            run_store.stored_run_rows(project, activity_since=modified_since) or []
+        )
+    else:
+        history = ledger.run_rows_from_documents(
+            project, root=root, modified_since=modified_since
+        )
+    for row in history:
         run_id = str(row.get("run_id") or "")
         if run_id:
             rows[run_id] = row
