@@ -24,7 +24,7 @@
   <title>A Session Is Handed Only Its Own Work | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="1">
+<meta name="plan-version" content="2">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -42,9 +42,10 @@
       section was skipped with <em>the plan's sprint is not one the session works in</em>. Three days earlier the same
       session had composed both plans' content and design reviews, and while those reviews were live the session
       resolved as each plan's coordinator. Once they landed, the plans resolved as <code>unowned</code>. The coordinator
-      resolver builds its history from the retired per-run document store, which held 14 reckon rows, while promotion
-      writes the durable run store, which held 1,085, among them 261 promoted plan reviews each carrying its session.
-      Read from the run store, the same plan resolves to the session that reviewed it. The session that wrote and
+      resolver builds its history from the retired per-run document store, which no promotion writes any more, while
+      promotion writes the durable run store, where every promoted plan review carries its session. On 12 December the
+      run store held more than seventy times as many reckon rows as the document store. Read from the run store, the
+      same plan resolves to the session that reviewed it. The session that wrote and
       reviewed a plan lost it when the review finished.</p>
 
     <h2 id="s1">§1 — The obligations hook never adopts the admission service's session</h2>
