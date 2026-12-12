@@ -1,0 +1,50 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T00:48:54Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-synced-landing-arm-holds-its-project.html:46",
+      "id": "reasoning-1",
+      "reason": "the section's endpoint requires the arm to supply the revision's version to the build (a pretend-version or in-tree version metadata), and without that constraint stated a node either fails its done-when or invents an unplanned mechanism for \u00a72's real project.",
+      "text": "\u00a71's deliverable, \"leaves the revision's own project installed from that tree\", cannot be met for the project the plan cites by installing the project in the arm's tree: imas-ambix versions from `[tool.hatch.version] source = \"vcs\"` (`pyproject.toml:192`) and the arm unpacks `git archive` (`reckon/crew/landing_measure.py:2210`), whose tree carries no `.git` and no `.git_archival.txt`, so the build backend cannot resolve a version. Measured with the primary environment's interpreter and the cached `setuptools_scm` 10.2.0: `get_version(root=<imas-ambix checkout>)` returns `0.1.dev8869+g42c44f0cf.d20261212`, while the same call on a git-less tree raises `LookupError: setuptools-scm was unable to detect version`. A node building \u00a71 discovers this at its gate, not in the plan",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-synced-landing-arm-holds-its-project.html:60",
+      "id": "reasoning-2",
+      "reason": "the plan has the exact mechanism for this (`plan-section-reserved`), and naming \u00a72 there stops a filed worker from blocking on a measure only the coordinator owns.",
+      "text": "\u00a72 is declared `implementable` in `plan-section-declarations` and is not listed in `plan-section-reserved`, so automatic filing queues a worker for it, but its measure is a coordinator action the worker cannot perform: it needs merged \u00a71 to be carried by the live crew services (\"the services carry it\"), a promotion of the run in **imas-ambix** to be requested, and a landing on that project's main \u2014 none of which a worker in a reckon worktree can do, and the plan's own followup says as much (\"\u00a72 is the coordinator's re-request and record once \u00a71 lands\")",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "4941eb0ae1830af9072f20ca02a1e8f410fea8c5",
+  "plan_fingerprint": "2a7ea77a15f4a5cbbe36b1ef5c58fa0d8e4a13d1bd0595107d0eba91745b88ca",
+  "plan_slug": "a-synced-landing-arm-holds-its-project",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T004819183025-plan-review-of-a-synced-landing-arm-holds-its-project",
+  "reviewed_blob_sha": "c812e62578ed50b0060bbbd88c246ec8321fcb26",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited control log, `tests/gs/test_machine_identity.py::test_the_rounded_position_digest_is_unchanged_by_this_module` (line 76), the `imas_alambic.bundles` entry point (`pyproject.toml:175`, `ambix = \"imas_ambix.data.bundle:load_bundle\"`), and run `r-20261123T152505413682-circular-assertion-guard-s4` (resolved by `reckon crew directory`, node `circular-assertion-guard-s4`, imas-ambix) all resolve.",
+    "done_when": "pass \u2014 \u00a71 states both arms (base header `synced` with the entry-point test failing, head header `synced` with it passing) plus a linked-arm control, and \u00a72 states a land and a falsifier; each measure can fail, and each names the control that would show it.",
+    "evidence_paths": "pass \u2014 the control evidence the plan cites resolves at `~/.cache/reckon-s4-mast-control/gate.log` (7 files, `168 passed` at both `8f41d22d` and `b41e97f5`, `EXIT=0`), and \u00a71 requires both arms logged in the run directory with a revision and command header, which is durable and openable.",
+    "naming": "pass \u2014 the plan adds prose only; it names no symbol, and no plan label, stage name, ticket number or version tag would reach code.",
+    "reasoning": "a finding \u2014 the root cause the plan states is the one its evidence shows (the delivered environment omits the project's own install, so its entry point is absent), and each section's measure can fail; but \u00a71's endpoint is not reachable as stated for the very project it cites, and \u00a72 is declared for automatic filing while being a coordinator-only measure.",
+    "single_goal": "pass \u2014 \u00a71 delivers one property (an entry point the project registers resolves in a synced arm) and \u00a72 records one outcome (the refused run lands on its own gate).",
+    "wiring": "pass \u2014 `plan-section-depends-on` declares `s2 \u2192 a-synced-landing-arm-holds-its-project#s1`, both sections exist, and \u00a72's content does consume \u00a71's output; no missing or mispointed edge."
+  },
+  "section_digests": {
+    "_document": "13c25bc49f51ec349ac94b899492f96737849d78d590a9119678b5bcf2c5a03e",
+    "s1": "2307ecd03ba1662dc5c954d9f693bee09f856560753a505561f7bf703343932a",
+    "s2": "3b4511b27a6f9de1abdace3832f5bc4ae55effd24ea6b38864de01113a9b3538"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T00:56:02.897089+00:00",
+  "total": null
+}
