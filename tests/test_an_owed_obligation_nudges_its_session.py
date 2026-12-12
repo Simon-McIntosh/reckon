@@ -152,9 +152,9 @@ def test_a_nudge_with_long_urgent_details_stays_on_one_pane_line(
     line = grid.render(row)
     assert len(line) <= grid.width, (grid.width, len(line), line)
     assert len(line.splitlines()) == 1 and "\t" not in line, repr(line)
-    assert line.endswith("…"), line
     assert line.startswith("owed ") and "oldest 800s" in line, line
-    assert "crew view obligations" in line, line
+    assert "widen pane for listing command" in line, line
+    assert "--session" not in line, line
     assert len(row["urgent"]) == urgent_count
 
 

@@ -4687,6 +4687,11 @@ def serve_crew_view(
             # station holds none or its heartbeat has stopped, so a stopped
             # station never passes its last answer off as current.
             station = snapshot_module.read_station_answer(project, session)
+            if station is None:
+                session = obligations_module.resolve_obligation_session(
+                    project, session
+                )
+                station = snapshot_module.read_station_answer(project, session)
             if station is not None and not station.get("stale"):
                 # The held answer is computed once per station tick and can be
                 # minutes old, so a duty whose run has since released its live

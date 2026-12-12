@@ -778,6 +778,48 @@ def _read_station_export(
     return exported
 
 
+def station_sessions(project: str) -> set[str]:
+    """Session identities published for a project, locally or in its export."""
+    sessions: set[str] = set()
+    root, _source = station_runtime_candidate(environ=os.environ)
+    if root is not None:
+        database = root / station_database_name()
+        if database.is_file():
+            answered, rows = _station_read(
+                database,
+                lambda connection: connection.execute(
+                    "SELECT session, payload FROM obligations"
+                ).fetchall(),
+            )
+            if answered:
+                for session, raw in rows:
+                    try:
+                        wrapper = json.loads(raw)
+                    except (TypeError, ValueError):
+                        continue
+                    document = (
+                        wrapper.get("document")
+                        if isinstance(wrapper, Mapping)
+                        else None
+                    )
+                    if (
+                        isinstance(document, Mapping)
+                        and document.get("project") == project
+                    ):
+                        sessions.add(str(session))
+    try:
+        exported = json.loads(
+            station_snapshot_path(project).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        exported = None
+    if isinstance(exported, Mapping) and exported.get("project") == project:
+        documents = exported.get("sessions")
+        if isinstance(documents, Mapping):
+            sessions.update(str(session) for session in documents)
+    return sessions - {""}
+
+
 def read_station_answer(
     project: str,
     session: str,

@@ -3866,7 +3866,21 @@ class Ticker:
                 + (f"; {urgent}" if urgent else "")
                 + (f"; reviews: {reviews}" if reviews else "")
             )
-            return elide(" ".join(text.split()), self.width)
+            text = " ".join(text.split())
+            command = str(event["list_command"])
+            if len(text) <= self.width:
+                return text
+            # A shell command is an indivisible field: clipping any argument
+            # can select a different session or leave an unmatched quote.
+            room = self.width - len(command) - 2
+            if room >= len("owed"):
+                summary = f"owed {counts}; oldest {event['oldest_age_seconds']}s"
+                return f"{elide(summary, room)}; {command}"
+            return elide(
+                f"owed {counts}; oldest {event['oldest_age_seconds']}s; "
+                "widen pane for listing command",
+                self.width,
+            )
         if event.get("event") == "plan-review-unanswered":
             plan = str(event.get("plan") or "")
             return self._clause_line(

@@ -7194,6 +7194,34 @@ def unreleased_hold_items(
     return items
 
 
+def resolve_obligation_session(project: str, session: str) -> str:
+    """Resolve an exact identity or one unambiguous prefix of a known session."""
+    from reckon.crew import directory, harness_sessions, station_obligations
+
+    pointers = _live_pointers(project)
+    sessions = obligation_snapshot.station_sessions(project)
+    sessions.update(directory.dispatching_sessions(project, pointers))
+    sessions.update(sessions_for_nudges(project, pointers))
+    sessions.update(
+        str(row.get("session") or "")
+        for row in station_obligations.follower_rows(project)
+    )
+    sessions.update(station_obligations.live_host_sessions(project))
+    sessions.update(harness_sessions.addresses())
+    sessions.update(tree.parent.name for tree in _held_worktree_records(project))
+    sessions.discard("")
+    if session in sessions:
+        return session
+    matches = sorted(known for known in sessions if known.startswith(session))
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        raise CrewError(
+            f"session {session!r} is ambiguous; matches: {', '.join(matches)}"
+        )
+    raise CrewError(f"unknown session {session!r} for project {project!r}")
+
+
 @operational_read
 def obligations(
     project: str, session: str, *, fields: Iterable[str] | None = None
