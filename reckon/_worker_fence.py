@@ -2696,8 +2696,6 @@ def fence_argv(
     scheduler_masks, scheduler_relays, shim_home = scheduler_shields(
         relay_root, scheduler_declared_directories(config, home)
     )
-    for source, destination in scheduler_masks:
-        fenced += ["--ro-bind", source, destination]
     for source, destination in scheduler_relays:
         # The relay names a binary on *this* node; a job node that holds none
         # there composes no relay and its shim searches its own path instead. A
@@ -2715,6 +2713,10 @@ def fence_argv(
             except OSError:
                 continue
         fenced += ["--ro-bind-try", source, str(target)]
+    # Bind the real inode before masking its path; a later source lookup at
+    # that path would bind the shim into the forwarding relay instead.
+    for source, destination in scheduler_masks:
+        fenced += ["--ro-bind", source, destination]
     if shim_home:
         from reckon.nested_launch import SHIM_HOME_ENV, SHIM_REAL_DIRECTORY_ENV
 
@@ -2751,6 +2753,7 @@ def fence_argv(
         "directories": [str(path) for path in directories],
         "directory_sources": sorted(set(directory_sources)),
         "scratch": str(scratch),
+        "scheduler_directory": str(relay_root) if scheduler_relays else "",
         # The bind the fence makes over the node's own temp root, named apart
         # from every other directory source. A submitted task runs on another
         # node; this one directory is the job's own temp and a fresh empty one

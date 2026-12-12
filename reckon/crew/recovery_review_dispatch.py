@@ -84,6 +84,7 @@ def figure_review_retry_owed(record: Mapping[str, Any]) -> bool:
         return False
     return str(attempt.get("status") or "") not in {"", "refused", "dispatched"}
 
+
 # The pointer field recording the revision a run's own resume left behind. A
 # resume carries a stopped run forward from the head it delivered, so the review
 # and the promotion that read that revision speak for work the run has moved
@@ -1222,7 +1223,9 @@ def _queue_router_held_review(
         launch_kind=launch_kind,
         lane_allowance=dict(gate),
         dispatch_options=_composed_review_options(
-            record, allow_unreconciled_runs=allow_unreconciled_runs
+            record,
+            allow_unreconciled_runs=allow_unreconciled_runs,
+            reviewed_head=str(fields.get("head") or ""),
         ),
         queued_at=_utc_now(),
     )
@@ -1286,7 +1289,9 @@ def _queue_review_without_producer(
         launch_kind=launch_kind,
         lane_allowance=hold,
         dispatch_options=_composed_review_options(
-            record, allow_unreconciled_runs=allow_unreconciled_runs
+            record,
+            allow_unreconciled_runs=allow_unreconciled_runs,
+            reviewed_head=str(fields.get("head") or ""),
         ),
         queued_at=_utc_now(),
     )
@@ -4673,7 +4678,10 @@ def _discard_composed_plan_review(
 
 
 def _composed_review_options(
-    record: Mapping[str, Any], *, allow_unreconciled_runs: bool
+    record: Mapping[str, Any],
+    *,
+    allow_unreconciled_runs: bool,
+    reviewed_head: str = "",
 ) -> dict[str, Any]:
     """The dispatch options a composed review launches under.
 
@@ -4688,6 +4696,10 @@ def _composed_review_options(
     options: dict[str, Any] = {"allow_unreconciled_runs": allow_unreconciled_runs}
     if record.get("subject") == "plan":
         options["fresh_review"] = True
+    elif reviewed_head:
+        # Admission must cut the same tree the composed review names, even
+        # when the primary branch advances while the request is queued.
+        options["base"] = reviewed_head
     points = record.get("priority")
     if isinstance(points, int) and not isinstance(points, bool) and points > 0:
         # The points a review was submitted with ride the same options as the
@@ -5403,6 +5415,9 @@ def _launch_composed_review(
                 project=project,
                 repo=repo,
                 session=fields["session"],
+                base=str(fields.get("head") or "HEAD")
+                if record.get("subject") != "plan"
+                else "HEAD",
                 local=on_local_lane,
                 backend_override=backend or None,
                 route="deterministic",
@@ -5433,6 +5448,9 @@ def _launch_composed_review(
             repo=repo,
             config=resolved,
             session=fields["session"],
+            base=str(fields.get("head") or "HEAD")
+            if record.get("subject") != "plan"
+            else "HEAD",
             launcher=launcher,
             watch_required=True,
             local=on_local_lane,
@@ -5460,7 +5478,9 @@ def _launch_composed_review(
             # alone would be lost with the request: the relaunch would then
             # refuse the review for the very run it exists to reconcile.
             dispatch_options=_composed_review_options(
-                record, allow_unreconciled_runs=allow_unreconciled_runs
+                record,
+                allow_unreconciled_runs=allow_unreconciled_runs,
+                reviewed_head=str(fields.get("head") or ""),
             ),
         )
     except BudgetHold as exc:

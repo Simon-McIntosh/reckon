@@ -635,7 +635,9 @@ def _review_seal_arguments(record_directories):
     return [word for path in seals for word in ("--ro-bind-try", path, path)]
 
 
-def _run_review_fence(prefix, command, record_directories, scratch):
+def _run_review_fence(
+    prefix, command, record_directories, scratch, scheduler_directory=""
+):
     """Pass expanded mounts through an anonymous fd rather than exec arguments."""
     import os
     import subprocess
@@ -644,6 +646,20 @@ def _run_review_fence(prefix, command, record_directories, scratch):
     if not record_directories:
         return subprocess.run([*prefix, "--", *command], check=False)
     arguments = [*prefix[1:], *_review_seal_arguments(record_directories)]
+    # A review bootstrap re-enters its outer fence. Its scheduler paths are
+    # already masked there, while the relay still holds the real inode. Bind
+    # that existing mount to itself on re-entry, leaving the carried recipe's
+    # original source intact for a task starting on another node.
+    for index, option in enumerate(arguments):
+        if option != "--ro-bind-try" or index + 2 >= len(arguments):
+            continue
+        destination = arguments[index + 2]
+        if (
+            scheduler_directory
+            and os.path.dirname(destination) == scheduler_directory
+            and os.path.ismount(destination)
+        ):
+            arguments[index + 1] = destination
     words = [os.fsencode(word) for word in arguments]
     if any(b"\0" in word for word in words):
         raise ValueError("a fence argument contains a NUL byte")
@@ -1045,7 +1061,7 @@ try:
         command = [script, *command]
     encoded = encode_fence_recipe(recipe)
     prefix += ["--setenv", spec["env"], encoded]
-    result = _run_review_fence(prefix, command, recipe.get("review_record_directories", ()), recipe["scratch"])
+    result = _run_review_fence(prefix, command, recipe.get("review_record_directories", ()), recipe["scratch"], recipe.get("scheduler_directory", ""))
 finally:
     if script is not None:
         os.unlink(script)
