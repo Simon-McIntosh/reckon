@@ -1,0 +1,52 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [],
+  "completed_at": "",
+  "control_check": "removing the RECKON_HOME deletion from test_a_dispatch_that_bypasses_the_crew_home_is_caught_by_the_guard: reddened - the case FAILED at tests/test_ledger.py:2847 with _outside_state() returning [] unchanged, matching the reviewed manifest's mutation note; the base arm also failed 20/20 of the named case at 03dc5fb.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T08:46:15Z",
+  "findings": [
+    {
+      "file": "tests/test_ledger.py",
+      "line": 2848,
+      "severity": "non-blocking",
+      "text": "tests/test_ledger.py:2848 non-blocking: the outside_home fixture is not load-bearing on any assertion - dropping it from test_a_dispatch_that_bypasses_the_crew_home_is_caught_by_the_guard leaves the case green (the guard then reads the workstation's real home and sees the same write), and dropping it from the two wired cases at :2331 and :2936 leaves them green too, so the regression is caught only by the operational 20x gate and the case would then write the very real live directory this plan exists to keep tests out of."
+    }
+  ],
+  "gate_rerun": "bash .../gate/gate_review.sh (20 runs of tests/test_ledger.py::test_a_promoted_row_carries_the_budget_fallback_its_pointer_held on all_debug with a once-a-second writer in HOME/.config/reckon/crew/live) at d62bb3f1a285c770a24304729f2f41ae2edabf97: passed - SUMMARY pass=20 fail=0, EXIT=0, log r-20261212T084337303921-review-of-a-test-run-gives-one-answer-per-tree-s2-d62bb3f1a285/gate/head/gate_head_review.log",
+  "justifications": {
+    "durability": "the only added assertion, tests/test_ledger.py:2848, reddens on the declared mutation, but no assertion pins the outside_home fixtures wired at :2331 and :2936, so dropping them leaves the suite green.",
+    "evidence": "gate/gate_head.log records SUMMARY pass=20 fail=0 at d62bb3f and gate/gate_base_negative_control.log records 20 FAILED of the named case at 03dc5fb, both with revision and command headers.",
+    "fit": "the fixture follows the home fixture at tests/test_ledger.py:161-175 and uses no plan, ticket or attribution reference.",
+    "goal_fidelity": "tests/test_ledger.py:174-190 adds an outside_home fixture that redirects HOME so the guard at tests/test_ledger.py:2782-2795 reads a test-owned crew home, which is the section's deliverable.",
+    "reuse": "the change reuses _outside_state, _owned_live_state and _dispatch; a search of tests/ found only one-off HOME setenvs and no shared owner fixture to extend.",
+    "scope_discipline": "the diff 03dc5fb..d62bb3f touches only tests/test_ledger.py; no declared exclusive path was written and no fragment or figure was produced."
+  },
+  "project": "reckon",
+  "rederived_number": "suite delta re-derived from gate/run_file.log (head: 1 failed, 97 passed in 43.04s) and gate/run_file_base.log (base: 1 failed, 96 passed in 44.83s): 1 added test, 0 added failures, same failing id tests/test_ledger.py::test_a_second_node_reaches_the_members_captured_session at both revisions; gate/gate_head.log SUMMARY pass=20 fail=0 confirms the claimed 20/20.",
+  "review_run_id": "r-20261212T084337303921-review-of-a-test-run-gives-one-answer-per-tree-s2-d62bb3f1a285",
+  "reviewed_base_sha": "03dc5fb58a3a2d7a2bfcc230f8e96cf2b3348ac0",
+  "reviewed_head_sha": "d62bb3f1a285c770a24304729f2f41ae2edabf97",
+  "reviewed_run_id": "r-20261212T082038118755-a-test-run-gives-one-answer-per-tree-s2",
+  "rubric": "landed",
+  "scores": {
+    "durability": 12,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T08:55:22.945418+00:00",
+  "total": 105
+}
