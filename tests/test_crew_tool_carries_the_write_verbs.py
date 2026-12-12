@@ -355,7 +355,7 @@ def test_the_negative_control_breaks_one_action_only(
 
 
 def test_the_obligations_view_prints_the_action_form(
-    config_home, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A duty's printed command carries the tool's action form beside it.
 
@@ -364,7 +364,10 @@ def test_the_obligations_view_prints_the_action_form(
     call would hand a reader a different kind of value under one name.
     """
     from reckon.crew import obligations as obligations_module
+    from reckon.crew import runs
 
+    _seed_a_run(tmp_path, monkeypatch, "run-x")
+    session = runs.read_pointer("run-x")["session"]
     command = "reckon crew complete --run run-x --gate <verdict>"
     item = {
         "kind": "review-ready",
@@ -387,7 +390,8 @@ def test_the_obligations_view_prints_the_action_form(
         },
     )
 
-    view = mcp_module._crew(PROJECT, view="obligations", session="s")
+    view = mcp_module._crew(PROJECT, view="obligations", session=session)
+    assert view["ok"] is True, view
     row = view["obligations"][0]
 
     assert row["next_action_form"] == (
