@@ -22,7 +22,7 @@ import pytest
 
 from reckon.crew import obligation_snapshot, runs
 from reckon.crew.obligations import obligations as obligations_view
-from reckon.hooks.coordinator_obligations import _session_from_followers
+from reckon.hooks.coordinator_obligations import _descends_from, _session_from_followers
 from tests.helpers.git import git as _git
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -108,11 +108,11 @@ def _blocked_run(repository: Path, tmp_path: Path, *, session: str) -> None:
     )
 
 
-def _publish_snapshot(session: str) -> None:
-    """Publish one session's derived obligations as a fresh snapshot."""
+def _publish_snapshot(session: str, payload: dict[str, Any] | None = None) -> None:
+    """Publish derived or supplied obligations as a fresh snapshot."""
     computed_at = datetime.now(tz=UTC)
     document = obligation_snapshot.document_for(
-        obligations_view(PROJECT, session),
+        obligations_view(PROJECT, session) if payload is None else payload,
         computed_at=computed_at,
         stream_offset=0,
         producer={
@@ -125,12 +125,21 @@ def _publish_snapshot(session: str) -> None:
     obligation_snapshot.write_snapshot(PROJECT, session, document)
 
 
-def _hook(mode: str, payload: dict[str, object]) -> subprocess.CompletedProcess[str]:
-    _publish_snapshot(OWN_SESSION)
-    _publish_snapshot(FOREIGN_SESSION)
+def _hook(
+    mode: str,
+    payload: dict[str, object],
+    *,
+    claude_pid: int | None = None,
+    publish: bool = True,
+) -> subprocess.CompletedProcess[str]:
+    if publish:
+        for row in runs.list_followers(PROJECT):
+            _publish_snapshot(row["session"])
     environment = dict(os.environ)
     environment["PYTHONPATH"] = str(REPO_ROOT)
-    environment["CLAUDE_PID"] = str(_armed_parent_pid())
+    environment["CLAUDE_PID"] = str(
+        _armed_parent_pid() if claude_pid is None else claude_pid
+    )
     return subprocess.run(
         [sys.executable, str(HOOK), "--hook", mode],
         input=json.dumps(payload),
@@ -194,3 +203,106 @@ def test_without_a_harness_session_descent_still_resolves_a_registration(
     )
 
     assert resolved == FOREIGN_SESSION
+
+
+@pytest.fixture()
+def descending_armer(monkeypatch: pytest.MonkeyPatch) -> int:
+    """The registering process descends from the stand-in harness process."""
+    monkeypatch.setattr(
+        runs._RESOLVED_FOLLOWER_OWNER,
+        "resolved",
+        (os.getpid(), obligation_snapshot.process_start_time(os.getpid())),
+    )
+    harness_pid = os.getppid()
+    assert os.getpid() != harness_pid
+    assert _descends_from(os.getpid(), harness_pid)
+    return harness_pid
+
+
+@pytest.mark.parametrize("mode", ["prompt", "stop"])
+@pytest.mark.parametrize("relationship", ["descending", "unrelated", "exact"])
+def test_the_hook_never_adopts_the_admission_services_session(
+    repository: Path,
+    descending_armer: int,
+    mode: str,
+    relationship: str,
+) -> None:
+    service = "admission-service"
+    _register(service)
+    assert _armed_parent_pid() == os.getpid()
+    _publish_snapshot(
+        service,
+        {
+            "project": PROJECT,
+            "session": service,
+            "obligations": [
+                {
+                    "kind": "blocked",
+                    "run_id": FOREIGN_RUN_ID,
+                    "node": FOREIGN_NODE_ID,
+                    "age_seconds": 0,
+                    "next_command": "read the service duty",
+                }
+            ],
+            "acknowledged": [],
+            "summary": {"count": 1, "oldest_age_seconds": 0},
+        },
+    )
+    document = obligation_snapshot.read_snapshot(PROJECT, service)
+    assert document["obligations"][0]["run_id"] == FOREIGN_RUN_ID
+    harness_session = service if relationship == "exact" else OWN_SESSION
+    harness_pid = 1 if relationship == "unrelated" else descending_armer
+
+    result = _hook(
+        mode,
+        _stop_payload(repository, harness_session),
+        claude_pid=harness_pid,
+        publish=False,
+    )
+
+    assert result.returncode == 0
+    assert result.stderr == ""
+    assert result.stdout == "", result.stdout
+
+
+@pytest.mark.parametrize("mode", ["prompt", "stop"])
+def test_the_hook_adopts_a_real_sessions_descending_follower(
+    repository: Path,
+    tmp_path: Path,
+    descending_armer: int,
+    mode: str,
+) -> None:
+    _blocked_run(repository, tmp_path, session=FOREIGN_SESSION)
+    _register(FOREIGN_SESSION)
+
+    result = _hook(
+        mode, _stop_payload(repository, OWN_SESSION), claude_pid=descending_armer
+    )
+
+    assert result.returncode == 0
+    assert result.stderr == ""
+    assert FOREIGN_RUN_ID in result.stdout
+    if mode == "stop":
+        assert json.loads(result.stdout)["decision"] == "block"
+
+
+@pytest.mark.parametrize("mode", ["prompt", "stop"])
+def test_the_hooks_own_registration_wins_over_the_services_descending_follower(
+    repository: Path,
+    tmp_path: Path,
+    descending_armer: int,
+    mode: str,
+) -> None:
+    _blocked_run(repository, tmp_path, session=OWN_SESSION)
+    _register("admission-service")
+    _register(OWN_SESSION)
+
+    result = _hook(
+        mode, _stop_payload(repository, OWN_SESSION), claude_pid=descending_armer
+    )
+
+    assert result.returncode == 0
+    assert result.stderr == ""
+    assert FOREIGN_RUN_ID in result.stdout
+    if mode == "stop":
+        assert json.loads(result.stdout)["decision"] == "block"

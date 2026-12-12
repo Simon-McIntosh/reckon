@@ -526,13 +526,16 @@ def _session_from_followers(
     harness, so reading descent first would adopt that other session whenever
     its registration sorts earlier. Descent is the fallback for a harness
     session that names no registration of its own.
+
+    The admission service is never a harness coordinator, so its registration
+    is excluded before either kind of match.
     """
     module = snapshot_module()
 
     registrations: list[tuple[str, Any]] = []
     for row in module.read_followers(project):
         record = row.get("session")
-        if not isinstance(record, str) or not record:
+        if not isinstance(record, str) or not record or record == "admission-service":
             continue
         registrations.append((record, row.get("follower") or {}))
 
