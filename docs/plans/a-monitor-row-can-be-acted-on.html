@@ -20,11 +20,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="Both sections change monitor rows no live plan produces or consumes, and neither waits on the other.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;}">
   <title>A Monitor Row Can Be Acted On | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="6">
+<meta name="plan-version" content="7">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -59,7 +59,7 @@
       run directory with a revision and command header.</p>
 
     <h2 id="s2">§2 — The scratch-floor row does not flap at its line</h2>
-<section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> After a crossed row, the scratch-floor announcement writes a recovered row only
       once free space is strictly more than a tenth of the configured floor above its crossing line. A reading that
       falls back below the line before that writes nothing more. The first crossing below the line is announced
@@ -92,6 +92,9 @@
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261212T003246776147-scratch-floor-hysteresis" data-who="reckon-build" data-when="2026-12-12T00:41:25Z">
     <div class="r-comment-body"><p>Scratch-floor recovery now requires strictly more than 10% of the configured floor above its crossing line; eight station oscillations including the exact boundary produce 1 crossed and 0 recovered rows versus 9 crossed and 8 recovered at the base, then the first byte above the band produces 1 recovery; 7 focused tests pass including a fractional-byte margin and a fresh crossing.</p></div>
+</div>
+<div class="r-comment" data-section="s2" data-id="c-close-s2" data-who="reckon-build" data-when="2026-12-12T01:00:29.221604+00:00">
+    <div class="r-comment-body"><p>Landed r-20261212T003246776147-scratch-floor-hysteresis on the measured suite pair; <a href="/reckon/evidence/archive/a-monitor-row-can-be-acted-on-landed.html#scratch-floor-hysteresis">evidence</a></p></div>
 </div>
 </section>
 </main>
