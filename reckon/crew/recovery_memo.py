@@ -69,7 +69,7 @@ def _memo_for(record: Mapping[str, Any]) -> dict[str, Any] | None:
 # several hundred files, and the stream is the expensive one: a worker's log is
 # megabytes by the end of a turn and every reader that re-derives a row pays to
 # parse it again. The memo below keeps what those reads produced beside the
-# pointer, keyed by file identities and the verdicts the gate logs record, so
+# pointer, keyed by file identities and the gate captures acceptance records, so
 # a second reader of an unchanged run answers from the memo instead of the
 # files. Nothing about the run's liveness is memoised: a process table is not a
 # file, and the row must still be built from a reading taken now.
@@ -527,19 +527,99 @@ def _review_annotation_identities(record: Mapping[str, Any]) -> dict[str, str]:
         if not path.is_absolute():
             path = directory / path
         identities[str(path)] = _gate_log_verdict_identity(
-            path, review_module._arm_directory(text, field)
+            path, review_module._arm_directory(text, field), run_id=run_id
         )
     return identities
 
 
 def _gate_log_verdict_identity(
-    path: str | Path, arm_directory: str | Path | None = None
+    path: str | Path, arm_directory: str | Path | None = None, *, run_id: str = ""
 ) -> str:
+    """The capture and result, preserving only a recorded acceptance replay."""
+    return json.dumps(
+        [
+            _gate_log_capture_identity(run_id, path),
+            _gate_log_verdict(path, arm_directory),
+        ]
+    )
+
+
+def _gate_log_capture_identity(run_id: str, path: str | Path) -> str:
+    """An external rewrite moves the input even when its verdict is unchanged."""
+    signature = _file_identity(path)
+    if not run_id:
+        return signature
+    receipt = runs.run_dir(run_id) / "gate-replay-input.json"
+    try:
+        recorded = file_memo.memoized_key(
+            "gate_replay_input",
+            (str(receipt), _file_identity(receipt)),
+            lambda: json.loads(receipt.read_text()),
+        )
+    except (OSError, ValueError):
+        return signature
+    if (
+        isinstance(recorded, Mapping)
+        and recorded.get("path") == str(Path(path).resolve())
+        and recorded.get("output_identity") == signature
+        and isinstance(recorded.get("input_identity"), str)
+    ):
+        return recorded["input_identity"]
+    return signature
+
+
+def _gate_log_replay_snapshot(run_id: str, path: str) -> dict[str, str] | None:
+    """Read a stable capture immediately beside acceptance's gate execution."""
+    if not path:
+        return None
+    signature = _file_identity(path)
+    verdict = _gate_log_verdict(path)
+    if not verdict.startswith("{") or json.loads(verdict).get("exit_status") is None:
+        return None
+    identity = _gate_log_capture_identity(run_id, path)
+    if signature != _file_identity(path):
+        return None
+    return {
+        "path": str(Path(path).resolve()),
+        "file_identity": signature,
+        "input_identity": identity,
+        "verdict": verdict,
+    }
+
+
+def _record_gate_log_replay(run_id: str, before: Mapping[str, str] | None) -> None:
+    """Keep the input identity only for the unchanged result this replay wrote.
+
+    The receipt names the precise post-replay capture. Any later write stops
+    matching it, so a coordinator's repaired evidence forces another judgement.
+    A missing receipt fails closed by leaving the capture as a moved input.
+    """
+    if before is None:
+        return
+    after = _gate_log_replay_snapshot(run_id, before["path"])
+    if (
+        after is None
+        or before["verdict"] != after["verdict"]
+        or before["file_identity"] == after["file_identity"]
+    ):
+        return
+    with contextlib.suppress(OSError):
+        runs._write_json(
+            runs.run_dir(run_id) / "gate-replay-input.json",
+            {
+                "path": after["path"],
+                "input_identity": before["input_identity"],
+                "output_identity": after["file_identity"],
+            },
+        )
+
+
+def _gate_log_verdict(path: str | Path, arm_directory: str | Path | None = None) -> str:
     """The result a log records, independent of timing and capture rewrites.
 
     A gate can overwrite its cited log when acceptance replays it. File stats
     detect when to read those bytes again; only the measured verdict, failures
-    and revision decide whether the evidence changed for a run's readers.
+    and revision decide whether that replay may preserve its input identity.
     """
     signature = _file_identity(path)
     if signature == "absent":
@@ -696,7 +776,7 @@ def _read_review_once(
     depends on, never the classification's wider input set, so a run whose
     stream or pointer moved still answers its review from the last read. A
     record rewritten in place, a new copy of it, a reviewed manifest rewritten
-    or a changed result in a gate log it names move the digest and force the read.
+    or an external rewrite of a gate log it names move the digest and force the read.
 
     The holding is :func:`reckon.file_memo.memoized_key`, the store's own
     bounded LRU behind its lock: it copies in and out, so a caller that

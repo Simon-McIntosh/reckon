@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shlex
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -82,8 +83,8 @@ def test_a_gate_rewriting_its_fixed_log_is_accepted(delivered):
 
 
 @pytest.mark.parametrize("reader", ["review", "classification"])
-def test_a_log_rewrite_keeps_readings_stable_but_changed_failures_do_not(
-    delivered, reader
+def test_service_replay_keeps_readings_stable_but_external_rewrites_do_not(
+    delivered, reader, monkeypatch
 ):
     repository, pointer, log, _manifest = delivered
 
@@ -95,12 +96,30 @@ def test_a_log_rewrite_keeps_readings_stable_but_changed_failures_do_not(
         )
 
     before = inputs()
+    observed = []
+    original = promotion._promotion_host_lease
+
+    @contextmanager
+    def observing_lease(run_id):
+        with original(run_id):
+            observed.append(inputs())
+            yield
+
+    monkeypatch.setattr(promotion, "_promotion_host_lease", observing_lease)
+    result = _decide(pointer)
+    assert result and result["accepted"], result
+    assert observed and observed[0] == before, (
+        f"{reader} treated replay output as moved"
+    )
+    # The same command outside acceptance is an external evidence rewrite.
+    after = inputs()
     subprocess.run(["sh", "gate.sh"], cwd=repository, check=True)
-    assert inputs() == before, f"{reader} treated passing output as a moved input"
+    external = inputs()
+    assert external != after, f"{reader} ignored an external same-verdict rewrite"
     log.write_text(
         "FAILED tests/test_gate.py::test_contract\n1 failed in 0.02s\nEXIT=1\n"
     )
-    assert inputs() != before, f"{reader} missed a changed gate verdict"
+    assert inputs() != external, f"{reader} missed a changed gate verdict"
 
 
 @pytest.mark.parametrize("moved", ["head", "manifest", "review", "gate"])
