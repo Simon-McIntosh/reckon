@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="omp-resume-removed-directory">
+  <meta name="plan-title" content="Omp resume review provenance">
+  <meta name="plan-summary" content="A missing-test review result belongs to a different revision; exact-revision suite replays retain the comparison">
+  <meta name="plan-evidence-for" content="an-omp-resume-finds-its-session">
+  <meta name="plan-verifies" content="an-omp-resume-finds-its-session#s1">
+  <meta name="plan-commits" content="3febdebea6a7d65c8933c1dc55d53fbbc42eb2ef,0f770038ee7de2a86ba3f1af1449125494133f7b">
+  <meta name="plan-recorded-at" content="2026-12-12">
+  <meta name="plan-tags" content="crew,testing">
+  <title>Omp resume review provenance | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<main class="plan-doc">
+  <h1>Omp resume review provenance</h1>
+  <section id="omp-resume-removed-directory-provenance">
+    <h2>Revision supplied to the review</h2>
+    <p>Finding <code>fc7e1c34831</code> concerns a review run supplied with
+      <code>a6efa3adadb74f7e377e2915a80d8e7146db9e72</code> while the reviewed head was
+      <code>0f770038ee7de2a86ba3f1af1449125494133f7b</code>. The supplied revision contains
+      neither <code>tests/test_omp_resume_uses_the_new_worktree.py</code> nor the
+      <code>_omp_resume_argument</code> production helper. Both exist at the reviewed head.</p>
+    <p>Replaying the head command at the supplied revision reproduces
+      <code>ERROR: file or directory not found: tests/test_omp_resume_uses_the_new_worktree.py</code>,
+      zero collected tests, and <code>EXIT=4</code>. That result cannot assess the implementation.
+      The comparison below runs each requested command over its own exact revision.</p>
+  </section>
+  <section id="omp-resume-removed-directory-replay">
+    <h2>Exact-revision gate replay</h2>
+    <table>
+      <thead><tr><th>Tree</th><th>Revision</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Reported review tree, head command</td><td><code>a6efa3adadb74f7e377e2915a80d8e7146db9e72</code></td><td><code>no tests ran in 0.00s</code>; missing added test; exit 4</td></tr>
+        <tr><td>Dispatch base, base command</td><td><code>daa66ed57d9c5e261576a1ccc175fb80d19108f2</code></td><td><code>31 failed, 1674 passed, 3 skipped in 1192.43s (0:19:52)</code>; exit 1</td></tr>
+        <tr><td>Reviewed head, head command</td><td><code>0f770038ee7de2a86ba3f1af1449125494133f7b</code></td><td><code>31 failed, 1677 passed, 3 skipped in 1196.65s (0:19:56)</code>; exit 1</td></tr>
+      </tbody>
+    </table>
+    <p>The completed arms have identical failing test ids: zero added failures and three
+      additional passing Omp tests. Both suites remain red. The shared failures are retained
+      in the two receipts; their repair is outside this review-provenance node.</p>
+    <p>Each arm records its revision, literal command, resolved working directory, imported
+      backend module path and source digest. CPU jobs run on <code>all_debug</code>; extracted
+      source and private Git metadata live on the compute node. The shared project environment
+      is reused, and <code>PYTHONPATH=.</code> resolves the tested source from that arm.</p>
+  </section>
+  <section id="omp-resume-removed-directory-receipts">
+    <h2>Retained receipts</h2>
+    <p>Run directory: <code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory</code>.</p>
+    <p><code>repair-suite-commands.json</code> holds the two exact commands;
+      <code>repair-base.log</code>, <code>repair-after.log</code> and their receipt JSON files
+      hold the two suite arms. <code>repair-wrong-tree.log</code> retains the missing-test
+      control. <code>gate-base.log</code> retains the original behavioral negative control,
+      and <code>head-fixed-live.log</code> with <code>probe-head-fixed/stream.jsonl</code>
+      retains the real same-session resume and successful <code>pwd</code> tool result.</p>
+    <p>The evidence commit changes the record only. Reverting it cannot change pytest's
+      result. The original behavioral negative control remains in <code>gate-base.log</code>;
+      the review-provenance control changes the supplied revision and reproduces the
+      missing-test refusal. No executable repair was justified by this finding.</p>
+    <p>This evidence answers the failed replay with a revision-bound replay. The next
+      independent review must provision a tree containing the reviewed head.
+      <a href="/reckon/plans/an-omp-resume-finds-its-session">Live plan</a>.</p>
+  </section>
+</main>
+</body>
+</html>
