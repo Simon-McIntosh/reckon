@@ -31,6 +31,7 @@ SERVICE = queueing.SERVICE_SESSION
 SECTIONS = ("s1", "s2")
 
 CONFIG = {
+    "service_queues_plans": True,
     "default_backend": "clive",
     "local_backend": "clive",
     "backends": {

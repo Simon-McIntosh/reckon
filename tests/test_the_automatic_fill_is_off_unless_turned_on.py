@@ -31,7 +31,10 @@ def test_automatic_fill_requires_each_projects_opt_in(
     home.mkdir()
     monkeypatch.setenv("RECKON_HOME", str(home))
     monkeypatch.setenv("RECKON_VELOCITY_CACHE", str(home / "velocity"))
-    (home / "flight.yaml").write_text(json.dumps(CONFIG), encoding="utf-8")
+    config = {
+        key: value for key, value in CONFIG.items() if key != "service_queues_plans"
+    }
+    (home / "flight.yaml").write_text(json.dumps(config), encoding="utf-8")
     other = "other"
     roots = {}
     for project in (PROJECT, other):
@@ -74,8 +77,21 @@ def test_automatic_fill_requires_each_projects_opt_in(
     print("First project opted in: first project=3, second project=0")
 
     result = queue_batch(
-        [{"project": other, "plan": PLAN, "section": "s2"}],
+        [
+            {
+                "project": other,
+                "plan": PLAN,
+                "section": "s2",
+                "node": "explicit-waiter",
+                "goal": "build the waiting section",
+                "time_budget": "20m",
+                "spec_level": "exact",
+            }
+        ],
         session="coordinator-explicit",
+        config_for=lambda project: (
+            flight.resolve(project, checkout_path=roots[project]).config
+        ),
         repo_root=roots[other],
     )
     assert result["queued"] == 1, result

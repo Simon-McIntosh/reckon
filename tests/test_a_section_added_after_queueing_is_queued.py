@@ -28,6 +28,7 @@ COORDINATOR = "coordinator-live"
 SERVICE = queueing.SERVICE_SESSION
 
 CONFIG = {
+    "service_queues_plans": True,
     "default_backend": "clive",
     "local_backend": "clive",
     "backends": {
