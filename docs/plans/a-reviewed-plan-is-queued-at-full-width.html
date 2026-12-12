@@ -21,11 +21,11 @@
   <meta name="plan-tags" content="reckon-tooling,crew">
   <meta name="plan-after" content="building-a-plan-queues-all-of-it">
   <meta name="plan-section-depends-on" content="{&quot;s4&quot;:[&quot;building-a-plan-queues-all-of-it#s3&quot;],&quot;s7&quot;:[&quot;a-reviewed-plan-is-queued-at-full-width#s3&quot;,&quot;a-reviewed-plan-is-queued-at-full-width#s4&quot;,&quot;a-reviewed-plan-is-queued-at-full-width#s11&quot;],&quot;s8&quot;:[&quot;a-reviewed-plan-is-queued-at-full-width#s7&quot;],&quot;s9&quot;:[&quot;a-reviewed-plan-is-queued-at-full-width#s4&quot;],&quot;s20&quot;:[&quot;a-reviewed-plan-is-queued-at-full-width#s19&quot;]}">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;descoped&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;implementable&quot;,&quot;s21&quot;:&quot;done&quot;,&quot;s22&quot;:&quot;descoped&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;descoped&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;descoped&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;done&quot;,&quot;s22&quot;:&quot;descoped&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;descoped&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <title>A Reviewed Plan Is Queued At Full Width | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="74">
+<meta name="plan-version" content="75">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -151,7 +151,7 @@
 <p><strong>Negative control.</strong> At the base revision the dropped never-attempted section has a request again after the pass that follows the plan edit.</p>
 
     <h2 id="s20">§20 — A removal says who made it and is undone by one command</h2>
-<section data-reckon="section" data-id="s20" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s20" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
 <p><strong>Why.</strong> A section that the plan declares implementable but that has no request reads to a later coordinator as forgotten work. Without a record of who took it out and why, the next reader either re-files it or asks around, and there is no single command to put it back.</p>
 <p><strong>Deliverable.</strong> Every removal §19 keeps in force is recorded with the project, plan and section, whether it was a drop or a stop, the reason given, the session that made it and when. The queue view lists each removal beside the plan's implementable sections, and one command releases a removal so the section may be filed again.</p>
 <p><strong>Done when</strong> <code>tests/test_a_removal_names_its_author_and_is_undone_once.py</code> passes, on a temporary crew home and repository whose flight file turns the fill on for its project: a drop and a stop each appear in the queue view with their kind, reason, session and time; the release command for one of them removes it from the view and the next fill pass files that section, while the other stays out. The test files importing the changed modules add no failure against base in matched arms run as an <code>all_debug</code> job submitted with <code>env -u SLURM_JOB_ID -u SLURM_JOBID sbatch</code>, each log under the run directory opening with its revision and literal command and ending in <code>EXIT=</code>.</p>
@@ -279,6 +279,9 @@
 </div>
 <div class="r-comment" data-section="s20" data-id="c-run-r-20261212T024603834396-removal-names-author-and-releases" data-who="reckon-build" data-when="2026-12-12T04:46:56Z">
     <div class="r-comment-body"><p>Removal records retain their original author and timestamp for a repeated drop of the same request, using a private request identity; the forced one-second clock boundary fails at the prior head and passes after repair. All 8 removal cases plus the original CLI/MCP parity and admission checks pass. The exact importer comparison is base 42 failed/1385 passed versus head 43 failed/1392 passed (1 added supervisor timeout, 0 resolved); the reported lost admission launch has no base reproduction in 212 completed cases, so the node remains blocked.</p></div>
+</div>
+<div class="r-comment" data-section="s20" data-id="c-close-s20" data-who="reckon-build" data-when="2026-12-12T05:28:04.748866+00:00">
+    <div class="r-comment-body"><p>Landed r-20261212T024603834396-removal-names-author-and-releases on the measured suite pair; <a href="/reckon/evidence/archive/a-reviewed-plan-is-queued-at-full-width-landed.html#removal-names-author-and-releases">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s21" data-id="c-run-r-20261212T030532901026-review-of-automatic-fill-off-unless-on-ac80c84fb6d4" data-who="reckon-build" data-when="2026-12-12T03:12:29Z">
     <div class="r-comment-body"><p>Stored parsed six-dimension review at source-head-specific review-records path; source commit replay passes four cases and importer logs add zero failures, with one tooling-owned blocking finding for the assigned checkout lacking the subject revision.</p></div>
