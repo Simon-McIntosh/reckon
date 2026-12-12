@@ -155,6 +155,35 @@ def test_the_calling_session_is_used_for_an_api_removal(
     assert dropped["removal"]["session"] == AUTHOR
 
 
+def test_an_unknown_author_is_not_attributed_to_the_requester(repository: Path) -> None:
+    queue = queueing.PlanQueue()
+    assert fixtures._pass(queue, repository)["queued"] == 3
+    dropped = fixtures.queue_edit.drop(fixtures._request_id("s1"))
+    assert dropped["removal"]["session"] == ""
+
+
+def test_a_release_is_seen_without_an_intervening_fill(repository: Path) -> None:
+    queue = queueing.PlanQueue()
+    assert fixtures._pass(queue, repository)["queued"] == 3
+    fixtures.queue_edit.drop(fixtures._request_id("s1"), session=AUTHOR)
+    released = CliRunner().invoke(
+        commands.crew,
+        [
+            "queue",
+            "release",
+            "--project",
+            fixtures.PROJECT,
+            "--plan",
+            fixtures.PLAN,
+            "--section",
+            "s1",
+        ],
+    )
+    assert released.exit_code == 0, released.output
+    assert fixtures._pass(queue, repository)["queued"] == 1
+    assert fixtures._queued_sections() == ["s1", "s2", "s3"]
+
+
 def test_releasing_a_removal_requires_its_full_identity(repository: Path) -> None:
     result = CliRunner().invoke(
         commands.crew, ["queue", "release", "--plan", fixtures.PLAN, "--section", "s1"]

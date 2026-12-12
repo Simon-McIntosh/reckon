@@ -95,6 +95,17 @@ def removals(project: str) -> dict[str, dict[str, dict[str, Any]]]:
     }
 
 
+def refill_identities(project: str) -> dict[str, tuple[tuple[str, str, str], ...]]:
+    """The per-plan removal decisions a fill must notice, including releases."""
+    return {
+        plan: tuple(
+            (section, record.get("removed_at", ""), record.get("released_at", ""))
+            for section, record in sorted(sections.items())
+        )
+        for plan, sections in _records(project).items()
+    }
+
+
 def release_for(project: str, plan: str, section: Any) -> dict[str, Any] | None:
     """The permission to file a released section once, if it has not been used."""
     entry = (_records(project).get(plan) or {}).get(_normalized_section(section))
@@ -201,7 +212,7 @@ def record_for_request(
     if session is None:
         from reckon.crew.dispatch_accounting import _coordinator_runtime
 
-        session = _coordinator_runtime()[1] or str(request.get("session") or "")
+        session = _coordinator_runtime()[1] or ""
     return record(
         str(request.get("project") or ""),
         plan,

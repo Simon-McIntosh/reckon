@@ -296,13 +296,13 @@ class PlanQueue:
             key = (project, str(root))
             remembered = dict(self._filled.get(key) or {})
             held = queue_edit.plan_holds(project)
-            removed = removals.removals(project)
+            removal_identities = removals.refill_identities(project)
             moved: dict[str, tuple[Any, ...]] = {}
             slugs = _plans_and_owners(Path(docs))
             for slug in slugs:
                 identity = (
                     *_plan_identity(Path(docs), slug, slug in held),
-                    tuple(sorted(removed.get(slug) or {})),
+                    removal_identities.get(slug, ()),
                 )
                 moved[slug] = identity
                 if remembered.get(slug) == identity:
