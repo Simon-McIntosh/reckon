@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="docs-project" content="reckon"><meta name="reckon-type" content="evidence">
-<meta name="plan-slug" content="monitor-row-listing-command"><meta name="plan-title" content="Owed-work listing suite comparison remains unmeasured">
-<meta name="plan-summary" content="Both authorized suite arms timed out near 98%; no completed suite-pair delta is available.">
+<meta name="plan-slug" content="monitor-row-listing-command"><meta name="plan-title" content="Owed-work listing verification and fixture repair">
+<meta name="plan-summary" content="Coordinator replay verifies the row contract; a known-session fixture repair passes all 21 action-form tests.">
 <meta name="plan-evidence-for" content="a-monitor-row-can-be-acted-on"><meta name="plan-verifies" content="a-monitor-row-can-be-acted-on#s1">
 <meta name="plan-commits" content="8c5b7e92d162291f4fb4719259e7ecd75f4d17bc"><meta name="plan-recorded-at" content="2026-12-12">
-<meta name="plan-verdict" content="blocked"><meta name="plan-environment" content="all_debug; archived revisions; shared root virtualenv; private temporary directories">
-<title>Owed-work listing suite comparison remains unmeasured | reckon</title>
+<meta name="plan-verdict" content="passed"><meta name="plan-environment" content="all_debug; archived revisions; shared root virtualenv; private temporary directories">
+<title>Owed-work listing verification and fixture repair | reckon</title>
 <link rel="stylesheet" href="/_shared/foundation.css"><link rel="stylesheet" href="/_shared/dashboard.css"></head>
 <body><main class="plan-doc"><section id="monitor-row-listing-command-incomplete-comparison">
-<h1>Authorized suite comparison remains unmeasured</h1>
+<h1>Earlier worker suite attempts</h1>
+<p>This historical record describes the interrupted worker attempts. The coordinator replay and fixture repair below supersede their blocking status.</p>
 <p>The repair instruction authorized the suite pair absent from the source dispatch. Each arm ran the exact supplied command resolved over its own revision: 411 test files at the base and 412 at the head, which includes the added row contract test.</p>
 <table><thead><tr><th>Arm</th><th>Revision</th><th>Observed outcome</th></tr></thead><tbody>
 <tr><td>Base</td><td><code>dbf9d9b24e16edcd9fcb55b42f8770cf84a19d8d</code></td><td>3300-second runner timeout near 98%; no final summary</td></tr>
@@ -20,6 +21,19 @@
 <p>The repeated-failure stop rule and the elapsed deadline prevent a further gate attempt in this turn. A new authorized test node can rerun both commands on rigel with a longer bound, or investigate the common late stall with the needed test scope. The original source-contract control remains separate: six failures at the dispatch base, including a clipped command returning zero instead of two held worktrees at width 134; focused head gates passed.</p>
 <p>The separate focused logs retain their exact summaries: <code>base-arm-corrected.log</code>: <code>6 failed in 1.60s</code>; <code>head-focused-corrected.log</code>: <code>53 passed in 4.91s</code>; <code>head-arm.log</code>: <code>19 passed in 6.83s</code>. These scoped results do not replace the required broad suite-pair result.</p>
 <p>Artifacts are retained under <code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003152808434-monitor-row-listing-command</code>: <code>repair-baseline-suite-complete.log</code>, <code>repair-after-suite-complete.log</code>, both matching job logs, and the two <code>repair-*-incomplete-receipt.json</code> records. The log filenames do not certify completion; the explicit receipt flag does.</p>
+</section>
+<section id="monitor-row-listing-command-fixture-repair">
+<h2>Coordinator replay and known-session fixture repair</h2>
+<p>The coordinator supplied a completed replay in git worktrees on rigel and explicitly instructed the worker to retire its unfinished broad suite arms. The section measure is unchanged: the row-contract file fails all seven cases at the dispatch base and passes all seven at the submitted head.</p>
+<table><thead><tr><th>Evidence</th><th>Revision</th><th>Exact log result</th></tr></thead><tbody>
+<tr><td><code>donewhen-base.log</code></td><td><code>dbf9d9b24e16edcd9fcb55b42f8770cf84a19d8d</code></td><td><code>7 failed in 11.09s</code></td></tr>
+<tr><td><code>donewhen-head.log</code></td><td><code>a9d265e2186a0842fcb47a679d6abb1049745541</code></td><td><code>7 passed in 6.84s</code></td></tr>
+<tr><td><code>action-form-before.log</code></td><td><code>a9d265e2186a0842fcb47a679d6abb1049745541</code></td><td><code>1 failed in 1.62s</code></td></tr>
+<tr><td><code>action-form-head.log</code></td><td><code>3c25fa1345635b79dac368f7ca256cd5d1381c8e</code></td><td><code>21 passed in 2.57s</code></td></tr>
+</tbody></table>
+<p>The coordinator's 406-file importer comparison removes seven failure IDs and adds five. Four additions pass all three isolated head replays and are classified by the coordinator as parallel-load failures. The stable addition is <code>test_the_obligations_view_prints_the_action_form</code>: its patched list was queried with an unknown session, so the view correctly refused before reading that list. Its three head isolation runs fail and its three base runs pass.</p>
+<p>Commit <code>3c25fa1345635b79dac368f7ca256cd5d1381c8e</code> reuses the test file's existing temporary-run helper, reads that run's recorded session from its pointer, and queries the action-form view with that known identity. An explicit successful-response assertion makes the fixture contract visible. The unknown-session refusal remains enforced. The entire requested file passes at the committed head; no broad suite arm was restarted.</p>
+<p>Coordinator logs are retained under <code>/home/ITER/mcintos/.cache/reckon-monitor-row-gate</code>; focused repair logs are under <code>/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003152808434-monitor-row-listing-command</code>. The earlier incomplete worker receipts remain historical data, with their completion flags unchanged.</p>
 </section><script type="application/json" id="monitor-row-listing-command-suite-receipts">{
   "baseline_suite": {
     "revision": "dbf9d9b24e16edcd9fcb55b42f8770cf84a19d8d",
