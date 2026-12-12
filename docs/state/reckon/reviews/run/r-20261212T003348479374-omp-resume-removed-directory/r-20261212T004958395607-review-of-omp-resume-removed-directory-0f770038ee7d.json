@@ -1,0 +1,143 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Derived from the source run gate-base.log (2 failed, 1 passed, EXIT=1) and gate-head.log (31 passed, EXIT=0). Source dispatch explicitly unarmed suite-pair fields; no claim of a matched full-suite comparison.",
+  "assertion_analysis": [
+    {
+      "fails_if": "Observe stops extracting the emitted fixture session id or fails to classify agent_end as complete.",
+      "lines": [
+        49,
+        50
+      ]
+    },
+    {
+      "fails_if": "Fixture worktree removal fails or leaves its directory present; these are setup checks, not claimed production coverage.",
+      "lines": [
+        83,
+        84
+      ]
+    },
+    {
+      "fails_if": "Restore UUID-based argv for a removed cwd, or remove title-header handling; expected path is independently constructed from the new harness home and original relative transcript path.",
+      "lines": [
+        105
+      ]
+    },
+    {
+      "fails_if": "Seeding omits or changes transcript bytes relative to the captured pre-dispatch original.",
+      "lines": [
+        106
+      ]
+    },
+    {
+      "fails_if": "Rewrite an existing-directory resume into transcript-path or fresh launch.",
+      "lines": [
+        108
+      ]
+    },
+    {
+      "fails_if": "Lose the selected session id in run metadata or unnecessarily withhold a valid conversation.",
+      "lines": [
+        109,
+        110
+      ]
+    },
+    {
+      "fails_if": "Dispatch mutates or deletes the prior run transcript; original bytes were captured before dispatch.",
+      "lines": [
+        111,
+        136
+      ]
+    },
+    {
+      "fails_if": "Ignore strict transcript resolution failure and retain --resume or session metadata; base log confirms :131 fails.",
+      "lines": [
+        131,
+        132
+      ]
+    },
+    {
+      "fails_if": "Withheld record loses the selected original id, original removed directory, or fresh-launch explanation.",
+      "lines": [
+        133,
+        134,
+        135
+      ]
+    }
+  ],
+  "assertion_independence": "No added assertion has both sides controlled by the same direct argument supplied to the function under test. Expected fixture ids, copied path and pre-dispatch bytes are independent of composed argv and observed metadata.",
+  "call_site_count": 1,
+  "call_sites": [
+    "reckon/crew/dispatching/launch.py:779 -> reckon/_backends.py:launch_plan"
+  ],
+  "completed_at": "",
+  "control_check": "Load dispatch-base reckon/_backends.py at daa66ed57d9c5e261576a1ccc175fb80d19108f2 instead of the head module, as declared in manifest.md negative_control_note: reddened \u2014 read /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/gate-base.log; test_a_re_review_resumes_from_its_available_directory[True] fails at :105 (UUID instead of seeded path), and test_an_unavailable_transcript_starts_fresh_and_names_its_removed_directory fails at :131 (resume still present); existing-directory case passes, 2 failed and 1 passed, EXIT=1.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "tooling",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T00:53:07Z",
+  "findings": [
+    {
+      "file": "tests/test_omp_resume_uses_the_new_worktree.py",
+      "line": "1",
+      "severity": "blocking",
+      "text": "blocking: Review provisioning supplied a6efa3adadb74f7e377e2915a80d8e7146db9e72 instead of a tree containing reviewed head 0f770038ee7de2a86ba3f1af1449125494133f7b; the added test and production helper are absent, so the mandated review gate exits 4 without collecting tests and cannot independently verify this change at the assigned head; tooling/coordinator must supply the correct tree and replay the gate before landing."
+    }
+  ],
+  "gate_rerun": "env TMPDIR=/tmp/reckon-crew-scratch/r-20261212T004958395607-review-of-omp-resume-removed-directory-0f770038ee7d PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-omp-resume-removed-directory-0f770038ee7d /home/ITER/mcintos/Code/reckon/.venv/bin/python /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/run_gate.py head at a6efa3adadb74f7e377e2915a80d8e7146db9e72: failed \u2014 no tests ran; missing tests/test_omp_resume_uses_the_new_worktree.py; EXIT=4 in gate-rerun-with-scratch.log; this is the actual assigned revision, not the reviewed source head.",
+  "gate_rerun_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T004958395607-review-of-omp-resume-removed-directory-0f770038ee7d/gate-rerun-with-scratch.log",
+  "gate_rerun_revision": "a6efa3adadb74f7e377e2915a80d8e7146db9e72",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 1 production call site(s)",
+    "diff": "Read 3febdebea6a7d65c8933c1dc55d53fbbc42eb2ef and 0f770038ee7de2a86ba3f1af1449125494133f7b individually against daa66ed57d9c5e261576a1ccc175fb80d19108f2; only reckon/_backends.py and tests/test_omp_resume_uses_the_new_worktree.py changed, including the native title-record fix.",
+    "done_when": "Read node.json:4 and the live plan's first done-when; gate-base.log records the required removed-directory failure and same-directory control, gate-head.log records 31 passes, and probe-head-fixed/stream.jsonl records a real resumed first turn, but this review's assigned-head replay cannot collect the added test.",
+    "goal": "Read prompt.txt:43 and live docs/plans/an-omp-resume-finds-its-session.html:41; reckon/_backends.py:1990 and :3438 continue a removed-directory Omp session using its seeded transcript path while retaining its metadata id.",
+    "manifest": "Read manifest.md and all named gate/live logs; its 31-pass result, preserved session id and two assistant messages are supported by receipts, with baseline_suite and after_suite absent under the dispatch's explicitly unarmed suite contract.",
+    "write_paths": "Read manifest.md:3 and the declared evidence/figure paths; the two changed paths are mergeable source and test files implementing this section, and no undeclared exclusive path changed."
+  },
+  "justifications": {
+    "durability": "tests/test_omp_resume_uses_the_new_worktree.py:105 fails when the removed-directory UUID resume is restored and :131 fails when unavailable transcripts remain resumable, exactly as gate-base.log demonstrates, while :108 protects unchanged existing-directory resume.",
+    "evidence": "gate-head.log and probe-head-fixed/stream.jsonl substantiate the source gate, but gate-rerun-with-scratch.log records EXIT=4 at a6efa3adadb74f7e377e2915a80d8e7146db9e72 because the assigned review tree lacks tests/test_omp_resume_uses_the_new_worktree.py.",
+    "fit": "reckon/_backends.py:1990 keeps harness-specific argv translation beside _OmpDialect and uses BackendError plus the existing launch_plan session_withheld convention at :3442 without forbidden names.",
+    "goal_fidelity": "reckon/_backends.py:1990 selects a seeded transcript for a removed cwd, :2014 retains id-based resume for an existing cwd, and :3442 withholds an unavailable transcript with its directory in the error.",
+    "reuse": "Capability searches located transcript enumeration and seeding in reckon/_worker_fence.py:1016 and :1032, which :1997 reuses, while tests/test_omp_resume_uses_the_new_worktree.py:29 wraps tasks._node and crew.dispatch for its run-local Omp fixture rather than creating another session selector.",
+    "scope_discipline": "The daa66ed57d9c5e261576a1ccc175fb80d19108f2..0f770038ee7de2a86ba3f1af1449125494133f7b diff touches only reckon/_backends.py and its focused dispatch tests, both implied by the plan's launch measure."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read prompt.txt:43 and live docs/plans/an-omp-resume-finds-its-session.html:41; reckon/_backends.py:1990 and :3438 continue a removed-directory Omp session using its seeded transcript path while retaining its metadata id.\nVERDICT done_when: Read node.json:4 and the live plan's first done-when; gate-base.log records the required removed-directory failure and same-directory control, gate-head.log records 31 passes, and probe-head-fixed/stream.jsonl records a real resumed first turn, but this review's assigned-head replay cannot collect the added test.\nVERDICT write_paths: Read manifest.md:3 and the declared evidence/figure paths; the two changed paths are mergeable source and test files implementing this section, and no undeclared exclusive path changed.\nVERDICT manifest: Read manifest.md and all named gate/live logs; its 31-pass result, preserved session id and two assistant messages are supported by receipts, with baseline_suite and after_suite absent under the dispatch's explicitly unarmed suite contract.\nVERDICT diff: Read 3febdebea6a7d65c8933c1dc55d53fbbc42eb2ef and 0f770038ee7de2a86ba3f1af1449125494133f7b individually against daa66ed57d9c5e261576a1ccc175fb80d19108f2; only reckon/_backends.py and tests/test_omp_resume_uses_the_new_worktree.py changed, including the native title-record fix.\nCALL_SITES: reckon/crew/dispatching/launch.py:779 -> reckon/_backends.py:launch_plan\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/_backends.py:1990 selects a seeded transcript for a removed cwd, :2014 retains id-based resume for an existing cwd, and :3442 withholds an unavailable transcript with its directory in the error.\nOWNER goal_fidelity: worker\nSCORE evidence: 12\nJUSTIFICATION evidence: gate-head.log and probe-head-fixed/stream.jsonl substantiate the source gate, but gate-rerun-with-scratch.log records EXIT=4 at a6efa3adadb74f7e377e2915a80d8e7146db9e72 because the assigned review tree lacks tests/test_omp_resume_uses_the_new_worktree.py.\nOWNER evidence: tooling\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The daa66ed57d9c5e261576a1ccc175fb80d19108f2..0f770038ee7de2a86ba3f1af1449125494133f7b diff touches only reckon/_backends.py and its focused dispatch tests, both implied by the plan's launch measure.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_omp_resume_uses_the_new_worktree.py:105 fails when the removed-directory UUID resume is restored and :131 fails when unavailable transcripts remain resumable, exactly as gate-base.log demonstrates, while :108 protects unchanged existing-directory resume.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: reckon/_backends.py:1990 keeps harness-specific argv translation beside _OmpDialect and uses BackendError plus the existing launch_plan session_withheld convention at :3442 without forbidden names.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches located transcript enumeration and seeding in reckon/_worker_fence.py:1016 and :1032, which :1997 reuses, while tests/test_omp_resume_uses_the_new_worktree.py:29 wraps tasks._node and crew.dispatch for its run-local Omp fixture rather than creating another session selector.\nOWNER reuse: worker\nFINDING tests/test_omp_resume_uses_the_new_worktree.py:1 blocking: Review provisioning supplied a6efa3adadb74f7e377e2915a80d8e7146db9e72 instead of a tree containing reviewed head 0f770038ee7de2a86ba3f1af1449125494133f7b; the added test and production helper are absent, so the mandated review gate exits 4 without collecting tests and cannot independently verify this change at the assigned head; tooling/coordinator must supply the correct tree and replay the gate before landing.\nREDERIVED: Claimed assistant_turns=2; independently counted 2 message_end records with message.role=assistant at rows 15 and 29 of /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/probe-head-fixed/stream.jsonl, alongside 31 total events and a successful pwd result naming head-fixed-worktree.\nGATE_RERUN: env TMPDIR=/tmp/reckon-crew-scratch/r-20261212T004958395607-review-of-omp-resume-removed-directory-0f770038ee7d PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-omp-resume-removed-directory-0f770038ee7d /home/ITER/mcintos/Code/reckon/.venv/bin/python /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/run_gate.py head at a6efa3adadb74f7e377e2915a80d8e7146db9e72: failed \u2014 no tests ran; missing tests/test_omp_resume_uses_the_new_worktree.py; EXIT=4 in gate-rerun-with-scratch.log; this is the actual assigned revision, not the reviewed source head.\nCONTROL_CHECK: Load dispatch-base reckon/_backends.py at daa66ed57d9c5e261576a1ccc175fb80d19108f2 instead of the head module, as declared in manifest.md negative_control_note: reddened \u2014 read /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/gate-base.log; test_a_re_review_resumes_from_its_available_directory[True] fails at :105 (UUID instead of seeded path), and test_an_unavailable_transcript_starts_fresh_and_names_its_removed_directory fails at :131 (resume still present); existing-directory case passes, 2 failed and 1 passed, EXIT=1.\n",
+  "rederived_number": "Claimed assistant_turns=2; independently counted 2 message_end records with message.role=assistant at rows 15 and 29 of /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/probe-head-fixed/stream.jsonl, alongside 31 total events and a successful pwd result naming head-fixed-worktree.",
+  "reuse_search": "Searched capability terms launch_plan, harness_session_transcripts, seed session and transcript cwd across reckon/; opened _worker_fence.py:1016-1045 and tasks._dispatch/_complete. Existing seeding/enumeration is reused; Omp directory-sensitive argv selection had no owner. Added test fixtures reuse tasks.repo, CONFIG, _node; Omp transcript records differ from the existing Codex fixture.",
+  "review_run_id": "r-20261212T004958395607-review-of-omp-resume-removed-directory-0f770038ee7d",
+  "reviewed_base_sha": "daa66ed57d9c5e261576a1ccc175fb80d19108f2",
+  "reviewed_head_sha": "0f770038ee7de2a86ba3f1af1449125494133f7b",
+  "reviewed_run_id": "r-20261212T003348479374-omp-resume-removed-directory",
+  "scores": {
+    "durability": 20,
+    "evidence": 12,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_log_provenance": {
+    "after": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/gate-head.log",
+    "after_failure_ids": [],
+    "baseline": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/gate-base.log",
+    "baseline_failure_ids": [
+      "tests/test_omp_resume_uses_the_new_worktree.py::test_a_re_review_resumes_from_its_available_directory[True]",
+      "tests/test_omp_resume_uses_the_new_worktree.py::test_an_unavailable_transcript_starts_fresh_and_names_its_removed_directory"
+    ]
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T01:02:58.050170+00:00",
+  "total": 112
+}
