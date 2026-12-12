@@ -1,0 +1,42 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T00:39:22Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-session-is-handed-only-its-own-work.html:68",
+      "id": "done_when-1",
+      "reason": "the node must be told which record is missing at promotion and why the resolver does not read it, or its base arm has nothing to fail on and the plan's diagnosis sends the repair at a mechanism that may already work.",
+      "text": "\u00a72 asserts the base resolves the plan as unowned because \"a promoted plan review writes no ledger row\", but the coordinator resolver already matches a plan review's committed row by its node prefix and a fixture pins plan reviews as the coordinator of their plans (reckon/crew/plan_coordinator.py:175-200, tests/test_a_plans_coordinator_is_derived_from_the_ledger.py:54-60,102-109), and the ledger commits a review run's ledger row together with its review record at promotion (reckon/ledger.py:3943-3949); as written the test's base arm may already pass, which would leave the negative control unable to fail",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "de64c48047b1b027d684492bcec2cb5ec6806e7c",
+  "plan_fingerprint": "4ee464edb0882dc30a4d116d9de9dcb0c7c2dfc2798753b73bcf9333bf1c2dda",
+  "plan_slug": "a-session-is-handed-only-its-own-work",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T003847744706-plan-review-of-a-session-is-handed-only-its-own-work",
+  "reviewed_blob_sha": "9427aeae317db89856fc905b17b4473cb7c46b21",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `#s1`, `#s2` and `#followups` exist and carry `data-id` sections; the plan has no href to resolve, and the one command it cites (`reckon crew view obligations --session \u2026`) is a served view name that accepts `--session` (reckon/mcp_views.py:4033,4672).",
+    "done_when": "a finding \u2014 \u00a72's \"fails at the base\" arm rests on a root-cause claim the code does not plainly support (see the FINDING line).",
+    "evidence_paths": "pass \u2014 both sections send the base and head arms to the run directory (a durable crew run path under the crew home) with a revision and command header, not to a node-local temporary directory.",
+    "naming": "pass \u2014 section titles and deliverables are named by mechanism, and no ticket number, plan label, version tag or changelog prose reaches them; neither section names a symbol, file or function.",
+    "reasoning": "pass \u2014 \u00a71's stated root cause matches its evidence and the code: `reckon/hooks/coordinator_obligations.py:539-553` prefers a registration named by the harness session id and only then falls back to process descent, so a harness session with no registration of its own adopts the follower whose arming process descends from it, which is the reported adoption of `admission-service`; the endpoint is reachable (both modes resolve through `locate_session`, lines 1075-1112, and the stop mode's block is an observable decision), and neither section prescribes an implementation \u2014 \u00a72's root-cause claim is carried by the done_when finding.",
+    "single_goal": "pass \u2014 \u00a71 is one goal (the hook never adopts the service session) with two regression controls in the same test, and \u00a72 is one goal (a promoted plan review still names its composer); each closes on one verdict.",
+    "wiring": "pass \u2014 the two sections are independent, the plan declares `plan-standalone` for that, and no `depends-on`/`informs`/`gates` is owed: the review-record machinery \u00a72 leans on belongs to `every-review-is-kept-as-a-committed-record`, whose promotion sections (\u00a78, \u00a713) are already `done`, so nothing upstream is outstanding."
+  },
+  "section_digests": {
+    "_document": "2c6afc73ea0d91d11313b6e0837e42fd68f2ff528d939bdec25b4e5ed144208c",
+    "s1": "a3d26918a1cbcca1927deaee1e3b72765e4455b0d89526b86ec75d544d9332cd",
+    "s2": "dcca7b7935ada4e0fbffcc5fe79501d148b5d2ae59ec8073ef0fe02eb21ecae2"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T00:46:58.068810+00:00",
+  "total": null
+}
