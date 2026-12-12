@@ -53,6 +53,14 @@ SNAPSHOT_ONLY_RUN_ID = "run-only-in-the-snapshot"
 REMEDY = f"reckon crew watch --ensure --project {PROJECT}"
 SESSION_WORKER_SLOTS = 3
 LANE_WORKER_SLOTS = 9
+#: The inline derivation's budget for the arms that assert it finishes and
+#: blocks. The production default is a few seconds, chosen so a stalled machine
+#: cannot trap a coordinator; that figure is a product decision and not
+#: something a suite run under parallel load can meet, so the case states its
+#: own generous budget rather than measuring the node's speed. The over-budget
+#: arm keeps a near-zero budget, so both branches are driven by the override and
+#: neither depends on how busy the machine is.
+INLINE_DERIVATION_BUDGET_SECONDS = "120"
 
 # A pid no process can hold, so the drive's session resolves through the
 # registration's own name rather than the runner's ambient harness identity.
@@ -283,7 +291,15 @@ def test_a_not_fresh_snapshot_derives_inline_within_the_budget(
     path = obligation_snapshot.snapshot_path(PROJECT, SESSION)
     assert not path.exists(), "this case needs no snapshot to bite"
 
-    completed = _drive("stop", _stop_payload(repository))
+    completed = _drive(
+        "stop",
+        _stop_payload(repository),
+        env={
+            coordinator_obligations.STOP_DERIVATION_BUDGET_ENV: (
+                INLINE_DERIVATION_BUDGET_SECONDS
+            )
+        },
+    )
 
     assert completed.returncode == 0
     decision = json.loads(completed.stdout)
@@ -298,12 +314,20 @@ def test_an_over_budget_derivation_allows_the_stop_with_its_reason(
 ) -> None:
     """The budget running out allows the stop, and the reason is spoken.
 
-    The same fixture blocks on the default budget, so the allowance is the
+    The same fixture blocks on a generous budget, so the allowance is the
     override's doing rather than an empty fleet; and the snapshot is still
     absent afterwards, because the hook never writes it.
     """
     _live_run(repository, tmp_path, run_id=RUN_ID, node_id=NODE_ID)
-    within = _drive("stop", _stop_payload(repository))
+    within = _drive(
+        "stop",
+        _stop_payload(repository),
+        env={
+            coordinator_obligations.STOP_DERIVATION_BUDGET_ENV: (
+                INLINE_DERIVATION_BUDGET_SECONDS
+            )
+        },
+    )
     assert json.loads(within.stdout)["decision"] == "block"
 
     over = _drive(
