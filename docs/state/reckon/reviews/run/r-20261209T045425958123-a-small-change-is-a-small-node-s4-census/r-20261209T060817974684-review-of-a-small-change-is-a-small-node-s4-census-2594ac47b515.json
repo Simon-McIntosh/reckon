@@ -5,6 +5,13 @@
   "completed_at": "",
   "control_check": "declared mutation (force the HTML branch of classify_file outside the table and strip esc to str): reddened - running the extracted head tests with esc stripped gave '1 failed, 6 passed', the failure being test_esc_quotes_and_apostrophes with the diff ' - a &amp; b &lt;c&gt; ... / + a & b <c> ...', matching negative-control-round4.log:9-13 where the two-part mutation gives '2 failed, 5 passed' (adding test_html_merge_that_drops_a_side_is_outside_the_table)",
   "dispatched_at": "2026-12-09T06:10:01Z",
+  "finding_dispositions": {
+    "0": {
+      "kind": "folded",
+      "node": "a-small-change-is-a-small-node-s4-census",
+      "recorded_at": "2026-12-12T02:48:22.419707+00:00"
+    }
+  },
   "findings": [
     "docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s4-census.html:78 blocking: the fragment says the reproduction was logged 'at the head this record was reviewed at', but census-reproduce-head.log's header names 2276c7bfad while d04d4c9e afterwards rewrote recorded_revisions and the pin reading, so the script that produced the receipt is not the committed script and the done_when's byte-for-byte reproduction is unevidenced at head.",
     "scripts/coordinator_commit_census.py:1 non-blocking: the done_when requires the record to pass reckon audit-doc and the manifest claims 'audit-doc OK' in artifacts, but no audit-doc log or receipt exists in the run directory, so that measure is claimed rather than shown.",
