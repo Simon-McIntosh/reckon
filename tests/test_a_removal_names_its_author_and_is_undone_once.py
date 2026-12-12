@@ -162,26 +162,30 @@ def test_an_unknown_author_is_not_attributed_to_the_requester(repository: Path) 
     assert dropped["removal"]["session"] == ""
 
 
-def test_a_release_is_seen_without_an_intervening_fill(repository: Path) -> None:
+def test_a_release_is_seen_without_an_intervening_fill(
+    repository: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(removals, "_now", lambda: "2026-01-01T00:00:00Z")
     queue = queueing.PlanQueue()
     assert fixtures._pass(queue, repository)["queued"] == 3
-    fixtures.queue_edit.drop(fixtures._request_id("s1"), session=AUTHOR)
-    released = CliRunner().invoke(
-        commands.crew,
-        [
-            "queue",
-            "release",
-            "--project",
-            fixtures.PROJECT,
-            "--plan",
-            fixtures.PLAN,
-            "--section",
-            "s1",
-        ],
-    )
-    assert released.exit_code == 0, released.output
-    assert fixtures._pass(queue, repository)["queued"] == 1
-    assert fixtures._queued_sections() == ["s1", "s2", "s3"]
+    for _ in range(2):
+        fixtures.queue_edit.drop(fixtures._request_id("s1"), session=AUTHOR)
+        released = CliRunner().invoke(
+            commands.crew,
+            [
+                "queue",
+                "release",
+                "--project",
+                fixtures.PROJECT,
+                "--plan",
+                fixtures.PLAN,
+                "--section",
+                "s1",
+            ],
+        )
+        assert released.exit_code == 0, released.output
+        assert fixtures._pass(queue, repository)["queued"] == 1
+        assert fixtures._queued_sections() == ["s1", "s2", "s3"]
 
 
 def test_releasing_a_removal_requires_its_full_identity(repository: Path) -> None:

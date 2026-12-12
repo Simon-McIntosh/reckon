@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
@@ -95,11 +96,16 @@ def removals(project: str) -> dict[str, dict[str, dict[str, Any]]]:
     }
 
 
-def refill_identities(project: str) -> dict[str, tuple[tuple[str, str, str], ...]]:
+def refill_identities(project: str) -> dict[str, tuple[tuple[str, str, str, str], ...]]:
     """The per-plan removal decisions a fill must notice, including releases."""
     return {
         plan: tuple(
-            (section, record.get("removed_at", ""), record.get("released_at", ""))
+            (
+                section,
+                record.get("removed_at", ""),
+                record.get("released_at", ""),
+                record.get("change_id", ""),
+            )
             for section, record in sorted(sections.items())
         )
         for plan, sections in _records(project).items()
@@ -178,6 +184,7 @@ def record(
         "reason": str(reason or ""),
         "session": str(session or ""),
         "removed_at": at or _now(),
+        "change_id": uuid.uuid4().hex,
     }
     path = removal_path(project)
     with exclusive_lock(path.with_suffix(".lock")):
@@ -245,7 +252,12 @@ def release(
         removed = sections.get(section)
         if removed is None or removed.get("released_at"):
             return None
-        released = {**removed, "released_at": _now(), "release_reason": reason}
+        released = {
+            **removed,
+            "released_at": _now(),
+            "release_reason": reason,
+            "change_id": uuid.uuid4().hex,
+        }
         sections[section] = released
         records[plan] = sections
         _write(project, records)
