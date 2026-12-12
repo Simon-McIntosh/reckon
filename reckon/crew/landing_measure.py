@@ -39,6 +39,7 @@ import ast
 import contextlib
 import getpass
 import hashlib
+import inspect
 import io
 import json
 import math
@@ -2008,6 +2009,58 @@ def unavailable_offline_dependency(detail: str, tree: Path | str) -> str:
     return ""
 
 
+def install_arm_project_metadata(tree, environment) -> None:
+    """Expose a tree's declared entry points without invoking its build backend.
+
+    Dependency sync deliberately skips the root project: archived revisions
+    need not carry version-control metadata or an offline build backend. The
+    disposable environment still needs the project's discovery metadata. A
+    dynamic version is represented by an explicit local placeholder; this is
+    discovery metadata, not a built distribution or a release version.
+
+    Imports are local so the partitioned arm can execute this same function
+    in its own interpreter without importing the coordinator's installation.
+    """
+    import configparser
+    import re
+    import tomllib
+    from pathlib import Path
+
+    root = Path(tree).resolve()
+    manifest = root / "pyproject.toml"
+    if not manifest.is_file():
+        return
+    project = tomllib.loads(manifest.read_text(encoding="utf-8")).get("project", {})
+    if not project.get("name"):
+        return
+    name = re.sub(r"[-_.]+", "_", project["name"])
+    version = project.get("version") or "0+arm"
+    groups = dict(project.get("entry-points", {}))
+    for key, group in (("scripts", "console_scripts"), ("gui-scripts", "gui_scripts")):
+        if project.get(key):
+            groups[group] = project[key]
+    entries = configparser.ConfigParser(interpolation=None)
+    entries.optionxform = str
+    entries.read_dict(groups)
+    sites = {
+        *Path(environment).glob("lib/python*/site-packages"),
+        *Path(environment).glob("lib64/python*/site-packages"),
+    }
+    windows_site = Path(environment) / "Lib" / "site-packages"
+    if windows_site.is_dir():
+        sites.add(windows_site)
+    for site in sites:
+        metadata = site / f"{name}-{version}.dist-info"
+        metadata.mkdir(exist_ok=True)
+        (metadata / "METADATA").write_text(
+            f"Metadata-Version: 2.1\nName: {project['name']}\nVersion: {version}\n",
+            encoding="utf-8",
+        )
+        with (metadata / "entry_points.txt").open("w", encoding="utf-8") as stream:
+            entries.write(stream)
+        (site / f"{name}.pth").write_text(f"{root / 'src'}\n{root}\n", encoding="utf-8")
+
+
 def sync_environment(
     tree: Path | str,
     *,
@@ -2031,10 +2084,8 @@ def sync_environment(
     if main_checkout is not None:
         resolve_relative_path_sources(root, main_checkout)
     target = root / ".venv"
-    # The arm's own tree is first on its import path, so only the declared
-    # dependencies are installed. Building the project itself needs its build
-    # backend, which an offline cache need not hold: a project whose backend was
-    # never cached failed every arm in setup before its tests ran.
+    # Sync dependencies without a build backend; discovery metadata for the
+    # root project is installed directly into this disposable environment.
     command = ["uv", "sync", "--project", str(root), "--no-install-project", "--quiet"]
     if (root / "uv.lock").is_file() or (root / "uv.lock").is_symlink():
         command.append("--frozen")
@@ -2063,6 +2114,7 @@ def sync_environment(
         raise BaseCheckoutError(
             f"could not build the environment {root} declares: {detail}"
         )
+    install_arm_project_metadata(root, target)
     return target
 
 
@@ -2869,6 +2921,7 @@ def _arm(
                 f"# revision: {revision}\n"
                 f"# host: {socket.gethostname()}\n"
                 f"# tree: {tree}\n"
+                f"# environment: {'synced' if (tree / '.venv').is_dir() and not (tree / '.venv').is_symlink() else 'primary'}\n"
                 f"# command: {shlex.join(argv)}\n"
             )
             stream.flush()
@@ -3555,11 +3608,17 @@ def _partition_runner(
             _source_link_step(relative, shared_repo, quote)
             for relative in _revision_relative_path_sources(shared_repo, revision)
         )
+        metadata = inspect.getsource(install_arm_project_metadata)
+        metadata += (
+            "\nimport sys\ninstall_arm_project_metadata(sys.argv[1], sys.argv[2])\n"
+        )
         return (
             "printf '# environment: synced\\n'\n"
             f"{sources}"
             'UV_OFFLINE=1 UV_PROJECT_ENVIRONMENT="$scratch/tree/.venv" '
             f'uv sync --project "$scratch/tree" --no-install-project{frozen} --quiet\n'
+            f'"$scratch/tree/.venv/bin/python" -c {quote(metadata)} '
+            '"$scratch/tree" "$scratch/tree/.venv"\n'
         )
 
     revisions = {base_tree: base_sha}
