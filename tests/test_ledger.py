@@ -173,6 +173,24 @@ def home(tmp_path, monkeypatch):
 
 
 @pytest.fixture()
+def outside_home(tmp_path, monkeypatch):
+    """A default crew home the test owns, so a peer's live write is invisible.
+
+    ``RECKON_HOME`` moves the crew's own resolution into the ``home`` fixture's
+    temp tree. A write that resolves the default home instead — a home resolved
+    past the patch, which is how a fixture pointer once reached the workstation's
+    live directory — lands under ``HOME/.config/reckon``. Redirecting ``HOME``
+    here makes that fallback test-owned: another session rewriting the shared
+    live directory can no longer change an assertion, while such a write still
+    lands where the outside-state guard looks, so the guard keeps its teeth.
+    """
+    userhome = tmp_path / "userhome"
+    (userhome / ".config" / "reckon" / "crew" / "live").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(userhome))
+    return userhome / ".config" / "reckon"
+
+
+@pytest.fixture()
 def repo(tmp_path):
     """A throwaway git repository with a docs tree and the fleet script."""
     root = tmp_path / "repo"
@@ -2313,7 +2331,7 @@ def _read_surface_checkout(root: Path) -> Path:
 
 
 def test_every_read_view_returns_and_large_defaults_are_compact(
-    home, tmp_path
+    home, outside_home, tmp_path
 ) -> None:
     """A client can inspect every read shape without touching workstation state."""
     checkout = _read_surface_checkout(tmp_path / "read-surface")
@@ -2811,8 +2829,27 @@ def test_the_outside_state_guard_ignores_a_peer_and_catches_only_its_own(
     assert _owned_live_state(stand_in) != before
 
 
+def test_a_dispatch_that_bypasses_the_crew_home_is_caught_by_the_guard(
+    home, repo, outside_home, monkeypatch
+) -> None:
+    """The outside guard must fire on the write it exists to catch.
+
+    A home resolved past the ``RECKON_HOME`` patch is how a fixture pointer
+    reached the workstation's live directory, and the value of the guard is
+    that it still reports such a write once it looks at a home the test owns.
+    Here the dispatch the isolation case runs is made with the patch absent, so
+    its live pointer lands in the default home; the guard sees the change and
+    reports it, rather than passing because it looks nowhere.
+    """
+    outside = _outside_state()
+    with monkeypatch.context() as without_patch:
+        without_patch.delenv("RECKON_HOME", raising=False)
+        _dispatch(repo)
+    assert _outside_state() != outside
+
+
 def test_a_promoted_row_carries_the_throughput_its_observation_measured(
-    home, repo
+    home, repo, outside_home
 ) -> None:
     """The rate a run generated at must outlive the pointer that measured it.
 
@@ -2899,7 +2936,7 @@ def test_a_run_with_no_terminal_observation_carries_no_throughput_at_all(
 
 
 def test_a_promoted_row_carries_the_budget_fallback_its_pointer_held(
-    home, repo
+    home, repo, outside_home
 ) -> None:
     """A hand-over recorded only on the pointer is lost at promotion.
 
