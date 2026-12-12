@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-landing-gate-settles-on-a-green-main">
+  <meta name="plan-title" content="A Landing Gate Settles On A Green Main">
+  <meta name="plan-summary" content="Eight coordinator and dispatch tests red at reckon main pass again, and a run whose gate rewrites its own log in the run directory still settles for acceptance.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="mid">
+  <meta name="plan-effort-hours" content="2.0">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="standard">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-capability-risk" content="moderate">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-standalone" content="Both sections repair the landing path's own evidence; no live plan produces or consumes either, and neither waits on the other.">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <title>A Landing Gate Settles On A Green Main | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>On 12 December 2026 the coordinator ran every test that imports <code>reckon/crew/plan_coordinator.py</code> at
+      reckon main <code>8f519cf58a</code> on all_debug, first in an archived tree and then in a git worktree of the same
+      revision (<code>~/.cache/reckon-main-red-control/main-worktree.log</code>). Both runs failed the same eight tests:
+      two in <code>tests/test_a_plan_dispatch_queues_every_section.py</code>, where a queued node no longer carries its
+      section's done-when, four in <code>tests/test_a_stored_plan_review_reaches_its_coordinator.py</code>, where the plan
+      resolves no coordinator, and two in <code>tests/test_an_admission_run_is_owed_to_its_plan.py</code>. Every landing
+      gate that reaches those files now starts from a red base and is judged by delta, so a new failure among them is
+      harder to see.</p>
+    <p>The same hour, the promotion of <code>r-20261212T005454166058-synced-arm-installs-project</code> was refused
+      because its acceptance inputs never settled. Its gate command runs a script that writes its log to a fixed file in
+      the run directory, <code>delivered-head.log</code>. That log is itself an acceptance input, so each time the
+      service re-ran the gate to judge the run, the log changed and the next judgement saw a moved input. After three
+      attempts the service refused a run whose gate had passed every time.</p>
+
+    <h2 id="s1">§1 — The eight red tests pass at main</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.25" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> The eight tests named above pass at the head, each either because the behaviour it
+      asserts is restored or because the test is corrected to assert the behaviour main now intends, with the reason
+      stated in the commit body for each. No assertion is deleted or loosened without that reason, and none reads or
+      writes state outside the repository under test.</p>
+    <p><strong>Done when</strong> the three test files pass at the head in a git worktree on all_debug, and every test
+      file that imports <code>reckon/crew/plan_coordinator.py</code> or <code>reckon/crew/dispatch_batch.py</code> adds no
+      failure at the head against the dispatch base. The base arm shows the eight failures, and both arms are logged in
+      the run directory with a revision and command header.</p>
+
+    <h2 id="s2">§2 — A gate that rewrites its own log still settles</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> A run whose recorded gate passes and whose gate command rewrites its own log at a
+      fixed path in the run directory is judged settled when nothing else about it changes: the acceptance service's own
+      re-run of that gate does not count as a moving input. A run whose manifest, head, review or gate verdict changes
+      between judgements is still refused as unsettled.</p>
+    <p><strong>Done when</strong> a test builds a run, against a temporary crew home and repository, whose gate command
+      passes and rewrites its log in the run directory on every run, and drives acceptance until it decides. At the
+      dispatch base the run is refused as not settling. At the head it is accepted. In the same file a run whose head
+      moves between judgements is still refused as not settling. Both arms are logged in the run directory with a
+      revision and command header.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-algsogm-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-12" data-recommends-skill="/reckon-build a-landing-gate-settles-on-a-green-main" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Build §1 and §2</h4>
+    <div class="r-fu-body"><p>Both sections are independent and queue at once.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-landing-gate-settles-on-a-green-main</pre>
+    </article>
+</section>
+  </main>
+</body>
+</html>
