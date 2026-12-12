@@ -26,7 +26,7 @@
   <title>A Test Run Gives One Answer Per Tree | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="6">
+<meta name="plan-version" content="7">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -136,6 +136,9 @@
 </div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261212T084235384737-review-of-a-test-run-gives-one-answer-per-tree-s3-fbee5e505b2b" data-who="reckon-build" data-when="2026-12-12T08:57:27.432Z">
     <div class="r-comment-body"><p>review of r-20261212T082040341666-a-test-run-gives-one-answer-per-tree-s3 at fbee5e505b scores goal_fidelity 18, evidence 18, scope_discipline 16, durability 18, fit 19, reuse 20, adds 0 failures; the repaired held-tick case passes 20/20 alone and 3/3 at -n 4 while the dispatch base fails 20/20, and the one finding (declared evidence fragment never written) is non-blocking and owed to the coordinator's writeback</p></div>
+</div>
+<div class="r-comment" data-section="s3" data-id="c-run-r-20261212T082040341666-a-test-run-gives-one-answer-per-tree-s3" data-who="reckon-build" data-when="2026-12-12T08:42:00.997Z">
+    <div class="r-comment-body"><p>tests/test_a_terminal_wait_probe_wakes_its_worker.py: the held-tick wake case now reads the run&#x27;s wait probe fresh past the product&#x27;s 30 s result-reuse interval, so it passes 20/20 alone and its file 3/3 at -n 4 at fbee5e505b, where the dispatch base 03dc5fb58a fails 20/20 alone — the failure was in the case, not the wake path</p></div>
 </div>
 </section>
 </main>
