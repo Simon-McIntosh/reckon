@@ -1,0 +1,65 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failure_waiver": "the reviewed node's manifest is unarmed for a suite pair (no test file in its declared write scope), so the added-failure count is derived from its own two-arm gate log: base arm 20/20 failing on the held-tick case, head arm 0/20 failing, hence zero tests fail at head that pass at base",
+  "call_sites": [
+    "reckon/crew/resumption.py:2507",
+    "reckon/crew/recovery_wait.py:941",
+    "reckon/crew/recovery_wait.py:837"
+  ],
+  "completed_at": "",
+  "control_check": "the node's declared control is 'if the defect is in the product, the case still fails when the wake is removed'; removing the reflex arm (ReflexBeat.arm_once a no-op) reddened the case with the wake AssertionError at mutation-no-reflex.log:132 ('1 failed in 30.45s'), and the base arm reddens the same assertion 20/20 as the undeclared regression reinstated",
+  "dispatched_at": "2026-12-12T08:43:11Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s3.html",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "The node's two declared write paths (this evidence fragment and docs/figures/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s3) were never written and their directories do not exist at fbee5e505b; the section's evidence lives only in the run directory logs, so the plan's landed record for section 3 must come from the coordinator's writeback of the landing record rather than from a committed fragment."
+    }
+  ],
+  "gate_rerun": "env -u SLURM_JOB_ID -u SLURM_JOBID sbatch --wait --partition=all_debug --time=01:00:00 --cpus-per-task=8 --mem=16G --output=/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T084235384737-review-of-a-test-run-gives-one-answer-per-tree-s3-fbee5e505b2b/gate-rerun.log --wrap 'export TMPDIR=/tmp; bash /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T082040341666-a-test-run-gives-one-answer-per-tree-s3/gate-s3.sh' at fbee5e505b2b02954a35349f459642a2f7dd214d: passed \u2014 head 20/20 alone and 3/3 at -n 4 passed, base arm failed 20/20 as declared, EXIT=0",
+  "justifications": {
+    "durability": "Reinstating the regression (removing the new monkeypatch at tests/test_a_terminal_wait_probe_wakes_its_worker.py:290) reddens the case 20/20 in the base arm, and mutation-no-reflex.log:132 shows the case still fails on the wake assertion when ReflexBeat.arm_once is made a no-op, so the repaired case is not vacuous.",
+    "evidence": "The done_when's four conditions (20 alone, 3 at -n 4, base fails, both arms logged with revision and command header) are all present in gate-s3.log: header lines name head fbee5e505b, base 03dc5fb58a, both module paths and commands, head 0/20 fails, base 20/20 fails, closing EXIT=0.",
+    "fit": "The fix reuses the established idiom at tests/test_an_acknowledgement_ends_on_its_condition.py:159 (monkeypatch.setattr(recovery_wait, \"WAIT_PROBE_INTERVAL_SECONDS\", 0.0)) and its comment states the mechanism without any plan or ticket identifier.",
+    "goal_fidelity": "Plan section 3 asks that tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held pass 20/20 alone and 3/3 at -n 4; the landed diff at tests/test_a_terminal_wait_probe_wakes_its_worker.py:290 disables the wait probe's 30 s answer reuse inside this case, and the gate re-run at fbee5e505b passes 20/20 alone and 3/3 at -n 4.",
+    "reuse": "No new capability is added: the change sets an existing test seam (reckon/crew/recovery_wait.py:723 WAIT_PROBE_INTERVAL_SECONDS read by run_wait_probe at :837) inside the one case that needs a second fresh read, as the sibling acknowledgement case already does.",
+    "scope_discipline": "The diff 03dc5fb58a..fbee5e505b changes one path, tests/test_a_terminal_wait_probe_wakes_its_worker.py (+15 -1), which is the section's expected test repair, but neither declared write path was touched: docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/ and docs/figures/a-test-run-gives-one-answer-per-tree/ do not exist at fbee5e505b."
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "coordinator"
+  },
+  "project": "reckon",
+  "rederived_number": "20/20 base-arm failures and 0/20 head-arm failures re-derived from the committed gate-s3.log, which closes '# head fails: 0/20 alone, base fails: 20/20 alone' followed by EXIT=0; my own re-run of the same gate at fbee5e505b reproduced 20/20 head passes, 3/3 at -n 4 and 20/20 base failures.",
+  "review_run_id": "r-20261212T084235384737-review-of-a-test-run-gives-one-answer-per-tree-s3-fbee5e505b2b",
+  "reviewed_base_sha": "03dc5fb58a3a2d7a2bfcc230f8e96cf2b3348ac0",
+  "reviewed_head_sha": "fbee5e505b2b02954a35349f459642a2f7dd214d",
+  "reviewed_run_id": "r-20261212T082040341666-a-test-run-gives-one-answer-per-tree-s3",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 20,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T08:58:13.264415+00:00",
+  "total": 109,
+  "verdicts": {
+    "call_sites": "The monkeypatched constant is read at reckon/crew/recovery_wait.py:837 inside run_wait_probe, reached in production through reckon/crew/resumption.py:2507 and reckon/crew/recovery_wait.py:941; the diff changes no production code.",
+    "diff": "Commit fbee5e505b against 03dc5fb58a adds one import and one monkeypatch to the held-tick case (+15 -1) in tests/test_a_terminal_wait_probe_wakes_its_worker.py, and touches nothing else.",
+    "done_when": "The done_when names the 20-alone, 3-at-n-4, base-fails and two-logged-arms conditions; gate-s3.log carries every one of them under a revision and command header, and the manifest's tests line names the command that produced it.",
+    "goal": "The node goal is that the held-tick wake case passes 20/20 alone and 3/3 at -n 4 on all_debug with the dispatch base failing at least once; tests/test_a_terminal_wait_probe_wakes_its_worker.py:290 adds the missing fresh probe read and the gate at fbee5e505b records 20/20 and 3/3 passes with 20/20 base failures.",
+    "manifest": "The manifest states the single test file, the two-arm gate, the base-arm reproduction, the mutation log and the closing EXIT=0; each of those was found in the run directory and in the committed tree.",
+    "write_paths": "The declared paths were an evidence fragment under docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/ and a figure directory, neither of which exists at fbee5e505b; the change went to tests/test_a_terminal_wait_probe_wakes_its_worker.py, which is mergeable and is the section's stated deliverable."
+  }
+}
