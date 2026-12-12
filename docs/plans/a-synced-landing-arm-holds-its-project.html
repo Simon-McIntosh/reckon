@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;a-synced-landing-arm-holds-its-project#s1&quot;]}">
   <meta name="plan-section-reserved" content="[&quot;s2&quot;]">
   <title>A Synced Landing Arm Holds Its Project | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="4">
+<meta name="plan-version" content="5">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -45,7 +45,7 @@
       Any revision of any project that reads its own entry points is measured red by such an arm.</p>
 
     <h2 id="s1">§1 — An entry point the project registers resolves in a synced arm</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> In a landing arm that gives its tree a synced environment, an entry point the
       revision's own manifest declares resolves inside the arm to code in the arm's tree. This holds without building
       the project: an arm whose build backend is absent from the offline cache, or whose version comes only from version
@@ -85,7 +85,10 @@
     <div class="r-comment-body"><p>Independent review parsed at base 265a272d0d1d739757186ea08fa91c4b87c573eb and head 09db38e9bc52d660ff3ff59ab438b5ac9d26d17a; all six dimensions score 20/20, no findings, exact-head gate 4 passed, final scoped log pair adds zero failures, and the declared base-module control reddens exactly as reported.</p></div>
 </div>
 <div class="r-comment" data-section="s1" data-id="c-run-r-20261212T005454166058-synced-arm-installs-project" data-who="reckon-build" data-when="2026-12-12T01:25:12Z">
-    <div class="r-comment-body"><p>Synced arms install the archived project&#x27;s declared entry-point metadata without invoking its build backend: both in-process and partitioned environment steps pass their archive-only bundle test (2/2), covered revisions keep the primary environment (2/2), and the related gate passes 42 tests. Both routes now log their environment selection; synced metadata is removed with the disposable environment.</p></div>
+    <div class="r-comment-body"><p>Synced arms install the archived project's declared entry-point metadata without invoking its build backend: both in-process and partitioned environment steps pass their archive-only bundle test (2/2), covered revisions keep the primary environment (2/2), and the related gate passes 42 tests. Both routes now log their environment selection; synced metadata is removed with the disposable environment.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-12T01:54:10.744589+00:00">
+    <div class="r-comment-body"><p>Landed r-20261212T005454166058-synced-arm-installs-project on the measured suite pair; <a href="/reckon/evidence/archive/a-synced-landing-arm-holds-its-project-landed.html#synced-arm-installs-project">evidence</a></p></div>
 </div>
 </section>
 </main>
