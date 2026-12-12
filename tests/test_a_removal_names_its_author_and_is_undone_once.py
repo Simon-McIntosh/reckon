@@ -196,3 +196,30 @@ def test_releasing_a_removal_requires_its_full_identity(repository: Path) -> Non
     )
     assert result.exit_code != 0
     assert "--project" in result.output
+
+
+def test_a_repeated_drop_keeps_its_time_across_command_surfaces(
+    repository: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    from reckon.crew import runs
+    from reckon.mcp_crew_actions import crew_action
+
+    queue = queueing.PlanQueue()
+    assert fixtures._pass(queue, repository)["queued"] == 3
+    run_id = fixtures._request_id("s1")
+    pointer = dict(runs.read_pointer(run_id))
+    times = iter(["2026-01-01T00:00:00Z", "2026-01-01T00:00:01Z"])
+    monkeypatch.setattr(removals, "_now", lambda: next(times))
+    first = CliRunner().invoke(
+        commands.crew,
+        ["queue", "drop", "--run", run_id, "--session", AUTHOR],
+    )
+    assert first.exit_code == 0, first.output
+    before = json.loads(first.output)["removal"]
+    runs._write_json(runs.pointer_path(run_id), pointer)
+    second = crew_action("queue-drop", run_id=run_id, session=AUTHOR)
+    assert second["ok"], second
+    assert second["removal"] == before
+    assert second["removal"]["removed_at"] == "2026-01-01T00:00:00Z"

@@ -85,8 +85,12 @@ def _records(project: str) -> dict[str, dict[str, dict[str, Any]]]:
 
 
 def _public_record(record: Mapping[str, Any]) -> dict[str, Any]:
-    """Removal provenance without the fill's private change identity."""
-    return {key: value for key, value in record.items() if key != "change_id"}
+    """Removal provenance without private retry and refill identities."""
+    return {
+        key: value
+        for key, value in record.items()
+        if key not in {"change_id", "request_id"}
+    }
 
 
 def removals(project: str) -> dict[str, dict[str, dict[str, Any]]]:
@@ -167,6 +171,7 @@ def record(
     reason: str = "",
     session: str = "",
     at: str = "",
+    request_id: str = "",
 ) -> dict[str, Any] | None:
     """Keep one plan section out of the automatic fill.
 
@@ -190,10 +195,22 @@ def record(
         "session": str(session or ""),
         "removed_at": at or _now(),
         "change_id": uuid.uuid4().hex,
+        "request_id": request_id,
     }
     path = removal_path(project)
     with exclusive_lock(path.with_suffix(".lock")):
         records = _records(project)
+        previous = (records.get(plan) or {}).get(section)
+        if (
+            request_id
+            and previous
+            and not previous.get("released_at")
+            and previous.get("request_id") == request_id
+            and all(
+                previous.get(key) == entry[key] for key in ("kind", "reason", "session")
+            )
+        ):
+            return _public_record(previous)
         records.setdefault(plan, {})[section] = dict(entry)
         _write(project, records)
     return _public_record(entry)
@@ -233,6 +250,7 @@ def record_for_request(
         reason=reason,
         session=session,
         at=at,
+        request_id=str(request.get("run_id") or ""),
     )
 
 
