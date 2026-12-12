@@ -1,0 +1,60 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T08:01:01Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-test-run-gives-one-answer-per-tree.html:56",
+      "id": "reasoning-1",
+      "reason": "\u00a71's negative control expects this file's pointer at base on the site of a leaked thread, so a dispatched node will hunt a thread that does not exist there while the actual writer (a direct write to the real home, or an external `observe` rotating a leaked pointer) is never the thing under repair.",
+      "text": "the plan says the leaked pointer \"came after teardown had restored the real one, from a process or thread the test started and did not end\", but `tests/test_a_resume_records_the_host_that_launched_it.py` imports no `threading`, starts no `Thread`, runs no `Popen`, imports no `dispatch_sessions`, and both of its launchers are in-process closures returning `os.getpid()` (`tests/test_a_queued_launch_keeps_the_run_record.py:208-212`, and `_resume_here` in the cited file); `phase: orphaned` is written only by `reckon/crew/dispatch_sessions.py:343` inside `observe()`, and the file never calls it \u2014 so the record's orphaned phase came from an external reconciler, and the only write this file can make to the real home is one during its body (a home resolved past the `RECKON_HOME` patch), not a leftover thread",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-test-run-gives-one-answer-per-tree.html:105",
+      "id": "done_when-1",
+      "reason": "a worker can satisfy \u00a74's done-when, with all four runs agreeing, while that table row still fails under load, which is the one failure the section exists to remove.",
+      "text": "\u00a74's deliverable promises \"the tests the table above names as passing alone and failing under load pass under load\", but its done-when population is the files importing `reckon.crew.obligations`, `obligation_snapshot`, `reckon.crew.ticker` or `reckon.mcp_views`, and `tests/test_a_sweep_thread_ends_with_its_test.py` (the table's first row, reported added in the `-n 16` arm) imports only `reckon.crew.ledger` and `reckon.crew.runs`, so it is outside every arm of the measure",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-test-run-gives-one-answer-per-tree.html:108",
+      "id": "done_when-2",
+      "reason": "without a stated fallback a worker reports a green measure on a base that never reddened, and the section's whole claim rests on a control nobody saw fail.",
+      "text": "\u00a74 treats \"at the dispatch base the four runs disagree\" as a fact the negative control can rest on, while \u00a71 and \u00a72 each state what the worker does when the base offers no red (`\u00a71` \"records the three base listings and finds the writer by other means\"; \u00a72's case writes outside the home and is reported), so a quiet base under `-n 4`/`-n 16` on an idle `rigel` leaves \u00a74's guard unfired with no instructed fallback",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "40cccb2757709ef41d3d5895f2b33b5d805c251d",
+  "plan_fingerprint": "58894e5e7fb669b6878a989c42c20f9876796003c4ae3f3a9ef6cf5fc6caa234",
+  "plan_slug": "a-test-run-gives-one-answer-per-tree",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T080022229361-plan-review-of-a-test-run-gives-one-answer-per-tree",
+  "reviewed_blob_sha": "5471b704dc2bc441785ac4b295b66caf3d59ca54",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 all five cited test files exist, the four `file::function` ids resolve at `tests/test_ledger.py:2901`, `tests/test_a_terminal_wait_probe_wakes_its_worker.py:269`, `tests/test_a_fresh_process_asks_git_only_what_moved.py:244` and `tests/test_answering_edits_stay_covered.py:283`, the six module names resolve under `reckon/`, and both revisions resolve in `git log --oneline -1`; the two bare row names resolve as the files `tests/test_a_sweep_thread_ends_with_its_test.py` and `tests/test_the_queue_reports_its_own_stalls.py`.",
+    "done_when": "a finding \u2014 \u00a74's done-when population (files importing `obligations`, `obligation_snapshot`, `ticker` or `mcp_views`) does not contain the file behind the table's first under-load row, `tests/test_a_sweep_thread_ends_with_its_test.py`, which imports only `reckon.crew.ledger` and `reckon.crew.runs`.",
+    "evidence_paths": "pass \u2014 every section puts both arms \"in the run directory\", which is the crew run directory under `~/.config/reckon/crew/runs/<run>/`, not a scratchpad or a node-local temporary path.",
+    "naming": "pass \u2014 no plan label, stage name, ticket number or version tag reaches a symbol, filename or comment, and no section prescribes a symbol or file to edit.",
+    "reasoning": "a finding \u2014 the stated cause of the leaked pointer (\"a process or thread the test started and did not end\") is contradicted by the cited file, which starts no thread and no process and never calls the only writer of `phase: orphaned`.",
+    "single_goal": "pass \u2014 each of \u00a71\u2013\u00a74 delivers one endpoint (no escaping write, a case that watches only its own home, a passing terminal-probe case, four runs that agree), and \u00a73's product-or-test fork is one goal with two candidate sites, not two deliverables.",
+    "wiring": "pass \u2014 `plan-section-depends-on` declares `s4: [s1,s2,s3]`, which matches the followup's \"\u00a71 to \u00a73 are independent and queue at once; \u00a74 waits on all three\", and `plan-informs` names `the-suite-is-green-at-head`, an active plan whose own record names this because."
+  },
+  "section_digests": {
+    "_document": "11838d04f2238030fb7bd7b34cce7a9f02e83f45d96fdb576f0832f47dcfc71f",
+    "s1": "cd443be02919ce259245e6385eca1b3102aba65ae7dfe6fa65dc95003c9c0381",
+    "s2": "f6f94463044bff083fec8deb5ab0575d7449982fdfdf855c267f0cfb2dace1ea",
+    "s3": "1d4aec6de14cdf9f35afe3e85625dccebd6474b567fb705630d59cc9c9a8c2db",
+    "s4": "da03c557746a18d21f2e2dd636514900486c759fb3009f3222b374a6511b505e"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T08:06:03.281283+00:00",
+  "total": null
+}
