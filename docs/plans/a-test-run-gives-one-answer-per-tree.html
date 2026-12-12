@@ -20,12 +20,14 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling,tests">
   <meta name="plan-informs" content="the-suite-is-green-at-head">
-  <meta name="plan-standalone" content="The defects are in reckon's own tests and the threads they start; no live plan produces what these sections need, and the landing gate consumes their result only by measuring with fewer false additions.">
+  <meta name="plan-standalone" content="The defects are in reckon&#x27;s own tests and the threads they start; no live plan produces what these sections need, and the landing gate consumes their result only by measuring with fewer false additions.">
   <meta name="plan-section-depends-on" content="{&quot;s4&quot;: [&quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;]}">
   <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
   <title>A Test Run Gives One Answer Per Tree | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
+<meta name="plan-version" content="1">
+<meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
   <main class="plan-doc">
@@ -51,18 +53,19 @@
       write there from inside the suite. <code>~/.config/reckon/crew/live/r-resume-records-its-host.json</code> is the
       fixture run of <code>tests/test_a_resume_records_the_host_that_launched_it.py</code>. It was rewritten at
       07:57:59Z on 12 December with <code>phase: orphaned</code>, a repository under a landing measure's pytest temp
-      directory and <code>launcher_host: host-b</code>. Every fixture in that file points <code>RECKON_HOME</code> at
-      a temporary home, so the write came after teardown had restored the real one, from a process or thread the
-      test started and did not end. Third, the terminal-probe case fails most of the time at every revision, alone:
+      directory and <code>launcher_host: host-b</code>. The file starts no thread or process, and
+      <code>phase: orphaned</code> is written only by the crew's own reconciler, which the file never calls. So the
+      test body wrote the pointer to a crew home that resolved past its <code>RECKON_HOME</code> patch, and the
+      station later reconciled the stray pointer as orphaned. Third, the terminal-probe case fails most of the time at every revision, alone:
       it is a red test on main. The rest pass alone and fail only under parallel load.</p>
     <p>The endpoint is a population that measures the change and nothing else: run twice at one revision, it
       reports the same failures.</p>
 
     <h2 id="s1">§1 — A thread a test starts never writes the real crew home</h2>
 <section data-reckon="section" data-id="s1" data-effort-hours="1.25" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-    <p><strong>Deliverable.</strong> No test in <code>tests/</code> leaves a process or thread alive past its own
-      teardown that writes beneath any crew home. Above all, nothing writes beneath the crew home the environment
-      resolves to once a test's <code>RECKON_HOME</code> patch has been undone.</p>
+    <p><strong>Deliverable.</strong> No test in <code>tests/</code> writes beneath a crew home other than the one
+      its own fixtures point at: neither from its body, through a home resolved past its <code>RECKON_HOME</code>
+      patch, nor from anything it leaves running after teardown.</p>
     <p><strong>Done when</strong> the files that import <code>reckon.crew.queue_admission</code> or
       <code>reckon.crew.resumption</code> run at <code>-n 4</code> on <code>rigel</code> with <code>HOME</code> and
       <code>RECKON_HOME</code> pointed at a fresh empty directory for the pytest process. Thirty seconds after pytest
@@ -103,22 +106,24 @@
       under load, together with any other test the measure below finds varying. A failing test is one whose result
       depends on the tree, not on what else the node is running.</p>
     <p><strong>Done when</strong> the files importing <code>reckon.crew.obligations</code>,
-      <code>obligation_snapshot</code>, <code>reckon.crew.ticker</code> or <code>reckon.mcp_views</code> run three
-      times at <code>-n 4</code> and once at <code>-n 16</code> on <code>rigel</code>, at one revision, with
-      <code>--timeout=300</code>. All four runs report the same set of failed and errored test ids. At the dispatch
-      base the four runs disagree, which is the negative control. Each of the four runs is logged with a revision and
-      command header, together with the four id sets and their symmetric difference.</p>
+      <code>obligation_snapshot</code>, <code>reckon.crew.ticker</code> or <code>reckon.mcp_views</code>, together
+      with every test file the table above names, run three times at <code>-n 4</code> and once at
+      <code>-n 16</code> on <code>rigel</code>, at one revision, with <code>--timeout=300</code>. All four runs report
+      the same set of failed and errored test ids. At the dispatch base the four runs disagree, which is the negative
+      control. If they agree, the base is run again at <code>-n 16</code>, up to eight runs in all. If those still
+      agree, the section is not met by default and the worker records the base logs rather than reporting a green
+      measure. Each run is logged with a revision and command header, together with the id sets and their
+      symmetric difference.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
-<article class="r-fu" data-id="f-atrgoapt-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-12" data-recommends-skill="/reckon-build a-test-run-gives-one-answer-per-tree">
+<article class="r-fu" data-id="f-atrgoapt-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-12" data-recommends-skill="/reckon-build a-test-run-gives-one-answer-per-tree" data-resolved-at="" data-resolved-by="">
     <h4 class="r-fu-title">Build §1 to §4</h4>
     <div class="r-fu-body"><p>§1 to §3 are independent and queue at once; §4 waits on all three.</p></div>
     <pre class="r-fu-prompt">/reckon-build a-test-run-gives-one-answer-per-tree §1</pre>
     </article>
 </section>
-  <section data-reckon="comments" id="comments" class="r-comments">
-</section>
+  
 </main>
 </body>
 </html>
