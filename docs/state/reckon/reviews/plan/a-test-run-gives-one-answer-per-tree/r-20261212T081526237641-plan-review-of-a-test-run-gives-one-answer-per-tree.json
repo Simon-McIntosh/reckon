@@ -1,0 +1,58 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-12T08:16:16Z",
+  "findings": [
+    {
+      "anchor": "tests/conftest.py:1181",
+      "id": "reuse_search-1",
+      "reason": "the brief must extend the conftest session fixture to assert the real live directory gained no pointer, or the node builds a parallel detector that no other test benefits from and that drifts from the one the suite already trusts.",
+      "text": "the plan's \u00a71 endpoint (nothing beneath a fresh home's live directory after the run) and \u00a72's endpoint (no peer write to the real crew home can change the case's result) are already implemented twice in one owner file: `fixture_pointers()` (`:1181`) snapshots the real live directory and `assert_fixture_pointers_unchanged()` (`:1206`) refuses any added or changed pointer, `real_store_home()` (`:1153`) resolves the real home with `RECKON_HOME` removed, `real_store_is_not_a_fixture_target()` (`:1220`) refuses a fixture aimed at the real store, and the session-autouse `reaped_watch_producers()` (`:824`) already fails the suite by pid and home for any `crew watch` producer that outlives the run via `producers_naming_home()` (`:1233`); \u00a71's proposed fresh-`HOME`/fresh-`RECKON_HOME` run with a listing thirty seconds after exit is a third detector beside these and beside the autouse `isolated_reckon_home()` (`:1620`) that already gives every test a temporary home",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/review.py:2927",
+      "id": "reuse_search-2",
+      "reason": "a node told to build a comparator will produce a second id parser with its own notion of a failed or errored id, where reusing this one keeps \u00a74's result reconcilable with the gate that reported the original false additions.",
+      "text": "\u00a74's measure (three `-n 4` runs and one `-n 16` run at one revision, comparing the failed and errored id sets and their symmetric difference) is the lander's own suite-pair comparison: `failure_ids_covered()` (`reckon/crew/review.py:2927`), `failure_ids_match()` (`:3082`), `gate_log_failure_ids()` (`:3318`) and `_pytest_failure_ids()` (`:3102`) already parse pytest logs into id sets and compare them, and `reckon/crew/landing_measure.py:69` already imports `failure_ids_covered` to drive repeated arms",
+      "type": "reuse_search",
+      "would_change": true
+    },
+    {
+      "anchor": "tests/test_ledger.py:2748",
+      "id": "duplicate_owner-1",
+      "reason": "\u00a72's endpoint is one call to the owner, so the brief must say extend `tests/conftest.py`'s fixture-pointer helpers rather than leave the ledger case with its own copy that eight other sites already diverge from.",
+      "text": "`_outside_state()` pops `RECKON_HOME` itself and re-resolves the real crew home through `_store._config_home()` instead of calling the owner `real_store_home()` (`tests/conftest.py:1153`), and it re-implements the before/after snapshot that `fixture_pointers()` + `assert_fixture_pointers_unchanged()` (`tests/conftest.py:1181`, `:1206`) already provide; the same hand-rolled `os.environ.pop(\"RECKON_HOME\", None)` resolution appears at `tests/test_a_persisted_item_has_a_record.py:102`, `tests/test_a_stop_keeps_the_attempts_uncommitted_work.py:82`, `tests/test_fence_is_on_again.py:197`, `tests/test_fenced_resume_reaches_its_harness.py:297`, `tests/test_follow_counts_its_session.py:223`, `tests/test_follow_observes_other_sessions.py:311`, `tests/test_follow_rearm_continues.py:837` and `tests/test_follower_rearm_shows_nothing_twice.py:731`",
+      "type": "duplicate_owner",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "c9aa9311591fd836bfa8a6115f6e0e6f472cfb40",
+  "plan_fingerprint": "b14ac4dd8a82b4905619efbaa29ff3bf15967e63279459e0ae51b0d510977d21",
+  "plan_slug": "a-test-run-gives-one-answer-per-tree",
+  "plan_version": 2,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261212T081526237641-plan-review-of-a-test-run-gives-one-answer-per-tree",
+  "reviewed_blob_sha": "a30dd3b157064ec2d92a96819ad633b3f0197054",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 the endpoint the brief would hand is one shared invariant behind one fixture (`tests/conftest.py:1620` `isolated_reckon_home` plus the session leak fixture at `:824`), which hides home attribution, `/proc` scanning and the pointer diff; no section asks for a family of wrappers.",
+    "duplicate_owner": "a finding \u2014 \u00a72's repair site, `tests/test_ledger.py:2748 _outside_state`, hand-rolls the real-home resolution and snapshot that `tests/conftest.py:1153 real_store_home` and `:1181 fixture_pointers` / `:1206 assert_fixture_pointers_unchanged` already own, and the same hand-rolled `RECKON_HOME` pop appears at eight further sites.",
+    "interface_budget": "pass \u2014 public_definitions 3506, cli_options 569, mcp_views 15, refusal_families 25; every section's work is in `tests/`, so no section adds to any of the four families and there is nothing to retire or merge.",
+    "reuse_search": "a finding \u2014 \u00a71 and \u00a74 each re-propose machinery the repository already owns: a session-wide leak detector for producers and a before/after fixture-pointer diff in `tests/conftest.py`, and pytest failure-id extraction and set comparison in `reckon/crew/review.py` already used by the lander.",
+    "thin_wrapper": "pass \u2014 no section proposes a wrapper, and the honest change is an extension of the existing conftest fixture rather than a parallel layer."
+  },
+  "section_digests": {
+    "_document": "d86d4399dccc10655d62248a48886d26f969d919c2bf1b6017473f1bc943bf91",
+    "s1": "6f7fdb8a9a193c1375d8c679fff1b1edfbbb7640c36fe815a0385e0d535e1d10",
+    "s2": "f6f94463044bff083fec8deb5ab0575d7449982fdfdf855c267f0cfb2dace1ea",
+    "s3": "1d4aec6de14cdf9f35afe3e85625dccebd6474b567fb705630d59cc9c9a8c2db",
+    "s4": "792b3600f6c189bb984e5124153cd7b64629d41802bf30572b7c22f2fbee8e65"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T08:18:01.558901+00:00",
+  "total": null
+}
