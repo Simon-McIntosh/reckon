@@ -20,11 +20,11 @@
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-standalone" content="Both sections correct which session a duty or a plan is attributed to; no live plan produces or consumes either, and neither waits on the other.">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
   <title>A Session Is Handed Only Its Own Work | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="4">
+<meta name="plan-version" content="5">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -49,7 +49,7 @@
       reviewed a plan lost it when the review finished.</p>
 
     <h2 id="s1">§1 — The obligations hook never adopts the admission service's session</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> The coordinator obligations hook, in both its prompt and its stop mode, never
       resolves a harness session to the admission service's crew session, whether that follower's arming process
       descends from the harness process or not. A harness session whose only matching registration is the service's
@@ -92,6 +92,9 @@
 </div>
 <div class="r-comment" data-section="s1" data-id="c-run-r-20261212T005255685424-hook-skips-service-session" data-who="reckon-build" data-when="2026-12-12T00:59:45Z">
     <div class="r-comment-body"><p>Excluded admission-service follower registrations before exact-name and process-descent matching in both hook modes; the dispatch base reports 4 failed and 9 passed, while committed head f30d71e1e1563de043e0d1bd8c6c3c61611491bd reports 13 passed in 3.63s, preserving real-session descent and own-registration preference.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-12T01:18:27.685903+00:00">
+    <div class="r-comment-body"><p>Landed r-20261212T005255685424-hook-skips-service-session on the measured suite pair; <a href="/reckon/evidence/archive/a-session-is-handed-only-its-own-work-landed.html#hook-skips-service-session">evidence</a></p></div>
 </div>
 </section>
 </main>
