@@ -937,6 +937,45 @@ def _recorded_worktree_roots(row: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(roots)
 
 
+#: The header line a gate log carries naming the tree its command ran in.
+_GATE_LOG_TREE = re.compile(r"^# tree: (?P<tree>\S+)[ \t]*$")
+
+
+def recorded_gate_trees(gate_check: Mapping[str, Any] | None) -> tuple[str, ...]:
+    """The trees a stored gate log's header says its command ran in.
+
+    A worker often runs its gate in a scratch tree of its own, extracted from
+    the revision, and records the command as written there: ``cd <tree> &&
+    pytest ...``. That tree is gone by the time a lander replays the command,
+    so the replay changes into a directory that no longer exists and reports
+    the gate as not run, which reads as a finding about the merge. The log's
+    ``# tree:`` header names that directory, so it is a recorded root exactly
+    like the worker's worktree and is rewritten to the checkout being replayed.
+
+    Only the leading block of ``#`` lines is read, so test output further down
+    the log can never contribute a root. An absent or unreadable log names no
+    tree.
+    """
+    if not isinstance(gate_check, Mapping):
+        return ()
+    raw = str(gate_check.get("log_path") or "").strip()
+    if not raw:
+        return ()
+    try:
+        with Path(raw).expanduser().open(encoding="utf-8", errors="replace") as stream:
+            head = stream.read(16384)
+    except OSError:
+        return ()
+    trees: list[str] = []
+    for line in head.splitlines():
+        if not line.startswith("#"):
+            break
+        match = _GATE_LOG_TREE.match(line)
+        if match and match.group("tree") not in trees:
+            trees.append(match.group("tree"))
+    return tuple(trees)
+
+
 def _rewrite_worktree_roots(
     command: str,
     *,
@@ -1318,6 +1357,7 @@ def _rerun_gate_at_integrated_revision(
         checkout_root = Path(repository).expanduser().resolve()
         report["checkout_tree"] = str(checkout_root)
         report["gate_program"] = None
+        worktree_roots = (*worktree_roots, *recorded_gate_trees(gate_check))
         replayed, rewritten_roots = _rewrite_worktree_roots(
             command, roots=worktree_roots, checkout=checkout_root
         )
