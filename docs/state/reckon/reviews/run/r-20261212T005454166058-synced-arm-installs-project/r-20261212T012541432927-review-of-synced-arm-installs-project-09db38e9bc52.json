@@ -1,0 +1,93 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "Measured scoped delta from the source run final-fixture base-vcs.log and delivered-head.log, both named in its manifest. The source dispatch was suite-unarmed and its manifest omits baseline_suite/after_suite JSON; the entries below are derived from the actual completed logs, not claimed as worker-supplied fields or as a full-suite measurement.",
+  "after_suite": {
+    "command": "/home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -o tmp_path_retention_policy=all --basetemp /tmp/synced-arm-gate-jw6wa6bx/pytest tests/test_a_synced_arm_resolves_project_entry_points.py",
+    "completed": true,
+    "exit_status": 0,
+    "failure_count": 0,
+    "failure_ids": [],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005454166058-synced-arm-installs-project/delivered-head.log",
+    "revision": "09db38e9bc52d660ff3ff59ab438b5ac9d26d17a"
+  },
+  "assertion_review_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T012541432927-review-of-synced-arm-installs-project-09db38e9bc52/assertion-review.md",
+  "baseline_suite": {
+    "command": "/home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p arm_base_override -p no:cacheprovider -q --basetemp /tmp/synced-arm-base-bb4l7c36/pytest tests/test_a_synced_arm_resolves_project_entry_points.py",
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 3,
+    "failure_ids": [
+      "tests/test_a_synced_arm_resolves_project_entry_points.py::test_a_synced_archive_resolves_its_own_entry_points[in_process]",
+      "tests/test_a_synced_arm_resolves_project_entry_points.py::test_a_synced_archive_resolves_its_own_entry_points[partitioned]",
+      "tests/test_a_synced_arm_resolves_project_entry_points.py::test_an_archive_covered_by_the_primary_environment_keeps_it[in_process]"
+    ],
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005454166058-synced-arm-installs-project/base-vcs.log",
+    "revision": "265a272d0d1d739757186ea08fa91c4b87c573eb"
+  },
+  "call_site_count": 5,
+  "call_sites": [
+    "reckon/crew/landing_measure.py:sync_environment -> install_arm_project_metadata",
+    "reckon/crew/landing_measure.py:_link_environment -> sync_environment",
+    "reckon/crew/landing_measure.py:prepare_measured_tree -> sync_environment",
+    "reckon/crew/landing_measure.py:_partition_runner._environment_step -> inspect.getsource(install_arm_project_metadata)",
+    "reckon/crew/landing_measure.py:measure_run -> _partition_runner/prepare_measured_tree/_arm"
+  ],
+  "completed_at": "",
+  "control_check": "Restore dispatch-base landing_measure.py while retaining the final VCS fixture, as declared by source manifest.md negative_control_note: reddened \u2014 read run_base_gate.py and base-vcs.log; tests/test_a_synced_arm_resolves_project_entry_points.py::test_a_synced_archive_resolves_its_own_entry_points[in_process] and [partitioned] fail with project entry point is absent, and ::test_an_archive_covered_by_the_primary_environment_keeps_it[in_process] fails for the absent primary header; 3 failed, 1 passed, EXIT=1, matching the declaration exactly; the delivered head has none of these failures.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T01:26:22Z",
+  "findings": [],
+  "gate_rerun": "/home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -o tmp_path_retention_policy=all --basetemp /tmp/reckon-crew-scratch/r-20261212T012541432927-review-of-synced-arm-installs-project-09db38e9bc52/review-gate-qwxcycws/pytest tests/test_a_synced_arm_resolves_project_entry_points.py at 09db38e9bc52d660ff3ff59ab438b5ac9d26d17a: passed \u2014 4 passed in 1.88s and EXIT=0 in gate-rerun.log, using an exact git archive extraction because the assigned review tree is at 4d2cefda9c9fb1a500993e5bbec7a8cd1c33cef4; the log records the imported module and confirms the new installer marker.",
+  "gate_rerun_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T012541432927-review-of-synced-arm-installs-project-09db38e9bc52/gate-rerun.log",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 5 production call site(s)",
+    "diff": "Read the single commit 09db38e9bc52d660ff3ff59ab438b5ac9d26d17a against 265a272d0d1d739757186ea08fa91c4b87c573eb; reckon/crew/landing_measure.py adds one shared metadata installer and headers, and tests/test_a_synced_arm_resolves_project_entry_points.py adds the archive-based four-case gate.",
+    "done_when": "docs/plans/a-synced-landing-arm-holds-its-project.html first Done when is exercised by tests/test_a_synced_arm_resolves_project_entry_points.py:197 and :250; delivered-head.log records 4 passed, while base-vcs.log records both absent-entry-point failures plus the previously absent local environment header.",
+    "goal": "The source dispatch-detail.json node.goal delegates to the live plan's first Deliverable; reckon/crew/landing_measure.py:2012 installs discovery metadata without a backend, and :2117 and :3611 wire it into both synced routes.",
+    "manifest": "Source manifest.md names the delivered commit, final head gate, base-module control and arm receipts; those receipts substantiate its 4-pass claim and identify the separate local-wheel-source defect without changing that code.",
+    "write_paths": "Source manifest.md declares only evidence and figure paths as exclusive; the committed diff changes two mergeable Python files and no undeclared exclusive path, and both files implement the section's entry-point and header requirements."
+  },
+  "justifications": {
+    "durability": "tests/test_a_synced_arm_resolves_project_entry_points.py:219 and :245 fail when metadata installation is removed, as base-vcs.log shows for both routes, and the bundle path assertion at :80 independently rejects imports outside the archive.",
+    "evidence": "tests/test_a_synced_arm_resolves_project_entry_points.py:197 measures both real offline environment steps, delivered-head.log records 4 passed, and the independent gate-rerun.log records 4 passed at the exact delivered revision with imported-module provenance.",
+    "fit": "reckon/crew/landing_measure.py:2012 extends the existing environment owner with a self-contained routine suitable for submitted interpreters, while the new test file follows the archive, temporary-repository and captured-submission idioms of tests/test_an_arm_runs_with_its_revisions_dependencies.py:69.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:2012 writes manifest-declared discovery metadata into the disposable environment and both callers at :2117 and :3611 use it without building the archived project.",
+    "reuse": "Capability searches for entry_points.txt, dist-info creation, pth writers and metadata installers found no production installer in reckon; reckon/crew/landing_measure.py:2117 and :3611 share the same new routine, and existing sync, archive and partition owners are reused rather than replaced.",
+    "scope_discipline": "The two paths in commit 09db38e9bc52d660ff3ff59ab438b5ac9d26d17a are the production owner reckon/crew/landing_measure.py and its focused entry-point regression file, with no exclusive evidence, figure, plan or generated-state edit."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source dispatch-detail.json node.goal delegates to the live plan's first Deliverable; reckon/crew/landing_measure.py:2012 installs discovery metadata without a backend, and :2117 and :3611 wire it into both synced routes.\nVERDICT done_when: docs/plans/a-synced-landing-arm-holds-its-project.html first Done when is exercised by tests/test_a_synced_arm_resolves_project_entry_points.py:197 and :250; delivered-head.log records 4 passed, while base-vcs.log records both absent-entry-point failures plus the previously absent local environment header.\nVERDICT write_paths: Source manifest.md declares only evidence and figure paths as exclusive; the committed diff changes two mergeable Python files and no undeclared exclusive path, and both files implement the section's entry-point and header requirements.\nVERDICT manifest: Source manifest.md names the delivered commit, final head gate, base-module control and arm receipts; those receipts substantiate its 4-pass claim and identify the separate local-wheel-source defect without changing that code.\nVERDICT diff: Read the single commit 09db38e9bc52d660ff3ff59ab438b5ac9d26d17a against 265a272d0d1d739757186ea08fa91c4b87c573eb; reckon/crew/landing_measure.py adds one shared metadata installer and headers, and tests/test_a_synced_arm_resolves_project_entry_points.py adds the archive-based four-case gate.\nCALL_SITES: reckon/crew/landing_measure.py:sync_environment -> install_arm_project_metadata, reckon/crew/landing_measure.py:_link_environment -> sync_environment, reckon/crew/landing_measure.py:prepare_measured_tree -> sync_environment, reckon/crew/landing_measure.py:_partition_runner._environment_step -> inspect.getsource(install_arm_project_metadata), reckon/crew/landing_measure.py:measure_run -> _partition_runner/prepare_measured_tree/_arm\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:2012 writes manifest-declared discovery metadata into the disposable environment and both callers at :2117 and :3611 use it without building the archived project.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: tests/test_a_synced_arm_resolves_project_entry_points.py:197 measures both real offline environment steps, delivered-head.log records 4 passed, and the independent gate-rerun.log records 4 passed at the exact delivered revision with imported-module provenance.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The two paths in commit 09db38e9bc52d660ff3ff59ab438b5ac9d26d17a are the production owner reckon/crew/landing_measure.py and its focused entry-point regression file, with no exclusive evidence, figure, plan or generated-state edit.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: tests/test_a_synced_arm_resolves_project_entry_points.py:219 and :245 fail when metadata installation is removed, as base-vcs.log shows for both routes, and the bundle path assertion at :80 independently rejects imports outside the archive.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: reckon/crew/landing_measure.py:2012 extends the existing environment owner with a self-contained routine suitable for submitted interpreters, while the new test file follows the archive, temporary-repository and captured-submission idioms of tests/test_an_arm_runs_with_its_revisions_dependencies.py:69.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: Capability searches for entry_points.txt, dist-info creation, pth writers and metadata installers found no production installer in reckon; reckon/crew/landing_measure.py:2117 and :3611 share the same new routine, and existing sync, archive and partition owners are reused rather than replaced.\nOWNER reuse: worker\nREDERIVED: The claimed final gate count is 4 and the independently read value is 4 passed in 1.60s with EXIT=0 in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005454166058-synced-arm-installs-project/delivered-head.log:5; the two individual synced-arm receipts each independently report 1 passed and EXIT=0.\nGATE_RERUN: /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q -o tmp_path_retention_policy=all --basetemp /tmp/reckon-crew-scratch/r-20261212T012541432927-review-of-synced-arm-installs-project-09db38e9bc52/review-gate-qwxcycws/pytest tests/test_a_synced_arm_resolves_project_entry_points.py at 09db38e9bc52d660ff3ff59ab438b5ac9d26d17a: passed \u2014 4 passed in 1.88s and EXIT=0 in gate-rerun.log, using an exact git archive extraction because the assigned review tree is at 4d2cefda9c9fb1a500993e5bbec7a8cd1c33cef4; the log records the imported module and confirms the new installer marker.\nCONTROL_CHECK: Restore dispatch-base landing_measure.py while retaining the final VCS fixture, as declared by source manifest.md negative_control_note: reddened \u2014 read run_base_gate.py and base-vcs.log; tests/test_a_synced_arm_resolves_project_entry_points.py::test_a_synced_archive_resolves_its_own_entry_points[in_process] and [partitioned] fail with project entry point is absent, and ::test_an_archive_covered_by_the_primary_environment_keeps_it[in_process] fails for the absent primary header; 3 failed, 1 passed, EXIT=1, matching the declaration exactly; the delivered head has none of these failures.\n",
+  "rederived_number": "The claimed final gate count is 4 and the independently read value is 4 passed in 1.60s with EXIT=0 in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T005454166058-synced-arm-installs-project/delivered-head.log:5; the two individual synced-arm receipts each independently report 1 passed and EXIT=0.",
+  "review_artifact": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T012541432927-review-of-synced-arm-installs-project-09db38e9bc52/review.txt",
+  "review_method": "Read-only review of the requested diff, exact-head gate from git archive, and reading of the recorded final-fixture base-module negative control; no new mutation or suite run.",
+  "review_run_id": "r-20261212T012541432927-review-of-synced-arm-installs-project-09db38e9bc52",
+  "review_worktree_head_sha": "4d2cefda9c9fb1a500993e5bbec7a8cd1c33cef4",
+  "reviewed_base_sha": "265a272d0d1d739757186ea08fa91c4b87c573eb",
+  "reviewed_head_sha": "09db38e9bc52d660ff3ff59ab438b5ac9d26d17a",
+  "reviewed_run_id": "r-20261212T005454166058-synced-arm-installs-project",
+  "rubric": "landed",
+  "scores": {
+    "durability": 20,
+    "evidence": 20,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T01:33:05.176306+00:00",
+  "tool_fallback": "No Reckon MCP tools were exposed; read the plan HTML and source records directly and used the crew check CLI.",
+  "total": 120
+}
