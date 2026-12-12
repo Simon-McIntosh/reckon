@@ -24,7 +24,7 @@
   <title>A Landing Gate Settles On A Green Main | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="6">
+<meta name="plan-version" content="7">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -76,12 +76,14 @@
       review, not the run. The reviews of <code>r-20261212T003348479374-omp-resume-removed-directory</code> twice ran
       their gate in a checkout of main that did not contain the run's new test file and exited 4. The review of
       <code>r-20261212T024702867338-automatic-fill-off-unless-on</code> did the same. The review of
-      <code>r-20261212T014133687402-main-red-coordinator-tests</code> could not submit its replay at all, because the
-      worker fence refused <code>sbatch</code>. In each case the coordinator replayed the gate on all_debug by hand and
+      <code>r-20261212T014133687402-main-red-coordinator-tests</code> could not submit its replay at all: its
+      <code>sbatch</code> call exited 127 with <em>sbatch shim: no real sbatch on PATH outside
+      …/reckon/host_shims</em>. In each case the coordinator replayed the gate on all_debug by hand and
       the run was correct. Other reviews the same day built the reviewed head themselves and replayed cleanly, so the
       outcome depends on which reviewer runs.</p>
-    <p><strong>Deliverable.</strong> A run review's gate replay runs against a tree whose content is the reviewed head,
-      including files the run added that main lacks, and a replay the gate requires on a compute partition can be
+    <p><strong>Deliverable.</strong> The review brief already tells the reviewer to run the manifest's gate at the
+      revision the review reads, and names that revision as the reviewed head. The tree a run review is given for that
+      replay is the reviewed head, including files the run added that main lacks, and a replay the gate requires on a compute partition can be
       submitted from inside the review's fence. A review never reports a blocking finding whose only cause is that its
       own tree lacked the reviewed head or that it could not submit its replay.</p>
     <p><strong>Done when</strong> a test composes, against a temporary crew home and repository, the review of a
